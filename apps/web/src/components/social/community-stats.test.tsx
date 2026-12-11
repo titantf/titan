@@ -21,7 +21,7 @@ describe("CommunityStats", () => {
 	test("gives the player count its own row, with every digit", () => {
 		const html = render(295_910, 0, 1);
 		expect(html).toContain(
-			'<div class="col-span-2 flex min-w-0 flex-col-reverse"><dt class="mt-1 text-muted-foreground text-xs">players</dt>'
+			'<div class="col-span-2 flex min-w-0 flex-col-reverse"><dt class="text-muted-foreground mt-1 text-xs">players</dt>'
 		);
 		expect(html).toContain(">295,910</dd>");
 		expect(html).not.toContain("295.9K");
