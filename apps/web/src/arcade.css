@@ -380,6 +380,7 @@
 	[data-quiet] .ticket-stamp {
 		animation: none !important;
 	}
+	/* biome-ignore lint/style/noDescendingSpecificity: sets only transition, which the landed-slice rule never sets; the quiet-mode overrides stay together */
 	[data-quiet] .pot-slice {
 		transition: none;
 	}

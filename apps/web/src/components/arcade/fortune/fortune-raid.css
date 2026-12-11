@@ -47,9 +47,6 @@
 	inset: 55% -8% -12%;
 	background: radial-gradient(closest-side, rgb(14 8 5 / 0.55), transparent);
 }
-.ff-crate[data-state="shut"] .ff-crate-box:not(:disabled):hover {
-	translate: 0 -0.3rem;
-}
 .ff-crate-box:disabled {
 	cursor: default;
 }
@@ -75,6 +72,9 @@
 }
 .ff-crate[data-shown] .ff-crate-box {
 	opacity: 0.55;
+}
+.ff-crate[data-state="shut"] .ff-crate-box:not(:disabled):hover {
+	translate: 0 -0.3rem;
 }
 .ff-crate-loot {
 	position: absolute;

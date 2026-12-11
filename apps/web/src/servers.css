@@ -79,12 +79,6 @@
 	.ping-bars > i:nth-child(4) {
 		height: 100%;
 	}
-	.ping-bars[data-bars="1"] > i:nth-child(-n + 1),
-	.ping-bars[data-bars="2"] > i:nth-child(-n + 2),
-	.ping-bars[data-bars="3"] > i:nth-child(-n + 3),
-	.ping-bars[data-bars="4"] > i:nth-child(-n + 4) {
-		background: var(--ping, currentColor);
-	}
 	.ping-bars[data-size="lg"] {
 		gap: 0.25rem;
 		height: 2.25rem;
@@ -97,6 +91,12 @@
 	.ping-bars[data-measuring] > i {
 		animation: ping-seek 1.1s ease-in-out infinite;
 		animation-delay: calc(var(--i) * 0.14s);
+	}
+	.ping-bars[data-bars="1"] > i:nth-child(-n + 1),
+	.ping-bars[data-bars="2"] > i:nth-child(-n + 2),
+	.ping-bars[data-bars="3"] > i:nth-child(-n + 3),
+	.ping-bars[data-bars="4"] > i:nth-child(-n + 4) {
+		background: var(--ping, currentColor);
 	}
 	@keyframes ping-seek {
 		0%,

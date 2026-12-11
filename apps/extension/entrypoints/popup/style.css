@@ -77,6 +77,11 @@ button {
 	border-radius: 6px;
 }
 
+footer button {
+	padding: 6px 0;
+	font-size: 12px;
+}
+
 button:hover {
 	background: var(--surface);
 }
@@ -184,11 +189,6 @@ footer {
 	grid-template-columns: repeat(4, 1fr);
 	gap: 6px;
 	border-bottom: 0;
-}
-
-footer button {
-	padding: 6px 0;
-	font-size: 12px;
 }
 
 .notice {

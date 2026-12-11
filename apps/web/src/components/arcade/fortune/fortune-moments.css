@@ -168,12 +168,12 @@
 	border-radius: 999px;
 	box-shadow: none;
 }
-.ff-switch-chip:not(:disabled):hover {
-	background: #fbeecb;
-}
 .ff-switch-chip:disabled {
 	cursor: default;
 	opacity: 0.6;
+}
+.ff-switch-chip:not(:disabled):hover {
+	background: #fbeecb;
 }
 
 /* The shot: a hot head with a smoke trail, from the bottom middle to the mark. */

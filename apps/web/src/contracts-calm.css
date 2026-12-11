@@ -63,6 +63,9 @@
 [data-quiet] .ct-card::before {
 	display: none;
 }
+[data-quiet] .ct-card {
+	clip-path: none;
+}
 [data-quiet] .ct-card:has(.ct-stamp[data-live]),
 [data-quiet] .ct-card[data-rerolling] .ct-dice,
 [data-quiet] .ct-track[data-live] .ct-bonus,
@@ -77,9 +80,6 @@
 }
 [data-quiet] .ct-track[data-live] .ct-bonus-fill {
 	animation: ct-fade-in 400ms ease-out 600ms both;
-}
-[data-quiet] .ct-card {
-	clip-path: none;
 }
 [data-quiet] .ct-set-title {
 	font-family: var(--quiet-font);

@@ -55,15 +55,15 @@
 	.bp-stub[data-quality] {
 		--bp-edge: inset 0 0 0 2px var(--bp-rim);
 	}
+	.bp-stub:is([data-state="claimed"], [data-state="claimable"]) {
+		--bp-lit: inset 0 -4px 0 var(--bp-accent);
+	}
 	.bp-cell[data-lane="premium"] .bp-stub {
 		background-color: color-mix(
 			in oklab,
 			var(--bp-accent) 20%,
 			var(--bp-paper)
 		);
-	}
-	.bp-stub:is([data-state="claimed"], [data-state="claimable"]) {
-		--bp-lit: inset 0 -4px 0 var(--bp-accent);
 	}
 	.bp-stub[data-state="upcoming"] {
 		background-color: var(--bp-paper-dim);

@@ -271,11 +271,11 @@ button.ff-tag {
 	cursor: pointer;
 	transition: translate 0.15s ease;
 }
-button.ff-tag:not(:disabled):hover {
-	translate: 0 -0.12em;
-}
 button.ff-tag:disabled {
 	cursor: default;
+}
+button.ff-tag:not(:disabled):hover {
+	translate: 0 -0.12em;
 }
 .ff-tag-name {
 	max-width: 11em;

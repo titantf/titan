@@ -155,6 +155,7 @@
 	height: 0;
 	pointer-events: none;
 }
+/* biome-ignore lint/style/noDescendingSpecificity: .tf-seeds i and .tf-dust i are different elements */
 .tf-seeds i {
 	position: absolute;
 	width: 0.55rem;

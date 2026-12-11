@@ -286,6 +286,12 @@
 	font-size: 0.78rem;
 	opacity: 0.8;
 }
+.ff-spin:disabled {
+	color: rgb(243 228 192 / 0.7);
+	cursor: default;
+	background: rgb(42 26 18 / 0.42);
+	box-shadow: inset 0 -0.25rem 0 rgb(0 0 0 / 0.25);
+}
 .ff-spin:not(:disabled):hover {
 	background: #f0b850;
 }
@@ -295,12 +301,6 @@
 		inset 0 -0.22rem 0 #a86a12,
 		0 0.1rem 0 rgb(14 8 5 / 0.5);
 	translate: 0 0.15rem;
-}
-.ff-spin:disabled {
-	color: rgb(243 228 192 / 0.7);
-	cursor: default;
-	background: rgb(42 26 18 / 0.42);
-	box-shadow: inset 0 -0.25rem 0 rgb(0 0 0 / 0.25);
 }
 
 .ff-machine-foot {

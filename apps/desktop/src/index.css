@@ -109,14 +109,14 @@ textarea,
 		filter 160ms ease-out,
 		transform 160ms ease-out;
 }
+.ln-play:disabled {
+	opacity: 0.6;
+}
 .ln-play:hover:not(:disabled) {
 	filter: brightness(1.06);
 }
 .ln-play:active:not(:disabled) {
 	transform: translateY(1px);
-}
-.ln-play:disabled {
-	opacity: 0.6;
 }
 
 /* Page header actions are round, like the website's buttons and search. */

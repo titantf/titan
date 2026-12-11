@@ -220,19 +220,19 @@
 			radial-gradient(circle 9px at 100% 50%, #0000 8.5px, #000 9px) right / 51%
 			100% no-repeat;
 	}
-	.bp-buy:hover:not(:disabled) {
-		filter: brightness(1.07);
-		translate: 0 -2px;
-	}
-	.bp-buy:active:not(:disabled) {
-		translate: 0 1px;
-	}
 	.bp-buy:focus-visible {
 		outline: 3px solid #fff;
 		outline-offset: 3px;
 	}
 	.bp-buy:disabled {
 		cursor: default;
+	}
+	.bp-buy:hover:not(:disabled) {
+		filter: brightness(1.07);
+		translate: 0 -2px;
+	}
+	.bp-buy:active:not(:disabled) {
+		translate: 0 1px;
 	}
 	.bp-buy[aria-busy] {
 		filter: saturate(0.6);

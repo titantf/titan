@@ -66,11 +66,11 @@
 	color: var(--streak-ink);
 	background: color-mix(in oklab, var(--streak-color) 16%, transparent);
 }
-:root:not(.dark) .streak-chip {
-	--streak-ink: color-mix(in oklab, var(--streak-color) 62%, black);
-}
 .streak-chip:hover {
 	background: color-mix(in oklab, var(--streak-color) 26%, transparent);
+}
+:root:not(.dark) .streak-chip {
+	--streak-ink: color-mix(in oklab, var(--streak-color) 62%, black);
 }
 
 /* Still glow where the flame cannot be drawn: the colour over the avatar's top. */
