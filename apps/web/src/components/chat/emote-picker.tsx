@@ -1,23 +1,11 @@
 "use client";
 
-import type { EmotesResponse } from "@hype/contracts/chat";
 import { Button } from "@hype/ui/components/button";
-import { useQuery } from "@tanstack/react-query";
 import { SmileIcon } from "lucide-react";
 import { lazy } from "react";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
-import { api } from "@/lib/api-client";
-
-export const EMOTES_QUERY_KEY = ["chat", "emotes"] as const;
-
-export function useEmotes() {
-	return useQuery({
-		queryFn: () => api.get<EmotesResponse>("/api/chat/emotes"),
-		queryKey: EMOTES_QUERY_KEY,
-		staleTime: 60_000,
-	});
-}
+import { useEmotes } from "./use-emotes";
 
 const loadPopover = () => import("./emote-popover");
 const EmotePopover = lazy(() =>

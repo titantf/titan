@@ -5,7 +5,7 @@
 // Rows are created and removed through the item gateway (./item-gateway.ts),
 // which writes the item history in the same transaction.
 import type { SellResult } from "@hype/contracts/inventory";
-import type { mongoose, StoreItem } from "@hype/db";
+import type { mongoose } from "@hype/db";
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -16,41 +16,15 @@ import { InventoryError, itemNotFound } from "./errors";
 import { createCopies, endCopy } from "./item-gateway";
 import type { ItemCause, ItemEnd } from "./item-history";
 import { pruneLoadout } from "./loadout";
+import type { ClientSession, Id, Owner, StoreItemDoc } from "./owned";
+import { loadOwned } from "./owned";
+
+export type { ClientSession, Id, Owner, StoreItemDoc } from "./owned";
+export { loadOwned } from "./owned";
 
 type ObjectId = mongoose.Types.ObjectId;
-export type ClientSession = mongoose.ClientSession;
-export type Id = string | ObjectId;
-export type StoreItemDoc = StoreItem & { _id: ObjectId };
-
-export interface Owner {
-	steamId: string;
-	userId: Id;
-}
 
 /* --------------------------------- helpers -------------------------------- */
-
-/** Load an owned inventory row together with its item definition. */
-export async function loadOwned(
-	owner: Owner,
-	inventoryId: Id,
-	session?: ClientSession
-) {
-	const row = await InventoryItemModel.findOne(
-		{ _id: inventoryId, userId: owner.userId },
-		null,
-		{ session }
-	).lean();
-	if (!row) {
-		throw itemNotFound();
-	}
-	const item = await StoreItemModel.findById(row.itemId, null, {
-		session,
-	}).lean<StoreItemDoc>();
-	if (!item) {
-		throw itemNotFound();
-	}
-	return { item, row };
-}
 
 /**
  * Atomically remove an owned row for good (fails for the loser of a race).

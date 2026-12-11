@@ -20,8 +20,8 @@ import type { mongoose } from "@hype/db";
 import { ItemTextModel } from "@hype/db";
 
 import { InventoryError } from "./errors";
-import type { Id, Owner } from "./items";
-import { loadOwned } from "./items";
+import type { Id, Owner } from "./owned";
+import { loadOwned } from "./owned";
 
 type ObjectId = mongoose.Types.ObjectId;
 

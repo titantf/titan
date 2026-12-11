@@ -24,7 +24,9 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { debit, InsufficientFunds } from "@hype/db/lib/wallet";
 import { endCopies, pruneLoadout } from "../inventory";
 import { shortenPlus } from "./plus";
+// biome-ignore lint/suspicious/noImportCycles: polar.ts and polar-refund.ts only call each other inside webhook handlers, never at module load
 import type { Fulfilled, PolarSlug } from "./polar";
+// biome-ignore lint/suspicious/noImportCycles: polar.ts and polar-refund.ts only call each other inside webhook handlers, never at module load
 import { userIdOf } from "./polar";
 import type { ClientSession, ObjectId } from "./types";
 import { notify } from "./users";

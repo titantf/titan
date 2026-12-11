@@ -25,14 +25,9 @@ import { Person } from "../kit/person";
 import { StaffTime } from "../kit/staff-time";
 import { RolePill } from "../kit/status-pill";
 import { FORUM_KEY, FORUM_STAFF_API, noActionReason } from "./forum-shared";
-import type { ThreadAction } from "./thread-row";
-import {
-	ACTION_LABEL,
-	CategoryChips,
-	ThreadActionIcon,
-	ThreadPills,
-	threadActions,
-} from "./thread-row";
+import type { ThreadAction } from "./thread-action";
+import { ACTION_LABEL, ThreadActionIcon, threadActions } from "./thread-action";
+import { CategoryChips, ThreadPills } from "./thread-row";
 
 /** Layout only, never shown: a thread's text of a few lines. */
 const SAMPLE_MESSAGE = {

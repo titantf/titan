@@ -44,12 +44,12 @@ import {
 	PAGE_SIZE,
 	reasonWords,
 } from "./forum-shared";
+import type { ThreadAction } from "./thread-action";
 import {
 	CATEGORIES_KEY,
 	fetchStaffCategories,
 	ThreadCategoriesDialog,
 } from "./thread-categories-dialog";
-import type { ThreadAction } from "./thread-row";
 import { ThreadRow } from "./thread-row";
 import { ThreadSheet } from "./thread-sheet";
 import { useForumActions } from "./use-thread-actions";

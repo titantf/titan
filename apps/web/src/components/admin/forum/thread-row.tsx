@@ -4,16 +4,7 @@ import type { CategoryLite } from "@hype/contracts/forum";
 import type { StaffThreadRow } from "@hype/contracts/staff-content";
 import { Button } from "@hype/ui/components/button";
 import { TableCell, TableRow } from "@hype/ui/components/table";
-import {
-	EllipsisIcon,
-	LockIcon,
-	LockOpenIcon,
-	PinIcon,
-	PinOffIcon,
-	RotateCcwIcon,
-	TagsIcon,
-	Trash2Icon,
-} from "lucide-react";
+import { EllipsisIcon } from "lucide-react";
 import type { MouseEvent } from "react";
 import { lazy } from "react";
 import { preloadChunk } from "@/components/core/lazy-dialog";
@@ -26,6 +17,8 @@ import { RemovalState } from "../content/parts";
 import { Person } from "../kit/person";
 import { StaffTime } from "../kit/staff-time";
 import { StatusPill } from "../kit/status-pill";
+import type { ThreadAction } from "./thread-action";
+import { threadActions } from "./thread-action";
 
 /** Categories of a thread: a colour dot and the name on a quiet fill. */
 export function CategoryChips({ categories }: { categories: CategoryLite[] }) {
@@ -76,57 +69,6 @@ export function ThreadPills({
 			{row.locked ? <StatusPill tone="wait">Locked</StatusPill> : null}
 		</span>
 	);
-}
-
-export type ThreadAction =
-	| "pin"
-	| "unpin"
-	| "lock"
-	| "unlock"
-	| "categories"
-	| "remove"
-	| "restore";
-
-/** The actions this viewer has on a thread, in menu order. */
-export function threadActions(row: StaffThreadRow): ThreadAction[] {
-	const actions: ThreadAction[] = [];
-	if (row.state === "visible") {
-		actions.push(row.pinned ? "unpin" : "pin");
-		actions.push(row.locked ? "unlock" : "lock");
-		actions.push("categories");
-	}
-	if (row.can.remove) {
-		actions.push("remove");
-	}
-	if (row.can.restore) {
-		actions.push("restore");
-	}
-	return actions;
-}
-
-export const ACTION_LABEL: Record<ThreadAction, string> = {
-	categories: "Edit categories",
-	lock: "Lock",
-	pin: "Pin",
-	remove: "Remove",
-	restore: "Restore",
-	unlock: "Unlock",
-	unpin: "Unpin",
-};
-
-const ACTION_ICON = {
-	categories: TagsIcon,
-	lock: LockIcon,
-	pin: PinIcon,
-	remove: Trash2Icon,
-	restore: RotateCcwIcon,
-	unlock: LockOpenIcon,
-	unpin: PinOffIcon,
-} satisfies Record<ThreadAction, unknown>;
-
-export function ThreadActionIcon({ action }: { action: ThreadAction }) {
-	const Icon = ACTION_ICON[action];
-	return <Icon aria-hidden />;
 }
 
 /* The row's actions menu loads on its first press. */

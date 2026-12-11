@@ -44,6 +44,7 @@ import {
 	notifyPlusRenewed,
 	shortenPlus,
 } from "./plus";
+// biome-ignore lint/suspicious/noImportCycles: polar.ts and polar-refund.ts only call each other inside webhook handlers, never at module load
 import { handleOrderRefunded } from "./polar-refund";
 import type { ClientSession, ObjectId } from "./types";
 import type { CommerceProfile } from "./users";

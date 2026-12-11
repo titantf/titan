@@ -19,7 +19,8 @@ import { ProfileBanner } from "@/components/flair/profile-banner";
 import { GuildTag } from "@/components/guilds/guild-tag";
 import { Prose } from "@/components/site/prose";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
-import { StreakChip, StreakFire } from "@/components/streaks/streak-fire";
+import { StreakChip } from "@/components/streaks/streak-chip";
+import { StreakFire } from "@/components/streaks/streak-fire";
 import { formatNumber } from "@/lib/format";
 
 import { AuthorAvatar, RoleBadge } from "./author";

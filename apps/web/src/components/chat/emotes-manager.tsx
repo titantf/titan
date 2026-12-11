@@ -17,13 +17,13 @@ import { toast } from "@/lib/toast";
 
 import { Section } from "./emote-cells";
 import { orderEmotes } from "./emote-order";
-import { EMOTES_QUERY_KEY } from "./emote-picker";
 import {
 	AllEmotesSection,
 	FavouritesTable,
 	MyEmotesTable,
 } from "./emote-tables";
 import { NewEmoteForm } from "./new-emote-form";
+import { EMOTES_QUERY_KEY } from "./use-emotes";
 
 /** What an emote search reads: name, description and submitter. */
 const emoteText = (e: EmoteItem) =>

@@ -8,8 +8,8 @@ import {
 } from "@hype/ui/components/dropdown-menu";
 import { EllipsisIcon } from "lucide-react";
 import type { ReactElement } from "react";
-import type { ThreadAction } from "./thread-row";
-import { ACTION_LABEL, ThreadActionIcon } from "./thread-row";
+import type { ThreadAction } from "./thread-action";
+import { ACTION_LABEL, ThreadActionIcon } from "./thread-action";
 
 /**
  * A thread row's actions menu. A chunk of its own: thread-row.tsx draws a

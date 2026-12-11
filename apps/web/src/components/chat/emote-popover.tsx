@@ -16,8 +16,8 @@ import { useState } from "react";
 import { SkeletonOf, useIsSample } from "@/components/site/skullet";
 
 import { SAMPLE_EMOTES } from "./chat-samples";
-import { useEmotes } from "./emote-picker";
 import { EmoteImage } from "./emote-text";
+import { useEmotes } from "./use-emotes";
 
 function EmoteGrid({
 	title,
