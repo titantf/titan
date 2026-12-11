@@ -176,6 +176,12 @@
       "includes": ["apps/native/**"],
       "linter": {
         "rules": {
+          "correctness": {
+            "noReactNativeRawText": {
+              "level": "error",
+              "options": { "skip": ["Button.Label", "Pill", "SectionTitle"] }
+            }
+          },
           "performance": {
             "noNamespaceImport": "off"
           }
