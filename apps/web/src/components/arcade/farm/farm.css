@@ -1,0 +1,102 @@
+/*
+ * Titan Farm: the game screen. Three bands over the land: the HUD on top,
+ * the play area (the crate bed and its crop) in the middle, the toolbelt at
+ * the bottom. The scene fills the height under the page chrome and sizes
+ * everything from its own box (container units), so desktop gets a wide
+ * stage and an upright phone a tall one. HUD and belt are in farm-hud.css,
+ * motion in farm-motion.css, the land's paint in farm-land.css.
+ *
+ * Colours here are the game's own (barn red, cream print, stained wood, tank
+ * blue): they stay the same in light and dark, only the land changes.
+ */
+.tf-scene {
+	--tf-max-h: calc(100svh - var(--shell-chrome, 0rem) - var(--tf-above, 0rem));
+	--tf-cream: #f3e4c0;
+	--tf-cream-soft: rgb(243 228 192 / 0.72);
+	--tf-ink: #2a1a12;
+	--tf-red: #b8383b;
+	--tf-red-deep: #7c2124;
+	--tf-blue: #4f86a8;
+	--tf-blue-deep: #2f5d7a;
+	--tf-gold: #e8a83a;
+	--tf-gold-deep: #a86a12;
+	--tf-green: #6fae57;
+	--tf-panel: rgb(36 24 18 / 0.88);
+	--tf-panel-lip: rgb(14 8 5 / 0.55);
+	--tf-water: #6cbde6;
+	--tf-water-deep: #2f7fb4;
+	position: relative;
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	width: 100%;
+	height: var(--tf-max-h);
+	min-height: 32rem;
+	container: tf-scene / size;
+	overflow: hidden;
+	color: var(--tf-cream);
+	background: #4f93ad;
+	isolation: isolate;
+}
+:is(.tf-scene[data-theme="night"], .dark .tf-scene:not([data-theme])) {
+	background: #0c1626;
+}
+
+/* The play area: the bed stands on the ground, the stake sign beside it. */
+.tf-field {
+	position: relative;
+	z-index: 2;
+	display: grid;
+	align-items: end;
+	justify-items: center;
+	min-height: 0;
+	padding-bottom: clamp(0.25rem, 2cqh, 1.25rem);
+}
+.tf-bed {
+	position: relative;
+	width: min(30rem, 36cqw, calc((100cqh - 13.5rem) * 0.86));
+}
+.tf-plot {
+	position: relative;
+	z-index: 1;
+}
+.tf-crop {
+	position: absolute;
+	bottom: 44%;
+	left: 50%;
+	z-index: 2;
+	width: 64%;
+	aspect-ratio: 480 / 520;
+	translate: -50% 0;
+}
+.tf-crop-body,
+.tf-crop-art {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	transform-origin: 50% 95%;
+}
+.tf-scene[data-theme="night"] :is(.tf-crop-art, .tf-plot-svg, .tf-burst) {
+	filter: url("#tf-night-tint");
+}
+
+/* Night: the lantern on the bed's corner throws a warm pool on the soil. */
+.tf-scene[data-theme="night"] .tf-bed::before {
+	position: absolute;
+	inset: -30% -18% -10%;
+	z-index: 0;
+	pointer-events: none;
+	content: "";
+	background: radial-gradient(
+		closest-side,
+		rgb(255 190 100 / 0.28),
+		rgb(255 170 70 / 0.08) 60%,
+		transparent
+	);
+}
+
+@container tf-scene (max-width: 44rem) {
+	.tf-bed {
+		width: min(26rem, 84cqw, calc((100cqh - 17rem) * 0.86));
+	}
+}

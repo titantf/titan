@@ -1,0 +1,391 @@
+// Marketplace player listings, the writes (legacy store_market: list_item.php,
+// buy_market_item.php, remove_listing.php). The reads are in
+// ./listing-views.ts, "Trade for it" in ./listing-trade.ts. Items leave and
+// come back through the item gateway (moveToMarket / moveFromMarket), which
+// records every hop in the item history.
+import {
+	InventoryItemModel,
+	MarketListingModel,
+	mongoose,
+	StoreItemModel,
+} from "@hype/db";
+import { debit } from "@hype/db/lib/wallet";
+import { Effect } from "effect";
+
+import { fromPromise, tryFromPromise, trySync } from "../../lib/effect/promise";
+import { runPromise } from "../../lib/effect/runtime";
+import { now, transaction } from "../../lib/effect/services";
+import { moveFromMarket, moveToMarket, pruneLoadout } from "../inventory";
+
+import {
+	type Actor,
+	dollars,
+	type Id,
+	isInsufficientFunds,
+	isMarketError,
+	itemLabel,
+	loadItemViewsEffect,
+	marketFail,
+	notifyEffect,
+	type Session,
+	toItemView,
+	toObjectId,
+} from "./common";
+import { validateWants, type WantInput } from "./item-trades";
+import type { ListingLean } from "./listing-views";
+import { referencePrice, validateListingPrice } from "./price-cap";
+import {
+	afterItemWrite,
+	clearItemCaches,
+	paySeller,
+	recordSale,
+} from "./settlement";
+import { assertItemMarketable, assertMarketable } from "./tradable";
+
+export {
+	type ListingKind,
+	type ListingLean,
+	listingOverview,
+	listingOverviewEffect,
+	listingsForItem,
+	listingsForItemEffect,
+	listingsOfUser,
+	listingsOfUserEffect,
+	OVERVIEW_TTL_MS,
+	resolveStoreItem,
+	resolveStoreItemEffect,
+} from "./listing-views";
+export { validateListingPrice } from "./price-cap";
+
+/**
+ * Listing writes drop the cached overview and the cached reads of the items
+ * once they settle (a sale changes the summary, the chart and the sales),
+ * also on failure or interruption.
+ */
+const afterWriteEffect = Effect.ensuring(
+	Effect.sync(() => clearItemCaches(null))
+);
+
+/** `afterWriteEffect` for listing writes that are promise code (./listing-trade.ts). */
+export function afterWrite<T>(write: Promise<T>): Promise<T> {
+	return afterItemWrite(write, () => null);
+}
+
+/** Promise code that rejects with a `MarketError` as a typed failure. */
+const marketCall = <A>(evaluate: () => PromiseLike<A>) =>
+	tryFromPromise(evaluate, isMarketError);
+
+/**
+ * The terms of a new listing: the wanted items when it sells for items, and
+ * the price check. Selling for items: the 2× cap applies to the credits on
+ * top only, and there may be none.
+ */
+function listingTerms(
+	def: Parameters<typeof referencePrice>[0] & { _id: Id },
+	priceCents: number,
+	wants: WantInput[],
+	session: Session
+) {
+	return Effect.gen(function* () {
+		const forItems = wants.length > 0;
+		const stored = forItems
+			? yield* marketCall(() => validateWants(wants, def._id, session))
+			: undefined;
+		if (!forItems || priceCents !== 0) {
+			const shopPrice = yield* marketCall(() => referencePrice(def, session));
+			yield* trySync(
+				() => validateListingPrice(priceCents, shopPrice),
+				isMarketError
+			);
+		}
+		return stored;
+	});
+}
+
+/**
+ * list_item.php: move an inventory item onto the Marketplace, for a credit
+ * price or (with `wants`) for items, with `priceCents` as credits on top.
+ */
+export const createListingEffect = Effect.fn("market.createListing")(function* (
+	actor: Actor,
+	inventoryItemId: Id,
+	priceCents: number,
+	wants: WantInput[] = []
+) {
+	return yield* transaction((session) =>
+		Effect.gen(function* () {
+			const inv = yield* fromPromise(() =>
+				InventoryItemModel.findOne(
+					{ _id: toObjectId(inventoryItemId), userId: actor.userId },
+					null,
+					{ session }
+				).lean()
+			);
+			if (!inv) {
+				return yield* marketFail(
+					404,
+					"NOT_FOUND",
+					"That item is not in your inventory."
+				);
+			}
+			if (inv.favourite) {
+				return yield* marketFail(
+					409,
+					"FAVOURITE",
+					"Favourited items cannot be listed. Unfavourite it first."
+				);
+			}
+			const def = yield* fromPromise(() =>
+				StoreItemModel.findById(inv.itemId, null, { session }).lean()
+			);
+			if (!def) {
+				return yield* marketFail(404, "NOT_FOUND", "Unknown item.");
+			}
+			// Earned and season Flair never reaches the Marketplace.
+			yield* trySync(() => assertMarketable(def), isMarketError);
+			const stored = yield* listingTerms(def, priceCents, wants, session);
+			// Conditional delete (through the item gateway, which records the
+			// listing in the item history): only succeeds once even under
+			// concurrent requests. The snapshot carries the copy's own data.
+			const listingId = new mongoose.Types.ObjectId();
+			const moved = yield* fromPromise(() =>
+				moveToMarket(
+					{ _id: inv._id, favourite: { $ne: true }, userId: actor.userId },
+					{ id: listingId, price: priceCents },
+					session
+				)
+			);
+			if (!moved) {
+				return yield* marketFail(
+					409,
+					"CONFLICT",
+					"That item is no longer available."
+				);
+			}
+			// Listed items leave the inventory: unequip the last copy.
+			yield* fromPromise(() =>
+				pruneLoadout(actor.userId, { itemIds: [moved.row.itemId], session })
+			);
+			yield* fromPromise(() =>
+				MarketListingModel.create(
+					[
+						{
+							_id: listingId,
+							...(stored ? { forItems: true, wants: stored } : {}),
+							itemId: def._id,
+							price: priceCents,
+							sellerId: actor.userId,
+							sellerSteamId: actor.steamId ?? undefined,
+							snapshot: moved.snapshot,
+						},
+					],
+					{ session }
+				)
+			);
+			const item = toItemView(def);
+			const asking = stored
+				? `${stored.reduce((sum, w) => sum + w.quantity, 0)} items${priceCents > 0 ? ` and ${dollars(priceCents)}` : ""}`
+				: dollars(priceCents);
+			return {
+				id: String(listingId),
+				item,
+				message: `${item.quality} ${item.name} was successfully listed on the Marketplace for ${asking}.`,
+				price: priceCents,
+			};
+		})
+	);
+}, afterWriteEffect);
+
+export const createListing = (
+	actor: Actor,
+	inventoryItemId: Id,
+	priceCents: number,
+	wants: WantInput[] = []
+) => runPromise(createListingEffect(actor, inventoryItemId, priceCents, wants));
+
+/** How long a repeated buy of a listing the caller just bought reports success. */
+const OWN_PURCHASE_WINDOW_MS = 15 * 60 * 1000;
+
+/**
+ * The caller bought this listing moments ago (a retry whose first response
+ * was lost): the purchase view instead of "purchased by someone else".
+ */
+export const ownRecentPurchaseEffect = Effect.fnUntraced(function* (
+	listingId: Id,
+	actor: Actor,
+	session: Session
+) {
+	const at = yield* now;
+	const listing = yield* fromPromise(() =>
+		MarketListingModel.findOne(
+			{
+				_id: toObjectId(listingId),
+				buyerId: actor.userId,
+				closedAt: { $gte: new Date(at.getTime() - OWN_PURCHASE_WINDOW_MS) },
+				status: "sold",
+			},
+			null,
+			{ session }
+		).lean<ListingLean>()
+	);
+	if (!listing) {
+		return null;
+	}
+	const items = yield* loadItemViewsEffect([listing.itemId], session);
+	const item = items.get(String(listing.itemId));
+	return { item: item ?? null, label: itemLabel(item), price: listing.price };
+});
+
+export const ownRecentPurchase = (
+	listingId: Id,
+	actor: Actor,
+	session: Session
+) => runPromise(ownRecentPurchaseEffect(listingId, actor, session));
+
+/** buy_market_item.php: buy a listing with credits, pay the seller. */
+export const buyListingEffect = Effect.fn("market.buyListing")(function* (
+	actor: Actor,
+	listingId: Id
+) {
+	return yield* transaction((session) =>
+		Effect.gen(function* () {
+			const at = yield* now;
+			const listing = yield* fromPromise(() =>
+				MarketListingModel.findOneAndUpdate(
+					{ _id: toObjectId(listingId), status: "active" },
+					{ $set: { buyerId: actor.userId, closedAt: at, status: "sold" } },
+					{ returnDocument: "before", session }
+				).lean<ListingLean>()
+			);
+			if (!listing) {
+				const own = yield* ownRecentPurchaseEffect(listingId, actor, session);
+				if (own) {
+					return own;
+				}
+				return yield* marketFail(
+					409,
+					"SOLD",
+					"The item you were trying to purchase has already been purchased by someone else."
+				);
+			}
+			if (String(listing.sellerId) === String(actor.userId)) {
+				return yield* marketFail(
+					409,
+					"OWN_LISTING",
+					"You cannot buy your own listing. Remove it instead."
+				);
+			}
+			if (listing.forItems) {
+				// A credit buy must never take a listing that asks for items.
+				return yield* marketFail(
+					409,
+					"ITEMS_REQUIRED",
+					"This listing asks for items. Use Trade for it."
+				);
+			}
+			yield* marketCall(() => assertItemMarketable(listing.itemId, session));
+			// Debit before credit: the buyer pays, then the seller is paid
+			// through the one payout function (the same two ledger rows as
+			// before: -price "to" the seller, +price "from" the buyer).
+			const ref = { id: listing._id, type: "MarketListing" };
+			yield* tryFromPromise(
+				() =>
+					debit(actor.userId, "credits", listing.price, {
+						meta: { to: String(listing.sellerId) },
+						reason: "market.listing.buy",
+						ref,
+						session,
+					}),
+				isInsufficientFunds
+			);
+			const { fee, net } = yield* fromPromise(() =>
+				paySeller(listing.sellerId, listing.price, {
+					meta: { from: String(actor.userId) },
+					reason: "market.listing.buy",
+					ref,
+					session,
+				})
+			);
+			yield* fromPromise(() => moveFromMarket(listing, actor, "sold", session));
+			// The sale row commits with the purchase, or not at all.
+			yield* fromPromise(() =>
+				recordSale(
+					{
+						buyerId: actor.userId,
+						fee,
+						itemId: listing.itemId,
+						listingId: listing._id,
+						price: listing.price,
+						sellerId: listing.sellerId,
+						soldAt: at,
+						source: "listing",
+					},
+					session
+				)
+			);
+			const items = yield* loadItemViewsEffect([listing.itemId], session);
+			const item = items.get(String(listing.itemId));
+			const label = itemLabel(item);
+			yield* notifyEffect(
+				[
+					{
+						category: "market",
+						message: `A ${label} you listed on the Marketplace has been sold to ${actor.name}. Your account has been credited ${dollars(net)}.`,
+						payload: {
+							href: `/market/${String(listing.itemId)}`,
+							listingId: String(listing._id),
+						},
+						recipientId: listing.sellerId,
+						title: "Item Sold on Marketplace",
+						type: "market.listing.sold",
+					},
+				],
+				session
+			);
+			return { item: item ?? null, label, price: listing.price };
+		})
+	);
+}, afterWriteEffect);
+
+export const buyListing = (actor: Actor, listingId: Id) =>
+	runPromise(buyListingEffect(actor, listingId));
+
+/** remove_listing.php: the seller cancels a listing; the item returns to their inventory. */
+export const removeListingEffect = Effect.fn("market.removeListing")(function* (
+	actor: Actor,
+	listingId: Id
+) {
+	return yield* transaction((session) =>
+		Effect.gen(function* () {
+			const at = yield* now;
+			const listing = yield* fromPromise(() =>
+				MarketListingModel.findOneAndUpdate(
+					// Ownership enforced in the filter (legacy IDOR fixed).
+					{
+						_id: toObjectId(listingId),
+						sellerId: actor.userId,
+						status: "active",
+					},
+					{ $set: { closedAt: at, status: "removed" } },
+					{ returnDocument: "before", session }
+				).lean<ListingLean>()
+			);
+			if (!listing) {
+				return yield* marketFail(
+					404,
+					"NOT_FOUND",
+					"The item you were trying to unlist does not exist."
+				);
+			}
+			yield* fromPromise(() =>
+				moveFromMarket(listing, actor, "unlisted", session)
+			);
+			const items = yield* loadItemViewsEffect([listing.itemId], session);
+			const item = items.get(String(listing.itemId)) ?? null;
+			return { item, label: itemLabel(item) };
+		})
+	);
+}, afterWriteEffect);
+
+export const removeListing = (actor: Actor, listingId: Id) =>
+	runPromise(removeListingEffect(actor, listingId));

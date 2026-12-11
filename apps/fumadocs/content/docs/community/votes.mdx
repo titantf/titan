@@ -1,0 +1,61 @@
+---
+title: Votes
+description: Community polls, creating votes with voting tickets, voting, payouts and results.
+---
+
+The <SiteLink href="/votes">voting board</SiteLink> lets the community make decisions
+together. It shows **Featured** votes picked by moderators, then **Open** and **Closed**
+votes. A vote counts as closed once its end date has passed, or when it was accepted or
+closed.
+
+## Voting
+
+- You get **one normal vote** per poll. On polls that allow **multiple choice**, that one
+  vote can pick several options.
+- Some polls have a **payout**: your normal vote pays you a random amount of credits within
+  the range shown on the poll. Only the site owner can set a payout.
+- On the voting board, the result bar of a poll shows only after you have voted. On the
+  poll's own page, results stay hidden from signed-in players until they vote or the poll
+  ends.
+- A poll is open until its end date, or until it is closed or accepted. A poll with no end
+  date stays open until someone closes it.
+- Each poll has a discussion thread.
+
+### Voting tickets
+
+A **voting ticket** is an item in your inventory. On polls that allow voting tickets, a
+ticket casts an **extra vote** for an option.
+
+- Ticket votes are counted and shown separately from normal votes.
+- Ticket votes do not earn a payout.
+- One ticket is used per option you vote for.
+
+## Creating a vote
+
+Any signed-in player can create a vote. It costs **1 voting ticket**, and you can create
+at most **10 votes per hour**. A vote has:
+
+| Field | Notes |
+| --- | --- |
+| Question | Required, up to 200 characters |
+| Banner, details, tags | Optional. Details support Markdown. Up to 20 tags |
+| Options | At least one; the form starts with two |
+| End date | Or **No End** |
+| Multiple Choice | Optional |
+| Allow Voting Tickets | Optional |
+
+You can edit, close or delete your own votes. Once people have started voting, the
+options are locked: to change them, close the vote and make a new one. When staff have
+set up the Discord webhook, new votes are announced on Discord.
+
+## Statuses
+
+| Status | Meaning |
+| --- | --- |
+| Pending | Not reviewed yet (no badge is shown on the board) |
+| Accepted | Accepted by a moderator. The author can no longer close it |
+| Closed | Closed by its author |
+| Closed by Mod | Closed by a moderator, with a reason sent to the author |
+
+Moderators can also edit or delete any vote. When a moderator accepts or closes your
+vote, you get a notification.

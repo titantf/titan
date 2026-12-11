@@ -1,0 +1,91 @@
+/*
+ * The picture walls (components/gallery): the masonry grid and the title
+ * that shows the pictures through its letters.
+ */
+@layer components {
+	/*
+	 * Masonry without script: the row height is one sixth of a column, and a
+	 * tile spans as many rows as its shape needs (wall-layout.ts). The gutter
+	 * is padding inside each tile, so the maths has no gap in it.
+	 */
+	.gallery-wall-box {
+		margin-inline: -3px;
+		container-type: inline-size;
+	}
+	.gallery-wall {
+		--cols: 2;
+		display: grid;
+		grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+		grid-auto-rows: calc(100cqw / var(--cols) / 6);
+		grid-auto-flow: dense;
+	}
+	@container (min-width: 520px) {
+		.gallery-wall {
+			--cols: 3;
+		}
+	}
+	@container (min-width: 860px) {
+		.gallery-wall {
+			--cols: 4;
+		}
+	}
+	@container (min-width: 1180px) {
+		.gallery-wall {
+			--cols: 5;
+		}
+	}
+	@container (min-width: 1500px) {
+		.gallery-wall {
+			--cols: 6;
+		}
+	}
+
+	/*
+	 * The title is cut out of the pictures: a montage (three rows of
+	 * screenshots, `--montage`) shows through the letters and drifts slowly.
+	 * Each row is one line of text high, so wrapped lines show whole pictures.
+	 * Without a montage the title is plain text.
+	 */
+	:root {
+		--gallery-wash: #8d96a1;
+		--gallery-blend: multiply;
+	}
+	.dark {
+		--gallery-wash: #4d5259;
+		--gallery-blend: screen;
+	}
+	.gallery-title[data-montage] {
+		color: transparent;
+		background-color: var(--foreground);
+		/*
+		 * A grey layer keeps every picture readable as letters: multiplied in
+		 * light mode (a white screenshot turns grey), screened in dark mode (a
+		 * black one does).
+		 */
+		background-image:
+			linear-gradient(var(--gallery-wash), var(--gallery-wash)), var(--montage);
+		background-repeat: repeat;
+		-webkit-background-clip: text;
+		background-clip: text;
+		background-size:
+			auto,
+			auto 2.85em;
+		background-blend-mode: var(--gallery-blend), normal;
+		animation: gallery-title-drift 90s linear infinite;
+	}
+	.gallery-title[data-montage]:hover {
+		animation-play-state: paused;
+	}
+	@keyframes gallery-title-drift {
+		to {
+			/* One montage width (3200 x 675 at 2.85em high), so the loop has no seam. */
+			background-position: calc(-2.85em * 3200 / 675) 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.gallery-title[data-montage] {
+			animation: none;
+		}
+	}
+}

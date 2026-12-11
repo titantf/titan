@@ -1,0 +1,12 @@
+/*
+ * Phones: over the farm the "Back to Arcade" row floats in the scene top
+ * left (see arcade-back.tsx), where the farm's name plate sits. The farm's
+ * top row (name plate, wallet, tank) starts below the link (2.75rem) so
+ * neither covers the other. From md up the row sits above the scene and
+ * nothing moves. Unlayered, like farm-hud.css, so it wins over `.tf-hud`.
+ */
+@media (width < 48rem) {
+	[data-arcade-back] + [data-page-flush] .tf-hud {
+		padding-top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.15rem);
+	}
+}

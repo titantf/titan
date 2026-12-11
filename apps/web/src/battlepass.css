@@ -1,0 +1,14 @@
+/*
+ * Battle pass (components/battlepass). A strip of paper ticket stubs on a
+ * rail, with a major-update poster on top. Each season wears its own spot of
+ * the 2026 gradient (`.season-paint` with `--season-at`, from micro.css) and
+ * its flat colour (`--season-color`) for the lit rail, the XP bar and the
+ * premium lane. Reduced motion and the Quiet look get still versions.
+ */
+
+@import "./battlepass-hero.css";
+@import "./battlepass-track.css";
+@import "./battlepass-stubs.css";
+@import "./battlepass-phone.css";
+@import "./battlepass-tierup.css";
+@import "./battlepass-calm.css";

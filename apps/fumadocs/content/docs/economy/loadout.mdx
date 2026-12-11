@@ -1,0 +1,70 @@
+---
+title: Loadout
+description: Equipping items into loadout presets, random item slots and in-game loadout commands.
+---
+
+The <SiteLink href="/loadout">loadout</SiteLink> page controls what you have equipped on our
+servers. You have **8 presets (A to H)**. Pick the current preset on the loadout page, with
+**Loadout Preset** in [in-game settings](/docs/getting-started/in-game-settings), or in-game
+with `!preset <A-H>`.
+
+| Slot group | Slots per preset |
+| --- | --- |
+| Consumables | 8 |
+| Battle Calls | 8 |
+| Emotes | 8 |
+| Sprays | 8 |
+| REMs | 8 |
+| Passive Name Tags | 8 |
+| Name Tag (before your name), Name Tag (after your name) | 1 each |
+| Name Dye, Chat Dye | 1 each |
+| Badge, Trail, Dispenser Theme | 1 each |
+| Taunt Reaction, Ubercharge Reaction, Charge Reaction | 1 each |
+| Death Cry, Medic Cry | 1 each |
+| Chat Bubbles (the `!cb` quick slots) | 8 |
+| Prefix Divider, Hud Title, Spectator Tag, \*DEAD\* Tag | 1 each |
+| Join Message, Join Team Message, Leave Message, Death Card | 1 each |
+
+Click a slot to pick one of your items for it, or use **Equip** in an item's inspect window
+in your [inventory](/docs/economy/inventory) and choose the preset and slot. **Clear**
+unequips every slot of a preset.
+
+When an equipped item leaves your inventory (sold, listed, traded, put into a
+[game](/docs/economy/inventory#items-in-games) or deleted) and it was your last copy, it is
+unequipped.
+
+## Name tags
+
+Your name has two name tag slots: one tag before your name and one after it, for example
+**Esquire** Kettle Drum **of Dustbowl**. Any name tag fits either slot. Pick them on the
+**Name** card of the <SiteLink href="/loadout">loadout</SiteLink> page (it previews your name
+in game chat and on the site) or with `!loadout` in game.
+
+- One tag cannot be worn twice. Picking the tag that is in the other slot moves it: the
+  other slot is left empty.
+- Both tags show in game chat, and on the site beside your name in posts, the forum, chat,
+  player search, player cards and your profile. Other players see the tags of your current
+  preset.
+- Game chat has room for **48 characters** for your name and its tags (letters such as é or
+  ★ count as more than one). When they do not all fit, the tag after your name is left out
+  first, then the one before it. A tag is never cut, and neither is your name.
+- On the site, post and chat rows leave out a tag the same way when your name and tags are
+  too long (sooner on a phone). Your profile always shows both.
+- The kill feed and the scoreboard show your Steam name only.
+- A name tag made for after the name has a **\*** in its item name. If you wore one before
+  the second slot existed, it was moved to the slot after your name for you.
+
+## Random item slots
+
+Instead of a specific item, any slot can be set to **Random Item**. The slot picks a random
+item from your **favourited** items of that type right away (also while you are in game),
+and picks again every time you connect to a server or type `!refresh`. The loadout page
+shows the item it picked. If none of your favourites fit the slot, the page warns you and
+the slot stays empty until you favourite one; it then fills itself.
+
+## In-game
+
+- `!loadout` (or `!lo`) opens your loadout.
+- `!preview <item id>` previews name tags, name and chat dyes, battle calls, medic cries,
+  death cries, ubercharge and charge reactions, REMs and dispenser themes. The inspect window on the website copies the
+  command for you.

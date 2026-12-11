@@ -1,0 +1,14 @@
+{
+  "title": "Help center",
+  "icon": "LifeBuoy",
+  "pages": [
+    "index",
+    "faq",
+    "tickets",
+    "reporting",
+    "bans",
+    "downloads",
+    "applications",
+    "creator-sponsorship"
+  ]
+}

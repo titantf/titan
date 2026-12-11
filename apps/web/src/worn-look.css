@@ -1,0 +1,309 @@
+/*
+ * Worn look (components/worn-look): a player's class model in 3D, wearing
+ * their cosmetics. `.worn-look` is the figure itself (fills its box: a podium
+ * slot, the Wardrobe stage). `.worn-stage` is the lit room around one figure:
+ * a wall in the team colour with a soft spot behind the head, like the game's
+ * class portraits, and a floor that takes the figure's shadow.
+ */
+@layer components {
+	.worn-look {
+		position: relative;
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+	.worn-look-fallback {
+		position: absolute;
+		inset: 0;
+		display: block;
+	}
+	/* Where the figure stands in its box; a stage sets --figure-inset. */
+	.worn-look-stage {
+		position: absolute;
+		inset: var(--figure-inset, 0);
+		display: block;
+	}
+	.worn-look-fallback > * {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		object-position: 50% 100%;
+	}
+	.worn-look-canvas {
+		display: block;
+		width: 100%;
+		height: 100%;
+		/* A sideways swipe turns the figure; an up or down swipe scrolls the page. */
+		touch-action: pan-y;
+		cursor: grab;
+		opacity: 0;
+		transition: opacity var(--figure-fade, 0.35s) ease-out;
+	}
+	.worn-look-canvas:active {
+		cursor: grabbing;
+	}
+	.worn-look[data-state="ready"] .worn-look-canvas {
+		opacity: 1;
+	}
+	.worn-look[data-state="failed"] .worn-look-stage {
+		display: none;
+	}
+
+	/*
+	 * On a podium plinth. The slot's flex parents shrink to what stands in
+	 * it, and a canvas has no size of its own, so the figure brings its width.
+	 * Taller than wide: a standing figure fills the height.
+	 */
+	.podium-slot:has(> .worn-look) {
+		aspect-ratio: 3 / 4;
+	}
+	.podium-slot > .worn-look {
+		width: calc(var(--fig) * 1.05);
+		max-width: 100%;
+		height: auto;
+		aspect-ratio: 3 / 4;
+	}
+
+	.worn-stage {
+		--wall-spot: oklch(0.58 0.12 30);
+		--wall-mid: oklch(0.37 0.09 28);
+		--wall-edge: oklch(0.19 0.04 28);
+		--rim: oklch(0.72 0.16 35);
+		container: worn-stage / inline-size;
+	}
+	.worn-stage[data-team="blu"] {
+		--wall-spot: oklch(0.6 0.06 235);
+		--wall-mid: oklch(0.4 0.05 235);
+		--wall-edge: oklch(0.2 0.03 240);
+		--rim: oklch(0.75 0.1 230);
+	}
+	.worn-stage-scene {
+		position: relative;
+		aspect-ratio: 4 / 5;
+		overflow: hidden;
+		background: radial-gradient(
+			ellipse 60% 46% at 50% 36%,
+			var(--wall-spot) 0%,
+			var(--wall-mid) 46%,
+			var(--wall-edge) 100%
+		);
+		border-radius: 1.5rem;
+		box-shadow:
+			inset 0 0 0 1px oklch(1 0 0 / 0.08),
+			inset 0 -5rem 4rem -2rem oklch(0 0 0 / 0.45);
+		transition: background 0.4s ease;
+	}
+	@container worn-stage (min-width: 40rem) {
+		.worn-stage-scene {
+			aspect-ratio: 16 / 10;
+		}
+	}
+	/* The floor: a lit oval the figure stands on, with its shadow. */
+	.worn-stage-floor {
+		position: absolute;
+		bottom: 3%;
+		left: 50%;
+		width: min(64%, 26rem);
+		aspect-ratio: 5 / 1;
+		background:
+			radial-gradient(
+				ellipse 34% 40% at 50% 46%,
+				oklch(0 0 0 / 0.6),
+				transparent 100%
+			),
+			radial-gradient(
+				ellipse 50% 50% at 50% 50%,
+				color-mix(in oklab, var(--rim) 34%, transparent),
+				transparent 72%
+			);
+		border-radius: 50%;
+		translate: -50% 0;
+	}
+	.worn-stage-scene .worn-look {
+		position: absolute;
+		inset: 4% 0 5%;
+		width: auto;
+		height: auto;
+	}
+	.worn-stage-hint {
+		position: absolute;
+		top: 1rem;
+		right: 1rem;
+		padding: 0.3rem 0.75rem;
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: oklch(1 0 0 / 0.86);
+		pointer-events: none;
+		background: oklch(0 0 0 / 0.38);
+		border-radius: 999px;
+	}
+	.worn-stage-name {
+		position: absolute;
+		top: 0.85rem;
+		left: 1.1rem;
+		font-size: clamp(1.25rem, 5cqi, 2.25rem);
+		font-weight: 800;
+		line-height: 1;
+		color: oklch(1 0 0 / 0.94);
+		text-shadow: 0 2px 0 oklch(0 0 0 / 0.35);
+		pointer-events: none;
+	}
+	/* Inside another box (the Wardrobe dialog): the scene takes that box. */
+	/* The figure stands above the controls; the picture fills the box. */
+	.worn-stage-fill {
+		--figure-inset: 6% 0 12%;
+		position: absolute;
+		inset: 0;
+	}
+	.worn-stage-fill .worn-stage-scene {
+		height: 100%;
+		aspect-ratio: auto;
+		border-radius: 0;
+	}
+	/* Clear of the dialog's close button in the corner. */
+	.worn-stage-fill .worn-stage-hint {
+		top: 0.75rem;
+		right: 3.25rem;
+	}
+	.worn-stage-fill .worn-look {
+		inset: 0;
+	}
+	.worn-stage-fill .worn-stage-floor {
+		bottom: 10%;
+	}
+	/* Controls over the bottom of the scene. */
+	.worn-stage-bar {
+		position: absolute;
+		right: 0.75rem;
+		bottom: 0.75rem;
+		left: 0.75rem;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		align-items: center;
+		justify-content: space-between;
+	}
+	.worn-stage-stepper {
+		align-items: center;
+	}
+	.worn-stage-class {
+		min-width: 5.5rem;
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: white;
+		text-align: center;
+		text-shadow: 0 1px 0 oklch(0 0 0 / 0.4);
+	}
+
+	.worn-stage-controls {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1rem;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 0.875rem;
+	}
+	.worn-stage-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.375rem;
+	}
+	.worn-chip {
+		padding: 0.4rem 0.8rem;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		line-height: 1.2;
+		color: var(--foreground);
+		background: var(--card);
+		border: 1px solid var(--border);
+		border-radius: 999px;
+		transition:
+			background 0.15s,
+			border-color 0.15s,
+			color 0.15s;
+	}
+	.worn-chip:hover {
+		border-color: color-mix(in oklab, var(--foreground) 35%, transparent);
+	}
+	.worn-chip[aria-pressed="true"] {
+		color: var(--background);
+		background: var(--foreground);
+		border-color: transparent;
+	}
+	.worn-chip[data-team="red"][aria-pressed="true"] {
+		color: white;
+		background: oklch(0.52 0.17 28);
+	}
+	.worn-chip[data-team="blu"][aria-pressed="true"] {
+		color: white;
+		background: oklch(0.5 0.09 240);
+	}
+	.worn-chip-icon {
+		padding: 0.4rem;
+	}
+	/* Chips over the scene (the Wardrobe dialog). */
+	.worn-stage-bar .worn-chip {
+		color: white;
+		background: oklch(0 0 0 / 0.5);
+		border-color: oklch(1 0 0 / 0.2);
+	}
+	.worn-stage-bar .worn-chip[aria-pressed="true"]:not([data-team]) {
+		color: black;
+		background: white;
+	}
+
+	/* The profile's "Worn in game" card: a small stage in the card. */
+	.worn-card-stage {
+		--figure-inset: 4% 0 6%;
+		position: relative;
+		aspect-ratio: 4 / 5;
+		overflow: hidden;
+		border-radius: 0.875rem;
+	}
+	.worn-card-stage .worn-stage-hint {
+		display: none;
+	}
+	.worn-card-stage .worn-stage-floor {
+		bottom: 4%;
+	}
+
+	/*
+	 * The render page (/render/worn): one look filling the window on nothing,
+	 * or on the team wall, for the worker that photographs the avatars.
+	 */
+	.worn-render {
+		/* The worker photographs at once: no fade in. */
+		--figure-fade: 0s;
+		--wall-spot: oklch(0.58 0.12 30);
+		--wall-mid: oklch(0.37 0.09 28);
+		--wall-edge: oklch(0.19 0.04 28);
+		position: fixed;
+		inset: 0;
+		z-index: 2147483000;
+	}
+	.worn-render[data-team="blu"] {
+		--wall-spot: oklch(0.6 0.06 235);
+		--wall-mid: oklch(0.4 0.05 235);
+		--wall-edge: oklch(0.2 0.03 240);
+	}
+	.worn-render[data-bg="team"] {
+		background: radial-gradient(
+			circle at 50% 42%,
+			var(--wall-spot) 0%,
+			var(--wall-mid) 38%,
+			var(--wall-edge) 100%
+		);
+	}
+	html:has(.worn-render[data-bg="transparent"]),
+	html:has(.worn-render[data-bg="transparent"]) body {
+		background: transparent;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.worn-look-canvas,
+		.worn-stage-scene {
+			transition: none;
+		}
+	}
+}

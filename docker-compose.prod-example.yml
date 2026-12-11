@@ -1,0 +1,268 @@
+# Production topology example (single host). Adapt before use: pin images by
+# digest, size the replica set (3 members or a managed cluster), and keep
+# secrets in files outside the repository.
+#
+#   edge (caddy :443) ─▶ web (Next, x2) ─/api rewrite─▶ api (Hono, xN, JOBS_ENABLED=false)
+#                     └▶ docs                          scheduler (Hono, x1, JOBS_ENABLED=true)
+#   sync-indexes (one-shot, before any server) ─▶ mongo (replica set)
+#
+# Build (web/docs inline their URLs at BUILD time; build one image per env):
+#   docker build -f apps/server/Dockerfile -t hype-server:prod .
+#   docker build -f apps/web/Dockerfile -t hype-web:prod \
+#     --build-arg SERVER_URL=http://api:3000 \
+#     --build-arg NEXT_PUBLIC_APP_URL=https://hype.example.com \
+#     --build-arg NEXT_PUBLIC_DOCS_URL=https://docs.hype.example.com \
+#     --build-arg CLIENT_IP_HEADER=x-real-ip .
+#   docker build -f apps/fumadocs/Dockerfile -t hype-docs:prod \
+#     --build-arg NEXT_PUBLIC_DOCS_URL=https://docs.hype.example.com \
+#     --build-arg NEXT_PUBLIC_SITE_URL=https://hype.example.com .
+#
+# Secrets (one file each, owned by uid 10001, mode 400; see README "Deploy"):
+#   sudo install -d -m 700 -o 10001 -g 10001 /etc/hype/secrets
+#   openssl rand -base64 48 | tr -d '\n' | sudo tee /etc/hype/secrets/better_auth_secret >/dev/null
+#   ... polar_access_token, polar_webhook_secret, jobs_secret (>= 32 chars each)
+#   # MongoDB: auth + internal keyFile (owned by the mongo image's uid 999),
+#   # the root/app/backup/restore passwords, and the app's connection string.
+#   openssl rand -base64 756 | sudo tee /etc/hype/secrets/mongo_keyfile >/dev/null
+#   sudo chown 999:999 /etc/hype/secrets/mongo_keyfile && sudo chmod 400 /etc/hype/secrets/mongo_keyfile
+#   for u in root app backup restore; do
+#     openssl rand -hex 24 | tr -d '\n' | sudo tee /etc/hype/secrets/mongo_${u}_password >/dev/null
+#   done
+#   printf 'mongodb://hype_app:%s@mongo:27017/hype?replicaSet=rs0&authSource=hype' \
+#     "$(sudo cat /etc/hype/secrets/mongo_app_password)" | sudo tee /etc/hype/secrets/database_url >/dev/null
+#   (mongo_*_password: chown 999:999 too; database_url: 10001:10001, mode 400.)
+#   # Trade bot: create its secrets first (apps/trade-bot/docker-compose.example.yml);
+#   # the API checks the sha256 of the bot's token and shares its HMAC key.
+#   sudo cat /etc/hype-trade-bot/secrets/bot_api_token | sha256sum | cut -d' ' -f1 | tr -d '\n' \
+#     | sudo tee /etc/hype/secrets/tradebot_api_token_sha256 >/dev/null
+#   # Staff email (Admin → People → Staff email): a Cloudflare API token with
+#   # only "Email Routing Addresses: Edit" (account) and "Email Routing Rules:
+#   # Edit" (the titan.tf zone), or an empty file to leave the page off.
+#   printf '%s' "$CF_EMAIL_TOKEN" | sudo tee /etc/hype/secrets/cloudflare_email_routing_token >/dev/null
+#   sudo chown 10001:10001 /etc/hype/secrets/* && sudo chmod 400 /etc/hype/secrets/*
+#
+#   docker compose -f docker-compose.prod-example.yml up -d
+#
+# Backups and the legacy cutover: docs/ops/backup.md, docs/ops/cutover.md.
+
+x-server-env: &server-env
+  NODE_ENV: production
+  HOST: 0.0.0.0
+  PORT: "3000"
+  # mongodb://hype_app:<password>@mongo:27017/hype?replicaSet=rs0&authSource=hype
+  # (least-privilege user from docker/mongo-init/01-users.js).
+  DATABASE_URL_FILE: /run/secrets/database_url
+  BETTER_AUTH_URL: https://hype.example.com
+  CORS_ORIGIN: https://hype.example.com
+  PUBLIC_SITE_URL: https://hype.example.com
+  POLAR_SUCCESS_URL: https://hype.example.com/success?checkout_id={CHECKOUT_ID}
+  POLAR_SERVER: production
+  # Caddy overwrites X-Real-IP (docker/Caddyfile.example). Required in
+  # production: the server refuses to boot without a client-IP rule.
+  CLIENT_IP_HEADER: x-real-ip
+  # NAME_FILE secrets are exported as NAME by docker/env-from-files.sh.
+  BETTER_AUTH_SECRET_FILE: /run/secrets/better_auth_secret
+  POLAR_ACCESS_TOKEN_FILE: /run/secrets/polar_access_token
+  POLAR_WEBHOOK_SECRET_FILE: /run/secrets/polar_webhook_secret
+  JOBS_SECRET_FILE: /run/secrets/jobs_secret
+  # Game API v1: game servers call https://<site>/api/game/v1 through the edge
+  # (Caddy → web → /api rewrite), so GAME_API_ALLOW_HTTP stays false. Optional:
+  # GAME_ADMIN_DISCORD_WEBHOOK (in-game bans → staff channel), as a *_FILE secret.
+  # Observability (docs/ops/monitoring.md): ship wide events to an OTLP
+  # collector instead of relying on the capped json-file logs, and scrape
+  # GET /metrics on the API port from inside this network.
+  # OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+  # METRICS_TOKEN_FILE: /run/secrets/metrics_token
+  # GAME_REV_WATCHER and LIVE_STREAM are set per service below.
+  # Staff email: handle@titan.tf forwarding through Cloudflare Email Routing
+  # (inbound only). An empty token file leaves the page "not configured".
+  CLOUDFLARE_EMAIL_ROUTING_TOKEN_FILE: /run/secrets/cloudflare_email_routing_token
+  STAFF_EMAIL_DOMAIN: titan.tf
+  # Trade bot (Titan+ paid with TF2 keys; the bot service is included below).
+  TRADEBOT_ENABLED: "true"
+  TRADEBOT_TRADE_URL: https://steamcommunity.com/tradeoffer/new/?partner=39734273&token=example
+  TRADEBOT_BOT_STEAMID: "76561198000000000" # = BOT_STEAM_ID of the bot
+  TRADEBOT_API_TOKEN_SHA256_FILE: /run/secrets/tradebot_api_token_sha256
+  TRADEBOT_HMAC_SECRET_FILE: /run/secrets/bot_hmac_secret
+
+# Every service caps its Docker logs: json-file without options grows until
+# the disk is full (mongod alone logs every connection and slow query).
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "50m", max-file: "5" }
+
+x-server: &server
+  image: hype-server:prod
+  restart: unless-stopped
+  read_only: true
+  user: "10001:10001"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp:size=64m,mode=1777
+  secrets:
+    - database_url
+    - better_auth_secret
+    - polar_access_token
+    - polar_webhook_secret
+    - jobs_secret
+    - tradebot_api_token_sha256
+    - cloudflare_email_routing_token
+    - bot_hmac_secret # declared by the included trade-bot compose file
+  stop_grace_period: 30s
+  logging: *logging
+
+services:
+  mongo:
+    image: mongo:8.0.34@sha256:b9924c330a8bbc5800fe9c69f04a84e221eca7b28fd049a0354147d9908fa142
+    # Auth on (keyFile = internal auth between members, required with --replSet
+    # + auth). Users: docker/mongo-init/01-users.js on first start.
+    command: ["--replSet", "rs0", "--bind_ip_all", "--keyFile", "/run/secrets/mongo_keyfile"]
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
+    secrets:
+      - mongo_keyfile
+      - mongo_root_password
+      - mongo_app_password
+      - mongo_backup_password
+      - mongo_restore_password
+    logging: *logging
+    # Docker's default is 10 s, then SIGKILL: mongod then replays its journal
+    # on the next start. A clean shutdown (checkpoint + stepdown) can take longer.
+    stop_grace_period: 60s
+    volumes:
+      - mongo-data:/data/db
+      - ./docker/mongo-init:/docker-entrypoint-initdb.d:ro
+    # Loopback only, for the legacy import, backups and restores run on this
+    # host (docs/ops/cutover.md §2, backup.md). The member is named mongo:27017
+    # inside the set, so host tools connect with directConnection=true, e.g.
+    # mongodb://hype_app:<pw>@127.0.0.1:27017/hype?directConnection=true&authSource=hype
+    # Never publish it on a public interface.
+    ports:
+      - "127.0.0.1:27017:27017"
+    # Initiates the single-member set on first start, then reports health.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet -u root -p "$$(cat /run/secrets/mongo_root_password)"
+          --authenticationDatabase admin --eval
+          "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }"
+      interval: 10s
+      timeout: 10s
+      start_period: 30s
+      retries: 10
+
+  # Deploy step: build every declared index (production runs with autoIndex
+  # off and the server refuses to boot when a unique index is missing).
+  sync-indexes:
+    <<: *server
+    restart: "no"
+    command: ["bun", "dist/sync-indexes.mjs"]
+    environment:
+      <<: *server-env
+      JOBS_ENABLED: "false"
+      GAME_REV_WATCHER: "false"
+      LIVE_STREAM: "false"
+    depends_on:
+      mongo: { condition: service_healthy }
+
+  # Exactly one scheduler: cron jobs (lotteries, jackpots, push dispatch, the
+  # game API's sweeps) and the game rev watcher (one replica is enough).
+  # The Mongo job lock makes overlap safe, but one runner keeps load flat.
+  scheduler:
+    <<: *server
+    environment:
+      <<: *server-env
+      JOBS_ENABLED: "true"
+      GAME_REV_WATCHER: "true"
+      # No client reaches the scheduler: it holds no live streams.
+      LIVE_STREAM: "false"
+    depends_on:
+      sync-indexes: { condition: service_completed_successfully }
+
+  # Request-serving replicas: never run jobs or the game rev watcher. Each
+  # replica serves the live stream (GET /api/live) from its own change stream.
+  api:
+    <<: *server
+    environment:
+      <<: *server-env
+      JOBS_ENABLED: "false"
+      GAME_REV_WATCHER: "false"
+      LIVE_STREAM: "true"
+    deploy:
+      replicas: 2
+    depends_on:
+      sync-indexes: { condition: service_completed_successfully }
+
+  web:
+    image: hype-web:prod
+    restart: unless-stopped
+    # Not read_only: Next's incremental cache writes under .next/ (ISR, images).
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      NODE_ENV: production
+      # SERVER_URL, NEXT_PUBLIC_* and CLIENT_IP_HEADER were baked in at build.
+      # Read at runtime (restart to apply; docs/ops/cutover.md, backup.md):
+      # MAINTENANCE_MODE: "true"
+      # MAINTENANCE_ALLOW_IPS: 203.0.113.7,198.51.100.4
+      # OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    logging: *logging
+    deploy:
+      replicas: 2
+    depends_on: [api]
+
+  docs:
+    image: hype-docs:prod
+    restart: unless-stopped
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+  edge:
+    image: caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_HOST: hype.example.com
+      DOCS_HOST: docs.hype.example.com
+    volumes:
+      # Behind Cloudflare's proxy (orange cloud) mount
+      # ./docker/Caddyfile.cloudflare.example instead: it takes the client IP
+      # from CF-Connecting-IP, only from Cloudflare's own addresses.
+      - ./docker/Caddyfile.example:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    logging: *logging
+    depends_on: [web, docs]
+
+# The Steam trade bot (its own secrets, volume and health port).
+include:
+  - apps/trade-bot/docker-compose.example.yml
+
+volumes:
+  mongo-data:
+  caddy-data:
+  caddy-config:
+
+secrets:
+  database_url: { file: /etc/hype/secrets/database_url }
+  mongo_keyfile: { file: /etc/hype/secrets/mongo_keyfile }
+  mongo_root_password: { file: /etc/hype/secrets/mongo_root_password }
+  mongo_app_password: { file: /etc/hype/secrets/mongo_app_password }
+  mongo_backup_password: { file: /etc/hype/secrets/mongo_backup_password }
+  mongo_restore_password: { file: /etc/hype/secrets/mongo_restore_password }
+  better_auth_secret: { file: /etc/hype/secrets/better_auth_secret }
+  polar_access_token: { file: /etc/hype/secrets/polar_access_token }
+  polar_webhook_secret: { file: /etc/hype/secrets/polar_webhook_secret }
+  jobs_secret: { file: /etc/hype/secrets/jobs_secret }
+  tradebot_api_token_sha256: { file: /etc/hype/secrets/tradebot_api_token_sha256 }
+  cloudflare_email_routing_token: { file: /etc/hype/secrets/cloudflare_email_routing_token }

@@ -1,0 +1,226 @@
+// Response shapes of /api/commerce/* (see apps/server/src/routes/commerce/*).
+// Request/response contracts shared with native live in @hype/contracts/commerce.
+import type { PageResult } from "@hype/contracts/pagination";
+
+export type { PurchaseResult } from "@hype/contracts/commerce";
+export type Paged<T> = PageResult<T>;
+
+export interface ShopItem {
+	description: string;
+	/** A text item's `#RRGGBB|text` (item-effects), null for other items. */
+	effect?: string | null;
+	featured: boolean;
+	id: string;
+	image: string;
+	legacyId: number | null;
+	/** Level range a bought copy rolls in on the server (null: no level). */
+	levelRange?: { max: number; min: number } | null;
+	name: string;
+	/** Base item id of a rarity variant, else null. */
+	parentId?: string | null;
+	previewable: boolean;
+	/** Base price: credits in cents, or gems for gem-priced items. */
+	price: number;
+	quality: string;
+	/** Discount fraction 0..1. */
+	sale: number;
+	salePrice: number;
+	type: string;
+	/** Shared text of the item's type (one per type, not per item). */
+	typeExplanation?: string | null;
+}
+
+/** One rarity of the same base item (TF2 style variants). */
+export interface ShopVariant {
+	current: boolean;
+	id: string;
+	image: string;
+	name: string;
+	quality: string;
+	salePrice: number;
+}
+
+export interface ShopItemDetail extends ShopItem {
+	purchasable: boolean;
+	variants?: ShopVariant[];
+}
+
+export interface CartLine {
+	item: ShopItem;
+	lineTotal: number;
+	quantity: number;
+	unitPrice: number;
+}
+
+export interface Cart {
+	count: number;
+	lines: CartLine[];
+	total: number;
+}
+
+export interface GiftShop {
+	/** Cheat codes (gems, used in game; `Item_CheatCode_<key>`). */
+	cheatcodes: ShopItem[];
+	exppacks: ShopItem[];
+	giftcards: ShopItem[];
+	plus: ShopItem[];
+}
+
+export interface Recipient {
+	avatar: string;
+	id: string;
+	name: string;
+	steamId: string;
+}
+
+export interface CommerceMeta {
+	buyGemsPerRefined: number;
+	categories: string[];
+	checkout: {
+		exchange: boolean;
+		expPack: boolean;
+		giftcard: boolean;
+		titanPlus: boolean;
+	};
+	sellGemCreditCents: number;
+	steamGroupUrl: string;
+	tradeUrl: string;
+	withdrawGemsPerRefined: number;
+}
+
+export interface PlusStatus {
+	active: boolean;
+	firstTimeOffer: boolean;
+	lifetime: boolean;
+	plusUntil: string | null;
+	trialClaimed: boolean;
+}
+
+export interface TopSubscriber {
+	avatar: string;
+	name: string;
+	nameColor: string;
+	rank: number;
+	steamId: string;
+	totalCents: number;
+	userId: string;
+}
+
+/** Server-cost goal: the same figures as the /servers costs card. */
+export interface MonthlyGoal {
+	/** Currency of `raisedCents` / `targetCents` (e.g. "SGD"). */
+	currency: string;
+	/** Donations this month in other currencies (not counted toward the goal). */
+	otherCurrencies?: { amountCents: number; currency: string }[];
+	raisedCents: number;
+	targetCents: number;
+}
+
+export interface PlusPage {
+	checkoutAvailable: boolean;
+	goal: MonthlyGoal;
+	status: PlusStatus | null;
+	steamGroupUrl: string;
+	topSubscribers: TopSubscriber[];
+	tradeUrl: string;
+}
+
+export interface PlusSettings {
+	background: string;
+	customTitle: string;
+	customTitleColor: string;
+	customUrl: string;
+	nameColor: string;
+	targetHudColor: string;
+	trailColor: string;
+	trailType: number;
+}
+
+export type OrderStatus =
+	| "awaiting_payment"
+	/** Metal order: waiting for staff to confirm the Steam trade. */
+	| "awaiting_trade"
+	| "pending"
+	| "delivered"
+	| "failed"
+	| "refunded";
+
+export type OrderType =
+	| "Buy Gems"
+	| "Sell Gems"
+	| "Withdraw Gems"
+	| "Buy Credits"
+	| "Buy Keys"
+	| "Buy Refined";
+
+export interface ExchangeOrder {
+	amount: number;
+	date: string;
+	gemsSpent: number;
+	id: string;
+	invoice: number | null;
+	/** Metal orders: Refined Metal the player stated (0 for every other order). */
+	metalRefined?: number;
+	/** Metal orders: why a closed order was closed. */
+	note?: string;
+	priceCents: number;
+	status: OrderStatus;
+	txHash: string;
+	type: OrderType;
+}
+
+export interface StockInfo {
+	key: { priceCents: number; quantity: number };
+	refined: { priceCents: number; quantity: number };
+}
+
+export interface ExchangeOverview {
+	hasTradeUrl: boolean;
+	lastActivity: string | null;
+	pendingQueue: number;
+	recent: ExchangeOrder[];
+	stock: StockInfo;
+	transactions: number;
+	wallets: { credits: number; gems: number; luckycoins: number; xp: number };
+}
+
+export interface OrderHistory extends Paged<ExchangeOrder> {
+	pendingCount: number;
+}
+
+export interface RedeemHistoryItem {
+	claimedAt: string;
+	code: string;
+	comments: string;
+	id: string;
+	legacyId: number | null;
+	reward: string;
+}
+
+export interface BillingHistory {
+	donations: {
+		amountCents: number;
+		currency: string;
+		date: string | null;
+		id: string;
+		invoice: number | null;
+		months: number;
+	}[];
+	gems: ExchangeOrder[];
+	giftcards: {
+		code: string;
+		createdAt: string;
+		creditsCents: number;
+		id: string;
+		redeemed: boolean;
+	}[];
+	payments: {
+		amountCents: number;
+		createdAt: string;
+		currency: string;
+		id: string;
+		productName: string;
+		slug: string;
+		status: string;
+	}[];
+}

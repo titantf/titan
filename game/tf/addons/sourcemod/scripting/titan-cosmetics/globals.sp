@@ -1,0 +1,207 @@
+// titan-cosmetics: shared state (cached `cosmetics` section and Titan+
+// status), game-mode checks, gamedata SDK calls and the `cosmetics.set`
+// emitter with its optimistic local patch.
+
+#define COS_TAG "\x07B5B5B5titan.tf | \x01"
+#define SKIN_VALUE_MAX 128
+
+bool g_bApi;
+bool g_bAttrib;
+
+/** TF2Items is optional (not in the pinned runtime): item-giving features check this. */
+bool Cosmetics_HasTF2Items()
+{
+	return GetExtensionFileStatus("tf2items.ext") == 1;
+}
+
+Handle g_hSDKEquipWearable;
+Handle g_hSDKPlayTauntSceneFromItem;
+
+/** Contract class keys (law TF_CLASSES), indexed by TFClassType (0 = unknown). */
+char g_sClassKeys[10][] = { "", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };
+char g_sClassNames[10][] = { "", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
+
+enum struct CosmeticsState
+{
+	bool loaded;
+	bool plus;
+	int bodyR;
+	int bodyG;
+	int bodyB;
+	char respawn[64];
+}
+
+CosmeticsState g_Cos[MAXPLAYERS + 1];
+/** Skin per class (index TFClassType 1..9): model path, "Random" or "". */
+char g_sSkins[MAXPLAYERS + 1][10][SKIN_VALUE_MAX];
+
+void Cosmetics_ResetClient(int client)
+{
+	CosmeticsState empty;
+	empty.bodyR = 255;
+	empty.bodyG = 255;
+	empty.bodyB = 255;
+	g_Cos[client] = empty;
+	for (int i = 0; i < 10; i++)
+	{
+		g_sSkins[client][i][0] = '\0';
+	}
+	Effects_Reset(client);
+	Skin_Reset(client);
+}
+
+bool Cosmetics_IsHuman(int client)
+{
+	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
+}
+
+void Cosmetics_Reply(int client, const char[] format, any ...)
+{
+	char buffer[254];
+	SetGlobalTransTarget(client);
+	VFormat(buffer, sizeof(buffer), format, 3);
+	if (client == 0)
+	{
+		PrintToServer("titan.tf | %s", buffer);
+		return;
+	}
+	PrintToChat(client, "%s%s", COS_TAG, buffer);
+}
+
+/** Read the cached `cosmetics` section and Titan+ status (never on hot paths). */
+void Cosmetics_Load(int client)
+{
+	if (!g_bApi || !Cosmetics_IsHuman(client))
+	{
+		return;
+	}
+	bool plus = false;
+	TitanAPI_GetBool(client, "profile.plus.active", plus);
+	g_Cos[client].plus = plus;
+	int value = 255;
+	if (TitanAPI_GetInt(client, "cosmetics.bodyColor.r", value))
+	{
+		g_Cos[client].bodyR = value;
+	}
+	if (TitanAPI_GetInt(client, "cosmetics.bodyColor.g", value))
+	{
+		g_Cos[client].bodyG = value;
+	}
+	if (TitanAPI_GetInt(client, "cosmetics.bodyColor.b", value))
+	{
+		g_Cos[client].bodyB = value;
+	}
+	TitanAPI_GetString(client, "cosmetics.respawnEffect", g_Cos[client].respawn, sizeof(CosmeticsState::respawn));
+	char path[48];
+	for (int i = 1; i <= 9; i++)
+	{
+		Format(path, sizeof(path), "cosmetics.skins.%s", g_sClassKeys[i]);
+		if (!TitanAPI_GetString(client, path, g_sSkins[client][i], SKIN_VALUE_MAX))
+		{
+			g_sSkins[client][i][0] = '\0';
+		}
+	}
+	if (!g_Cos[client].loaded)
+	{
+		Effects_LoadSettings(client);
+	}
+	g_Cos[client].loaded = true;
+}
+
+/** Emit `cosmetics.set` and patch the local snapshot at `section.key`. */
+bool Cosmetics_Emit(int client, JSONObject payload, const char[] patchPath, JSONObject patch)
+{
+	bool ok = g_bApi && TitanAPI_Emit(client, TITAN_EV_COSMETICS_SET, payload, TITAN_EV_COSMETICS_SET_FLAGS);
+	if (ok && patch != null)
+	{
+		TitanAPI_PatchLocal(client, patchPath, patch);
+	}
+	return ok;
+}
+
+bool Cosmetics_MapContains(const char[] needle)
+{
+	char map[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	return StrContains(map, needle, false) != -1;
+}
+
+bool Cosmetics_ServerTypeContains(const char[] needle)
+{
+	static ConVar cv = null;
+	if (cv == null)
+	{
+		cv = FindConVar("sm_servertype");
+	}
+	if (cv == null)
+	{
+		return false;
+	}
+	char type[64];
+	cv.GetString(type, sizeof(type));
+	return StrContains(type, needle, false) != -1;
+}
+
+/** Legacy g_bIsPropHunt (arena_ / ph_ maps). */
+bool Cosmetics_IsPropHunt()
+{
+	return Cosmetics_MapContains("arena_") || Cosmetics_MapContains("ph_");
+}
+
+/** Modes without skins (legacy: prop hunt, zombie fortress, WarioWare, TF2Ware). */
+bool Cosmetics_NoSkinMode()
+{
+	return Cosmetics_IsPropHunt() || Cosmetics_MapContains("szf_") || Cosmetics_MapContains("warioware_")
+		|| Cosmetics_MapContains("tf2ware2_");
+}
+
+/** Boss modes (VSH / FF2): BLU is the boss and keeps its model. */
+bool Cosmetics_BossMode()
+{
+	return Cosmetics_ServerTypeContains("VS Saxton Hale") || Cosmetics_ServerTypeContains("Freak Fortress")
+		|| Cosmetics_ServerTypeContains("Deathrun");
+}
+
+/** Idle / sandbox servers (legacy g_bIsFarmMode). */
+bool Cosmetics_FarmMode()
+{
+	return Cosmetics_ServerTypeContains("Idle") || Cosmetics_ServerTypeContains("Sandbox");
+}
+
+bool Cosmetics_ZombieMode()
+{
+	return Cosmetics_ServerTypeContains("Zombie");
+}
+
+/** Gamedata of the legacy core (tf2.titan): EquipWearable and PlayTauntSceneFromItem. */
+void Globals_LoadGameData()
+{
+	GameData conf = new GameData("tf2.titan");
+	if (conf == null)
+	{
+		LogError("titan-cosmetics: gamedata tf2.titan not found; skins and taunts are disabled");
+		return;
+	}
+	StartPrepSDKCall(SDKCall_Player);
+	if (PrepSDKCall_SetFromConf(conf, SDKConf_Virtual, "CTFPlayer::EquipWearable"))
+	{
+		PrepSDKCall_AddParameter(SDKType_CBaseEntity, SDKPass_Pointer);
+		g_hSDKEquipWearable = EndPrepSDKCall();
+	}
+	StartPrepSDKCall(SDKCall_Player);
+	if (PrepSDKCall_SetFromConf(conf, SDKConf_Signature, "CTFPlayer::PlayTauntSceneFromItem"))
+	{
+		PrepSDKCall_AddParameter(SDKType_PlainOldData, SDKPass_Plain);
+		PrepSDKCall_SetReturnInfo(SDKType_Bool, SDKPass_Plain);
+		g_hSDKPlayTauntSceneFromItem = EndPrepSDKCall();
+	}
+	delete conf;
+	if (g_hSDKEquipWearable == null)
+	{
+		LogError("titan-cosmetics: CTFPlayer::EquipWearable missing from tf2.titan gamedata");
+	}
+	if (g_hSDKPlayTauntSceneFromItem == null)
+	{
+		LogError("titan-cosmetics: CTFPlayer::PlayTauntSceneFromItem missing from tf2.titan gamedata");
+	}
+}

@@ -1,0 +1,24 @@
+/*
+ * Leaderboard podium (components/leaderboards/podium). A stage: a back wall
+ * lit in the accent colour, a beam over each place, metal plinths drawn as
+ * real CSS 3D boxes (front, top and side faces in perspective), the figure
+ * standing on the top face, a plaque and an engraved numeral on the front.
+ *
+ * Each place (`li`) is its own small 3D scene: `perspective` on the li, its
+ * vanishing point moved to the middle of the stage, so the outer plinths show
+ * the side that faces the winner and every plinth shows its top. The figure
+ * is pushed back half the plinth's depth, so its feet land in the middle of
+ * the top face, and the winner's place is painted last, over the side faces
+ * of its neighbours.
+ *
+ * Sizes come from the podium's own width (container `podium`), so a narrow
+ * column gets the phone stage. Entry timeline (once, on mount): plinths rise
+ * 3, 2, 1, figures drop in, then a confetti burst over the winner
+ * (podium-confetti.tsx waits for it). Reduced motion and the Quiet look
+ * (`html[data-quiet]`) get the still stage.
+ */
+
+@import "./podium-stage.css";
+@import "./podium-box.css";
+@import "./podium-figures.css";
+@import "./podium-motion.css";

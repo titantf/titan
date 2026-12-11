@@ -1,0 +1,132 @@
+import type {
+	Billing,
+	LiveStatus,
+	SponsoredServer,
+} from "@hype/contracts/support";
+import { buttonVariants } from "@hype/ui/components/button";
+import {
+	Card,
+	CardContent,
+	CardHeader,
+	CardTitle,
+} from "@hype/ui/components/card";
+import {
+	Empty,
+	EmptyContent,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "@hype/ui/components/empty";
+import { PlusIcon } from "lucide-react";
+import type { Metadata, Route } from "next";
+import Link from "next/link";
+import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { SignInRequired } from "@/components/site/sign-in-required";
+import { formatDate, usd } from "@/components/support/format";
+import { CopyButton } from "@/components/support/server-actions";
+import { load } from "@/components/support/server-api";
+import { ServerStatusBadge } from "@/components/support/status-badge";
+import { SupportTabs } from "@/components/support/support-tabs";
+
+export const metadata: Metadata = { title: "My Sponsored Servers" };
+
+export default async function MyServersPage() {
+	const res = await load<{
+		items: (SponsoredServer & {
+			billing: Billing | null;
+			live: LiveStatus | null;
+		})[];
+	}>("/api/support/startups/servers");
+	return (
+		<PageContainer>
+			<SupportTabs />
+			<PageHeader
+				actions={
+					<Link
+						className={buttonVariants({ size: "sm" })}
+						href="/startups/order"
+					>
+						<PlusIcon /> New server
+					</Link>
+				}
+				description="Servers that have been set up. Track new orders in billing."
+				title="My Servers"
+			/>
+			{res.ok ? null : (
+				<SignInRequired description="Sign in with Steam to manage your sponsored servers." />
+			)}
+			{res.ok && res.data.items.length === 0 ? (
+				<Empty className="border border-dashed">
+					<EmptyHeader>
+						<EmptyTitle>You have no sponsored servers</EmptyTitle>
+						<EmptyDescription>
+							Only servers that completed setup appear here. Track new orders in{" "}
+							<Link className="underline" href="/startups/billing">
+								billing
+							</Link>
+							.
+						</EmptyDescription>
+					</EmptyHeader>
+					<EmptyContent>
+						<Link
+							className={buttonVariants({ size: "sm", variant: "outline" })}
+							href="/startups/order"
+						>
+							Place an order
+						</Link>
+					</EmptyContent>
+				</Empty>
+			) : null}
+			{res.ok && res.data.items.length > 0 ? (
+				<div className="grid gap-3 md:grid-cols-2">
+					{res.data.items.map((s) => (
+						<Card key={s.id} size="sm">
+							<CardHeader>
+								<CardTitle className="flex items-center justify-between gap-2">
+									<Link
+										className="truncate hover:underline"
+										href={`/startups/servers/${s.number}` as Route}
+									>
+										{s.gamemode}
+									</Link>
+									<ServerStatusBadge status={s.status} />
+								</CardTitle>
+							</CardHeader>
+							<CardContent>
+								<dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+									<dt className="text-muted-foreground">Sponsor ID</dt>
+									<dd className="truncate font-mono text-xs">
+										{s.hostname || "—"}
+									</dd>
+									<dt className="text-muted-foreground">Region</dt>
+									<dd className="truncate">{s.region}</dd>
+									<dt className="text-muted-foreground">IP</dt>
+									<dd className="flex items-center gap-1 font-mono text-xs">
+										{s.ip || "—"}
+										{s.ip ? <CopyButton value={s.ip} /> : null}
+									</dd>
+									<dt className="text-muted-foreground">Players</dt>
+									<dd>
+										{s.live?.online
+											? `${s.live.players}/${s.live.maxPlayers || s.slots} · ${s.live.map}`
+											: "Offline"}
+									</dd>
+									<dt className="text-muted-foreground">Plan</dt>
+									<dd>
+										{s.plan} · {usd(s.amountCents)}
+									</dd>
+									{s.billing ? (
+										<>
+											<dt className="text-muted-foreground">Next billing</dt>
+											<dd>{formatDate(s.billing.nextPaymentAt)}</dd>
+										</>
+									) : null}
+								</dl>
+							</CardContent>
+						</Card>
+					))}
+				</div>
+			) : null}
+		</PageContainer>
+	);
+}

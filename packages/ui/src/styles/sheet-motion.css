@@ -1,0 +1,71 @@
+/*
+ * The bottom sheet (components/bottom-sheet.tsx): it sits on the keyboard
+ * (--sheet-kb), moves between its stops (lib/sheet-snap.ts) and slides in and
+ * out from below. The script sets its height and, while a finger drags it,
+ * turns the transition off. Timing and curve match Update Night's reply sheet
+ * (feed-sheet-spec-1211): 320ms in, 240ms out, the iOS sheet curve. The rest
+ * of the site's motion is in motion.css.
+ */
+
+/*
+ * Floating sheets: every drawer, bottom sheet and side sheet floats as a card,
+ * clear of the screen edges, with all four corners rounded. One gap and one
+ * radius for all of them (sheet.tsx, bottom-sheet.tsx, `.drawer-on-phone` in
+ * motion.css). The bottom gap adds the home indicator.
+ */
+:root {
+	--sheet-gap: 0.5rem;
+	--sheet-gap-bottom: calc(var(--sheet-gap) + env(safe-area-inset-bottom));
+	--sheet-radius: 1.5rem;
+}
+@media (min-width: 640px) {
+	:root {
+		--sheet-gap: 0.75rem;
+	}
+}
+
+@layer components {
+	.bottom-sheet {
+		--sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
+		--sheet-lift: calc(var(--sheet-kb, 0px) + var(--sheet-gap-bottom));
+		bottom: var(--sheet-lift);
+		/* The script's full stop leaves 40px above; the gap below comes off it. */
+		max-height: calc(100dvh - var(--sheet-lift) - var(--sheet-gap));
+		transition:
+			height 320ms var(--sheet-ease),
+			transform 320ms var(--sheet-ease);
+	}
+	.bottom-sheet[data-starting-style],
+	.bottom-sheet[data-ending-style] {
+		transform: translateY(calc(100% + var(--sheet-lift)));
+	}
+	.bottom-sheet[data-ending-style] {
+		transition-duration: 240ms;
+	}
+	[data-slot="sheet-backdrop"].motion-backdrop {
+		--backdrop-open-dur: 320ms;
+		--backdrop-close-dur: 240ms;
+	}
+	/* Reduced motion: no travel, the sheet fades in and out where it rests. */
+	@media (prefers-reduced-motion: reduce) {
+		.bottom-sheet {
+			transition: opacity 160ms linear;
+		}
+		.bottom-sheet[data-starting-style],
+		.bottom-sheet[data-ending-style] {
+			opacity: 0;
+			transform: none;
+		}
+		.bottom-sheet[data-ending-style] {
+			transition-duration: 160ms;
+		}
+	}
+	/* On the keyboard the home indicator is covered: only the gap stays. */
+	.bottom-sheet[data-keyboard] {
+		--sheet-lift: calc(var(--sheet-kb, 0px) + var(--sheet-gap));
+	}
+	/* The sheet floats above the home indicator, so the footer needs no room for it. */
+	.bottom-sheet .sheet-footer {
+		padding-bottom: 0.625rem;
+	}
+}

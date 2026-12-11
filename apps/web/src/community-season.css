@@ -1,0 +1,196 @@
+/*
+ * Community goals, part 4 of 6 (imported in order by community.css): the
+ * season goal stage, its live boost, the three track gauges and their
+ * pipes into the season meter.
+ */
+@layer components {
+	/* ---------- Season: a night stage in the season's colour ---------- */
+	.cg-season {
+		--foreground: #fff;
+		--muted-foreground: rgb(255 255 255 / 0.66);
+		--card: #17161c;
+		--border: rgb(255 255 255 / 0.12);
+		position: relative;
+		min-width: 0;
+		overflow: hidden;
+		color: #fff;
+		background:
+			radial-gradient(70% 90% at 12% 110%, #1b1b24 0%, transparent 70%),
+			linear-gradient(160deg, #15151c 0%, #0c0c11 60%, #08080b 100%);
+		border-radius: 1.75rem;
+		isolation: isolate;
+	}
+	.cg-season-glow {
+		position: absolute;
+		top: -35%;
+		right: -20%;
+		z-index: 0;
+		width: 80%;
+		height: 110%;
+		pointer-events: none;
+		border-radius: 9999px;
+		opacity: 0.42;
+		filter: blur(70px);
+		animation: cg-season-drift 40s ease-in-out infinite alternate;
+	}
+	.cg-season .cg-pill {
+		background: rgb(255 255 255 / 0.1);
+	}
+	.cg-season .cg-kicker {
+		color: rgb(255 255 255 / 0.7);
+	}
+
+	/* The live boost: a strip of hazard tape across the top of the stage. */
+	.cg-boost {
+		position: relative;
+		z-index: 11;
+		display: flex;
+		gap: 0.75rem;
+		align-items: center;
+		padding: 0.75rem 1.25rem 0.75rem 1rem;
+		color: #17140a;
+		background: linear-gradient(90deg, #ffd91a, #f5c400 60%, #ffcf26);
+	}
+	.cg-boost::after {
+		position: absolute;
+		inset: auto 0 0;
+		height: 5px;
+		content: "";
+		background: var(--cg-hazard);
+		background-size: 8.5px 8.5px;
+		animation: cg-tape 1.2s linear infinite;
+	}
+	@keyframes cg-tape {
+		to {
+			background-position: 8.5px 0;
+		}
+	}
+	.cg-boost b {
+		display: block;
+		font-family: var(--font-display);
+		font-size: 1.0625rem;
+		font-weight: 800;
+		line-height: 1.15;
+	}
+	.cg-boost-sub {
+		display: block;
+		font-size: 0.75rem;
+		font-weight: 600;
+		opacity: 0.75;
+	}
+	.cg-boost-bolt {
+		display: grid;
+		flex-shrink: 0;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		color: #ffd91a;
+		background: #17140a;
+		border-radius: 9999px;
+	}
+	.cg-boost-live {
+		display: inline-flex;
+		flex-shrink: 0;
+		gap: 0.375rem;
+		align-items: center;
+		padding: 0.25rem 0.625rem;
+		font-size: 0.6875rem;
+		font-weight: 800;
+		color: #ffd91a;
+		text-transform: uppercase;
+		letter-spacing: 0.16em;
+		background: #17140a;
+		border-radius: 9999px;
+	}
+	.cg-boost-live::before {
+		width: 0.5rem;
+		height: 0.5rem;
+		content: "";
+		background: #ff5a3c;
+		border-radius: 9999px;
+		animation: cg-blink 1.6s ease-in-out infinite;
+	}
+
+	/* Three track gauges. */
+	.cg-tracks {
+		display: grid;
+		gap: 0.625rem;
+		margin-top: 1.5rem;
+	}
+	@media (min-width: 40rem) {
+		.cg-tracks {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	.cg-trackcard {
+		position: relative;
+		min-width: 0;
+		padding: 0.875rem 1rem 1rem;
+		background: rgb(255 255 255 / 0.06);
+		border: 1.5px solid rgb(255 255 255 / 0.08);
+		border-radius: 1rem;
+	}
+	.cg-trackcard[data-lagging] {
+		border-color: rgb(255 190 80 / 0.55);
+		border-style: dashed;
+	}
+	.cg-track-label {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: rgb(255 255 255 / 0.75);
+		text-transform: uppercase;
+		letter-spacing: 0.14em;
+		white-space: nowrap;
+	}
+	.cg-track-pct {
+		font-family: var(--font-display);
+		font-size: 1.375rem;
+		font-weight: 800;
+		line-height: 1;
+	}
+	.cg-lag {
+		position: absolute;
+		top: -0.625rem;
+		right: 0.75rem;
+		padding: 0.125rem 0.5rem;
+		font-size: 0.625rem;
+		font-weight: 800;
+		color: #2a1700;
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+		background: oklch(0.84 0.15 75);
+		border-radius: 9999px;
+	}
+	/* The pipes from the tracks into the season meter. */
+	.cg-feed {
+		display: none;
+	}
+	@media (min-width: 40rem) {
+		.cg-feed {
+			display: block;
+			width: 100%;
+			height: 1.75rem;
+			overflow: visible;
+		}
+		.cg-feed path {
+			fill: none;
+			stroke: rgb(255 255 255 / 0.16);
+			stroke-width: 2;
+			vector-effect: non-scaling-stroke;
+		}
+		.cg-feed .cg-feed-flow {
+			stroke: var(--season-color, #fff);
+			stroke-linecap: round;
+			stroke-dasharray: 3 9;
+			animation: cg-flow 1.1s linear infinite;
+		}
+	}
+	@keyframes cg-flow {
+		to {
+			stroke-dashoffset: -12;
+		}
+	}
+}

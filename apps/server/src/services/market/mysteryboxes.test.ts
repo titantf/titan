@@ -1,0 +1,296 @@
+// Mystery boxes: items taken from the inventory, parallel buys, all or
+// nothing, the picker, content secrecy, cancel by the seller and cancel
+// racing buys.
+// Requires the local replica set: bun test apps/server/src/services/market
+import { describe, expect, test } from "bun:test";
+import {
+	BankItemModel,
+	InventoryItemModel,
+	ItemHistoryModel,
+	LoadoutSlotModel,
+	MysteryboxItemModel,
+	MysteryboxModel,
+} from "@hype/db";
+
+import type { Actor } from "./common";
+import {
+	balanceOf,
+	giveStakeItems,
+	makeItem,
+	makeTrader,
+	setupMarketDatabase,
+} from "./market.fixtures";
+import {
+	buyMysterybox,
+	cancelMysterybox,
+	createMysterybox,
+	getMysterybox,
+	stakeItemsForBox,
+} from "./mysteryboxes";
+
+setupMarketDatabase();
+
+/** The held copies a box stores (BankItem row ids). */
+const heldIdsOf = async (boxId: string) =>
+	(await MysteryboxItemModel.find({ boxId }).lean()).map((r) =>
+		String(r.bankItemId)
+	);
+
+describe("mystery boxes", () => {
+	test("create takes inventory items; parallel buys sell once into the buyer's inventory", async () => {
+		const seller = await makeTrader("creator");
+		const item = await makeItem(1000);
+		const ids = await giveStakeItems(seller, item._id, 3);
+		await expect(
+			createMysterybox(seller, {
+				itemIds: ids,
+				message: "",
+				name: "Box",
+				priceCents: 0,
+			})
+		).rejects.toMatchObject({ code: "INVALID_PRICE" });
+		const box = await createMysterybox(seller, {
+			itemIds: [...ids, ids[0] ?? ""],
+			message: "good stuff",
+			name: "Supreme Box",
+			priceCents: 2500,
+		});
+		expect(box.itemCount).toBe(3);
+		expect(
+			await InventoryItemModel.countDocuments({ userId: seller.userId })
+		).toBe(0);
+		const held = await heldIdsOf(box.id);
+		expect(
+			await BankItemModel.countDocuments({
+				_id: { $in: held },
+				deleted: false,
+				locked: true,
+				"lockRef.refType": "Mysterybox",
+			})
+		).toBe(3);
+		// Same items cannot go into a second box.
+		await expect(
+			createMysterybox(seller, {
+				itemIds: ids,
+				message: "",
+				name: "Again",
+				priceCents: 100,
+			})
+		).rejects.toMatchObject({ code: "ITEM_UNAVAILABLE", status: 409 });
+
+		const buyers = await Promise.all(
+			[0, 1, 2, 3].map((i) => makeTrader(`b${i}`, { credits: 3000 }))
+		);
+		const results = await Promise.allSettled(
+			buyers.map((b) => buyMysterybox(b, box.id))
+		);
+		const ok = results.filter(
+			(
+				r
+			): r is PromiseFulfilledResult<
+				Awaited<ReturnType<typeof buyMysterybox>>
+			> => r.status === "fulfilled"
+		);
+		expect(ok).toHaveLength(1);
+		expect(ok[0]?.value.items.map((c) => c.id).sort()).toEqual(
+			[...held].sort()
+		);
+		expect((await balanceOf(seller)).credits).toBe(2500);
+		const winner = buyers.find((_, i) => results[i]?.status === "fulfilled");
+		expect(
+			await InventoryItemModel.countDocuments({
+				itemId: item._id,
+				userId: winner?.userId,
+			})
+		).toBe(3);
+		expect(
+			await BankItemModel.countDocuments({ _id: { $in: held }, deleted: true })
+		).toBe(3);
+		expect(
+			await ItemHistoryModel.countDocuments({
+				event: "sold",
+				fromUserId: seller.userId,
+				location: "inventory",
+				toUserId: winner?.userId,
+			})
+		).toBe(3);
+		expect((await MysteryboxModel.findById(box.id).lean())?.status).toBe(
+			"sold"
+		);
+	});
+
+	test("an item that is not the seller's any more: 409 and nothing is taken", async () => {
+		const seller = await makeTrader("seller");
+		const other = await makeTrader("other");
+		const item = await makeItem(1000);
+		const mine = await giveStakeItems(seller, item._id, 2);
+		const theirs = await giveStakeItems(other, item._id, 1);
+		await expect(
+			createMysterybox(seller, {
+				itemIds: [...mine, ...theirs],
+				message: "",
+				name: "Box",
+				priceCents: 500,
+			})
+		).rejects.toMatchObject({ code: "ITEM_UNAVAILABLE", status: 409 });
+		expect(
+			await InventoryItemModel.countDocuments({
+				_id: { $in: mine },
+				userId: seller.userId,
+			})
+		).toBe(2);
+		expect(await BankItemModel.countDocuments({})).toBe(0);
+		expect(await MysteryboxModel.countDocuments({})).toBe(0);
+		expect(await MysteryboxItemModel.countDocuments({})).toBe(0);
+	});
+
+	test("the last equipped copy is unequipped when it goes into a box", async () => {
+		const seller = await makeTrader("seller");
+		const item = await makeItem(1000);
+		const [id] = await giveStakeItems(seller, item._id, 1);
+		await LoadoutSlotModel.create({
+			itemId: item._id,
+			preset: 0,
+			slot: 10,
+			userId: seller.userId,
+		});
+		await createMysterybox(seller, {
+			itemIds: [id ?? ""],
+			message: "",
+			name: "Box",
+			priceCents: 500,
+		});
+		expect(
+			await LoadoutSlotModel.countDocuments({ userId: seller.userId })
+		).toBe(0);
+	});
+
+	test("the picker offers the caller's inventory rows, by name and search", async () => {
+		const seller = await makeTrader("seller");
+		const other = await makeTrader("other");
+		const hat = await makeItem(1000, "Zebra Hat");
+		const cap = await makeItem(1000, "Apple Cap");
+		const [hatId = ""] = await giveStakeItems(seller, hat._id, 1);
+		const [capId = ""] = await giveStakeItems(seller, cap._id, 1);
+		await giveStakeItems(other, hat._id, 1);
+		const all = await stakeItemsForBox(seller.userId);
+		expect(all.map((s) => s.id)).toEqual([capId, hatId]);
+		expect(all[0]?.item.name).toBe("Apple Cap");
+		const found = await stakeItemsForBox(seller.userId, "zebra");
+		expect(found.map((s) => s.id)).toEqual([hatId]);
+		await createMysterybox(seller, {
+			itemIds: [hatId],
+			message: "",
+			name: "Box",
+			priceCents: 500,
+		});
+		expect((await stakeItemsForBox(seller.userId)).map((s) => s.id)).toEqual([
+			capId,
+		]);
+	});
+});
+
+describe("mystery box secrecy and cancel", () => {
+	async function boxOf(seller: Actor, count = 2) {
+		const item = await makeItem(1000);
+		const ids = await giveStakeItems(seller, item._id, count);
+		const box = await createMysterybox(seller, {
+			itemIds: ids,
+			message: "",
+			name: "Box",
+			priceCents: 500,
+		});
+		return {
+			heldIds: await heldIdsOf(box.id),
+			id: box.id,
+			inventoryIds: ids,
+			itemId: item._id,
+		};
+	}
+
+	test("contents are shown only to the seller and the buyer", async () => {
+		const seller = await makeTrader("seller");
+		const buyer = await makeTrader("buyer", { credits: 1000 });
+		const stranger = await makeTrader("stranger");
+		const { heldIds, id } = await boxOf(seller);
+		expect((await getMysterybox(id, null)).contents).toBeNull();
+		expect((await getMysterybox(id, stranger.userId)).contents).toBeNull();
+		expect((await getMysterybox(id, buyer.userId)).contents).toBeNull();
+		const own = await getMysterybox(id, seller.userId);
+		expect(own.contents?.map((c) => c.id).sort()).toEqual([...heldIds].sort());
+		expect(
+			JSON.stringify(await getMysterybox(id, stranger.userId))
+		).not.toContain(heldIds[0] as string);
+
+		await buyMysterybox(buyer, id);
+		const bought = await getMysterybox(id, buyer.userId);
+		expect(bought.isBuyer).toBe(true);
+		expect(bought.contents).toHaveLength(2);
+		expect((await getMysterybox(id, stranger.userId)).contents).toBeNull();
+		expect((await getMysterybox(id, null)).contents).toBeNull();
+	});
+
+	test("the seller cancels: items back in their inventory; a non-seller gets 404", async () => {
+		const seller = await makeTrader("seller");
+		const other = await makeTrader("other");
+		const { heldIds, id, inventoryIds } = await boxOf(seller);
+		await expect(cancelMysterybox(other, id)).rejects.toMatchObject({
+			code: "NOT_FOUND",
+		});
+		expect((await MysteryboxModel.findById(id).lean())?.status).toBe("active");
+		await cancelMysterybox(seller, id);
+		// The copies come back under the inventory row ids they had.
+		expect(
+			await InventoryItemModel.countDocuments({
+				_id: { $in: inventoryIds },
+				userId: seller.userId,
+			})
+		).toBe(2);
+		const rows = await BankItemModel.find({ _id: { $in: heldIds } }).lean();
+		expect(rows.every((r) => r.deleted && !r.locked && !r.lockRef)).toBe(true);
+		expect((await MysteryboxModel.findById(id).lean())?.status).toBe(
+			"cancelled"
+		);
+		await expect(cancelMysterybox(seller, id)).rejects.toMatchObject({
+			code: "NOT_FOUND",
+		});
+		await expect(
+			buyMysterybox(await makeTrader("late", { credits: 1000 }), id)
+		).rejects.toMatchObject({ code: "SOLD" });
+	});
+
+	test("cancel racing buys: exactly one wins; items land in one inventory once", async () => {
+		for (let round = 0; round < 4; round += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: independent rounds
+			const seller = await makeTrader(`seller${round}`);
+			const buyers = await Promise.all(
+				[0, 1].map((i) => makeTrader(`buyer${round}-${i}`, { credits: 1000 }))
+			);
+			const { heldIds, id, itemId } = await boxOf(seller);
+			const results = await Promise.allSettled([
+				cancelMysterybox(seller, id),
+				...buyers.map((b) => buyMysterybox(b, id)),
+			]);
+			expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+			const box = await MysteryboxModel.findById(id).lean();
+			const rows = await BankItemModel.find({ _id: { $in: heldIds } }).lean();
+			expect(rows.every((r) => r.deleted && !r.locked)).toBe(true);
+			const copies = await InventoryItemModel.find({ itemId }).lean();
+			expect(copies).toHaveLength(2);
+			const sellerCredits = (await balanceOf(seller)).credits;
+			if (box?.status === "cancelled") {
+				expect(results[0]?.status).toBe("fulfilled");
+				expect(
+					copies.every((r) => String(r.userId) === String(seller.userId))
+				).toBe(true);
+				expect(sellerCredits).toBe(0);
+			} else {
+				expect(box?.status).toBe("sold");
+				expect(
+					copies.every((r) => String(r.userId) === String(box?.buyerId))
+				).toBe(true);
+				expect(sellerCredits).toBe(500);
+			}
+		}
+	});
+});

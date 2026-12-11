@@ -1,0 +1,132 @@
+import { cn } from "@hype/ui/lib/utils";
+import Image from "next/image";
+
+import { SeasonalSeparator } from "@/components/seasonal/seasonal-separator";
+import { TitanMark } from "@/components/site/logo";
+import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { formatNumber } from "@/lib/format";
+import { DISPLAY, KICKER, LANDING_BAND, TextLink } from "./parts";
+
+/** The front page's first band: the pitch, the two ways in, the live figures. */
+
+function HeroFigure({ label, value }: { label: string; value: number }) {
+	return (
+		<div className="flex flex-col-reverse items-center justify-end">
+			<dt className="font-semibold @md:text-xs text-[11px] uppercase leading-tight tracking-wider">
+				{label}
+			</dt>
+			<dd
+				className={cn(DISPLAY, "text-[clamp(2.5rem,7cqw,4rem)] leading-none")}
+			>
+				{formatNumber(value)}
+			</dd>
+		</div>
+	);
+}
+
+export function Hero({
+	players,
+	registered,
+	servers,
+	serversOpen,
+}: {
+	players: number;
+	registered: number | null;
+	servers: number;
+	/** The API's `servers` switch: while it is off nothing here leads to /servers. */
+	serversOpen: boolean;
+}) {
+	const figures = [
+		...(serversOpen
+			? [
+					{ label: "playing right now", value: players },
+					{ label: "servers online", value: servers },
+				]
+			: []),
+		...(registered === null
+			? []
+			: [{ label: "players signed up", value: registered }]),
+	];
+	return (
+		<section
+			className={cn(
+				"relative isolate overflow-hidden bg-[var(--tl-titan)] text-[var(--tl-on-titan)]",
+				LANDING_BAND
+			)}
+		>
+			<div aria-hidden="true" className="tl-stripe h-2" />
+			<SeasonalSeparator drift={false} edge="top" />
+			{/* The mark, oversized and cropped by the edge. Decoration only. */}
+			<TitanMark className="tl-float pointer-events-none absolute top-8 -right-16 -z-10 @3xl:block hidden h-[38rem] text-white/45" />
+			{/* One centred column at every width; the lead and the figures keep a
+			    readable width, the headline takes the room it needs. */}
+			<div className="flex flex-col items-center @2xl:px-10 px-5 @2xl:pt-7 pt-3 text-center">
+				<p
+					className={cn(
+						KICKER,
+						"flex flex-wrap items-center justify-center gap-x-3 gap-y-1"
+					)}
+				>
+					<TitanMark className="h-10" />
+					<span>titan.tf</span>
+					<span className="@lg:inline hidden opacity-50">/</span>
+					<span className="@lg:inline hidden">Team Fortress 2</span>
+					<span className="opacity-50">/</span>
+					<span>Since 2015</span>
+				</p>
+				<h1
+					className={cn(
+						DISPLAY,
+						// 9.5cqw: "and have fun." stays one line in the page column.
+						"mt-5 text-[clamp(2.4rem,9.5cqw,8.75rem)] leading-[0.88]"
+					)}
+				>
+					Hang out,
+					<br />
+					and{" "}
+					<span className="mt-[0.06em] inline-block -rotate-2 rounded-[0.08em] bg-[var(--tl-on-titan)] px-[0.14em] pt-[0.04em] text-[var(--tl-titan)]">
+						have fun.
+					</span>
+				</h1>
+				<p className="mt-7 max-w-xl font-medium text-[clamp(1.05rem,2.4cqw,1.3rem)] leading-snug">
+					A diverse range of original, custom and continuously evolving Team
+					Fortress 2 experiences. You need better time management, because you
+					will be having too much fun.
+				</p>
+				<div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+					<SteamSignInButton
+						callbackURL="/"
+						className="h-12 gap-2.5 rounded-full bg-[var(--tl-on-titan)] px-6 font-bold text-[15px] text-[var(--tl-titan)] hover:bg-[var(--tl-on-titan)]/85"
+						size="lg"
+					/>
+					{serversOpen ? (
+						<TextLink href="/servers">Browse servers</TextLink>
+					) : null}
+				</div>
+				{figures.length > 0 ? (
+					// Each figure is as wide as its own number and label, and the row
+					// wraps: three equal columns could not hold "295,910".
+					<dl className="mt-9 flex w-full max-w-3xl flex-wrap justify-center @2xl:gap-x-12 gap-x-6 gap-y-4">
+						{figures.map((figure) => (
+							<HeroFigure key={figure.label} {...figure} />
+						))}
+					</dl>
+				) : null}
+			</div>
+			<figure className="relative @2xl:mx-10 mx-3 mt-9">
+				<Image
+					alt="A cinema full of Team Fortress 2 mercenaries in 3D glasses, with popcorn and drinks, watching a film together."
+					className="h-auto w-full rounded-t-[26px]"
+					height={1013}
+					priority
+					sizes="(min-width: 1280px) 1050px, 100vw"
+					src="/landing/movie-night.webp"
+					width={1800}
+				/>
+				<figcaption className="absolute @2xl:bottom-4 bottom-3 @2xl:left-4 left-3 rounded-full bg-black/75 px-3 py-1 font-semibold text-white text-xs">
+					Movie night at Titan. Community SFM art.
+				</figcaption>
+			</figure>
+		</section>
+	);
+}

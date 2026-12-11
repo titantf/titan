@@ -1,0 +1,75 @@
+{
+  "class": "scout",
+  "items": {
+    "0": {
+      "n": "Bat",
+      "s": "melee",
+      "m": "weapons/c_models/c_bat",
+      "i": "backpack/weapons/c_models/c_bat"
+    },
+    "13": {
+      "n": "Scattergun",
+      "s": "primary",
+      "m": "weapons/c_models/c_scattergun",
+      "i": "backpack/weapons/c_models/c_scattergun"
+    },
+    "23": {
+      "n": "Pistol",
+      "s": "secondary",
+      "m": "weapons/c_models/c_pistol/c_pistol",
+      "i": "backpack/weapons/c_models/c_pistol"
+    },
+    "45": {
+      "n": "The Force-a-Nature",
+      "s": "primary",
+      "m": "weapons/c_models/c_double_barrel",
+      "i": "backpack/weapons/c_models/c_double_barrel"
+    },
+    "111": {
+      "n": "Baseball Bill's Sports Shine",
+      "s": "cosmetic",
+      "m": "player/items/scout/scout_nohat",
+      "i": "backpack/player/items/scout/scout_nohat",
+      "b": {
+        "hat": 1,
+        "headphones": 1
+      }
+    },
+    "126": {
+      "n": "Bill's Hat",
+      "s": "cosmetic",
+      "m": "player/items/scout/scout_bill",
+      "i": "backpack/player/items/demo/demo_bill",
+      "b": {
+        "hat": 1,
+        "headphones": 1
+      }
+    },
+    "106": {
+      "n": "Bonk Helm",
+      "s": "cosmetic",
+      "m": "player/items/scout/bonk_helmet",
+      "i": "backpack/player/items/scout/bonk_helmet",
+      "b": {
+        "hat": 1,
+        "headphones": 1
+      }
+    },
+    "107": {
+      "n": "Ye Olde Baker Boy",
+      "s": "cosmetic",
+      "m": "player/items/scout/newsboy_cap",
+      "i": "backpack/player/items/scout/newsboy_cap",
+      "b": {
+        "hat": 1,
+        "headphones": 1
+      }
+    }
+  },
+  "stock": {
+    "melee": 0,
+    "primary": 13,
+    "secondary": 23
+  },
+  "v": 1
+}

@@ -1,0 +1,129 @@
+/*
+ * The lobby's play panel (components/servers/lobby/play-panel.tsx): the
+ * panel on the stage, the huge PLAY in the player's accent, the smaller
+ * buttons and chips on the dark stage, and the phone's bar above the site's
+ * bottom navigation. Light on dark in both themes, like the stage
+ * (servers-lobby.css).
+ */
+@layer components {
+	/* --------------------------- play panel, PLAY --------------------------- */
+	.lobby-panel {
+		padding: 1.25rem;
+		background: oklch(0.13 0.01 250 / 0.82);
+		border-radius: 1.25rem;
+	}
+	.lobby-panel-row {
+		padding: 0.75rem;
+		background: oklch(1 0 0 / 0.06);
+		border-radius: 0.875rem;
+	}
+	.lobby-play {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		height: 4.25rem;
+		font-family: var(--font-display);
+		font-size: 2.25rem;
+		font-weight: 800;
+		line-height: 1;
+		color: var(--brand-foreground);
+		text-transform: uppercase;
+		background: var(--brand);
+		border-radius: 1rem;
+		transition:
+			background 150ms ease,
+			scale 150ms ease;
+	}
+	a.lobby-play:hover {
+		background: color-mix(in oklab, var(--brand) 86%, white);
+	}
+	a.lobby-play:active {
+		scale: 0.98;
+	}
+	.lobby-play[data-off] {
+		font-size: 1.25rem;
+		color: oklch(1 0 0 / 0.75);
+		background: oklch(1 0 0 / 0.1);
+	}
+	.lobby-secondary,
+	.lobby-join {
+		display: inline-flex;
+		gap: 0.375rem;
+		align-items: center;
+		height: 2.5rem;
+		padding-inline: 0.875rem;
+		font-size: 0.875rem;
+		font-weight: 600;
+		white-space: nowrap;
+		border-radius: 0.75rem;
+		transition: background 150ms ease;
+	}
+	.lobby-secondary {
+		background: oklch(1 0 0 / 0.12);
+	}
+	.lobby-secondary:hover {
+		background: oklch(1 0 0 / 0.2);
+	}
+	.lobby-join {
+		height: 2.25rem;
+		color: var(--brand-foreground);
+		background: var(--brand);
+	}
+	.lobby-link {
+		font-size: 0.8125rem;
+		font-weight: 600;
+		border-radius: 0.25rem;
+		opacity: 0.9;
+	}
+	.lobby-link:hover {
+		text-decoration: underline;
+	}
+	.lobby-chip {
+		display: inline-flex;
+		gap: 0.375rem;
+		align-items: center;
+		height: 2rem;
+		padding-inline: 0.75rem;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		background: oklch(1 0 0 / 0.14);
+		border-radius: 9999px;
+	}
+	button.lobby-chip:hover {
+		background: oklch(1 0 0 / 0.22);
+	}
+	/* The phone's play panel, above the site's bottom navigation. */
+	.lobby-phone-bar {
+		position: fixed;
+		right: 0.75rem;
+		bottom: calc(5rem + env(safe-area-inset-bottom));
+		left: 0.75rem;
+		z-index: 20;
+		display: grid;
+		gap: 0.5rem;
+		padding: 0.75rem;
+		color: oklch(1 0 0 / 0.96);
+		background: oklch(0.17 0.01 250);
+		border-radius: 1.25rem;
+		box-shadow: 0 12px 30px -10px oklch(0 0 0 / 0.55);
+	}
+	.lobby-phone-bar .lobby-play {
+		height: 3rem;
+		font-size: 1.5rem;
+	}
+	@media (min-width: 768px) {
+		.lobby-phone-bar {
+			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.lobby-play,
+		.lobby-secondary,
+		.lobby-join {
+			transition: none;
+		}
+	}
+}

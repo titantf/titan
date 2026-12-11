@@ -1,0 +1,80 @@
+// The Steam callback's find-or-create of the hype user behind a verified
+// SteamID64 (plugins/steam.ts `complete`). Runs only after Steam confirmed
+// the assertion.
+import type { GenericEndpointContext } from "@better-auth/core";
+import type { User } from "better-auth";
+
+import type { SteamPlayerSummary } from "./steam";
+
+export type SteamUser = User & Record<string, unknown>;
+
+export interface SteamUserResult {
+	/**
+	 * This sign-in created the player's `steam` account row: their first
+	 * sign-in on hype. The row is unique per SteamID (account index
+	 * `accountId + providerId`), so of any number of concurrent callbacks for
+	 * one SteamID at most one ever sees `true`. True for a brand-new player and
+	 * for one first seen on a game server (user row, no account row yet); false
+	 * on every later sign-in and for imported legacy accounts, which arrive
+	 * with their account row.
+	 */
+	firstSignIn: boolean;
+	/** This sign-in created the user row. */
+	isNewUser: boolean;
+	user: SteamUser;
+}
+
+/** Find the user owning the `steam` account, or create user + account. */
+export async function findOrCreateSteamUser(
+	ctx: GenericEndpointContext,
+	steamId: string,
+	summary: SteamPlayerSummary | null
+): Promise<SteamUserResult> {
+	const adapter = ctx.context.internalAdapter;
+	const name = summary?.personaname || `Steam ${steamId}`;
+	const image = summary?.avatarfull || summary?.avatarmedium || null;
+	const account = await adapter.findAccountByKey({
+		accountId: steamId,
+		providerId: "steam",
+	});
+	let user: SteamUser | null = account
+		? await adapter.findUserById(account.userId)
+		: null;
+	let isNewUser = false;
+	let firstSignIn = false;
+	if (!user) {
+		const email = `${steamId}@steam.invalid`;
+		const existing = await adapter.findUserByEmail(email);
+		user =
+			existing?.user ??
+			(await adapter.createUser(
+				{ email, emailVerified: false, image, name, steamId },
+				{ method: "steam" }
+			));
+		isNewUser = !existing;
+		if (!account) {
+			// A concurrent callback that got here first makes this throw
+			// (duplicate key), so only one request is the first sign-in.
+			await adapter.createAccount({
+				accountId: steamId,
+				providerId: "steam",
+				userId: user.id,
+			});
+			firstSignIn = true;
+		}
+	}
+	const patch: Record<string, unknown> = {};
+	if (user.steamId !== steamId) {
+		patch.steamId = steamId;
+	}
+	if (summary && !isNewUser && user.name !== name) {
+		patch.name = name;
+	}
+	if (summary && !isNewUser && image && user.image !== image) {
+		patch.image = image;
+	}
+	if (Object.keys(patch).length > 0) {
+		user = await adapter.updateUser(user.id, patch);
+	}
+	return { firstSignIn, isNewUser, user };
+}

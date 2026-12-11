@@ -1,0 +1,124 @@
+@import "@hype/ui/globals.css";
+@import "@fontsource-variable/geist-mono";
+@source "./**/*.{ts,tsx}";
+
+/*
+ * The website's two faces (apps/web/src/app/fonts.ts), bundled with the app so
+ * it looks the same offline: Hanken Grotesk for text, Mona Sans set wide for
+ * titles and big figures (`.font-display`, @hype/ui globals.css). SIL OFL 1.1,
+ * see fonts/README.md.
+ */
+@font-face {
+	font-display: swap;
+	font-family: "Hanken Grotesk";
+	font-style: normal;
+	font-weight: 100 900;
+	src: url("./fonts/HankenGrotesk-Variable.woff2") format("woff2");
+}
+@font-face {
+	font-display: swap;
+	font-family: "Mona Sans";
+	font-stretch: 75% 125%;
+	font-style: normal;
+	font-weight: 200 900;
+	src: url("./fonts/MonaSans-Variable.woff2") format("woff2");
+}
+
+:root {
+	--font-hanken: "Hanken Grotesk";
+	--font-mona-sans: "Mona Sans";
+	--font-geist-mono: "Geist Mono Variable";
+
+	/* Team Fortress 2 team colours, the same as the website's front page
+	 * (components/landing/landing.css). They keep their value in both themes. */
+	--ln-blu: #3f7397;
+	--ln-ylw: #e7b53b;
+	--ln-red: #b8383b;
+	--ln-grn: #729e42;
+	--ln-ink: #1c1a17;
+}
+
+html,
+body,
+#root {
+	height: 100%;
+	overflow: hidden;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+input,
+textarea,
+.selectable {
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+/*
+ * The content hero: Titan blue (or the accent the player picked on the site),
+ * a big sword mark cut off at the right edge, like the website's front page.
+ */
+.ln-hero {
+	position: relative;
+	overflow: hidden;
+	color: var(--brand-foreground);
+	background: var(--brand);
+	isolation: isolate;
+}
+.ln-hero-mark {
+	position: absolute;
+	top: -18%;
+	right: -4%;
+	z-index: -1;
+	width: auto;
+	height: 150%;
+	color: color-mix(in oklab, var(--brand) 55%, white);
+	opacity: 0.75;
+	transform: rotate(12deg);
+}
+/* Progress on the hero and the pack cards in the brand colour. */
+.ln-hero [data-slot="progress-track"] {
+	background: color-mix(in oklab, var(--brand-foreground) 18%, transparent);
+}
+.ln-hero [data-slot="progress-indicator"] {
+	background: var(--brand-foreground);
+}
+.ln-pack [data-slot="progress-indicator"] {
+	background: var(--ln-team-fill, var(--brand));
+}
+
+/* Navigation rows: the website rail's round pill. */
+.ln-nav-row[aria-current="page"] svg {
+	color: var(--brand-text);
+}
+
+/* Big figures, as on the website's front page. */
+.ln-figure {
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	letter-spacing: -0.01em;
+}
+
+/* The play button: one big brand block, the thing the launcher is for. */
+.ln-play {
+	color: var(--brand-foreground);
+	background: var(--brand);
+	transition:
+		filter 160ms ease-out,
+		transform 160ms ease-out;
+}
+.ln-play:hover:not(:disabled) {
+	filter: brightness(1.06);
+}
+.ln-play:active:not(:disabled) {
+	transform: translateY(1px);
+}
+.ln-play:disabled {
+	opacity: 0.6;
+}
+
+/* Page header actions are round, like the website's buttons and search. */
+.ln-header [data-slot="button"],
+.ln-header [data-slot="input"] {
+	border-radius: 9999px;
+}

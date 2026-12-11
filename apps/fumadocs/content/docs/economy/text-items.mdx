@@ -1,0 +1,110 @@
+---
+title: Text items & chat bubbles
+description: Prefix Dividers, Hud Titles, join and leave messages, Death Cards, Spectator and *DEAD* Tags, and Chat Bubbles you use with !cb.
+---
+
+Text items put your own words into the game: in chat, on the HUD and above your head.
+Equip them on the <SiteLink href="/loadout">loadout</SiteLink> page like any other item.
+Each type has one slot per preset, except Chat Bubbles, which have eight.
+
+## The types
+
+| Type | Where it shows | Longest text |
+| --- | --- | --- |
+| Prefix Divider | In game chat, between your name and your message. | 1 to 3 symbols |
+| Hud Title | On the target HUD of teammates who aim at you. | 24 characters |
+| Join Message | In chat, to everyone, when you join a server. | 64 characters |
+| Join Team Message | In chat, to everyone, when you join a team. | 64 characters |
+| Leave Message | In chat, to everyone, when you leave a server. | 64 characters |
+| Death Card | On the screen of the player who kills you, for 4 seconds. Killers with the target HUD off get it as one chat line. | 80 characters |
+| Spectator Tag | In chat, in front of your name while you spectate. | 10 characters |
+| \*DEAD\* Tag | In chat, instead of \*DEAD\* in front of your name while you are dead. | 10 characters |
+| Chat Bubble | Above your head and in chat when you use it with `!cb`. | 32 characters |
+
+Every text has one colour from a fixed palette that reads well on the dark game chat and HUD.
+
+### Messages
+
+Join, Join Team and Leave Messages are templates: `{name}` is replaced by your name and must
+be in the text, and a Join Team Message may also use `{team}`. For example
+`{name} has entered the arena` or `{name} joined {team}, run!`.
+
+So that nobody can flood the chat:
+
+- a Join or Leave Message shows at most once every 2 minutes per player, and a map change
+  announces nothing;
+- a Join Team Message shows at most once every 30 seconds per player;
+- bots never show any of them.
+
+### Blank items: write your own text
+
+Some items come without text. Open the item in your
+<SiteLink href="/inventory">inventory</SiteLink> and write your own under **Your text**.
+Your text shows only while you own and equip a copy, and you can change or remove it at any
+time. Prefix Dividers and Chat Bubbles are never blank.
+
+Your text must follow the same rules as staff texts. The server checks it when you save it
+and again every time the game loads your loadout:
+
+- plain text on one line: no colour codes, no links, no control characters;
+- within the type's length;
+- no words that read like staff, the server or a system message (such as *admin*,
+  *moderator*, *console* or *VAC*), also when spelled with spaces, dots or look-alike letters.
+
+<Callout type="warn">
+  Text items are public. The [rules](/docs/rules) apply to everything you write, and staff
+  can remove texts that break them.
+</Callout>
+
+## Chat Bubbles
+
+A Chat Bubble is a ready-made phrase, such as *Push now!*, *Uber ready* or *gg*. Use it in
+game and it appears above your head and in chat. The phrases are written by staff, so
+players never type the text.
+
+Equip up to eight bubbles in the **Chat Bubbles** group of your loadout. The number of each
+row is the key you press in game; use the arrows to change the order.
+
+<Steps>
+<Step>
+
+### Open the menu
+
+Type `!cb` in chat (also `!bubble`, `!bubbles` or `!chatbubble`). Keys **1 to 8** say the
+phrase in that quick slot; key **9** lists every bubble you own.
+
+</Step>
+<Step>
+
+### Or bind a key
+
+Say a quick slot at once from the console, for example:
+
+```
+bind f1 "sm_cb 1"
+```
+
+</Step>
+</Steps>
+
+- The bubble shows for **4 seconds** to players within about **1,200 units** of you.
+- One bubble every **5 seconds**.
+- You can use a bubble only while you are alive and on a team, and not while you are
+  gagged or muted.
+- A disguised or cloaked Spy's bubble shows only to their own team.
+- The bubble is TF2's own callout: it looks the same for every rarity and every team.
+
+Don't want to see other players' bubbles? Turn off **Show chat bubbles above players** in
+your [in-game settings](/docs/getting-started/in-game-settings). You can still use your own.
+
+<Callout>
+  The idea comes from [TF2-ChatBubbles](https://github.com/DosMike/TF2-ChatBubbles) by
+  DosMike (MIT).
+</Callout>
+
+## Live item counter
+
+The <SiteLink href="/stats">Statistics</SiteLink> page and the
+<SiteLink href="/market">Black Market</SiteLink> show two live numbers: how many items exist
+right now (in inventories, banks and Black Market listings), and the number of the newest
+item ever created. They refresh every few seconds.

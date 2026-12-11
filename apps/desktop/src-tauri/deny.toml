@@ -1,0 +1,74 @@
+# cargo-deny policy for the desktop app (CI: .github/workflows/desktop-check.yml,
+# `cargo deny --locked check advisories bans licenses sources`).
+# Every ignored advisory names the crate path that pulls it in and why it is
+# not reachable; remove the entry as soon as the upstream bump lands.
+
+[graph]
+# Release targets only (desktop.yml builds these four).
+targets = [
+  "x86_64-unknown-linux-gnu",
+  "x86_64-pc-windows-msvc",
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+]
+all-features = false
+
+[advisories]
+# Vulnerabilities, unmaintained crates and yanked versions fail unless listed.
+unmaintained = "all"
+yanked = "deny"
+ignore = [
+  # zip 4.6.1 via tauri-plugin-updater (^4, also in 3.0.0-alpha): the updater
+  # only unpacks archives whose minisign signature it verified against
+  # TITAN_UPDATER_PUBKEY, and does not call extract() on them. Our own zip is
+  # 9.x (restore: src/custom/backup.rs never calls extract()).
+  { id = "RUSTSEC-2026-0367", reason = "zip 4.x only via tauri-plugin-updater; signed archives" },
+  { id = "RUSTSEC-2026-0368", reason = "zip 4.x only via tauri-plugin-updater; signed archives" },
+  { id = "RUSTSEC-2026-0369", reason = "zip 4.x only via tauri-plugin-updater; signed archives" },
+  # Unmaintained, compile-time or Linux D-Bus plumbing of gtk-rs 0.18 / zbus 5,
+  # pulled in by tauri/wry/tray-icon/keyring. No replacement until Tauri moves
+  # to gtk4 / a newer zbus.
+  { id = "RUSTSEC-2024-0370", reason = "proc-macro-error: build-time macro of gtk-rs 0.18 (tauri)" },
+  { id = "RUSTSEC-2026-0370", reason = "zvariant: zbus 5 via keyring/tauri (Linux D-Bus)" },
+  { id = "RUSTSEC-2026-0371", reason = "zbus_names: zbus 5 via keyring/tauri (Linux D-Bus)" },
+  { id = "RUSTSEC-2026-0372", reason = "zvariant_derive: zbus 5 via keyring/tauri (Linux D-Bus)" },
+]
+
+[bans]
+# The Tauri tree carries many duplicate versions (windows-sys, reqwest 0.12 and
+# 0.13, ...); report them without failing. Wildcard requirements are denied.
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[licenses]
+# Permissive licenses only; MPL-2.0 is file-level copyleft (source pointer in
+# the third-party notices: scripts/supply/notices.ts, whose allow list mirrors
+# this one). Every crate's expression must be satisfiable from
+# this list.
+allow = [
+  "0BSD",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-3-Clause",
+  "BSL-1.0",
+  "CC0-1.0",
+  "CDLA-Permissive-2.0",
+  "ISC",
+  "MIT",
+  "MIT-0",
+  "MPL-2.0",
+  "Unicode-3.0",
+  "Unlicense",
+  "Zlib",
+]
+confidence-threshold = 0.9
+
+[licenses.private]
+# titan-desktop itself (publish = false, AGPL-3.0-only like the repository).
+ignore = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

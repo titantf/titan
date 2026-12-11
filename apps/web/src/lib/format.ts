@@ -1,0 +1,153 @@
+const compact = new Intl.NumberFormat("en-US", {
+	maximumFractionDigits: 1,
+	notation: "compact",
+});
+const integer = new Intl.NumberFormat("en-US");
+
+/**
+ * Credits are integer cents → "$12.34" (legacy "$X Titan Credits"). Pass
+ * `{ unit: true }` ("$12.34 credits") where credits share a view with real
+ * money amounts, so the two can't be mistaken for each other.
+ */
+export const formatCredits = (
+	cents: number,
+	{ unit = false }: { unit?: boolean } = {}
+): string =>
+	`$${(cents / 100).toLocaleString("en-US", {
+		maximumFractionDigits: 2,
+		minimumFractionDigits: 2,
+	})}${unit ? " credits" : ""}`;
+
+export const formatNumber = (value: number): string => integer.format(value);
+
+/**
+ * Real money in major units of an ISO currency → "$12.34" (USD), "SGD 12.34".
+ * Unknown codes (staff-configured strings) fall back to "12.34 XYZ".
+ */
+export function formatMoney(
+	amount: number,
+	currency: string,
+	{ decimals = 2 }: { decimals?: number } = {}
+): string {
+	const code = currency.trim().toUpperCase();
+	try {
+		return new Intl.NumberFormat("en-US", {
+			currency: code,
+			maximumFractionDigits: decimals,
+			minimumFractionDigits: decimals,
+			style: "currency",
+		}).format(amount);
+	} catch {
+		return `${amount.toLocaleString("en-US", {
+			maximumFractionDigits: decimals,
+			minimumFractionDigits: decimals,
+		})} ${code}`;
+	}
+}
+export const formatCompact = (value: number): string => compact.format(value);
+
+const KIB = 1024;
+const MIB = 1024 * KIB;
+const GIB = 1024 * MIB;
+const oneDecimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+
+/** File and memory sizes: "1.5 GiB", "512 MiB", "8.4 MiB", "640 KiB". */
+export function formatBytes(bytes: number): string {
+	if (bytes >= GIB) {
+		return `${(bytes / GIB).toFixed(1)} GiB`;
+	}
+	if (bytes >= 10 * MIB) {
+		return `${Math.round(bytes / MIB)} MiB`;
+	}
+	if (bytes >= MIB) {
+		return `${oneDecimal.format(bytes / MIB)} MiB`;
+	}
+	return `${Math.max(1, Math.round(bytes / KIB))} KiB`;
+}
+
+const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+	["year", 31_536_000],
+	["month", 2_592_000],
+	["week", 604_800],
+	["day", 86_400],
+	["hour", 3600],
+	["minute", 60],
+	["second", 1],
+];
+
+/** "3 minutes ago" */
+export function timeAgo(date: string | number | Date): string {
+	const seconds = (new Date(date).getTime() - Date.now()) / 1000;
+	for (const [unit, size] of UNITS) {
+		if (Math.abs(seconds) >= size || unit === "second") {
+			return rtf.format(Math.round(seconds / size), unit);
+		}
+	}
+	return "";
+}
+
+/**
+ * Whole-number percentages of `counts` that sum to exactly 100 (largest
+ * remainder), so 5/5/4 votes show 36/36/28 %, not 36/36/29 = 101 %.
+ * All zeros → all 0.
+ */
+export function percentShares(counts: readonly number[]): number[] {
+	const total = counts.reduce((sum, n) => sum + n, 0);
+	if (total <= 0) {
+		return counts.map(() => 0);
+	}
+	const exact = counts.map((n) => (n / total) * 100);
+	const shares = exact.map(Math.floor);
+	let left = 100 - shares.reduce((sum, n) => sum + n, 0);
+	const order = exact
+		.map((value, index) => ({ index, rest: value - Math.floor(value) }))
+		.sort((a, b) => b.rest - a.rest || a.index - b.index);
+	for (const { index } of order) {
+		if (left <= 0) {
+			break;
+		}
+		shares[index] = (shares[index] ?? 0) + 1;
+		left -= 1;
+	}
+	return shares;
+}
+
+type DateInput = string | number | Date | null | undefined;
+
+const DATE = new Intl.DateTimeFormat("en-US", {
+	day: "numeric",
+	month: "short",
+	year: "numeric",
+});
+const DATE_TIME = new Intl.DateTimeFormat("en-US", {
+	day: "numeric",
+	hour: "numeric",
+	minute: "2-digit",
+	month: "short",
+	year: "numeric",
+});
+
+/**
+ * "Mar 4, 2026" in the viewer's time zone — one locale for every page (never
+ * a bare `toLocaleDateString()`, which follows the browser). Empty → "—".
+ */
+export const formatDate = (value: DateInput): string =>
+	value || value === 0 ? DATE.format(new Date(value)) : "—";
+
+/** "Mar 4, 2026, 3:07 PM" (see `formatDate`). Empty → "—". */
+export const formatDateTime = (value: DateInput): string =>
+	value || value === 0 ? DATE_TIME.format(new Date(value)) : "—";
+
+const plural = new Intl.PluralRules("en-US");
+
+/** Shared plural label: (1, "item") → "1 item", (1200, "item") → "1,200 items". */
+export function countLabel(n: number, one: string, other = `${one}s`): string {
+	return `${integer.format(n)} ${plural.select(n) === "one" ? one : other}`;
+}
+
+/** Countdown clock "m:ss" of a duration in ms, never below "0:00" (75_400 is "1:15"). */
+export function formatClock(ms: number): string {
+	const total = Math.max(0, Math.floor(ms / 1000));
+	return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}

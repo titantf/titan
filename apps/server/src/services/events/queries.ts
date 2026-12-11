@@ -1,0 +1,345 @@
+// Read side of events: listings (live / starting soon / range / mine /
+// participated / admin review) and DTO serialization.
+import {
+	EventBoostModel,
+	EventModel,
+	EventRegistrationModel,
+	type EventRepeatInterval,
+	type EventRsvpResponse,
+} from "@hype/db";
+import { type PageParams, pageResult } from "@hype/db/lib/pagination";
+
+import {
+	type Actor,
+	canEdit,
+	type EventLean,
+	isHost,
+	isStaff,
+	type PublicProfile,
+	profilesFor,
+	VISIBLE,
+} from "./access";
+import { integrations, safely } from "./integrations";
+import { rsvpMap } from "./rsvp";
+import {
+	DAY_MS,
+	effectiveEnd,
+	HOUR_MS,
+	isAllDay,
+	isLive,
+	isStartingSoon,
+	overlaps,
+} from "./schedule";
+import type { ObjectIdT } from "./types";
+
+/** Max events returned by one range query. */
+const RANGE_LIMIT = 500;
+/** Card description preview length (legacy: 250 chars + "..."). */
+const EXCERPT_LENGTH = 250;
+
+const MD_NOISE_RE = /[#*_`>~[\]()!|]/g;
+const WS_RE = /\s+/g;
+
+/** Cheap plain-text preview of markdown (no HTML is ever returned here). */
+export function previewText(markdown: string, max = EXCERPT_LENGTH): string {
+	const text = markdown
+		.replace(/<[^>]*>/g, " ")
+		.replace(MD_NOISE_RE, "")
+		.replace(WS_RE, " ")
+		.trim();
+	return text.length > max ? `${text.slice(0, max)}...` : text;
+}
+
+export interface EventDto {
+	allDay: boolean;
+	banner: string;
+	canRegister: boolean;
+	counts: { yes: number; maybe: number; no: number };
+	createdAt: string;
+	deleted: boolean;
+	endAt: string | null;
+	excerpt: string;
+	host: PublicProfile | null;
+	id: string;
+	legacyId: number | string | null;
+	link: string;
+	live: boolean;
+	myRsvp: EventRsvpResponse | null;
+	parentId: string | null;
+	pending: boolean;
+	recurring: boolean;
+	repeatInterval: EventRepeatInterval;
+	serverIp: string;
+	startAt: string;
+	tags: string[];
+	title: string;
+	views: number;
+}
+
+export function toEventDto(
+	e: EventLean,
+	profiles: Map<string, PublicProfile>,
+	rsvps: Map<string, EventRsvpResponse>,
+	now = new Date()
+): EventDto {
+	return {
+		allDay: isAllDay(e),
+		banner: e.banner,
+		canRegister: e.canRegister,
+		counts: {
+			maybe: e.rsvpCounts.maybe,
+			no: e.rsvpCounts.no,
+			yes: e.rsvpCounts.yes,
+		},
+		createdAt: e.createdAt.toISOString(),
+		deleted: e.deleted,
+		endAt: e.endAt ? e.endAt.toISOString() : null,
+		excerpt: previewText(e.description),
+		host: e.hostId ? (profiles.get(String(e.hostId)) ?? null) : null,
+		id: String(e._id),
+		legacyId: e.legacyId ?? null,
+		link: e.link,
+		live: isLive(e, now),
+		myRsvp: rsvps.get(String(e._id)) ?? null,
+		parentId: e.parentId ? String(e.parentId) : null,
+		pending: e.pending,
+		recurring: e.repeatInterval !== "none" || !!e.parentId,
+		repeatInterval: e.repeatInterval,
+		serverIp: e.serverIp,
+		startAt: e.startAt.toISOString(),
+		tags: e.tags,
+		title: e.title,
+		views: e.views,
+	};
+}
+
+async function toDtos(
+	events: EventLean[],
+	viewer: Actor | null,
+	now = new Date()
+): Promise<EventDto[]> {
+	const [profiles, rsvps] = await Promise.all([
+		profilesFor(events.map((e) => e.hostId)),
+		rsvpMap(
+			viewer?.userId ?? null,
+			events.map((e) => e._id)
+		),
+	]);
+	return events.map((e) => toEventDto(e, profiles, rsvps, now));
+}
+
+/* -------------------------------- listings -------------------------------- */
+
+/** "Live Now" + "Starting Soon" (next hour) sections of the calendar page. */
+export async function liveAndSoon(viewer: Actor | null, now = new Date()) {
+	const [liveCandidates, soonCandidates] = await Promise.all([
+		EventModel.find({
+			...VISIBLE,
+			$or: [
+				{ endAt: { $gte: now } },
+				{ startAt: { $gte: new Date(now.getTime() - DAY_MS) } },
+			],
+			startAt: { $lte: now },
+		})
+			.sort({ _id: -1 })
+			.limit(RANGE_LIMIT)
+			.lean<EventLean[]>(),
+		EventModel.find({
+			...VISIBLE,
+			startAt: { $gte: now, $lte: new Date(now.getTime() + HOUR_MS) },
+		})
+			.sort({ startAt: 1 })
+			.limit(100)
+			.lean<EventLean[]>(),
+	]);
+	const live = liveCandidates.filter((e) => isLive(e, now));
+	const soon = soonCandidates.filter((e) => isStartingSoon(e, now));
+	const dtos = await toDtos([...live, ...soon], viewer, now);
+	return {
+		live: dtos.slice(0, live.length),
+		now: now.toISOString(),
+		soon: dtos.slice(live.length).map((d) => ({
+			...d,
+			// Starting Soon cards show the full (plain) description.
+			excerpt: previewText(
+				soon.find((s) => String(s._id) === d.id)?.description ?? "",
+				4000
+			),
+		})),
+	};
+}
+
+/**
+ * Visible events overlapping [from, to] (clients bucket them per local day for
+ * "This Week" and per start date for the quarter tabs). `going` restricts to
+ * events the viewer responded to (any response, like legacy).
+ */
+export async function eventsInRange(
+	viewer: Actor | null,
+	from: Date,
+	to: Date,
+	filter: "all" | "going"
+) {
+	const query: Record<string, unknown> = {
+		...VISIBLE,
+		$or: [
+			{ endAt: { $gte: new Date(from.getTime() - DAY_MS) } },
+			{ endAt: null, startAt: { $gte: from } },
+		],
+		startAt: { $lte: to },
+	};
+	if (filter === "going") {
+		if (!viewer) {
+			return [];
+		}
+		const regs = await EventRegistrationModel.find(
+			{ userId: viewer.userId },
+			{ eventId: 1 }
+		).lean<{ eventId: ObjectIdT }[]>();
+		query._id = { $in: regs.map((r) => r.eventId) };
+	}
+	const events = await EventModel.find(query)
+		.sort({ startAt: 1, _id: 1 })
+		.limit(RANGE_LIMIT)
+		.lean<EventLean[]>();
+	return toDtos(
+		events.filter((e) => overlaps(e, from, to)),
+		viewer
+	);
+}
+
+/** Root events hosted by the viewer, including pending and deleted ones. */
+export async function myEvents(viewer: Actor, page: PageParams) {
+	const filter = { hostId: viewer.userId, parentId: null };
+	const [events, total] = await Promise.all([
+		EventModel.find(filter)
+			.sort({ _id: -1 })
+			.skip(page.skip)
+			.limit(page.limit)
+			.lean<EventLean[]>(),
+		EventModel.countDocuments(filter),
+	]);
+	return pageResult(await toDtos(events, viewer), total, page);
+}
+
+/** Events the viewer RSVP'd to (most recent response first). */
+export async function participatedEvents(viewer: Actor, page: PageParams) {
+	const filter = { userId: viewer.userId };
+	const [regs, total] = await Promise.all([
+		EventRegistrationModel.find(filter, { eventId: 1 })
+			.sort({ respondedAt: -1, _id: -1 })
+			.skip(page.skip)
+			.limit(page.limit)
+			.lean<{ eventId: ObjectIdT }[]>(),
+		EventRegistrationModel.countDocuments(filter),
+	]);
+	const events = await EventModel.find({
+		_id: { $in: regs.map((r) => r.eventId) },
+		deleted: false,
+	}).lean<EventLean[]>();
+	const byId = new Map(events.map((e) => [String(e._id), e]));
+	const ordered = regs
+		.map((r) => byId.get(String(r.eventId)))
+		.filter((e): e is EventLean => !!e);
+	return pageResult(await toDtos(ordered, viewer), total, page);
+}
+
+// The staff list (GET /api/events/admin) lives in ./staff-list.
+
+/* --------------------------------- detail --------------------------------- */
+
+export async function eventDetail(
+	event: EventLean,
+	viewer: Actor | null,
+	renderMarkdown: (md: string) => string
+) {
+	const rootId = event.parentId ?? event._id;
+	const staff = isStaff(viewer);
+	const [dto] = await toDtos([event], viewer);
+	const [boosts, series, challenge, server] = await Promise.all([
+		// Children inherit the root's bonuses.
+		EventBoostModel.find({ eventId: { $in: [event._id, rootId] } })
+			.sort({ _id: 1 })
+			.lean(),
+		EventModel.find({
+			_id: { $ne: event._id },
+			$or: [{ _id: rootId }, { parentId: rootId }],
+			...(staff ? {} : { deleted: false }),
+		})
+			.sort({ startAt: 1 })
+			.limit(400)
+			.select({ _id: 1, deleted: 1, endAt: 1, startAt: 1 })
+			.lean<Pick<EventLean, "_id" | "deleted" | "endAt" | "startAt">[]>(),
+		event.challengeSetId
+			? safely(
+					() => integrations().challengeSet(String(event.challengeSetId)),
+					null
+				)
+			: Promise.resolve(null),
+		event.serverIp
+			? safely(() => integrations().serverStatus(event.serverIp), null)
+			: Promise.resolve(null),
+	]);
+	const host = isHost(viewer, event);
+	return {
+		boosts: boosts.map((b) => ({
+			icon: b.icon,
+			iconBg: b.iconBg,
+			id: String(b._id),
+			text: b.text,
+		})),
+		challenge,
+		event: {
+			...(dto as EventDto),
+			description: event.description,
+			descriptionHtml: renderMarkdown(event.description),
+			endsAt: effectiveEnd(event).toISOString(),
+			// Rejection reason is shown to the host and staff only.
+			remarks: staff || host ? event.remarks : "",
+			repeatEnd: event.repeatEnd ? event.repeatEnd.toISOString() : null,
+			rootId: String(rootId),
+		},
+		permissions: {
+			canEdit: canEdit(viewer, event),
+			canModerate: staff,
+			isHost: host,
+		},
+		series: series.map((s) => ({
+			allDay: isAllDay(s),
+			deleted: s.deleted,
+			endAt: s.endAt ? s.endAt.toISOString() : null,
+			id: String(s._id),
+			startAt: s.startAt.toISOString(),
+		})),
+		server,
+	};
+}
+
+/** Data needed to pre-fill the edit form (series root). */
+export async function eventForEdit(root: EventLean) {
+	const boosts = await EventBoostModel.find({ eventId: root._id })
+		.sort({ _id: 1 })
+		.lean();
+	return {
+		banner: root.banner,
+		boosts: boosts.map((b) => ({
+			icon: b.icon,
+			iconBg: b.iconBg,
+			text: b.text,
+		})),
+		canRegister: root.canRegister,
+		challengeSetId: root.challengeSetId ? String(root.challengeSetId) : null,
+		description: root.description,
+		endAt: (root.endAt ?? root.startAt).toISOString(),
+		id: String(root._id),
+		link: root.link,
+		pending: root.pending,
+		repeatEnd: root.repeatEnd ? root.repeatEnd.toISOString() : null,
+		repeatInterval: root.repeatInterval,
+		serverIp: root.serverIp,
+		startAt: root.startAt.toISOString(),
+		system: !root.hostId,
+		tags: root.tags,
+		title: root.title,
+	};
+}

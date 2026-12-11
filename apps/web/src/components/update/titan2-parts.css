@@ -1,0 +1,240 @@
+/*
+ * TITAN 2.0 update page, part 3 of 5 (imported in order by titan2.css):
+ * the numbers, the parts and the copy, art and split rows.
+ */
+/* ---------- Numbers ---------- */
+.t2-numbers {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 1px;
+	max-width: 1040px;
+	padding: 0 1rem;
+	margin: 3.5rem auto 4rem;
+	text-align: center;
+}
+@media (min-width: 760px) {
+	.t2-numbers {
+		grid-template-columns: repeat(6, 1fr);
+	}
+}
+.t2-numbers li {
+	display: grid;
+	padding: 1rem 0.5rem;
+	border-top: 3px solid var(--t2-ink);
+}
+.t2-numbers b {
+	font-family: var(--t2-display);
+	font-size: 3rem;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--t2-red);
+}
+.t2-numbers span {
+	font-family: var(--t2-display);
+	font-size: 1.05rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+.t2-numbers small {
+	font-size: 0.8rem;
+	color: var(--t2-ink-soft);
+}
+
+/* ---------- Parts ---------- */
+.t2-part {
+	--band: var(--t2-paper);
+	--band-ink: var(--t2-ink);
+	--band-soft: var(--t2-ink-soft);
+	--band-mark: var(--t2-gold);
+	position: relative;
+	padding: clamp(3rem, 7vw, 5.5rem) 1rem;
+	color: var(--band-ink);
+	scroll-margin-top: 1rem;
+	background: var(--band);
+}
+.t2-part[data-world="blu"] {
+	--band: linear-gradient(180deg, #355c78, #26445a);
+	--band-ink: #fff;
+	--band-soft: rgb(255 255 255 / 0.78);
+}
+.t2-part[data-world="red"] {
+	--band: linear-gradient(180deg, #a13234, #7a2224);
+	--band-ink: #fff;
+	--band-soft: rgb(255 255 255 / 0.8);
+}
+.t2-part[data-world="night"] {
+	--band: radial-gradient(90% 70% at 80% 0%, #232a45, var(--t2-night));
+	--band-ink: #fff;
+	--band-soft: rgb(255 255 255 / 0.72);
+}
+.t2-part[data-world="gold"] {
+	--band: linear-gradient(180deg, #f2cf73, #e2ad3a);
+	--band-ink: #2b1e0e;
+	--band-soft: #5a4320;
+	--band-mark: #fff6d6;
+}
+.t2-part[data-world="green"] {
+	--band: linear-gradient(180deg, #4d6b3d, #34492a);
+	--band-ink: #fff;
+	--band-soft: rgb(255 255 255 / 0.78);
+}
+.dark .t2-part[data-world="gold"] {
+	--band: linear-gradient(180deg, #5a4316, #3c2c0d);
+	--band-ink: #fbecc6;
+	--band-soft: #d9c08a;
+	--band-mark: #8a6416;
+}
+.t2-part__inner {
+	max-width: 1040px;
+	margin: 0 auto;
+}
+.t2-part__head {
+	display: grid;
+	gap: 0.4rem;
+	justify-items: start;
+	margin-bottom: 2rem;
+}
+.t2-part__number {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+	align-items: center;
+	font-family: var(--t2-label);
+	font-size: 1rem;
+	color: var(--band-soft);
+	text-transform: uppercase;
+	letter-spacing: 0.2em;
+}
+.t2-part__promised {
+	padding: 0.1rem 0.5rem;
+	font-size: 0.78rem;
+	color: var(--band-ink);
+	letter-spacing: 0.12em;
+	border: 1.5px solid currentcolor;
+	border-radius: 3px;
+}
+.t2-part h2 {
+	font-family: var(--t2-display);
+	font-size: clamp(2.6rem, 8vw, 4.8rem);
+	font-weight: 400;
+	line-height: 0.92;
+	text-transform: uppercase;
+	letter-spacing: 0.01em;
+}
+.t2-part__kicker {
+	max-width: 36rem;
+	font-size: 1.15rem;
+	color: var(--band-soft);
+}
+.t2-mark {
+	padding: 0 0.08em;
+	color: inherit;
+	background: linear-gradient(
+		transparent 58%,
+		color-mix(in oklab, var(--band-mark) 85%, transparent) 58% 92%,
+		transparent 92%
+	);
+}
+.t2-part[data-world="paper"] .t2-mark,
+.t2-part:not([data-world]) .t2-mark {
+	--band-mark: var(--t2-gold);
+}
+
+/* Status sticker: a paper label slapped on at an angle. */
+.t2-sticker {
+	display: inline-block;
+	padding: 0.2rem 0.6rem;
+	margin-top: 0.25rem;
+	font-family: var(--t2-display);
+	font-size: 0.85rem;
+	color: #fff;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	background: var(--t2-red);
+	border-radius: 3px;
+	box-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
+	transform: rotate(-2deg);
+}
+.t2-sticker[data-status="building"] {
+	background: var(--t2-blu-deep);
+}
+.t2-sticker[data-status="later"] {
+	color: #2b1e0e;
+	background: var(--t2-gold);
+}
+.t2-notes .t2-sticker {
+	padding: 0.05rem 0.4rem;
+	margin: 0 0 0 0.35rem;
+	font-size: 0.68rem;
+	vertical-align: 1px;
+	box-shadow: none;
+	transform: none;
+}
+
+/* ---------- Copy, art, splits ---------- */
+.t2-copy {
+	max-width: 34rem;
+	font-size: 1.08rem;
+	line-height: 1.6;
+}
+.t2-copy > * + * {
+	margin-top: 1rem;
+}
+.t2-copy--wide {
+	max-width: 46rem;
+	margin-bottom: 2rem;
+}
+.t2-note {
+	font-family: var(--t2-label);
+	font-size: 0.95rem;
+	color: var(--band-soft);
+	letter-spacing: 0.04em;
+}
+.t2-split {
+	display: grid;
+	gap: 2.5rem;
+	align-items: center;
+}
+@media (min-width: 860px) {
+	.t2-split {
+		grid-template-columns: 1fr 1fr;
+	}
+}
+.t2-ticks li {
+	position: relative;
+	padding-left: 1.6rem;
+}
+.t2-ticks li + li {
+	margin-top: 0.35rem;
+}
+.t2-ticks li::before {
+	position: absolute;
+	top: 0.42em;
+	left: 0.1rem;
+	width: 0.85rem;
+	height: 0.5rem;
+	content: "";
+	border-bottom: 3px solid var(--t2-gold);
+	border-left: 3px solid var(--t2-gold);
+	transform: rotate(-45deg);
+}
+.t2-art {
+	padding: 10px 10px 14px;
+	margin: 0;
+	background: #fff;
+	box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.5);
+	transform: rotate(1.5deg);
+}
+.t2-art[data-tilt="l"] {
+	transform: rotate(-1.5deg);
+}
+.t2-art img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.t2-art figcaption {
+	padding-top: 0.5rem;
+	font-size: 0.85rem;
+	color: #6b5640;
+}

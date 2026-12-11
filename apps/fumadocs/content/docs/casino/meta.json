@@ -1,0 +1,15 @@
+{
+  "title": "Casino",
+  "icon": "Dices",
+  "pages": [
+    "index",
+    "provably-fair",
+    "coinflips",
+    "jackpot",
+    "lottery",
+    "break-the-safe",
+    "giveaways",
+    "titan-farm",
+    "in-game"
+  ]
+}

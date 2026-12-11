@@ -1,0 +1,7 @@
+# grype configuration for the image scans in .github/workflows/ci.yml (job
+# docker-images): fixable high/critical vulnerabilities fail the build.
+# Accept one only with a reason and a review date, e.g.
+#   - vulnerability: CVE-2026-12345
+#     package: { name: some-package }
+#     # reason: not reachable — <why>; review by 2027-01-31
+ignore: []

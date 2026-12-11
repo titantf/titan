@@ -1,0 +1,88 @@
+---
+title: Item shop
+description: Buying items with credits, sales, the shopping cart and gifting a whole cart.
+---
+
+The <SiteLink href="/shop">item shop</SiteLink> sells items for **credits**. Browse by
+category (the shop opens on Consumables), search by name and sort by name, age, price or
+rarity.
+
+## Prices and sales
+
+- Every item has a price. An item can go **on sale**: it shows an "**N% OFF**" badge, and you pay `price × (1 − discount)`.
+- If you do not have enough credits, the button reads **Not enough credits**.
+- Gift cards, Titan+ gift passes and EXP packs are not sold here. See [Gifts](/docs/economy/gifts).
+- The **Black Market** button in an item's window opens the [Black Market](/docs/economy/market) page of that item.
+
+## Buying
+
+<Tabs items={["Buy now", "Shopping cart"]}>
+<Tab value="Buy now">
+
+Click **Buy now** on an item to buy one copy at the current (sale-adjusted) price. The item
+goes straight into your [inventory](/docs/economy/inventory).
+
+</Tab>
+<Tab value="Shopping cart">
+
+Add items to your <SiteLink href="/cart">cart</SiteLink> and change quantities with **+**
+and **−**. The cart holds up to **100** items. At checkout the total is the sum of each
+item's sale-adjusted price, and you need enough credits to cover the whole cart.
+
+**Gift the cart:** before checking out, pick a player under **Gift to** (type at least 3
+characters to search). Every item in the cart goes to them instead, and they get a
+**New Gift** notification with your name and what the cart was worth.
+
+</Tab>
+</Tabs>
+
+## In-game
+
+Type `!buy` (or `!shop`, except on roleplay maps) to open the item shop menu, with Hot Items, On Sale, Newest Items,
+Browse Shop and Search. `!ss <text>` searches the shop. From an item you can buy 1, 5 or 10
+copies. Buying 5 takes **5%** off and buying 10 takes **15%** off, on top of any sale.
+
+## Selling items back
+
+You can sell an item from your inventory back to the shop for **60% of the lower of its
+current shop price** (including any active sale) **and the price you paid** for that copy.
+The "price you paid" cap only applies to copies bought from the shop with credits; items you
+received any other way are paid out on the current shop price alone. See
+[Inventory: selling and deleting](/docs/economy/inventory#selling-and-deleting).
+
+<Figure name="sell-back-price" />
+
+For example, an item normally priced at **$10.00** that you bought for **$5.00** during a
+50% sale sells back for 60% × $5.00 = **$3.00**, even after the sale has ended. A copy you
+bought for $10.00 and sell during that 50% sale gets 60% × $5.00 = $3.00 as well.
+
+<Callout type="info">
+  Items priced over **$5,000**, gift items, EXP packs and items with no shop price
+  cannot be sold back. You can list them on the [Black Market](/docs/economy/market) instead.
+</Callout>
+
+## Favourites
+
+Signed in, tap the **heart** on any shop item (or **Favourite** in its item window) to keep
+it in your favourites. The **Favourites** chip in front of the categories shows only your
+starred items. You can star up to **200** items. An item that leaves the shop stays starred
+and comes back to the list when it is sold again.
+
+## Rarity variants
+
+Some items come in several rarities of the same base item, the way TF2 does it. The item
+window lists the other rarities under **Also in other rarities**, lowest first; pick one
+to see it.
+
+## Item levels
+
+Some items have a level, like TF2 items ("Level 42 Trail"). The item window shows the
+range, for example **Level 1-100**. Every copy rolls its own level once, on our server,
+when you get it (bought, won, dropped or unboxed), and keeps it for good: through
+games, trades and the Black Market. Nobody can pick or change a level.
+
+## What an item type does
+
+What every item of a type does (how to equip a trail, how a battle call plays) is written
+once per type and shown under the item's own description, in the shop, your inventory
+and the in-game inspect panel.

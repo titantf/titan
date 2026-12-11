@@ -1,0 +1,220 @@
+// Ratchet: item rows are only written by the item gateway, and the item
+// history is only ever inserted into. A feature that creates, deletes or
+// re-owns an InventoryItem or BankItem itself would move an item without a
+// history entry, so this suite reads the server source and fails on any
+// write to those models outside the reviewed list below.
+//
+// To move items in a new feature, call the gateway (services/inventory:
+// grantItems, consume, handOver, moveToMarket, the holds…). Do not
+// add your file to ALLOWED.
+import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+
+const SRC = join(import.meta.dir, "..", "..");
+
+const WRITE_METHODS = [
+	"create",
+	"insertMany",
+	"insertOne",
+	"bulkWrite",
+	"bulkSave",
+	"deleteOne",
+	"deleteMany",
+	"findOneAndDelete",
+	"findByIdAndDelete",
+	"findOneAndRemove",
+	"findByIdAndRemove",
+	"updateOne",
+	"updateMany",
+	"findOneAndUpdate",
+	"findByIdAndUpdate",
+	"replaceOne",
+	"findOneAndReplace",
+	// The raw driver collection skips mongoose (and the append-only hooks).
+	"collection",
+];
+const MODELS = [
+	"InventoryItemModel",
+	"BankItemModel",
+	"ItemHistoryModel",
+	"ItemCounterModel",
+];
+
+const CALL_RE = new RegExp(
+	`\\b(${MODELS.join("|")})\\s*\\.\\s*(${WRITE_METHODS.join("|")})\\b`,
+	"g"
+);
+const NEW_RE = new RegExp(`\\bnew\\s+(${MODELS.join("|")})\\s*\\(`, "g");
+
+export interface DirectWrite {
+	method: string;
+	model: string;
+}
+
+/** Every write to an item model that `source` makes itself. */
+export function findDirectItemWrites(source: string): DirectWrite[] {
+	const found: DirectWrite[] = [];
+	for (const match of source.matchAll(CALL_RE)) {
+		found.push({ method: match[2] ?? "", model: match[1] ?? "" });
+	}
+	for (const match of source.matchAll(NEW_RE)) {
+		found.push({ method: "new", model: match[1] ?? "" });
+	}
+	return found;
+}
+
+/**
+ * The reviewed list: file (relative to apps/server/src, forward slashes) to
+ * the writes it may make, each with the reason.
+ */
+const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
+	"scripts/seed-demo/sections/market-browse.ts": {
+		reason:
+			"demo seed only: dresses a seeded copy as an imported stack with an old copy number (the import's fields, which no route writes); no owner change, create or delete",
+		writes: ["InventoryItemModel.updateOne"],
+	},
+	"services/inventory/item-gateway-adopt.ts": {
+		reason: "the gateway (backfill): puts a serial on rows that have none",
+		writes: ["InventoryItemModel.bulkWrite", "BankItemModel.bulkWrite"],
+	},
+	"services/inventory/item-gateway-hold.ts": {
+		reason: "the gateway for copies a game holds",
+		writes: [
+			"InventoryItemModel.deleteMany",
+			"InventoryItemModel.updateMany",
+			"InventoryItemModel.insertMany",
+			"BankItemModel.insertMany",
+			"BankItemModel.updateMany",
+			"BankItemModel.bulkWrite",
+		],
+	},
+	"services/inventory/item-gateway-parcel.ts": {
+		reason: "the gateway for copies held in a gift parcel (Secret Santa)",
+		writes: ["InventoryItemModel.deleteMany", "InventoryItemModel.insertMany"],
+	},
+	"services/inventory/item-gateway.ts": {
+		reason: "the gateway for inventory rows",
+		writes: [
+			"InventoryItemModel.insertMany",
+			"InventoryItemModel.findOneAndDelete",
+			"InventoryItemModel.deleteMany",
+			"InventoryItemModel.findOneAndUpdate",
+			"InventoryItemModel.updateOne",
+			"InventoryItemModel.create",
+		],
+	},
+	"services/inventory/item-counter.ts": {
+		reason:
+			"starts the serial counter once at the legacy baseline ($max, never down); no item rows",
+		writes: ["ItemCounterModel.collection"],
+	},
+	"services/inventory/item-history.ts": {
+		reason: "the one writer of the log (insert only) and of the serial counter",
+		writes: ["ItemHistoryModel.insertMany", "ItemCounterModel.collection"],
+	},
+	"services/inventory/items.ts": {
+		reason: "the favourite flag: no owner, no create, no delete",
+		writes: ["InventoryItemModel.updateOne", "InventoryItemModel.updateMany"],
+	},
+	"services/inventory/loadout.ts": {
+		reason:
+			"the equipped (or remembered) slot of rows their owner holds: no owner change",
+		writes: [
+			"InventoryItemModel.findOneAndUpdate",
+			"InventoryItemModel.updateMany",
+		],
+	},
+};
+
+// Test support: suites, their helpers, fixtures and harnesses (only test
+// files import them) and testing folders, the top-level src/testing too.
+const FIXTURE_RE = /[.-](fixtures?|harness)\.ts$/;
+const isTestFile = (path: string): boolean =>
+	path.endsWith(".test.ts") ||
+	path.endsWith("test-helpers.ts") ||
+	FIXTURE_RE.test(path) ||
+	`/${path}`.includes("/testing/") ||
+	path.endsWith("/testing.ts");
+
+function sourceFiles(dir: string): string[] {
+	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+		const full = join(dir, entry.name);
+		if (entry.isDirectory()) {
+			return sourceFiles(full);
+		}
+		return entry.name.endsWith(".ts") ? [full] : [];
+	});
+}
+
+const keyOf = (write: DirectWrite) => `${write.model}.${write.method}`;
+
+describe("item gateway ratchet", () => {
+	const files = sourceFiles(SRC)
+		.map((full) => ({
+			full,
+			path: relative(SRC, full).split(sep).join("/"),
+		}))
+		.filter((file) => !isTestFile(file.path));
+
+	test("no code outside the gateway writes item rows or the item history", () => {
+		const offenders: string[] = [];
+		for (const file of files) {
+			const allowed = new Set(ALLOWED[file.path]?.writes ?? []);
+			for (const write of findDirectItemWrites(
+				readFileSync(file.full, "utf8")
+			)) {
+				if (!allowed.has(keyOf(write))) {
+					offenders.push(`${file.path}: ${keyOf(write)}`);
+				}
+			}
+		}
+		expect(offenders).toEqual([]);
+	});
+
+	test("the item history is only inserted into", () => {
+		const writes = files.flatMap((file) =>
+			findDirectItemWrites(readFileSync(file.full, "utf8"))
+				.filter((write) => write.model === "ItemHistoryModel")
+				.map((write) => `${file.path}: ${write.method}`)
+		);
+		expect([...new Set(writes)]).toEqual([
+			"services/inventory/item-history.ts: insertMany",
+		]);
+	});
+
+	test("every allowed write still exists (no stale entries)", () => {
+		for (const [path, entry] of Object.entries(ALLOWED)) {
+			const found = new Set(
+				findDirectItemWrites(readFileSync(join(SRC, path), "utf8")).map(keyOf)
+			);
+			for (const write of entry.writes) {
+				expect(`${path}: ${found.has(write) ? write : "missing"}`).toBe(
+					`${path}: ${write}`
+				);
+			}
+		}
+	});
+
+	test("the scanner catches a seeded direct write", () => {
+		const seeded = [
+			"await InventoryItemModel.updateOne({ _id }, { $set: { userId: thief } });",
+			"const row = await InventoryItemModel\n\t.create({ itemId, userId });",
+			"await db.InventoryItemModel.findOneAndDelete({ _id });",
+			"new InventoryItemModel({ itemId }).save();",
+			"await BankItemModel.collection.insertOne(doc);",
+			"await BankItemModel.updateMany({ userId }, { $set: { userId: other } });",
+			"await ItemHistoryModel.deleteMany({ serial });",
+			"await ItemHistoryModel.updateOne({ serial }, { $set: { toUserId } });",
+		];
+		for (const line of seeded) {
+			expect(findDirectItemWrites(line).length).toBeGreaterThan(0);
+		}
+		// Reads are not writes.
+		expect(
+			findDirectItemWrites(
+				"await InventoryItemModel.find({ userId }).lean(); InventoryItemModel.countDocuments({});"
+			)
+		).toEqual([]);
+	});
+});

@@ -1,0 +1,102 @@
+/*
+ * Titles (components/titles): the chip beside a name while a player holds a
+ * title, and the plaques on /titles.
+ *
+ * Four tones, one per family, so the set reads as a set: gold for the region
+ * owners, red for giving and the community, blue for playing, green for
+ * trading. Each is a flat fill that takes the same dark ink, which reads on
+ * all four in both themes (like the birthday badge, its sibling).
+ */
+:root {
+	--title-ink: oklch(0.22 0.03 255);
+	--title-gold: oklch(0.83 0.15 86);
+	--title-red: oklch(0.73 0.16 28);
+	--title-blue: oklch(0.79 0.11 236);
+	--title-green: oklch(0.81 0.15 138);
+}
+
+@layer components {
+	.title-tone--gold {
+		--title-fill: var(--title-gold);
+	}
+	.title-tone--red {
+		--title-fill: var(--title-red);
+	}
+	.title-tone--blue {
+		--title-fill: var(--title-blue);
+	}
+	.title-tone--green {
+		--title-fill: var(--title-green);
+	}
+
+	/* A surface in the title's tone: the chip, a plaque's medal, the band's tiles. */
+	.title-fill {
+		color: var(--title-ink);
+		background: var(--title-fill, var(--title-blue));
+	}
+
+	/* The chip after a name. Its type is 0.72 of the name's, and 1.6 of that
+	   is the birthday badge's 1.15em: the two sit at the same height. */
+	.title-chip {
+		display: inline-flex;
+		flex-shrink: 0;
+		gap: 0.3em;
+		align-items: center;
+		justify-content: center;
+		height: 1.6em;
+		min-height: 14px;
+		padding: 0 0.6em 0 0.42em;
+		/* Some name rows have no gap: keep it off the last letter. */
+		margin-inline-start: 0.42em;
+		font-family: var(--font-display, inherit);
+		font-size: 0.72em;
+		font-style: normal;
+		font-weight: 800;
+		line-height: 1;
+		vertical-align: 0.05em;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		white-space: nowrap;
+		text-decoration: none;
+		border-radius: 9999px;
+	}
+	.title-chip__icon {
+		flex-shrink: 0;
+		width: 1.1em;
+		height: 1.1em;
+	}
+	/* Roomy places (the profile header, a profile's list of titles). */
+	.title-chip--label {
+		gap: 0.3rem;
+		height: 1.5rem;
+		padding: 0 0.6rem 0 0.45rem;
+		margin-inline-start: 0;
+		font-size: 0.75rem;
+		vertical-align: baseline;
+	}
+	.title-chip--label .title-chip__icon {
+		width: 0.9rem;
+		height: 0.9rem;
+	}
+	/* On a phone a name row has no room for a word: the icon alone, round,
+	   exactly the birthday badge's size. The chip's accessible name (its
+	   aria-label) still says the title. */
+	@media (max-width: 639px) {
+		.title-chip--dot {
+			width: 1.6em;
+			min-width: 14px;
+			padding: 0;
+		}
+		.title-chip--dot .title-chip__name {
+			display: none;
+		}
+	}
+
+	/* The medal of a plaque on /titles: a tone-filled tile with the icon. */
+	.title-medal {
+		display: grid;
+		flex-shrink: 0;
+		place-items: center;
+		border-radius: 0.75rem;
+	}
+}

@@ -1,0 +1,152 @@
+---
+title: Downloads
+description: The Titan DLC content pack, the Ultimate DLC, HUDs, mods, branding and other community content.
+---
+
+Every download below is listed with its links on the
+<SiteLink href="/downloads">downloads</SiteLink> page of the main site.
+
+## Titan DLC (content pack)
+
+The custom item sounds, particles and models used on our servers.
+The optional content pack for titan.tf servers. Installing it is required to **see and hear
+custom content** on our servers: all items in the Titan universe, plus Mann vs Machine
+icons, sounds and models.
+
+<Tabs items={["One-step install", "Manual download"]}>
+<Tab value="One-step install">
+
+Join the **Content Distributor** server once to download the pack automatically:
+
+```text
+steam://connect/download.titan.tf:11111
+```
+
+</Tab>
+<Tab value="Manual download">
+
+Download the pack from [url.titan.tf/content](https://url.titan.tf/content) and install it
+yourself.
+
+</Tab>
+</Tabs>
+
+After installing, turn on **Custom Item Sounds** under **Sounds** in your
+<SiteLink href="/settings/game">game settings</SiteLink>. Do not turn it on without the latest
+content pack.
+
+## Ultimate DLC
+
+Every optional content pack bundled together:
+[url.titan.tf/ucp](https://url.titan.tf/ucp).
+Other content we host across our servers (gamemode-specific map and content packs) is
+in the **Ultimate DLC** GitHub repository ([url.titan.tf/ucp](https://url.titan.tf/ucp)). Installing
+it speeds up your connection to our servers in the future.
+
+## HUDs and mods
+
+| Download | Description |
+| --- | --- |
+| **Machine Attacks Premium Upgrades HUD v4.1** | The "Blue Moon Update" HUD for Machine Attacks premium upgrades. Released 30 Mar 2018. |
+| **Machine Attacks Particle Reduction Mod** | Reduces particle effects in Machine Attacks for better performance. Released 13 Aug 2022. |
+| **mysthud2** | A clean, minimal TF2 HUD. |
+| **Main Menu Backgrounds Mod** | Replaces the TF2 main menu backgrounds. Released 29 Aug 2021. |
+| **We Are Titan Image Pack** | Wallpapers and artwork from the community. Released 28 Aug 2021. |
+| **Enhanced MvM Upgrade HUD** by kamuixmod | The Premium Upgrades HUD to use on Machine Attacks now. It has room for the long upgrade lists of the newer maps and comes in two looks: classic TF2 and Machine Attacks. Released 4 Feb 2023, last updated 27 Aug 2024. Download it from its GameBanana page. |
+| **Machine Attacks Premium Upgrades HUD** v4.1 (Blue Moon Update) | The older HUD for Premium Upgrades on Machine Attacks. Keep it only for older maps. Released 30 Mar 2018. |
+| **Machine Attacks Particle Reduction Mod** v1.0 | Reduces particles on Machine Attacks. Released 13 Aug 2022. |
+| **mystHUD** | An edit of rayshud, made cleaner and better. Available on GitHub (mysthud2). |
+| **Main Menu Backgrounds Mod** | A collection of Titan SFM backgrounds made by Sarah. |
+| **We Are Titan Image Pack** | All of the images found on the We Are Titan site. |
+
+### Installing the Enhanced MvM Upgrade HUD
+
+<Steps>
+<Step>
+
+Download the HUD from its GameBanana page (linked on the <SiteLink href="/downloads">downloads</SiteLink>
+page) and open the archive. It holds two folders, one per look: classic TF2 style and Machine
+Attacks style.
+
+</Step>
+<Step>
+
+Open your `tf/custom` folder: right-click Team Fortress 2 in your Steam library → **Properties**
+→ **Local Files** → **Browse Local Files**, then open `tf/custom`. Create the `custom` folder
+if you don't have it.
+
+</Step>
+<Step>
+
+Copy **one** of the two folders into `tf/custom` and restart your game. If you used the older
+v4.1 HUD, remove its folder first so the two do not overlap.
+
+</Step>
+</Steps>
+
+The HUD is kamuixmod's work, shared under Creative Commons BY-NC-ND 4.0. Titan links to it and
+does not host a copy.
+
+### Installing the older v4.1 Premium Upgrades HUD
+
+<Steps>
+<Step>
+
+Open your `tf/custom` folder: right-click Team Fortress 2 in your Steam library → **Properties**
+→ **Local Files** → **Browse Local Files**, then open `tf/custom`. Create the `custom` folder
+if you don't have it.
+
+</Step>
+<Step>
+
+**Upgrading?** Delete any previous version of the pack first. Do **not** delete v3.8 if you
+want Premium Upgrades on older Machine Attacks maps (ending with `_1`).
+
+</Step>
+<Step>
+
+Extract the contents of the `.rar` archive into the directory and restart your game.
+
+</Step>
+</Steps>
+
+SHA-256 of the v4.1 archive:
+`25efb370baa27b09e6531c33480223e993210cdedee81530143f07d5c8be0af0`
+
+## Sprays
+
+The **Titan QR Spray** is a QR code in Titan blue that opens titan.tf when someone scans it.
+Download it from the Sprays section of the <SiteLink href="/downloads">downloads</SiteLink>
+page: a spray is two files, the VMT (the material) and the VTF (the picture).
+
+<Steps>
+<Step>
+
+Download both files and keep their names (`titan-qr.vmt` and `titan-qr.vtf`). The VMT finds
+the VTF by its name.
+
+</Step>
+<Step>
+
+Open your `tf` folder: in Steam, right-click Team Fortress 2, choose **Manage**, then
+**Browse local files**, and open `tf`. On Windows it is usually
+`C:\Program Files (x86)\Steam\steamapps\common\Team Fortress 2\tf`.
+
+</Step>
+<Step>
+
+Put both files in `materials/vgui/logos` inside `tf`. Make the `materials`, `vgui` and
+`logos` folders if they are not there.
+
+</Step>
+<Step>
+
+Restart TF2 if it was running, open **Options**, then **Multiplayer**, and pick `titan-qr`
+as your spray. Spray it in game with your spray key (T by default).
+
+</Step>
+</Steps>
+
+## Branding
+
+The **press kit** has our logos (light, dark and seasonal variants) and brand assets.

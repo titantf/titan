@@ -1,0 +1,324 @@
+/*
+ * Return of the Legends update page, part 3: the Titan 2 to Titan 3 band
+ * (legends-then-now.tsx). Old page left under a RED tag, new page right under
+ * a BLU tag, a tan seam between them that follows the reader's drag. New
+ * features read as TF2 items: a backpack slot and an item tooltip, the name
+ * in its quality colour. Imported after legends-story.css.
+ */
+@layer components {
+	.rotl-tn {
+		padding: 5.5rem 1rem 6rem;
+		scroll-margin-top: 3.25rem;
+		background: linear-gradient(180deg, #221d19, var(--rotl-night));
+	}
+	.rotl-tn-head {
+		display: grid;
+		justify-items: center;
+		max-width: 72rem;
+		margin: 0 auto 2.5rem;
+		text-align: center;
+	}
+	.rotl-tn-team--red {
+		color: #c9474a;
+	}
+	.rotl-tn-team--blu {
+		color: #6b9cbd;
+	}
+	.rotl-tn-lede {
+		max-width: 38rem;
+		margin-top: 1.25rem;
+		font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+		line-height: 1.6;
+		color: rgb(235 226 202 / 0.86);
+	}
+
+	/* ------------------------------- the slider ------------------------------ */
+	.rotl-tn-compare {
+		max-width: 80rem;
+		margin-inline: auto;
+	}
+	.rotl-tn-tabs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		justify-content: center;
+		margin-bottom: 1.25rem;
+	}
+	/* TF2 menu buttons: charcoal, tan caps, a tan fill when pressed */
+	.rotl-tn-tab {
+		padding: 0.5rem 1rem 0.4rem;
+		font-family: var(--font-display);
+		font-size: 1.05rem;
+		color: var(--tf2-tan);
+		text-transform: uppercase;
+		background: var(--tf2-panel);
+		border-radius: 0.375rem;
+		box-shadow: 0 3px 0 rgb(0 0 0 / 0.45);
+		transition:
+			background 0.15s,
+			color 0.15s;
+	}
+	.rotl-tn-tab:hover {
+		background: #4a423a;
+	}
+	.rotl-tn-tab[aria-pressed="true"] {
+		color: var(--tf2-ink);
+		background: var(--tf2-tan);
+	}
+	.rotl-tn-tab:focus-visible {
+		outline: 2px solid var(--tf2-tan);
+		outline-offset: 3px;
+	}
+	.rotl-tn-frame {
+		position: relative;
+		aspect-ratio: 16 / 10;
+		overflow: hidden;
+		user-select: none;
+		background: var(--tf2-ink);
+		border-radius: 0.75rem;
+		box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.9);
+	}
+	.rotl-tn-pic {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+		object-fit: cover;
+	}
+	.rotl-tn-pic--old {
+		clip-path: inset(0 calc(100% - var(--split)) 0 0);
+	}
+	.rotl-tn-seam {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: var(--split);
+		width: 4px;
+		pointer-events: none;
+		background: var(--tf2-tan);
+		box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+		translate: -50% 0;
+	}
+	/* the handle: half RED, half BLU, two tan grips */
+	.rotl-tn-seam::after {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 2.5rem;
+		height: 3rem;
+		content: "";
+		background:
+			linear-gradient(
+				90deg,
+				transparent 32%,
+				var(--tf2-tan) 32% 40%,
+				transparent 40% 60%,
+				var(--tf2-tan) 60% 68%,
+				transparent 68%
+			)
+			center / 100% 1.1rem no-repeat,
+			linear-gradient(90deg, var(--tf2-red) 50%, var(--tf2-blu) 50%);
+		border-radius: 0.375rem;
+		box-shadow:
+			0 0 0 3px var(--tf2-tan),
+			0 6px 16px rgb(0 0 0 / 0.5);
+		translate: -50% -50%;
+	}
+	.rotl-tn-tag {
+		position: absolute;
+		top: 1rem;
+		padding: 0.35rem 0.75rem 0.25rem;
+		font-family: var(--font-display);
+		font-size: 1.05rem;
+		color: var(--tf2-tan);
+		text-transform: uppercase;
+		pointer-events: none;
+		border-radius: 0.25rem;
+		box-shadow: 0 3px 0 rgb(0 0 0 / 0.45);
+	}
+	.rotl-tn-tag--old {
+		left: 1rem;
+		background: var(--tf2-red);
+	}
+	.rotl-tn-tag--new {
+		right: 1rem;
+		background: var(--tf2-blu);
+	}
+	.rotl-tn-range {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		touch-action: pan-y;
+		cursor: ew-resize;
+		opacity: 0;
+	}
+	.rotl-tn-frame:has(.rotl-tn-range:focus-visible) {
+		outline: 2px solid var(--tf2-tan);
+		outline-offset: 4px;
+	}
+	.rotl-tn-caption {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1.5rem;
+		align-items: baseline;
+		justify-content: space-between;
+		margin-top: 1rem;
+		font-size: 1.05rem;
+		color: rgb(235 226 202 / 0.86);
+	}
+	.rotl-tn-caption .rotl-text-link {
+		margin-top: 0;
+	}
+
+	/* --------------------------- brand new: the backpack --------------------- */
+	.rotl-tn-subtitle {
+		max-width: 80rem;
+		margin: 4.5rem auto 1.5rem;
+		font-family: var(--font-display);
+		font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+		font-weight: 400;
+		line-height: 1;
+		color: var(--tf2-tan);
+		text-transform: uppercase;
+		text-shadow: 0 0.06em 0 rgb(0 0 0 / 0.55);
+	}
+	.rotl-tn-subtitle:has(+ .rotl-tn-strange) {
+		text-align: center;
+	}
+	.rotl-tn-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+		gap: 1.25rem;
+		max-width: 80rem;
+		margin-inline: auto;
+	}
+	.rotl-tn-card {
+		display: grid;
+		grid-template-rows: auto 1fr;
+		gap: 0.6rem;
+		height: 100%;
+	}
+	/* the backpack slot */
+	.rotl-tn-card-pic {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 16 / 10;
+		padding: 0.4rem;
+		object-fit: cover;
+		background: var(--tf2-panel);
+		border-radius: 0.5rem;
+		box-shadow: inset 0 0 0 2px rgb(235 226 202 / 0.12);
+		transition: box-shadow 0.15s;
+	}
+	.rotl-tn-card:hover .rotl-tn-card-pic {
+		box-shadow: inset 0 0 0 2px var(--tf2-tan);
+	}
+	.rotl-tn-card:focus-visible {
+		outline: 2px solid var(--tf2-tan);
+		outline-offset: 3px;
+		border-radius: 0.5rem;
+	}
+	/* the item tooltip under it */
+	.rotl-tn-tip {
+		display: grid;
+		gap: 0.15rem;
+		align-content: start;
+		padding: 0.8rem 0.9rem 0.95rem;
+		text-align: center;
+		background: var(--tf2-tooltip);
+		border-radius: 0.375rem;
+	}
+	.rotl-tn-card-name {
+		font-family: var(--font-display);
+		font-size: 1.35rem;
+		line-height: 1.1;
+		color: var(--tf2-unique);
+		text-transform: uppercase;
+	}
+	.rotl-tn-card-name[data-quality="unusual"] {
+		color: #a374c8;
+	}
+	.rotl-tn-card-name[data-quality="strange"] {
+		color: var(--tf2-strange);
+	}
+	.rotl-tn-card-name[data-quality="genuine"] {
+		color: #6a9c74;
+	}
+	.rotl-tn-card-name[data-quality="self-made"] {
+		color: var(--tf2-self-made);
+	}
+	.rotl-tn-card-name[data-quality="vintage"] {
+		color: #7491c8;
+	}
+	.rotl-tn-card-kind {
+		font-family: var(--rotl-item);
+		font-size: 0.95rem;
+		color: #b2b2b2;
+	}
+	.rotl-tn-card-line {
+		margin-top: 0.35rem;
+		font-family: var(--rotl-item);
+		font-size: 1.05rem;
+		line-height: 1.35;
+		color: var(--tf2-attr);
+	}
+
+	/* ------------------------ under the hood: a Strange item ----------------- */
+	.rotl-tn-strange {
+		display: grid;
+		gap: 0.15rem;
+		max-width: 36rem;
+		padding: 1.25rem 1.5rem 1.4rem;
+		margin-inline: auto;
+		text-align: center;
+		background: var(--tf2-tooltip);
+		border-radius: 0.5rem;
+		box-shadow: 0 20px 40px -24px rgb(0 0 0 / 0.9);
+	}
+	.rotl-tn-strange-name {
+		font-family: var(--font-display);
+		font-size: clamp(1.6rem, 3vw, 2.1rem);
+		line-height: 1.1;
+		color: var(--tf2-strange);
+		text-transform: uppercase;
+	}
+	.rotl-tn-counters {
+		display: grid;
+		gap: 0.2rem;
+		margin-top: 0.6rem;
+		font-family: var(--rotl-item);
+		font-size: clamp(1.05rem, 1.6vw, 1.25rem);
+		color: var(--tf2-attr);
+	}
+	.rotl-tn-strange-note {
+		margin-top: 0.6rem;
+		font-family: var(--rotl-item);
+		font-size: 0.9rem;
+		color: #b2b2b2;
+	}
+
+	/* phones: the page tabs scroll sideways in one row */
+	@media (max-width: 639px) {
+		.rotl-tn-tabs {
+			flex-wrap: nowrap;
+			justify-content: flex-start;
+			padding-inline: 1rem;
+			margin-inline: -1rem;
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+		.rotl-tn-tab {
+			flex: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.rotl-tn-card-pic,
+		.rotl-tn-tab {
+			transition: none;
+		}
+	}
+}

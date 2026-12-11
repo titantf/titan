@@ -1,0 +1,407 @@
+/*
+ * Fort Fortune: the page's frame. The strip runs across the top; the map
+ * fills the left and the machine stands on the right, all inside the window
+ * on a desktop. On a phone the map sits on top and the machine under it.
+ *
+ * Colours are the game's own (the RED team's red, cream paper, dark wood,
+ * Australium gold); they stay the same in light and dark.
+ */
+.ff-root {
+	--ff-max-h: calc(100svh - var(--shell-chrome, 0rem) - var(--tf-above, 0rem));
+	position: relative;
+	container: ff-scene / inline-size;
+	overflow: hidden;
+	color: #f3e4c0;
+	background:
+		radial-gradient(120% 80% at 50% 0%, #3d2a20, transparent 70%), #241712;
+	isolation: isolate;
+}
+
+.ff-scene {
+	display: grid;
+	grid-template-areas:
+		"hud hud"
+		"stage side";
+	grid-template-rows: auto minmax(0, 1fr);
+	grid-template-columns: minmax(0, 1fr) clamp(19rem, 28cqw, 23.5rem);
+	gap: 0.75rem;
+	height: max(36rem, var(--ff-max-h));
+	padding: 0.75rem;
+}
+.ff-stage {
+	position: relative;
+	grid-area: stage;
+	min-height: 0;
+	overflow: hidden;
+	background: #2f1f18;
+	border-radius: 0.9rem;
+	box-shadow: 0 0.3rem 0 rgb(14 8 5 / 0.55);
+}
+/* Two classes, so it beats `.ff-board { position: relative }` in
+   fortune-board.css whatever order the two files load in. */
+.ff-stage > .ff-home {
+	position: absolute;
+	inset: 0;
+}
+.ff-scene > .ff-side {
+	grid-area: side;
+	align-self: start;
+	max-height: 100%;
+	overflow-y: auto;
+	scrollbar-width: none;
+}
+
+/* --------------------------------- strip --------------------------------- */
+.ff-hud {
+	display: flex;
+	flex-wrap: wrap;
+	grid-area: hud;
+	gap: 0.6rem 0.75rem;
+	align-items: stretch;
+}
+.ff-plate-name {
+	display: grid;
+	gap: 0.3rem;
+	align-content: center;
+	min-width: 12rem;
+	padding: 0.45rem 0.9rem 0.6rem;
+	color: #2a1a12;
+	background: #f3e4c0;
+	border-radius: 0.7rem;
+	box-shadow:
+		inset 0 -0.25rem 0 #dcc594,
+		0 0.25rem 0 rgb(14 8 5 / 0.55);
+}
+.ff-plate-kicker {
+	font-size: 0.7rem;
+	line-height: 1;
+	color: #7c2124;
+}
+.ff-plate-title {
+	font-size: 1.45rem;
+	line-height: 0.95;
+	color: #b8383b;
+}
+.ff-plate-bar {
+	position: relative;
+	display: block;
+	height: 0.45rem;
+	overflow: hidden;
+	background: rgb(42 26 18 / 0.16);
+	border-radius: 999px;
+}
+.ff-plate-bar span {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: calc(var(--share) * 100%);
+	background: #e8a83a;
+	border-radius: inherit;
+	box-shadow: inset 0 -0.12rem 0 #a86a12;
+	transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ff-hud-stats {
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+}
+.ff-hud-chip {
+	position: relative;
+	display: flex;
+	gap: 0.45rem;
+	align-items: center;
+	height: 2.75rem;
+	padding: 0 0.85rem 0 0.4rem;
+	font-size: 1.15rem;
+	line-height: 1;
+	white-space: nowrap;
+	background: #3a271e;
+	border-radius: 999px;
+	box-shadow: inset 0 -0.22rem 0 #22150f;
+}
+/* Short numbers never break across lines; 12.3K is the widest a counter gets. */
+.ff-num,
+.ff-tank-count,
+.ff-spin-cost,
+.ff-stars,
+.ff-raid-total,
+.ff-level-badge,
+.ff-badge {
+	white-space: nowrap;
+}
+.ff-hud-icon {
+	width: 2.1rem;
+	height: 2.1rem;
+	filter: drop-shadow(0 0.1rem 0 rgb(14 8 5 / 0.5));
+}
+.ff-wallet {
+	color: #ffe39a;
+}
+.ff-float-wallet {
+	top: -0.9rem;
+	left: 2.6rem;
+	font-size: 1.05rem;
+	color: #ffe39a;
+}
+.ff-uber-pips {
+	display: flex;
+	gap: 0.25rem;
+}
+.ff-uber-pips i {
+	width: 0.85rem;
+	height: 1.1rem;
+	background: rgb(243 228 192 / 0.16);
+	border-radius: 0.25rem 0.25rem 0.45rem 0.45rem;
+}
+.ff-uber-pips i[data-on] {
+	background: #e05a4c;
+	box-shadow: inset 0 -0.18rem 0 #8e2a22;
+}
+.ff-level {
+	padding-left: 0.3rem;
+	font-size: 1rem;
+}
+.ff-level-badge {
+	display: grid;
+	place-items: center;
+	min-width: 2.1rem;
+	height: 2.1rem;
+	padding-inline: 0.3rem;
+	font-size: 1.05rem;
+	color: #2a1a12;
+	background: #e8a83a;
+	border-radius: 0.55rem;
+	box-shadow: inset 0 -0.2rem 0 #a86a12;
+}
+
+.ff-hud-doors {
+	display: flex;
+	gap: 0.5rem;
+	align-items: center;
+}
+.ff-door {
+	position: relative;
+	display: flex;
+	gap: 0.4rem;
+	align-items: center;
+	height: 2.75rem;
+	padding: 0 0.85rem 0.1rem 0.5rem;
+	font-size: 0.85rem;
+	color: #2a1a12;
+	cursor: pointer;
+	background: #f3e4c0;
+	border-radius: 0.7rem;
+	box-shadow:
+		inset 0 -0.22rem 0 #dcc594,
+		0 0.2rem 0 rgb(14 8 5 / 0.5);
+	transition: translate 0.12s ease;
+}
+.ff-door:hover {
+	translate: 0 -0.1rem;
+}
+.ff-door-icon {
+	width: 1.7rem;
+	height: 1.7rem;
+	object-fit: contain;
+}
+.ff-badge {
+	position: absolute;
+	top: -0.45rem;
+	right: -0.45rem;
+	display: grid;
+	place-items: center;
+	min-width: 1.35rem;
+	height: 1.35rem;
+	padding-inline: 0.3rem;
+	font-size: 0.78rem;
+	color: #fbeecb;
+	background: #b8383b;
+	border-radius: 999px;
+	box-shadow: 0 0 0 0.18rem #241712;
+}
+.ff-hud button:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 2px;
+	box-shadow: 0 0 0 7px #1c120d;
+}
+
+.ff-wait {
+	display: grid;
+	gap: 0.75rem;
+	place-content: center;
+	justify-items: center;
+	min-height: max(28rem, calc(var(--ff-max-h) - 2rem));
+	font-size: 1.1rem;
+}
+.ff-wait img {
+	width: 4rem;
+	height: 4rem;
+	animation: ff-turn 1.4s ease-in-out infinite;
+}
+@keyframes ff-turn {
+	50% {
+		scale: -1 1;
+	}
+}
+
+/* --------------------------------- phone --------------------------------- */
+@container ff-scene (max-width: 44rem) {
+	.ff-scene {
+		grid-template-areas:
+			"hud"
+			"stage"
+			"side";
+		grid-template-rows: auto auto auto;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0;
+		height: auto;
+		padding: 0;
+	}
+	.ff-stage {
+		aspect-ratio: 1000 / 860;
+		border-radius: 0;
+		box-shadow: none;
+	}
+	.ff-scene > .ff-side {
+		max-height: none;
+		overflow: visible;
+	}
+	.ff-hud {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0.5rem;
+		padding: 0.6rem 0.6rem 0.55rem;
+	}
+	.ff-plate-name {
+		min-width: 0;
+		padding: 0.4rem 0.7rem 0.5rem;
+	}
+	.ff-plate-title {
+		font-size: 1.15rem;
+	}
+	.ff-hud-doors {
+		grid-row: 1;
+		grid-column: 2;
+		gap: 0.4rem;
+	}
+	.ff-door {
+		justify-content: center;
+		width: 2.9rem;
+		height: 100%;
+		min-height: 2.9rem;
+		padding: 0;
+	}
+	.ff-door > span:not(.ff-badge) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		white-space: nowrap;
+		clip-path: inset(50%);
+	}
+	.ff-hud-stats {
+		grid-column: 1 / -1;
+		gap: 0.4rem;
+		justify-content: space-between;
+	}
+	.ff-hud-chip {
+		height: 2.4rem;
+		padding-right: 0.7rem;
+		font-size: 1rem;
+	}
+	.ff-hud-icon {
+		width: 1.8rem;
+		height: 1.8rem;
+	}
+}
+
+/* Narrow phones (320): the three counters stay on one row. */
+@container ff-scene (max-width: 22.5rem) {
+	.ff-hud-stats {
+		gap: 0.25rem;
+	}
+	.ff-hud-chip {
+		gap: 0.3rem;
+		height: 2.2rem;
+		padding-right: 0.5rem;
+		font-size: 0.9rem;
+	}
+	.ff-hud-icon {
+		width: 1.5rem;
+		height: 1.5rem;
+	}
+	/* "150 stars" does not fit beside the other two: the word becomes a star. */
+	.ff-level-stars {
+		display: flex;
+		gap: 0.25rem;
+		align-items: center;
+	}
+	.ff-level-stars::before {
+		width: 0.85rem;
+		height: 0.85rem;
+		content: "";
+		background: #e8a83a;
+		clip-path: polygon(
+			50% 0,
+			61% 35%,
+			98% 35%,
+			68% 57%,
+			79% 91%,
+			50% 70%,
+			21% 91%,
+			32% 57%,
+			2% 35%,
+			39% 35%
+		);
+	}
+	.ff-level-word {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		white-space: nowrap;
+		clip-path: inset(50%);
+	}
+}
+
+/*
+ * Phones: the arcade's shared "Back to Arcade" row floats in this page's top
+ * left corner (it marks the page as flush, like the farm). The strip starts
+ * below it: the row's 2.75rem link plus a small gap. From md up the row sits
+ * in the page's top padding and nothing moves.
+ */
+@media (width < 48rem) {
+	[data-arcade-back] + [data-page-flush] .ff-hud {
+		padding-top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.25rem);
+	}
+	[data-arcade-back] + [data-page-flush] .ff-wait {
+		padding-top: 3.25rem;
+	}
+	/*
+	 * Phones: the bottom tab bar floats over the page. The shell leaves 5rem
+	 * for it, but the raised button in its middle stands taller than that, and
+	 * the gap showed the site's own background under the game. The game runs
+	 * on under the bar instead, and its last row ends clear of the bar's
+	 * 3.5rem pill, its 0.75rem lift, the raised button's ~1.6rem and the
+	 * phone's safe area, plus a small gap.
+	 */
+	.ff-root {
+		--ff-tabbar: calc(6rem + env(safe-area-inset-bottom));
+		padding-bottom: calc(var(--ff-tabbar) + 0.75rem);
+		margin-bottom: calc(-5rem - env(safe-area-inset-bottom));
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ff-wait img {
+		animation: none;
+	}
+	.ff-plate-bar span {
+		transition-duration: 0.01s;
+	}
+	.ff-float-wallet {
+		animation: ff-calm-float 1.3s linear both;
+	}
+}

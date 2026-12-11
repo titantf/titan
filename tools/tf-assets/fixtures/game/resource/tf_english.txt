@@ -1,0 +1,26 @@
+// The names the items.py tests need, from TF2's tf_english.txt (UTF-8 here;
+// the game's own file is UTF-16, which fixtures/tf_english.txt covers).
+"lang"
+{
+	"Language"	"English"
+	"Tokens"
+	{
+		"TF_Weapon_Shovel"	"Shovel"
+		"TF_Weapon_Shotgun"	"Shotgun"
+		"TF_Weapon_RocketLauncher"	"Rocket Launcher"
+		"TF_BillsHat"	"Bill's Hat"
+		"TF_Gunboats"	"Gunboats"
+		"TF_Earbuds"	"Earbuds"
+		"TF_PainTrain"	"Pain Train"
+		"TF_MvMBadge"	"Tour of Duty Badge"
+		"TF_Spellbook"	"Spellbook"
+		"TF_SoldierCaptain"	"Team Captain"
+		"TF_Ghastly_Gibus"	"Ghastly Gibus"
+		"TF_SpookyHat"	"Spooky Hat"
+		"TF_BareHat"	"Bare Hat"
+		"TF_WorkshopHat"	"Workshop Hat"
+		"Attrib_Particle13"	"Burning Flames"
+		"Attrib_Particle4"	"Community Sparkle"
+		"Attrib_Particle701"	"Hot"
+	}
+}

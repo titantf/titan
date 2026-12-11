@@ -1,0 +1,194 @@
+// titan-economy — XP, levels, currencies and career stats in game
+// (docs/game/ARCHITECTURE.md §6, §10.1 "titan-economy", §13 "economy").
+//
+// Replaces the legacy titan/progression/{function,event,stock,supercharge}.sp,
+// titan/currency/*, titan/round.sp, titan/dailyraid.sp,
+// titan/item/function/credit.sp and the balance/networth/economy commands of
+// titan/item/function/command.sp (its bank command was retired with the bank).
+//
+// The plugin never computes a real value (§1.7): it reports BASE milli-XP per
+// reason (`xp:<reason>` counters, `:afk` while idle, `:afkVictim` for a kill
+// or assist on an AFK human) and career stats
+// (`stat:<key>`) through titan-api; the server applies boosts, level-ups,
+// level-up rewards and the time-based gem / lucky coin / XP drops (derived
+// from playtime). Everything shown here (multipliers, XP estimates, drop
+// notices) is display only, read from the snapshot and the bootstrap `boosts`.
+//
+// Modules (titan-economy/*.sp): globals, gamemode, display,
+// boosts (display mirror, sm_boosts, daily raid), awards, natives,
+// progression (kills/rounds/waves), round, supercharge, levelup, wallet
+// (drop notices + commands), hud.
+#pragma semicolon 1
+#pragma newdecls required
+
+#include <sourcemod>
+#include <sdktools>
+#include <sdkhooks>
+#include <tf2>
+#include <tf2_stocks>
+#include <ripext>
+#include <titan/api>
+#include <titan/version>
+#include <titan/common/stocks>
+#include <titan/events/economy>
+
+#undef REQUIRE_PLUGIN
+#include <titan/economy>
+#include <titan/law>
+#include <titan/hud>
+#include <idlesystem>
+
+#include "titan-economy/pure.sp"
+#include "titan-economy/globals.sp"
+#include "titan-economy/gamemode.sp"
+#include "titan-economy/display.sp"
+#include "titan-economy/boosts.sp"
+#include "titan-economy/awards.sp"
+#include "titan-economy/natives.sp"
+#include "titan-economy/progression.sp"
+#include "titan-economy/round.sp"
+#include "titan-economy/supercharge.sp"
+#include "titan-economy/levelup.sp"
+#include "titan-economy/wallet.sp"
+#include "titan-economy/hud.sp"
+
+public Plugin myinfo =
+{
+	name = "Titan Economy",
+	author = "Titan",
+	description = "XP, levels, currencies and career stats (server-authoritative)",
+	version = TITAN_VERSION,
+	url = "https://titan.tf"
+};
+
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
+{
+	Natives_Register();
+	RegPluginLibrary("titan-economy");
+	return APLRes_Success;
+}
+
+public void OnPluginStart()
+{
+	Progression_Init();
+	Round_Init();
+	Wallet_Init();
+	Boosts_Init();
+	Hud_Init();
+
+	g_bApi = LibraryExists(TITAN_API_LIBRARY);
+	g_bLaw = LibraryExists("titan-law");
+	g_bHud = LibraryExists("titan-hud");
+	g_bIdle = LibraryExists("idlesystem");
+
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && !IsFakeClient(client))
+		{
+			Player_Reset(client);
+			if (g_bApi && TitanAPI_IsPlayerLoaded(client))
+			{
+				Player_Cache(client);
+			}
+		}
+	}
+}
+
+public void OnLibraryAdded(const char[] name)
+{
+	if (StrEqual(name, TITAN_API_LIBRARY))
+	{
+		g_bApi = true;
+	}
+	else if (StrEqual(name, "titan-law"))
+	{
+		g_bLaw = true;
+	}
+	else if (StrEqual(name, "titan-hud"))
+	{
+		g_bHud = true;
+	}
+	else if (StrEqual(name, "idlesystem"))
+	{
+		g_bIdle = true;
+	}
+}
+
+public void OnLibraryRemoved(const char[] name)
+{
+	if (StrEqual(name, TITAN_API_LIBRARY))
+	{
+		g_bApi = false;
+	}
+	else if (StrEqual(name, "titan-law"))
+	{
+		g_bLaw = false;
+	}
+	else if (StrEqual(name, "titan-hud"))
+	{
+		g_bHud = false;
+	}
+	else if (StrEqual(name, "idlesystem"))
+	{
+		g_bIdle = false;
+	}
+}
+
+public void OnMapStart()
+{
+	Round_OnMapStart();
+	Supercharge_OnMapStart();
+	Wallet_OnMapStart();
+	Boosts_OnMapStart();
+	Hud_OnMapStart();
+	LevelUp_Precache();
+}
+
+public void OnClientPutInServer(int client)
+{
+	Player_Reset(client);
+}
+
+public void OnClientDisconnect(int client)
+{
+	Player_Reset(client);
+}
+
+public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
+{
+	Player_Cache(client);
+	Boosts_ShowOnJoin(client);
+}
+
+public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
+{
+	if (StrEqual(section, "wallet"))
+	{
+		Wallet_OnUpdated(client);
+	}
+	else if (StrEqual(section, "profile"))
+	{
+		Player_CacheProfile(client);
+	}
+	else if (StrEqual(section, "settings"))
+	{
+		Player_CacheSettings(client);
+	}
+}
+
+public void TitanAPI_OnBootstrap()
+{
+	Boosts_OnBootstrap();
+}
+
+public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
+{
+	if (StrEqual(kind, "economy.levelUp"))
+	{
+		LevelUp_OnNotice(client, data);
+	}
+	else if (StrEqual(kind, "economy.levelReward"))
+	{
+		LevelUp_OnReward(client, data);
+	}
+}

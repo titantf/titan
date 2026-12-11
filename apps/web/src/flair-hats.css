@@ -1,0 +1,169 @@
+/*
+ * The hat rack (components/flair/hats-rack.tsx): colours of the extra avatar
+ * hats and their two moving parts. Hats sit on the avatar picture, not on the
+ * page, so one set of colours works in light and dark. Shade and shine are
+ * the shared tones every rack hat uses for depth. The yearly birthday hats
+ * use them too and keep their colours in ./flair-birthday.css.
+ */
+@import "./flair-birthday.css";
+
+@layer components {
+	.flair-hat {
+		--hat-shade: rgb(0 0 0 / 0.24);
+		--hat-shine: rgb(255 255 255 / 0.32);
+	}
+
+	.flair-hat--ushanka {
+		--hat-a: oklch(0.42 0.05 50);
+		--hat-b: oklch(0.52 0.06 58);
+		--hat-c: oklch(0.64 0.06 65);
+	}
+	.flair-hat--bowler {
+		--hat-a: oklch(0.3 0.02 255);
+		--hat-b: oklch(0.55 0.17 25);
+	}
+	.flair-hat--fedora {
+		--hat-a: oklch(0.6 0.065 70);
+		--hat-b: oklch(0.33 0.035 50);
+		--hat-c: oklch(0.62 0.17 25);
+	}
+	.flair-hat--hard-hat {
+		--hat-a: oklch(0.86 0.17 92);
+		--hat-c: oklch(0.77 0.16 82);
+	}
+	.flair-hat--horned-helm {
+		--hat-a: oklch(0.72 0.02 250);
+		--hat-b: oklch(0.68 0.12 70);
+		--hat-c: oklch(0.94 0.03 90);
+	}
+	.flair-hat--top-hat {
+		--hat-a: oklch(0.26 0.02 280);
+		--hat-b: oklch(0.55 0.17 25);
+	}
+	.flair-hat--pith-helmet {
+		--hat-a: oklch(0.86 0.06 92);
+		--hat-b: oklch(0.55 0.07 70);
+	}
+	.flair-hat--beret {
+		--hat-a: oklch(0.52 0.18 25);
+		--hat-b: oklch(0.38 0.13 25);
+	}
+	.flair-hat--fez {
+		--hat-a: oklch(0.52 0.2 27);
+		--hat-b: oklch(0.62 0.19 27);
+		--hat-c: oklch(0.82 0.14 85);
+	}
+	.flair-hat--foil-hat {
+		--hat-a: oklch(0.84 0.01 250);
+		--hat-b: oklch(0.72 0.015 250);
+	}
+	.flair-hat--stockpot {
+		--hat-a: oklch(0.7 0.015 250);
+		--hat-b: oklch(0.5 0.015 250);
+	}
+	.flair-hat--field-helmet {
+		--hat-a: oklch(0.52 0.07 125);
+		--hat-b: oklch(0.42 0.06 125);
+		--hat-c: oklch(0.42 0.05 90);
+	}
+	.flair-hat--toque {
+		--hat-a: oklch(0.98 0.004 90);
+		--hat-c: oklch(0.78 0.01 250);
+	}
+	.flair-hat--tricorne {
+		--hat-a: oklch(0.3 0.03 260);
+		--hat-b: oklch(0.82 0.14 85);
+		--hat-c: oklch(0.6 0.18 25);
+	}
+	.flair-hat--propeller {
+		--hat-a: oklch(0.6 0.2 27);
+		--hat-b: oklch(0.6 0.15 250);
+		--hat-c: oklch(0.86 0.16 92);
+	}
+	.flair-hat--bucket {
+		--hat-a: oklch(0.64 0.08 75);
+		--hat-b: oklch(0.55 0.075 70);
+		--hat-c: oklch(0.85 0.05 85);
+	}
+	.flair-hat--head-mirror {
+		--hat-a: oklch(0.36 0.02 250);
+		--hat-b: oklch(0.88 0.03 220);
+		--hat-c: oklch(0.55 0.02 250);
+	}
+	.flair-hat--wizard {
+		--hat-a: oklch(0.46 0.15 278);
+		--hat-b: oklch(0.38 0.13 278);
+		--hat-c: oklch(0.9 0.15 92);
+	}
+	.flair-hat--cone {
+		--hat-a: oklch(0.72 0.19 48);
+		--hat-b: oklch(0.58 0.18 40);
+		--hat-c: oklch(0.98 0 0);
+	}
+	.flair-hat--witch {
+		--hat-a: oklch(0.27 0.03 300);
+		--hat-b: oklch(0.72 0.18 55);
+		--hat-c: oklch(0.85 0.14 90);
+	}
+	.flair-hat--headphones {
+		--hat-a: oklch(0.32 0.02 255);
+		--hat-b: oklch(0.6 0.2 27);
+		--hat-c: oklch(0.24 0.02 255);
+	}
+	.flair-hat--mortarboard {
+		--hat-a: oklch(0.3 0.02 260);
+		--hat-b: oklch(0.24 0.02 260);
+		--hat-c: oklch(0.82 0.14 85);
+	}
+	.flair-hat--sombrero {
+		--hat-a: oklch(0.83 0.11 85);
+		--hat-b: oklch(0.58 0.2 27);
+		--hat-c: oklch(0.65 0.15 150);
+	}
+	.flair-hat--antlers {
+		--hat-a: oklch(0.56 0.08 55);
+		--hat-b: oklch(0.56 0.2 27);
+		--hat-c: oklch(0.84 0.15 88);
+	}
+	.flair-hat--bearskin {
+		--hat-a: oklch(0.22 0.015 260);
+		--hat-b: oklch(0.56 0.2 27);
+		--hat-c: oklch(0.82 0.14 85);
+	}
+	.flair-hat--cat-ears {
+		--hat-a: oklch(0.32 0.02 260);
+		--hat-b: oklch(0.75 0.11 355);
+		--hat-c: oklch(0.32 0.02 260);
+	}
+
+	/* Tall hats rise a little more so their brim still meets the head. */
+	.flair-hat--top-hat,
+	.flair-hat--bearskin {
+		bottom: 72%;
+	}
+
+	/* Moving parts (`.flair-part`, paused in lists until hovered; stills with
+	   reduced motion through the rules in flair.css). */
+	.flair-prop {
+		transform-origin: center;
+		transform-box: fill-box;
+		animation: flair-prop 0.5s linear infinite;
+	}
+	.flair-twinkle {
+		transform-origin: center;
+		transform-box: fill-box;
+		animation: flair-twinkle 2.4s ease-in-out infinite;
+	}
+	.flair-twinkle + .flair-twinkle {
+		animation-delay: -1.2s;
+	}
+	@keyframes flair-prop {
+		0%,
+		100% {
+			transform: scaleX(1);
+		}
+		50% {
+			transform: scaleX(0.12);
+		}
+	}
+}

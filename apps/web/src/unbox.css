@@ -1,0 +1,14 @@
+/*
+ * Crate unboxing (components/unbox): the crate, the burst, the reveal cards.
+ * Every colour on the stage is the best item's rarity (`--rar`, set by
+ * UnboxStage; each card sets its own). Only Sacred and up (`data-tier="2"`)
+ * wear the 2026 accent gradient, drawn four times wider than its box and
+ * drifting, so a couple of its colours show at once. Reduced motion and the
+ * Quiet look get the calm version at the bottom: fades, no shake, nothing
+ * flying. Imported by index.css.
+ */
+
+@import "./unbox-stage.css";
+@import "./unbox-crate.css";
+@import "./unbox-burst.css";
+@import "./unbox-cards.css";

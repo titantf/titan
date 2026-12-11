@@ -1,0 +1,8 @@
+env = false
+
+[test]
+# Guards dropDatabase() to hype_test_* databases (see src/test-setup.ts).
+preload = ["./src/test-setup.ts"]
+# No `timeout` key: Bun ignores it (the default stays 5 s). The 30 s default
+# comes from setDefaultTimeout() in the preload and `--timeout 30000` in the
+# package scripts (scripts/hygiene/test-suites.test.ts).

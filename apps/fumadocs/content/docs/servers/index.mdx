@@ -1,0 +1,141 @@
+---
+title: Servers
+description: Finding a server, reading the server list, hopping servers in game, seeding bonuses and daily raids.
+---
+
+<Figure name="servers" alt="A server rack cabinet on a workbench. It holds eight units, one for each named section of the server list: five tall units above three slim ones. The top unit is pulled out and lit: it is the section of servers looking for players, the one you join, and its face has the three buttons found at the end of every server row. Three lamps on top stand for the three regions that always have a card at the top of the list, and three cables for the same regions run from a patch panel on the side down to floor sockets. The patch panel has twenty ports, one for each location a sponsored server can run in. Six players stand in front of the rack beside a supply crate, because supplies only appear with at least six players on a server." />
+
+This page explains how the titan.tf Team Fortress 2 servers and their lobby work: the live
+list, regions, favourites, hops and disconnects.
+
+## The lobby
+
+The list is live: the site asks every server for its status every 15 seconds (the same
+query the in-game server browser uses), and our servers report a map change, a new round or
+wave and every player joining, leaving or switching team or class the moment it happens. A
+server that stops answering is shown offline within about 45 seconds, and comes back the
+moment it answers again. Servers that do not run our plugin are listed too: you see their
+map and player count, but not who is playing.
+
+Region totals at the top show how many players are online in each region and worldwide.
+The <SiteLink href="/worldmap">world map</SiteLink> shows where our players come from.
+The top of the servers page is a lobby, like a game's:
+
+- **You** stand in the middle as your class, in your team's colours. Pick the class with
+  the arrows and RED or BLU under your name; the site remembers it on that device. While
+  you are in game on one of our servers, the lobby shows the class and team you are playing
+  and the server you are on.
+- **Your squad** stands beside you: the people playing on the server the lobby shows right
+  now. Press one to open their profile. An empty place is an open slot for you to fill.
+- **PLAY** joins the server the lobby shows. **Quick join** joins the best server for you
+  right now: up, not locked, with room, close to you and with the most people.
+  **Change server** takes you to the servers below.
+- The lobby pages through up to five featured servers: the ones staff feature, then
+  today's daily raid, then the busiest. The dots under you show which one is up; press a
+  dot to jump, or pause it.
+
+When no server is up, the lobby explains seeding and lets you ask for a notification
+when a server starts filling.
+
+## Picking a server
+
+Under the lobby, servers sit on shelves you scroll sideways. A shelf shows only when it
+has servers:
+
+| Shelf | Servers |
+| --- | --- |
+| Jump back in | The server you are on and your favourites (signed in) |
+| Popular right now | The most people first |
+| Almost full | Three quarters of the seats or more taken, fewest seats left first |
+| Needs players | Seeding servers with people on them, the closest to starting first |
+| One shelf per game mode | Payload, King of the Hill, Dodgeball, Freak Fortress and the rest |
+| Close to you | The lowest ping from your connection |
+| Quiet | Up and empty |
+
+Press a card to show that server in the lobby. Each card shows the game mode, the map,
+the players out of the seats, a few of the people on it, your ping and what the server is
+doing: Live, Almost full, Full, Locked, Seeding, Restarting or down. Today's daily raid
+has a yellow frame. **All servers** switches to a list you can search, filter and sort.
+
+The globe shows where our servers are. Pick a place to see only its servers; pick it
+again, or remove the place from the top of the lobby, to see every place again.
+
+## Your ping
+
+Your ping is timed from your own browser to each server's machine, not from our web
+server. Great is up to 50 ms, good up to 100 ms, playable up to 160 ms, and high above.
+
+## A server's page
+
+Open a server's page from its card to see who is playing in RED and BLU, the spectators,
+how busy the server and its map have been, and its connect address to copy. Signed in,
+you can favourite it and turn on **Tell me when it starts filling**: you get a
+notification when people start joining it.
+
+## Hopping servers in game
+
+Type **`!hop`** (or `!servers`, `!serverhop`) in chat on any titan.tf server to open the
+server menu. It lists the same servers as the website and updates every 15 seconds.
+
+| Menu | Shows |
+| --- | --- |
+| Recommended | Servers with free slots: your region first, then the most players |
+| By region | Servers online in each region, with their player counts |
+| By mode | Servers online for each game mode (MvM, Dodgeball, Payload and so on) |
+| Favourites | The servers you starred on the server list |
+| Mann vs. Machine: play on Renown | Titan's MvM moved to [Renown](https://renown.tf) on 30 Nov 2026. This row (also under By mode, Mann vs. Machine) joins Renown's open MvM server; when none is open it points you to renown.tf |
+
+Each row shows the server, its map and players out of slots. **[FULL]** servers and the
+server you are on (**[YOU ARE HERE]**) cannot be picked; **[LOCKED]** servers ask for their
+password when you join. Pick a server, check the map, players and region, then choose
+**Join**.
+
+Your game moves you to the new server. If it does not (TF2 ignores server moves when you
+joined from the **Internet** tab of the server browser), the chat shows the address: open
+the developer console and type the `connect` command it prints. Joining from **Favorites**
+or **History** in the server browser lets future hops move you directly.
+
+Every 10 minutes the chat also names the busiest other server with free slots.
+
+## Bonuses
+
+| Bonus | When |
+| --- | --- |
+| **Seeding: +50% XP** | Help get a server going. While a server has fewer than **5** human players (fewer than **3** on Mann vs Machine), everyone on it earns +50% XP. The list marks these servers with a **+50% XP** badge. |
+| **Daily raid: +200% XP and +1 gem** | Servers whose name contains today's [daily raid](/docs/community/events#daily-raids) gamemode get a **Daily raid** badge. Playing there adds +200% XP, and every gem drop gives one extra gem. |
+| **Sponsor: +500% XP** | A [sponsored server](/docs/servers/sponsored)'s sponsor earns +500% XP on their own server. |
+
+## More server pages
+
+These two open on titan.tf together with the servers lobby:
+
+- **Random server** connects you to a random server on a timer you set (30 minutes by
+  default). Keep the tab open.
+- **Disconnects** lists the 50 most recent player disconnects with their reason.
+- <SiteLink href="/worldmap">World map</SiteLink> shows where players are and where the game
+  servers stand.
+
+The bar above the list shows donations this month against the monthly server cost goal. Staff
+set the goal.
+
+## Maps
+
+The <SiteLink href="/maps">Maps Center</SiteLink> lists the maps added to our servers in the last
+year. Click a map for its page: when it was added, which servers are playing it right now, and its
+daily peak players over the last 30 days. When a download location is set, you can download the
+map file there.
+
+Signed in, you can send a map request: ask staff to add, update or remove a map. Give the map
+name, a link to the map's page if there is one, and a reason. You can send up to 3 requests an
+hour. Your requests and their status (open, accepted, rejected or done) show under the form.
+
+In the server list, map names drop their gamemode prefix: `koth_harvest` is shown as **Harvest**.
+
+## Mann vs. Machine
+
+Mann vs. Machine now runs on [Renown](https://renown.tf).
+
+## Custom content
+
+Some servers use custom maps, models and sounds. See [Downloads](/docs/help/downloads) for the
+Titan DLC and the Ultimate DLC packs so you connect faster.

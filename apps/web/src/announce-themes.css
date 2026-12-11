@@ -1,0 +1,214 @@
+/*
+ * Announcement banners, part 2 of 3 (imported in order by announce.css):
+ * the themes of each kind.
+ */
+@layer components {
+	/* ------------------------------- themes ------------------------------- */
+	.ann[data-theme="challenge"] {
+		--ann-bg: oklch(0.4 0.09 152);
+		--ann-ink: oklch(0.98 0.03 100);
+		--ann-soft: oklch(0.98 0.03 100 / 0.8);
+		--ann-accent: oklch(0.87 0.16 92);
+		--ann-on-accent: oklch(0.25 0.06 150);
+		--ann-pattern: repeating-linear-gradient(
+			-45deg,
+			oklch(1 0 0 / 0.045) 0 14px,
+			transparent 14px 28px
+		);
+		--art-1: oklch(0.87 0.16 92);
+		--art-2: oklch(0.57 0.2 27);
+		--art-3: oklch(0.27 0.06 152);
+	}
+	.ann[data-theme="challenge-done"] {
+		--ann-bg: oklch(0.86 0.16 90);
+		--ann-ink: oklch(0.23 0.05 85);
+		--ann-soft: oklch(0.23 0.05 85 / 0.78);
+		--ann-accent: oklch(0.3 0.07 152);
+		--ann-on-accent: oklch(0.97 0.05 95);
+		--art-1: oklch(0.4 0.09 152);
+		--art-2: oklch(0.57 0.2 27);
+		--art-3: oklch(0.97 0.05 95);
+	}
+	.ann[data-theme="raid"] {
+		--ann-bg: oklch(0.21 0.04 30);
+		--ann-ink: oklch(0.97 0.03 85);
+		--ann-soft: oklch(0.97 0.03 85 / 0.78);
+		--ann-accent: oklch(0.74 0.19 50);
+		--ann-on-accent: oklch(0.2 0.04 30);
+		--ann-pattern: radial-gradient(
+			90% 120% at 86% 110%,
+			oklch(0.5 0.19 30 / 0.55),
+			transparent 60%
+		);
+		--art-1: oklch(0.72 0.2 46);
+		--art-2: oklch(0.53 0.2 28);
+		--art-3: oklch(0.9 0.17 95);
+	}
+	.ann[data-theme="safe"] {
+		--ann-bg: oklch(0.33 0.05 245);
+		--ann-ink: oklch(0.98 0.01 240);
+		--ann-soft: oklch(0.98 0.01 240 / 0.78);
+		--ann-accent: oklch(0.83 0.14 88);
+		--ann-on-accent: oklch(0.24 0.04 245);
+		--art-1: oklch(0.64 0.05 240);
+		--art-2: oklch(0.46 0.05 242);
+		--art-3: oklch(0.83 0.14 88);
+	}
+	.ann[data-theme="safe-open"] {
+		--ann-bg: oklch(0.37 0.08 160);
+		--ann-ink: oklch(0.98 0.03 100);
+		--ann-soft: oklch(0.98 0.03 100 / 0.8);
+		--ann-accent: oklch(0.86 0.15 90);
+		--ann-on-accent: oklch(0.24 0.06 160);
+		--art-1: oklch(0.7 0.04 200);
+		--art-2: oklch(0.5 0.05 200);
+		--art-3: oklch(0.86 0.15 90);
+	}
+	.ann[data-theme="safe-boom"] {
+		--ann-bg: oklch(0.2 0.02 40);
+		--ann-ink: oklch(0.97 0.03 85);
+		--ann-soft: oklch(0.97 0.03 85 / 0.78);
+		--ann-accent: oklch(0.68 0.21 34);
+		--ann-on-accent: oklch(0.16 0.02 40);
+		--art-1: oklch(0.62 0.23 30);
+		--art-2: oklch(0.52 0.04 240);
+		--art-3: oklch(0.9 0.17 95);
+	}
+	.ann[data-theme="lottery"] {
+		--ann-bg: oklch(0.95 0.05 92);
+		--ann-ink: oklch(0.25 0.04 40);
+		--ann-soft: oklch(0.25 0.04 40 / 0.76);
+		--ann-accent: oklch(0.54 0.21 27);
+		--ann-on-accent: oklch(0.98 0.03 92);
+		--art-1: oklch(0.54 0.21 27);
+		--art-2: oklch(0.84 0.15 88);
+		--art-3: oklch(0.97 0.04 92);
+	}
+	.ann[data-theme="news"] {
+		--ann-bg: oklch(0.837 0.129 216.1);
+		--ann-ink: oklch(0.2 0.04 250);
+		--ann-soft: oklch(0.2 0.04 250 / 0.78);
+		--ann-accent: oklch(0.2 0.04 250);
+		--ann-on-accent: oklch(0.9 0.1 214);
+		--art-1: oklch(0.24 0.05 250);
+		--art-2: oklch(0.62 0.12 232);
+		--art-3: oklch(0.99 0.01 216);
+	}
+	.ann[data-theme="patch"] {
+		--ann-bg: oklch(0.23 0.04 255);
+		--ann-ink: oklch(0.98 0.01 240);
+		--ann-soft: oklch(0.98 0.01 240 / 0.76);
+		--ann-accent: oklch(0.837 0.129 216.1);
+		--ann-on-accent: oklch(0.2 0.04 250);
+		--ann-pattern:
+			linear-gradient(to right, oklch(1 0 0 / 0.06) 1px, transparent 1px) 0 0 /
+			22px 22px,
+			linear-gradient(to bottom, oklch(1 0 0 / 0.06) 1px, transparent 1px) 0 0 /
+			22px 22px;
+		--art-1: oklch(0.837 0.129 216.1);
+		--art-2: oklch(0.5 0.1 245);
+		--art-3: oklch(0.98 0.01 240);
+	}
+	.ann[data-theme="giveaway"] {
+		--ann-bg: oklch(0.5 0.19 26);
+		--ann-ink: oklch(0.98 0.03 92);
+		--ann-soft: oklch(0.98 0.03 92 / 0.82);
+		--ann-accent: oklch(0.97 0.05 95);
+		--ann-on-accent: oklch(0.38 0.15 26);
+		--ann-pattern: repeating-linear-gradient(
+			-45deg,
+			oklch(1 0 0 / 0.07) 0 10px,
+			transparent 10px 34px
+		);
+		--art-1: oklch(0.97 0.05 95);
+		--art-2: oklch(0.85 0.16 90);
+		--art-3: oklch(0.36 0.14 26);
+	}
+	.ann[data-theme="marriage"] {
+		--ann-bg: oklch(0.94 0.035 28);
+		--ann-ink: oklch(0.3 0.09 18);
+		--ann-soft: oklch(0.3 0.09 18 / 0.78);
+		--ann-accent: oklch(0.56 0.2 18);
+		--ann-on-accent: oklch(0.98 0.02 28);
+		--art-1: oklch(0.8 0.15 85);
+		--art-2: oklch(0.58 0.21 18);
+		--art-3: oklch(0.72 0.14 75);
+	}
+	.ann[data-theme="box"] {
+		--ann-bg: oklch(0.42 0.09 235);
+		--ann-ink: oklch(0.98 0.01 240);
+		--ann-soft: oklch(0.98 0.01 240 / 0.8);
+		--ann-accent: oklch(0.88 0.16 95);
+		--ann-on-accent: oklch(0.25 0.06 240);
+		--art-1: oklch(0.76 0.1 72);
+		--art-2: oklch(0.6 0.1 62);
+		--art-3: oklch(0.25 0.05 60);
+	}
+	.ann[data-theme="party"] {
+		--ann-bg: oklch(0.44 0.12 252);
+		--ann-ink: oklch(0.98 0.01 240);
+		--ann-soft: oklch(0.98 0.01 240 / 0.82);
+		--ann-accent: oklch(0.87 0.1 220);
+		--ann-on-accent: oklch(0.24 0.07 252);
+		--art-1: oklch(0.87 0.1 220);
+		--art-2: oklch(0.62 0.11 240);
+		--art-3: oklch(0.98 0.01 240);
+	}
+	/* Titan Plus: the 2026 colours on a strip four cards wide that drifts, so
+	   only two or three show at a time. */
+	.ann[data-theme="plus"] {
+		--ann-bg: oklch(0.878 0.138 202.9);
+		--ann-ink: oklch(0.2 0.04 280);
+		--ann-soft: oklch(0.2 0.04 280 / 0.8);
+		--ann-accent: oklch(0.2 0.04 280);
+		--ann-on-accent: oklch(0.97 0.02 200);
+		--art-1: oklch(1 0 0 / 0.75);
+		--art-2: oklch(1 0 0 / 0.5);
+		--art-3: oklch(0.2 0.04 280);
+	}
+	.ann[data-theme="plus"]::before {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		z-index: -2;
+		width: 1200%;
+		content: "";
+		background:
+			linear-gradient(
+				90deg in oklch,
+				oklch(0.831 0.139 72) 0%,
+				oklch(0.699 0.226 351.9) 14%,
+				oklch(0.674 0.289 320.6) 29%,
+				oklch(0.649 0.189 276) 43%,
+				oklch(0.878 0.138 202.9) 57%,
+				oklch(0.896 0.184 152.9) 71%,
+				oklch(0.938 0.2 122.8) 86%,
+				oklch(0.831 0.139 72) 100%
+			)
+			0 0 / 33.3334% 100%;
+		transform: translateX(-19%);
+		animation: ann-drift 90s linear infinite;
+	}
+	.ann[data-theme="plus"]::after {
+		position: absolute;
+		inset: 0;
+		z-index: -2;
+		content: "";
+		background: radial-gradient(
+			120% 95% at 50% 12%,
+			rgb(255 255 255 / 0.32) 0%,
+			rgb(255 255 255 / 0.08) 40%,
+			rgb(255 255 255 / 0) 58%
+		);
+	}
+
+	/* A lottery banner is a ticket: a notch on each side. */
+	.ann[data-theme="lottery"][data-tier="banner"] {
+		mask:
+			radial-gradient(circle 0.7rem at 0 50%, transparent 98%, #000) left / 51%
+			100% no-repeat,
+			radial-gradient(circle 0.7rem at 100% 50%, transparent 98%, #000) right /
+			51% 100% no-repeat;
+	}
+}

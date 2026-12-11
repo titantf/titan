@@ -1,0 +1,349 @@
+/*
+ * The servers lobby (components/servers/lobby, server-card, server-shelf,
+ * server-detail). The stage, the cards and the server view sit on painted
+ * covers, so they are drawn light on dark in both themes (they carry the
+ * `dark` class, which also switches the site's tokens inside them). Every
+ * dark layer under text is a functional scrim, not decoration. Motion only
+ * where it means something, and none with reduced motion or the Quiet look.
+ */
+@layer components {
+	/* ------------------------------ the stage ------------------------------ */
+	.lobby-stage {
+		--team-red: oklch(0.6 0.19 27);
+		--team-blu: oklch(0.62 0.11 240);
+		position: relative;
+		min-height: max(560px, 72vh);
+		overflow: clip;
+		color: oklch(1 0 0 / 0.96);
+		outline: none;
+		background: oklch(0.16 0.01 250);
+		border-radius: 1.75rem;
+		isolation: isolate;
+	}
+	.lobby-stage:focus-visible {
+		box-shadow: 0 0 0 3px var(--ring);
+	}
+	.lobby-backdrops,
+	.lobby-backdrop,
+	.lobby-scrim {
+		position: absolute;
+		inset: 0;
+	}
+	.lobby-backdrops {
+		z-index: -2;
+	}
+	.lobby-backdrop {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		opacity: 0;
+		transition: opacity 700ms ease;
+	}
+	.lobby-backdrop[data-up] {
+		opacity: 1;
+	}
+	/* Dark at the foot (names and controls) and behind the right panel. */
+	.lobby-scrim {
+		z-index: -1;
+		pointer-events: none;
+		background:
+			linear-gradient(
+				to top,
+				oklch(0 0 0 / 0.82) 0%,
+				oklch(0 0 0 / 0.45) 38%,
+				oklch(0 0 0 / 0.12) 72%
+			),
+			linear-gradient(to left, oklch(0 0 0 / 0.55), transparent 42%);
+	}
+	.lobby-grid {
+		display: grid;
+		grid-template-areas:
+			"numbers"
+			"you"
+			"player"
+			"panel";
+		grid-template-rows: auto 1fr auto auto;
+		gap: 1rem;
+		min-height: inherit;
+		padding: 1.25rem 1rem 1.5rem;
+	}
+	.lobby-area-numbers {
+		grid-area: numbers;
+	}
+	.lobby-area-you {
+		grid-area: you;
+		align-self: end;
+	}
+	.lobby-area-left,
+	.lobby-area-right {
+		display: none;
+	}
+	.lobby-area-panel {
+		grid-area: panel;
+	}
+	.lobby-area-player {
+		display: flex;
+		grid-area: player;
+		justify-content: center;
+	}
+	@media (min-width: 768px) {
+		.lobby-grid {
+			grid-template-areas:
+				"numbers numbers numbers panel"
+				"left you right panel"
+				"player player player panel";
+			grid-template-rows: auto 1fr auto;
+			grid-template-columns:
+				minmax(0, 1fr) minmax(16rem, 1.25fr) minmax(0, 1fr)
+				minmax(17rem, 21rem);
+			gap: 1rem 1.5rem;
+			padding: 1.75rem;
+		}
+		.lobby-area-left,
+		.lobby-area-right {
+			display: block;
+			align-self: end;
+			padding-bottom: 7rem;
+		}
+		.lobby-area-left {
+			grid-area: left;
+		}
+		.lobby-area-right {
+			grid-area: right;
+		}
+		.lobby-area-panel {
+			align-self: end;
+		}
+	}
+	.lobby-numbers {
+		text-shadow: 0 2px 12px oklch(0 0 0 / 0.5);
+	}
+
+	/* -------------------------------- YOU -------------------------------- */
+	.lobby-you {
+		--team: var(--team-red);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+	.lobby-you[data-team="blu"] {
+		--team: var(--team-blu);
+	}
+	.lobby-you-figure {
+		position: relative;
+		width: min(100%, 26rem);
+		height: clamp(17rem, 44vh, 28rem);
+	}
+	.lobby-floor {
+		position: absolute;
+		bottom: 0;
+		left: 50%;
+		width: 82%;
+		aspect-ratio: 5 / 1;
+		background:
+			radial-gradient(
+				ellipse 34% 40% at 50% 46%,
+				oklch(0 0 0 / 0.55),
+				transparent 100%
+			),
+			radial-gradient(
+				ellipse 50% 50% at 50% 50%,
+				color-mix(in oklab, var(--team) 70%, transparent),
+				transparent 72%
+			);
+		border-radius: 50%;
+		translate: -50% 35%;
+		animation: floor-breathe 5s ease-in-out infinite;
+	}
+	@keyframes floor-breathe {
+		50% {
+			opacity: 0.72;
+			scale: 0.94;
+		}
+	}
+	.lobby-you-model {
+		position: absolute;
+		inset: 0 0 4%;
+		display: block;
+	}
+	.lobby-you-model.worn-look {
+		width: auto;
+		height: auto;
+	}
+	/* The class picture when there is no 3D: big, in the team's colour, swaying. */
+	.lobby-class-picture {
+		width: 100%;
+		height: 100%;
+		color: color-mix(in oklab, var(--team) 82%, white);
+		filter: drop-shadow(0 10px 18px oklch(0 0 0 / 0.45));
+	}
+	.lobby-you-model > .lobby-class-picture,
+	.lobby-you-model .worn-look-fallback > .lobby-class-picture {
+		transform-origin: 50% 100%;
+		animation: figure-sway 6s ease-in-out infinite;
+	}
+	@keyframes figure-sway {
+		25% {
+			rotate: -1.6deg;
+		}
+		75% {
+			rotate: 1.6deg;
+		}
+	}
+	.lobby-you-plate {
+		display: flex;
+		flex-direction: column;
+		gap: 0.625rem;
+		align-items: center;
+		margin-top: 1rem;
+		text-align: center;
+		text-shadow: 0 2px 10px oklch(0 0 0 / 0.55);
+	}
+	.lobby-you-controls {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 0.75rem;
+		align-items: center;
+		justify-content: center;
+	}
+	/* The worn look's chips, drawn for the dark stage (no outline). */
+	.lobby-you-plate .worn-chip {
+		color: white;
+		background: oklch(0 0 0 / 0.5);
+		border-color: transparent;
+	}
+	.lobby-you-plate .worn-chip:hover {
+		background: oklch(0 0 0 / 0.7);
+	}
+	.lobby-you-plate .worn-chip:focus-visible,
+	.lobby-secondary:focus-visible,
+	.lobby-chip:focus-visible,
+	.lobby-play:focus-visible,
+	.lobby-join:focus-visible,
+	.lobby-link:focus-visible,
+	.lobby-mate:focus-visible {
+		outline: none;
+		box-shadow: 0 0 0 3px var(--ring);
+	}
+	.lobby-sign-in {
+		height: 2.75rem;
+		padding-inline: 1.25rem;
+		font-size: 0.9375rem;
+	}
+
+	/* ------------------------------ the squad ------------------------------ */
+	.lobby-flank {
+		display: flex;
+		gap: 0.75rem;
+		align-items: flex-end;
+		justify-content: center;
+	}
+	.lobby-flank-slot {
+		width: min(100%, 8.5rem);
+		animation: flank-in 500ms ease-out both;
+	}
+	/* The outer slot stands a step back: smaller and a little higher. */
+	.lobby-flank-slot[data-outer] {
+		margin-bottom: 1.5rem;
+		opacity: 0.86;
+		scale: 0.82;
+	}
+	@keyframes flank-in {
+		from {
+			opacity: 0;
+			translate: 0 0.75rem;
+		}
+	}
+	.lobby-mate {
+		--team: oklch(0.75 0.02 250);
+		display: flex;
+		flex-direction: column;
+		gap: 0.375rem;
+		align-items: center;
+		outline: none;
+		border-radius: 1rem;
+	}
+	.lobby-mate[data-team="red"] {
+		--team: var(--team-red);
+	}
+	.lobby-mate[data-team="blu"] {
+		--team: var(--team-blu);
+	}
+	.lobby-mate-figure {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 100%;
+		aspect-ratio: 4 / 5;
+		background: radial-gradient(
+			ellipse 60% 22% at 50% 96%,
+			color-mix(in oklab, var(--team) 55%, transparent),
+			transparent 70%
+		);
+	}
+	.lobby-mate-face {
+		position: absolute;
+		bottom: -0.5rem;
+		left: 50%;
+		translate: -50% 0;
+	}
+	.lobby-mate-name {
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		white-space: nowrap;
+		text-shadow: 0 1px 8px oklch(0 0 0 / 0.6);
+	}
+	.lobby-mate-open .lobby-mate-figure {
+		color: oklch(1 0 0 / 0.55);
+		background: oklch(1 0 0 / 0.08);
+		border-radius: 1rem;
+	}
+	.lobby-mate-open .lobby-mate-name {
+		font-weight: 500;
+		white-space: normal;
+		opacity: 0.7;
+	}
+	a.lobby-mate:hover .lobby-mate-name {
+		text-decoration: underline;
+	}
+	.lobby-squad-faces {
+		display: flex;
+		gap: 0.5rem;
+		justify-content: center;
+	}
+	.lobby-squad-open {
+		width: 2.5rem;
+		height: 2.5rem;
+		background: oklch(1 0 0 / 0.12);
+		border-radius: 9999px;
+	}
+	@media (min-width: 768px) {
+		.lobby-squad-faces {
+			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.lobby-backdrop {
+			transition: none;
+		}
+		.lobby-floor,
+		.lobby-class-picture,
+		.lobby-flank-slot,
+		.lobby-you-model > .lobby-class-picture,
+		.lobby-you-model .worn-look-fallback > .lobby-class-picture {
+			animation: none;
+		}
+	}
+	[data-quiet] .lobby-backdrop {
+		transition: none;
+	}
+	[data-quiet] .lobby-floor,
+	[data-quiet] .lobby-flank-slot,
+	[data-quiet] .lobby-you-model .lobby-class-picture {
+		animation: none;
+	}
+}

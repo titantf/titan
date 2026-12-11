@@ -1,0 +1,53 @@
+---
+title: Break the Safe
+description: Guess the safe's 4-digit PIN with lucky coins before it explodes.
+---
+
+**Break the Safe** is a race by everyone to open a safe full of money. Play on the
+<SiteLink href="/casino/breakthesafe">Break the Safe</SiteLink> page.
+
+## How to play
+
+Using your [lucky coins](/docs/economy#lucky-coins), anyone can guess the safe's
+**4-digit PIN** (`0000` to `9999`).
+
+| Rule | Value |
+| --- | --- |
+| Cost per attempt | **5 lucky coins** |
+| Codes | Each code can only be tried **once per safe**. Codes already tried by anyone are disabled on the keypad |
+| Starting pot | **$1,000** credits |
+| Each failed attempt | Adds **$3** to the pot |
+| Over time | Every hour the pot grows by a random whole amount from $50 to $100 |
+| Explosion | At **$50,000** the safe explodes |
+
+<Figure name="break-the-safe-round" />
+
+### What happens when it is opened?
+
+The player who enters the correct PIN **secures all the loot**: the whole pot is credited
+to them as credits. The win is announced on every game server and in the activity feed,
+and a new safe spawns.
+
+### What happens when it is not opened?
+
+The safe **explodes** when the hourly growth takes the pot to $50,000, or when a wrong
+code is tried while the pot is at $49,995 or more. Nobody wins, and a new safe spawns
+with the value reset to **$1,000**.
+
+Every six hours a status report with the pot and the attempt count is posted to the
+activity feed. When staff have connected the casino Discord webhook, wins, explosions
+and these status reports are also posted on Discord.
+
+## Your chance
+
+The page shows the percentage of all codes already tried. Because tried codes cannot be
+tried again, every attempt makes the next one more likely to succeed.
+
+## Fairness
+
+Each safe's PIN is chosen when the safe spawns, and the safe's
+[provably fair](/docs/casino/provably-fair) commitment (its hash) and public seed are shown
+on the page straight away. After the safe is opened or explodes, the server seed and the
+PIN are revealed so anyone can confirm the PIN was fixed from the start. The **history**
+view lists every past safe, whether it was opened or exploded, its pot, how long it lasted,
+its attempt count and the latest 100 attempts made on it.

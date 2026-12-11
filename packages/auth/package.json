@@ -1,0 +1,27 @@
+{
+  "name": "@hype/auth",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "bun test --timeout 30000"
+  },
+  "dependencies": {
+    "@better-auth/core": "catalog:",
+    "@better-auth/expo": "catalog:",
+    "@hype/db": "workspace:*",
+    "@polar-sh/better-auth": "catalog:",
+    "@polar-sh/sdk": "catalog:",
+    "better-auth": "catalog:",
+    "mongodb": "7.8.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hype/config": "workspace:*",
+    "typescript": "^7.0.2"
+  }
+}

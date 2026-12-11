@@ -1,0 +1,30 @@
+{
+  "name": "trade-bot",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "dev": "bun run --watch src/index.ts",
+    "login": "bun run src/login.ts",
+    "start": "bun run src/index.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "pino": "10.4.0",
+    "steam-totp": "2.1.2",
+    "steam-tradeoffer-manager": "2.13.0",
+    "steam-user": "5.3.0",
+    "steamcommunity": "3.50.3",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hype/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/steam-totp": "^2.1.2",
+    "@types/steam-tradeoffer-manager": "^2.11.2",
+    "@types/steam-user": "^5.1.1",
+    "@types/steamcommunity": "^3.50.0",
+    "typescript": "^7.0.2"
+  }
+}

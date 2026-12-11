@@ -1,0 +1,236 @@
+// titan-api: snapshot fetches (§7.1, §7.2). GET /players/:id/snapshot with
+// ETag revalidation, the retry while session.start is not applied yet, the
+// refetch of sections whose rev rose or that a hot patch touched while a GET
+// was in flight, and the spread and safety-net refreshes. What a response
+// holds is applied by snapshot_cache.sp.
+
+/** The kv key of the player's snapshot ETag. */
+static void Players_EtagKey(const char[] steamid, char[] key, int maxlen)
+{
+	Format(key, maxlen, "etag:%s", steamid);
+}
+
+/** Append `item` to the comma-separated `list`. */
+static void Players_AppendListItem(char[] list, int maxlen, const char[] item)
+{
+	if (list[0] != '\0')
+	{
+		StrCat(list, maxlen, ",");
+	}
+	StrCat(list, maxlen, item);
+}
+
+/** GET /players/:id/snapshot (If-None-Match on full fetches). sections "" = all. */
+void Players_FetchSnapshot(int client, const char[] sections)
+{
+	if (!Players_HasSession(client) || !Config_IsUsable() || g_bSnapshotInFlight[client])
+	{
+		return;
+	}
+	char path[256], url[URL_LEN];
+	Format(path, sizeof(path), "/players/%s/snapshot", g_sSteamId[client]);
+	Config_Url(path, url, sizeof(url));
+	HTTPRequest request = new HTTPRequest(url);
+	Config_Authorize(request);
+	request.Timeout = g_iTimeout;
+	if (sections[0] != '\0')
+	{
+		request.AppendQueryParam("sections", "%s", sections);
+	}
+	else
+	{
+		char key[48], etag[128];
+		Players_EtagKey(g_sSteamId[client], key, sizeof(key));
+		if (Store_KvGetEtag(key, etag, sizeof(etag)))
+		{
+			request.SetHeader("If-None-Match", "%s", etag);
+		}
+	}
+	DataPack pack = new DataPack();
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteString(g_sSteamId[client]);
+	pack.WriteCell(sections[0] == '\0');
+	g_bSnapshotInFlight[client] = true;
+	request.Get(OnSnapshotResponse, pack);
+}
+
+public void OnSnapshotResponse(HTTPResponse response, any value, const char[] error)
+{
+	DataPack pack = view_as<DataPack>(value);
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	char steamid[STEAMID_LEN];
+	pack.ReadString(steamid, sizeof(steamid));
+	bool full = pack.ReadCell();
+	delete pack;
+	if (client <= 0 || !StrEqual(g_sSteamId[client], steamid))
+	{
+		return; // player left; never touch another player's state
+	}
+	// Clear the in-flight flag FIRST, read Status before Data (§4.7).
+	g_bSnapshotInFlight[client] = false;
+	if (error[0] != '\0')
+	{
+		return; // network error: the rev poll retries
+	}
+	int status = view_as<int>(response.Status);
+	if (status == 304)
+	{
+		Players_MarkLive(client);
+		Players_FireSnapshotReady(client);
+		return;
+	}
+	if (status == 404 && g_iSnapshotRetries[client] < SNAPSHOT_RETRIES)
+	{
+		// session.start not applied yet: the profile appears shortly.
+		g_iSnapshotRetries[client]++;
+		CreateTimer(SNAPSHOT_RETRY_SECONDS, Timer_RetrySnapshot, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+		return;
+	}
+	if (IsAuthFailure(response, status))
+	{
+		Sync_OnAuthFailure(status);
+		return;
+	}
+	if (status != 200 || !IsJsonResponse(response))
+	{
+		return;
+	}
+	JSONObject data = view_as<JSONObject>(response.Data);
+	if (data == null)
+	{
+		return;
+	}
+	char etag[128];
+	if (full && response.GetHeader("ETag", etag, sizeof(etag)))
+	{
+		char key[48];
+		Players_EtagKey(steamid, key, sizeof(key));
+		Store_KvSet(key, "", etag);
+	}
+	Players_ApplySnapshot(client, data, full);
+	g_iSnapshotRetries[client] = 0;
+	if (g_sHotWhileFetching[client][0] != '\0')
+	{
+		char again[256];
+		strcopy(again, sizeof(again), g_sHotWhileFetching[client]);
+		g_sHotWhileFetching[client][0] = '\0';
+		// "*": the session started while this GET was in flight → everything again.
+		Players_FetchSnapshot(client, StrEqual(again, "*") ? "" : again);
+	}
+}
+
+/**
+ * The player's session.start got applied: refetch the full snapshot. One
+ * fetched before (OnClientAuthorized sends it at once) carries private
+ * sections as NOT_PRESENT stubs and no ETag.
+ */
+void Players_OnSessionApplied(int client, const char[] eventId)
+{
+	if (!StrEqual(g_sSessionId[client], eventId))
+	{
+		return;
+	}
+	if (g_bSnapshotInFlight[client])
+	{
+		// Answered with the stubs or not: fetch every section again after it.
+		strcopy(g_sHotWhileFetching[client], sizeof(g_sHotWhileFetching[]), "*");
+		return;
+	}
+	Players_FetchSnapshot(client, "");
+}
+
+public Action Timer_RetrySnapshot(Handle timer, any userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client > 0)
+	{
+		Players_FetchSnapshot(client, "");
+	}
+	return Plugin_Stop;
+}
+
+/**
+ * A hot patch touched `section`: a snapshot GET issued before it would
+ * overwrite it with older values, so refetch the section once that GET is
+ * answered (nothing to do when no GET is in flight or all sections follow).
+ */
+void Players_RefetchAfterInFlight(int client, const char[] section)
+{
+	if (g_bSnapshotInFlight[client] && !StrEqual(g_sHotWhileFetching[client], "*")
+		&& StrContains(g_sHotWhileFetching[client], section) == -1)
+	{
+		Players_AppendListItem(g_sHotWhileFetching[client], sizeof(g_sHotWhileFetching[]), section);
+	}
+}
+
+/** Revs (batch response or players:revs): refetch every section whose rev is higher. */
+void Players_ApplyRevs(const char[] steamid, JSONObject revs)
+{
+	int client = Players_FindBySteamId(steamid);
+	if (client == 0 || g_Revs[client] == null)
+	{
+		return;
+	}
+	char section[64], rev[REV_LEN], cached[REV_LEN], wanted[512];
+	wanted[0] = '\0';
+	JSONObjectKeys keys = revs.Keys();
+	while (keys.ReadKey(section, sizeof(section)))
+	{
+		revs.GetString(section, rev, sizeof(rev));
+		cached[0] = '\0';
+		g_Revs[client].GetString(section, cached, sizeof(cached));
+		if (strcmp(rev, cached) > 0)
+		{
+			Players_AppendListItem(wanted, sizeof(wanted), section);
+		}
+	}
+	delete keys;
+	if (wanted[0] != '\0')
+	{
+		Players_FetchSnapshot(client, wanted);
+	}
+}
+
+/* -------------------------------- refreshes --------------------------------- */
+
+/** Breaker recovery: every connected player refetched at a random moment within `spread` s. */
+void Players_RefreshAllSpread(int spread)
+{
+	int now = GetTime();
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (Players_HasSession(client))
+		{
+			g_iRefreshAt[client] = now + GetRandomInt(0, spread);
+		}
+	}
+}
+
+/** Sync tick: the spread refreshes that came due. */
+void Players_RefreshDue(int now)
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (g_iRefreshAt[client] > 0 && now >= g_iRefreshAt[client])
+		{
+			g_iRefreshAt[client] = 0;
+			if (Players_HasSession(client))
+			{
+				Players_FetchSnapshot(client, "");
+			}
+		}
+	}
+}
+
+/** Full refresh of every connected player (10 min safety net). */
+void Players_RefreshAll()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (Players_HasSession(client))
+		{
+			Players_FetchSnapshot(client, "");
+		}
+	}
+}

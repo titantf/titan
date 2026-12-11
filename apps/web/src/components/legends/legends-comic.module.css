@@ -1,0 +1,185 @@
+/*
+ * The prologue comic (legends-comic.tsx, legends-comic-panels.tsx). The
+ * design-update-page save (049c6f49) imported this module but never saved it;
+ * this is a plain stand-in so the page builds: a two-column strip of framed
+ * panels (wide panels span both), speech bubbles over the art, a slide-in
+ * for panels below the fold, and the spark and breathing loops. Motion stays
+ * off for readers who asked for less.
+ */
+
+.comic {
+	max-width: 72rem;
+	margin-inline: auto;
+}
+
+.strip {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1rem;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.cell {
+	transition:
+		opacity 0.5s ease,
+		transform 0.5s ease;
+}
+
+.cell[data-wide] {
+	grid-column: 1 / -1;
+}
+
+.cell[data-reveal="waiting"] {
+	opacity: 0;
+	transform: translateY(1.5rem);
+}
+
+.cell[data-reveal="shown"] {
+	opacity: 1;
+	transform: none;
+}
+
+.panel {
+	margin: 0;
+	overflow: hidden;
+	background: #1b1816;
+	border: 3px solid #0b0a10;
+	border-radius: 0.25rem;
+	box-shadow: 0.375rem 0.375rem 0 rgb(0 0 0 / 0.35);
+}
+
+.caption {
+	padding: 0.375rem 0.75rem;
+	font-size: 0.875rem;
+	font-weight: 700;
+	color: #0b0a10;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+	background: #f4d35e;
+	border-bottom: 3px solid #0b0a10;
+}
+
+.stage {
+	position: relative;
+	aspect-ratio: 1 / 1;
+}
+
+.cell[data-wide] .stage {
+	aspect-ratio: 2 / 1;
+}
+
+.art {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.bubble {
+	position: absolute;
+	padding: 0.375rem 0.625rem;
+	margin: 0;
+	font-size: clamp(0.7rem, 1.6vw, 0.95rem);
+	font-weight: 600;
+	line-height: 1.25;
+	color: #0b0a10;
+	background: #fff;
+	border: 2px solid #0b0a10;
+	border-radius: 1rem;
+}
+
+.bubble[data-tone="shout"] {
+	font-weight: 800;
+	text-transform: uppercase;
+	border-radius: 0.25rem;
+}
+
+.bubble[data-tone="small"] {
+	font-size: clamp(0.6rem, 1.2vw, 0.8rem);
+	font-weight: 500;
+}
+
+.tail {
+	position: absolute;
+	bottom: -0.4rem;
+	width: 0.7rem;
+	height: 0.7rem;
+	background: #fff;
+	border-right: 2px solid #0b0a10;
+	border-bottom: 2px solid #0b0a10;
+	transform: translateX(-50%) rotate(45deg);
+}
+
+.sfx {
+	position: absolute;
+	margin: 0;
+	font-size: clamp(1rem, 3vw, 1.75rem);
+	font-weight: 900;
+	color: #f4d35e;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	text-shadow:
+		2px 2px 0 #0b0a10,
+		-1px -1px 0 #0b0a10;
+}
+
+.hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	white-space: nowrap;
+	border: 0;
+	clip: rect(0 0 0 0);
+}
+
+.spark {
+	animation: spark 0.7s steps(2, jump-none) infinite;
+}
+
+.breathe {
+	transform-origin: center bottom;
+	transform-box: fill-box;
+	animation: breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes spark {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.2;
+	}
+}
+
+@keyframes breathe {
+	0%,
+	100% {
+		transform: scaleY(1);
+	}
+	50% {
+		transform: scaleY(1.04);
+	}
+}
+
+@media (max-width: 40rem) {
+	.strip {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cell {
+		transition: none;
+	}
+	.spark,
+	.breathe {
+		animation: none;
+	}
+}

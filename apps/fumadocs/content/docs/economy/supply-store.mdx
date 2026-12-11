@@ -1,0 +1,89 @@
+---
+title: Supply Store
+description: Limited goods sold by Titan itself. How ordering, delivery, cancelling and limits work.
+---
+
+The <SiteLink href="/supply">Supply Store</SiteLink> is where Titan itself sells goods that are not on the
+ordinary shop shelf: limited drops, bundles and items you can only get there. You pay when you order, and
+the goods arrive in your inventory at the offer's delivery time.
+
+## Offers
+
+Every offer says what one order delivers, what it costs and on which terms.
+
+| On the card | What it means |
+| --- | --- |
+| **Price** | In credits or in gems. One order costs the price once, whatever is in it. |
+| **37 of 100 left** | The offer has a counted stock. When the last unit is ordered it is sold out. |
+| **Ends in 2 d 4 h** | The offer is on sale until that moment. Hover the time to see it in UTC. |
+| **1 per player** | The most orders of this offer you can hold at one time (waiting or arrived). |
+| **Arrives 6 hours after you order** | The delivery time. "Arrives at once" means the goods are in your inventory as soon as you pay. |
+| **Only here** | The goods are not sold anywhere else on the site. |
+
+Offers limited by stock or by time are on the **Exclusives** shelf. A scheduled offer shows there up to
+7 days before it opens, and a sold out or ended offer stays for 1 day so you can see what it was.
+Offers without a stock count and without an end are under **Always in stock**, next to the
+[EXP packs](/docs/economy/gems#exp-packs) and a shelf of the [gift shop](/docs/economy/gifts).
+
+## Ordering
+
+Press **Order**, check the confirmation and pay. The confirmation states exactly what is charged and
+when the goods arrive.
+
+| Rule | Detail |
+| --- | --- |
+| Payment | The full price is taken from your credits or gems at the moment you order |
+| Price shown is the price charged | If the price changed after you opened the confirmation, the order is refused and nothing is charged |
+| Stock | A unit is reserved for you when you pay. If the last unit goes to someone else first, you get "sold out" and nothing is charged |
+| Delivery | A queued order is delivered within about a minute of its delivery time. You get a notification: "Your supply order arrived" |
+| Longest delivery time | 168 hours (7 days) |
+
+Your orders are listed under <SiteLink href="/supply/orders">My orders</SiteLink>: on the way, arrived,
+stopped by staff, cancelled and refunded. A waiting order is drawn as a crate travelling to "Arrives",
+with the time left.
+
+```mermaid
+flowchart TD
+    order(["Press Order and pay"]) --> check{{"Same price as shown,<br/>a unit still left?"}}
+    check -- No --> refused["Refused,<br/>nothing charged"]
+    check -- Yes --> instant{{"Arrives at once?"}}
+    instant -- Yes --> arrived
+    instant -- No --> way["On the way"]
+    way -- "Delivery time reached" --> arrived(["Arrived in the<br/>recipient's inventory"])
+    way -- You cancel --> cancelled["Cancelled,<br/>full price back at once"]
+    way -- Staff refund --> refunded["Refunded<br/>in full"]
+    way -- Staff stop it --> held["Stopped by staff"]
+    held -- Staff deliver --> arrived
+    held -- Staff refund --> refunded
+    class arrived done
+    class refused,cancelled,refunded stop
+```
+
+### Ordering for another player
+
+In the confirmation choose **Another player** and pick them with the player search (at least
+3 characters). You pay, the goods are delivered to their inventory, and when the order arrives they get
+a notification that names you as the sender. The order stays in your list, and only you can cancel it.
+
+## Cancelling and refunds
+
+| Situation | What happens |
+| --- | --- |
+| You cancel an order that is still on the way | The full price goes back to your balance at once, in the currency you paid. The stock unit goes back on sale and the order no longer counts toward your limit |
+| The order has arrived | It cannot be cancelled. The goods are yours |
+| An order that arrives at once | It cannot be cancelled: it is delivered the moment you pay |
+| Staff refund a waiting order | The full price goes back to your balance and you are notified |
+| Staff stop a delivery | The order is held. Staff then either deliver it or refund it in full. You cannot cancel it yourself while it is held |
+
+<Callout type="info">
+  Supply goods can be sold back to the shop like other items, for at most 60% of what you paid for
+  them. Goods paid in gems count at 30 cents of credits per gem.
+</Callout>
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Orders per player | Set per offer, shown on the card. Counts your waiting and arrived orders of that offer; a cancelled or refunded order is given back |
+| Orders you place | 30 per minute, counted together with your other shop purchases |
+| Sale window | Starts and ends at the exact moments staff set, in UTC |

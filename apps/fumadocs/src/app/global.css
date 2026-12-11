@@ -1,0 +1,158 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+@import "fumadocs-openapi/css/preset.css";
+
+/*
+ * titan.tf docs — monochrome tokens mirrored from packages/ui/src/styles/globals.css
+ * (Vercel / X style): white surfaces + near-black ink in light mode, pure black
+ * background + hairline borders in dark mode. No accent hue.
+ */
+@theme {
+	--font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+	--font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+	--color-fd-background: oklch(1 0 0);
+	--color-fd-foreground: oklch(0.145 0 0);
+	--color-fd-muted: oklch(0.97 0 0);
+	--color-fd-muted-foreground: oklch(0.52 0 0);
+	--color-fd-popover: oklch(1 0 0);
+	--color-fd-popover-foreground: oklch(0.145 0 0);
+	--color-fd-card: oklch(0.985 0 0);
+	--color-fd-card-foreground: oklch(0.145 0 0);
+	--color-fd-border: oklch(0.922 0 0);
+	--color-fd-primary: oklch(0.145 0 0);
+	--color-fd-primary-foreground: oklch(0.985 0 0);
+	--color-fd-secondary: oklch(0.97 0 0);
+	--color-fd-secondary-foreground: oklch(0.205 0 0);
+	--color-fd-accent: oklch(0.96 0 0);
+	--color-fd-accent-foreground: oklch(0.145 0 0);
+	--color-fd-ring: oklch(0.708 0 0);
+	--color-fd-overlay: oklch(0 0 0 / 20%);
+}
+
+.dark {
+	--color-fd-background: oklch(0 0 0);
+	--color-fd-foreground: oklch(0.985 0 0);
+	--color-fd-muted: oklch(0.18 0 0);
+	--color-fd-muted-foreground: oklch(0.65 0 0);
+	--color-fd-popover: oklch(0.12 0 0);
+	--color-fd-popover-foreground: oklch(0.985 0 0);
+	--color-fd-card: oklch(0.1 0 0);
+	--color-fd-card-foreground: oklch(0.985 0 0);
+	--color-fd-border: oklch(1 0 0 / 12%);
+	--color-fd-primary: oklch(0.985 0 0);
+	--color-fd-primary-foreground: oklch(0.145 0 0);
+	--color-fd-secondary: oklch(0.2 0 0);
+	--color-fd-secondary-foreground: oklch(0.985 0 0);
+	--color-fd-accent: oklch(0.2 0 0);
+	--color-fd-accent-foreground: oklch(0.985 0 0);
+	--color-fd-ring: oklch(0.556 0 0);
+	--color-fd-overlay: oklch(0 0 0 / 50%);
+}
+
+.dark #nd-sidebar {
+	--color-fd-muted: oklch(0.18 0 0);
+	--color-fd-secondary: oklch(0.2 0 0);
+	--color-fd-muted-foreground: oklch(0.65 0 0);
+}
+
+html {
+	scrollbar-gutter: stable;
+	font-feature-settings: "ss01", "cv11";
+}
+
+/* Scrollbars as on the site (packages/ui/src/styles/globals.css): a thin
+ * rounded thumb in the muted ink on a see-through track, stronger on hover
+ * and while dragged. Chrome ignores these for a box that sets the standard
+ * properties, so those are for Firefox only. */
+@layer base {
+	/* Mouse and trackpad screens. Phones and tablets keep the system's own
+	 * overlay scrollbar, which is already thin and takes no room. */
+	@media (pointer: fine) {
+		::-webkit-scrollbar {
+			width: 10px;
+			height: 10px;
+			background: transparent;
+		}
+		::-webkit-scrollbar-track,
+		::-webkit-scrollbar-corner {
+			background: transparent;
+		}
+		::-webkit-scrollbar-button {
+			display: none;
+			width: 0;
+			height: 0;
+		}
+		::-webkit-scrollbar-thumb {
+			background-color: color-mix(
+				in oklab,
+				var(--color-fd-muted-foreground) 45%,
+				transparent
+			);
+			background-clip: padding-box;
+			border: 2px solid transparent;
+			border-radius: 9999px;
+		}
+		::-webkit-scrollbar-thumb:hover {
+			background-color: color-mix(
+				in oklab,
+				var(--color-fd-muted-foreground) 70%,
+				transparent
+			);
+		}
+		::-webkit-scrollbar-thumb:active {
+			background-color: color-mix(
+				in oklab,
+				var(--color-fd-muted-foreground) 85%,
+				transparent
+			);
+		}
+	}
+	@supports not selector(::-webkit-scrollbar) {
+		* {
+			scrollbar-color: color-mix(
+					in oklab,
+					var(--color-fd-muted-foreground) 45%,
+					transparent
+				)
+				transparent;
+			scrollbar-width: thin;
+		}
+		:not(html):hover {
+			scrollbar-color: color-mix(
+					in oklab,
+					var(--color-fd-muted-foreground) 70%,
+					transparent
+				)
+				transparent;
+		}
+	}
+}
+
+body {
+	font-family: var(--font-sans);
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+
+code,
+pre,
+samp {
+	font-family: var(--font-mono);
+}
+
+/* Keys (<kbd>) are set in the text face, not the code face. */
+kbd {
+	font-family: inherit;
+}
+
+::selection {
+	color: var(--color-fd-background);
+	background: var(--color-fd-foreground);
+}
+
+html > body[data-scroll-locked] {
+	--removed-body-scroll-bar-size: 0px !important;
+	margin-right: 0px !important;
+}

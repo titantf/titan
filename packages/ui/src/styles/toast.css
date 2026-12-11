@@ -1,0 +1,76 @@
+/*
+ * Toasts (sonner.tsx), dressed like the site's floating announcement pill:
+ * an inverted capsule with bold text, a filled round badge for the type and
+ * a soft drop shadow, no outline. Sonner brings its own stylesheet, unlayered,
+ * so these are unlayered too and lead with `.toaster`.
+ *
+ * The capsule is the opposite of the page (dark on a light page, white on a
+ * dark one), so its badge colours are the opposite theme's state colours:
+ * the bright cuts on the dark capsule, the deep cuts on the white one. Each
+ * badge holds `--foreground`, which is the right ink in both cases.
+ * `--toast-accent` also colours the fuse in micro.css.
+ */
+.toaster {
+	--toast-success: oklch(0.72 0.17 150);
+	--toast-error: oklch(0.704 0.191 22.216);
+	--toast-warning: oklch(0.82 0.15 80);
+	--toast-info: oklch(0.837 0.129 216.1);
+}
+.dark .toaster,
+.toaster.dark {
+	--toast-success: oklch(0.5 0.13 150);
+	--toast-error: oklch(0.5 0.2 27.3);
+	--toast-warning: oklch(0.53 0.13 70);
+	--toast-info: oklch(0.5 0.09 224);
+}
+
+.toaster [data-sonner-toast].cn-toast {
+	--toast-accent: var(--toast-info);
+	gap: 0.75rem;
+	align-items: center;
+	padding: 0.5rem 1.25rem 0.5rem 0.5rem;
+	font-family: inherit;
+	border: 0;
+	box-shadow: 0 12px 32px -10px rgb(0 0 0 / 0.55);
+}
+.toaster [data-sonner-toast].cn-toast[data-type="success"] {
+	--toast-accent: var(--toast-success);
+}
+.toaster [data-sonner-toast].cn-toast[data-type="error"] {
+	--toast-accent: var(--toast-error);
+}
+.toaster [data-sonner-toast].cn-toast[data-type="warning"] {
+	--toast-accent: var(--toast-warning);
+}
+
+.toaster [data-sonner-toast].cn-toast [data-icon] {
+	flex-shrink: 0;
+	width: 2.25rem;
+	height: 2.25rem;
+	margin: 0;
+}
+.cn-toast-badge {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	color: var(--foreground);
+	background: var(--toast-accent, var(--toast-info));
+	border-radius: 9999px;
+}
+.cn-toast-badge svg {
+	width: 1.125rem;
+	height: 1.125rem;
+}
+
+.toaster [data-sonner-toast].cn-toast .cn-toast-title {
+	font-size: 0.875rem;
+	font-weight: 700;
+	line-height: 1.25rem;
+}
+.toaster [data-sonner-toast].cn-toast .cn-toast-description {
+	font-size: 0.8125rem;
+	line-height: 1.125rem;
+	color: color-mix(in oklab, var(--background) 72%, transparent);
+}

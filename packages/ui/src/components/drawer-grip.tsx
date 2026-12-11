@@ -1,0 +1,132 @@
+"use client";
+
+import { cn } from "cn";
+import { useEffect, useRef } from "react";
+
+/**
+ * The credenza part of the dialogs (as in Ryu's dialog.tsx): on a phone
+ * every dialog is a drawer from the bottom of the screen (styles in
+ * motion.css, `.drawer-on-phone`). This is its handle. Pulling the handle or
+ * the dialog's header down follows the finger, and letting go far or fast
+ * enough closes the dialog, like a native sheet. Hidden from 640px up.
+ *
+ * `onDismiss` closes the dialog; without it (alert dialogs, which must be
+ * answered) the handle only shows and nothing can be swiped away.
+ */
+export function DrawerGrip({ onDismiss }: { onDismiss?: () => void }) {
+	const grip = useRef<HTMLDivElement>(null);
+	const dismiss = useRef(onDismiss);
+	dismiss.current = onDismiss;
+
+	useEffect(() => {
+		const popup = grip.current?.parentElement;
+		if (!(popup && dismiss.current)) {
+			return;
+		}
+		return attachSwipe(popup, grip.current, () => dismiss.current?.());
+	}, []);
+
+	return (
+		<div
+			aria-hidden="true"
+			className={cn(
+				"drawer-grip sticky top-0 z-10 -mt-2 -mb-2 flex h-6 w-28 cursor-grab touch-none justify-self-center pt-1 sm:hidden",
+				!onDismiss && "cursor-default touch-auto"
+			)}
+			ref={grip}
+		>
+			<span className="mx-auto h-1.5 w-12 rounded-full bg-muted-foreground/30" />
+		</div>
+	);
+}
+
+/** Phones only: the same width at which the styles turn dialogs into drawers. */
+const PHONE = "(max-width: 639.98px)";
+/** Pulled this far (px), or flicked this fast (px/ms), it closes. */
+const CLOSE_DISTANCE = 96;
+const CLOSE_SPEED = 0.55;
+const INTERACTIVE =
+	"a,button,input,textarea,select,label,[role=button],[contenteditable=true]";
+
+function attachSwipe(
+	popup: HTMLElement,
+	grip: HTMLElement | null,
+	close: () => void
+): () => void {
+	let startY = 0;
+	let lastY = 0;
+	let lastT = 0;
+	let speed = 0;
+	let pointer: number | null = null;
+
+	const canStart = (e: PointerEvent) => {
+		if (!window.matchMedia(PHONE).matches || e.button > 0) {
+			return false;
+		}
+		const target = e.target as Element | null;
+		if (!target) {
+			return false;
+		}
+		if (grip?.contains(target)) {
+			return true;
+		}
+		// The header pulls too, while the content is scrolled to its top.
+		return (
+			popup.scrollTop <= 0 &&
+			Boolean(target.closest('[data-slot$="-header"]')) &&
+			!target.closest(INTERACTIVE)
+		);
+	};
+
+	const onDown = (e: PointerEvent) => {
+		if (!canStart(e)) {
+			return;
+		}
+		pointer = e.pointerId;
+		startY = e.clientY;
+		lastY = e.clientY;
+		lastT = e.timeStamp;
+		speed = 0;
+		popup.setPointerCapture(e.pointerId);
+		popup.style.transition = "none";
+	};
+	const onMove = (e: PointerEvent) => {
+		if (e.pointerId !== pointer) {
+			return;
+		}
+		const dy = Math.max(0, e.clientY - startY);
+		const dt = Math.max(1, e.timeStamp - lastT);
+		speed = (e.clientY - lastY) / dt;
+		lastY = e.clientY;
+		lastT = e.timeStamp;
+		popup.style.transform = `translateY(${dy}px)`;
+	};
+	const onUp = (e: PointerEvent) => {
+		if (e.pointerId !== pointer) {
+			return;
+		}
+		pointer = null;
+		const dy = Math.max(0, e.clientY - startY);
+		if (popup.hasPointerCapture(e.pointerId)) {
+			popup.releasePointerCapture(e.pointerId);
+		}
+		// Hand the position back to the styles in the same frame: a close
+		// slides on from where the finger let go, a keep springs back up.
+		popup.style.transition = "";
+		popup.style.transform = "";
+		if (dy > CLOSE_DISTANCE || (dy > 12 && speed > CLOSE_SPEED)) {
+			close();
+		}
+	};
+
+	popup.addEventListener("pointerdown", onDown);
+	popup.addEventListener("pointermove", onMove);
+	popup.addEventListener("pointerup", onUp);
+	popup.addEventListener("pointercancel", onUp);
+	return () => {
+		popup.removeEventListener("pointerdown", onDown);
+		popup.removeEventListener("pointermove", onMove);
+		popup.removeEventListener("pointerup", onUp);
+		popup.removeEventListener("pointercancel", onUp);
+	};
+}

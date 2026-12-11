@@ -1,0 +1,59 @@
+---
+title: Lottery
+description: The weekly lottery. Buying tickets with lucky coins, the prize pool, the Sunday 00:00 UTC draw and the lucky coin reset.
+---
+
+The <SiteLink href="/casino/lottery">lottery</SiteLink> is drawn **weekly, every
+Sunday at 00:00 UTC**. Join by buying tickets with your [lucky coins](/docs/economy#lucky-coins).
+
+<Figure name="lottery-week" />
+
+## Tickets
+
+| Rule | Detail |
+| --- | --- |
+| Price | **1 lucky coin** per ticket |
+| Numbers | Every ticket has a number (shown as 8 digits, e.g. `00000042`). Ticket `0` doesn't exist. |
+| First come, first served | Each number can only be owned by one player per lottery. Taken numbers are greyed out, and the grid refreshes every few seconds. |
+| Auto buy | Buy many tickets in a row from a starting number. Numbers already taken are skipped and not charged. |
+| Maximum tickets | Pre-fills the amount with your whole lucky coin balance, up to the per-purchase limit. |
+| Per purchase | At most **10,000 tickets** per purchase. With more lucky coins than that, buy again for the rest. |
+
+Your chance of winning is simply:
+
+```text
+chance = your tickets ÷ total tickets sold × 100%
+```
+
+## The prize pool
+
+The pot is made of **items**, and grows from:
+
+- the [house cut](/docs/casino#the-house-cut) of every coinflip and Super Jackpot round, and
+- items players **contribute** from their [inventory](/docs/economy/inventory#items-in-games).
+
+<Callout type="info">
+  Contributing items to the pot is a gift to the eventual winner. It does **not**
+  increase your chance of winning. Only tickets count.
+</Callout>
+
+## The draw
+
+Every Sunday at **00:00 UTC** (the draw runs within the first minutes of the hour) one ticket is drawn at random using a
+[provably fair](/docs/casino/provably-fair) roll. Every ticket is one equal entry.
+
+- **Someone wins:** every item in the pot goes into the winner's inventory, and they get a notification with the pot value and their ticket number.
+- **No tickets were sold:** the pot carries over to the next lottery.
+
+Either way the draw is posted to the activity feed. A new lottery starts immediately
+after the draw. Once a day, except on Sundays, a status report with the pot and the
+ticket count is posted to the activity feed. When staff have connected the casino
+Discord webhook, the draw and the daily report are also posted on Discord.
+
+<Callout type="warn" title="Lucky coins reset after the draw">
+  When the lottery is drawn, **everyone's lucky coin balance resets to 0**. Spend your
+  coins on tickets (or [Break the Safe](/docs/casino/break-the-safe)) before Sunday 00:00 UTC.
+</Callout>
+
+The **history** view lists every past lottery with its pot, ticket count, winner, winning
+ticket and the items that were in the pot.

@@ -1,0 +1,34 @@
+# syntax=docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+# The bot's presence service (src/presence.ts): one Discord Gateway connection
+# so the bot shows as online. It uses only Bun's own WebSocket and HTTP
+# server, so nothing is installed: Bun bundles its four source files into one
+# script on the same Bun base as the bot image. Build from the repository root:
+#   docker build -f apps/discord-bot/Dockerfile.presence -t hype-discord-presence .
+# Only the bundled script enters the image; Dockerfile.presence.dockerignore
+# keeps .env*, data/ and secrets/ out of the build context.
+
+FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS build
+WORKDIR /src
+COPY apps/discord-bot/src/presence.ts apps/discord-bot/src/presence-gateway.ts \
+     apps/discord-bot/src/dm-reply.ts apps/discord-bot/src/definitions.ts ./
+RUN bun build presence.ts --target=bun --outfile=/out/presence.js
+
+FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS runtime
+ENV NODE_ENV=production \
+    HOST=127.0.0.1 \
+    PORT=3020
+WORKDIR /app
+# Fixed uid/gid 10001, like the bot image, so the host's token file can be
+# chowned to it with mode 400 instead of being world-readable.
+RUN addgroup -g 10001 -S bot && adduser -u 10001 -S -G bot -H -s /sbin/nologin bot
+COPY --from=build --chown=root:root /out/presence.js /app/presence.js
+USER bot
+# The health server listens on 127.0.0.1 inside the container only: it is for
+# this check and `docker exec`, never published. 200 while the bot is online,
+# 503 while it connects, reconnects or after Discord refused the token.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD wget -qO- "http://127.0.0.1:${PORT:-3020}/health" >/dev/null || exit 1
+STOPSIGNAL SIGTERM
+# Bun handles SIGTERM itself: it closes the gateway (the bot goes offline at
+# once) and exits 0.
+CMD ["bun", "presence.js"]

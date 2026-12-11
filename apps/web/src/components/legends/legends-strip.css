@@ -1,0 +1,83 @@
+/*
+ * Return of the Legends, part 3 (after legends-story.css): the strip that
+ * links to the update page from elsewhere, and reduced motion for the whole
+ * page, last so it wins over every animation above.
+ */
+@layer components {
+	/* -------------------- the strip that links here elsewhere ---------------- */
+	.rotl-strip {
+		display: flex;
+		gap: 1rem;
+		align-items: center;
+		padding: 0.875rem 1.25rem;
+		color: #ebe2ca;
+		background:
+			radial-gradient(
+				50% 140% at 0% 50%,
+				rgb(184 56 59 / 0.35),
+				transparent 70%
+			),
+			#2a2623;
+		border-radius: 0.75rem;
+		transition: transform 160ms ease-out;
+	}
+	.rotl-strip:hover {
+		transform: translateY(-1px);
+	}
+	.rotl-strip:focus-visible {
+		outline: 2px solid #ebe2ca;
+		outline-offset: 3px;
+	}
+	.rotl-strip-crest {
+		flex: none;
+		width: 2.75rem;
+	}
+	.rotl-strip-text {
+		display: grid;
+		gap: 0.125rem;
+		min-width: 0;
+	}
+	.rotl-strip-kicker {
+		font-family: "TF2 Secondary", var(--font-sans);
+		font-size: 0.95rem;
+		color: #cf6a32;
+	}
+	.rotl-strip-name {
+		font-family: "TF2 Build", var(--font-display);
+		font-size: clamp(1.1rem, 3vw, 1.6rem);
+		font-weight: 400;
+		font-synthesis: none;
+		line-height: 1.05;
+		text-transform: uppercase;
+	}
+	.rotl-strip-go {
+		display: none;
+		gap: 0.375rem;
+		align-items: center;
+		margin-left: auto;
+		font-size: 0.875rem;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	@media (min-width: 640px) {
+		.rotl-strip-go {
+			display: inline-flex;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.rotl-embers > span,
+		.rotl-sway,
+		.rotl-rays {
+			animation: none;
+		}
+		.rotl-embers {
+			display: none;
+		}
+		.rotl-flag-cloth,
+		.rotl-crown-banner,
+		.rotl-nav-inner {
+			transition: none;
+		}
+	}
+}

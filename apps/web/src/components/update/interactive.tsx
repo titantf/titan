@@ -1,0 +1,241 @@
+"use client";
+
+import { type CSSProperties, useEffect, useId, useState } from "react";
+import { COIN_METALS } from "@/components/achievements/catalog";
+import { AchievementCoin } from "@/components/achievements/coin";
+import { ServicePatch } from "@/components/achievements/service-patch";
+import { BirthdayCake } from "@/components/birthday/cake";
+import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
+import { PROMISES, STATUS_LABEL } from "./titan2-data";
+
+/**
+ * The 2017 promise ledger under the header: one line per trailer promise.
+ * Each line gets its stamp (Live now, In the works, Coming later) the first
+ * time its chapter scrolls into view, and jumps there when clicked.
+ */
+export function PromiseLedger() {
+	const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
+	useEffect(() => {
+		const io = new IntersectionObserver(
+			(entries) => {
+				const hit = entries
+					.filter((e) => e.isIntersecting)
+					.map((e) => (e.target as HTMLElement).dataset.promise)
+					.filter((p): p is string => !!p);
+				if (hit.length > 0) {
+					setSeen((old) => new Set([...old, ...hit]));
+				}
+			},
+			{ rootMargin: "0px 0px -35% 0px" }
+		);
+		for (const el of document.querySelectorAll("[data-promise]")) {
+			io.observe(el);
+		}
+		return () => io.disconnect();
+	}, []);
+	return (
+		<nav aria-label="The 2017 promises" className="t2-ledger">
+			<p className="t2-ledger__head">
+				<span>Promised in the 2017 trailer</span>
+				<span>
+					{seen.size} of {PROMISES.length} checked
+				</span>
+			</p>
+			<ol>
+				{PROMISES.map((p, i) => (
+					<li
+						data-seen={seen.has(p.id) ? "" : undefined}
+						data-status={p.status}
+						key={p.id}
+					>
+						<a href={`#${p.chapter}`}>
+							<span className="t2-ledger__no">
+								{String(i + 1).padStart(2, "0")}
+							</span>
+							<span className="t2-ledger__name">
+								<b>{p.name}</b>
+								<small>{p.line}</small>
+							</span>
+							<span className="t2-stamp" data-status={p.status}>
+								{STATUS_LABEL[p.status]}
+							</span>
+						</a>
+					</li>
+				))}
+			</ol>
+		</nav>
+	);
+}
+
+/** Strike a coin up through the metals, Bronze to Australium. */
+export function CoinStriker() {
+	const [tier, setTier] = useState(-1);
+	const [pop, setPop] = useState(0);
+	const next = COIN_METALS[tier + 1];
+	return (
+		<div className="t2-try t2-coins">
+			<div className="t2-coins__row">
+				<span key={pop}>
+					<AchievementCoin
+						achievement={{ emblem: "crosshair", name: "Body Count" }}
+						pop={pop > 0}
+						size="xl"
+						tier={tier}
+					/>
+				</span>
+				<div className="space-y-1">
+					<p className="t2-try__label">Body Count</p>
+					<p className="t2-try__text">
+						{tier < 0
+							? "Not struck yet. 100 kills for Bronze."
+							: `Struck in ${COIN_METALS[tier]?.name}.`}
+					</p>
+					<button
+						className="t2-btn"
+						onClick={() => {
+							setTier((t) => (t >= 3 ? -1 : t + 1));
+							setPop((n) => n + 1);
+						}}
+						type="button"
+					>
+						{next ? `Strike it in ${next.name}` : "Start over"}
+					</button>
+				</div>
+			</div>
+		</div>
+	);
+}
+
+/** The patch rim for years of service. */
+function rimOf(years: number): string {
+	if (years >= 10) {
+		return "gradient";
+	}
+	if (years >= 5) {
+		return "gold";
+	}
+	return years >= 3 ? "silver" : "bronze";
+}
+
+/** How long have you been here? The patch that goes with it. */
+export function PatchSlider() {
+	const id = useId();
+	const [years, setYears] = useState(3);
+	return (
+		<div className="t2-try t2-patch">
+			<ServicePatch
+				ghost={years === 0}
+				service={{ kind: "years", years: Math.max(1, years) }}
+				size="xl"
+			/>
+			<div className="min-w-0 flex-1 space-y-2">
+				<label className="t2-try__label" htmlFor={id}>
+					Years with Titan
+				</label>
+				<input
+					className="t2-range"
+					id={id}
+					max={12}
+					min={0}
+					onChange={(e) => setYears(Number(e.target.value))}
+					style={{ "--at": `${(years / 12) * 100}%` } as CSSProperties}
+					type="range"
+					value={years}
+				/>
+				<p className="t2-try__text">
+					{years === 0
+						? "New here. Your first patch arrives a year after you join."
+						: `${years} ${years === 1 ? "year" : "years"} of service: a ${rimOf(years)} rim.`}
+				</p>
+			</div>
+		</div>
+	);
+}
+
+const TAG_RE = /[^A-Z0-9]/g;
+
+/** Make a faction tag and see it in chat, the way the server prints it. */
+export function TagMaker() {
+	const [tag, setTag] = useState("TITN");
+	const [name, setName] = useState("The Night Shift");
+	const shown = tag || "TAG";
+	return (
+		<div className="t2-try t2-tags">
+			<div className="t2-tags__form">
+				<label>
+					<span className="t2-try__label">Tag</span>
+					<input
+						aria-label="Tag"
+						maxLength={4}
+						onChange={(e) =>
+							setTag(e.target.value.toUpperCase().replace(TAG_RE, ""))
+						}
+						value={tag}
+					/>
+				</label>
+				<label>
+					<span className="t2-try__label">Faction</span>
+					<input
+						aria-label="Faction"
+						maxLength={24}
+						onChange={(e) => setName(e.target.value)}
+						value={name}
+					/>
+				</label>
+			</div>
+			<div
+				aria-label={`Chat with the tag ${shown}`}
+				className="t2-chat"
+				role="img"
+			>
+				<p>
+					<b className="t2-chat__tag">[{shown}]</b>{" "}
+					<b className="t2-chat__red">Kazotsky Kid</b> : gg, {name || "faction"}{" "}
+					on top
+				</p>
+				<p>
+					<b className="t2-chat__tag">[{shown}]</b>{" "}
+					<b className="t2-chat__blu">sentry_mom</b> : the sentry stays
+				</p>
+				<p className="t2-chat__sys">2 of 50 members online</p>
+			</div>
+		</div>
+	);
+}
+
+/** Blow out the candle: the server announces you. */
+export function CandleCake() {
+	const [out, setOut] = useState(false);
+	return (
+		<div className="t2-try t2-cake" data-out={out ? "" : undefined}>
+			<button
+				aria-label={out ? "Light the candle again" : "Blow out the candle"}
+				className="t2-cake__btn"
+				onClick={() => setOut((o) => !o)}
+				type="button"
+			>
+				{out ? <ConfettiBurst count={28} spread={120} /> : null}
+				<BirthdayCake size={150} />
+			</button>
+			<div className="min-w-0 flex-1 space-y-3">
+				<p className="t2-try__text">
+					{out
+						? "Make a wish. Then join a server."
+						: "Click the cake to blow out the candle."}
+				</p>
+				<div aria-live="polite" className="t2-chat" role="status">
+					{out ? (
+						<p>
+							<b className="t2-chat__pink">
+								It&apos;s Kazotsky Kid&apos;s birthday today!
+							</b>{" "}
+							Wish them a happy one.
+						</p>
+					) : (
+						<p className="t2-chat__sys">Kazotsky Kid is joining.</p>
+					)}
+				</div>
+			</div>
+		</div>
+	);
+}

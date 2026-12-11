@@ -1,0 +1,117 @@
+/*
+ * Announcement banners, part 3 of 3 (imported in order by announce.css):
+ * motion and the narrow feed.
+ */
+@layer components {
+	/* ------------------------------- motion ------------------------------- */
+	.ann :is(.ann-spin, .ann-spin-back, .ann-turn, .ann-pop, .ann-lid) {
+		transform-origin: 50% 50%;
+		transform-box: fill-box;
+		transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.ann :is(.ann-rise, .ann-tilt) {
+		transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.ann :is(.ann-flick, .ann-flick-b) {
+		transform-origin: 50% 100%;
+		transform-box: fill-box;
+	}
+	.ann .ann-lid {
+		transform-origin: 0% 100%;
+	}
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.ann:is(:hover, :focus-within) .ann-art-svg {
+			transform: scale(1.04);
+		}
+		.ann:is(:hover, :focus-within) .ann-action svg {
+			transform: translateX(3px);
+		}
+		.ann:is(:hover, :focus-within) .ann-spin {
+			transform: rotate(22.5deg);
+		}
+		.ann:is(:hover, :focus-within) .ann-spin-back {
+			transform: rotate(-45deg);
+		}
+		.ann:is(:hover, :focus-within) .ann-turn {
+			transform: rotate(120deg);
+		}
+		.ann:is(:hover, :focus-within) .ann-pop {
+			transform: scale(1.12);
+		}
+		.ann:is(:hover, :focus-within) .ann-lid {
+			transform: rotate(-9deg);
+		}
+		.ann:is(:hover, :focus-within) .ann-rise {
+			transform: translateY(-6px);
+		}
+		.ann:is(:hover, :focus-within) .ann-tilt {
+			transform: translate(-3px, -3px);
+		}
+		.ann:is(:hover, :focus-within) .ann-flick {
+			animation: ann-flick 0.9s ease-in-out infinite alternate;
+		}
+		.ann:is(:hover, :focus-within) .ann-flick-b {
+			animation: ann-flick 0.7s ease-in-out 0.15s infinite alternate;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ann-meter-fill,
+		.ann[data-theme="plus"]::before {
+			animation: none;
+		}
+	}
+	[data-quiet] .ann-meter-fill,
+	[data-quiet] .ann[data-theme="plus"]::before,
+	[data-quiet] .ann :is(.ann-flick, .ann-flick-b) {
+		animation: none;
+	}
+
+	/* A narrow feed (phones): the picture steps back behind the words. */
+	@container ann (max-width: 27rem) {
+		/* Wide enough that a one-line title stops short of the picture's edge. */
+		.ann[data-tier="banner"] .ann-copy {
+			padding-right: 34%;
+		}
+		.ann[data-tier="banner"] .ann-art {
+			right: -14%;
+			width: 52%;
+		}
+		/* Loose paper bits would land on the words here. */
+		.ann-confetti {
+			display: none;
+		}
+		.ann[data-tier="strip"] .ann-copy {
+			grid-template-areas:
+				"icon title title"
+				"icon sub action";
+		}
+		.ann[data-tier="strip"] .ann-action {
+			align-self: end;
+		}
+		.ann[data-tier="strip"] .ann-title:last-of-type:not(:has(~ .ann-sub)) {
+			grid-row: auto;
+		}
+	}
+
+	@keyframes ann-fill {
+		from {
+			transform: scaleX(0);
+		}
+	}
+	@keyframes ann-drift {
+		from {
+			transform: translateX(-19%);
+		}
+		to {
+			transform: translateX(-52.3334%);
+		}
+	}
+	@keyframes ann-flick {
+		from {
+			transform: scale(1, 1);
+		}
+		to {
+			transform: scale(0.96, 1.07);
+		}
+	}
+}

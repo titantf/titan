@@ -1,0 +1,17 @@
+/*
+ * Community goals (components/community). The meter is a physical gauge: a
+ * bone (light) or gunmetal (dark) bezel round a dark recessed well, the fill
+ * poured in amber with slow moving stripes, a chequered finish line at 100%
+ * and past it a hazard-striped overdrive section that fills hot copper.
+ * Milestones are stamped tokens: lit gold when reached, a gentle pulse on the
+ * next. The season goal is a night stage in the season's colour
+ * (`.season-paint`, `--season-at`). Reduced motion and the Quiet look get a
+ * still meter. Imported by index.css.
+ */
+
+@import "./community-meter.css";
+@import "./community-tokens.css";
+@import "./community-shared.css";
+@import "./community-season.css";
+@import "./community-widget.css";
+@import "./community-calm.css";

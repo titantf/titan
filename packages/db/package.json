@@ -1,0 +1,23 @@
+{
+  "name": "@hype/db",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "bun test --isolate --timeout 30000"
+  },
+  "dependencies": {
+    "@hype/contracts": "workspace:*",
+    "mongoose": "9.12.3",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hype/config": "workspace:*",
+    "typescript": "^7.0.2",
+    "varlock": "catalog:"
+  }
+}

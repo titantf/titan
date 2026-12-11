@@ -1,0 +1,193 @@
+/*
+ * Desktop navigation rail (components/site/app-sidebar.tsx).
+ *
+ * It is an icon column pinned to the left edge. It opens (widens and fades its
+ * labels in) while the pointer is over it, while a control in it has keyboard
+ * focus, while one of its menus is open, or while it is pinned (touch). The
+ * state is one number, `--rail-open` (0 or 1), and every part derives from it,
+ * so nothing moves up or down between the two states: only the labels appear.
+ *
+ * `--rail-pad` (the gap to the screen edge) comes from the shell in
+ * app/(site)/layout.tsx; the content column uses the same closed width.
+ * Imported by index.css.
+ */
+@layer components {
+	.rail {
+		--rail-open: 0;
+		/* The open rail is 13rem of labels wider, plus `--rail-fade`: the strip on
+		   its right where the backdrop fades out. Width and padding grow together,
+		   so the fields and buttons end before the fade, not in it. */
+		--rail-fade: 2.5rem;
+		width: calc(
+			var(--rail-pad, 1rem) +
+			4rem +
+			var(--rail-open) *
+			(13rem + var(--rail-fade))
+		);
+		padding-right: calc(1rem + var(--rail-open) * var(--rail-fade));
+		padding-left: var(--rail-pad, 1rem);
+		overflow: clip;
+		/* Closing waits a moment, so a pointer that slips off does not snap it shut. */
+		transition-delay: calc((1 - var(--rail-open)) * 110ms);
+		transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+		transition-duration: 340ms;
+		transition-property: width, padding-right;
+	}
+	.rail:has(:focus-visible),
+	.rail:has([data-popup-open]),
+	.rail[data-pinned="true"] {
+		--rail-open: 1;
+	}
+	@media (hover: hover) {
+		.rail:hover {
+			--rail-open: 1;
+		}
+	}
+
+	/* Page colour behind the open rail, fading out at its right edge: where the
+	   rail lies over content, the labels stay readable without a line or shadow. */
+	.rail-backdrop {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		background: var(--background);
+		mask-image: linear-gradient(
+			to right,
+			black calc(100% - 1rem - var(--rail-fade)),
+			transparent
+		);
+	}
+
+	/* Text (or any block) that only shows in the open rail. Rows set `--i`, their
+	   place in the column, and the labels come in one after the other. */
+	.rail-label {
+		white-space: nowrap;
+		opacity: var(--rail-open);
+		transform: translateX(calc((1 - var(--rail-open)) * -0.5rem));
+		transition:
+			opacity calc(110ms + var(--rail-open) * 130ms) ease-out,
+			transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+		transition-delay: calc(var(--rail-open) * (var(--i, 0) * 18ms + 50ms));
+	}
+
+	/* What the closed rail shows in a label's place; gone when it opens. */
+	.rail-closed-only {
+		opacity: calc(1 - var(--rail-open));
+		transition: opacity 140ms ease-out;
+	}
+
+	/* A link row: a 3rem icon box, then the label. Its hover shape is a circle
+	   around the icon in the closed rail and a pill around the row in the open one. */
+	.rail-row {
+		position: relative;
+		display: flex;
+		align-items: center;
+		width: fit-content;
+		max-width: 100%;
+		padding-right: 1.25rem;
+		border-radius: 9999px;
+		isolation: isolate;
+	}
+	.rail-row::before {
+		position: absolute;
+		inset-block: 0;
+		left: 0;
+		z-index: -1;
+		width: calc(3rem + var(--rail-open) * (100% - 3rem));
+		content: "";
+		background: var(--muted);
+		border-radius: 9999px;
+		opacity: 0;
+		transition:
+			width 340ms cubic-bezier(0.22, 1, 0.36, 1),
+			opacity 150ms ease-out;
+	}
+	/* Hover is a lighter version of the same shape; the current section keeps
+	   it at full strength, so the active row reads by its pill, not by colour. */
+	.rail-row:hover::before,
+	.rail-row:focus-visible::before {
+		opacity: 0.6;
+	}
+	.rail-row[data-active]::before {
+		opacity: 1;
+	}
+
+	/* The list's scrollbar (the site's thin one, styles/globals.css) shows
+	   while the rail is open. The closed icon column has no room for it, so
+	   there the edge fades below say there is more, and the icons stay put. */
+	.rail-scroll {
+		scrollbar-width: none;
+	}
+	.rail:has(:focus-visible) .rail-scroll,
+	.rail:has([data-popup-open]) .rail-scroll,
+	.rail[data-pinned="true"] .rail-scroll {
+		scrollbar-width: revert-layer;
+	}
+	@media (hover: hover) {
+		.rail:hover .rail-scroll {
+			scrollbar-width: revert-layer;
+		}
+	}
+
+	/* The rail's scrolling menu. On a page under "More" the list opens and is
+	   taller than most windows; with no scrollbar the last row was cut in half
+	   at the edge and looked broken. Each edge fades while there are rows past
+	   it, driven by the box's own scroll position. A box that does not scroll
+	   has no active timeline, so both fades stay 0 and nothing is masked.
+	   Browsers without scroll timelines keep the plain edge. */
+	@supports (animation-timeline: scroll()) {
+		.rail-scroll {
+			mask-image: linear-gradient(
+				to bottom,
+				transparent,
+				black var(--rail-fade-top),
+				black calc(100% - var(--rail-fade-bottom)),
+				transparent
+			);
+			animation: rail-scroll-fade linear both;
+			animation-timeline: scroll(self);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.rail,
+		.rail-label,
+		.rail-row::before {
+			transition-delay: 0ms;
+			transition-duration: 1ms;
+		}
+		.rail-label {
+			transform: none;
+		}
+	}
+}
+
+/* Edge fades of `.rail-scroll`: bottom only at the top of the list, both in
+   the middle, top only at the end. Scroll position, not time, so it is not
+   motion and stays on under reduced motion. */
+@property --rail-fade-top {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+@property --rail-fade-bottom {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+@keyframes rail-scroll-fade {
+	0% {
+		--rail-fade-top: 0px;
+		--rail-fade-bottom: 2.5rem;
+	}
+	8%,
+	92% {
+		--rail-fade-top: 2.5rem;
+		--rail-fade-bottom: 2.5rem;
+	}
+	100% {
+		--rail-fade-top: 2.5rem;
+		--rail-fade-bottom: 0px;
+	}
+}

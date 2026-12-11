@@ -1,0 +1,6 @@
+{
+  "$comment": "Intentional name overlaps between game plugins, as \"<kind>:<name>\": reason. scripts/game/collisions.ts (bun run game:collisions) and scripts/game/docs-gen.ts fail on any other command, convar, native, library or AutoExecConfig name registered by two plugins. Keep it empty unless two handlers really must share a name.",
+  "allow": {
+    "command:sm_slay": "spec.smx (old bytecode, string scan) only names sm_slay; stock playercommands registers it"
+  }
+}

@@ -1,0 +1,211 @@
+/*
+ * Battle pass, part 3 of 6 (imported in order by battlepass.css): the
+ * reward stub of each tier and the premium unlock ripple.
+ */
+@layer components {
+	/* ------------------------------------------------------------------ */
+	/* A reward stub.                                                      */
+	/* ------------------------------------------------------------------ */
+	.bp-stub {
+		--bp-rim: transparent;
+		--bp-edge: inset 0 0 0 1.5px
+			color-mix(in oklab, var(--bp-ink) 13%, transparent);
+		--bp-lit: 0 0 #0000;
+		--n: 7px;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 100%;
+		min-width: 0;
+		height: 100%;
+		padding: 0.6rem 0.45rem 0.45rem;
+		color: var(--bp-ink);
+		background-color: var(--bp-paper);
+		background-image: linear-gradient(var(--bp-rim), var(--bp-rim));
+		background-repeat: no-repeat;
+		background-size: 100% 5px;
+		box-shadow: var(--bp-edge), var(--bp-lit);
+		mask:
+			radial-gradient(
+				circle var(--n) at 0 0,
+				#0000 calc(var(--n) - 0.5px),
+				#000 var(--n)
+			)
+			top left / 51% 51% no-repeat,
+			radial-gradient(
+				circle var(--n) at 100% 0,
+				#0000 calc(var(--n) - 0.5px),
+				#000 var(--n)
+			)
+			top right / 51% 51% no-repeat,
+			radial-gradient(
+				circle var(--n) at 0 100%,
+				#0000 calc(var(--n) - 0.5px),
+				#000 var(--n)
+			)
+			bottom left / 51% 51% no-repeat,
+			radial-gradient(
+				circle var(--n) at 100% 100%,
+				#0000 calc(var(--n) - 0.5px),
+				#000 var(--n)
+			)
+			bottom right / 51% 51% no-repeat;
+	}
+	.bp-stub[data-quality] {
+		--bp-edge: inset 0 0 0 2px var(--bp-rim);
+	}
+	.bp-cell[data-lane="premium"] .bp-stub {
+		background-color: color-mix(
+			in oklab,
+			var(--bp-accent) 20%,
+			var(--bp-paper)
+		);
+	}
+	.bp-stub:is([data-state="claimed"], [data-state="claimable"]) {
+		--bp-lit: inset 0 -4px 0 var(--bp-accent);
+	}
+	.bp-stub[data-state="upcoming"] {
+		background-color: var(--bp-paper-dim);
+	}
+	.bp-stub-art {
+		display: grid;
+		flex: 1;
+		place-items: center;
+		width: 100%;
+		min-height: 0;
+	}
+	.bp-stub-name {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		width: 100%;
+		padding-top: 0.4rem;
+		margin-top: 0.35rem;
+		overflow: hidden;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		font-size: 0.72rem;
+		font-weight: 700;
+		line-height: 1.15;
+		text-align: center;
+		border-top: 2px dashed color-mix(in oklab, var(--bp-ink) 22%, transparent);
+	}
+	.bp-stub[data-state="upcoming"] .bp-stub-art {
+		opacity: 0.8;
+	}
+	.bp-cell[data-lane="premium"] .bp-stub[data-state="locked"] {
+		background-color: var(--bp-paper-dim);
+		background-image:
+			linear-gradient(var(--bp-rim), var(--bp-rim)),
+			repeating-linear-gradient(
+				135deg,
+				transparent 0 7px,
+				color-mix(in oklab, var(--bp-ink) 6%, transparent) 7px 9px
+			);
+		background-repeat: no-repeat, repeat;
+		background-size:
+			100% 5px,
+			auto;
+	}
+	.bp-stub[data-state="locked"] .bp-stub-art {
+		opacity: 0.5;
+		filter: grayscale(1) contrast(0.9);
+	}
+	.bp-stub[data-state="locked"] .bp-stub-name {
+		color: color-mix(in oklab, var(--bp-ink) 60%, transparent);
+	}
+	.bp-stub[data-empty] {
+		background: none;
+		border: 2px dashed color-mix(in oklab, var(--foreground) 12%, transparent);
+		border-radius: 0.6rem;
+		box-shadow: none;
+		mask: none;
+	}
+	.bp-cell[data-lane="premium"] .bp-stub[data-empty] {
+		background: none;
+	}
+	.bp-art-svg,
+	.bp-art-img {
+		width: 3.25rem;
+		height: 3.25rem;
+		object-fit: contain;
+	}
+	.bp-art-svg {
+		--bp-accent: var(--season-color, oklch(0.831 0.139 72));
+		overflow: visible;
+		filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.18));
+	}
+	.bp-stub[data-size="lg"] :is(.bp-art-svg, .bp-art-img) {
+		width: 4.5rem;
+		height: 4.5rem;
+	}
+	.bp-art-badge {
+		display: inline-flex;
+	}
+	.bp-stub[data-size="lg"] .bp-stub-name {
+		font-size: 0.8rem;
+	}
+	.bp-stub-tick,
+	.bp-stub-lock,
+	.bp-stub-unlock {
+		position: absolute;
+		top: 0.5rem;
+		display: grid;
+		place-items: center;
+		width: 1.35rem;
+		height: 1.35rem;
+		border-radius: 9999px;
+	}
+	.bp-stub-tick {
+		left: 0.45rem;
+		color: #fff;
+		background: oklch(0.56 0.14 152);
+	}
+	.bp-stub-lock,
+	.bp-stub-unlock {
+		right: 0.45rem;
+		color: var(--bp-paper);
+		background: var(--bp-ink);
+	}
+	:is(.bp-stub-tick, .bp-stub-lock, .bp-stub-unlock) svg {
+		width: 0.75rem;
+		height: 0.75rem;
+	}
+
+	/* Premium bought: reached premium stubs open in a ripple along the track. */
+	.bp-stub[data-unlocking] {
+		animation: bp-unlock 720ms var(--micro-spring) var(--bp-delay, 0ms) both;
+	}
+	.bp-stub-unlock {
+		animation: bp-lock-off 620ms var(--micro-out) var(--bp-delay, 0ms) both;
+	}
+	@keyframes bp-unlock {
+		0% {
+			filter: grayscale(1) brightness(0.9);
+			scale: 0.94;
+		}
+		45% {
+			filter: grayscale(0) brightness(1.18);
+			scale: 1.06;
+		}
+		100% {
+			filter: none;
+			scale: 1;
+		}
+	}
+	@keyframes bp-lock-off {
+		0% {
+			opacity: 1;
+			translate: 0 0;
+			rotate: 0deg;
+		}
+		35% {
+			rotate: -22deg;
+		}
+		100% {
+			opacity: 0;
+			translate: 0.4rem -1.2rem;
+			rotate: 30deg;
+		}
+	}
+}

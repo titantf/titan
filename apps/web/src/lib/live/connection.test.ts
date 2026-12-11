@@ -1,0 +1,138 @@
+/// <reference types="bun" />
+import { describe, expect, test } from "bun:test";
+import type { LiveHint, LiveScope } from "@hype/contracts/live";
+
+import { openLiveConnection } from "./connection";
+import type { LiveState } from "./status-store";
+import { fakeClock, fakeStreams } from "./test-fakes";
+
+function setup(cursor: string | null = null) {
+	const streams = fakeStreams();
+	const time = fakeClock();
+	const states: LiveState[] = [];
+	const hints: LiveHint[][] = [];
+	let resyncs = 0;
+	const connection = openLiveConnection({
+		clock: time.clock,
+		cursor,
+		open: streams.open,
+		sink: {
+			hints: (h) => hints.push(h),
+			resync: () => {
+				resyncs += 1;
+			},
+			state: (s) => states.push(s),
+		},
+	});
+	return {
+		connection,
+		hints,
+		resyncs: () => resyncs,
+		status: () => states.at(-1)?.status,
+		streams,
+		time,
+	};
+}
+
+const ready = (resumed: boolean, scopes: LiveScope[] = ["public"]) => ({
+	live: "c0",
+	resumed,
+	scopes,
+});
+
+describe("live connection", () => {
+	test("ready opens the stream; a fresh start refetches everything live", () => {
+		const t = setup();
+		expect(t.status()).toBe("connecting");
+		expect(t.streams.latest().url).toBe("/api/live?presence=1");
+		t.streams.latest().emit("ready", ready(false), "c1");
+		expect(t.status()).toBe("open");
+		expect(t.connection.current().scopes).toEqual(["public"]);
+		expect(t.resyncs()).toBe(1);
+		expect(t.connection.cursor()).toBe("c1");
+	});
+
+	test("a resumed stream refetches nothing; reset refetches everything", () => {
+		const t = setup("c9");
+		expect(t.streams.latest().url).toBe("/api/live?presence=1&live=c9");
+		t.streams.latest().emit("ready", ready(true));
+		expect(t.resyncs()).toBe(0);
+		// No SSE id on ready: the cursor is its `live` field.
+		expect(t.connection.cursor()).toBe("c0");
+		t.streams.latest().emit("reset", { live: "c5" }, "c5");
+		expect(t.resyncs()).toBe(1);
+		expect(t.connection.cursor()).toBe("c5");
+	});
+
+	test("hints reach the sink with their cursor; empty or bad frames do not", () => {
+		const t = setup();
+		const source = t.streams.latest();
+		source.emit("ready", ready(true));
+		source.emit("hints", { hints: [{ id: "4", topic: "coinflips" }] }, "c2");
+		source.emit("hints", { hints: [] }, "c3");
+		source.emit("hints", "garbage", "c4");
+		expect(t.hints).toEqual([[{ id: "4", topic: "coinflips" }]]);
+		expect(t.connection.cursor()).toBe("c4");
+	});
+
+	test("browser retries count as failures; the third falls back and waits a minute", () => {
+		const t = setup();
+		const source = t.streams.latest();
+		source.fail();
+		expect(t.status()).toBe("connecting");
+		source.fail();
+		expect(t.status()).toBe("connecting");
+		// The browser is still retrying this source by itself.
+		expect(source.closed).toBe(false);
+		source.fail();
+		expect(t.status()).toBe("fallback");
+		expect(source.closed).toBe(true);
+		expect(t.time.pending()).toEqual([45_000]);
+
+		t.time.advance(45_000);
+		expect(t.streams.opened).toHaveLength(2);
+		// Retrying from the fallback does not flicker back to connecting.
+		expect(t.status()).toBe("fallback");
+		t.streams.latest().fail(true);
+		expect(t.status()).toBe("fallback");
+		t.time.advance(45_000);
+		t.streams.latest().emit("ready", ready(true));
+		expect(t.status()).toBe("open");
+	});
+
+	test("a stream the browser gave up on reopens with back-off and the cursor", () => {
+		const t = setup();
+		t.streams.latest().emit("ready", ready(false), "c7");
+		t.streams.latest().fail(true);
+		expect(t.status()).toBe("connecting");
+		expect(t.time.pending()).toEqual([750]);
+		t.time.advance(750);
+		expect(t.streams.latest().url).toBe("/api/live?presence=1&live=c7");
+		t.streams.latest().fail(true);
+		expect(t.time.pending()).toEqual([1500]);
+	});
+
+	test("a new session's scopes refetch everything even when resumed", () => {
+		const t = setup();
+		t.streams.latest().emit("ready", ready(false));
+		t.connection.reconnect();
+		expect(t.streams.opened[0]?.closed).toBe(true);
+		expect(t.status()).toBe("connecting");
+		t.streams.latest().emit("ready", ready(true, ["public", "own"]));
+		expect(t.resyncs()).toBe(2);
+		t.connection.reconnect();
+		t.streams.latest().emit("ready", ready(true, ["public", "own"]));
+		expect(t.resyncs()).toBe(2);
+	});
+
+	test("close stops retries and ignores the old source", () => {
+		const t = setup();
+		const source = t.streams.latest();
+		source.fail(true);
+		t.connection.close();
+		expect(t.time.pending()).toEqual([]);
+		source.fail(true);
+		t.time.advance(120_000);
+		expect(t.streams.opened).toHaveLength(1);
+	});
+});

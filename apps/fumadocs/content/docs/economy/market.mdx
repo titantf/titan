@@ -1,0 +1,181 @@
+---
+title: Marketplace
+description: Sell items to other players for credits or for items, place buy orders, read price history and trade mystery boxes.
+---
+
+The <SiteLink href="/market">Marketplace</SiteLink> is where players sell to players. It was
+called the Black Market before December 2026. Prices are in **credits**.
+
+## Finding an item
+
+You can browse without an account. Buying, selling and trading need you to sign in.
+
+- **The tape** at the top shows the **20** newest sales: the item, the price paid and
+  when. Nobody's name is shown. It stops while your pointer is on it, and the pause button
+  stops it for good. If your device asks for reduced motion it stands still.
+- **Shelves** above the grid appear only when they have something on them: **Limited**
+  (offers of the [Supply Store](/docs/economy/supply-store) that are on sale now), **Just
+  listed** (the newest listings), **Most traded today** (most sales in the last 24 hours)
+  and **Wanted** (the items with the highest buy orders, so sellers see where the demand
+  is). A shelf shows up to **12** items.
+- **The grid** has one card per item, **24** per page. A card shows the lowest price, how
+  many are for sale, and when there were sales a small line of the daily median price of
+  the last **7 days** and the median of the last 24 hours (or the highest buy order when
+  nothing sold today). "Trade for items" marks an item with a listing that asks for
+  items instead of credits. An item that is only offered for items shows "For items"
+  instead of a price.
+
+| Filter | What it keeps |
+| --- | --- |
+| Search | Items whose quality and name contain your text |
+| Type, Quality | Items of that type or quality. Only types and qualities that are for sale right now are offered. |
+| Lowest price | Items whose **lowest** price is inside the range. Items offered only for items have no price and are left out. |
+| Sold for | **For credits** or **For items** |
+| I can afford | Items whose lowest price your credits cover (signed in) |
+| I can trade for it | Items with a listing that asks for items you own, and credits on top you have (signed in) |
+
+Sort by **Recently listed**, **Price low to high**, **Price high to low**, **Most for
+sale** or **Name**. Search, filters, sort and page are part of the page address, so you
+can copy the address to share exactly what you see.
+
+**My market** on the same page lists your active listings, each with its price next to
+the lowest listing of that item ("Lowest", or how much above it you are), your open buy
+orders and your newest sales.
+
+## Item listings
+
+The Marketplace shows every item that has active listings, with the number of listings
+and the lowest price. Open an item to see its price history, every listing (cheapest
+first), the buy orders and the newest sales.
+
+<Steps>
+<Step>
+
+### List an item
+
+Open the item in your [inventory](/docs/economy/inventory) and choose **List on
+Marketplace**. Choose what you sell it for: **Credits** (set a price) or **Items** (name
+what you want in return).
+
+</Step>
+<Step>
+
+### Wait for a buyer
+
+The item leaves your inventory while it is listed. You can see and remove your own
+listings on the Marketplace page. Removing a listing returns the item to your inventory.
+
+</Step>
+<Step>
+
+### Get paid
+
+When someone buys your listing, the **full price** is added to your credits and you get
+an "Item Sold on Marketplace" notification.
+
+</Step>
+</Steps>
+
+<Figure name="market-listing-lifecycle" />
+
+| Rule | Value |
+| --- | --- |
+| Price | Must be above $0.00 |
+| Maximum price | **2× the item's shop price**. A higher price is refused with a message that shows the maximum. Items without a shop price have no cap, except Titanium items, which are capped at 2× the lowest shop price of the same item in another quality and cannot be listed when there is none. |
+| Listing fee | None |
+| Sale fee | None. The seller receives the full price. |
+| Favourited items | Cannot be listed until unfavourited |
+| Your own listings | Cannot be bought by you |
+| Flair | Flair you earned or got in a season cannot be listed, traded or sold to a buy order |
+
+A listing is **instant and at a fixed price**: the first player who pays, or who has what
+you ask for, gets the item at once. If you would rather hear offers, write a
+[trade post](/docs/economy/trading) instead: a trade post is open to offers.
+
+## Selling for items
+
+A listing can ask for items instead of credits.
+
+- Pick **1 to 4** different items from the catalogue, **1 to 10** of each. You may also
+  ask for credits on top.
+- The 2× price cap applies to the credits on top only, not to the items.
+- Gift cards and EXP packs cannot be asked for. Ask for credits on top instead.
+- A buyer who owns everything you ask for presses **Trade for it**. Before they confirm,
+  they see exactly what leaves their inventory and what arrives. Then, in one step, their
+  items go to you, any credits move, and your item goes to them.
+- When the buyer owns more copies than you ask for, they choose which ones to give. An
+  equipped or favourited copy is only given when they pick it.
+- Every item is checked again at the moment of the trade. If the buyer no longer has one
+  of them, nothing moves.
+- In recent sales such a listing reads "Traded for items". It has no credit price, so it
+  does not count in the price history.
+
+## Sales and price history
+
+Every sale is recorded: the item, the price and the time. An item's page shows
+
+- the **median price** of the last 24 hours and how many were sold,
+- how the median of the last 7 days compares with the 7 days before,
+- a **price chart** for 7 days (one point per hour), 30 days or all time (one point per
+  day). Hours and days are in UTC,
+- the **20** newest sales, with the price and the time. Buyer and seller are not shown.
+
+Listings sold before December 2026 were added from the old records and are marked as
+approximate.
+
+Two kinds of sale are left out of the medians and the chart, so a price cannot be pushed
+around by friends trading back and forth. They still show in recent sales, marked "Not
+counted in prices":
+
+- a sale between two players who already traded with each other in the last **7 days**,
+- a sale for less than **1%** of the item's median price of the last 30 days.
+
+## Buy orders
+
+A buy order says "I will pay this much for this item". It waits until a seller takes it.
+
+- **Placing an order** takes the full amount (price × quantity) out of your credits at
+  once. It is held until the order fills, you cancel it or it expires. You always see
+  what is held on <SiteLink href="/market/orders">your orders page</SiteLink>.
+- **Filling:** a seller who owns the item sees the highest order and presses **Sell now**.
+  The sale happens at **your order's price**: the item goes to your inventory and the
+  seller is paid from the held credits, in one step. You get a "Buy Order Filled"
+  notification.
+- **Nothing is matched behind your back.** If you list an item at or below the highest
+  buy order, you are asked first: "A buyer is waiting at $4.10. Sell now for $4.10
+  instead of listing?" If you place a buy order at or above the cheapest listing, you
+  are asked whether to buy that listing now at its price instead.
+- **Cancelling** gives back everything the order still holds.
+- **Expiry:** an order that is still open after **30 days** is closed, what it holds is
+  given back, and you get a notification.
+- Your own listings never fill your own buy orders.
+
+| Rule | Value |
+| --- | --- |
+| Quantity per order | **1 to 100** |
+| Open orders per player | Up to **20**, one per item |
+| Maximum price | The same cap as a listing: 2× the item's shop price |
+| Order lifetime | **30 days** |
+| Fee | None |
+
+## Mystery boxes
+
+A mystery box is a bundle of items sold sight-unseen. Boxes are made from items in your
+[inventory](/docs/economy/inventory#items-in-games).
+
+**Creating a box:** choose **Create a mystery box**, give it a name, a message and a price,
+then pick items from your inventory. The items leave your inventory while the box is for
+sale, and a post announcing the box appears in the activity feed. You can **Withdraw** an
+unsold box, which puts the items back into your inventory.
+
+**Buying a box:** pay the box's price in credits. The creator receives the full price and a
+"Mystery Box Sold" notification, and every item in the box goes into your inventory.
+After the purchase you click the tiles to reveal what was inside. Only the buyer and the
+creator can see a box's contents. You cannot buy your own box.
+
+| Rule | Value |
+| --- | --- |
+| Items per box | **1 to 50** |
+| Box name | Up to **64** characters |
+| Message | Up to **500** characters (longer messages are cut off) |
+| Price | Must be above $0.00 |

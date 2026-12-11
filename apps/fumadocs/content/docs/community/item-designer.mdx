@@ -1,0 +1,107 @@
+---
+title: Item Designer
+description: Make your own name tag, dye, chat line or sound on the site, see and hear it as the game will, then download it or submit it to the workshop.
+---
+
+The <SiteLink href="/workshop/designer">Item Designer</SiteLink> is where you make a Titan
+item yourself. Pick a kind, make it, and a live preview shows it the way the game will: your
+chat lines on RED and BLU, the target HUD, or the sound itself. Anyone can design and
+download. To submit your item to the <SiteLink href="/workshop">Workshop</SiteLink> you need
+to be signed in and hold at least **10 gems** (they are not spent).
+
+Sprays, trails and weapons need files made with Valve's tools. Submit those with the normal
+form on <SiteLink href="/workshop/new">New Submission</SiteLink>.
+
+## Looks: text and colours
+
+Colours are always picked, never typed. If a colour is hard to read on TF2's dark chat
+background, the designer tells you.
+
+| Kind | What you make | Limit |
+| --- | --- | --- |
+| **Name Tag** | A title before or after your name. One colour for the tag, and other colours for parts of it: select the part, pick its colour. | **63** bytes, and each colour change uses **7** of them. No `*` or `#`. |
+| **Name Dye** | Your name's colour on RED and on BLU. | Two colours. |
+| **Chat Dye** | The colour of what you type. | One colour. |
+| **Prefix Divider** | The mark between your name and your message in chat. | **1 to 3** of the game's divider symbols, one colour. |
+| **Hud Title** | A title teammates see on their target HUD when they aim at you. | **24** characters, one colour. |
+| **Join Message** | The line everyone sees in chat when you join a server. | **64** characters, one colour. Must contain `{name}`. |
+| **Join Team Message** | The line everyone sees in chat when you join a team. | **64** characters, one colour. Must contain `{name}`. May contain `{team}`. |
+| **Leave Message** | The line everyone sees in chat when you leave a server. | **64** characters, one colour. Must contain `{name}`. |
+| **Death Card** | A quote on the screen of the player who kills you. | **80** characters, one colour. |
+| **Spectator Tag** | A tag in front of your name in chat while you spectate. | **10** characters, one colour. |
+| **\*DEAD\* Tag** | Your own text instead of `*DEAD*` in front of your name while you are dead. | **10** characters, one colour. |
+
+`{name}` becomes your name and `{team}` becomes RED or BLU, in the message's colour.
+`{team}` works only in a Join Team Message.
+
+The eight kinds from Prefix Divider to \*DEAD\* Tag are the game's text items. The designer
+checks them with the same rules the game uses, so an item it accepts can be equipped.
+
+### Rules for text
+
+- One colour from the game's 16: White, Silver, Crimson, Coral, Orange, Gold, Lemon, Lime, Mint, Teal, Sky, Royal, Violet, Orchid, Pink, Rose.
+- A Prefix Divider uses only these symbols: `:` `|` `>` `»` `›` `~` `-` `=` `•` `·` `*` `+` `★` `☆` `♦` `♥` `♪` `✦` `➤` `→`
+- Plain text on one line: no invisible characters, no double spaces, and none of
+  `<` `>` `{` `}` `\` `%` or `` ` `` (except `{name}` and `{team}` where they are allowed).
+- No words that make a line look like it comes from staff, the server or an advert. These
+  words are refused: admin, admins, announcement, banned, console, dev, devs, gm, helper, kicked, mod, mods, owner, root, sm, staff, support, system, vac, valve.
+  Web addresses and words like moderator, official or titantf hidden inside other text are
+  refused too. Swapping letters for look-alikes (`adm1n`, `M0D`) or spacing them out does
+  not get around this.
+
+## Sounds: cut from a song
+
+Choose or drop a sound file (MP3, WAV, OGG or M4A, up to **30 MB**). It is read in your
+browser. Nothing is uploaded until you submit.
+
+| Kind | Where it plays | Longest |
+| --- | --- | --- |
+| **Battle Call** | When you use `bc`. | **5** seconds |
+| **Death Cry** | When you die. | **4** seconds |
+| **Medic Cry** | With your MEDIC! call. | **3** seconds |
+| **Taunt Reaction** | Instead of the guitar of the Shred Alert taunt. | **6** seconds |
+| **Ubercharge Reaction** | From you and your patient when you pop an ÜberCharge. | **10** seconds |
+| **Round End Music** | For the whole server when a round is won. | **20** seconds |
+| **Dispenser Theme** | Loops from your dispenser while it stands. | **30** seconds |
+
+### How auto cut picks the part
+
+The designer looks for the **loudest stretch** of the song that is as long as the kind
+allows: usually the chorus or the drop. It then moves the start a little, without giving up
+loudness, to where the sound **rises**, so your cut starts on a beat and not in the middle
+of a note.
+
+You can change what it picked:
+
+- Drag the window, or drag its edges to make it shorter.
+- With the waveform focused, the arrow keys move it **50 ms**, with Shift **500 ms**, and
+  Space plays it.
+- Zoom in to place it exactly.
+- **Fade in** and **fade out** start at 10 ms and 150 ms. A Dispenser Theme has a
+  **crossfade** instead, so the end of the loop runs into its start; turn on the loop while
+  you listen to hear the loop point.
+- **Even volume** is on: it brings the loudest moment to just under full volume (-1 dBFS),
+  so your sound is as loud as everyone else's. It cannot repair a recording that was
+  already distorted.
+
+### The file you get
+
+A mono, 16 bit WAV: at **44.1 kHz** for cuts up to **10 seconds** and at **22.05 kHz** for
+longer ones. TF2 only plays these rates (a 48 kHz file is silent in the game), so the
+designer converts your song for you. **Download WAV** saves it, named after your item. Staff
+convert accepted sounds to MP3 for the game.
+
+## After you submit
+
+Your item becomes a workshop submission like any other: players vote and comment on it, and
+you can edit its title, description and tags. The design itself (text, colours, sound) stays
+as you submitted it.
+
+- A submitted sound can be played on its page by signed-in players. If the submission is
+  closed, only you and staff can still hear it.
+- You can upload **10** sounds per hour. A sound you uploaded but did not submit is deleted
+  after **24** hours.
+- Staff can remove a sound that breaks the rules, for example a copyrighted song. The
+  submission stays; you are told why.
+- When staff accept your item, they add it to the game by hand. Accepting pays nothing by
+  itself: no credits, gems or items change hands in the workshop.

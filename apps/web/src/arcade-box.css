@@ -1,0 +1,232 @@
+/*
+ * Arcade motion of the mystery boxes (components/market/mysterybox-*): a
+ * box being packed and sealed, and a box for sale rocking and shaking. The
+ * rest of the arcade (coin toss, jackpot wheel, lottery) is in arcade.css.
+ * Reduced motion and the Quiet look: states still change, nothing travels.
+ * Imported by index.css.
+ */
+@layer components {
+	/*
+	 * Mystery box packing: an open box seen from above. Picked items fly in
+	 * from the inventory (mysterybox-pack.tsx moves them), the box takes each
+	 * with a thump, and when the box is created the two flaps close over the
+	 * items, tape runs across the seam and the mark is stamped on.
+	 */
+	.pack-box {
+		--card: oklch(0.74 0.075 72);
+		--card-deep: oklch(0.6 0.07 65);
+		--inside: oklch(0.3 0.035 60);
+		--tape: oklch(0.82 0.13 200);
+		position: relative;
+		padding: 0.6rem;
+		background: var(--card);
+		border-radius: 0.9rem;
+		box-shadow: inset 0 0 0 2px var(--card-deep);
+	}
+	/* The four flaps, folded out flat round the box. */
+	.pack-box::before {
+		position: absolute;
+		inset: -0.45rem 0.9rem;
+		z-index: -1;
+		content: "";
+		background: var(--card-deep);
+		border-radius: 0.5rem;
+	}
+	.pack-inside {
+		position: relative;
+		min-height: 5.5rem;
+		padding: 0.5rem;
+		background: var(--inside);
+		border-radius: 0.5rem;
+		box-shadow: inset 0 6px 14px rgb(0 0 0 / 0.45);
+	}
+	.pack-slot {
+		position: relative;
+		display: block;
+		border-radius: 0.45rem;
+	}
+	.pack-slot[data-flying] {
+		z-index: 30;
+	}
+	.pack-out {
+		animation: arcade-pop-in 260ms var(--micro-spring) reverse both;
+	}
+	.pack-box[data-thump] {
+		animation: pack-thump 300ms var(--micro-spring);
+	}
+	@keyframes pack-thump {
+		0% {
+			transform: scale(1);
+		}
+		35% {
+			transform: scale(1.012, 0.975);
+		}
+		100% {
+			transform: scale(1);
+		}
+	}
+	.pack-lid {
+		position: absolute;
+		inset-inline: 0;
+		z-index: 31;
+		height: 50%;
+		pointer-events: none;
+		background: var(--card);
+		box-shadow: inset 0 0 0 2px var(--card-deep);
+		transform: scaleY(0);
+		transition: transform 380ms var(--micro-out);
+	}
+	.pack-lid[data-at="top"] {
+		top: 0;
+		border-radius: 0.9rem 0.9rem 0 0;
+		transform-origin: 50% 0;
+	}
+	.pack-lid[data-at="bottom"] {
+		bottom: 0;
+		border-radius: 0 0 0.9rem 0.9rem;
+		transform-origin: 50% 100%;
+		transition-delay: 90ms;
+	}
+	.pack-tape {
+		position: absolute;
+		inset-inline: -0.35rem;
+		top: 50%;
+		z-index: 32;
+		height: 1.5rem;
+		margin-top: -0.75rem;
+		pointer-events: none;
+		background: var(--tape);
+		border-radius: 2px;
+		transform: scaleX(0);
+		transform-origin: 0 50%;
+		transition: transform 320ms var(--micro-out) 420ms;
+	}
+	.pack-mark {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		z-index: 33;
+		display: grid;
+		place-items: center;
+		width: 3.2rem;
+		height: 3.2rem;
+		margin: -1.6rem 0 0 -1.6rem;
+		font-family: var(--font-display);
+		font-size: 1.9rem;
+		font-weight: 800;
+		line-height: 1;
+		color: oklch(0.27 0.05 220);
+		pointer-events: none;
+		background: var(--tape);
+		border-radius: 50%;
+		box-shadow: 0 2px 0 oklch(0.62 0.12 205);
+		opacity: 0;
+		transform: scale(1.8) rotate(-14deg);
+		transition:
+			transform 260ms var(--micro-spring) 720ms,
+			opacity 120ms linear 720ms;
+	}
+	.pack-box[data-sealed] .pack-lid,
+	.pack-box[data-sealed] .pack-tape {
+		transform: none;
+	}
+	.pack-box[data-sealed] .pack-mark {
+		opacity: 1;
+		transform: rotate(-8deg);
+	}
+	.pack-box[data-sealed] {
+		animation: pack-sealed 420ms var(--micro-spring) 980ms;
+	}
+	@keyframes pack-sealed {
+		40% {
+			transform: scale(1.03) rotate(-1deg);
+		}
+	}
+
+	/* A mystery box for sale: it rocks under the pointer and shakes while it is bought. */
+	.box-art {
+		--card: oklch(0.74 0.075 72);
+		--card-deep: oklch(0.6 0.07 65);
+		--tape: oklch(0.82 0.13 200);
+		position: relative;
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 3.5rem;
+		height: 3.5rem;
+		font-family: var(--font-display);
+		font-size: 1.35rem;
+		font-weight: 800;
+		color: oklch(0.27 0.05 220);
+		background:
+			linear-gradient(var(--tape), var(--tape)) 50% 0 / 0.9rem 100% no-repeat,
+			linear-gradient(var(--card), var(--card-deep));
+		border-radius: 0.6rem;
+		transform-origin: 50% 90%;
+	}
+	.box-art > span {
+		display: grid;
+		place-items: center;
+		width: 1.9rem;
+		height: 1.9rem;
+		background: var(--tape);
+		border-radius: 50%;
+	}
+	.box-card:hover .box-art {
+		animation: box-rock 620ms ease-in-out;
+	}
+	.box-art[data-shaking] {
+		animation: box-shake 420ms ease-in-out infinite;
+	}
+	@keyframes box-rock {
+		25% {
+			rotate: -7deg;
+		}
+		60% {
+			rotate: 5deg;
+		}
+		85% {
+			rotate: -2deg;
+		}
+	}
+	@keyframes box-shake {
+		0%,
+		100% {
+			transform: translateX(0) rotate(0);
+		}
+		20% {
+			transform: translateX(-2px) rotate(-5deg);
+		}
+		50% {
+			transform: translateX(2px) rotate(4deg) scale(1.05);
+		}
+		80% {
+			transform: translateX(-1px) rotate(-3deg);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.pack-box,
+		.pack-out,
+		.box-card:hover .box-art,
+		.box-art[data-shaking] {
+			animation: none !important;
+		}
+		.pack-lid,
+		.pack-tape,
+		.pack-mark {
+			transition: none;
+		}
+	}
+	[data-quiet] .pack-box,
+	[data-quiet] .pack-out,
+	[data-quiet] .box-card:hover .box-art,
+	[data-quiet] .box-art[data-shaking] {
+		animation: none !important;
+	}
+	[data-quiet] .pack-box .pack-lid,
+	[data-quiet] .pack-box .pack-tape,
+	[data-quiet] .pack-box .pack-mark {
+		transition: none;
+	}
+}

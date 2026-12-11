@@ -1,0 +1,96 @@
+/*
+ * Pins on the globe maps (components/maps/globe-map.tsx). A pin is a dot
+ * sized by `--pin` (0.4 to 1) with an optional note beside it. Live places
+ * beat; idle ones sit still; offline ones are hollow. The same in light and
+ * dark: the note is a dark chip over the map either way.
+ */
+@layer components {
+	.globe-pin {
+		--pin-size: calc(8px + 12px * var(--pin, 0.5));
+		--pin-fill: #3ea6ff;
+		display: flex;
+		gap: 6px;
+		align-items: center;
+		padding: 0;
+		cursor: pointer;
+		outline: none;
+		background: none;
+		border: 0;
+	}
+	.globe-pin[data-static] {
+		cursor: default;
+	}
+	.globe-pin[data-tone="idle"] {
+		--pin-fill: #b9c4d0;
+	}
+	.globe-pin[data-tone="down"] {
+		--pin-fill: transparent;
+	}
+	.globe-pin-dot {
+		position: relative;
+		flex: none;
+		width: var(--pin-size);
+		height: var(--pin-size);
+		background: var(--pin-fill);
+		border-radius: 9999px;
+		box-shadow:
+			0 0 0 2px rgb(11 18 32 / 0.85),
+			0 1px 4px rgb(0 0 0 / 0.35);
+		transition:
+			width 300ms cubic-bezier(0.22, 1, 0.36, 1),
+			height 300ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	.globe-pin[data-tone="down"] .globe-pin-dot {
+		box-shadow: inset 0 0 0 2px #8a95a3;
+	}
+	/* The beat: a ring that grows out of a live pin and fades. */
+	.globe-pin[data-tone="live"] .globe-pin-dot::after {
+		position: absolute;
+		inset: 0;
+		content: "";
+		border-radius: inherit;
+		box-shadow: 0 0 0 2px var(--pin-fill);
+		animation: globe-pin-beat 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+	}
+	@keyframes globe-pin-beat {
+		from {
+			opacity: 0.9;
+			transform: scale(1);
+		}
+		to {
+			opacity: 0;
+			transform: scale(2.6);
+		}
+	}
+	.globe-pin-note {
+		padding: 2px 6px;
+		font-size: 11px;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.3;
+		color: #fff;
+		white-space: nowrap;
+		background: rgb(11 18 32 / 0.82);
+		border-radius: 6px;
+	}
+	.globe-pin[data-selected] .globe-pin-dot,
+	.globe-pin:hover .globe-pin-dot,
+	.globe-pin:focus-visible .globe-pin-dot {
+		--pin-size: calc(14px + 12px * var(--pin, 0.5));
+		box-shadow:
+			0 0 0 2px #fff,
+			0 0 0 4px rgb(11 18 32 / 0.85);
+	}
+	.globe-pin[data-static]:hover .globe-pin-dot {
+		--pin-size: calc(8px + 12px * var(--pin, 0.5));
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.globe-pin-dot {
+			transition: none;
+		}
+		.globe-pin[data-tone="live"] .globe-pin-dot::after {
+			opacity: 0;
+			animation: none;
+		}
+	}
+}

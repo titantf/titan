@@ -1,0 +1,450 @@
+/*
+ * Fort Fortune: the slot machine. A red cabinet (the RED team's paint), a
+ * cream marquee with bulbs, cream reel drums in a dark window, gold for what
+ * you press. Sized from its own width, so the same machine stands in the
+ * desktop column and under the map on a phone.
+ */
+.ff-machine {
+	position: relative;
+	display: grid;
+	gap: 0.65rem;
+	align-content: start;
+	padding: 0.7rem 0.8rem 0.9rem;
+	container: ff-machine / inline-size;
+	color: #f3e4c0;
+	background:
+		linear-gradient(
+			90deg,
+			rgb(0 0 0 / 0.14),
+			transparent 10%,
+			transparent 90%,
+			rgb(0 0 0 / 0.14)
+		),
+		#b8383b;
+	border-radius: 1.1rem 1.1rem 0.75rem 0.75rem;
+	box-shadow:
+		inset 0 0.18rem 0 rgb(255 255 255 / 0.14),
+		inset 0 -0.35rem 0 #7c2124,
+		0 0.3rem 0 rgb(14 8 5 / 0.55);
+}
+.ff-soft {
+	color: rgb(243 228 192 / 0.72);
+}
+
+/* -------------------------------- marquee -------------------------------- */
+.ff-marquee {
+	position: relative;
+	display: grid;
+	place-items: center;
+	padding: 0.75rem 0.5rem;
+	overflow: hidden;
+	background: #f3e4c0;
+	border-radius: 0.6rem;
+	box-shadow: inset 0 -0.25rem 0 #dcc594;
+}
+.ff-marquee-text {
+	position: relative;
+	font-size: clamp(1.3rem, 10cqw, 2.1rem);
+	line-height: 0.9;
+	color: #b8383b;
+	letter-spacing: 0.02em;
+	text-shadow: 0 0.08em 0 #7c2124;
+}
+/* A row of bulbs along the top and the bottom; they chase while it rolls. */
+.ff-bulbs {
+	position: absolute;
+	inset: 0.22rem 0.4rem;
+	background:
+		radial-gradient(
+			circle,
+			#ffd56a 0 0.17rem,
+			#a86a12 0.2rem,
+			transparent 0.24rem
+		)
+		0 0 / 0.9rem 0.5rem repeat-x,
+		radial-gradient(
+			circle,
+			#ffd56a 0 0.17rem,
+			#a86a12 0.2rem,
+			transparent 0.24rem
+		)
+		0 100% / 0.9rem 0.5rem repeat-x;
+}
+.ff-machine[data-rolling] .ff-bulbs {
+	animation: ff-chase 0.5s steps(2) infinite;
+}
+@keyframes ff-chase {
+	to {
+		background-position:
+			0.9rem 0,
+			-0.9rem 100%;
+	}
+}
+
+/* --------------------------------- reels --------------------------------- */
+.ff-window {
+	--cell: clamp(3.4rem, 24cqw, 6rem);
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 0.35rem;
+	padding: 0.4rem;
+	background: #2a1a12;
+	border-radius: 0.75rem;
+	box-shadow: inset 0 0.25rem 0 rgb(0 0 0 / 0.4);
+}
+.ff-reel {
+	position: relative;
+	height: calc(var(--cell) * 1.5);
+	overflow: hidden;
+	background: #f3e4c0;
+	border-radius: 0.45rem;
+	transition:
+		opacity 0.25s ease,
+		background-color 0.25s ease;
+}
+/* The drum's curve: the faces darken toward the top and the bottom. */
+.ff-reel::after {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	content: "";
+	background: linear-gradient(
+		rgb(42 26 18 / 0.55),
+		rgb(42 26 18 / 0.08) 30%,
+		transparent 42%,
+		transparent 58%,
+		rgb(42 26 18 / 0.08) 70%,
+		rgb(42 26 18 / 0.55)
+	);
+}
+.ff-strip {
+	display: grid;
+	translate: 0 calc(var(--cell) * -0.75);
+}
+.ff-face {
+	display: grid;
+	place-items: center;
+	height: var(--cell);
+}
+.ff-face img {
+	width: 80%;
+	height: 80%;
+	object-fit: contain;
+}
+.ff-reel[data-state="roll"] .ff-strip {
+	filter: blur(0.06rem);
+	animation: ff-roll 0.3s linear infinite;
+}
+.ff-reel[data-state="roll"] .ff-face img {
+	opacity: 0.85;
+	scale: 1 1.12;
+}
+@keyframes ff-roll {
+	from {
+		translate: 0 calc(var(--cell) * -6.75);
+	}
+	to {
+		translate: 0 calc(var(--cell) * -0.75);
+	}
+}
+.ff-reel[data-state="land"] .ff-strip {
+	animation: ff-land 0.52s cubic-bezier(0.22, 1.45, 0.5, 1) both;
+}
+@keyframes ff-land {
+	from {
+		translate: 0 calc(var(--cell) * -5.75);
+	}
+	to {
+		translate: 0 calc(var(--cell) * -0.75);
+	}
+}
+.ff-reel[data-win] {
+	background: #ffd56a;
+	box-shadow: inset 0 0 0 0.2rem #e8a83a;
+}
+.ff-reel[data-win] .ff-strip .ff-face:nth-child(2) img {
+	animation: ff-win 0.5s ease-in-out 3 alternate;
+}
+@keyframes ff-win {
+	to {
+		scale: 1.14;
+		rotate: -4deg;
+	}
+}
+/* The payline: two gold nubs at the window's sides. */
+.ff-payline::before,
+.ff-payline::after {
+	position: absolute;
+	top: 50%;
+	z-index: 2;
+	width: 0;
+	height: 0;
+	content: "";
+	border-block: 0.45rem solid transparent;
+	translate: 0 -50%;
+}
+.ff-payline::before {
+	left: -0.15rem;
+	border-left: 0.6rem solid #e8a83a;
+}
+.ff-payline::after {
+	right: -0.15rem;
+	border-right: 0.6rem solid #e8a83a;
+}
+
+/* Reduced motion: no rolling; the reels dim, then fade to the new faces. */
+.ff-window[data-dim] .ff-reel {
+	opacity: 0.5;
+}
+.ff-machine[data-calm] .ff-strip {
+	animation: ff-fade 0.3s ease both;
+}
+@keyframes ff-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+.ff-line {
+	position: relative;
+	display: grid;
+	place-items: center;
+	min-height: 2.6em;
+	padding-inline: 0.25rem;
+	font-size: 0.85rem;
+	font-weight: 700;
+	line-height: 1.2;
+	text-align: center;
+	text-wrap: balance;
+}
+.ff-line[data-win] {
+	color: #ffe39a;
+}
+
+/* ------------------------------- controls -------------------------------- */
+.ff-controls {
+	display: grid;
+	gap: 0.6rem;
+}
+.ff-bets {
+	display: flex;
+	gap: 0.35rem;
+	align-items: center;
+	min-width: 0;
+	padding: 0;
+	margin: 0;
+	border: 0;
+}
+.ff-bets-label {
+	margin-right: auto;
+	font-size: 0.8rem;
+	color: rgb(243 228 192 / 0.8);
+}
+.ff-chip {
+	min-width: 2.9rem;
+	padding: 0.42rem 0.55rem 0.5rem;
+	font-size: 0.95rem;
+	line-height: 1;
+	color: #f3e4c0;
+	cursor: pointer;
+	background: rgb(42 26 18 / 0.42);
+	border-radius: 999px;
+	box-shadow: inset 0 -0.18rem 0 rgb(0 0 0 / 0.3);
+}
+.ff-chip[aria-pressed="true"] {
+	color: #2a1a12;
+	background: #f3e4c0;
+	box-shadow: inset 0 -0.18rem 0 #dcc594;
+}
+.ff-chip:disabled {
+	cursor: default;
+	opacity: 0.45;
+}
+.ff-spin {
+	display: grid;
+	place-items: center;
+	padding: 0.55rem 1rem 0.75rem;
+	line-height: 0.95;
+	color: #2a1a12;
+	cursor: pointer;
+	background: #e8a83a;
+	border-radius: 0.8rem;
+	box-shadow:
+		inset 0 0.15rem 0 rgb(255 255 255 / 0.35),
+		inset 0 -0.38rem 0 #a86a12,
+		0 0.25rem 0 rgb(14 8 5 / 0.5);
+	transition:
+		translate 0.08s ease,
+		background-color 0.15s ease;
+}
+.ff-spin-word {
+	font-size: clamp(1.6rem, 11cqw, 2.4rem);
+}
+.ff-spin-cost {
+	font-size: 0.78rem;
+	opacity: 0.8;
+}
+.ff-spin:not(:disabled):hover {
+	background: #f0b850;
+}
+.ff-spin:not(:disabled):active {
+	box-shadow:
+		inset 0 0.15rem 0 rgb(255 255 255 / 0.35),
+		inset 0 -0.22rem 0 #a86a12,
+		0 0.1rem 0 rgb(14 8 5 / 0.5);
+	translate: 0 0.15rem;
+}
+.ff-spin:disabled {
+	color: rgb(243 228 192 / 0.7);
+	cursor: default;
+	background: rgb(42 26 18 / 0.42);
+	box-shadow: inset 0 -0.25rem 0 rgb(0 0 0 / 0.25);
+}
+
+.ff-machine-foot {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem 0.75rem;
+	align-items: center;
+	justify-content: space-between;
+	font-size: 0.75rem;
+	font-weight: 700;
+}
+.ff-bonus {
+	padding: 0.45rem 0.75rem 0.55rem;
+	font-size: 0.85rem;
+	line-height: 1;
+	color: #1d2a12;
+	cursor: pointer;
+	background: #8fd06f;
+	border-radius: 999px;
+	box-shadow: inset 0 -0.2rem 0 #4f8a3c;
+	animation: ff-nudge 2.4s ease-in-out infinite;
+}
+@keyframes ff-nudge {
+	0%,
+	80%,
+	100% {
+		rotate: 0deg;
+	}
+	85% {
+		rotate: -3deg;
+	}
+	90% {
+		rotate: 3deg;
+	}
+	95% {
+		rotate: -2deg;
+	}
+}
+.ff-link {
+	color: rgb(243 228 192 / 0.85);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+	cursor: pointer;
+}
+.ff-link:hover {
+	color: #fbeecb;
+}
+
+/* Numbers that pop off what changed. */
+.ff-float {
+	position: absolute;
+	z-index: 9;
+	white-space: nowrap;
+	text-shadow: 0 0.1em 0 rgb(20 10 6 / 0.8);
+	pointer-events: none;
+	animation: ff-float 1.3s ease-out both;
+}
+.ff-float-coins {
+	top: -0.4rem;
+	right: 0.25rem;
+	font-size: 1.35rem;
+	color: #ffe39a;
+}
+.ff-float-spins {
+	top: -0.6rem;
+	right: 0.6rem;
+	font-size: 1rem;
+	color: #b6e39e;
+}
+@keyframes ff-float {
+	from {
+		opacity: 0;
+		translate: 0 0.6rem;
+	}
+	20% {
+		opacity: 1;
+	}
+	75% {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+		translate: 0 -0.8rem;
+	}
+}
+
+.ff-machine button:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 2px;
+	box-shadow: 0 0 0 7px #1c120d;
+}
+
+/* A phone: bet chips and the spin button share a row. */
+@container ff-scene (max-width: 44rem) {
+	.ff-machine {
+		gap: 0.5rem;
+		padding: 0.55rem 0.6rem 0.75rem;
+		border-radius: 0.9rem 0.9rem 0 0;
+	}
+	.ff-marquee {
+		display: none;
+	}
+	.ff-window {
+		--cell: clamp(3.2rem, 19cqw, 4.6rem);
+	}
+	.ff-controls {
+		grid-template-columns: 1fr auto;
+		align-items: center;
+	}
+	.ff-bets-label {
+		display: none;
+	}
+	.ff-chip {
+		min-width: 2.5rem;
+		padding-inline: 0.4rem;
+	}
+	.ff-spin {
+		padding: 0.5rem 1.1rem 0.65rem;
+	}
+	.ff-spin-word {
+		font-size: 1.6rem;
+	}
+	.ff-line {
+		min-height: 2.3em;
+		font-size: 0.8rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ff-machine[data-rolling] .ff-bulbs,
+	.ff-bonus,
+	.ff-reel[data-win] .ff-strip .ff-face:nth-child(2) img {
+		animation: none;
+	}
+	.ff-float {
+		animation: ff-calm-float 1.3s linear both;
+	}
+}
+@keyframes ff-calm-float {
+	from,
+	to {
+		opacity: 0;
+	}
+	15%,
+	80% {
+		opacity: 1;
+	}
+}

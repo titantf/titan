@@ -1,0 +1,24 @@
+{
+  "name": "@hype/tf-equipped",
+  "version": "0.0.0",
+  "private": true,
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./test-fixtures": "./test/player-items.fixture.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@hype/game-contract": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hype/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "typescript": "^6.0.3"
+  }
+}

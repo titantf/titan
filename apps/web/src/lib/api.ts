@@ -1,0 +1,158 @@
+import { resolveClientIp } from "@hype/contracts/client-ip";
+import { findPublicRead } from "@hype/contracts/public-reads";
+import { REQUEST_ID_HEADER, subRequestId } from "@hype/contracts/request-id";
+import type { Route } from "next";
+import { cookies, headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
+
+import { ENV } from "@/env";
+
+import {
+	ApiError,
+	parseApiResponse,
+	type Query,
+	withQuery,
+} from "./api-client";
+import { isMalformedRef, orNotFound, orNull } from "./page-read";
+
+export { ApiError } from "./api-client";
+export { isMalformedRef } from "./page-read";
+
+const TRAILING_SLASH = /\/$/;
+
+/**
+ * Server-side (RSC / route handlers / server actions) fetch to the Hono API.
+ * Forwards the incoming cookie header so the user's session applies.
+ */
+async function serverFetch(
+	path: string,
+	init?: RequestInit
+): Promise<Response> {
+	const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
+	const forwarded = new Headers(init?.headers);
+	const cookie = cookieStore.toString();
+	if (cookie) {
+		forwarded.set("cookie", cookie);
+	}
+	// Forward only the client IP derived with the same trusted-proxy rule the
+	// API uses, never the raw (client-controlled) X-Forwarded-For chain.
+	const ip = resolveClientIp(headerStore, null, {
+		header: ENV.CLIENT_IP_HEADER,
+		hops: ENV.TRUSTED_PROXY_HOPS,
+	});
+	if (ip) {
+		forwarded.set("x-forwarded-for", ip);
+	}
+	forwarded.set("accept", "application/json");
+	// Correlate the API's event with the page render: `<page id>.<call>`.
+	forwarded.set(
+		REQUEST_ID_HEADER,
+		subRequestId(headerStore.get(REQUEST_ID_HEADER))
+	);
+	const base = ENV.SERVER_URL.replace(TRAILING_SLASH, "");
+	return fetch(`${base}${path}`, {
+		cache: "no-store",
+		...init,
+		headers: forwarded,
+	});
+}
+
+/**
+ * GET a public, viewer-independent endpoint (one the API itself marks
+ * cacheable with `cacheFor(c, seconds)`; listed in `@hype/contracts/
+ * public-reads`). No cookies or client IP are forwarded, so Next's data cache
+ * shares one response across requests for `revalidate` seconds (default: the
+ * registry's value) instead of calling the API on every render. Never use it
+ * for responses that depend on the viewer.
+ */
+export async function apiGetPublic<T>(
+	path: string,
+	query: Query = {},
+	{ revalidate }: { revalidate?: number } = {}
+): Promise<T> {
+	const seconds = revalidate ?? findPublicRead(path)?.revalidate;
+	if (seconds === undefined) {
+		throw new Error(
+			`apiGetPublic(${path}): not in PUBLIC_READS; pass { revalidate } or register it`
+		);
+	}
+	const base = ENV.SERVER_URL.replace(TRAILING_SLASH, "");
+	return parseApiResponse<T>(
+		await fetch(`${base}${withQuery(path, query)}`, {
+			headers: { accept: "application/json" },
+			next: { revalidate: seconds },
+		})
+	);
+}
+
+/**
+ * One API call per distinct GET path per render: `generateMetadata` and the
+ * page (and sibling components) asking for the same resource share the
+ * response. Next's own fetch memoization cannot do this here because every
+ * call carries a fresh sub-request id header. Outside a React render (route
+ * handlers, server actions) `cache` does not memoize.
+ */
+const cachedGet = cache((pathWithQuery: string) =>
+	serverFetch(pathWithQuery).then((res) => parseApiResponse<unknown>(res))
+);
+
+/** GET JSON from the API (throws ApiError on non-2xx). */
+export async function apiGet<T>(
+	path: string,
+	query?: Query,
+	init?: RequestInit
+): Promise<T> {
+	if (init) {
+		return parseApiResponse<T>(await serverFetch(withQuery(path, query), init));
+	}
+	return (await cachedGet(withQuery(path, query))) as T;
+}
+
+/** Like apiGet but returns null for 401/403/404 and a malformed id (400). */
+export const apiGetOrNull = <T>(path: string, query?: Query) =>
+	orNull(apiGet<T>(path, query));
+
+/** `apiGetPublic` returning null for 401/403/404 and a malformed id (400). */
+export const apiGetPublicOrNull = <T>(path: string, query?: Query) =>
+	orNull(apiGetPublic<T>(path, query));
+
+/**
+ * `apiGetPublic` for page data: 401/403/404 (a FEATURE_OFF 404 included) and
+ * a malformed id → `notFound()`.
+ */
+export const apiGetPublicForPage = <T>(path: string, query?: Query) =>
+	orNotFound(apiGetPublic<T>(path, query));
+
+/**
+ * GET for page data: 401 → redirect to /login (back to `callbackURL`),
+ * 403/404 and a malformed id (400 `VALIDATION_ERROR`) → `notFound()`
+ * (rendered inside the site shell). Other errors
+ * bubble to the nearest error boundary. Use this in server pages instead of
+ * letting an ApiError surface as a generic 500.
+ */
+export async function apiGetForPage<T>(
+	path: string,
+	query?: Query,
+	{ callbackURL }: { callbackURL?: string } = {}
+): Promise<T> {
+	try {
+		return await apiGet<T>(path, query);
+	} catch (error) {
+		if (error instanceof ApiError) {
+			if (error.status === 401) {
+				redirect(
+					`/login?callbackURL=${encodeURIComponent(callbackURL ?? "/")}` as Route
+				);
+			}
+			if (
+				error.status === 403 ||
+				error.status === 404 ||
+				isMalformedRef(error)
+			) {
+				notFound();
+			}
+		}
+		throw error;
+	}
+}

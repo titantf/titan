@@ -1,0 +1,119 @@
+{
+  "$comment": "Valve Team Fortress 2 files the project uses but does not keep in git (AGPL repo; Valve content is not ours to relicense). scripts/valve-assets/fetch.ts downloads each file from the titan.tf FastDL (zeus.titan.tf) and checks its sha256. The web image fetches the fonts itself (apps/web/Dockerfile).",
+  "files": [
+    {
+      "path": "game/tf/materials/models/player/pyro/pyro_lightwarp.vtf",
+      "url": "https://zeus.titan.tf/tf/materials/models/player/pyro/pyro_lightwarp.vtf.bz2",
+      "sha256": "9fe13618aaec3d7d109c12384bdc5bc8aad77e85e0729a50fe70e385289a8628",
+      "bytes": 16525
+    },
+    {
+      "path": "game/tf/materials/models/props_selbyen/seal.vmt",
+      "url": "https://zeus.titan.tf/tf/materials/models/props_selbyen/seal.vmt.bz2",
+      "sha256": "7c492b00a2ebd73bdb3da7181c2aab0aafdaf626ddc1105be324fb70cfe61244",
+      "bytes": 505
+    },
+    {
+      "path": "game/tf/materials/models/props_selbyen/seal.vtf",
+      "url": "https://zeus.titan.tf/tf/materials/models/props_selbyen/seal.vtf.bz2",
+      "sha256": "3e16f4b75b037ebea37e8e12fe86f7809eeae0414a7d5885351872762abe8252",
+      "bytes": 699272
+    },
+    {
+      "path": "game/tf/materials/models/props_selbyen/seal_eyes.vmt",
+      "url": "https://zeus.titan.tf/tf/materials/models/props_selbyen/seal_eyes.vmt.bz2",
+      "sha256": "bdeb6af253b0e1a961e7b76d1365aa6b921796a1b78e21aaeb9207bcee42841c",
+      "bytes": 258
+    },
+    {
+      "path": "game/tf/materials/models/props_selbyen/seal_normal.vtf",
+      "url": "https://zeus.titan.tf/tf/materials/models/props_selbyen/seal_normal.vtf.bz2",
+      "sha256": "8218be2b3c39a57d1ad533546585920b3fe7838d9f1087a868a286ab933532c5",
+      "bytes": 1398336
+    },
+    {
+      "path": "game/tf/materials/models/props_selbyen/seal_skin1.vmt",
+      "url": "https://zeus.titan.tf/tf/materials/models/props_selbyen/seal_skin1.vmt.bz2",
+      "sha256": "b0fe66e264e078d515fac81a9b5711268a2b237f4a014a3bb3df0ccc2dddced9",
+      "bytes": 511
+    },
+    {
+      "path": "game/tf/materials/models/props_selbyen/seal_skin1.vtf",
+      "url": "https://zeus.titan.tf/tf/materials/models/props_selbyen/seal_skin1.vtf.bz2",
+      "sha256": "f0edb98449576a2396df8c45bc169b8dbd66085ee3ee90928f32c3e78667f4ee",
+      "bytes": 699272
+    },
+    {
+      "path": "game/tf/materials/models/props_selbyen/seal_skin2.vmt",
+      "url": "https://zeus.titan.tf/tf/materials/models/props_selbyen/seal_skin2.vmt.bz2",
+      "sha256": "6c1b628fe2afef106ea172536d6687e53f3561c9ac4f5f1cd537d4bdae2d3197",
+      "bytes": 511
+    },
+    {
+      "path": "game/tf/materials/models/props_selbyen/seal_skin2.vtf",
+      "url": "https://zeus.titan.tf/tf/materials/models/props_selbyen/seal_skin2.vtf.bz2",
+      "sha256": "8338cfe96dabf94dd7a1ce9ef6316d9bc520e5b52483471731d2e756e7fd0a0c",
+      "bytes": 699272
+    },
+    {
+      "path": "game/tf/materials/models/props_selbyen/seal_whiskers.vmt",
+      "url": "https://zeus.titan.tf/tf/materials/models/props_selbyen/seal_whiskers.vmt.bz2",
+      "sha256": "9000c7531ad829874ef44d7dc47f76e79ec4bb7c4790675b7ece784b69bbf495",
+      "bytes": 117
+    },
+    {
+      "path": "game/tf/materials/models/props_selbyen/seal_whiskers.vtf",
+      "url": "https://zeus.titan.tf/tf/materials/models/props_selbyen/seal_whiskers.vtf.bz2",
+      "sha256": "a3dda17480648b05fce30d5a0f71accce527151c051c65d57890616fc2701c94",
+      "bytes": 22104
+    },
+    {
+      "path": "game/tf/models/props_selbyen/seal.dx90.vtx",
+      "url": "https://zeus.titan.tf/tf/models/props_selbyen/seal.dx90.vtx.bz2",
+      "sha256": "633c464a84f544ca91d1d25774a7dc2624f4ab385c72240bb774a4dbc7fbc1e3",
+      "bytes": 43386
+    },
+    {
+      "path": "game/tf/models/props_selbyen/seal.mdl",
+      "url": "https://zeus.titan.tf/tf/models/props_selbyen/seal.mdl.bz2",
+      "sha256": "5cf07ddd8e5d3dcc75c31de382adc9adfc7455adf71750ca523f71c3e4a225e2",
+      "bytes": 156312
+    },
+    {
+      "path": "game/tf/models/props_selbyen/seal.vvd",
+      "url": "https://zeus.titan.tf/tf/models/props_selbyen/seal.vvd.bz2",
+      "sha256": "cdb663eb0c1a20d6f42e43dba2bb231b35de87d992bbd2a91fcb7c2916a8d80a",
+      "bytes": 119488
+    },
+    {
+      "path": "game/tf/models/props_selbyen/seal_small.dx90.vtx",
+      "url": "https://zeus.titan.tf/tf/models/props_selbyen/seal_small.dx90.vtx.bz2",
+      "sha256": "e7005ac7168c77169ce3d5dab62feae29bc8a4ad881902cfc83100c714fc2357",
+      "bytes": 43386
+    },
+    {
+      "path": "game/tf/models/props_selbyen/seal_small.mdl",
+      "url": "https://zeus.titan.tf/tf/models/props_selbyen/seal_small.mdl.bz2",
+      "sha256": "1792e3032d6001fa28bd25f1cb6dfe5ddfcdb6098463a3790d1ec32f71c08f69",
+      "bytes": 154820
+    },
+    {
+      "path": "game/tf/models/props_selbyen/seal_small.vvd",
+      "url": "https://zeus.titan.tf/tf/models/props_selbyen/seal_small.vvd.bz2",
+      "sha256": "181945110a5b3325a454aefb9c2413a226e6e6644e4fe53bf16197551f1ae440",
+      "bytes": 119232
+    },
+    {
+      "path": "apps/web/public/update/tf2-build.ttf",
+      "url": "https://zeus.titan.tf/tf/resource/hype-web/tf2-build.ttf",
+      "sha256": "95a87a65da0b20911b7606dae8096b2b31134a4f7c712627c36a6da9b6973a31",
+      "bytes": 67908
+    },
+    {
+      "path": "apps/web/public/update/tf2-secondary.ttf",
+      "url": "https://zeus.titan.tf/tf/resource/hype-web/tf2-secondary.ttf",
+      "sha256": "a541a60b559fb54a138c02e155d7da81beb3aa205f85e4b7ee5fefb16d53e89f",
+      "bytes": 72872
+    }
+  ]
+}

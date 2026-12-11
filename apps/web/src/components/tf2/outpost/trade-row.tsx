@@ -1,0 +1,200 @@
+"use client";
+
+// One trade, laid out the way TF2 Outpost did it: who and when on a bar,
+// then one row that reads left to right: the items they have, the arrow, the
+// items they want. Their notes sit under it, and under the notes the
+// comments, closed until the count is pressed. When the row is too long the
+// arrow and the wanted items move to the next line together.
+
+import { type Listing, tradeOfferPartner } from "@hype/contracts/tf2-trading";
+import { Button, buttonVariants } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
+import {
+	ArrowRightIcon,
+	BookmarkIcon,
+	FlagIcon,
+	LinkIcon,
+	MessageSquareIcon,
+} from "lucide-react";
+import { useState } from "react";
+
+import { RelativeTime } from "@/components/site/relative-time";
+import { countLabel } from "@/lib/format";
+import { toast } from "@/lib/toast";
+
+import { tradeHref } from "./outpost-address";
+import { ReportDialog } from "./report-dialog";
+import { TradeItem, TradeSide, WantTile } from "./trade-items";
+import { TradeOwnerActions } from "./trade-owner-actions";
+import { TradeThread } from "./trade-thread";
+import { TraderChip } from "./trader-chip";
+import type { Bookmarks } from "./use-bookmarks";
+
+const STATE_CHIP =
+	"inline-flex h-6 items-center rounded-full bg-tint-strong px-2.5 font-medium text-muted-foreground text-xs";
+
+async function copyTradeLink(id: string) {
+	try {
+		await navigator.clipboard.writeText(
+			`${window.location.origin}${tradeHref(id)}`
+		);
+		toast.success("Link copied.");
+	} catch {
+		toast.error("Your browser didn't let the page copy the link.");
+	}
+}
+
+/** A want's key in its row: wants have no id of their own. */
+function wantKey(want: Listing["wants"][number], index: number): string {
+	return want.kind === "item"
+		? `item-${want.item.spec.defindex}-${index}`
+		: `${want.kind}-${index}`;
+}
+
+export function TradeRow({
+	bookmarks,
+	listing,
+	meId,
+	talking: talkingAtFirst = false,
+}: {
+	bookmarks: Bookmarks;
+	listing: Listing;
+	/** The signed-in trader's id; null signed out. */
+	meId: string | null;
+	/** Opens with the comments shown (a trade on its own page). */
+	talking?: boolean;
+}) {
+	const [talking, setTalking] = useState(talkingAtFirst);
+	const [reporting, setReporting] = useState(false);
+	const mine = meId !== null && listing.owner.id === meId;
+	const live = listing.status !== "closed";
+	const bookmarked = bookmarks.has(listing.id);
+	const threadId = `thread-${listing.id}`;
+	// Only a link Steam itself wrote is ever offered as a link.
+	const offerUrl = tradeOfferPartner(listing.tradeOfferUrl)
+		? listing.tradeOfferUrl
+		: null;
+
+	return (
+		<article
+			aria-label={`Trade by ${listing.owner.name}`}
+			className="overflow-hidden rounded-xl bg-card"
+		>
+			<header className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-tint px-3 py-2 sm:px-4">
+				<TraderChip trader={listing.owner} />
+				<RelativeTime
+					className="text-muted-foreground text-xs"
+					date={listing.bumpedAt}
+					prefix="Bumped"
+					withTitle
+				/>
+				{live ? null : <span className={STATE_CHIP}>Closed</span>}
+				{listing.hidden ? (
+					<span className={STATE_CHIP}>
+						Hidden by a moderator
+						{listing.hiddenReason ? `: ${listing.hiddenReason}` : ""}
+					</span>
+				) : null}
+				<span className="ml-auto flex items-center gap-1.5">
+					<Button
+						aria-label="Copy the link of this trade"
+						onClick={() => copyTradeLink(listing.id)}
+						size="icon-sm"
+						title="Copy link"
+						variant="ghost"
+					>
+						<LinkIcon aria-hidden />
+					</Button>
+					{meId !== null && !mine ? (
+						<Button
+							aria-label="Report this trade"
+							onClick={() => setReporting(true)}
+							size="icon-sm"
+							title="Report"
+							variant="ghost"
+						>
+							<FlagIcon aria-hidden />
+						</Button>
+					) : null}
+					<Button
+						aria-label="Bookmark"
+						aria-pressed={bookmarked}
+						className="aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+						onClick={() => bookmarks.toggle(listing.id)}
+						size="icon-sm"
+						title={bookmarked ? "Remove bookmark" : "Bookmark"}
+						variant="secondary"
+					>
+						<BookmarkIcon
+							aria-hidden
+							fill={bookmarked ? "currentColor" : "none"}
+						/>
+					</Button>
+					{mine ? <TradeOwnerActions listing={listing} /> : null}
+					{!mine && live && offerUrl ? (
+						<a
+							className={buttonVariants({ size: "sm" })}
+							href={offerUrl}
+							rel="noopener noreferrer"
+							target="_blank"
+						>
+							Send offer
+						</a>
+					) : null}
+				</span>
+			</header>
+			<div className="space-y-3 p-3 sm:p-4">
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+					<TradeSide name="Has">
+						{listing.haves.map((item) => (
+							<TradeItem item={item} key={item.assetId} />
+						))}
+					</TradeSide>
+					<div className="flex min-w-0 items-center gap-3">
+						<span
+							aria-hidden
+							className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground"
+						>
+							<ArrowRightIcon className="size-5" />
+						</span>
+						<TradeSide name="Wants">
+							{listing.wants.map((want, index) => (
+								<WantTile key={wantKey(want, index)} want={want} />
+							))}
+						</TradeSide>
+					</div>
+				</div>
+				{listing.note ? (
+					<p className="whitespace-pre-line break-words text-sm">
+						{listing.note}
+					</p>
+				) : null}
+				<button
+					aria-controls={talking ? threadId : undefined}
+					aria-expanded={talking}
+					className={cn(
+						"inline-flex items-center gap-1.5 rounded-md font-medium text-muted-foreground text-sm outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring",
+						talking && "text-foreground"
+					)}
+					onClick={() => setTalking(!talking)}
+					type="button"
+				>
+					<MessageSquareIcon aria-hidden className="size-4" />
+					{listing.commentCount === 0
+						? "Comment"
+						: countLabel(listing.commentCount, "comment")}
+				</button>
+				{talking ? (
+					<TradeThread id={threadId} listing={listing} meId={meId} />
+				) : null}
+			</div>
+			{reporting ? (
+				<ReportDialog
+					onOpenChange={setReporting}
+					open={reporting}
+					target={{ kind: "trade", postId: listing.id }}
+				/>
+			) : null}
+		</article>
+	);
+}

@@ -1,0 +1,353 @@
+/*
+ * Return of the Legends update page (components/legends), imported by
+ * legends-page.tsx only. Dressed like a TF2 update page: Valve's TF2 Build
+ * face for every headline (the page points --font-display at it, so the
+ * scene CSS follows), TF2's own colours (tan text on warm charcoal, RED and
+ * BLU, the item quality colours) and solid type. No gradient text, no glow.
+ * The same in light and dark site themes.
+ */
+@font-face {
+	font-family: "TF2 Build";
+	src: url("/update/tf2-build.ttf") format("truetype");
+	font-display: swap;
+}
+@font-face {
+	font-family: "TF2 Secondary";
+	src: url("/update/tf2-secondary.ttf") format("truetype");
+	font-display: swap;
+}
+
+@layer components {
+	.rotl {
+		/* TF2 clientscheme and item quality colours (TF2 wiki). */
+		--tf2-tan: #ebe2ca;
+		--tf2-tan-dark: #a59a86;
+		--tf2-ink: #2a2623;
+		--tf2-panel: #38322c;
+		--tf2-tooltip: #24211e;
+		--tf2-red: #b8383b;
+		--tf2-red-dark: #8e2b2d;
+		--tf2-blu: #5885a2;
+		--tf2-blu-dark: #3b5a70;
+		--tf2-unique: #ffd700;
+		--tf2-strange: #cf6a32;
+		--tf2-unusual: #8650ac;
+		--tf2-vintage: #476291;
+		--tf2-genuine: #4d7455;
+		--tf2-self-made: #70b04a;
+		--tf2-attr: #99ccff;
+		--rotl-gold: var(--tf2-unique);
+		--rotl-ember: var(--tf2-strange);
+		--rotl-night: #1b1816;
+		--rotl-cream: var(--tf2-tan);
+		--rotl-muted: rgb(235 226 202 / 0.72);
+		--rotl-item: "TF2 Secondary", var(--font-hanken), ui-sans-serif, sans-serif;
+		/* Every display line on the page, scenes included, sets in TF2 Build. */
+		--font-display:
+			"TF2 Build", var(--font-mona-sans), ui-sans-serif, sans-serif;
+		position: relative;
+		font-synthesis: none;
+		color: var(--rotl-cream);
+		background: var(--rotl-night);
+	}
+	/* TF2 Build has one weight; titles get the game's hard drop shadow. */
+	.rotl :where(h1, h2, h3, .rotl-hard) {
+		font-weight: 400;
+		text-shadow: 0 0.06em 0 rgb(0 0 0 / 0.55);
+	}
+	.rotl-hard {
+		color: var(--tf2-tan);
+	}
+
+	/* ------------------------------ chapter bar ------------------------------ */
+	.rotl-nav {
+		position: sticky;
+		top: 0;
+		z-index: 30;
+		height: 0;
+		pointer-events: none;
+	}
+	.rotl-nav-inner {
+		--rotl-read: 0;
+		position: relative;
+		display: flex;
+		gap: 1rem;
+		align-items: center;
+		height: 3.25rem;
+		padding: 0 1rem;
+		background: rgb(27 24 22 / 0.96);
+		box-shadow: 0 10px 30px -18px rgb(0 0 0 / 0.9);
+		opacity: 0;
+		transform: translateY(-100%);
+		transition:
+			opacity 220ms ease-out,
+			transform 220ms ease-out;
+	}
+	.rotl-nav[data-shown] .rotl-nav-inner {
+		pointer-events: auto;
+		opacity: 1;
+		transform: none;
+	}
+	.rotl-nav-home {
+		flex: none;
+		font-family: var(--font-display);
+		font-size: 1.05rem;
+		color: var(--tf2-tan);
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+	.rotl-nav-list {
+		display: flex;
+		gap: 0.25rem;
+		min-width: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.rotl-nav-link {
+		display: inline-flex;
+		gap: 0.375rem;
+		align-items: baseline;
+		padding: 0.4rem 0.7rem;
+		font-size: 0.85rem;
+		font-weight: 700;
+		color: var(--rotl-muted);
+		white-space: nowrap;
+		border-radius: 0.375rem;
+		transition:
+			background-color 160ms ease-out,
+			color 160ms ease-out;
+	}
+	.rotl-nav-link:hover {
+		color: var(--rotl-cream);
+		background: rgb(235 226 202 / 0.08);
+	}
+	.rotl-nav-link[aria-current] {
+		color: var(--tf2-ink);
+		background: var(--tf2-tan);
+	}
+	.rotl-nav-numeral {
+		font-family: var(--font-display);
+		opacity: 0.7;
+	}
+	.rotl-nav-progress {
+		position: absolute;
+		bottom: 0;
+		left: 0;
+		width: 100%;
+		height: 2px;
+		background: var(--tf2-strange);
+		transform: scaleX(var(--rotl-read));
+		transform-origin: left;
+	}
+	@media (max-width: 767px) {
+		.rotl-nav-home {
+			display: none;
+		}
+	}
+
+	/* --------------------------------- hero ---------------------------------- */
+	.rotl-hero {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		min-height: max(38rem, calc(100svh - var(--shell-chrome, 0rem)));
+		container-type: inline-size;
+		overflow: clip;
+		background: var(--rotl-night);
+	}
+	.rotl-scene {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	.rotl-hero::after {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		content: "";
+		background: linear-gradient(
+			to top,
+			rgb(20 17 15 / 0.96) 0%,
+			rgb(20 17 15 / 0.6) 30%,
+			transparent 60%
+		);
+	}
+	.rotl-hero-copy {
+		position: relative;
+		z-index: 2;
+		width: 100%;
+		max-width: 84rem;
+		padding: 2rem 1.25rem 1.5rem;
+		margin-inline: auto;
+	}
+	.rotl-kicker {
+		font-family: var(--rotl-item);
+		font-size: 1.05rem;
+		color: var(--tf2-tan);
+		text-shadow: 0 1px 3px rgb(0 0 0 / 0.85);
+	}
+	.rotl-title {
+		display: flex;
+		flex-direction: column;
+		margin-top: 0.5rem;
+		font-family: var(--font-display);
+		line-height: 0.9;
+		text-transform: uppercase;
+	}
+	.rotl-title-top {
+		font-size: clamp(1.4rem, 4.6vw, 3rem);
+	}
+	.rotl-title-main {
+		padding-bottom: 0.06em;
+		/* Sized to the hero, so the word fills the width on every screen. */
+		font-size: clamp(3.5rem, 15cqi, 12rem);
+		color: var(--tf2-tan);
+	}
+	.rotl-lede {
+		max-width: 36rem;
+		margin-top: 1rem;
+		font-size: clamp(1.05rem, 1.7vw, 1.3rem);
+		line-height: 1.5;
+		color: rgb(235 226 202 / 0.88);
+	}
+	.rotl-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin-top: 1.5rem;
+	}
+	.rotl-actions--center {
+		justify-content: center;
+	}
+	.rotl-hero-index {
+		position: relative;
+		z-index: 2;
+		display: flex;
+		gap: 0.25rem;
+		width: 100%;
+		max-width: 84rem;
+		padding: 0.75rem 1rem 1.25rem;
+		margin-inline: auto;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.rotl-hero-index a {
+		display: inline-flex;
+		gap: 0.375rem;
+		align-items: baseline;
+		padding: 0.45rem 0.8rem;
+		font-size: 0.85rem;
+		font-weight: 700;
+		color: var(--rotl-muted);
+		white-space: nowrap;
+		background: rgb(235 226 202 / 0.07);
+		border-radius: 0.375rem;
+	}
+	.rotl-hero-index a:hover {
+		color: var(--rotl-cream);
+		background: rgb(235 226 202 / 0.14);
+	}
+
+	.rotl-button {
+		display: inline-flex;
+		gap: 0.5rem;
+		align-items: center;
+		height: 3rem;
+		padding: 0 1.35rem;
+		font-family: var(--font-display);
+		font-size: 1.1rem;
+		text-transform: uppercase;
+		border-radius: 0.375rem;
+		transition:
+			transform 160ms ease-out,
+			background-color 160ms ease-out;
+	}
+	.rotl-button:hover {
+		transform: translateY(-1px);
+	}
+	.rotl-button:focus-visible,
+	.rotl-flag:focus-visible,
+	.rotl-link-button:focus-visible,
+	.rotl-text-link:focus-visible,
+	.rotl-nav-link:focus-visible,
+	.rotl-hero-index a:focus-visible {
+		outline: 2px solid var(--tf2-tan);
+		outline-offset: 3px;
+	}
+	/* TF2 menu buttons: tan on charcoal, the main one turns RED on hover. */
+	.rotl-button--gold {
+		color: var(--tf2-ink);
+		background: var(--tf2-tan);
+		box-shadow: 0 0.2rem 0 rgb(0 0 0 / 0.45);
+	}
+	.rotl-button--gold:hover {
+		color: var(--tf2-tan);
+		background: var(--tf2-red);
+	}
+	.rotl-button--ghost {
+		color: inherit;
+		background: rgb(235 226 202 / 0.12);
+	}
+	.rotl-button--ghost:hover {
+		background: rgb(235 226 202 / 0.2);
+	}
+
+	/* Embers drifting up from the gate. */
+	.rotl-embers {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		pointer-events: none;
+	}
+	.rotl-embers > span {
+		position: absolute;
+		bottom: 30%;
+		background: #ffc777;
+		border-radius: 9999px;
+		box-shadow: 0 0 8px 2px rgb(255 170 80 / 0.7);
+		opacity: 0;
+		animation: rotl-ember 7s ease-out infinite;
+	}
+	@keyframes rotl-ember {
+		0% {
+			opacity: 0;
+			translate: 0 0;
+		}
+		15% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			translate: 2.5rem -24rem;
+		}
+	}
+	.rotl-sway {
+		transform-origin: 0% 0%;
+		transform-box: fill-box;
+		animation: rotl-sway 5.5s ease-in-out infinite;
+	}
+	@keyframes rotl-sway {
+		0%,
+		100% {
+			transform: skewY(0deg);
+		}
+		50% {
+			transform: skewY(3deg);
+		}
+	}
+	.rotl-rays {
+		transform-origin: 800px 600px;
+		animation: rotl-rays 9s ease-in-out infinite;
+	}
+	@keyframes rotl-rays {
+		0%,
+		100% {
+			opacity: 0.55;
+		}
+		50% {
+			opacity: 1;
+		}
+	}
+}

@@ -1,0 +1,4 @@
+event HudLowAmmoPulse
+{
+	Animate HudWeaponLowAmmoImage Alpha "255" Linear 0.0 0.2
+}

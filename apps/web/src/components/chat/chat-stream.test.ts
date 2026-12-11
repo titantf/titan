@@ -1,0 +1,115 @@
+import { describe, expect, test } from "bun:test";
+import type { ChatAuthor } from "@hype/contracts/chat";
+import { CHAT_TYPING_VISIBLE_SECONDS } from "@hype/contracts/chat-limits";
+
+import {
+	addTypist,
+	afterFailure,
+	applyPresence,
+	dropTypist,
+	laterId,
+	liveTypists,
+	parseData,
+	STREAM_FAILURES_BEFORE_FALLBACK,
+	streamUrl,
+	typingLabel,
+} from "./chat-stream";
+
+const author = (steamId: string, name = steamId) =>
+	({ name, steamId }) as ChatAuthor;
+
+describe("stream url and data", () => {
+	test("channel is encoded, cursor only when known", () => {
+		expect(streamUrl("1.2.3.4:27015", null)).toBe(
+			"/api/chat/stream?channel=1.2.3.4%3A27015"
+		);
+		expect(streamUrl("global", "b1.42")).toBe(
+			"/api/chat/stream?channel=global&live=b1.42"
+		);
+	});
+
+	test("bad JSON is dropped, not thrown", () => {
+		expect(parseData<{ id: string }>('{"id":"a"}')).toEqual({ id: "a" });
+		expect(parseData("{nope")).toBeNull();
+		expect(parseData(undefined)).toBeNull();
+	});
+
+	test("falls back to polling only after repeated failures", () => {
+		for (let n = 1; n < STREAM_FAILURES_BEFORE_FALLBACK; n += 1) {
+			expect(afterFailure(n)).toEqual({
+				fallback: false,
+				status: "connecting",
+			});
+		}
+		expect(afterFailure(STREAM_FAILURES_BEFORE_FALLBACK)).toEqual({
+			fallback: true,
+			status: "fallback",
+		});
+	});
+});
+
+describe("typing", () => {
+	const now = 1_000_000;
+
+	test("adds, refreshes and expires", () => {
+		let list = addTypist([], { name: "Ana", steamId: "1" }, now, "9");
+		expect(list).toEqual([
+			{
+				name: "Ana",
+				steamId: "1",
+				until: now + CHAT_TYPING_VISIBLE_SECONDS * 1000,
+			},
+		]);
+		list = addTypist(list, { name: "Ana", steamId: "1" }, now + 1000, "9");
+		expect(list).toHaveLength(1);
+		expect(list[0]?.until).toBe(
+			now + 1000 + CHAT_TYPING_VISIBLE_SECONDS * 1000
+		);
+		expect(
+			liveTypists(list, now + 1000 + CHAT_TYPING_VISIBLE_SECONDS * 1000)
+		).toEqual([]);
+	});
+
+	test("never shows the viewer", () => {
+		expect(addTypist([], { name: "Me", steamId: "9" }, now, "9")).toEqual([]);
+	});
+
+	test("a message removes its author's notice", () => {
+		const list = addTypist([], { name: "Ana", steamId: "1" }, now, null);
+		expect(dropTypist(list, "1")).toEqual([]);
+		expect(dropTypist(list, "2")).toBe(list);
+	});
+
+	test("labels", () => {
+		const t = (name: string) => ({ name, steamId: name, until: 0 });
+		expect(typingLabel([])).toBeNull();
+		expect(typingLabel([t("Ana")])).toBe("Ana is typing…");
+		expect(typingLabel([t("Ana"), t("Bo")])).toBe("Ana and Bo are typing…");
+		expect(typingLabel([t("Ana"), t("Bo"), t("Cy")])).toBe(
+			"Ana, Bo and 1 other are typing…"
+		);
+		expect(typingLabel([t("Ana"), t("Bo"), t("Cy"), t("Di")])).toBe(
+			"Ana, Bo and 2 others are typing…"
+		);
+	});
+});
+
+describe("players and cursors", () => {
+	test("join adds once, leave removes", () => {
+		const a = author("1");
+		let players = applyPresence([], { author: a, kind: "join" });
+		expect(players).toEqual([a]);
+		expect(applyPresence(players, { author: a, kind: "join" })).toBe(players);
+		players = applyPresence(players, { author: a, kind: "leave" });
+		expect(players).toEqual([]);
+		expect(applyPresence(players, { author: a, kind: "leave" })).toBe(players);
+	});
+
+	test("cursor only moves forward", () => {
+		const older = "65a000000000000000000001";
+		const newer = "65a000000000000000000002";
+		expect(laterId(null, older)).toBe(older);
+		expect(laterId(older, newer)).toBe(newer);
+		expect(laterId(newer, older)).toBe(newer);
+	});
+});

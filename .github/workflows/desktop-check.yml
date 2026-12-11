@@ -1,0 +1,119 @@
+name: Desktop check
+
+# UI type check + build, clippy and the Rust tests (Linux; Windows and macOS
+# opt-in, see job `test`), cargo-deny (RustSec advisories, licenses, sources)
+# and the UI e2e (Playwright). Called from ci.yml (job `desktop`,
+# required via `CI OK`) when desktop paths change and on every push to main,
+# and from desktop.yml before a release build.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # Clippy + Rust tests. The toolchain is pinned in
+  # src-tauri/rust-toolchain.toml so a new stable release (new lints under
+  # -D warnings) can't fail unrelated PRs.
+  #
+  # `linux` runs on our own runner (docs/ops/ci.md "Runners"). Windows and
+  # macOS exist only as GitHub-hosted runners, which bill minutes (2x and 10x)
+  # that the Free plan runs out of, so they are opt-in: set the repository
+  # variable DESKTOP_CHECK_PLATFORMS to
+  # ["linux","windows-latest","macos-latest"]. Without it, run the two cargo
+  # steps below on a Windows or macOS machine before merging a change to
+  # OS-specific desktop code (registry lookup, lock-error retries,
+  # case-insensitive paths).
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(vars.DESKTOP_CHECK_PLATFORMS || '["linux"]') }}
+    runs-on: ${{ matrix.platform == 'linux' && 'ubuntu-latest' || matrix.platform }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libdbus-1-dev
+      - name: Pinned Rust toolchain
+        id: rust
+        shell: bash
+        run: echo "toolchain=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' apps/desktop/src-tauri/rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: ${{ steps.rust.outputs.toolchain }}
+          components: clippy, rustfmt
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      # Node for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
+      # the version tested and shipped (.node-version), not the runner's.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: bun install --frozen-lockfile
+      - name: Build UI (frontendDist must exist for generate_context!)
+        run: bun run --cwd apps/desktop build
+      # --locked: Cargo.lock is the reviewed dependency set; a stale lock
+      # fails instead of resolving new crates in CI.
+      - run: cargo clippy --locked --all-targets -- -D warnings
+        working-directory: apps/desktop/src-tauri
+      - run: cargo test --locked
+        working-directory: apps/desktop/src-tauri
+
+  # RustSec advisories (vulnerable, unmaintained, yanked), licenses, banned
+  # sources and wildcard requirements for the locked Rust tree, against
+  # apps/desktop/src-tauri/deny.toml (accepted advisories carry a reason there).
+  # The bun tree has its own gate (ci.yml job `audit`).
+  cargo-deny:
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@81891abc19297b21343b15ef67dc61e4aea74fda # v2.1.4
+        with:
+          manifest-path: apps/desktop/src-tauri/Cargo.toml
+          arguments: --locked
+          command: check
+          command-arguments: advisories bans licenses sources
+
+  # The React UI in Chromium against the in-memory mock backend at the
+  # minimum window size: console errors, axe, busy installs, error states.
+  ui-e2e:
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      # Node for the `#!/usr/bin/env node` CLIs (next, vite, wxt, expo):
+      # the version tested and shipped (.node-version), not the runner's.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: bun install --frozen-lockfile
+      - name: Install Chromium for Playwright
+        working-directory: apps/desktop
+        run: bunx playwright install --with-deps chromium
+      - run: bun run test:e2e:desktop
+        env:
+          CI: "true"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: desktop-ui-e2e
+          path: |
+            apps/desktop/playwright-report
+            apps/desktop/test-results
+          retention-days: 7

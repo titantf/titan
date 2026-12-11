@@ -1,0 +1,219 @@
+// Notification centre (legacy notifications.php, mark_read.php, read_notification.php).
+import { mongoose, NOTIFICATION_CATEGORIES, NotificationModel } from "@hype/db";
+import {
+	cursorFilter,
+	cursorPage,
+	cursorQuerySchema,
+} from "@hype/db/lib/pagination";
+import { Hono } from "hono";
+import { z } from "zod";
+
+import {
+	type AppEnv,
+	currentUser,
+	objectId,
+	requireUser,
+	validate,
+} from "../../lib/http";
+import { describe } from "../../lib/route-meta";
+import { toNotificationDto } from "../../services/core/dto";
+import {
+	linkFor,
+	notificationViewQuery,
+} from "../../services/core/notifications";
+import {
+	notificationPage,
+	notificationSummary,
+	updatedResponse,
+} from "./schemas";
+
+const YEAR_ONLY = /^\d{4}$/u;
+
+const filterSchema = z
+	.string()
+	.regex(/^(?:recent|\d{4}|[a-z]+)$/u)
+	.optional();
+
+/** The page's view: category + year + unread + search, all optional and combinable. */
+const viewSchema = z.object({
+	category: z
+		.string()
+		.regex(/^[a-z]{1,20}$/u)
+		.optional(),
+	filter: filterSchema,
+	q: z.string().trim().max(80).optional(),
+	unread: z.enum(["0", "1"]).optional(),
+	year: z.coerce.number().int().min(2000).max(2100).optional(),
+});
+
+type ViewInput = z.infer<typeof viewSchema>;
+
+const toView = (v: ViewInput) => ({
+	category: v.category,
+	filter: v.filter,
+	q: v.q,
+	unread: v.unread === "1",
+	year: v.year,
+});
+
+export const notificationsRoutes = new Hono<AppEnv>()
+	/**
+	 * GET /api/core/notifications?cursor=&limit=&sort=newest|oldest&unread=1
+	 *   &category=&year=&q=&filter=recent|<year>|<category> (legacy)
+	 * → CursorPage<CoreNotification> (`@hype/contracts/core`)
+	 */
+	.get(
+		"/",
+		describe({ response: notificationPage, summary: "Notification feed" }),
+		requireUser,
+		validate(
+			"query",
+			cursorQuerySchema
+				.extend(viewSchema.shape)
+				.extend({ sort: z.enum(["newest", "oldest"]).optional() })
+		),
+		async (c) => {
+			const user = currentUser(c);
+			const query = c.req.valid("query");
+			const { cursor, limit } = query;
+			const direction = query.sort === "oldest" ? 1 : -1;
+			// By date, not by _id: rows imported from the old site carry new ids
+			// with their original dates. Both filters may hold an $or (search,
+			// cursor), so they are joined with $and.
+			const docs = await NotificationModel.find({
+				$and: [
+					notificationViewQuery(user.id, toView(query)),
+					cursorFilter(cursor, "createdAt", direction),
+				],
+			})
+				.sort({ createdAt: direction, _id: direction })
+				.limit(limit + 1)
+				.lean();
+			const steamId = (user.steamId as string | undefined) ?? null;
+			const page = cursorPage(docs, limit, (d) => ({
+				id: d._id,
+				v: d.createdAt,
+			}));
+			return c.json({
+				items: page.items.map((n) => toNotificationDto(n, linkFor(n, steamId))),
+				nextCursor: page.nextCursor,
+			});
+		}
+	)
+	/**
+	 * GET /api/core/notifications/summary?category=&year=&q=&filter=
+	 * → { unread, unviewed, total, categories, byCategory, years }.
+	 * `byCategory` counts ignore the chosen category (so every tab shows its
+	 * own count) but keep the year and search.
+	 */
+	.get(
+		"/summary",
+		describe({
+			response: notificationSummary,
+			summary: "Unread / unviewed / total counts for a view",
+		}),
+		requireUser,
+		validate("query", viewSchema.omit({ unread: true })),
+		async (c) => {
+			const user = currentUser(c);
+			const view = toView({ ...c.req.valid("query"), unread: "0" });
+			const query = notificationViewQuery(user.id, view);
+			const allCategories = notificationViewQuery(user.id, {
+				...view,
+				category: undefined,
+				filter:
+					view.filter && YEAR_ONLY.test(view.filter) ? view.filter : undefined,
+			});
+			const recipientId = new mongoose.Types.ObjectId(String(user.id));
+			const [unread, unviewed, total, perCategory, perYear] = await Promise.all(
+				[
+					NotificationModel.countDocuments({ ...query, read: false }),
+					NotificationModel.countDocuments({
+						recipientId: user.id,
+						viewed: false,
+					}),
+					NotificationModel.countDocuments(query),
+					NotificationModel.aggregate<{
+						_id: string;
+						total: number;
+						unread: number;
+					}>([
+						{ $match: { ...allCategories, recipientId } },
+						{
+							$group: {
+								_id: "$category",
+								total: { $sum: 1 },
+								unread: { $sum: { $cond: ["$read", 0, 1] } },
+							},
+						},
+					]),
+					NotificationModel.aggregate<{ _id: number }>([
+						{ $match: { recipientId } },
+						{ $group: { _id: { $year: "$createdAt" } } },
+						{ $sort: { _id: -1 } },
+					]),
+				]
+			);
+			const byCategory: Record<string, { total: number; unread: number }> = {};
+			for (const row of perCategory) {
+				byCategory[row._id ?? "system"] = {
+					total: row.total,
+					unread: row.unread,
+				};
+			}
+			return c.json({
+				byCategory,
+				categories: NOTIFICATION_CATEGORIES,
+				total,
+				unread,
+				unviewed,
+				years: perYear.map((r) => r._id).filter((y) => Number.isFinite(y)),
+			});
+		}
+	)
+	/** POST /api/core/notifications/viewed — opening the centre clears the bell badge (legacy viewed = 1). */
+	.post(
+		"/viewed",
+		describe({ response: updatedResponse, summary: "Clear the bell badge" }),
+		requireUser,
+		async (c) => {
+			const user = currentUser(c);
+			const result = await NotificationModel.updateMany(
+				{ recipientId: user.id, viewed: false },
+				{ $set: { viewed: true } }
+			);
+			return c.json({ updated: result.modifiedCount });
+		}
+	)
+	/**
+	 * POST /api/core/notifications/read { ids: string[], read?: boolean } | { all: true }
+	 * Only the caller's own rows. `read: false` marks the given ids unread again.
+	 */
+	.post(
+		"/read",
+		describe({ response: updatedResponse, summary: "Mark notifications read" }),
+		requireUser,
+		validate(
+			"json",
+			z.union([
+				z.object({
+					ids: z.array(objectId).min(1).max(200),
+					read: z.boolean().optional(),
+				}),
+				z.object({ all: z.literal(true) }),
+			])
+		),
+		async (c) => {
+			const user = currentUser(c);
+			const body = c.req.valid("json");
+			const filter =
+				"ids" in body
+					? { _id: { $in: body.ids }, recipientId: user.id }
+					: { read: false, recipientId: user.id };
+			const markUnread = "ids" in body && body.read === false;
+			const result = await NotificationModel.updateMany(filter, {
+				$set: markUnread ? { read: false } : { read: true, viewed: true },
+			});
+			return c.json({ updated: result.modifiedCount });
+		}
+	);

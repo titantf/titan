@@ -1,0 +1,46 @@
+---
+title: Discord bot
+description: Check leaderboards and ranks from our Discord server, and link your Discord account to your Steam account.
+---
+
+Our Discord server has a bot with slash commands. Type `/` in any channel to see them. They
+also work in a direct message with the bot, and you can add the bot to your own Discord account
+(Add App, then **Add to My Apps**) to use them in any server or DM. `/rank` and `/leaderboard`
+answer with an image card.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/leaderboard` | The top 10 players. Pick **Countries** or **Dodgeball League** with the `board` option. |
+| `/rank` | Your own rank, level, XP, kills and KDR. Needs a linked account. |
+| `/rank user:@someone` | The rank of a Discord member who linked their account and turned sharing on. |
+| `/rank player:name` | Look up any public player by Steam name, SteamID or profile URL name. |
+| `/link` | Shows which Steam account your Discord is linked to, or how to link it. |
+| `/unlink` | Removes the link between your Discord and Steam accounts. |
+| `/sharing` | Shows whether others can look you up. `/sharing state:On` allows it, `/sharing state:Off` stops it. |
+
+Replies about your own account (`/link`, `/unlink`, `/sharing`, and `/rank` when your profile
+is private) are only shown to you. Send the bot any other direct message and it answers with
+a short list of its commands.
+
+## Linking your accounts
+
+1. Sign in on the <SiteLink href="/settings/connections">website</SiteLink> with Steam.
+2. Open **Settings**, then **Connections**.
+3. Press **Connect** next to Discord and approve it on Discord.
+
+That's it: `/rank` now shows your stats. Linking always happens on the website, so nobody can
+link your Steam account to their Discord.
+
+## Privacy
+
+Linking does not show your Steam account to anyone. Others can look you up with
+`/rank user:@you`, in a server or in a DM, only after you run `/sharing state:On`. Until then the bot answers them as
+if you had never linked, and it never says which Steam account is yours. Turn it off again
+with `/sharing state:Off` at any time. `/unlink` also removes the setting, so a new link
+starts with sharing off.
+
+If your profile is private (**Settings**, then **Privacy**), others can't see your rank
+through the bot, with sharing on or off, and `/rank player:name` does not find you. You still see
+your own rank, privately.

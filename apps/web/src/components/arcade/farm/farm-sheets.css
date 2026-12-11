@@ -1,0 +1,65 @@
+/*
+ * Titan Farm: the menus (Seed Shop, friends, daily check-in). They match the
+ * HUD in both themes: dark stained wood, cream print, the barn's red on the
+ * header. Shelves step from one fill to the next instead of lines.
+ */
+.tf-sheet {
+	--tf-wood: #2f1f18;
+	--tf-wood-alt: #382620;
+	--tf-wood-deep: #241712;
+	--tf-print: #f3e4c0;
+	--tf-print-soft: rgb(243 228 192 / 0.72);
+	color: var(--tf-print);
+	background: var(--tf-wood);
+}
+.tf-sheet-head {
+	color: #fbeecb;
+	background: #b8383b;
+	box-shadow: inset 0 -0.25rem 0 #7c2124;
+}
+.tf-sheet-soft {
+	color: var(--tf-print-soft);
+}
+.tf-sheet-note {
+	color: var(--tf-print-soft);
+	background: var(--tf-wood-deep);
+}
+.tf-sheet-shelf:nth-child(even) {
+	background: var(--tf-wood-alt);
+}
+.tf-sheet-slot {
+	display: block;
+	aspect-ratio: 1;
+	padding: 0.35rem;
+	background: rgb(0 0 0 / 0.28);
+	border-radius: 0.55rem;
+}
+.tf-sheet-owned {
+	font-size: 0.8em;
+	color: #9ee3b4;
+}
+.tf-sheet-facts {
+	font-weight: 700;
+	color: #f2c46a;
+}
+.tf-sheet-foot {
+	background: var(--tf-wood-deep);
+}
+.tf-sheet-accent {
+	color: #f29a8a;
+}
+.tf-sheet-button {
+	color: var(--tf-ink, #2a1a12);
+	background: #e8a83a;
+	box-shadow: 0 0.18rem 0 #a86a12;
+}
+.tf-sheet-button:hover {
+	background: #f0b850;
+}
+.tf-sheet-button[aria-disabled="true"],
+.tf-sheet-button:disabled {
+	color: var(--tf-print-soft);
+	background: rgb(255 255 255 / 0.1);
+	box-shadow: none;
+	opacity: 1;
+}

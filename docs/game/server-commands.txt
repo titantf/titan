@@ -1,0 +1,147 @@
+!inbox|!mail, !noti, !notification, !notifications|Open your website notifications|Profile, settings and stats
+!clearmotd||Close the MOTD panel|Profile, settings and stats
+!settings|!hud, !set, !setting, !titan|Open the settings menu|Profile, settings and stats
+!profiles|!p, !pro, !prof, !profile|View player profiles|Profile, settings and stats
+!rank|!pos, !position, !place, !xp, !exp, !level|Show your rank|Profile, settings and stats
+!nr|!nrank|Show your national rank|Profile, settings and stats
+!leaderboards|!lb, !leaderboard, !top, !top3, !top5, !top10, !top25, !top50, !top100, !top200, !top500|Show the leaderboards|Profile, settings and stats
+!topnations|!ntop, !nation, !nationtop, !national, !nationaltop, !topn, !topnation|Show the top nations|Profile, settings and stats
+!events|!ev, !evt, !event|Browse events|Profile, settings and stats
+!today|!td|Open the today menu|Profile, settings and stats
+!help|!h, !helpmenu|Open the help menu|Profile, settings and stats
+!exchange|!ex, !exc, !free, !freehat, !freehats, !freeitem, !freeitems, !freeunu, !freeunusual, !freeunusuals, !ge, !gem, !gems, !gemsexchange, !givemeall|Gems and exchange information|Profile, settings and stats
+!cb [1-8]|!bubble, !bubbles, !chatbubble|Open the chat bubble menu, or say a quick slot at once: sm_cb [1-8]|Chat
+!chatprefix|!prefix|Cycle your chat prefix ("short" toggles short numbers)|Chat
+!hidechat||Hide other players' chat messages|Chat
+!gc|!irc, !global, !world|Send a message to every Titan server|Chat
+!report|!r, !rep, !reports|Report a bug|Chat
+!reportmsg||Explain the bug you reported|Chat
+!wts||Show your trade post from the website to everyone on the server|Chat
+!boosts|!boost|Show the XP boosts in force for you|Credits, gems and boosts
+!balance|!bal, !cash, !credits, !money|Show your wallet balance|Credits, gems and boosts
+!networth|!nw|Announce your net worth|Credits, gems and boosts
+!economy|!econ|Announce the value of the whole economy|Credits, gems and boosts
+!inventory|!bp, !backpack, !in, !inv, !item, !items, !sell|Open your backpack|Backpack and loadout
+!searchinventory <text>|!si, !search, !searchinv|Search your backpack: sm_si <text>|Backpack and loadout
+!chests|!ch, !chest, !openchest, !openchests|Your unopened chests|Backpack and loadout
+!misc|!miscellaneous|Backpack items of one type: Miscellaneous|Backpack and loadout
+!passive||Backpack items of one type: Passive|Backpack and loadout
+!consumables||Backpack items of one type: Consumable|Backpack and loadout
+!em|!emote, !emotes|Backpack items of one type: Emote|Backpack and loadout
+!bad|!badge, !badges|Backpack items of one type: Badge|Backpack and loadout
+!nt||Backpack items of one type: Name Tag|Backpack and loadout
+!nd||Backpack items of one type: Name Dye|Backpack and loadout
+!cd||Backpack items of one type: Chat Dye|Backpack and loadout
+!bca||Backpack items of one type: Battle Call|Backpack and loadout
+!mc||Backpack items of one type: Medic Cry|Backpack and loadout
+!ur||Backpack items of one type: Ubercharge Reaction|Backpack and loadout
+!dc||Backpack items of one type: Death Cry|Backpack and loadout
+!trail|!trails|Backpack items of one type: Trail|Backpack and loadout
+!rem|!rems|Backpack items of one type: REM|Backpack and loadout
+!dt||Backpack items of one type: Dispenser Theme|Backpack and loadout
+!cr||Backpack items of one type: Charge Reaction|Backpack and loadout
+!wep||Backpack items of one type: Weapon|Backpack and loadout
+!allbubbles||Backpack items of one type: Chat Bubble|Backpack and loadout
+!loadout|!equip, !lo|Your loadout|Backpack and loadout
+!ref|!refresh|Re-roll random slots and reload your loadout|Backpack and loadout
+!preset <A-H/1-8>||Switch loadout preset: sm_preset <A-H/1-8>|Backpack and loadout
+!pre <item id>|!preview|Preview an item: sm_preview <item id>|Backpack and loadout
+!store||The store hub|Backpack and loadout
+!trade|!to, !trader, !trading, !tradeoffer, !tradeoffers|Send a trade request to a player on this server|Backpack and loadout
+em [1-8]||Use or pick an equipped emote: em [1-8]|Effects
+emote [1-8]||Use or pick an equipped emote: emote [1-8]|Effects
+sprays||Place one of your equipped sprays|Effects
+battlecall [1-8]||Play an equipped battle cry: battlecall [1-8]|Effects
+bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
+!shop|!buy|Open the item shop|Shop and website
+!searchshop <text>|!ss, !searchsh|Search the item shop: sm_ss <text>|Shop and website
+!cart|!shoppingcart|Open the website's Shopping Cart page (/cart) in the MOTD|Shop and website
+!card|!cards|Open the website's Trading Cards page (/cards) in the MOTD|Shop and website
+!collection|!collections|Open the website's Collection page (/collection) in the MOTD|Shop and website
+!luck|!lucky, !lot, !lottery|Open the website's Lottery page (/lottery) in the MOTD|Shop and website
+!gift|!gifts, !send, !transfer|Open the website's Gifts page (/gifts) in the MOTD|Shop and website
+!give|!giveaway, !giveaways|Open the website's Giveaways page (/giveaways) in the MOTD|Shop and website
+!bm|!dm, !market, !ls, !listings|Open the website's Marketplace page (/market) in the MOTD|Shop and website
+!posts|!tradeposts|Open the website's Trade Posts page (/market/posts) in the MOTD|Shop and website
+!prom|!promo, !promotion, !promotions|Open the website's Promotions page (/promotions) in the MOTD|Shop and website
+!consumable [1-8]|!c, !con, !cons, !consum, !consume|Use a consumable: sm_c [1-8]|Consumables
+!light||Remove your glowing dust|Consumables
+!cheats||List your active cheat codes and the server's shared cheat code|Cheat codes
+!rq <message>||Report the quest chosen in the !quests menu: !rq <message>|Quests
+!cqr||Cancel a quest report.|Quests
+!quests|!q, !quest|Show your quests.|Quests
+!battlepass|!battlepasses|Show your battle pass.|Battle pass
+!challenges|!cha, !challenge|Open the challenges menu.|Challenges
+!contracker|!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs|Open the ConTracker.|Contracts
+!casino|!mg, !mini, !minigame, !minigames, !game, !games, !arcade|Open the casino|In-game casino
+!jackpot <amount>|!dep, !deposit, !jp, !jack, !pot|Deposit credits into the jackpot: !jackpot <amount>|In-game casino
+!coinflip|!coin, !coins, !random, !toss, !flip, !flips, !flipc, !flipcoin, !coinf|Coinflip: flip for fun or start a duel|In-game casino
+!rps|!rock, !stone, !paper, !scissor, !scissors|Betrayal rock, paper, scissors|In-game casino
+!coinbet <amount>||Start a coinflip duel: !coinbet <amount>|In-game casino
+!rpsbet <amount>||Start an rps duel: !rpsbet <amount>|In-game casino
+!towers <amount>|!tow, !tower|Play towers: !towers <amount>|In-game casino
+!bounties|!b, !bounty, !listbounties, !topbounties|Show the open bounties|Bounties
+!setbounty <amount>||Set the bounty reward: !setbounty <amount>|Bounties
+!version|!v|Show the running Titan build.|Server, links and fun
+!seed|!seeds|Ask for more players to join this server.|Server, links and fun
+!news|!new, !newspaper, !change|Show the latest news.|Server, links and fun
+!welcome|!menu, !wel, !welc|Open the welcome panel.|Server, links and fun
+!cmd|!cmds, !command, !commands|Open the command reference.|Server, links and fun
+!ds|!disc, !discord|Join our Discord.|Server, links and fun
+!pu|!premium, !dl, !download, !downloads|Open the downloads page.|Server, links and fun
+!forum|!forums|Open the forums.|Server, links and fun
+!gr|!group, !steam, !steamg, !community|Open the Steam group.|Server, links and fun
+!tiers|!ranks, !levels|Open the levels table.|Server, links and fun
+!ma|!mahelp|Machine Attacks help.|Server, links and fun
+!maps||Open the maps center.|Server, links and fun
+!ad|!ads|How to mute ads.|Server, links and fun
+!plus|!tplus, !don, !dono, !donate|Titan+ and donations.|Server, links and fun
+!rule|!rules, !tos|Open the rules.|Server, links and fun
+!server||Open the server list.|Server, links and fun
+!sup|!support|Open support.|Server, links and fun
+!web|!website|Open the website.|Server, links and fun
+!key|!keys|Key exchange.|Server, links and fun
+!slpacks||Slender Fortress boss packs.|Server, links and fun
+!stuck||Join RED if you are stuck in spectator.|Server, links and fun
+!joinblu|!joinblue, !bwr|How to play on BLU in MvM.|Server, links and fun
+!online||Players online on every Titan server.|Server, links and fun
+!hug||Hug a player.|Server, links and fun
+!kiss||Kiss a player.|Server, links and fun
+!triggered||Announce that you are triggered.|Server, links and fun
+!tilt||Announce that you are tilted.|Server, links and fun
+!melon|!water, !watermelon, !splash|Splash a melon.|Server, links and fun
+!like|!liked, !likes|Smash the like button.|Server, links and fun
+!payrespect|!pay, !res, !resp, !respect, !pr|Press F to pay respects.|Server, links and fun
+!emoji|!emo, !emoj, !lenny|Say a random emoticon.|Server, links and fun
+!bonkme <time> <type 1-3>||sm_bonkme <time> <type 1-3>|Server, links and fun
+!stunme <time>||sm_stunme <time>|Server, links and fun
+!scareme <time>||sm_scareme <time>|Server, links and fun
+!civilian|!civ|Strip all your weapons.|Server, links and fun
+!changename <name>|!name, !myname|sm_name <name>|Server, links and fun
+!fix|!stats|Restore your weapon stats (before the round starts).|Server, links and fun
+!hop|!servers, !serverhop|Open the server hop menu: join another Titan server.|Server hop
+!t|!tag|Set your Titan+ chat tag|Titan+
+!tcolor||Set your Titan+ chat tag colour (hex)|Titan+
+!th|!targethud, !hudcolor|Set your Titan+ target HUD colour (hex)|Titan+
+!ctrail||Pick your Titan+ custom trail|Titan+
+!ctc||Set your Titan+ custom trail colour (hex)|Titan+
+!losttrails|!lt, !lost, !losttrail|Titan+ lost trails menu|Titan+
+!eff|!effects|Hide or show particle effects|Cosmetics
+!skins|!mm, !model, !models, !skin, !char, !character, !characters|Open the skin changer|Cosmetics
+!bodycolor <red 0-255> <green 0-255> <blue 0-255>|!colorme, !bodyc, !colorb, !colorbody|Set your body colour: <red 0-255> <green 0-255> <blue 0-255>|Cosmetics
+!re||Pick your respawn effect|Cosmetics
+!thirdperson|tp, !tp|Switch to third person|Cosmetics
+!firstperson|fp, !fp|Switch to first person|Cosmetics
+!taunt|!taunts|Open the taunt menu|Cosmetics
+!pose|!poses, !tauntspeed|Open the taunt poser|Cosmetics
+!zombie|!zom, !zomb|Toggle the zombie skin|Cosmetics
+!speak|!speakmenu, !vo, !voice, !voices, !voiceline, !voicelines|Open the voice line menu|Cosmetics
+!radio|!stopradio, !listen|Open the radio|Cosmetics
+!radiovolume <percent 10-100>|!radiovol|Set the radio volume: <percent 10-100>|Cosmetics
+!dtop||Dodgeball top players|Dodgeball
+!snow|!hidesnow, !togglesnow, !fog, !hidefog, !togglefog|Toggle snow and fog|Seasonal events
+!adminmenu||Admin menu|Seasonal events
+!kickadmins||Kick every admin|Seasonal events
+!farm||Open your Titan Farm: water, harvest and plant|Titan Farm
+!rate||Rate the current map (1 to 5 stars)|Maps
+!rating||Show the current map's rating|Maps

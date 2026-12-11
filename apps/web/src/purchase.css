@@ -1,0 +1,427 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: rules are grouped by part of the stage, with the state overrides (dark, calm, Quiet) after the base; specificity, not order, decides them. */
+/*
+ * Purchase moments (components/core/micro/purchase-moment). Credit coins are
+ * thrown up from the buy button and fall away under gravity, a "Purchased"
+ * stamp slams down over the button and a chip says what was bought. A big
+ * buy rings the button in the 2026 accent gradient, drawn four times wider
+ * than the ring so only a couple of its colours show. Coin flights are
+ * seeded in purchase-coins.ts: every coin peaks at 38% of its own time, so
+ * one keyframe set draws a true parabola for all of them.
+ * Reduced motion and the Quiet look: the stamp and chip fade, nothing flies.
+ */
+@layer components {
+	.buy-layer {
+		position: fixed;
+		inset: 0;
+		/* Over an open dialog (z-50), under the toasts. */
+		z-index: 60;
+		overflow: hidden;
+		pointer-events: none;
+	}
+	.buy-fx > div {
+		position: absolute;
+		inset: 0;
+	}
+
+	/* The coin: struck credit gold with a dark rim, an inner ring and a mark. */
+	.buy-coin {
+		position: relative;
+		display: inline-block;
+		flex-shrink: 0;
+		width: var(--s, 16px);
+		height: var(--s, 16px);
+		background:
+			radial-gradient(
+				circle at 34% 28%,
+				rgb(255 255 255 / 0.8) 0 9%,
+				rgb(255 255 255 / 0) 32%
+			),
+			linear-gradient(155deg, #fff3b8 0%, #f3c14b 46%, #c0861a 100%);
+		border: max(1.5px, calc(var(--s, 16px) * 0.09)) solid #7a520a;
+		border-radius: 9999px;
+		box-shadow:
+			inset 0 0 0 1px rgb(255 238 176 / 0.75),
+			0 1px 2px rgb(0 0 0 / 0.3);
+	}
+	.buy-coin::before {
+		/* The struck inner ring. */
+		position: absolute;
+		inset: 14%;
+		content: "";
+		border: 1px solid rgb(122 82 10 / 0.5);
+		border-radius: 9999px;
+	}
+	.buy-coin::after {
+		/* The mark: a small raised diamond. */
+		position: absolute;
+		inset: 31%;
+		content: "";
+		background: linear-gradient(155deg, #b07a14, #7a520a);
+		clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+	}
+
+	/* A flight: sideways runs linear, up and down is the parabola. */
+	.buy-burst {
+		position: absolute;
+		top: var(--y);
+		left: var(--x);
+		width: 0;
+		height: 0;
+	}
+	.buy-coin-x {
+		position: absolute;
+		top: 0;
+		left: 0;
+		animation: buy-coin-x var(--d) linear var(--delay) both;
+	}
+	.buy-coin-y {
+		display: block;
+		animation: buy-coin-y var(--d) var(--delay) both;
+	}
+	.buy-coin[data-flying] {
+		display: block;
+		margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+		animation: buy-coin-spin var(--d) linear var(--delay) both;
+	}
+	@keyframes buy-coin-x {
+		from {
+			translate: 0 0;
+		}
+		to {
+			translate: var(--dx) 0;
+		}
+	}
+	@keyframes buy-coin-y {
+		0% {
+			translate: 0 0;
+			/* Quadratic ease-out: slowing as it climbs. */
+			animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1);
+		}
+		38% {
+			translate: 0 calc(var(--peak) * -1);
+			/* Quadratic ease-in: gathering speed as it falls. */
+			animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333);
+		}
+		100% {
+			translate: 0 var(--land);
+		}
+	}
+	/* A turn or two about its edge (the face narrows and widens), a lean. */
+	@keyframes buy-coin-spin {
+		0% {
+			opacity: 1;
+			transform: rotate(var(--tilt)) rotateY(0deg) scale(0.55);
+		}
+		12% {
+			transform: rotate(var(--tilt)) rotateY(calc(var(--spin) * 0.12)) scale(1);
+		}
+		78% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			transform: rotate(var(--tilt)) rotateY(var(--spin)) scale(0.9);
+		}
+	}
+
+	/* The stamp: a rubber "Purchased" slammed down over the button. */
+	.buy-stamp-at {
+		position: absolute;
+		top: var(--y);
+		left: var(--x);
+		translate: -50% -50%;
+	}
+	.buy-stamp {
+		--ink: var(--success);
+		position: relative;
+		display: inline-flex;
+		gap: 0.35em;
+		align-items: center;
+		padding: 0.42em 0.75em 0.38em 0.6em;
+		font-family: var(--font-display);
+		font-size: var(--fs, 14px);
+		font-weight: 800;
+		line-height: 1;
+		color: var(--ink);
+		text-transform: uppercase;
+		letter-spacing: 0.14em;
+		white-space: nowrap;
+		/* The second, thin line of a stamp's double border. */
+		outline: 1px solid color-mix(in oklab, currentColor 70%, transparent);
+		outline-offset: -0.38em;
+		/* The page shows through faintly, like ink on paper. */
+		background: color-mix(in oklab, var(--background) 88%, transparent);
+		border: 0.16em solid currentColor;
+		border-radius: 0.32em;
+		box-shadow: 0 0.2em 0.6em -0.2em rgb(0 0 0 / 0.35);
+		rotate: -8deg;
+		animation: buy-stamp 1500ms both;
+	}
+	[data-big] > .buy-stamp-at .buy-stamp {
+		animation-duration: 1800ms;
+	}
+	.buy-stamp::after {
+		/* The thud: a ring of ink knocked out from the impact. */
+		position: absolute;
+		inset: -0.2em;
+		content: "";
+		border: 2px solid currentColor;
+		border-radius: 0.5em;
+		opacity: 0;
+		animation: buy-stamp-thud 520ms var(--micro-out) 170ms both;
+	}
+	.buy-stamp-tick {
+		width: 1.05em;
+		height: 1.05em;
+		overflow: visible;
+		stroke: currentColor;
+		stroke-width: 2.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.buy-stamp-tick path {
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+		animation: buy-stamp-tick 320ms var(--micro-out) 220ms forwards;
+	}
+	@keyframes buy-stamp {
+		0% {
+			opacity: 0;
+			scale: 2.3;
+			rotate: -17deg;
+			/* Accelerating into the slam. */
+			animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5);
+		}
+		12% {
+			opacity: 1;
+			scale: 0.9;
+			rotate: -7deg;
+			animation-timing-function: var(--micro-out);
+		}
+		20% {
+			scale: 1.05;
+		}
+		28% {
+			scale: 1;
+			rotate: -8deg;
+		}
+		82% {
+			opacity: 1;
+			scale: 1;
+		}
+		100% {
+			opacity: 0;
+			scale: 1.03;
+		}
+	}
+	@keyframes buy-stamp-thud {
+		0% {
+			opacity: 0.55;
+			scale: 0.95;
+		}
+		100% {
+			opacity: 0;
+			scale: 1.35;
+		}
+	}
+	@keyframes buy-stamp-tick {
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+
+	/* The chip: what was bought, floating up above the button. */
+	.buy-chip {
+		position: absolute;
+		top: var(--y);
+		left: var(--x);
+		display: inline-flex;
+		gap: 0.45rem;
+		align-items: center;
+		max-width: min(20rem, calc(100vw - 24px));
+		padding: 0.3rem 0.75rem 0.3rem 0.35rem;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		line-height: 1.25;
+		color: var(--popover-foreground);
+		white-space: nowrap;
+		background: var(--popover);
+		border: 1px solid var(--border);
+		border-radius: 9999px;
+		box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.35);
+		translate: -50% -100%;
+		animation: buy-chip 2000ms var(--micro-out) 120ms both;
+	}
+	.buy-chip-text {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	@keyframes buy-chip {
+		0% {
+			opacity: 0;
+			transform: translateY(12px) scale(0.85);
+		}
+		16% {
+			opacity: 1;
+			transform: translateY(-10px) scale(1);
+		}
+		80% {
+			opacity: 1;
+			transform: translateY(-20px);
+		}
+		100% {
+			opacity: 0;
+			transform: translateY(-30px);
+		}
+	}
+
+	/*
+	 * Big buys: the accent gradient, on a large background so only a couple
+	 * of colours show, drifting as the ring opens. The hues are light, so on
+	 * a light page they go a step deeper.
+	 */
+	.buy-ring,
+	.buy-chip[data-big] {
+		--buy-dim: 0.15;
+		--buy-accent: linear-gradient(
+			90deg in oklch,
+			oklch(calc(0.831 - var(--buy-dim)) 0.139 72) 0%,
+			oklch(calc(0.699 - var(--buy-dim)) 0.226 351.9) 14%,
+			oklch(calc(0.674 - var(--buy-dim)) 0.289 320.6) 29%,
+			oklch(calc(0.649 - var(--buy-dim)) 0.189 276) 43%,
+			oklch(calc(0.878 - var(--buy-dim)) 0.138 202.9) 57%,
+			oklch(calc(0.896 - var(--buy-dim)) 0.184 152.9) 71%,
+			oklch(calc(0.938 - var(--buy-dim)) 0.2 122.8) 86%,
+			oklch(calc(0.831 - var(--buy-dim)) 0.139 72) 100%
+		);
+	}
+	.dark .buy-ring,
+	.dark .buy-chip[data-big] {
+		--buy-dim: 0;
+	}
+	.buy-ring {
+		position: absolute;
+		top: var(--y);
+		left: var(--x);
+		width: 9rem;
+		height: 9rem;
+		padding: 5px;
+		margin: -4.5rem 0 0 -4.5rem;
+		background: var(--buy-accent);
+		background-size: 400% 100%;
+		border-radius: 9999px;
+		/* Only the band between the padding and the edge shows. */
+		mask:
+			linear-gradient(#000 0 0) content-box exclude,
+			linear-gradient(#000 0 0);
+		animation:
+			buy-ring 1100ms var(--micro-out) both,
+			buy-ring-drift 1100ms linear both;
+	}
+	.buy-ring[data-late] {
+		padding: 3px;
+		animation-duration: 1300ms;
+		animation-delay: 160ms;
+	}
+	@keyframes buy-ring {
+		0% {
+			opacity: 0;
+			scale: 0.3;
+		}
+		15% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			scale: 1.6;
+		}
+	}
+	@keyframes buy-ring-drift {
+		from {
+			background-position: 0% 0;
+		}
+		to {
+			background-position: 40% 0;
+		}
+	}
+	.buy-chip[data-big] {
+		background:
+			linear-gradient(var(--popover), var(--popover)) padding-box,
+			var(--buy-accent) border-box;
+		background-size:
+			100% 100%,
+			400% 100%;
+		border: 2px solid transparent;
+		animation:
+			buy-chip 2300ms var(--micro-out) 120ms both,
+			buy-chip-drift 2300ms linear both;
+	}
+	@keyframes buy-chip-drift {
+		from {
+			background-position:
+				0 0,
+				10% 0;
+		}
+		to {
+			background-position:
+				0 0,
+				45% 0;
+		}
+	}
+
+	/* Calm: the stamp and chip fade in and out, nothing flies or slams. */
+	[data-calm] .buy-stamp {
+		animation: buy-calm 1500ms ease both;
+	}
+	[data-calm] .buy-chip {
+		animation: buy-calm 2000ms ease both;
+	}
+	[data-calm] .buy-chip[data-big] {
+		animation: buy-calm 2000ms ease both;
+	}
+	[data-calm] .buy-stamp::after {
+		display: none;
+	}
+	[data-calm] .buy-stamp-tick path {
+		stroke-dashoffset: 0;
+		animation: none;
+	}
+	@keyframes buy-calm {
+		0% {
+			opacity: 0;
+		}
+		12% {
+			opacity: 1;
+		}
+		82% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+		}
+	}
+	/* Belt and braces, should the setting change mid-moment. */
+	[data-quiet] .buy-burst,
+	[data-quiet] .buy-ring {
+		display: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.buy-burst,
+		.buy-ring {
+			display: none;
+		}
+		.buy-stamp,
+		.buy-chip,
+		.buy-chip[data-big] {
+			animation: buy-calm 1500ms ease both;
+		}
+		.buy-stamp::after {
+			display: none;
+		}
+		.buy-stamp-tick path {
+			stroke-dashoffset: 0;
+			animation: none;
+		}
+	}
+}

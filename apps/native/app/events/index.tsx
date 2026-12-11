@@ -1,0 +1,96 @@
+import type { EventItem, LiveAndSoon } from "@hype/contracts/events";
+import { router } from "expo-router";
+import { useState } from "react";
+import { Pressable, SectionList, Text, View } from "react-native";
+
+import { Pill, Refresh, SectionTitle, StateView } from "@/components/ui";
+import { useApi, usePullToRefresh } from "@/hooks/use-api";
+import { useLiveRefresh } from "@/hooks/use-live";
+import { mergeUpcoming, RSVP_LABEL, upcomingWindow } from "@/lib/events";
+import { formatCountdown, formatDateTime } from "@/lib/format";
+import { paths } from "@/lib/query-keys";
+
+// A crash in this screen keeps the header / tab bar and offers "Go home".
+export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
+
+function EventRow({ event }: { event: EventItem }) {
+	const when = event.live
+		? "Live now"
+		: `${formatDateTime(event.startAt)} · in ${formatCountdown(event.startAt)}`;
+	return (
+		<Pressable
+			accessibilityHint="Opens the event"
+			accessibilityLabel={`${event.title}. ${when}. ${event.counts.yes} going${event.myRsvp ? `. You: ${RSVP_LABEL[event.myRsvp]}` : ""}`}
+			accessibilityRole="button"
+			className="flex-row items-center gap-3 border-border border-b px-4 py-3 active:opacity-60"
+			onPress={() =>
+				router.push({ params: { id: event.id }, pathname: "/events/[id]" })
+			}
+		>
+			<View className="flex-1 gap-0.5">
+				<Text className="font-medium text-foreground text-sm" numberOfLines={1}>
+					{event.title}
+				</Text>
+				<Text className="text-muted text-xs" numberOfLines={1}>
+					{when}
+				</Text>
+				<Text className="text-muted text-xs">
+					{event.counts.yes} going · {event.counts.maybe} maybe
+				</Text>
+			</View>
+			{event.live ? <Pill inverted>Live</Pill> : null}
+			{event.myRsvp ? <Pill>{RSVP_LABEL[event.myRsvp]}</Pill> : null}
+		</Pressable>
+	);
+}
+
+export default function EventsScreen() {
+	const [span] = useState(() => upcomingWindow(Date.now(), 30));
+	const liveRefresh = useLiveRefresh(60_000);
+	const current = useApi<LiveAndSoon>(paths.events, undefined, liveRefresh);
+	const range = useApi<{ items: EventItem[] }>(paths.eventsRange, span);
+	const pull = usePullToRefresh(current.refresh, range.refresh);
+
+	const live = current.data?.live ?? [];
+	const soon = current.data?.soon ?? [];
+	const upcoming = mergeUpcoming(
+		[...live, ...soon],
+		range.data?.items ?? [],
+		Date.now()
+	);
+	const sections = [
+		{ data: live, title: "Live now" },
+		{ data: soon, title: "Starting soon" },
+		{ data: upcoming, title: "Next 30 days" },
+	].filter((s) => s.data.length > 0);
+
+	return (
+		<SectionList
+			className="flex-1 bg-background"
+			keyExtractor={(item) => item.id}
+			ListEmptyComponent={
+				<StateView
+					empty={{
+						description: "Community events and raids are announced here.",
+						icon: "calendar-outline",
+						title: "No upcoming events",
+					}}
+					error={current.error ?? range.error}
+					loading={current.loading || range.loading}
+					onRetry={pull.refresh}
+				/>
+			}
+			refreshControl={
+				<Refresh onRefresh={pull.refresh} refreshing={pull.refreshing} />
+			}
+			renderItem={({ item }) => <EventRow event={item} />}
+			renderSectionHeader={({ section }) => (
+				<View className="bg-background">
+					<SectionTitle>{section.title}</SectionTitle>
+				</View>
+			)}
+			sections={sections}
+			stickySectionHeadersEnabled={false}
+		/>
+	);
+}

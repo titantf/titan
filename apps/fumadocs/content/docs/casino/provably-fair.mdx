@@ -1,0 +1,207 @@
+---
+title: Provably fair
+description: How every random casino result is committed in advance, which scheme each game uses, and how to verify a round yourself.
+---
+
+Every random result in the website casino (coinflips, the Super Jackpot, Break the Safe
+codes, the lottery draw and giveaway draws) is **provably fair**. Before a round starts we publish a
+hash that commits to its outcome; after it ends we reveal the inputs, so you can recompute
+the hash and the result yourself. If a result were changed after the hash was published,
+the hash would no longer match.
+
+The games use **two schemes**:
+
+| Game | Scheme | What is committed | Where to verify |
+| --- | --- | --- | --- |
+| Coinflips | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The winning side | <SiteLink href="/casino/coinflips/fair">Coinflip fairness</SiteLink> |
+| Super Jackpot | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The winning factor (→ winning ticket) | <SiteLink href="/casino/jackpot/fair">Jackpot fairness</SiteLink> |
+| Break the Safe | [Commit-reveal (SHA-256)](#commit-reveal-coinflips-jackpot-break-the-safe) | The safe's code | <SiteLink href="/casino/breakthesafe/fair">Break the Safe fairness</SiteLink> |
+| Lottery | [Seed + HMAC](#seed--hmac-lottery-and-giveaways) | The server seed (→ winning ticket) | <SiteLink href="/casino/lottery/fair">Lottery fairness</SiteLink> |
+| Giveaways | [Seed + HMAC](#seed--hmac-lottery-and-giveaways) | The server seed (→ winning entry) | The giveaway's own page |
+
+The [in-game casino](/docs/casino/in-game) (jackpot, duels, Towers) draws its results on
+the website's server from a seed committed before each game, but does not show the
+seeds, so it is not covered by this page.
+
+All random values come from a cryptographically secure generator.
+
+## Commit-reveal: coinflips, jackpot, Break the Safe
+
+For these games the **result is chosen when the round is created**. The server publishes
+
+```text
+hash = SHA-256( fields joined with "-" )
+```
+
+where the fields include the result itself, a secret **server seed** and a **public seed**.
+The hash is shown while the round is open; the server seed (and the result) are revealed
+when it ends. Recompute the hash from the revealed values: if it matches the hash published
+before you played, the result was fixed in advance and was not changed.
+
+<Figure name="commit-reveal" />
+
+The fields and their order differ per game. Use them **exactly** as shown on the
+verification page (as text, no padding added or removed):
+
+| Game | Hashed string | Fields |
+| --- | --- | --- |
+| Coinflip | `serverSeed-win-publicSeed` | `serverSeed` and `publicSeed` are 16 random letters and digits. `win` is the winning side, `1` = Red, `2` = Blue. |
+| Super Jackpot | `serverSeed-publicSeed-round-winningFactor` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99). `round` is the round number. `winningFactor` is a decimal in [0, 1) with 16 decimals, for example `0.5363901946693712`. |
+| Break the Safe | `serverSeed-publicSeed-round-code` | `serverSeed` is 32 hex characters. `publicSeed` is 10 digits (five pairs 01 to 99, shown during the round). `round` is the safe number. `code` is the code **without leading zeros**, so code `0042` is hashed as `42`. |
+
+### Coinflip
+
+```js
+import { createHash } from "node:crypto";
+
+// win: 1 = Red, 2 = Blue
+function verifyCoinflip(serverSeed, publicSeed, win, hash) {
+  const computed = createHash("sha256")
+    .update(`${serverSeed}-${win}-${publicSeed}`)
+    .digest("hex");
+  return computed === hash;
+}
+```
+
+### Super Jackpot
+
+The winning factor picks the winning **ticket**: every $0.01 (one cent) deposited is one
+ticket, handed out in deposit order. The first player holds tickets `0` to `d₁`, every
+next player `previous + 1` to `previous + d` (where `d` is their deposit in cents and
+`previous` is the total deposited before them).
+
+```text
+winning ticket = floor(pot in cents × winningFactor)
+```
+
+The multiplication is exact (decimal, not floating point), so this snippet does it with
+integers:
+
+```js
+import { createHash } from "node:crypto";
+
+// deposits: each player's deposit in cents, in deposit order.
+// Returns the winner's position in that list (0 = first depositor).
+function verifyJackpot(serverSeed, publicSeed, round, winningFactor, hash, deposits) {
+  const hashOk =
+    createHash("sha256")
+      .update(`${serverSeed}-${publicSeed}-${round}-${winningFactor}`)
+      .digest("hex") === hash;
+  const pot = deposits.reduce((sum, d) => sum + d, 0);
+  const [whole, decimals = ""] = winningFactor.split(".");
+  const ticket = Number(
+    (BigInt(pot) * BigInt(whole + decimals)) / 10n ** BigInt(decimals.length)
+  );
+  let previous = 0;
+  let winner = -1;
+  deposits.forEach((d, i) => {
+    const low = i === 0 ? previous : previous + 1;
+    if (winner === -1 && ticket >= low && ticket <= previous + d) {
+      winner = i;
+    }
+    previous += d;
+  });
+  return { hashOk, ticket, winner };
+}
+```
+
+### Break the Safe
+
+```js
+import { createHash } from "node:crypto";
+
+// code: the safe's code as a number (no leading zeros), e.g. 42 for "0042"
+function verifySafe(serverSeed, publicSeed, round, code, hash) {
+  const computed = createHash("sha256")
+    .update(`${serverSeed}-${publicSeed}-${round}-${code}`)
+    .digest("hex");
+  return computed === hash;
+}
+```
+
+## Seed + HMAC: lottery and giveaways
+
+The lottery and giveaways pick a winner from tickets or entries that are only known when
+the round ends, so they commit to a **seed** instead of a result:
+
+<Steps>
+<Step>
+
+### Before the round: commit
+
+The server generates a secret **server seed** (32 random bytes, written as 64 hex
+characters) and publishes `serverSeedHash = SHA-256(serverSeed)` together with a public
+**client seed** (16 random bytes as hex). Both are public from the start of the round.
+
+</Step>
+<Step>
+
+### The draw
+
+The **nonce** is the lottery or giveaway number. The roll is
+
+```text
+hmac  = HMAC-SHA256(key = serverSeed, message = "<clientSeed>:<number>")
+roll  = first 13 hex characters of hmac (52 bits) ÷ 2^52      → a number in [0, 1)
+index = floor(roll × count)
+```
+
+The key is the server seed **as text** (its 64 hex characters), not the decoded bytes.
+
+- **Lottery:** `count` is the number of tickets sold; the winner is the ticket at position
+  `index` when all tickets are sorted by ticket number, lowest first.
+- **Giveaways:** `count` is the number of entries; the winner is the entry at position
+  `index` in the order the entries were made.
+
+</Step>
+<Step>
+
+### After the round: reveal
+
+The server seed is revealed when the round ends. Check that `SHA-256(serverSeed)` equals
+the published hash, then recompute `index`.
+
+</Step>
+</Steps>
+
+<Figure name="seed-hmac-draw" />
+
+<Tabs items={["JavaScript", "Python"]}>
+<Tab value="JavaScript">
+
+```js
+import { createHash, createHmac } from "node:crypto";
+
+// number: the lottery or giveaway number; count: tickets sold or entries
+function verifyDraw(serverSeed, serverSeedHash, clientSeed, number, count) {
+  const hashOk =
+    createHash("sha256").update(serverSeed).digest("hex") === serverSeedHash;
+  const hmac = createHmac("sha256", serverSeed)
+    .update(`${clientSeed}:${number}`)
+    .digest("hex");
+  const roll = Number.parseInt(hmac.slice(0, 13), 16) / 2 ** 52;
+  return { hashOk, index: Math.floor(roll * count) };
+}
+```
+
+</Tab>
+<Tab value="Python">
+
+```python
+import hashlib, hmac
+
+def verify_draw(server_seed, server_seed_hash, client_seed, number, count):
+    hash_ok = hashlib.sha256(server_seed.encode()).hexdigest() == server_seed_hash
+    digest = hmac.new(server_seed.encode(), f"{client_seed}:{number}".encode(),
+                      hashlib.sha256).hexdigest()
+    roll = int(digest[:13], 16) / 2**52
+    return hash_ok, int(roll * count)
+```
+
+</Tab>
+</Tabs>
+
+<Callout type="info" title="Imported lotteries and giveaways">
+  Lotteries and giveaways imported from the old site were drawn there; their server seed
+  is not shown, so they cannot be re-verified with this formula.
+</Callout>

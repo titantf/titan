@@ -1,0 +1,166 @@
+/*
+ * The signed-out front page. The site's brand colour carries the hero and the
+ * last call: Titan blue (`titanblue`, #4bdeff, from the game's chat colours)
+ * by default, or the accent colour the visitor picked (`data-accent` on
+ * <html>, see @hype/ui globals.css). The ink on it is the brand's own
+ * foreground: deep navy on the light fills, white on the deep ones. Each chapter takes
+ * one Team Fortress 2 team colour (BLU, YLW, RED, GRN) and keeps it whatever
+ * the theme. White sits on BLU and red, ink sits on yellow and green: every
+ * pair is at least 4.5:1 (WCAG AA). The colour blocks look the same in light
+ * and dark; only the paper panels inside them follow the theme.
+ */
+.titan-landing {
+	--tl-titan: var(--brand);
+	--tl-on-titan: var(--brand-foreground);
+	/* The brand as text on the page: a deep cut on white, itself on the dark page. */
+	--tl-titan-text: var(--brand-text);
+	--tl-blu: #3f7397;
+	--tl-ylw: #e7b53b;
+	--tl-red: #b8383b;
+	--tl-grn: #729e42;
+	--tl-ink: #1c1a17;
+	--tl-cream: #fbf6ea;
+}
+
+/* The four team colours as one stripe: the mark of the page. */
+.tl-stripe {
+	background: linear-gradient(
+		90deg,
+		var(--tl-red) 0 25%,
+		var(--tl-blu) 25% 50%,
+		var(--tl-ylw) 50% 75%,
+		var(--tl-grn) 75% 100%
+	);
+}
+
+/* The running line under the hero. Two copies of the text slide one width. */
+.tl-ticker {
+	animation: tl-ticker 38s linear infinite;
+}
+@keyframes tl-ticker {
+	to {
+		transform: translateX(-50%);
+	}
+}
+
+/*
+ * The rows of community prints ("This is Titan"). Each row is its list drawn
+ * twice, sliding one list width; the second row runs the other way. They stop
+ * under the pointer, on keyboard focus and with the pause button. With
+ * reduced motion nothing moves: the copy goes and the row scrolls by hand.
+ */
+.tl-reel {
+	animation: tl-ticker 80s linear infinite;
+}
+.tl-reel[data-reverse] {
+	animation-duration: 96s;
+	animation-direction: reverse;
+}
+.tl-reel-box:hover .tl-reel,
+.tl-reel-box:focus-within .tl-reel,
+.tl-reel-box[data-paused] .tl-reel {
+	animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+	.tl-reel {
+		animation: none;
+	}
+	.tl-reel [data-copy] {
+		display: none;
+	}
+	.tl-reel-row {
+		overflow-x: auto;
+	}
+}
+
+/* The mark in the hero breathes very slightly; it never spins. */
+.tl-float {
+	animation: tl-float 9s ease-in-out infinite alternate;
+}
+@keyframes tl-float {
+	from {
+		transform: translateY(0) rotate(-7deg);
+	}
+	to {
+		transform: translateY(-14px) rotate(-4deg);
+	}
+}
+
+/* Pictures and panels settle into place as they scroll in (no blur, no fade of text). */
+@supports (animation-timeline: view()) {
+	.tl-settle {
+		animation: tl-settle linear both;
+		animation-range: entry 0% entry 70%;
+		animation-timeline: view();
+	}
+	@keyframes tl-settle {
+		from {
+			transform: translateY(36px) scale(0.97);
+		}
+		to {
+			transform: none;
+		}
+	}
+}
+
+/* Range slider of the session calculator, in the chapter's colour. */
+.tl-range {
+	width: 100%;
+	height: 2.75rem;
+	appearance: none;
+	background: transparent;
+}
+.tl-range::-webkit-slider-runnable-track {
+	height: 0.75rem;
+	background: linear-gradient(
+		90deg,
+		var(--tl-ylw) var(--tl-fill, 0%),
+		color-mix(in oklab, currentColor 14%, transparent) var(--tl-fill, 0%)
+	);
+	border-radius: 999px;
+}
+.tl-range::-moz-range-track {
+	height: 0.75rem;
+	background: color-mix(in oklab, currentColor 14%, transparent);
+	border-radius: 999px;
+}
+.tl-range::-moz-range-progress {
+	height: 0.75rem;
+	background: var(--tl-ylw);
+	border-radius: 999px;
+}
+.tl-range::-webkit-slider-thumb {
+	width: 2rem;
+	height: 2rem;
+	margin-top: -0.625rem;
+	appearance: none;
+	background: var(--tl-ink);
+	border: 4px solid var(--tl-ylw);
+	border-radius: 999px;
+}
+.tl-range::-moz-range-thumb {
+	width: 1.5rem;
+	height: 1.5rem;
+	background: var(--tl-ink);
+	border: 4px solid var(--tl-ylw);
+	border-radius: 999px;
+}
+.tl-range:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 4px;
+}
+
+/* One wheel of the practice safe: the digit rolls when it changes. */
+.tl-digit {
+	animation: tl-roll 180ms ease-out;
+}
+@keyframes tl-roll {
+	from {
+		opacity: 0.2;
+		transform: translateY(-45%);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}

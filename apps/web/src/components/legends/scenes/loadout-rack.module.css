@@ -1,0 +1,279 @@
+/*
+ * The rack of the Loadout chapter's scene (loadout-scene.tsx and
+ * loadout-scene-parts.tsx): the cabinet, its shelves of hats and chips, and
+ * the item buttons. The scene's sizes (--head, --chip) and colours come from
+ * loadout-scene.module.css on the scene root.
+ */
+
+/* -------------------------------- the rack -------------------------------- */
+
+.rack {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: clamp(6px, 1.6cqh, 12px);
+	justify-content: space-between;
+	min-width: 0;
+	min-height: 0;
+	padding: clamp(8px, 1.8cqw, 16px);
+	background: linear-gradient(to bottom, #38322c, #2a2623);
+	border-radius: 14px;
+}
+
+/* A gold cornice along the top of the cabinet. */
+.rack::before {
+	position: absolute;
+	top: 0;
+	right: 8%;
+	left: 8%;
+	height: 4px;
+	content: "";
+	background: #e9c47a;
+	border-radius: 0 0 4px 4px;
+	opacity: 0.7;
+}
+
+.rackHead {
+	display: flex;
+	gap: 0.5em;
+	align-items: baseline;
+	justify-content: space-between;
+}
+
+.rackTitle {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: clamp(0.85rem, 2.4cqw, 1.25rem);
+	font-weight: 900;
+	color: #e9c47a;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+}
+
+.count {
+	margin: 0;
+	font-size: clamp(0.65rem, 1.5cqw, 0.8rem);
+	font-variant-numeric: tabular-nums;
+	color: rgb(246 234 208 / 0.7);
+	text-align: right;
+}
+
+.group {
+	min-width: 0;
+	padding: 0;
+	margin: 0;
+	border: 0;
+}
+
+.hats {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	row-gap: clamp(4px, 1cqh, 10px);
+}
+
+.shelves {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: clamp(6px, 1.6cqw, 14px);
+}
+
+.shelfLabel {
+	display: block;
+	margin-bottom: 0.2em;
+	font-size: clamp(0.6rem, 1.3cqw, 0.75rem);
+	font-weight: 700;
+	color: rgb(246 234 208 / 0.6);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+}
+
+.chips {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	justify-items: center;
+}
+
+/* One item button: a fill behind it that shows on hover and when worn. */
+.item {
+	position: relative;
+	display: grid;
+	place-items: end center;
+	min-width: 0;
+	padding: 0;
+	margin: 0;
+	color: inherit;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.item::before {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background: rgb(233 196 122 / 0.2);
+	border-radius: 10px;
+	opacity: 0;
+	transition: opacity 160ms ease;
+}
+
+.item[data-shape="hat"] {
+	padding: calc(var(--head) * 0.62) 0 6px;
+}
+
+.item[data-shape="hat"]::before {
+	bottom: 6px;
+	border-radius: 10px 10px 0 0;
+}
+
+/* The shelf plank: one continuous board along each row of hats. */
+.item[data-shape="hat"]::after {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: 6px;
+	content: "";
+	background: color-mix(in srgb, #e9c47a 38%, #24211e);
+}
+
+.item[data-shape="chip"] {
+	place-items: center;
+	padding: calc(var(--chip) * 0.26);
+}
+
+.item[data-shape="chip"]::before {
+	border-radius: 999px;
+}
+
+.item:hover::before {
+	opacity: 0.45;
+}
+
+.item[aria-pressed="true"]::before {
+	opacity: 1;
+}
+
+.item[data-shape="hat"][aria-pressed="true"]::after {
+	background: #e9c47a;
+}
+
+.item:focus-visible {
+	outline: 2px solid #e9c47a;
+	outline-offset: 2px;
+}
+
+.lift {
+	position: relative;
+	display: inline-flex;
+	isolation: isolate;
+	transition: transform 180ms ease;
+}
+
+/* A hat waits on a mannequin head on a short neck. */
+.item[data-shape="hat"] .lift {
+	padding-bottom: calc(var(--head) * 0.16);
+}
+
+.item[data-shape="hat"] .lift::after {
+	position: absolute;
+	bottom: 0;
+	left: 50%;
+	z-index: -1;
+	width: calc(var(--head) * 0.3);
+	height: calc(var(--head) * 0.26);
+	content: "";
+	background: #8c7757;
+	border-radius: 2px 2px 0 0;
+	transform: translateX(-50%);
+}
+
+.item:hover .lift {
+	transform: translateY(-2px);
+}
+
+.item[aria-pressed="true"] .lift {
+	transform: translateY(-4px);
+}
+
+/* Rack art is still until its button is hovered or focused. */
+.item [data-flair-art],
+.item [data-flair-art]::before,
+.item [data-flair-art]::after,
+.item [data-flair-art] * {
+	animation-play-state: paused;
+}
+
+.item:is(:hover, :focus-visible) [data-flair-art],
+.item:is(:hover, :focus-visible) [data-flair-art]::before,
+.item:is(:hover, :focus-visible) [data-flair-art]::after,
+.item:is(:hover, :focus-visible) [data-flair-art] * {
+	animation-play-state: running;
+}
+
+.head {
+	position: relative;
+	display: block;
+	width: var(--head);
+	height: var(--head);
+	background: radial-gradient(circle at 40% 32%, #f6ead0, #cdb88f 62%, #9b8664);
+	border-radius: 50%;
+}
+
+.disc {
+	position: relative;
+	display: block;
+	width: var(--chip);
+	height: var(--chip);
+	background: #2b2350;
+	border-radius: 50%;
+}
+
+.chipBase {
+	position: relative;
+	display: flex;
+	background: #2b2350;
+	border-radius: 50%;
+}
+
+.chipFigure {
+	--lit: #ffffff;
+
+	position: relative;
+	display: block;
+	width: var(--chip);
+	height: var(--chip);
+	overflow: hidden;
+	color: #f6ead0;
+	border-radius: 50%;
+}
+
+/* ---------------------------- portrait (phones) --------------------------- */
+
+@container rotl-loadout (orientation: portrait) {
+	.rackTitle {
+		font-size: clamp(0.75rem, 3.6cqw, 1.1rem);
+	}
+
+	.count {
+		font-size: clamp(0.6rem, 2.8cqw, 0.75rem);
+	}
+
+	.hats {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
+
+	.shelfLabel {
+		display: none;
+	}
+}
+
+/* ------------------------------- motion ---------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+	.item::before,
+	.lift {
+		transition: none;
+	}
+}

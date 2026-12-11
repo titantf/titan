@@ -1,0 +1,1246 @@
+"umc_mapcycle"
+{
+    // "(Special Events) Scream Fortress 2023"
+    // {
+    //     "maps_invote"   "1"
+        
+    //     // in-game maps
+    //     "arena_lumberyard_event" {}
+    //     "arena_perks" {}
+    //     "cp_ambush_event" {}
+    //     "cp_degrootkeep_rats" {}
+    //     "cp_gorge_event" {}
+    //     "cp_lavapit_final" {}
+    //     "cp_manor_event" {}
+    //     "cp_spookeyridge" {}
+    //     "cp_sunshine_event" {}
+    //     "ctf_crasher" {}
+    //     "ctf_helltrain_event" {}
+    //     "koth_bagel_event" {}
+    //     "koth_harvest_event" {}
+    //     "koth_lakeside_event" {}
+    //     "koth_los_muertos" {}
+    //     "koth_maple_ridge_event" {}
+    //     "koth_megalo" {}
+    //     "koth_moonshine_event" {}
+    //     "koth_sawmill_event" {}
+    //     "koth_slasher" {}
+    //     "koth_slaughter_event" {}
+    //     "koth_slime" {}
+    //     "koth_synthetic_event" {}
+    //     "koth_undergrove_event" {}
+    //     "koth_viaduct_event" {}
+    //     "pd_cursed_cove_event" {}
+    //     "pd_farmageddon" {}
+    //     "pd_mannsylvania" {}
+    //     "pd_monster_bash" {}
+    //     "pd_pit_of_death_event" {}
+    //     "pl_bloodwater" {}
+    //     "pl_corruption" {}
+    //     "pl_fifthcurve_event" {}
+    //     "pl_hasslecastle" {}
+    //     "pl_millstone_event" {}
+    //     "pl_precipice_event_final" {}
+    //     "pl_rumble_event" {}
+    //     "pl_sludgepit_event" {}
+    //     "pl_spineyard" {}
+    //     "pl_terror_event" {}
+    //     "plr_hacksaw_event" {}
+    //     "plr_hightower_event" {}
+    //     "sd_doomsday_event" {}
+        
+    //     // workshop maps
+    // }
+    
+    // "(Special Events) Smissmas 2023"
+    // {
+    //    "maps_invote"   "1"
+        
+    //     // in-game maps
+    //     "cp_altitude" {}
+    //     "cp_brew" {}
+    //     "cp_carrier" {}
+    //     "cp_frostwatch" {}
+    //     "cp_gravelpit_snowy" {}
+    //     "ctf_doublecross_snowy" {}
+    //     "ctf_frosty" {}
+    //     "ctf_haarp" {}
+    //     "ctf_snowfall_final" {}
+    //     "ctf_turbine_winter" {}
+    //     "koth_cascade" {}
+    //     "koth_krampus" {}
+    //     "koth_snowtower" {}
+    //     "pd_galleria" {}
+    //     "pd_snowville_event" {}
+    //     "pl_breadspace" {}
+    //     "pl_camber" {}
+    //     "pl_chilly" {}
+    //     "pl_coal_event" {}
+    //     "pl_emerge" {}
+    //     "pl_frostcliff" {}
+    //     "pl_pier" {}
+    //     "pl_rumford_event" {}
+    //     "pl_wutville_event" {}
+    //     "plr_hacksaw" {}
+        
+    //     // workshop maps
+    //     "workshop_2628069759" { "display" "pl_polar" }
+    //     "workshop_2648724197" { "display" "cp_flitterfield" }
+    //     "workshop_2658985160" { "display" "cp_smissmaspark" }
+    //     "workshop_568587493" { "display" "cp_dustbowl_winter" }
+    //     "workshop_2249347647" { "display" "pl_coldwater" }
+    //     "workshop_562822030" { "display" "pl_badwater_snowy" }
+    //     "workshop_570272140" { "display" "arena_coldyard" }
+    //     "workshop_1194817754" { "display" "ctf_snowfort" }
+    //     "workshop_1235952258" { "display" "arena_ravine_event" }
+    //     "workshop_2674307789" { "display" "pl_frostpit" }
+    //     "workshop_460499484" { "display" "koth_arctic" }
+    //     "workshop_655567753" { "display" "cp_shelter" }
+    //     "workshop_557778005" { "display" "cp_gorge_xmas" }
+    //     "workshop_1233182038" { "display" "cp_5gorge_xmas" }
+    //     "workshop_1212874247" { "display" "cp_degrootkeep_xmas" }
+    //     "workshop_820282315" { "display" "cp_powerhouse_snowy" }
+    //     "workshop_569382106" { "display" "cp_snowlands" }
+    //     "workshop_1583805523" { "display" "pl_coldrush" }
+    //     "workshop_577236574" { "display" "pl_frostward" }
+    //     "workshop_1587916654" { "display" "plr_highertower_arctic" }
+    //     "workshop_569220215" { "display" "sd_holiday" }
+    //     "workshop_1592321046" { "display" "koth_harvest_winter" }
+    //     "workshop_2430866084" { "display" "koth_winter_harvest" }
+    //     "workshop_576822778" { "display" "koth_jinglejam" }
+    //     "workshop_1325184768" { "display" "koth_snowvalley" }
+    //     "workshop_2781286631" { "display" "koth_snowtower" }
+    //     "workshop_558352341" { "display" "cp_snowlodge" }
+    //     "workshop_1861078954" { "display" "cp_snowlodge_event" }
+    //     "workshop_454159250" { "display" "cp_stoneyridge" }
+    //     "workshop_1505740227" { "display" "ctf_frosty" }
+    //     "workshop_571298273" { "display" "ctf_frozenbarn" }
+    //     "workshop_1231741449" { "display" "ctf_turbine_festive" }
+    //     "workshop_1329687967" { "display" "cp_coldlands" }
+    //     "workshop_1502062545" { "display" "koth_coldlands" }
+    //     "workshop_1530568601" { "display" "koth_frostmoon" }
+    //     "workshop_2415638910" { "display" "arena_staple" }
+    //     "workshop_2302187131" { "display" "cp_snowpit" }
+    //     "workshop_2721024110" { "display" "pd_snowedin" }
+    //     "workshop_454181894" { "display" "trade_minecraft_anvil_winter" }
+    //     "workshop_454207919" { "display" "trade_minecraft_winmill_winter" }
+    //     "workshop_454243501" { "display" "trade_minecraft_village_winter" }
+    //     "workshop_454232028" { "display" "trade_minecraft_cliffside_winter" }
+    //     "workshop_454151603" { "display" "trade_minecraft_river_winter" }
+    //     "workshop_2697545035" { "display" "plr_hivertower" }
+    // }
+    
+    // "(Featured) Summer 2023"
+    // {
+    //     "cp_hardwood_final" {}
+    //     "cp_reckoner" {}
+    //     "cp_sulfur" {}
+    //     "ctf_pelican_peak" {}
+    //     "koth_rotunda" {}
+    //     "koth_sharkbay" {}
+    //     "pd_selbyen" {}
+    //     "pl_cashworks" {}
+    //     "pl_phoenix" {}
+    //     "pl_venice" {}
+    // }
+    
+    "Recently Added"
+    {
+        "maps_invote"   "0"
+        
+        "workshop_3239201271" { "display" "gungame_badworks" }
+        "workshop_3238269893" { "display" "gungame_forgecall" }
+        "workshop_3238254048" { "display" "gungame_deadlock" }
+        "workshop_3238279456" { "display" "gungame_hydro" }
+        "workshop_3241124362" { "display" "gungame_razorpoint" }
+        "workshop_2986350446" { "display" "arena_mw2_highrise (Minigames)" }
+        "workshop_2942103642" { "display" "gg_dust2_dmvm (TF:GO)" }
+        "workshop_2907152332" { "display" "ctf_minetest (Minigames)" }
+        "workshop_2833000257" { "display" "pipeball_canyon (Minigames)" }
+        "workshop_2908047554" { "display" "bomberman (Minigames)" }
+        "workshop_2947759061" { "display" "tfdb_wiisports (Dodgeball)" }
+        "workshop_1498435996" { "display" "tfdb_shapes (Dodgeball)" }
+        "workshop_2897433349" { "display" "arena_6fort (Class Wars)" }
+    }
+    
+    "x1000 Classics"
+    {
+        "maps_invote"   "0"
+        
+        "cp_orange_plaza" {}
+        "cp_orange_plaza_titan_v2d" {}
+        "cp_orange_transport_alpha3" {}
+        "cp_orange_x_7" {}
+        "cp_orange_x3_8cp" {}
+        "cp_orange_sg_v4" {}
+        "workshop_911488601" { "display" "cp_orange_50f_tower_v7" }
+        "workshop_883953316" { "display" "cp_orange_50f_tower_v6" }
+        "cp_paint_can_x10_event_r2b" {}
+        "plr_2xhighertower_v2" {}
+        "plr_highertower" {}
+        "plr_highertower_extended" {}
+        "plr_hightower" {}
+    }
+    
+    "x1000"
+    {
+        "maps_invote"   "0"
+        
+        "cp_orange_plaza" {}
+        "cp_orange_plaza_titan_v2d" {}
+        "cp_orange_transport_alpha3" {}
+        "cp_orange_x_7" {}
+        "cp_orange_x3_8cp" {}
+        "cp_orange_sg_v4" {}
+        "cp_orange_final" {}
+        "cp_oranges_rc1" {}
+        "workshop_911488601" { "display" "cp_orange_50f_tower_v7" }
+        "workshop_883953316" { "display" "cp_orange_50f_tower_v6" }
+        "cp_paint_can_x10_event_r2b" {}
+        "cp_paint_can" {}
+        "cp_orange_sg" {}
+        "cp_orange_z7" {}
+        "cp_orange_transition_v2" {}
+        "workshop_2325686639" { "display" "cp_orange_x6" }
+        "workshop_2673993707" { "display" "cp_orange_zn1" }
+        "workshop_2686896669" { "display" "cp_orange_zn1_winter" }
+        "dm_bigcity" {}
+        "ctf_2fooooooooooooooooort_rc3" {}
+        "ctf_2fort" {}
+        "ctf_2fort_invasion" {}
+        "ctf_turbine" {}
+        "ctf_turrrrrrrrrrrrrrrrrbine_fix3" {}
+        "plr_2xhighertower_v2" {}
+        "plr_highertower" {}
+        "plr_highertower_extended" {}
+        "plr_hightower" {}
+        "plr_hightower_event" {}
+        "workshop_1942626656" { "display" "plr_desertbus" }
+        "workshop_2623801856" { "display" "plr_desertbus_event" }
+        "workshop_2546962370" { "display" "plr_medieval_hightower" }
+        "workshop_2785348269" { "display" "ctf_2fort_doublebridge" }
+        "workshop_2245378170" { "display" "cp_badmap_a16" }
+        "workshop_2373473810" { "display" "ctf_turbine_destructible" }
+        "workshop_2518358512" { "display" "plr_hightower_destructible" }
+        "workshop_2222256262" { "display" "ctf_2fort_destructible" }
+    }
+    
+    "Adventure Classics"
+    {
+        "maps_invote"   "0"
+        
+        //"ach_villains_city_day_v3" {}
+        //"ach_villains_city_fall_v3" {}
+        //"ach_villains_city_night_v3" {}
+        "ach_villains_city_winter_v3" {}
+        "achievement_apg_r16c" {}
+        "achievement_engineer" {}
+        "dm_House_of_Fun_fix" {}
+        "dm_mariokart2_b3" {}
+        "dm_mariokart3_v1" {}
+        "dm_sdm_final" {}
+        "mario_kart_2012_b3" {}
+        "workshop_756788998" { "display" "oot3d_hyrule" }
+        "trade_Appleloosa_v2" {}
+        "trade_clocktown_b2a" {}
+        "trade_hopi_plaza_v2" {}
+        "trade_icerink_b3a" {}
+        "trade_mega" {}
+        "trade_mega_oagwinter" {}
+        "trade_minecraft_neon_v195" {}
+        "trade_minecraft_realms_v2" {}
+        "trade_minecraft_village_w21" {}
+        "trade_minecraftworld_a7" {}
+        "trade_mmm_v1" {}
+        "trade_museum_final" {}
+        "trade_plaza_2" {}
+        "trade_plaza_max" {}
+        "trade_plaza_ox3_b4_fixed" {}
+        "trade_sunset_saloon_r2_2" {}
+    }
+    
+    "Adventure Classics 2021"
+    {
+        "maps_invote"   "0"
+        
+        "workshop_1573106923" { "display" "gmodtech_hotel_v1" }
+    }
+    
+    "Adventure"
+    {
+        "maps_invote"   "1"
+        
+        "ach_villains_city_day_v3" {}
+        "ach_villains_city_fall_v3" {}
+        "ach_villains_city_night_v3" {}
+        "ach_villains_city_winter_v3" {}
+        "achievement_apg_r16c" {}
+        "achievement_engineer" {}
+        "chill_cabin_final" {}
+        "cm_stantonmoor_u4" {}
+        "workshop_2487430950" { "display" "crypto_forest" }
+        "cyberpunk" {}
+        "cyberpunk2_a" {}
+        "dm_House_of_Fun_fix" {}
+        "dm_mariokart2_b3" {}
+        "dm_mariokart3_v1" {}
+        "dm_sdm_final" {}
+        "drudtown_028" {}
+        "workshop_1573106923" { "display" "gmodtech_hotel_v1" }
+        "harbl_hotel" {}
+        "hgss_goldenrodcity_b2" {}
+        "kirby_blowout_blast_a1" {}
+        "mario_kart_2012_b3" {}
+        "monodies_alpha" {}
+        "oot3d_hyrule" {}
+        "pkmn_goldenrodcity_b3" {}
+        "pkmn_mountsilver_b2f" {}
+        "pkmn_olivinecity_b3f" {}
+        "pkmn_sootopoliscity_b4f" {}
+        "rats_tequila_b01" {}
+        "sa2b_chao_world_v1" {}
+        "sb_atlantis_b14a" {}
+        "sm64_big_boos_haunt" {}
+        "sm64_hazy_maze_cave" {}
+        "sm64_star_road_b2" {}
+        "tf_doom_e1m1_v01" {}
+        "trade_3d_land_v3" {}
+        "trade_Appleloosa_v2" {}
+        "trade_abstract2" {}
+        "trade_alley_rc6" {}
+        "trade_apadiel" {}
+        "trade_catplanet_v2" {}
+        "trade_center_b1" {}
+        "trade_clocktown_b2a" {}
+        "trade_coni" {}
+        "trade_enjucity_a1" {}
+        "trade_finalfantasy_town" {}
+        "trade_frantic_factory_v4a" {}
+        "trade_hopi_plaza_v2" {}
+        "trade_houseofchaos2" {}
+        "trade_icerink_b3a" {}
+        "trade_imagination_a6" {}
+        "trade_industry_v3f" {}
+        "trade_justplay_b1" {}
+        "trade_krustykrab" {}
+        "trade_madagascar" {}
+        "trade_manhatten" {}
+        "trade_mega" {}
+        "trade_minecraft_neon_v195" {}
+        "trade_minecraft_realms_v2" {}
+        "trade_minecraft_village_w21" {}
+        "trade_minecraftworld_a7" {}
+        "trade_mmm_v1" {}
+        "trade_mumbos_mountain_v2" {}
+        "trade_museum_final" {}
+        "trade_plaza_2" {}
+        "trade_plaza_max" {}
+        "trade_plaza_ox3_b4_fixed" {}
+        "trade_plaza_station_square_v1" {}
+        "trade_psykopat2_fix" {}
+        "trade_psykopat2_xmas" {}
+        "trade_rainbow_palace_v1a" {}
+        "trade_reggie" {}
+        "trade_riverwood_b6_yelldowfix" {}
+        "trade_rogueport" {}
+        "trade_rustboro_r4a" {}
+        "trade_slider_shore_v4" {}
+        "trade_smsdelfinoplaza_a4" {}
+        "trade_speed_highway_v1" {}
+        "trade_stadium_a58" {}
+        "trade_stardust" {}
+        "trade_sunset_saloon_r2_2" {}
+        "trade_templeofdonger_v71" {}
+        "trade_what_fix" {}
+        "ww_outset_island" {}
+        "workshop_2578001777" { "display" "manor_of_mischief" }
+        "workshop_2840122105" { "display" "dm_newhorizon" }
+        //"idle_trade_inkopolis_b1" {}
+        //"mcwallmart_g3_winter_256" {}
+        //"trade_minecraft_fishpond_f15" {}
+    }
+    
+    "Boss Fight"
+    {
+        "maps_invote"   "1"
+        
+        "workshop_1636387301" { "display" "boss_jevil_v4b" }
+        "workshop_763910224" { "display" "my_world_x9b" }
+        "workshop_2742632152" { "display" "boss_big_shot_v4" }
+        "xmas_party_b5" {}
+    }
+    
+    "Bunny Hop"
+    {
+        "maps_invote"   "0"
+        
+        "bhop_arcane_v1" {}
+        "bhop_goldsrc_tf2" {}
+        "bhop_kib" {}
+        "bhop_space" {}
+    }
+    
+    "Class Wars"
+    {
+        "maps_invote"   "0"
+        
+        "workshop_2897433349" { "display" "arena_6fort" }
+        "workshop_2674158263" { "display" "arena_seashore" }
+        "arena_badlands" {}
+        "arena_byre" {}
+        "arena_chounai_b2" {}
+        "arena_courtyard_a3" {}
+        "arena_discovery_rc2" {}
+        "arena_granary" {}
+        "arena_lumberyard" {}
+        "arena_nucleus" {}
+        "arena_offblast_final" {}
+        "arena_ravine" {}
+        "arena_shockwave_b1" {}
+        "arena_snowcastle_b2" {}
+        "arena_watchtower" {}
+        "arena_well" {}
+        "arena_yunshu_rc1" {}
+    }
+    
+    "Casual"
+    {
+        "maps_invote"   "0"
+        
+        "workshop_666366518" { "display" "cp_helmsdeep" }
+        "workshop_854220622" { "display" "cp_priderock" }
+        "workshop_619869471" { "display" "cp_sulfur" }
+        "workshop_2068252300" { "display" "cp_fulgur" }
+        "workshop_962571666" { "display" "cp_heartoftheoak" }
+        "workshop_454268748" { "display" "cp_burghausen" }
+        "workshop_543841027" { "display" "plr_effigy" }
+        "workshop_2400136962" { "display" "pd_gump" }
+        "workshop_2154902912" { "display" "rd_asteroid_redux" }
+        "workshop_1280923934" { "display" "pd_steamedhams" }
+        "workshop_656811765" { "display" "pd_tribute" }
+        "workshop_633906666" { "display" "pd_degroot" }
+        "workshop_2447162564" { "display" "cp_infinite" }
+    }
+    
+    "April Fools"
+    {
+        "maps_invote"   "0"
+        
+        "workshop_1350561543" { "display" "pd_bitconnect" }
+        "workshop_454147823" { "display" "koth_trainsawlaser" }
+        "workshop_454155669" { "display" "koth_wubwubwub" }
+    }
+    
+    "Deathmatch"
+    {
+        "dm_duel_v1c" {}
+        "dm_halo_bloodgulch" {}
+    }
+    
+    "Deathrun Classics 2013"
+    {
+        "maps_invote"   "0"
+        
+        "dr_safety_first_final" {}
+        "dr_supermario64_v6b" {}
+        "vsh_dr_office_v2" {}
+    }
+    
+    "Deathrun Classics 2015"
+    {
+        "maps_invote"   "0"
+        
+        "dr_aconian_final" {}
+        "dr_bandicoot_egypt_v8" {}
+        "dr_castle_steveh_2c" {}
+        "dr_delay_b3" {}
+        "dr_derelict_prime_x" {}
+        "dr_divinity_vfinal" {}
+        "dr_dungeon_beta" {}
+        "dr_hallway_final" {}
+        // "dr_horrors" {}
+        "dr_industrial_v2b" {}
+        "dr_safety_first_final" {}
+        "dr_sawmill_final" {}
+        "dr_supermario64_v6b" {}
+        "dr_tantrum" {}
+        "dr_timetravel_fix" {}
+        "dr_trollrun_final_fix" {}
+        "dr_winterhill_beta2" {}
+        "dr_wintervalley_final" {}
+        "dr_wolfenstein_v1_2" {}
+        "dr_woods_b5" {}
+        "vsh_dr_forest_b7" {}
+        "vsh_dr_office_v2" {}
+    }
+    
+    "Deathrun"
+    {
+        "maps_invote"   "1"
+        
+        "dr_aconian_final" {}
+        "dr_airbase_v4a" {}
+        "dr_backrooms_v2a" {}
+        "dr_badger_escape_rc1" {}
+        "dr_bandicoot_egypt_v8" {}
+        "dr_castle_steveh_2c" {}
+        "workshop_1178408056" { "display" "dr_cyberpunk" }
+        "dr_dangerzone_fin4l" {}
+        "dr_delay_b3" {}
+        "dr_derelict_prime_x" {}
+        "dr_divinity_vfinal" {}
+        "dr_dlux_nightfall_v2" {}
+        "dr_dungeon_beta" {}
+        "dr_fall_guys_v1" {}
+        "dr_hallway_final" {}
+        "dr_industrial_v2b" {}
+        "dr_marioworld_redux_final1" {}
+        "dr_mineshaft_final" {}
+        "dr_multirun_final1" {}
+        "dr_nighttown_v1_3" {}
+        "dr_paradoxal_b9" {}
+        "dr_playstation" {}
+        "dr_psykopat2_v2" {}
+        "workshop_720541688" { "display" "dr_r60d_redux" }
+        "workshop_974215516" { "display" "dr_retroland" }
+        "dr_safety_first_final" {}
+        "dr_sawmill_final" {}
+        "workshop_2183648308" { "display" "dr_scprun" }
+        "dr_supermario64_v6b" {}
+        "dr_tantrum" {}
+        "dr_timetravel_fix" {}
+        "dr_trollrun_final_fix" {}
+        "dr_undertale_finished_v2fix2" {}
+        "dr_windows_xp" {}
+        "dr_winterhill_beta2" {}
+        "dr_wintervalley_final" {}
+        "dr_wolfenstein_v1_2" {}
+        "dr_woods_b5" {}
+        "workshop_2560972429" { "display" "dr_supermarket" }
+        "workshop_2611649834" { "display" "dr_chipper" }
+        "workshop_2146239416" { "display" "dr_outrun" }
+        "workshop_536809324" { "display" "vsh_dr_4halls_v6" }
+        "workshop_454129715" { "display" "vsh_dr_bank_v12a" }
+        "vsh_dr_forest_b7" {}
+        "vsh_dr_office_v2" {}
+        "workshop_2720792242" { "display" "dr_etard" }
+        "workshop_921015124" { "display" "dr_trump_tower" }
+        "workshop_1969500312" { "display" "dr_marioparty" }
+        "workshop_1082246078" { "display" "dr_supermonkeyball" }
+        "workshop_2091955984" { "display" "dr_neonoir" }
+        // "dr_horrors" {}
+    }
+    
+    "Dodgeball Classics"
+    {
+        "maps_invote"   "0"
+        
+        "tfdb_blucourt_intox" {}
+        "tfdb_box_night_a3" {}
+        "tfdb_box_sides_a3" {}
+        "tfdb_box_space_a5_fix" {}
+        "tfdb_crossing_b2b" {}
+        "tfdb_cwg_gym_v1" {}
+        "tfdb_float_a2_fix" {}
+        "tfdb_groove_v2" {}
+        "tfdb_octagon_a5_fix_nocross" {}
+        "tfdb_orangebox_b2" {}
+        "tfdb_redcourt_intox" {}
+        "tfdb_spacebox_a2" {}
+    }
+    
+    "Dodgeball"
+    {
+        "maps_invote"   "0"
+        
+        "tfdb_anotherbox_v2" {}
+        "tfdb_blucourt_intox" {}
+        "tfdb_box_night_a3" {}
+        "tfdb_box_sides_a3" {}
+        "tfdb_box_space_a5_fix" {}
+        "tfdb_box_tron" {}
+        "tfdb_bustle_v3" {}
+        "tfdb_citystreets" {}
+        "tfdb_crossing_b2b" {}
+        "tfdb_cwg_gym_v1" {}
+        "tfdb_desert_madness_a9" {}
+        "tfdb_float_a2_fix" {}
+        "tfdb_glowbox_b4" {}
+        "tfdb_greybox" {}
+        "tfdb_groove_v2" {}
+        "tfdb_indoor_tennis_b1a" {}
+        "tfdb_medievaltower_fixed" {}
+        "tfdb_miningaway" {}
+        "tfdb_octagon_a5_fix_nocross" {}
+        "tfdb_oilrig" {}
+        "tfdb_orangebox_b2" {}
+        "tfdb_redcourt_intox" {}
+        "tfdb_spacebox_a2" {}
+        "tfdb_teambox_final" {}
+        "tfdb_temple_v1" {}
+        "tfdb_tunnel_rc1_big" {}
+        "workshop_2947759061" { "display" "tfdb_wiisports" }
+        "workshop_1498435996" { "display" "tfdb_shapes" }
+    }
+    
+    "Fort Wars"
+    {
+        "maps_invote"   "0"
+        
+        "workshop_2907152332" { "display" "ctf_minetest" }
+        "fw_3cp_a1" {}
+        "fw_badapple_rushy" {}
+        "fw_blackout_v3c" {}
+        "fw_bridge_a1" {}
+        "fw_cube_b8" {}
+        "fw_enclosure" {}
+        "fw_forts_a2" {}
+        "fw_gas_a2" {}
+        "fw_halofoundry" {}
+        "fw_hellfire_b7" {}
+        "fw_ravine_2_a3" {}
+        "fw_rotisserie_b2_fix" {}
+        "fw_sewers_a3" {}
+        "fw_umbral_v2" {}
+        "fw_volcano_hideout_v1" {}
+        "fw_war_a1" {}
+    }
+    
+    // "Fortress Royale"
+    // {
+    //     "maps_invote"   "0"
+        
+    //     "br_battleroyal_72_v7" {}
+    //     "br_cairo_a7" {}
+    //     "br_einsamenwald_a1" {}
+    //     "br_fork_v8" {}
+    //     "br_mandrillmaze_b3" {}
+    //     "br_mario_a11" {}
+    //     "br_slider_shore_b4" {}
+    //     "br_superflat_v5" {}
+    //     "br_tikal_a3" {}
+    // }
+    
+    "Freak Fortress Classics 2013"
+    {
+        "maps_invote"   "0"
+        
+        "vsh_2fortdesk_v8" {}
+        "vsh_manncohq_v14" {}
+        "vsh_warebloom_r1a" {}
+    }
+    
+    "Freak Fortress Classics 2015"
+    {
+        "maps_invote"   "0"
+        
+        "vsh_2fortdesk_v8" {}
+        "vsh_apg_v2" {}
+        "vsh_arakawa_b1a" {}
+        "vsh_arktown_v4" {}
+        "vsh_crevice_b5" {}
+        "vsh_hakurei_shrine_v3" {}
+        "vsh_horyuji_v1" {}
+        "vsh_manncohq_v14" {}
+        "vsh_military_area_enhanced" {}
+        "vsh_moving_in_v3" {}
+        "vsh_nebula_v6" {}
+        "vsh_oilrig_holiday" {}
+        "vsh_pruvia_v9" {}
+        "vsh_pumpkin_fort_v3" {}
+        "vsh_rockslide_2" {}
+        "vsh_silo_park_b1" {}
+        "vsh_skyhigh_resort_b8" {}
+        "vsh_warebloom_r1a" {}
+    }
+    
+    "Freak Fortress"
+    {
+        "maps_invote"   "1"
+        
+        "vsh_2fortdesk_v8" {}
+        "vsh_apg_v2" {}
+        "vsh_arakawa_b1a" {}
+        "vsh_arktown_v4" {}
+        "vsh_brewery_v3" {}
+        "vsh_castle_siege_b11" {}
+        "vsh_crevice_b5" {}
+        "vsh_dirtmound_final" {}
+        "vsh_hakurei_shrine_v3" {}
+        "vsh_horyuji_v1" {}
+        "vsh_manncohq_v14" {}
+        "vsh_military_area_enhanced" {}
+        "vsh_moving_in_v3" {}
+        "vsh_nebula_v6" {}
+        "vsh_oilrig_holiday" {}
+        "vsh_oilrig_v18" {}
+        "vsh_polar_express_public" {}
+        "vsh_pruvia_v9" {}
+        "vsh_pumpkin_fort_v3" {}
+        "vsh_rockslide_2" {}
+        "vsh_runes" {}
+        "vsh_silo_park_b1" {}
+        "vsh_skyhigh_resort_b8" {}
+        "vsh_teul_rc3" {}
+        "vsh_titantf_battleground_beta_2_fixed" {}
+        "vsh_titantf_park_a1_fixed" {}
+        "vsh_track" {}
+        "vsh_yammoe_rc3" {}
+        "workshop_1419638895" { "display" "vsh_seine" }
+    }
+    
+    "Official VS Saxton Hale"
+    {
+        "maps_invote"   "0"
+        
+        "vsh_distillery" {}
+        "vsh_tinyrock" {}
+        "vsh_nucleus" {}
+        "vsh_skirmish" {}
+    }
+    
+    // "Glass Attack"
+    // {
+    //     "maps_invote"   "0"
+        
+    //     "glass_axis" {}
+    //     "glass_bea24" {}
+    //     "glass_constructsite_v1" {}
+    //     "glass_sandstone" {}
+    //     "glass_triad" {}
+    //     "glass_vapor420_a2" {}
+    // }
+    
+    "Gun Game"
+    {
+        "maps_invote"   "1"
+        
+        "workshop_3239201271" { "display" "gungame_badworks" }
+        "workshop_3238269893" { "display" "gungame_forgecall" }
+        "workshop_3238254048" { "display" "gungame_deadlock" }
+        "gg_2fort_a3" {}
+        "gg_burgstadt_b1a" {}
+        "gg_logary_tf2_fix" {}
+        "gg_orange_cross2_rsx_final" {}
+        "gg_pseudo_a2" {}
+    }
+    
+    // "Huntsman Hell"
+    // {
+    //     "maps_invote"   "0"
+        
+    //     "arena_draft_b1" {}
+    //     "arena_dropdown_rc1" {}
+    //     "arena_scorched_final" {}
+    //     "koth_087b_v2" {}
+    // }
+    
+    "Mann vs Mann"
+    {
+        "maps_invote"   "0"
+        
+        "ctf_2fort_invasion" {}
+        "ctf_darktower" {}
+        "ctf_doublecross" {}
+        "ctf_facing_worlds_2011" {}
+        "ctf_frosty_rc1" {}
+        "ctf_landfall" {}
+        "ctf_overlook_b1" {}
+        "ctf_sawmill" {}
+        "ctf_turbine" {}
+        "ctf_vikings_final" {}
+        "ctf_well" {}
+        "workshop_483740681" { "display" "ctf_convoy" }
+        "workshop_743952244" { "display" "ctf_2villa" }
+        "workshop_1310175636" { "display" "ctf_newbine" }
+        "workshop_2613680527" { "display" "ctf_nuke_fort" }
+    }
+    
+    "Jailbreak"
+    {
+        "maps_invote"   "0"
+        
+        "ba_hopjb_v8" {}
+        "ba_jail_casuarina_b5" {}
+        "ba_jail_hopjb_b4" {}
+        "ba_jail_minecart_b7" {}
+        "ba_jail_snowday" {}
+        "ba_jailfort_b1" {}
+        "ba_mariopartyextended_v4" {}
+        "ba_mlcastle_v10" {}
+        "ba_space_jail_v7" {}
+        "jb_8bit_v6" {}
+        "jb_bricks_v3c" {}
+        "jb_fuckzz_final_v11" {}
+        "jb_lunapark_b2" {}
+        "jb_minecraft_daylight_v8_fix" {}
+        "jb_minecraft_nightfall_final" {}
+        "jb_snowday_v9" {}
+        "jb_supermario_v16c" {}
+        // "ba_jail_wildwest_v8" {}
+        // "jb_alkatraz_final_fix" {}
+        // "jb_chretien_remastered_eng" {}
+        // "jb_famouz_2_final_fixed" {}
+        // "jb_volcano_v1" {}
+    }
+    
+    "Jump Classics"
+    {
+        "maps_invote"   "0"
+        
+        "jump_academy_easy_e" {}
+        "jump_beef" {}
+        "jump_bob_fixed" {}
+        "jump_christmas" {}
+        "jump_competitive_b2" {}
+        "jump_dystopia" {}
+        "jump_elephant_a2" {}
+        "jump_hexahedron" {}
+        "jump_hobo" {}
+        "jump_hobo2" {}
+        "jump_pagoda" {}
+        "jump_QuBA" {}
+        "jump_sketchy2_rc1" {}
+    }
+    
+    "Jump"
+    {
+        "maps_invote"   "0"
+        
+        "jump_academy_easy_e" {}
+        "jump_adventure" {}
+        "jump_bear" {}
+        "jump_beef" {}
+        "jump_bob_fixed" {}
+        "jump_christmas" {}
+        "jump_competitive_b2" {}
+        "jump_cortex_final" {}
+        "jump_dystopia" {}
+        "jump_elephant_a2" {}
+        "jump_elysium" {}
+        "jump_excavation" {}
+        "jump_fox" {}
+        "jump_hexahedron" {}
+        "jump_hobo" {}
+        "jump_hobo2" {}
+        "jump_littleman_v3" {}
+        "jump_neptune_rc1" {}
+        "jump_pagoda" {}
+        "jump_QuBA" {}
+        "jump_redplanet_v2" {}
+        "jump_sketchy2_rc1" {}
+        "jump_speed" {}
+        "jump_tholos" {}
+        "jump_twist_beta" {}
+    }
+    
+    "Minigames"
+    {
+        "maps_invote"   "1"
+        
+        "workshop_2986350446" { "display" "arena_mw2_highrise" }
+        "workshop_2833000257" { "display" "pipeball_canyon" }
+        "workshop_2908047554" { "display" "bomberman" }
+        "SlideRace" {}
+        "SlideRaceJump" {}
+        "SlideRaceSunrise_v2" {}
+        "Slide_FaceToDeath" {}
+        "workshop_2765195570" { "display" "tfp_tf2party" }
+        "balloon_race_v2b" {}
+        "workshop_2711756614" { "display" "steamboat_race" }
+        "beerpong_b1" {}
+        "billiards" {}
+        "billiards2_a2" {}
+        "workshop_2208694027" { "display" "cp_hexagone" }
+        "koth_tf2craps_b1" {}
+        "pass_soccer_b3" {}
+        "workshop_2612187049" { "display" "pass_stadium" }
+        "pipeball_classic" {}
+        "pipeball_event" {}
+        "tf2ware2_a4" {}
+        "wacky_races_v2" {}
+        "kr_teufort_grand_prix_a3" {}
+        "warioware_redux_v5c" {}
+        "workshop_2529434164" { "display" "arena_tankwar_b3" }
+        "workshop_2792143054" { "display" "cp_battle_fortress" }
+        "workshop_1254048553" { "display" "box_trot_warehouse" }
+        "workshop_656539932" { "display" "quiz_millionaire" }
+        "workshop_1222120010" { "display" "raid_yetiboss" }
+        "workshop_2703770791" { "display" "arena_carfall" }
+        "workshop_2781706604" { "display" "smash_cannons_ultra" }
+        "workshop_2975477703" { "display" "arena_nuketown" }
+    }
+    
+    "MGE"
+    {
+        "maps_invote"   "0"
+        
+        "mge_bball_v2" {}
+        "mge_dueling_v1_fix1" {}
+        "mge_training_v8_beta4b" {}
+    }
+    
+    "Prop Hunt"
+    {
+        "maps_invote"   "1"
+        
+        "arena_brawl_b1" {}
+        "arena_concord_b3" {}
+        "arena_desolation_pb1" {}
+        "arena_farm_feud_b1" {}
+        "arena_harvest_v2" {}
+        "arena_ravage_b1" {}
+        "arena_storm_b1c" {}
+        "ph_007facility_b1" {}
+        "ph_amazon_a2" {}
+        "ph_basalt_a2" {}
+        "ph_blockfort_a2" {}
+        "ph_buckethunt_event_c1" {}
+        "ph_campsite_a6" {}
+        "ph_canyon_a1" {}
+        "ph_cargo_b7" {}
+        "ph_cchotel_b3" {}
+        "ph_chapel_rc2" {}
+        "ph_cliffface_b1" {}
+        "ph_courtyard_v1_7" {}
+        "ph_crater_a5" {}
+        "ph_cyberpunk_a3" {}
+        "ph_desert_town" {}
+        "ph_devils_canyon_a1" {}
+        "ph_farm_a5" {}
+        "ph_goldtooth_a1" {}
+        "ph_grassland_a1" {}
+        "ph_hanger18_b7" {}
+        "ph_harvest_event_a1" {}
+        "ph_headquarters_b3" {}
+        "ph_hilltop_a2" {}
+        "ph_kakariko_b1" {}
+        "ph_laboratory_rc1" {}
+        "ph_lumberyard_a2" {}
+        "ph_manor_event_a1" {}
+        "ph_manorgrounds_a5" {}
+        "ph_maze_a4" {}
+        "ph_medieval_a5" {}
+        "ph_mountain_a2" {}
+        "ph_nightclub_v2" {}
+        "ph_northural_a2" {}
+        "ph_oasis_a1" {}
+        "ph_otherside_a1" {}
+        "ph_petitcourtyard_v1b" {}
+        "ph_range_a3" {}
+        "ph_redquarters_a6" {}
+        "ph_redstone_a2" {}
+        "ph_sawmill_a2" {}
+        "ph_snowworks_a3" {}
+        "ph_spookyharvest_a3" {}
+        "ph_switcheroo_a4" {}
+        "ph_target_final" {}
+        "ph_timbertown_a3" {}
+        "ph_trainset_a3" {}
+        "ph_tundra_b5" {}
+        "ph_warehouse_b1" {}
+        "ph_watchtower_a1" {}
+        "ph_watermill_a1" {}
+        "ph_woods_a1" {}
+        "spooky_ravine_a1" {}
+    }
+    
+    "Randomizer"
+    {
+        "maps_invote"   "0"
+        
+        "koth_ahau_rc2" {}
+        "koth_anthem_b4" {}
+        "koth_arctic_b3" {}
+        "workshop_1122865688" { "display" "koth_aurora_mansion" }
+        "koth_badlands" {}
+        "koth_brazil" {}
+        "koth_cascade_rc1a" {}
+        "koth_chasm_b1" {}
+        "koth_dewm_rc1" {}
+        "koth_harvest_event" {}
+        "koth_harvest_final" {}
+        "koth_highpass" {}
+        "workshop_767410655" { "display" "koth_kemptown" }
+        "koth_king" {}
+        "koth_lakeside_event" {}
+        "koth_lakeside_final" {}
+        "koth_lazarus" {}
+        "workshop_1130780387" { "display" "koth_luftangriff" }
+        "koth_nucleus" {}
+        "koth_occult_rc5" {}
+        "koth_overgrowth" {}
+        "koth_probed" {}
+        "koth_sawmill" {}
+        "koth_slasher" {}
+        "koth_slaughter_b2a" {}
+        "koth_spillway_rc3a" {}
+        "koth_stallone_b2" {}
+        "koth_suijin" {}
+        "workshop_731436616" { "display" "koth_trenchfoot" }
+        "koth_undergrove_rc1" {}
+        "koth_viaduct" {}
+        "koth_viaduct_event" {}
+        "workshop_2404226979" { "display" "koth_sharkbay" }
+        "workshop_1088681608" { "display" "koth_harvest_alpine" }
+        "workshop_2619626223" { "display" "koth_squidgame" }
+        "workshop_931586045" { "display" "koth_ye_olde_harveste" }
+        "workshop_734090233" { "display" "koth_skywalker" }
+    }
+    
+    // "Roleplay"
+    // {
+    //     "maps_invote"   "0"
+        
+    //     "rp_destruction_v2" {}
+    //     "rp_elite_deathstar" {}
+    // }
+    
+    "Sandbox Classics"
+    {
+        "maps_invote"   "0"
+        
+        "atomic_fix" {}
+        "bigcity_night_njp" {}
+        "gm_teamcity_festive" {}
+        "gm_teamcity_sunset_v1" {}
+        "gm_teamcity_titan_fix" {}
+        "pk_bigcity_tf" {}
+    }
+    
+    "Sandbox"
+    {
+        "maps_invote"   "0"
+        
+        "atomic_fix" {}
+        "bigcity_night_njp" {}
+        "dm_cloudcity" {}
+        "dm_island17" {}
+        "gm_7eleven_v6" {}
+        "gm_asqueon_city" {}
+        "gm_bay" {}
+        "gm_carconstruct_b1-8" {}
+        "gm_cliffhanger" {}
+        "gm_diprip_city" {}
+        "gm_excess_island" {}
+        "gm_excess_waters" {}
+        "gm_geekroom_v2_fix" {}
+        "gm_islandrain_v3" {}
+        "gm_rockbottom" {}
+        "gm_seabase_alpha" {}
+        //"gm_site19" {}
+        "gm_teamcity_festive" {}
+        "gm_teamcity_sunset_v1" {}
+        "gm_teamcity_titan_fix" {}
+        "gm_tropics_v3b" {}
+        "gm_ultrahill_v2" {}
+        "gm_valley" {}
+        "gm_worldwide_tf2_v2" {}
+        "gm_xhs_revolution" {}
+        "gpk_freecity" {}
+        "pk_bigcity_tf" {}
+    }
+    
+    "Smash Fortress"
+    {
+        "maps_invote"   "0"
+        
+        "sb_citypeak_v1" {}
+        "sb_fortblastpro_final1" {}
+        "sb_helix_v1b" {}
+        "sb_icee_day" {}
+        "sb_icee_night" {}
+        "sb_ovni_v1" {}
+        "sb_sundust" {}
+        "sb_volcano_hideout_v1" {}
+        "sb_winc_rushy_v4" {}
+    }
+    
+    "Stop That Tank"
+    {
+        "maps_invote"   "0"
+        
+        "pl_badwater" {}
+        "pl_barnblitz" {}
+        "pl_borneo" {}
+        "pl_clifftop_b3" {}
+        "pl_corrode_rc2" {}
+        "pl_frontier_final" {}
+        "pl_goldrush" {}
+        "pl_haywire_rc5" {}
+        "pl_highwood_b17" {}
+        "pl_hoodoo_final" {}
+        "pl_humidity_rc5" {}
+        "pl_manngrove_rc5" {}
+        "pl_mesaworks_rc3" {}
+        "workshop_1366095901" { "display" "pl_oasis" }
+        "pl_pier_b23" {}
+        "pl_precipice_event_final" {}
+        "workshop_841291955" { "display" "pl_ququmanz" }
+        "workshop_1238849347" { "display" "pl_shoreleave" }
+        "pl_snowycoast" {}
+        "pl_subzero_a1" {}
+        "pl_swiftwater_final1" {}
+        "pl_thundermountain" {}
+        "pl_upward" {}
+        "workshop_2711739808" { "display" "pl_downward" }
+        "pl_vigil_rc7" {}
+        "plr_hightower" {}
+        "plr_nightfall_final" {}
+        "plr_pipeline" {}
+        "workshop_454133929" { "display" "pl_upward_abandoned" }
+        "workshop_731560565" { "display" "pl_valentine" }
+        "workshop_546577989" { "display" "pl_corrode" }
+        "workshop_1375766014" { "display" "pl_camber" }
+        "workshop_2579644293" { "display" "pl_cactuscanyon_redux" }
+        "workshop_454588202" { "display" "pl_rainbowride" }
+        "workshop_739905351" { "display" "pl_fishladder" }
+        "workshop_1550750319" { "display" "pl_morrigan_alley" }
+        "workshop_2417002105" { "display" "pl_dustbowl" }
+    }
+    
+    "Super Zombie Fortress"
+    {
+        "maps_invote"   "0"
+        "default_min_players"  "5"
+        
+        "szf_4way_v12" {}
+        "szf_alpine_b2" {}
+        "szf_atlantic_a4" {}
+        "szf_atrium_a10_rsfix2" {}
+        "szf_black_lagoon_v3" {}
+        "szf_bossrush_b4a" {}
+        "szf_cavestory_reloaded_12" {}
+        "szf_chillchain_a_ig" {}
+        "szf_city_escape_b5_jugfix" {}
+        "szf_cityhunter_b3_jugfix2" {}
+        "szf_drain_remake_v4_redsun3" {}
+        "szf_dustbowl_b2" {}
+        "szf_egypt_b1a" {}
+        "szf_enclosure_v4" {}
+        "szf_expedition_c2" {}
+        "szf_experiment_v11_2" {}
+        "szf_ganon15_v322" {}
+        "szf_graveyardbash_v1_rsfix1" {}
+        "szf_hellcastle_b5a" {}
+        "szf_hydraulic_v2_jugfix4" {}
+        "szf_isaac_v2_2" {}
+        "szf_junction_b4" {}
+        "szf_jungle_lab_rc3a" {}
+        "szf_labs_remake_b4_jugfix1" {}
+        "szf_legoplaza_alpha4" {}
+        "szf_lunarbase_b6" {}
+        "szf_mandrillmaze_v1_1_jugfix2" {}
+        "szf_manncoscience_neverendingride" {}
+        "szf_minecraft_a1" {}
+        "szf_nighttower_v1_3" {}
+        "szf_normandy_v6" {}
+        "szf_not_mako_reactor_666" {}
+        "szf_pen15_v15b" {}
+        "szf_port_v3" {}
+        "szf_serioussam_sand_canyon_v1" {}
+        "szf_skyrim_v8b" {}
+        "szf_steel_b5" {}
+        "szf_toyfortress_v18_rsfix" {}
+        "szf_toyfortressnight_v10" {}
+        "szf_trainmg_v1_31_rsfix3" {}
+        "szf_turtle_attack_v6e" {}
+        "szf_turtle_defense_v2c" {}
+        "szf_volcanoevac_v7_jugfix4" {}
+        "workshop_2669567950" { "display" "szf_waterfront" }
+        "workshop_2451080715" { "display" "szf_streets" }
+        "workshop_2328429453" { "display" "szf_shoplift" }
+        "workshop_2882830551" { "display" "szf_sugarmill" }
+    }
+    
+    "Surf Classics"
+    {
+        "maps_invote"   "1"
+        
+        "surf_10x_reload_tf2" {}
+        "surf_ivory" {}
+        "surf_kitsune2_TF2" {}
+        "surf_mesa_revo_tf2" {}
+        "surf_ori_tf" {}
+        "surf_revolution_v1" {}
+        "surf_utopia_v3" {}
+    }
+    
+    "Surf"
+    {
+        "maps_invote"   "0"
+        
+        "surf_10x_reload_tf2" {}
+        "surf_air_arena_v4" {}
+        "surf_avatar_v2" {}
+        "surf_chaos_fix_tf2_v3" {}
+        "surf_classics" {}
+        "surf_classics2_rc1" {}
+        "surf_ctf_velocity_tf2_v1" {}
+        "surf_cyberwave" {}
+        "surf_garden" {}
+        "surf_gleam" {}
+        "surf_greatfissure" {}
+        "surf_horizon_v3" {}
+        "surf_interference" {}
+        "surf_ivory" {}
+        "surf_kitsune2_TF2" {}
+        "surf_mesa_revo_tf2" {}
+        "surf_ori_tf" {}
+        "surf_pulse_v2" {}
+        "surf_rainbow_v1" {}
+        "surf_revolution_v1" {}
+        "surf_sunnyhappylove" {}
+        "surf_surf" {}
+        "surf_telstar_b4" {}
+        "surf_thriller2_tf2" {}
+        "surf_utopia_v3" {}
+        "surf_venice_v3e" {}
+        "surf_zoomboys" {}
+    }
+    
+    // "SCP Secret Fortress"
+    // {
+    //     "maps_invote"   "0"
+        
+    //     "scp_secretlaboratory_omicron" {}
+    // }
+    
+    "Slender Fortress"
+    {
+        "maps_invote"   "0"
+    }
+    
+    "TF:GO"
+    {
+        "maps_invote"   "0"
+        
+        "de_dust_b2" {}
+        "workshop_2942103642" { "display" "gg_dust2_dmvm" }
+    }
+    
+    "The Hidden"
+    {
+        "maps_invote"   "0"
+        
+        "arena_sawmill" {}
+    }
+    
+    "The Hunted (VIP Escort)"
+    {
+        "maps_invote"   "0"
+        
+        "vip_hunted_043" {}
+        "workshop_2910916325" { "display" "tfc_hunted" }
+    }
+    
+    "Zombie Mod"
+    {
+        "maps_invote"   "0"
+    }
+    
+    "Zombie Escape"
+    {
+        "maps_invote"   "0"
+    }
+}

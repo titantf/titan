@@ -1,0 +1,153 @@
+version: 2
+updates:
+  # Bun workspaces (root bun.lock) — grouped to keep PR volume manageable.
+  - package-ecosystem: bun
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Supply-chain cooldown: only propose versions published >= 14 days ago
+    # (30 for majors); security updates are not delayed. bunfig.toml applies
+    # the same 14-day minimumReleaseAge to local resolution.
+    cooldown:
+      default-days: 14
+      semver-major-days: 30
+    open-pull-requests-limit: 10
+    groups:
+      better-auth:
+        patterns: ["better-auth", "@better-auth/*"]
+      next-react:
+        patterns: ["next", "react", "react-dom", "@next/*", "eslint-config-next"]
+      expo:
+        patterns: ["expo", "expo-*", "react-native", "react-native-*", "@expo/*"]
+      tooling:
+        patterns: ["@biomejs/biome", "ultracite", "turbo", "typescript", "@types/*", "tsdown", "varlock", "@varlock/*"]
+      # The Polar SDK and its Better Auth plugin move together: the plugin
+      # pins the SDK line it was built for (a lone SDK major leaves two SDK
+      # copies and a client the plugin cannot type).
+      polar:
+        patterns: ["@polar-sh/*"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # The MongoDB driver must be the single copy mongoose itself depends on
+      # (one set of types): a grouped bump put mongodb 7.9.0 next to mongoose
+      # 9.12.1, which wants ~7.8, and check-types failed on two `Db` types.
+      # Bump by hand: mongoose first, then `mongodb` to the version inside its
+      # range. Mongoose patch releases keep the range and still arrive here.
+      - dependency-name: "mongodb"
+      - dependency-name: "mongoose"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      # Expo-managed native modules take their version from the SDK
+      # (expo/bundledNativeModules.json, `bunx expo install --check`).
+      - dependency-name: "@react-native-async-storage/async-storage"
+        update-types: ["version-update:semver-major"]
+  # The stdio MCP servers (tools/mcp: own package.json + bun.lock, outside the
+  # root workspaces; .mcp.json runs them from there).
+  - package-ecosystem: bun
+    directory: /tools/mcp
+    schedule:
+      interval: weekly
+      day: monday
+    # Supply-chain cooldown (see the root bun entry).
+    cooldown:
+      default-days: 14
+      semver-major-days: 30
+    open-pull-requests-limit: 3
+    groups:
+      mcp:
+        patterns: ["*"]
+  # Actions are SHA-pinned (`uses: owner/repo@<sha> # vX.Y.Z`); Dependabot
+  # bumps the SHA and the comment together, in one grouped PR.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Supply-chain cooldown (see the bun entry).
+    cooldown:
+      default-days: 14
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /apps/desktop/src-tauri
+    schedule:
+      interval: weekly
+      day: monday
+    # Supply-chain cooldown (see the bun entry).
+    cooldown:
+      default-days: 14
+      semver-major-days: 30
+    open-pull-requests-limit: 5
+    groups:
+      tauri:
+        patterns: ["tauri", "tauri-*", "tauri-plugin-*"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+  # Base images (oven/bun in server, trade-bot and discord-bot, node in web
+  # and fumadocs, mongo in the docker/ci-check server-side check),
+  # pinned by tag + @sha256 digest; Dependabot bumps both together. Bump the
+  # `# syntax=` frontend digest by hand if it is not picked up.
+  - package-ecosystem: docker
+    directories:
+      - /apps/server
+      - /apps/trade-bot
+      - /apps/discord-bot
+      - /apps/web
+      - /apps/fumadocs
+      - /docker/ci-check
+    schedule:
+      interval: weekly
+      day: monday
+    # Supply-chain cooldown (see the bun entry).
+    cooldown:
+      default-days: 14
+    groups:
+      base-images:
+        patterns: ["*"]
+    # A Node major is a runtime migration, made by hand in one change with
+    # .node-version, .nvmrc and engines.node (check:hygiene compares the image
+    # tags with them, so a tag-only bump can never pass). Minor/patch and
+    # digest bumps still arrive here: push the matching .node-version /
+    # packageManager bump (and the `COPY --from=oven/bun` lines Dependabot
+    # skips) onto that pull request.
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+      # The docker/ci-check image runs the server-side check on the MongoDB
+      # that production runs (the 8.0 LTS line of the compose example below).
+      # A major or a rapid-release minor here would test against a database
+      # production does not have. Patch bumps within 8.0.x still flow.
+      - dependency-name: "mongo"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+  # Compose images (mongo, caddy) in the production example, digest-pinned
+  # like the Dockerfiles: Dependabot bumps tag and digest together.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 14
+    groups:
+      compose-images:
+        patterns: ["*"]
+    ignore:
+      # Keep the compose example on the MongoDB 8.0 LTS line. Majors are a
+      # deliberate hand upgrade (replica-set FCV steps; the backup and cutover
+      # runbooks assume 8.0), and the 8.1/8.2/8.3 minors are rapid-release, not
+      # LTS, so a production example should not track them. Patch bumps within
+      # 8.0.x (security and fixes) still flow.
+      - dependency-name: "mongo"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+# Not covered by Dependabot (bumped by hand, see docs/ops/ci.md):
+# game/vendor/lock.json (SourceMod/Metamod/REST in Pawn version + sha256 +
+# URLs together), packageManager bun@ in package.json (keep the Dockerfiles'
+# oven/bun tag in step), .node-version (keep the Dockerfiles' node tag in
+# step), the Rust toolchain (apps/desktop/src-tauri/rust-toolchain.toml),
+# and the MCP server versions in .mcp.json.

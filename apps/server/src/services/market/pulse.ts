@@ -1,0 +1,241 @@
+// GET /api/market/pulse: what is moving on the Marketplace right now. The
+// header facts, the ticker of the newest sales and the shelves above the grid
+// (just listed, most traded today, wanted). Viewer-independent and only
+// reads: one set of bounded queries per process per TTL.
+//
+// Nobody's name is in here: a sale is an item, a price and a time, a buy
+// order is an item, a price and a quantity (as on the item page).
+import type { MarketPulse } from "@hype/contracts/market-browse";
+import {
+	PULSE_SHELF_LIMIT,
+	PULSE_TICKER_LIMIT,
+} from "@hype/contracts/market-browse-limits";
+import {
+	MarketBuyOrderModel,
+	MarketListingModel,
+	MarketSaleModel,
+} from "@hype/db";
+
+import { cached } from "../stats/cache";
+import { browseIndex } from "./browse-index";
+import { type ItemView, loadItemViews, type ObjectId } from "./common";
+import { DAY_MS, median } from "./price-math";
+
+/** Starts with "market:overview": listing and order writes clear that prefix. */
+export const PULSE_CACHE_KEY = "market:overview:pulse";
+export const PULSE_TTL_MS = 15_000;
+/** Newest sales of the last 24 hours "most traded" is counted over. */
+export const DAY_SALES_SCAN = 5000;
+
+interface SaleRow {
+	_id: ObjectId;
+	approximate?: boolean | null;
+	itemId: ObjectId;
+	price: number;
+	soldAt: Date;
+}
+
+interface ListedRow {
+	_id: ObjectId;
+	createdAt: Date;
+	forItems?: boolean | null;
+	itemId: ObjectId;
+	price: number;
+}
+
+interface WantedRow {
+	_id: ObjectId;
+	top: number;
+	wanted: number;
+}
+
+export interface TradedCount {
+	itemId: string;
+	median24h: number;
+	volume24h: number;
+}
+
+/**
+ * Items by their credit sales, most sold first (the higher median first at
+ * the same count). Item trades (price 0) are not counted. Pure.
+ */
+export function mostTraded(
+	sales: readonly { itemId: string; price: number }[],
+	limit: number
+): TradedCount[] {
+	const prices = new Map<string, number[]>();
+	for (const sale of sales) {
+		if (sale.price <= 0) {
+			continue;
+		}
+		const list = prices.get(sale.itemId);
+		if (list) {
+			list.push(sale.price);
+		} else {
+			prices.set(sale.itemId, [sale.price]);
+		}
+	}
+	return [...prices]
+		.map(([itemId, list]) => ({
+			itemId,
+			median24h: median(list) ?? 0,
+			volume24h: list.length,
+		}))
+		.sort(
+			(a, b) =>
+				b.volume24h - a.volume24h ||
+				b.median24h - a.median24h ||
+				a.itemId.localeCompare(b.itemId)
+		)
+		.slice(0, limit);
+}
+
+function readSales(now: number) {
+	const dayAgo = new Date(now - DAY_MS);
+	return Promise.all([
+		MarketSaleModel.countDocuments({ soldAt: { $gte: dayAgo } }),
+		// Item trades carry no price and stay out of the ticker: read a few
+		// more rows than it shows instead of filtering in the query.
+		MarketSaleModel.find({}, { approximate: 1, itemId: 1, price: 1, soldAt: 1 })
+			.sort({ soldAt: -1 })
+			.limit(PULSE_TICKER_LIMIT * 3)
+			.lean<SaleRow[]>(),
+		MarketSaleModel.find(
+			{ soldAt: { $gte: dayAgo } },
+			{ _id: 0, itemId: 1, price: 1 }
+		)
+			.sort({ soldAt: -1 })
+			.limit(DAY_SALES_SCAN)
+			.lean<{ itemId: ObjectId; price: number }[]>(),
+	]);
+}
+
+function readOrders(now: number) {
+	const open = {
+		expiresAt: { $gt: new Date(now) },
+		status: "open" as const,
+	};
+	return Promise.all([
+		MarketBuyOrderModel.countDocuments(open),
+		MarketBuyOrderModel.aggregate<WantedRow>([
+			{ $match: { ...open, remaining: { $gte: 1 } } },
+			{
+				$group: {
+					_id: "$itemId",
+					top: { $max: "$price" },
+					wanted: { $sum: "$remaining" },
+				},
+			},
+			{ $sort: { top: -1, _id: 1 } },
+			{ $limit: PULSE_SHELF_LIMIT },
+		]),
+	]);
+}
+
+function readListings() {
+	return Promise.all([
+		MarketListingModel.countDocuments({ status: "active" }),
+		MarketListingModel.find(
+			{ status: "active" },
+			{ createdAt: 1, forItems: 1, itemId: 1, price: 1 }
+		)
+			.sort({ createdAt: -1, _id: -1 })
+			.limit(PULSE_SHELF_LIMIT)
+			.lean<ListedRow[]>(),
+	]);
+}
+
+async function readPulse(): Promise<MarketPulse> {
+	const now = Date.now();
+	const [
+		index,
+		[forSale, listed],
+		[sold24h, newest, daySales],
+		[openOrders, wantedRows],
+	] = await Promise.all([
+		browseIndex(),
+		readListings(),
+		readSales(now),
+		readOrders(now),
+	]);
+	const tickerRows = newest
+		.filter((s) => s.price > 0)
+		.slice(0, PULSE_TICKER_LIMIT);
+	const traded = mostTraded(
+		daySales.map((s) => ({ itemId: String(s.itemId), price: s.price })),
+		PULSE_SHELF_LIMIT
+	);
+	const lowest = new Map(index.map((e) => [e.item.id, e.minPrice]));
+	const known = new Map<string, ItemView>(
+		index.map((e) => [e.item.id, e.item])
+	);
+	// Sold and wanted items need not be listed right now: load those too.
+	const missing = [
+		...tickerRows.map((s) => String(s.itemId)),
+		...traded.map((t) => t.itemId),
+		...wantedRows.map((w) => String(w._id)),
+		...listed.map((l) => String(l.itemId)),
+	].filter((id) => !known.has(id));
+	for (const [id, item] of await loadItemViews(missing)) {
+		known.set(id, item);
+	}
+	const withItem = <T, R>(
+		rows: readonly T[],
+		idOf: (row: T) => string,
+		view: (row: T, item: ItemView) => R
+	): R[] =>
+		rows.flatMap((row) => {
+			const item = known.get(idOf(row));
+			return item ? [view(row, item)] : [];
+		});
+	return {
+		facts: { forSale, items: index.length, openOrders, sold24h },
+		justListed: withItem(
+			listed,
+			(l) => String(l.itemId),
+			(l, item) => ({
+				createdAt: l.createdAt.toISOString(),
+				forItems: l.forItems === true,
+				id: String(l._id),
+				item,
+				price: l.forItems === true ? null : l.price,
+			})
+		),
+		mostTraded: withItem(
+			traded,
+			(t) => t.itemId,
+			(t, item) => ({
+				item,
+				median24h: t.median24h,
+				minPrice: lowest.get(t.itemId) ?? null,
+				volume24h: t.volume24h,
+			})
+		),
+		ticker: withItem(
+			tickerRows,
+			(s) => String(s.itemId),
+			(s, item) => ({
+				approximate: s.approximate === true,
+				id: String(s._id),
+				item,
+				price: s.price,
+				soldAt: s.soldAt.toISOString(),
+			})
+		),
+		wanted: withItem(
+			wantedRows,
+			(w) => String(w._id),
+			(w, item) => ({
+				item,
+				minPrice: lowest.get(String(w._id)) ?? null,
+				topOrder: w.top,
+				wanted: w.wanted,
+			})
+		),
+	};
+}
+
+/** Header facts, ticker and shelves, cached for PULSE_TTL_MS. */
+export function marketPulse(): Promise<MarketPulse> {
+	return cached(PULSE_CACHE_KEY, PULSE_TTL_MS, readPulse);
+}

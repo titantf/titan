@@ -1,0 +1,132 @@
+/*
+ * The like heart (components/social/like-heart.tsx). Liking fills it with the
+ * like colour in 150ms, dips it to 82% and springs it back in 350ms, and
+ * throws 8 dots about 20px out in about 600ms. The timings and curves are the
+ * "Like button remix" ones. `.like-pill` is the large like on an article
+ * page: a raised pill on the page.
+ */
+@layer components {
+	:root {
+		--like: #f40051;
+		--like-fill-dur: 150ms;
+		--like-pop-dur: 350ms;
+		--like-pop-ease: cubic-bezier(0.34, 1.96, 0.64, 1);
+		--like-burst-dur: 600ms;
+		--like-ease: cubic-bezier(0.22, 1, 0.36, 1);
+		--like-pill-bg: var(--background);
+		--like-pill-shadow:
+			0 4px 42px 0 rgb(0 0 0 / 0.06), 0 2px 6px 0 rgb(0 0 0 / 0.05),
+			0 0 0 1px rgb(0 0 0 / 0.06);
+	}
+	.dark {
+		--like: #ff2e6d;
+		--like-pill-bg: var(--card);
+		--like-pill-shadow:
+			0 1px 3px 0 rgb(0 0 0 / 0.04), inset 0 1px 0 0 rgb(255 255 255 / 0.04),
+			inset 0 0 0 1px rgb(0 0 0 / 0.06), inset 0 -1px 0 0 rgb(0 0 0 / 0.06),
+			inset 0 0 0 1px rgb(196 196 196 / 0.08);
+	}
+	.like-heart {
+		position: relative;
+		display: inline-flex;
+		flex: none;
+		width: 1rem;
+		height: 1rem;
+		transition: color var(--like-fill-dur) var(--like-ease);
+	}
+	.like-heart[data-liked] {
+		color: var(--like);
+	}
+	.like-heart-icon {
+		display: inline-flex;
+		width: 100%;
+		height: 100%;
+		transform-origin: center;
+	}
+	.like-heart svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+	.like-heart path {
+		fill: transparent;
+		transition:
+			fill var(--like-fill-dur) var(--like-ease),
+			stroke var(--like-fill-dur) var(--like-ease);
+	}
+	.like-heart[data-liked] path {
+		fill: currentColor;
+	}
+	.like-heart[data-bursting] .like-heart-icon {
+		animation: like-pop var(--like-pop-dur) var(--like-pop-ease);
+	}
+	.like-heart-dots {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 0;
+		height: 0;
+		color: var(--like);
+		pointer-events: none;
+	}
+	.like-heart-dots i {
+		--like-dot: calc(2.5px * var(--like-size, 1));
+		position: absolute;
+		top: calc(var(--like-dot) / -2);
+		left: calc(var(--like-dot) / -2);
+		width: var(--like-dot);
+		height: var(--like-dot);
+		background: currentColor;
+		border-radius: 50%;
+		opacity: 0;
+		animation: like-burst var(--like-dur, var(--like-burst-dur)) ease-out
+			var(--like-delay, 0ms) forwards;
+	}
+	@keyframes like-pop {
+		0% {
+			transform: scale(1);
+		}
+		30% {
+			transform: scale(0.82);
+		}
+		100% {
+			transform: scale(1);
+		}
+	}
+	@keyframes like-burst {
+		0% {
+			opacity: 0;
+			transform: translate(0, 0) scale(0.4);
+		}
+		20% {
+			opacity: 1;
+			transform: translate(
+					calc(var(--like-x) * 0.25),
+					calc(var(--like-y) * 0.25)
+				)
+				scale(1);
+		}
+		100% {
+			opacity: 0;
+			transform: translate(var(--like-x), var(--like-y))
+				scale(var(--like-end, 0.6));
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.like-heart-dots i {
+			animation: none;
+		}
+	}
+
+	.like-pill {
+		gap: 0.5rem;
+		height: 2.25rem;
+		padding-inline: 0.75rem;
+		font-size: 0.8125rem;
+		font-weight: 500;
+		border: 0;
+		border-radius: 9999px;
+		box-shadow: var(--like-pill-shadow);
+	}
+}

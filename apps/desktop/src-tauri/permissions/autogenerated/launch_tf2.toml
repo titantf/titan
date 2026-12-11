@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-launch-tf2"
+description = "Enables the launch_tf2 command without any pre-configured scope."
+commands.allow = ["launch_tf2"]
+
+[[permission]]
+identifier = "deny-launch-tf2"
+description = "Denies the launch_tf2 command without any pre-configured scope."
+commands.deny = ["launch_tf2"]

@@ -1,0 +1,476 @@
+/*
+ * The Christmas Season (components/seasons/season-theme.ts, xmas-motif.tsx;
+ * components/holiday/xmas-crate.tsx, reward-art.tsx). Season 1 and every
+ * December season wear `data-season-motif="xmas"`: a winter night instead of
+ * the season's gradient spot, a pine garland with cranberry bows and warm
+ * bulbs, snow, frosted level hexes and holly on the medals.
+ *
+ * Palette: pine #15583c, cranberry #b5153c, candle gold #f2c76b, snow
+ * #f7fbff, frost #cfe6f5, night #0a1526. The hero and the reward stages are
+ * night scenes in both site themes; text on them is snow white or candle
+ * gold. Seasonal touches after Jia Wei's portfolio (portfolio-dex); our own
+ * drawings. Unlayered, so these win over the season's own rules in micro.css.
+ */
+
+/* ---------- The hero ---------- */
+
+.season-hero[data-season-motif="xmas"] {
+	padding-top: 5.25rem;
+	background:
+		radial-gradient(60% 70% at 6% 110%, rgb(242 199 107 / 0.2), transparent 70%),
+		radial-gradient(50% 60% at 98% 35%, rgb(181 21 60 / 0.26), transparent 70%),
+		linear-gradient(170deg, #10243b 0%, #0a1526 55%, #070f1b 100%);
+}
+@media (min-width: 40rem) {
+	.season-hero[data-season-motif="xmas"] {
+		padding-top: 6.25rem;
+	}
+}
+
+/* A candle-warm glow in place of the gradient spot. */
+.xmas-hero-glow {
+	background: radial-gradient(
+		closest-side,
+		rgb(242 199 107 / 0.6),
+		rgb(181 21 60 / 0.3) 60%,
+		transparent
+	);
+	opacity: 0.42;
+}
+
+/* The banner hangs under the garland, clear of its greenery and bulbs. */
+.season-hero[data-season-motif="xmas"] .season-hero-crest {
+	top: 3.25rem;
+}
+
+.season-hero[data-season-motif="xmas"] .season-hero-title {
+	font-size: clamp(2rem, 8.4vw, 4.25rem);
+	text-wrap: balance;
+	text-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
+}
+
+.xmas-hero-tagline {
+	font-size: 0.9375rem;
+	font-weight: 600;
+	color: #f2c76b;
+}
+
+/* The level bar is a candy cane. */
+.season-hero[data-season-motif="xmas"] .season-gauge .slosh-fill {
+	background: repeating-linear-gradient(
+		-45deg,
+		#c81d45 0 9px,
+		#fbf7f2 9px 16px
+	);
+}
+.season-hero[data-season-motif="xmas"] .season-gauge .slosh-wave {
+	fill: #c81d45;
+}
+
+/* ---------- Garland, snow, drift ---------- */
+
+.xmas-garland {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 2;
+	display: block;
+	width: 100%;
+	height: 5.5rem;
+	pointer-events: none;
+}
+@media (min-width: 40rem) {
+	.xmas-garland {
+		height: 6.5rem;
+	}
+}
+
+/* The garland and the reward tiles are night scenes: their lights glow full */
+.xmas-garland,
+.xmas-reward-stage {
+	--tf2-halo-opacity: 0.7;
+}
+
+.xmas-drift {
+	position: absolute;
+	inset: auto 0 0;
+	z-index: 0;
+	display: block;
+	width: 100%;
+	height: 1.35rem;
+	pointer-events: none;
+	opacity: 0.9;
+}
+
+/* Two tiles of flakes falling at different speeds: far and small, near and
+   big. Each layer moves down exactly one tile, so the loop has no seam. */
+.xmas-snow {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	overflow: hidden;
+	pointer-events: none;
+}
+.xmas-snow::before,
+.xmas-snow::after {
+	position: absolute;
+	right: -10%;
+	bottom: 0;
+	left: -10%;
+	content: "";
+	background-repeat: repeat;
+	will-change: transform;
+}
+.xmas-snow::before {
+	top: -240px;
+	background-image:
+		radial-gradient(
+			circle at 14px 20px,
+			rgb(255 255 255 / 0.85) 0 1.2px,
+			transparent 1.8px
+		),
+		radial-gradient(
+			circle at 72px 94px,
+			rgb(255 255 255 / 0.7) 0 1px,
+			transparent 1.6px
+		),
+		radial-gradient(
+			circle at 150px 38px,
+			rgb(255 255 255 / 0.8) 0 1.4px,
+			transparent 2px
+		),
+		radial-gradient(
+			circle at 198px 152px,
+			rgb(255 255 255 / 0.7) 0 1px,
+			transparent 1.6px
+		),
+		radial-gradient(
+			circle at 106px 200px,
+			rgb(255 255 255 / 0.8) 0 1.3px,
+			transparent 1.9px
+		),
+		radial-gradient(
+			circle at 40px 134px,
+			rgb(255 255 255 / 0.6) 0 0.9px,
+			transparent 1.5px
+		),
+		radial-gradient(
+			circle at 222px 70px,
+			rgb(255 255 255 / 0.65) 0 1px,
+			transparent 1.6px
+		);
+	background-size: 240px 240px;
+	animation: xmas-snow-near 18s linear infinite;
+}
+.xmas-snow::after {
+	top: -360px;
+	background-image:
+		radial-gradient(
+			circle at 40px 60px,
+			rgb(255 255 255 / 0.95) 0 2px,
+			transparent 2.8px
+		),
+		radial-gradient(
+			circle at 210px 170px,
+			rgb(255 255 255 / 0.9) 0 2.4px,
+			transparent 3.2px
+		),
+		radial-gradient(
+			circle at 300px 40px,
+			rgb(255 255 255 / 0.85) 0 1.8px,
+			transparent 2.6px
+		),
+		radial-gradient(
+			circle at 130px 290px,
+			rgb(255 255 255 / 0.9) 0 2.2px,
+			transparent 3px
+		),
+		radial-gradient(
+			circle at 330px 250px,
+			rgb(255 255 255 / 0.8) 0 1.6px,
+			transparent 2.4px
+		);
+	background-size: 360px 360px;
+	opacity: 0.85;
+	animation: xmas-snow-far 24s linear infinite;
+}
+@keyframes xmas-snow-near {
+	0% {
+		transform: translate3d(0, 0, 0);
+	}
+	50% {
+		transform: translate3d(14px, 120px, 0);
+	}
+	100% {
+		transform: translate3d(0, 240px, 0);
+	}
+}
+@keyframes xmas-snow-far {
+	0% {
+		transform: translate3d(0, 0, 0);
+	}
+	50% {
+		transform: translate3d(-22px, 180px, 0);
+	}
+	100% {
+		transform: translate3d(0, 360px, 0);
+	}
+}
+
+/* ---------- The banner (SeasonCrest) ---------- */
+
+.season-crest[data-season-motif="xmas"]::before {
+	/* The rail, with snow lying on it. */
+	height: max(4px, calc(var(--s) * 0.075));
+	background: linear-gradient(#f7fbff 0 48%, #3b2614 48%);
+}
+.season-crest[data-season-motif="xmas"] .season-crest-cloth {
+	color: #f6d37f;
+	background-color: #15583c;
+	background-image:
+		radial-gradient(
+			120% 95% at 50% 12%,
+			rgb(255 255 255 / 0.16),
+			transparent 58%
+		),
+		linear-gradient(180deg, #1f6e4a 0%, #15583c 45%, #0b2f21 100%);
+	background-position: 0 0;
+	background-size: 100% 100%;
+}
+.season-crest[data-season-motif="xmas"] .season-crest-cloth::after {
+	border-color: rgb(242 199 107 / 0.6);
+}
+.season-crest[data-season-motif="xmas"] .season-crest-kicker,
+.season-crest[data-season-motif="xmas"] .season-crest-month {
+	opacity: 0.9;
+}
+.season-crest-seal {
+	position: absolute;
+	top: calc(var(--s) * 0.92);
+	left: 50%;
+	z-index: 2;
+	width: calc(var(--s) * 0.32);
+	height: auto;
+	filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+	translate: -50% 0;
+}
+.season-crest-holly {
+	position: absolute;
+	top: calc(var(--s) * -0.07);
+	left: calc(var(--s) * -0.12);
+	z-index: 2;
+	width: calc(var(--s) * 0.44);
+	height: auto;
+	rotate: -14deg;
+}
+
+/* ---------- Level hexes: frosted rim, snow on the roof ---------- */
+
+[data-season-motif="xmas"] .level-badge,
+.level-badge[data-season-motif="xmas"] {
+	background: linear-gradient(165deg, #f4fbff 0%, #bcd9ec 30%, var(--rim) 64%);
+}
+[data-season-motif="xmas"] .level-badge::before,
+.level-badge[data-season-motif="xmas"]::before {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 2;
+	height: 27%;
+	pointer-events: none;
+	content: "";
+	background: linear-gradient(#ffffff, #e2f0fa);
+	mask:
+		radial-gradient(24% 52% at 12% 34%, #000 97%, transparent),
+		radial-gradient(28% 56% at 34% 46%, #000 97%, transparent),
+		radial-gradient(26% 50% at 64% 42%, #000 97%, transparent),
+		radial-gradient(22% 48% at 88% 32%, #000 97%, transparent),
+		linear-gradient(#000 0 50%, transparent 50%);
+}
+
+/* ---------- Medals (SeasonBadgeArt) ---------- */
+
+.season-medal[data-season-motif="xmas"] .season-medal-ribbon {
+	background: linear-gradient(
+		90deg,
+		#15583c 0 27%,
+		#e9c46a 27% 31%,
+		#b5153c 31% 69%,
+		#e9c46a 69% 73%,
+		#15583c 73%
+	);
+}
+.season-medal[data-season-motif="xmas"] .season-medal-disc {
+	box-shadow:
+		inset 0 0 0 max(1px, calc(var(--s) * 0.025)) rgb(220 238 252 / 0.55),
+		inset 0 calc(var(--s) * 0.05) 0 rgb(255 255 255 / 0.45),
+		0 calc(var(--s) * 0.04) calc(var(--s) * 0.1) rgb(0 0 0 / 0.3);
+}
+.season-medal[data-season-motif="xmas"] .season-medal-disc::after {
+	/* Snow on the medal's crown, over the rim. */
+	position: absolute;
+	inset: calc(var(--s) * -0.06);
+	pointer-events: none;
+	content: "";
+	background:
+		radial-gradient(30% 15% at 34% 5%, #ffffff 95%, transparent),
+		radial-gradient(26% 13% at 64% 6%, #f1f8fd 95%, transparent),
+		radial-gradient(46% 9% at 50% 0, #ffffff 95%, transparent);
+	border-radius: 9999px;
+}
+.season-medal-holly {
+	position: absolute;
+	top: calc(var(--s) * 0.2);
+	left: 50%;
+	z-index: 2;
+	width: calc(var(--s) * 0.46);
+	height: auto;
+	filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
+	rotate: -8deg;
+	translate: -62% 0;
+}
+
+/* ---------- The Christmas crate ---------- */
+
+.xmas-crate-tag {
+	font-family: var(--font-display);
+	font-weight: 800;
+}
+
+/* ---------- Reward art tiles ---------- */
+
+.xmas-reward-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+	gap: 1.25rem 1rem;
+}
+.xmas-reward {
+	display: flex;
+	flex-direction: column;
+	gap: 0.625rem;
+	min-width: 0;
+	margin: 0;
+}
+.xmas-reward-stage {
+	position: relative;
+	display: grid;
+	place-items: center;
+	aspect-ratio: 1;
+	overflow: hidden;
+	background:
+		radial-gradient(
+			80% 55% at 50% 112%,
+			rgb(242 199 107 / 0.2),
+			transparent 70%
+		),
+		linear-gradient(170deg, #12283f 0%, #0a1526 60%, #070f1b 100%);
+	border-radius: 1.25rem;
+	box-shadow: inset 0 0 0 1px rgb(207 230 245 / 0.14);
+	isolation: isolate;
+}
+.xmas-reward-stage::before {
+	/* Frost creeping in from the top corners. */
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	content: "";
+	background:
+		radial-gradient(42% 32% at 0 0, rgb(207 230 245 / 0.2), transparent 70%),
+		radial-gradient(36% 28% at 100% 0, rgb(207 230 245 / 0.14), transparent 70%);
+}
+.xmas-reward-stage::after {
+	/* A lip of snow along the top edge. */
+	position: absolute;
+	inset: 0 0 auto;
+	height: 9px;
+	pointer-events: none;
+	content: "";
+	background: #f7fbff;
+	opacity: 0.92;
+	mask:
+		radial-gradient(9px 6px at 12% 2px, #000 96%, transparent),
+		radial-gradient(12px 7px at 38% 2px, #000 96%, transparent),
+		radial-gradient(10px 5px at 66% 2px, #000 96%, transparent),
+		radial-gradient(13px 7px at 88% 2px, #000 96%, transparent),
+		linear-gradient(#000 0 3px, transparent 3px);
+}
+.xmas-reward-art {
+	display: block;
+	width: 80%;
+	height: auto;
+	overflow: visible;
+}
+.xmas-reward-crate {
+	display: block;
+}
+.xmas-reward-crate svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	overflow: visible;
+}
+.xmas-reward-caption {
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	min-width: 0;
+}
+.xmas-reward-kind {
+	font-size: 0.6875rem;
+	font-weight: 700;
+	color: #a3122f;
+	text-transform: uppercase;
+	letter-spacing: 0.12em;
+}
+.dark .xmas-reward-kind {
+	color: #ff8ea6;
+}
+.xmas-reward-name {
+	font-size: 0.9375rem;
+	font-weight: 700;
+	color: var(--foreground);
+}
+.xmas-reward-blurb {
+	font-size: 0.8125rem;
+	line-height: 1.35;
+	color: var(--muted-foreground);
+}
+.xmas-reward-plate-name,
+.xmas-reward-frost-name,
+.xmas-reward-ribbon-text {
+	font-family: var(--font-display);
+	font-weight: 800;
+}
+.xmas-reward-flakes circle {
+	animation: xmas-flake-fall var(--fall-d, 6s) linear var(--fall-delay, 0s)
+		infinite;
+}
+@keyframes xmas-flake-fall {
+	from {
+		transform: translateY(-6px);
+	}
+	to {
+		transform: translateY(126px);
+	}
+}
+
+/* ---------- Calm: reduced motion and the Quiet look ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+	.xmas-snow::before,
+	.xmas-snow::after,
+	.xmas-reward-flakes circle {
+		animation: none;
+	}
+	.xmas-reward-flakes circle {
+		transform: translateY(var(--y, 60px));
+	}
+}
+[data-quiet] .xmas-snow {
+	display: none;
+}
+[data-quiet] .xmas-reward-flakes circle {
+	animation: none;
+}
+[data-quiet] .xmas-reward-flakes circle {
+	transform: translateY(var(--y, 60px));
+}

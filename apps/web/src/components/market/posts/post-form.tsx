@@ -1,0 +1,351 @@
+"use client";
+
+import {
+	TRADE_POST_MAX_OPEN,
+	TRADE_POST_NOTES_MAX,
+} from "@hype/contracts/trade-post-limits";
+import { Button, buttonVariants } from "@hype/ui/components/button";
+import {
+	Empty,
+	EmptyContent,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "@hype/ui/components/empty";
+import { Label } from "@hype/ui/components/label";
+import { Switch } from "@hype/ui/components/switch";
+import { Textarea } from "@hype/ui/components/textarea";
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useId, useMemo, useState } from "react";
+
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { useMe } from "@/hooks/use-me";
+import { api } from "@/lib/api-client";
+import { useAttemptKey } from "@/lib/attempt-keys";
+import { formatCredits, formatNumber } from "@/lib/format";
+
+import type { InventoryEntry, Items } from "../types";
+import { MARKET_KEY, useMarketAction } from "../use-market-action";
+import { InventoryPicker } from "./inventory-picker";
+import { PostCard } from "./post-card";
+import {
+	draftErrors,
+	draftFromPost,
+	draftToBody,
+	draftToPreview,
+	EMPTY_DRAFT,
+	type PostDraft,
+} from "./post-draft";
+import {
+	POSTS_KEY,
+	postHref,
+	type TradePost,
+	type TradePostBody,
+	type TradePostUsage,
+	type TradePostUser,
+} from "./types";
+import { AmountField, WantsEditor } from "./wants-editor";
+
+function Step({ title, children }: { title: string; children: ReactNode }) {
+	return (
+		<section className="space-y-4 rounded-xl bg-card p-4">
+			<h2 className="font-display font-extrabold text-lg uppercase leading-none">
+				{title}
+			</h2>
+			{children}
+		</section>
+	);
+}
+
+/**
+ * New trade post, or the edit of an open one (`initialPost`). Four steps and
+ * a live preview of the card exactly as the board will show it. Posting
+ * holds nothing: the copy says so before the button.
+ */
+export function PostForm({ initialPost }: { initialPost?: TradePost }) {
+	const router = useRouter();
+	const { data: me } = useMe();
+	const id = useId();
+	const ids = {
+		hasCredits: `${id}-has-credits`,
+		hasGems: `${id}-has-gems`,
+		hasSearch: `${id}-has-search`,
+		notes: `${id}-notes`,
+		offers: `${id}-allow-offers`,
+		wantCredits: `${id}-want-credits`,
+		wantGems: `${id}-want-gems`,
+		wantOffers: `${id}-want-offers`,
+		wantSearch: `${id}-want-search`,
+	};
+	const [draft, setDraft] = useState<PostDraft>(() =>
+		initialPost ? draftFromPost(initialPost) : EMPTY_DRAFT
+	);
+	const form = useFormErrors();
+	const patch = (next: Partial<PostDraft>) =>
+		setDraft((current) => ({ ...current, ...next }));
+
+	const inventory = useQuery({
+		queryFn: () => api.get<Items<InventoryEntry>>("/api/market/inventory"),
+		queryKey: [...MARKET_KEY, "inventory"],
+	});
+	const usage = useQuery({
+		queryFn: () => api.get<TradePostUsage>("/api/market/posts/usage"),
+		queryKey: [...POSTS_KEY, "usage"],
+	});
+	const byId = useMemo(
+		() =>
+			new Map((inventory.data?.items ?? []).map((e) => [e.inventoryItemId, e])),
+		[inventory.data]
+	);
+	// Items on the most posts allowed. The post being edited does not count against itself.
+	const blocked = useMemo(() => {
+		const own = new Set(
+			initialPost?.has.items.map((entry) => entry.inventoryItemId)
+		);
+		const max = usage.data?.maxPostsPerItem ?? Number.POSITIVE_INFINITY;
+		return new Set(
+			(usage.data?.itemUse ?? [])
+				.filter(
+					(use) => use.posts - (own.has(use.inventoryItemId) ? 1 : 0) >= max
+				)
+				.map((use) => use.inventoryItemId)
+		);
+	}, [usage.data, initialPost]);
+
+	const attempt = useAttemptKey();
+	const save = useMarketAction(
+		(body: TradePostBody) => {
+			const init = { idempotencyKey: attempt.keyFor(body) };
+			return initialPost
+				? api.patch<TradePost>(
+						`/api/market/posts/${initialPost.id}`,
+						body,
+						init
+					)
+				: api.post<TradePost>("/api/market/posts", body, init);
+		},
+		{
+			onSuccess: (post) => {
+				attempt.reset();
+				router.push(postHref(post));
+			},
+			success: () =>
+				initialPost ? "Changes saved." : "Posted. Your post is on the board.",
+		}
+	);
+
+	const user: TradePostUser | null =
+		initialPost?.user ??
+		(me
+			? {
+					avatar: me.profile?.avatar ?? me.user.image ?? "",
+					flair: null,
+					legacyId: me.profile?.legacyId ?? null,
+					level: me.level,
+					name: me.profile?.name ?? me.user.name,
+					nameColor: me.profile?.nameColor ?? "",
+					steamId: me.user.steamId ?? "",
+					userId: me.user.id,
+					username: me.profile?.username ?? null,
+				}
+			: null);
+
+	const openPosts = usage.data?.openPosts ?? 0;
+	if (!initialPost && usage.data && openPosts >= usage.data.maxOpenPosts) {
+		return (
+			<Empty className="rounded-xl bg-card">
+				<EmptyHeader>
+					<EmptyTitle>You have {openPosts} open trade posts</EmptyTitle>
+					<EmptyDescription>
+						That is the most a player can have at once. Close one of them to
+						post another.
+					</EmptyDescription>
+				</EmptyHeader>
+				<EmptyContent>
+					<Link
+						className={buttonVariants({ size: "sm" })}
+						href="/market/posts/mine"
+					>
+						My trade posts
+					</Link>
+				</EmptyContent>
+			</Empty>
+		);
+	}
+
+	const balances = me?.balances ?? null;
+	return (
+		<form
+			className="space-y-4"
+			noValidate
+			onSubmit={form.onSubmit(
+				() => save.mutate(draftToBody(draft)),
+				() => {
+					const errors = draftErrors(draft, balances);
+					return {
+						[ids.hasCredits]: errors.hasCredits,
+						[ids.hasGems]: errors.hasGems,
+						[ids.hasSearch]: errors.has,
+						[ids.notes]: errors.notes,
+						[ids.wantCredits]: errors.wantCredits,
+						[ids.wantGems]: errors.wantGems,
+						[ids.wantSearch]: errors.wants,
+					};
+				}
+			)}
+		>
+			<Step title="1. What you have">
+				<InventoryPicker
+					blocked={blocked}
+					error={form.error(ids.hasSearch)}
+					invalid={form.invalid(ids.hasSearch)}
+					inventory={inventory}
+					onChange={(hasItems) => {
+						patch({ hasItems });
+						form.clear(ids.hasSearch);
+					}}
+					searchId={ids.hasSearch}
+					selected={draft.hasItems}
+				/>
+				<div className="flex flex-wrap gap-4">
+					<AmountField
+						error={form.error(ids.hasCredits)}
+						hint={
+							balances
+								? `Optional. You have ${formatCredits(balances.credits)}.`
+								: "Optional."
+						}
+						id={ids.hasCredits}
+						invalid={form.invalid(ids.hasCredits)}
+						label="Credits you have ($)"
+						onChange={(hasCredits) => {
+							patch({ hasCredits });
+							form.clear(ids.hasCredits);
+							form.clear(ids.hasSearch);
+						}}
+						value={draft.hasCredits}
+					/>
+					<AmountField
+						error={form.error(ids.hasGems)}
+						gems
+						hint={
+							balances
+								? `Optional. You have ${formatNumber(balances.gems)} gems.`
+								: "Optional."
+						}
+						id={ids.hasGems}
+						invalid={form.invalid(ids.hasGems)}
+						label="Gems you have"
+						onChange={(hasGems) => {
+							patch({ hasGems });
+							form.clear(ids.hasGems);
+							form.clear(ids.hasSearch);
+						}}
+						value={draft.hasGems}
+					/>
+				</div>
+			</Step>
+
+			<Step title="2. What you want">
+				<WantsEditor
+					draft={draft}
+					errors={{
+						credits: form.error(ids.wantCredits),
+						gems: form.error(ids.wantGems),
+						wants: form.error(ids.wantSearch),
+					}}
+					fieldIds={{
+						credits: ids.wantCredits,
+						gems: ids.wantGems,
+						offers: ids.wantOffers,
+					}}
+					invalid={form.invalid}
+					onChange={(next) => {
+						patch(next);
+						form.clear(ids.wantSearch);
+						form.clear(ids.wantCredits);
+						form.clear(ids.wantGems);
+					}}
+					searchId={ids.wantSearch}
+				/>
+			</Step>
+
+			<Step title="3. Notes and offers">
+				<div className="space-y-1.5">
+					<div className="flex items-baseline justify-between gap-2">
+						<Label htmlFor={ids.notes}>Notes</Label>
+						<span className="text-muted-foreground text-xs tabular-nums">
+							{draft.notes.length} of {TRADE_POST_NOTES_MAX}
+						</span>
+					</div>
+					<Textarea
+						id={ids.notes}
+						maxLength={TRADE_POST_NOTES_MAX}
+						onChange={(e) => {
+							patch({ notes: e.target.value });
+							form.clear(ids.notes);
+						}}
+						placeholder="Anything a trader should know. Optional."
+						rows={3}
+						value={draft.notes}
+						{...form.invalid(ids.notes)}
+					/>
+					{form.error(ids.notes)}
+					<p className="text-muted-foreground text-xs">
+						Plain text. No links to other sites and no real-money trades: such
+						posts are closed by moderators.
+					</p>
+				</div>
+				<div className="flex items-start gap-3 rounded-lg bg-tint p-3">
+					<Switch
+						checked={draft.allowOffers}
+						id={ids.offers}
+						onCheckedChange={(allowOffers) => patch({ allowOffers })}
+					/>
+					<div className="space-y-0.5">
+						<Label htmlFor={ids.offers}>Allow offers from this post</Label>
+						<p className="text-muted-foreground text-xs">
+							Anyone signed in can send you a trade offer for the items on this
+							post, without your trade link. They cannot see or ask for the rest
+							of your inventory, and nothing moves unless you accept. It stops
+							when the post closes. Off: the post is only an advert.
+						</p>
+					</div>
+				</div>
+			</Step>
+
+			<Step title="4. Preview">
+				{user ? (
+					<div className="rounded-xl bg-tint p-2">
+						<PostCard post={draftToPreview(draft, byId, user)} preview />
+					</div>
+				) : null}
+				<p className="text-sm">
+					Posting does not hold or move anything. Your items, credits and gems
+					stay with you until you accept a trade offer. The post stays up for 14
+					days after its last bump.
+				</p>
+				{form.summary()}
+				<div className="flex flex-wrap items-center gap-2">
+					<Button disabled={save.isPending} type="submit">
+						{initialPost ? "Save changes" : "Post"}
+					</Button>
+					<Link
+						className={buttonVariants({ variant: "ghost" })}
+						href={initialPost ? postHref(initialPost) : "/market/posts"}
+					>
+						Cancel
+					</Link>
+					{initialPost ? null : (
+						<span className="text-muted-foreground text-xs tabular-nums">
+							{openPosts} of {usage.data?.maxOpenPosts ?? TRADE_POST_MAX_OPEN}{" "}
+							open posts used
+						</span>
+					)}
+				</div>
+			</Step>
+		</form>
+	);
+}

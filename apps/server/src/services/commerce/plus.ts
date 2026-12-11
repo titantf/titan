@@ -1,0 +1,398 @@
+// Titan Plus: status, extension rules, free trial, top subscribers, monthly
+// goal, staff grants, subscriber settings.
+import {
+	ActivityModel,
+	DonationModel,
+	PLUS_LIFETIME,
+	PLUS_MONTH_MS,
+	PLUS_TRIAL_MS,
+	ProfileModel,
+	PromotionClaimModel,
+} from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
+import { formatUtcDateTime } from "@hype/db/lib/utc-week";
+import { logStaffAction, type StaffActor } from "../admin/logs";
+import { queueInGameBroadcast, rconSafe } from "../casino/common";
+import { isPlusActive } from "../core/badges";
+import { getServerCosts } from "../servers/costs";
+import { PROMOTION_FREE_TRIAL } from "./constants";
+import { CommerceError, isDuplicateKey, wrapError } from "./errors";
+import { sortBy } from "./sort";
+import type { ClientSession, ObjectId } from "./types";
+import { type CommerceProfile, getProfileByUserId, notify } from "./users";
+
+type Id = string | ObjectId;
+
+export const isLifetime = (until: Date | null | undefined): boolean =>
+	Boolean(until && until.getTime() >= PLUS_LIFETIME.getTime());
+
+/**
+ * Atomically extend Titan+ by `ms` (legacy role.expire rules):
+ * expired/none → now + ms; active → expire + ms; lifetime stays lifetime.
+ * Returns the new expiry.
+ */
+export async function extendPlus(
+	userId: Id,
+	ms: number,
+	session?: ClientSession | null,
+	now = new Date()
+): Promise<Date> {
+	const updated = await ProfileModel.findOneAndUpdate(
+		{ userId },
+		[
+			{
+				$set: {
+					plusUntil: {
+						$cond: [
+							{ $gte: [{ $ifNull: ["$plusUntil", now] }, PLUS_LIFETIME] },
+							"$plusUntil",
+							{ $add: [{ $max: [{ $ifNull: ["$plusUntil", now] }, now] }, ms] },
+						],
+					},
+				},
+			},
+		],
+		{
+			projection: { plusUntil: 1 },
+			returnDocument: "after",
+			session: session ?? undefined,
+			updatePipeline: true,
+		}
+	).lean<{ plusUntil?: Date | null }>();
+	if (!updated?.plusUntil) {
+		throw new CommerceError(404, "PROFILE_NOT_FOUND", "Profile not found");
+	}
+	return updated.plusUntil;
+}
+
+/**
+ * Remove up to `ms` of Titan+ (refunds/revocations); never below `now`,
+ * lifetime untouched. Returns the milliseconds actually removed.
+ */
+export async function shortenPlus(
+	userId: Id,
+	ms: number,
+	session?: ClientSession | null,
+	now = new Date()
+): Promise<number> {
+	if (ms <= 0) {
+		return 0;
+	}
+	const before = await ProfileModel.findOneAndUpdate(
+		{ plusUntil: { $gt: now, $lt: PLUS_LIFETIME }, userId },
+		[
+			{
+				$set: {
+					plusUntil: { $max: [now, { $subtract: ["$plusUntil", ms] }] },
+				},
+			},
+		],
+		{
+			projection: { plusUntil: 1 },
+			returnDocument: "before",
+			session: session ?? undefined,
+			updatePipeline: true,
+		}
+	).lean<{ plusUntil?: Date | null }>();
+	if (!before?.plusUntil) {
+		return 0;
+	}
+	const previous = before.plusUntil.getTime();
+	return previous - Math.max(now.getTime(), previous - ms);
+}
+
+/** When a subscription ends, on Titan's clock: "Sun, 1 Nov 2026, 00:00 UTC". */
+const formatEnd = (date: Date): string =>
+	isLifetime(date) ? "never (lifetime)" : formatUtcDateTime(date);
+
+/** "Welcome to Titan Plus" notification (legacy text). */
+export const notifyPlusRenewed = (
+	userId: Id,
+	until: Date,
+	session?: ClientSession | null
+) =>
+	notify(
+		{
+			message: `Your Titan Plus subscription has been renewed. Your subscription will now end on ${formatEnd(until)}.`,
+			payload: { plusUntil: until.toISOString() },
+			recipientId: userId,
+			title: "Welcome to Titan Plus",
+			type: "plus.renewed",
+		},
+		session
+	);
+
+/** Has this user ever had Titan+ (first-time +1 month offer eligibility)? */
+export async function hasHadPlus(
+	profile: Pick<CommerceProfile, "plusUntil" | "userId">,
+	session?: ClientSession | null
+): Promise<boolean> {
+	if (profile.plusUntil) {
+		return true;
+	}
+	// Sequential: operations must not run in parallel on one transaction
+	// session (the second one fails to start the transaction).
+	if (
+		await DonationModel.exists({ userId: profile.userId }).session(
+			session ?? null
+		)
+	) {
+		return true;
+	}
+	return Boolean(
+		await PromotionClaimModel.exists({ userId: profile.userId }).session(
+			session ?? null
+		)
+	);
+}
+
+/* ---------------------------------- page ---------------------------------- */
+
+export async function topSubscribers(limit = 10) {
+	const rows = await DonationModel.aggregate<{
+		_id: ObjectId;
+		total: number;
+	}>([
+		{ $group: { _id: "$userId", total: { $sum: "$amountCents" } } },
+		{ $sort: sortBy(["total", -1], ["_id", 1]) },
+		{ $limit: limit },
+	]);
+	const profiles = await ProfileModel.find(
+		{ userId: { $in: rows.map((r) => r._id) } },
+		"userId steamId name avatar nameColor"
+	).lean<CommerceProfile[]>();
+	const byUser = new Map(profiles.map((p) => [String(p.userId), p]));
+	return rows.map((r, i) => {
+		const p = byUser.get(String(r._id));
+		return {
+			avatar: p?.avatar ?? "",
+			name: p?.name ?? "Unknown",
+			nameColor: p?.nameColor ?? "",
+			rank: i + 1,
+			steamId: p?.steamId ?? "",
+			totalCents: r.total,
+			userId: String(r._id),
+		};
+	});
+}
+
+export interface MonthlyGoal {
+	/** Goal currency (ISO code, upper-cased) — `raisedCents`/`targetCents` are in it. */
+	currency: string;
+	/** Donations this month in other currencies (not converted, not counted). */
+	otherCurrencies: { amountCents: number; currency: string }[];
+	raisedCents: number;
+	targetCents: number;
+}
+
+/**
+ * This month's donations vs the server-cost goal — the same figures as the
+ * /servers costs card (`getServerCosts`): only donations in the goal currency
+ * count, others are listed separately (no exchange rates are stored).
+ */
+export async function monthlyGoal(now = new Date()): Promise<MonthlyGoal> {
+	const costs = await getServerCosts(now);
+	return {
+		currency: costs.currency,
+		otherCurrencies: costs.otherCurrencies.map((o) => ({
+			amountCents: o.amountCents,
+			currency: o.currency,
+		})),
+		raisedCents: costs.raisedCents,
+		targetCents: costs.goalCents,
+	};
+}
+
+export async function plusStatus(userId: Id) {
+	const profile = await getProfileByUserId(userId);
+	const [hadPlus, trial] = await Promise.all([
+		hasHadPlus(profile),
+		PromotionClaimModel.exists({
+			promotionId: PROMOTION_FREE_TRIAL,
+			userId,
+		}),
+	]);
+	const until = profile.plusUntil ?? null;
+	return {
+		// The subscription itself: staff do not count (services/core/badges).
+		active: isPlusActive(until),
+		firstTimeOffer: !hadPlus,
+		lifetime: isLifetime(until),
+		plusUntil: until ? until.toISOString() : null,
+		trialClaimed: Boolean(trial),
+	};
+}
+
+/* ------------------------------- free trial ------------------------------- */
+
+export type SteamGroupChecker = (steamId64: string) => Promise<boolean>;
+
+/**
+ * plus.php POST plus_trial: Steam group members get 7 days once.
+ * (Fixes legacy re-claim bug: the claim row is always written, uniquely.)
+ */
+export async function claimFreeTrial(
+	userId: Id,
+	isGroupMember: SteamGroupChecker
+): Promise<{ plusUntil: string }> {
+	const profile = await getProfileByUserId(userId);
+	if (
+		await PromotionClaimModel.exists({
+			promotionId: PROMOTION_FREE_TRIAL,
+			userId,
+		})
+	) {
+		throw new CommerceError(
+			409,
+			"ALREADY_CLAIMED",
+			"You have already claimed this offer."
+		);
+	}
+	if (!(await isGroupMember(profile.steamId))) {
+		throw new CommerceError(
+			403,
+			"NOT_IN_GROUP",
+			"Join our Steam group to qualify for the free trial."
+		);
+	}
+	try {
+		return await withTransaction(async (session) => {
+			await PromotionClaimModel.create(
+				[
+					{
+						promotionId: PROMOTION_FREE_TRIAL,
+						remarks: "Success",
+						steamId: profile.steamId,
+						userId,
+					},
+				],
+				{ session }
+			);
+			const until = await extendPlus(userId, PLUS_TRIAL_MS, session);
+			await notifyPlusRenewed(userId, until, session);
+			return { plusUntil: until.toISOString() };
+		});
+	} catch (error) {
+		if (isDuplicateKey(error)) {
+			throw wrapError(
+				error,
+				409,
+				"ALREADY_CLAIMED",
+				"You have already claimed this offer."
+			);
+		}
+		throw error;
+	}
+}
+
+/* ---------------------------- in-game broadcast ---------------------------- */
+
+/** "S$12" / "$12" / "EUR 12" (legacy printed S$ + number_format of the amount). */
+export function contributionAmount(amountCents: number, currency: string) {
+	const amount = Math.round(amountCents / 100).toLocaleString("en-US");
+	const cur = currency.toUpperCase();
+	if (cur === "SGD") {
+		return `S$${amount}`;
+	}
+	return cur === "USD" ? `$${amount}` : `${cur} ${amount}`;
+}
+
+/**
+ * edit.php broadcast on every game server: "<name> has just contributed S$N
+ * and earned M months of Titan Plus!" (chat with colour tags + center text).
+ * Runs inside the grant's transaction, so a rolled-back grant announces nothing.
+ */
+export async function broadcastPlusContribution(
+	input: {
+		amountCents: number;
+		currency: string;
+		months: number;
+		name: string;
+	},
+	session?: ClientSession
+): Promise<number> {
+	const name = rconSafe(input.name).slice(0, 64) || "Someone";
+	const amount = contributionAmount(input.amountCents, input.currency);
+	const months = input.months.toLocaleString("en-US");
+	return await queueInGameBroadcast(
+		{
+			center: `${name} has just contributed ${amount} and earned ${months} months of Titan Plus!`,
+			chat: `{titanpink}${name} {titanwhite}has just contributed {titangreen2}${amount}{titanwhite} and earned {titanblue}${months}{titanwhite} months of Titan Plus!`,
+		},
+		session
+	);
+}
+
+/* ------------------------------ staff grant ------------------------------- */
+
+export interface GrantPlusInput {
+	/** Amount paid in cents (legacy S$). */
+	amountCents: number;
+	currency: string;
+	/** The staff member granting it (stored on the donation, written to the staff log). */
+	grantedBy: StaffActor;
+	months: number;
+	target: CommerceProfile;
+}
+
+/**
+ * edit.php "New Titan Plus Subscriber": donation row, +months (first-time
+ * subscribers get one bonus month), welcome notification, feed activity.
+ */
+export function grantPlus(input: GrantPlusInput) {
+	return withTransaction(async (session) => {
+		const firstTime = !(await hasHadPlus(input.target, session));
+		const months = input.months + (firstTime ? 1 : 0);
+		const until = await extendPlus(
+			input.target.userId,
+			months * PLUS_MONTH_MS,
+			session
+		);
+		await DonationModel.create(
+			[
+				{
+					amountCents: input.amountCents,
+					currency: input.currency,
+					grantedById: input.grantedBy.id,
+					months: input.months,
+					steamId: input.target.steamId,
+					type: "plus",
+					userId: input.target.userId,
+				},
+			],
+			{ session }
+		);
+		await notifyPlusRenewed(input.target.userId, until, session);
+		await broadcastPlusContribution(
+			{
+				amountCents: input.amountCents,
+				currency: input.currency,
+				months,
+				name: input.target.name ?? "",
+			},
+			session
+		);
+		await logStaffAction(
+			input.grantedBy,
+			`granted ${input.months} month(s) of Titan Plus${firstTime ? " (+1 bonus month)" : ""} to "${input.target.steamId}" (paid ${input.amountCents} ${input.currency} cents)`,
+			{ session }
+		);
+		// Legacy post type 14 ("plus purchase") → activity feed.
+		await ActivityModel.create(
+			[
+				{
+					actorId: input.target.userId,
+					payload: {
+						amountCents: input.amountCents,
+						currency: input.currency,
+						months: input.months,
+					},
+					refType: "Donation",
+					type: "plus.purchase",
+				},
+			],
+			{ session }
+		);
+		return { bonusMonth: firstTime, plusUntil: until.toISOString() };
+	});
+}

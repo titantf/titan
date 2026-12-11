@@ -1,0 +1,4 @@
+# The spray files are byte-for-byte copies of the legacy downloads: the VMT
+# keeps its CRLF line ends (no EOL conversion), so its sha256 stays the same
+# (pinned by apps/web/src/components/downloads/catalogue.test.ts).
+*.vmt -text

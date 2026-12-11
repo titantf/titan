@@ -1,0 +1,213 @@
+import { plainText } from "@hype/contracts/colour-codes";
+/**
+ * Pure helpers for the battle pass visuals: progress, reward states, the
+ * countdown, milestones and the words a screen reader hears for a tier.
+ * No React, no DOM; tested in battlepass.test.ts.
+ */
+
+import type { PassData, PassReward, PassTier } from "./types";
+
+/** Tiers in a season's pass. */
+export const PASS_TIERS = 50;
+
+/** Every tenth tier is a milestone; tier 50 holds the season badge. */
+export function isMilestone(tier: number): boolean {
+	return (
+		Number.isInteger(tier) && tier > 0 && tier <= PASS_TIERS && tier % 10 === 0
+	);
+}
+
+const clamp = (n: number, lo: number, hi: number) =>
+	Math.min(hi, Math.max(lo, Number.isFinite(n) ? n : lo));
+
+/** True once the last tier is reached. */
+export function isComplete(pass: Pick<PassData, "tier">): boolean {
+	return pass.tier >= PASS_TIERS;
+}
+
+/** How far into the current tier, 0 to 100. A finished pass is 100. */
+export function tierProgress(
+	pass: Pick<PassData, "tier" | "xpIntoTier" | "xpPerTier">
+): number {
+	if (isComplete(pass)) {
+		return 100;
+	}
+	if (!(pass.xpPerTier > 0)) {
+		return 0;
+	}
+	return clamp((pass.xpIntoTier / pass.xpPerTier) * 100, 0, 100);
+}
+
+/** XP still needed for the next tier; 0 on a finished pass. */
+export function xpToNext(
+	pass: Pick<PassData, "tier" | "xpIntoTier" | "xpPerTier">
+): number {
+	if (isComplete(pass)) {
+		return 0;
+	}
+	return Math.max(0, Math.ceil(pass.xpPerTier - pass.xpIntoTier));
+}
+
+/**
+ * How much of a tier's stretch of rail is lit, 0 to 100, from its start.
+ * Tier t's stretch runs from halfway after tier t-1 to halfway before tier
+ * t+1, so the lit rail ends exactly between the tier reached and the next
+ * one, at the share of XP earned.
+ */
+export function railFill(
+	tier: number,
+	pass: Pick<PassData, "tier" | "xpIntoTier" | "xpPerTier">
+): number {
+	if (isComplete(pass)) {
+		return 100;
+	}
+	const at = pass.tier + tierProgress(pass) / 100;
+	return Math.round(clamp(at - (tier - 0.5), 0, 1) * 1000) / 10;
+}
+
+export type RewardState =
+	/** No reward on this lane at this tier. */
+	| "empty"
+	/** Not reached yet. */
+	| "upcoming"
+	/** Reached, being paid out. */
+	| "claimable"
+	/** Reached and paid. */
+	| "claimed"
+	/** A premium reward without premium. */
+	| "locked";
+
+export type PassLane = "free" | "premium";
+
+/** The state of one reward on the track. */
+export function rewardState(
+	pass: Pick<PassData, "tier" | "premium">,
+	row: PassTier,
+	lane: PassLane
+): RewardState {
+	const reward = lane === "free" ? row.free : row.premium;
+	if (!reward) {
+		return "empty";
+	}
+	if (lane === "premium" && !pass.premium) {
+		return "locked";
+	}
+	if (row.tier > pass.tier) {
+		return "upcoming";
+	}
+	const claimed = lane === "free" ? row.claimedFree : row.claimedPremium;
+	return claimed ? "claimed" : "claimable";
+}
+
+/** Tiers reached with a reward not yet paid out. */
+export function claimableTiers(pass: PassData): number[] {
+	return pass.tiers
+		.filter(
+			(row) =>
+				rewardState(pass, row, "free") === "claimable" ||
+				rewardState(pass, row, "premium") === "claimable"
+		)
+		.map((row) => row.tier);
+}
+
+/** Premium rewards locked right now (all tiers), by tier. */
+export function lockedTiers(pass: PassData): number[] {
+	return pass.tiers
+		.filter((row) => rewardState(pass, row, "premium") === "locked")
+		.map((row) => row.tier);
+}
+
+/**
+ * Tiers whose premium reward pays out the moment premium is bought: those
+ * already reached. Buying late unlocks every one of them.
+ */
+export function unlocksOnPurchase(pass: PassData): number[] {
+	if (pass.premium) {
+		return [];
+	}
+	return pass.tiers
+		.filter((row) => row.premium && row.tier <= pass.tier)
+		.map((row) => row.tier);
+}
+
+/**
+ * The delay for each tile in the unlock ripple: a steady step along the
+ * track, squeezed so the whole run stays near a second.
+ */
+export function rippleDelays(count: number, totalMs = 1000): number[] {
+	if (count <= 0) {
+		return [];
+	}
+	const step = Math.min(55, totalMs / count);
+	return Array.from({ length: count }, (_, i) => Math.round(i * step));
+}
+
+/** "12d 4h", "5h 20m" or "3m" until `iso`; null once it has passed. */
+export function formatCountdown(iso: string, now = Date.now()): string | null {
+	const ms = new Date(iso).getTime() - now;
+	if (!Number.isFinite(ms) || ms <= 0) {
+		return null;
+	}
+	const minutes = Math.floor(ms / 60_000);
+	const days = Math.floor(minutes / 1440);
+	const hours = Math.floor((minutes % 1440) / 60);
+	if (days > 0) {
+		return `${days}d ${hours}h`;
+	}
+	if (hours > 0) {
+		return `${hours}h ${minutes % 60}m`;
+	}
+	return `${Math.max(1, minutes)}m`;
+}
+
+const whole = new Intl.NumberFormat("en-US");
+
+/** 12,400 */
+export const formatNumber = (n: number): string =>
+	whole.format(Math.floor(Number.isFinite(n) ? n : 0));
+
+/** The words for one reward state, for labels. */
+const STATE_WORDS: Record<RewardState, string> = {
+	claimable: "unlocked",
+	claimed: "claimed",
+	empty: "",
+	locked: "locked",
+	upcoming: "",
+};
+
+function rewardWords(
+	lane: PassLane,
+	reward: PassReward | null,
+	state: RewardState
+): string {
+	if (!reward) {
+		return `no ${lane} reward`;
+	}
+	const word = STATE_WORDS[state];
+	return `${lane} reward ${plainText(reward.name)}${word ? `, ${word}` : ""}`;
+}
+
+/**
+ * What a screen reader hears for a tier: "Tier 17, reached, you are here,
+ * free reward 500 credits, claimed, premium reward Party Hat, locked".
+ */
+export function tierLabel(
+	pass: Pick<PassData, "tier" | "premium">,
+	row: PassTier
+): string {
+	const parts = [
+		`Tier ${row.tier}`,
+		row.tier <= pass.tier ? "reached" : "not reached",
+	];
+	if (row.tier === pass.tier) {
+		parts.push("you are here");
+	}
+	if (isMilestone(row.tier)) {
+		parts.push("milestone");
+	}
+	parts.push(rewardWords("free", row.free, rewardState(pass, row, "free")));
+	parts.push(
+		rewardWords("premium", row.premium, rewardState(pass, row, "premium"))
+	);
+	return parts.join(", ");
+}

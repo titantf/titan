@@ -1,0 +1,37 @@
+// The player-facing section of each plugin, read by docs-gen.ts for
+// commands.mdx and the /commands page. A new plugin gets its line here.
+
+/** Player-facing section of each plugin (commands.mdx / the /commands type). */
+export const PLUGIN_SECTIONS: Record<string, string> = {
+	"titan-admin": "Administration",
+	"titan-api": "Game API",
+	"titan-battlepass": "Battle pass",
+	"titan-bounty": "Bounties",
+	"titan-casino": "In-game casino",
+	"titan-challenges": "Challenges",
+	"titan-chat": "Chat",
+	"titan-cheats": "Cheat codes",
+	"titan-consumables": "Consumables",
+	"titan-content": "Content packs",
+	"titan-contracts": "Contracts",
+	"titan-cosmetics": "Cosmetics",
+	"titan-dodgeball": "Dodgeball",
+	"titan-economy": "Credits, gems and boosts",
+	"titan-effects": "Effects",
+	"titan-farm": "Titan Farm",
+	"titan-hop": "Server hop",
+	"titan-hud": "HUD",
+	"titan-items": "Backpack and loadout",
+	"titan-law": "LAW",
+	"titan-maps": "Maps",
+	"titan-minigames": "Minigames",
+	"titan-missions": "Team missions",
+	"titan-mvm": "Mann vs. Machine",
+	"titan-players": "Profile, settings and stats",
+	"titan-plus": "Titan+",
+	"titan-quests": "Quests",
+	"titan-seasonal": "Seasonal events",
+	"titan-server": "Server, links and fun",
+	"titan-store": "Shop and website",
+	"titan-supply": "Supply drops and loot",
+};

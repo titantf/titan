@@ -1,0 +1,309 @@
+// Lottery economy tests (local replica set, this process's shared hype_test_server_p<pid> database).
+import { beforeEach, describe, expect, test } from "bun:test";
+
+import {
+	BankItemModel,
+	FoundEntryModel,
+	LedgerEntryModel,
+	LotteryItemModel,
+	LotteryModel,
+	LotteryTicketModel,
+	mongoose,
+} from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
+
+import { CasinoError } from "./errors";
+import {
+	drawDueLotteries,
+	ensureOpenLottery,
+	lotteryWinningIndex,
+	poolItemIntoLottery,
+	resetLuckyCoins,
+} from "./lottery";
+import { buyTickets, contributeItems } from "./lottery-play";
+import { lotteryHistory, lowestGap } from "./lottery-reads";
+import { holdItems } from "./round-holds";
+import {
+	clearCollections,
+	codeOf,
+	heldRowsOf,
+	inventoryOf,
+	makeStakeItems,
+	makeUser,
+	profileOf,
+	setupTestDb,
+} from "./test-helpers";
+
+setupTestDb("lottery");
+beforeEach(clearCollections);
+
+const forceDue = (lotteryId: mongoose.Types.ObjectId) =>
+	LotteryModel.updateOne(
+		{ _id: lotteryId },
+		{ $set: { drawAt: new Date(Date.now() - 1000) } }
+	);
+
+describe("tickets", () => {
+	test("buys consecutive tickets, skips taken numbers, charges 1 coin each", async () => {
+		const a = await makeUser({ luckycoins: 10 });
+		const b = await makeUser({ luckycoins: 10 });
+		const lottery = await ensureOpenLottery();
+		await buyTickets(a, {
+			amount: 3,
+			lotteryId: String(lottery._id),
+			start: 2,
+		});
+		const res = await buyTickets(b, {
+			amount: 5,
+			lotteryId: String(lottery._id),
+			start: 1,
+		});
+		expect(res.purchased).toEqual([1, 5]);
+		expect(res.taken).toEqual([2, 3, 4]);
+		expect((await profileOf(b.id))?.luckycoins).toBe(8);
+		expect(await lowestGap(lottery._id)).toBe(5);
+		await expect(
+			buyTickets(a, { amount: 1, lotteryId: String(lottery._id), start: 0 })
+		).rejects.toBeInstanceOf(CasinoError);
+		const ledger = await LedgerEntryModel.findOne({ userId: b.userId }).lean();
+		expect(ledger?.refId).toBe(String(lottery._id));
+	});
+
+	test("concurrency: 10 parallel purchases with coins for 1 → exactly 1 succeeds", async () => {
+		const user = await makeUser({ luckycoins: 1 });
+		const lottery = await ensureOpenLottery();
+		const results = await Promise.all(
+			Array.from({ length: 10 }, (_, i) =>
+				codeOf(
+					buyTickets(user, {
+						amount: 1,
+						lotteryId: String(lottery._id),
+						start: 100 + i,
+					})
+				)
+			)
+		);
+		expect(results.filter((r) => r === "OK")).toHaveLength(1);
+		expect((await profileOf(user.id))?.luckycoins).toBe(0);
+		expect(await LotteryTicketModel.countDocuments({})).toBe(1);
+	});
+
+	test("concurrency: two buyers of the same number → one owner, one charge", async () => {
+		const [a, b] = await Promise.all([
+			makeUser({ luckycoins: 5 }),
+			makeUser({ luckycoins: 5 }),
+		]);
+		const lottery = await ensureOpenLottery();
+		const input = { amount: 1, lotteryId: String(lottery._id), start: 7 };
+		const [ra, rb] = await Promise.all([
+			buyTickets(a, input),
+			buyTickets(b, input),
+		]);
+		expect(ra.purchased.length + rb.purchased.length).toBe(1);
+		const coins =
+			((await profileOf(a.id))?.luckycoins ?? 0) +
+			((await profileOf(b.id))?.luckycoins ?? 0);
+		expect(coins).toBe(9);
+	});
+});
+
+describe("contributions", () => {
+	test("holds inventory items; a double contribution of the same item fails", async () => {
+		const user = await makeUser();
+		const [item] = await makeStakeItems(user, [1234]);
+		const lottery = await ensureOpenLottery();
+		const input = {
+			itemIds: [item as string],
+			lotteryId: String(lottery._id),
+		};
+		const results = await Promise.all([
+			codeOf(contributeItems(user, input)),
+			codeOf(contributeItems(user, input)),
+		]);
+		expect(results.sort()).toEqual(["ITEM_UNAVAILABLE", "OK"]);
+		const after = await LotteryModel.findById(lottery._id).lean();
+		expect(after?.pot).toBe(1234);
+		expect(await inventoryOf(user.userId)).toHaveLength(0);
+		const held = await heldRowsOf(lottery._id);
+		expect(held).toHaveLength(1);
+		expect(String(held[0]?.userId)).toBe(user.id);
+	});
+
+	test("poolItemIntoLottery only moves an item still held by the source", async () => {
+		const user = await makeUser();
+		const [item] = await makeStakeItems(user, [400]);
+		const from = { refId: new mongoose.Types.ObjectId(), refType: "Coinflip" };
+		// An inventory row, not held → ITEM_UNAVAILABLE and nothing pooled.
+		expect(
+			await codeOf(
+				withTransaction((session) =>
+					poolItemIntoLottery(
+						{ bankItemId: item as string, from, price: 400 },
+						session
+					)
+				)
+			)
+		).toBe("ITEM_UNAVAILABLE");
+		expect(await LotteryItemModel.countDocuments({})).toBe(0);
+		const [held] = await withTransaction((session) =>
+			holdItems(user.id, [item as string], from, session)
+		);
+		const heldId = held?.id as string;
+		// No open lottery yet → one is opened for the cut.
+		const lotteryId = await withTransaction((session) =>
+			poolItemIntoLottery(
+				{ bankItemId: heldId, from, price: 400, userId: user.id },
+				session
+			)
+		);
+		const lottery = await LotteryModel.findById(lotteryId).lean();
+		expect(lottery?.status).toBe("open");
+		expect(lottery?.pot).toBe(400);
+		const copy = await BankItemModel.findById(heldId).lean();
+		expect(String(copy?.lockRef?.refId)).toBe(String(lotteryId));
+	});
+});
+
+describe("draw", () => {
+	test("provably fair winner gets the items in their inventory, coins reset, idempotent", async () => {
+		const host = await makeUser();
+		const items = await makeStakeItems(host, [500, 700]);
+		const players = await Promise.all([
+			makeUser({ luckycoins: 3 }),
+			makeUser({ luckycoins: 3 }),
+		]);
+		const lottery = await ensureOpenLottery();
+		await contributeItems(host, {
+			itemIds: items,
+			lotteryId: String(lottery._id),
+		});
+		await buyTickets(players[0] as { id: string }, {
+			amount: 2,
+			lotteryId: String(lottery._id),
+			start: 1,
+		});
+		await buyTickets(players[1] as { id: string }, {
+			amount: 1,
+			lotteryId: String(lottery._id),
+			start: 3,
+		});
+		await forceDue(lottery._id);
+
+		const first = await drawDueLotteries();
+		expect(first.drawn).toHaveLength(1);
+		expect(first.resetFailures).toBe(0);
+		const second = await drawDueLotteries();
+		expect(second.drawn).toHaveLength(0);
+
+		const drawn = await LotteryModel.findById(lottery._id)
+			.select("+serverSeed")
+			.lean();
+		if (!drawn) {
+			throw new Error("missing");
+		}
+		const idx = lotteryWinningIndex(
+			drawn.serverSeed,
+			drawn.clientSeed,
+			drawn.number,
+			3
+		);
+		expect(drawn.winningTicket).toBe(idx + 1);
+		expect(drawn.luckyCoinsResetAt).toBeTruthy();
+		const winnerId = String(drawn.winnerId);
+		expect(await inventoryOf(winnerId)).toHaveLength(2);
+		expect(await FoundEntryModel.countDocuments({ userId: winnerId })).toBe(2);
+		expect(await heldRowsOf(lottery._id)).toHaveLength(0);
+		expect(await BankItemModel.countDocuments({ deleted: true })).toBe(2);
+		for (const p of players) {
+			// biome-ignore lint/performance/noAwaitInLoops: test assertions
+			expect((await profileOf(p.id))?.luckycoins).toBe(0);
+		}
+		expect(await LotteryModel.countDocuments({ status: "open" })).toBe(1);
+		const history = await lotteryHistory({ limit: 10 });
+		expect(history.items.map((l) => l.id)).toEqual([String(lottery._id)]);
+		expect(history.items[0]?.items).toHaveLength(2);
+		expect(history.nextCursor).toBeNull();
+	});
+
+	test("draw without tickets rolls items and pot into the next lottery", async () => {
+		const host = await makeUser();
+		const items = await makeStakeItems(host, [900]);
+		const lottery = await ensureOpenLottery();
+		await contributeItems(host, {
+			itemIds: items,
+			lotteryId: String(lottery._id),
+		});
+		await forceDue(lottery._id);
+		await drawDueLotteries();
+		const next = await LotteryModel.findOne({ status: "open" }).lean();
+		expect(next?.pot).toBe(900);
+		expect(
+			await LotteryItemModel.countDocuments({ lotteryId: next?._id })
+		).toBe(1);
+		expect(await heldRowsOf(lottery._id)).toHaveLength(0);
+		expect(await heldRowsOf(next?._id as mongoose.Types.ObjectId)).toHaveLength(
+			1
+		);
+		expect(await inventoryOf(host.userId)).toHaveLength(0);
+	});
+
+	test("after a legacy import new lotteries number past the imported ones and the draw works", async () => {
+		await LotteryModel.create({
+			clientSeed: "c",
+			drawAt: new Date(Date.now() - 86_400_000),
+			legacyId: 500,
+			number: 500,
+			serverSeed: "s",
+			serverSeedHash: "h".repeat(64),
+			startedAt: new Date(Date.now() - 2 * 86_400_000),
+			status: "drawn",
+		});
+		const open = await ensureOpenLottery();
+		expect(open.number).toBe(501);
+		const player = await makeUser({ luckycoins: 1 });
+		await buyTickets(player, {
+			amount: 1,
+			lotteryId: String(open._id),
+			start: 1,
+		});
+		await forceDue(open._id);
+		const result = await drawDueLotteries();
+		expect(result.drawn[0]?.nextNumber).toBe(502);
+		expect(
+			(await LotteryModel.findById(open._id).lean())?.winnerId?.toString()
+		).toBe(player.id);
+	});
+
+	test("lucky-coin reset races with purchases in the new lottery but never skips a user", async () => {
+		const users = await Promise.all(
+			Array.from({ length: 12 }, () => makeUser({ luckycoins: 50 }))
+		);
+		const lottery = await ensureOpenLottery();
+		const drawnId = new mongoose.Types.ObjectId();
+		const [reset] = await Promise.all([
+			resetLuckyCoins(drawnId),
+			...users.map((u, i) =>
+				codeOf(
+					buyTickets(u, {
+						amount: 5,
+						lotteryId: String(lottery._id),
+						start: 1 + i * 5,
+					})
+				)
+			),
+		]);
+		expect(reset.failed).toBe(0);
+		for (const u of users) {
+			// biome-ignore lint/performance/noAwaitInLoops: test assertions
+			expect((await profileOf(u.id))?.luckycoins).toBe(0);
+		}
+		// Ledger stays consistent: every coin movement is recorded.
+		const rows = await LedgerEntryModel.find({ currency: "luckycoins" }).lean();
+		for (const u of users) {
+			const sum = rows
+				.filter((r) => String(r.userId) === u.id)
+				.reduce((acc, r) => acc + r.delta, 0);
+			expect(sum).toBe(-50);
+		}
+	});
+});

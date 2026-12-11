@@ -1,0 +1,291 @@
+/*
+ * Announcement banners, part 1 of 3 (imported in order by announce.css):
+ * the banner (picture, avatar, link, count) and the strip.
+ */
+@layer components {
+	.ann {
+		--ann-bg: var(--muted);
+		--ann-ink: var(--foreground);
+		--ann-soft: var(--muted-foreground);
+		--ann-accent: var(--foreground);
+		--ann-on-accent: var(--background);
+		--ann-pattern: none;
+		--art-1: var(--foreground);
+		--art-2: var(--muted-foreground);
+		--art-3: var(--background);
+		position: relative;
+		container: ann / inline-size;
+		overflow: hidden;
+		color: var(--ann-ink);
+		background: var(--ann-pattern), var(--ann-bg);
+		border-radius: 1.25rem;
+		isolation: isolate;
+	}
+
+	/* The picture: right edge, full height, a little off the card. */
+	.ann-art {
+		position: absolute;
+		top: 0;
+		right: -1.5%;
+		bottom: 0;
+		z-index: -1;
+		width: 44%;
+		pointer-events: none;
+	}
+	.ann-art-svg {
+		display: block;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	/* A blog or patch picture fills the card, under a scrim in the ground colour. */
+	.ann-picture {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background-position: center;
+		background-size: cover;
+	}
+	.ann-picture::after {
+		position: absolute;
+		inset: 0;
+		content: "";
+		background: linear-gradient(
+			90deg,
+			var(--ann-bg) 0%,
+			color-mix(in oklab, var(--ann-bg) 90%, transparent) 34%,
+			color-mix(in oklab, var(--ann-bg) 0%, transparent) 82%
+		);
+	}
+
+	.ann-copy {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+		align-items: flex-start;
+		min-height: 10.5rem;
+		padding: 1.1rem 1.25rem 1.15rem;
+		padding-right: 42%;
+	}
+	.ann[data-picture] .ann-copy {
+		padding-right: 28%;
+	}
+	.ann-label {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+		margin-bottom: 0.2rem;
+		font-size: 0.75rem;
+		font-weight: 700;
+		line-height: 1;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+	}
+	.ann-badge {
+		display: grid;
+		flex-shrink: 0;
+		place-items: center;
+		width: 1.6rem;
+		height: 1.6rem;
+		color: var(--ann-on-accent);
+		background: var(--ann-accent);
+		border-radius: 999px;
+	}
+	.ann-badge svg {
+		width: 0.95rem;
+		height: 0.95rem;
+	}
+	/* Over the banner-wide link, so the avatar still opens the profile. */
+	.ann-author {
+		position: relative;
+		z-index: 1;
+		display: block;
+		flex-shrink: 0;
+		border-radius: 999px;
+		box-shadow: 0 0 0 2px var(--ann-accent);
+	}
+	.ann-lead {
+		font-size: 0.875rem;
+		font-weight: 600;
+		line-height: 1.3;
+		color: var(--ann-soft);
+	}
+	.ann-title {
+		font-family: var(--font-display, inherit);
+		font-size: clamp(1.3rem, 5.4cqi, 1.9rem);
+		font-weight: 800;
+		line-height: 1.06;
+		letter-spacing: -0.01em;
+		text-wrap: balance;
+	}
+	/* The whole banner is this link. */
+	.ann-link {
+		outline: none;
+	}
+	.ann-link::after {
+		position: absolute;
+		inset: 0;
+		content: "";
+		border-radius: inherit;
+	}
+	.ann-link:focus-visible::after {
+		box-shadow:
+			inset 0 0 0 3px var(--ann-bg),
+			inset 0 0 0 5px var(--ann-ink);
+	}
+	.ann-sub {
+		max-width: 34rem;
+		font-size: 0.9375rem;
+		line-height: 1.35;
+		color: var(--ann-soft);
+	}
+	.ann-action {
+		display: inline-flex;
+		gap: 0.35rem;
+		align-items: center;
+		padding: 0.5rem 0.9rem;
+		margin-top: auto;
+		font-size: 0.875rem;
+		font-weight: 700;
+		line-height: 1;
+		color: var(--ann-on-accent);
+		white-space: nowrap;
+		background: var(--ann-accent);
+		border-radius: 999px;
+	}
+	.ann-copy > .ann-action {
+		translate: 0 0.15rem;
+	}
+	.ann-action svg {
+		width: 0.95rem;
+		height: 0.95rem;
+		transition: transform 0.25s ease;
+	}
+
+	/* A count the headline carries (a challenge's progress). */
+	.ann-meter {
+		width: 100%;
+		max-width: 22rem;
+		margin-block: 0.35rem 0.5rem;
+	}
+	.ann-meter-track {
+		height: 0.7rem;
+		overflow: hidden;
+		background: color-mix(in oklab, var(--ann-ink) 18%, transparent);
+		border-radius: 999px;
+	}
+	.ann-meter-fill {
+		display: block;
+		width: var(--ann-fill, 0%);
+		min-width: 0.7rem;
+		height: 100%;
+		background: var(--ann-accent);
+		border-radius: inherit;
+		transform-origin: 0 50%;
+		animation: ann-fill 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+	}
+	.ann-meter-text {
+		display: flex;
+		justify-content: space-between;
+		margin-top: 0.3rem;
+		font-size: 0.8125rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* ------------------------------- strip -------------------------------- */
+	.ann[data-tier="strip"] {
+		border-radius: 1rem;
+	}
+	.ann[data-tier="strip"] .ann-copy {
+		display: grid;
+		grid-template-areas:
+			"icon title action"
+			"icon sub action";
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		gap: 0.05rem 0.75rem;
+		align-items: center;
+		min-height: 0;
+		padding: 0.7rem 0.85rem;
+	}
+	.ann[data-tier="strip"] .ann-label {
+		display: contents;
+	}
+	.ann[data-tier="strip"] .ann-label-text {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		white-space: nowrap;
+		clip-path: inset(50%);
+	}
+	.ann[data-tier="strip"] .ann-label > .ann-badge {
+		grid-area: icon;
+		width: 2.5rem;
+		height: 2.5rem;
+	}
+	.ann[data-tier="strip"] .ann-label > .ann-badge svg {
+		width: 1.2rem;
+		height: 1.2rem;
+	}
+	.ann[data-tier="strip"] .ann-title {
+		grid-area: title;
+		align-self: end;
+		font-family: inherit;
+		font-size: 0.9375rem;
+		font-weight: 700;
+		line-height: 1.25;
+		letter-spacing: 0;
+		text-wrap: pretty;
+	}
+	.ann[data-tier="strip"] .ann-sub {
+		grid-area: sub;
+		align-self: start;
+		font-size: 0.8125rem;
+	}
+	.ann[data-tier="strip"] .ann-title:last-of-type:not(:has(~ .ann-sub)) {
+		grid-row: 1 / 3;
+		align-self: center;
+	}
+	.ann[data-tier="strip"] .ann-action {
+		grid-area: action;
+		padding: 0.45rem 0.75rem;
+		margin: 0;
+		font-size: 0.8125rem;
+		translate: none;
+	}
+	/* A strip is words and colour: no picture. The kind's mark rides on the
+	   corner of the player's picture instead. */
+	.ann[data-tier="strip"] .ann-art {
+		display: none;
+	}
+	.ann-who {
+		position: relative;
+		display: block;
+		flex-shrink: 0;
+	}
+	.ann-badge-mini {
+		display: none;
+	}
+	.ann[data-tier="strip"] .ann-who {
+		grid-area: icon;
+	}
+	.ann[data-tier="strip"] .ann-badge-mini {
+		position: absolute;
+		right: -0.3rem;
+		bottom: -0.25rem;
+		z-index: 2;
+		display: grid;
+		width: 1.2rem;
+		height: 1.2rem;
+		box-shadow: 0 0 0 2px var(--ann-bg);
+	}
+	.ann[data-tier="strip"] .ann-who > .ann-badge-mini svg {
+		width: 0.7rem;
+		height: 0.7rem;
+	}
+	.ann[data-tier="strip"] .ann-author {
+		box-shadow: none;
+	}
+}

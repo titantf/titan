@@ -1,0 +1,42 @@
+/**
+ * The browser's objects for the live client (`client.ts`): EventSource, Web
+ * Locks, BroadcastChannel and timers, each null where the browser lacks it.
+ */
+import type { LiveClientOptions } from "./client";
+import type { EventSourceLike, LiveStreamSink } from "./connection";
+import { devLiveSourceEnabled, openDevLiveSource } from "./dev-source";
+import { LIVE_CHANNEL_NAME } from "./relay";
+
+function streamOpener(): ((url: string) => EventSourceLike) | null {
+	if (
+		process.env.NODE_ENV !== "production" &&
+		typeof window !== "undefined" &&
+		devLiveSourceEnabled()
+	) {
+		return () => openDevLiveSource();
+	}
+	if (typeof EventSource === "undefined") {
+		return null;
+	}
+	return (url) => new EventSource(url, { withCredentials: true });
+}
+
+export function browserLiveOptions(sink: LiveStreamSink): LiveClientOptions {
+	return {
+		channel:
+			typeof BroadcastChannel === "undefined"
+				? null
+				: new BroadcastChannel(LIVE_CHANNEL_NAME),
+		clock: {
+			clearTimeout: (id) => clearTimeout(id),
+			random: Math.random,
+			setTimeout: (run, ms) => setTimeout(run, ms),
+		},
+		locks:
+			typeof navigator !== "undefined" && "locks" in navigator
+				? navigator.locks
+				: null,
+		openStream: streamOpener(),
+		sink,
+	};
+}

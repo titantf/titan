@@ -1,0 +1,108 @@
+// One QueryClient for the app, persisted to AsyncStorage so screens open with
+// the last data while offline, and wired to React Native's network + app
+// state (TanStack only knows browser events by default).
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
+import {
+	focusManager,
+	type Mutation,
+	onlineManager,
+	type Query,
+	QueryClient,
+} from "@tanstack/react-query";
+import * as Network from "expo-network";
+import { AppState, Platform } from "react-native";
+
+import { APP_VERSION, apiFetch } from "@/lib/api";
+import { retryDelay, shouldRetryMutation, shouldRetryQuery } from "@/lib/cache";
+import { API_MUTATION_KEY, registerMutationReplay } from "@/lib/mutations";
+import { sessionGate } from "@/lib/session-store";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const queryClient = new QueryClient({
+	defaultOptions: {
+		mutations: {
+			// Paused while offline and resumed on reconnect with the same
+			// variables — and so the same Idempotency-Key.
+			networkMode: "online",
+			retry: shouldRetryMutation,
+			retryDelay,
+		},
+		queries: {
+			gcTime: DAY_MS,
+			// Serve the persisted cache first, refetch when back online.
+			networkMode: "offlineFirst",
+			retry: shouldRetryQuery,
+			retryDelay,
+			staleTime: 30_000,
+		},
+	},
+});
+
+// Mutations paused offline are persisted with the cache; after a restart
+// they have no hook attached, so these defaults replay them (same request,
+// same Idempotency-Key) — only for the account that made them.
+registerMutationReplay(queryClient, {
+	currentUserId: () => sessionGate.whenVerified(30_000),
+	send: (req, idempotencyKey) =>
+		apiFetch(req.path, { body: req.body, idempotencyKey, method: req.method }),
+});
+
+export const persister = createAsyncStoragePersister({
+	key: "hype.query-cache.v1",
+	storage: AsyncStorage,
+	throttleTime: 1000,
+});
+
+/** Live server data goes stale in seconds; there is no point persisting it. */
+const NOT_PERSISTED = new Set(["/api/servers/playercount"]);
+
+export const persistOptions = {
+	// A new build drops the old cache (response shapes may have changed).
+	buster: APP_VERSION,
+	dehydrateOptions: {
+		// Only replayable API mutations (see registerMutationReplay).
+		shouldDehydrateMutation: (mutation: Mutation) =>
+			mutation.state.isPaused &&
+			mutation.options.mutationKey?.[0] === API_MUTATION_KEY[0],
+		shouldDehydrateQuery: (query: Query) =>
+			query.state.status === "success" &&
+			query.queryKey[0] === "api" &&
+			!NOT_PERSISTED.has(String(query.queryKey[1])),
+	},
+	maxAge: DAY_MS,
+	persister,
+};
+
+/** Forget every cached response and paused mutation (sign-out / account switch). */
+export async function clearQueryCache(): Promise<void> {
+	await queryClient.cancelQueries();
+	queryClient.clear();
+	await persister.removeClient();
+}
+
+let wired = false;
+
+/** Connect TanStack's online/focus managers to expo-network and AppState. */
+export function wireReactNative(): void {
+	if (wired || Platform.OS === "web") {
+		return;
+	}
+	wired = true;
+	onlineManager.setEventListener((setOnline) => {
+		Network.getNetworkStateAsync()
+			.then((state) => setOnline(state.isConnected !== false))
+			.catch(() => undefined);
+		const subscription = Network.addNetworkStateListener((state) => {
+			setOnline(state.isConnected !== false);
+		});
+		return () => subscription.remove();
+	});
+	focusManager.setEventListener((setFocused) => {
+		const subscription = AppState.addEventListener("change", (status) => {
+			setFocused(status === "active");
+		});
+		return () => subscription.remove();
+	});
+}

@@ -1,0 +1,241 @@
+// A small TF2 install's item schema for the items.py tests, in the game's own
+// format: weapons, cosmetics and the loot lists the common cosmetics come from.
+"items_game"
+{
+	"prefabs"
+	{
+		"valve"
+		{
+			"item_quality"	"unique"
+		}
+		"hat"
+		{
+			"item_class"	"tf_wearable"
+			"item_slot"	"head"
+			"craft_class"	"hat"
+		}
+		"halloween_hat"
+		{
+			"prefab"	"hat"
+			"holiday_restriction"	"halloween_or_fullmoon"
+		}
+		"weapon_melee"
+		{
+			"item_slot"	"melee"
+			"attach_to_hands"	"1"
+		}
+	}
+	"items"
+	{
+		"6"
+		{
+			"name"	"TF_WEAPON_SHOVEL"
+			"prefab"	"weapon_melee"
+			"item_class"	"tf_weapon_shovel"
+			"item_name"	"#TF_Weapon_Shovel"
+			"image_inventory"	"backpack/weapons/c_models/c_shovel/c_shovel"
+			"model_player"	"models/weapons/c_models/c_shovel/c_shovel.mdl"
+			"used_by_classes"
+			{
+				"soldier"	"1"
+			}
+		}
+		"10"
+		{
+			"name"	"TF_WEAPON_SHOTGUN_SOLDIER"
+			"item_class"	"tf_weapon_shotgun"
+			"item_slot"	"secondary"
+			"item_name"	"#TF_Weapon_Shotgun"
+			"image_inventory"	"backpack/weapons/w_models/w_shotgun"
+			"model_player"	"models/weapons/v_models/v_shotgun_soldier.mdl"
+			"used_by_classes"
+			{
+				"soldier"	"1"
+			}
+		}
+		"18"
+		{
+			"name"	"TF_WEAPON_ROCKETLAUNCHER"
+			"item_class"	"tf_weapon_rocketlauncher"
+			"item_slot"	"primary"
+			"item_name"	"#TF_Weapon_RocketLauncher"
+			"image_inventory"	"backpack/weapons/w_models/w_rocketlauncher"
+			"model_player"	"models/weapons/v_models/v_rocketlauncher_soldier.mdl"
+			"model_world"	"models/weapons/w_models/w_rocketlauncher.mdl"
+			"used_by_classes"
+			{
+				"soldier"	"1"
+			}
+		}
+		"126"
+		{
+			"name"	"Bill's Hat"
+			"prefab"	"hat"
+			"item_name"	"#TF_BillsHat"
+			"image_inventory"	"backpack/player/items/all_class/bills_hat"
+			"model_player"	"models/player/items/all_class/bills_hat.mdl"
+		}
+		"133"
+		{
+			"name"	"The Gunboats"
+			"item_class"	"tf_wearable"
+			"item_slot"	"secondary"
+			"item_name"	"#TF_Gunboats"
+			"image_inventory"	"backpack/weapons/c_models/c_rocketboots_soldier"
+			"model_player"	"models/weapons/c_models/c_rocketboots_soldier.mdl"
+			"used_by_classes"
+			{
+				"soldier"	"1"
+			}
+			"visuals"
+			{
+				"player_bodygroups"
+				{
+					"shoes_socks"	"1"
+				}
+			}
+		}
+		"143"
+		{
+			"name"	"Earbuds"
+			"prefab"	"hat valve"
+			"item_slot"	"misc"
+			"item_name"	"#TF_Earbuds"
+			"image_inventory"	"backpack/player/items/all_class/earbuds"
+			"model_player"	"models/player/items/all_class/earbuds.mdl"
+		}
+		"154"
+		{
+			"name"	"The Pain Train"
+			"prefab"	"weapon_melee"
+			"item_class"	"tf_weapon_shovel"
+			"item_name"	"#TF_PainTrain"
+			"propername"	"1"
+			"image_inventory"	"backpack\weapons\c_models\c_paintrain\c_paintrain"
+			"model_player"	"models\weapons\c_models\c_paintrain\c_paintrain.mdl"
+			"used_by_classes"
+			{
+				"soldier"	"1"
+				"Demoman"	"1"
+			}
+		}
+		"166"
+		{
+			"name"	"Tour of Duty Badge Normal"
+			"item_class"	"tf_wearable"
+			"item_slot"	"misc"
+			"item_name"	"#TF_MvMBadge"
+			"image_inventory"	"backpack/player/items/mvm_loot/all_class/mvm_badge"
+			"model_player"	"models/player/items/mvm_loot/all_class/mvm_badge.mdl"
+		}
+		"200"
+		{
+			"name"	"Spellbook"
+			"item_class"	"tf_powerup_bottle"
+			"item_slot"	"action"
+			"item_name"	"#TF_Spellbook"
+			"model_player"	"models/player/items/all_class/spellbook.mdl"
+		}
+		"378"
+		{
+			"name"	"Soldier Captain"
+			"prefab"	"hat"
+			"item_name"	"#TF_SoldierCaptain"
+			"image_inventory"	"backpack/player/items/soldier/soldier_captain"
+			"model_player"	"models/player/items/soldier/soldier_captain.mdl"
+			"used_by_classes"
+			{
+				"soldier"	"1"
+			}
+			"visuals"
+			{
+				"player_bodygroups"
+				{
+					"hat"	"1"
+				}
+				"styles"
+				{
+					"0"
+					{
+						"model_player"	"models/player/items/soldier/soldier_captain.mdl"
+					}
+					"1"
+					{
+						"model_player"	"models/player/items/soldier/soldier_captain_s2.mdl"
+						"additional_hidden_bodygroups"
+						{
+							"Grenades"	"1"
+						}
+					}
+				}
+			}
+		}
+		"584"
+		{
+			"name"	"Ghastly Gibus"
+			"prefab"	"hat"
+			"item_name"	"#TF_Ghastly_Gibus"
+			"image_inventory"	"backpack/player/items/all_class/ghostly_gibus"
+			"model_player_per_class"
+			{
+				"basename"	"models/player/items/all_class/ghostly_gibus_%s.mdl"
+				"scout"	"models/player/items/scout/gibus_scout.mdl"
+			}
+		}
+		"1000"
+		{
+			"name"	"Spooky Hat"
+			"prefab"	"halloween_hat"
+			"item_name"	"#TF_SpookyHat"
+			"model_player"	"models/player/items/soldier/spooky_hat.mdl"
+			"used_by_classes"
+			{
+				"soldier"	"1"
+			}
+		}
+		"7000"
+		{
+			"name"	"Bare Hat"
+			"prefab"	"hat"
+			"item_name"	"#TF_BareHat"
+			"used_by_classes"
+			{
+				"soldier"	"1"
+			}
+		}
+		"9999"
+		{
+			"name"	"Unnamed"
+			"prefab"	"hat"
+			"item_name"	"#TF_NoSuchToken"
+			"model_player"	"models/player/items/soldier/unnamed.mdl"
+		}
+		"30000"
+		{
+			"name"	"Workshop Hat"
+			"prefab"	"hat"
+			"item_name"	"#TF_WorkshopHat"
+			"model_player"	"models/workshop/player/items/soldier/workshop_hat/workshop_hat.mdl"
+			"used_by_classes"
+			{
+				"soldier"	"1"
+			}
+		}
+	}
+	"client_loot_lists"
+	{
+		"supply_crate_1"
+		{
+			"Bill's Hat"	"1"
+			"rare_hats"	"1"
+		}
+		"rare_hats"
+		{
+			"Ghastly Gibus"	"1"
+		}
+		"store_bundle"
+		{
+			"Soldier Captain"	"1"
+		}
+	}
+}

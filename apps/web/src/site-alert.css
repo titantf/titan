@@ -1,0 +1,111 @@
+/*
+ * The "gradient" announcement card (components/admin/site-alert-deck.tsx). The six
+ * colours are spread over four card widths and drift slowly, so the card shows
+ * two of them at a time, not a whole rainbow squeezed into 340px. The colours
+ * are a layer four cards wide that slides behind the text, so the drift is a
+ * transform (no repaint on every frame).
+ */
+@layer components {
+	.site-alert-gradient {
+		position: relative;
+		overflow: hidden;
+		background-color: #ffa647;
+		isolation: isolate;
+	}
+	.site-alert-gradient::before {
+		position: absolute;
+		inset: 0 auto 0 0;
+		z-index: -1;
+		width: 400%;
+		content: "";
+		background-image: linear-gradient(
+			90deg,
+			#ff75c3,
+			#ffa647,
+			#ffe83f,
+			#9fff5b,
+			#70e2ff,
+			#cd93ff,
+			#ff75c3
+		);
+		animation: site-alert-drift 48s linear infinite alternate;
+	}
+	@keyframes site-alert-drift {
+		from {
+			transform: translateX(0);
+		}
+		to {
+			transform: translateX(-75%);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.site-alert-gradient::before {
+			animation: none;
+		}
+	}
+
+	/*
+	 * The announcement's message (rendered markdown). A paragraph that is only
+	 * a link (`data-cta`, set in site-alert-deck.tsx) is the card's button: full
+	 * width, the card's ink as its fill. `--alert-cta-*` come with the card
+	 * colour (site-alert-colors.ts).
+	 */
+	.site-alert-message {
+		overflow-wrap: anywhere;
+		& p {
+			margin-block: 0.25rem;
+		}
+		& a {
+			font-weight: 600;
+			text-decoration: underline;
+			text-underline-offset: 2px;
+		}
+		& p[data-cta] {
+			margin-block: 0.875rem 0;
+		}
+		& p[data-cta] > a {
+			display: flex;
+			gap: 0.375rem;
+			align-items: center;
+			justify-content: center;
+			min-height: 2.25rem;
+			padding: 0.375rem 1rem;
+			font-weight: 700;
+			line-height: 1.2;
+			color: var(--alert-cta-fg, inherit);
+			text-align: center;
+			text-decoration: none;
+			outline: none;
+			background: var(--alert-cta-bg, currentColor);
+			border-radius: 9999px;
+			transition:
+				opacity 150ms,
+				scale 150ms;
+		}
+		& p[data-cta] > a::after {
+			flex: none;
+			width: 1rem;
+			height: 1rem;
+			content: "";
+			background: currentColor;
+			mask:
+				url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M12 5l7 7-7 7'/%3E%3C/svg%3E")
+				center / contain no-repeat;
+			transition: translate 150ms;
+		}
+		& p[data-cta] > a:hover {
+			opacity: 0.9;
+		}
+		& p[data-cta] > a:hover::after {
+			translate: 2px 0;
+		}
+		& p[data-cta] > a:active {
+			scale: 0.98;
+		}
+		& p[data-cta] > a:focus-visible {
+			box-shadow:
+				0 0 0 2px var(--alert-cta-fg, transparent),
+				0 0 0 4px var(--alert-cta-bg, currentColor);
+		}
+	}
+}

@@ -1,0 +1,100 @@
+/*
+ * Titan Farm, signed out (farm-signed-out.tsx): TF2's wooden sign board over
+ * the empty bed, lettered in cream between its battens, with the Steam
+ * sign-in as a red TF2 button. Day or night follows the site's dark class.
+ */
+.tf-gate-field {
+	grid-template-rows: minmax(0, 1fr) auto;
+	gap: clamp(0.5rem, 2cqh, 1.5rem);
+	padding-bottom: clamp(1rem, 5cqh, 3rem);
+}
+.tf-gate-field .tf-bed {
+	width: min(26rem, 34cqw, calc((100cqh - 26rem) * 0.86));
+}
+.tf-gate {
+	display: grid;
+	gap: 0.55rem;
+	align-content: center;
+	align-self: center;
+	justify-items: center;
+	width: min(27rem, 92cqw);
+	aspect-ratio: 640 / 500;
+	/* 17% of the board's own width (a percent alone is taken from the field). */
+	padding: 1.25rem min(4.6rem, 15.6cqw);
+	color: var(--tf-cream);
+	text-align: center;
+	text-shadow: 0 1px 0 rgb(14 8 5 / 0.7);
+	background: url("/arcade/farm/tf2/sign.webp") center / 100% 100% no-repeat;
+	filter: drop-shadow(0 0.4rem 0.3rem rgb(20 10 4 / 0.45));
+	rotate: -1.2deg;
+}
+.tf-gate-title {
+	font-size: clamp(1.15rem, 3.4cqw, 1.5rem);
+	font-weight: 800;
+	line-height: 1;
+}
+.tf-gate-copy {
+	font-size: 0.85rem;
+	font-weight: 600;
+	line-height: 1.3;
+	color: var(--tf-cream-soft);
+}
+.tf-gate-button {
+	margin-top: 0.3rem;
+	color: #fbeecb;
+	text-shadow: none;
+	background: var(--tf-red);
+	border-radius: 0.6rem;
+	box-shadow:
+		inset 0 0.16rem 0 rgb(255 255 255 / 0.18),
+		0 0.28rem 0 var(--tf-red-deep);
+	transition:
+		translate 0.1s,
+		box-shadow 0.1s;
+}
+.tf-gate-button:hover {
+	color: #fbeecb;
+	background: var(--tf-red);
+	translate: 0 -1px;
+}
+.tf-gate-button:active {
+	box-shadow:
+		inset 0 0.16rem 0 rgb(255 255 255 / 0.18),
+		0 0.06rem 0 var(--tf-red-deep);
+	translate: 0 0.22rem;
+}
+.dark .tf-scene:not([data-theme]) .tf-gate {
+	filter: brightness(0.82) drop-shadow(0 0.4rem 0.3rem rgb(4 6 14 / 0.6));
+}
+.dark .tf-scene:not([data-theme]) .tf-plot-svg {
+	filter: url("#tf-night-tint");
+}
+.dark .tf-scene:not([data-theme]) .tf-prop {
+	filter: url("#tf-night-tint") drop-shadow(0 0.35rem 0.3rem rgb(4 6 14 / 0.6));
+}
+
+@container tf-scene (max-width: 44rem) {
+	.tf-gate-field .tf-bed {
+		width: min(22rem, 78cqw, calc((100cqh - 25rem) * 0.86));
+	}
+	.tf-gate {
+		padding-inline: min(4.3rem, 14.7cqw);
+	}
+	.tf-gate-copy {
+		font-size: 0.78rem;
+	}
+}
+@container tf-scene (max-width: 22rem) {
+	.tf-gate {
+		padding-inline: min(4.05rem, 13.8cqw);
+	}
+	.tf-gate-copy {
+		font-size: 0.72rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tf-gate-button {
+		transition: none;
+	}
+}

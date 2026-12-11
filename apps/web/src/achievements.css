@@ -1,0 +1,11 @@
+/*
+ * Achievements and years of service (components/achievements). A coin is
+ * struck in a metal (`data-tier`), the same metals as the season level hexes.
+ * Australium wears the 2026 accent gradient four times wider than the coin
+ * and drifting, so only a couple of its colours show at once. The service
+ * patch is a shield in the team colour with a metal rim (`data-metal`).
+ */
+
+@import "./achievements-coin.css";
+@import "./achievements-board.css";
+@import "./achievements-service.css";

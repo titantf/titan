@@ -1,0 +1,196 @@
+# Clips for Easy SFM, per class. tools/tf-assets/anims.py reads this list.
+#
+#   [<class>:] <clip> <category> <loop|once|game> <sequence>[,<sequence>...] [over <sequence>] [| <title>]
+#
+# - <class>: limits a line to one class (scout, soldier, pyro, demoman, heavy,
+#   engineer, medic, sniper, spy); without it the line is tried on every class.
+# - {class} in a sequence is TF2's model name of the class (scout, soldier,
+#   pyro, demo, heavy, engineer, medic, sniper, spy).
+# - {SLOT} makes one clip per weapon slot the class has the sequence for
+#   (PRIMARY, SECONDARY, SECONDARY2, MELEE, MELEE_ALLCLASS, ITEM1, ITEM2, PDA,
+#   BUILDING); {slot} in the clip name and title is that slot in lower case.
+# - Sequences separated by commas are alternatives: the first the class has is
+#   used. Names match without regard to case. A class with none skips the clip.
+# - A sequence with * or ? is a pattern: every sequence it matches becomes a
+#   clip, and {seq} in the clip name is the sequence's own name in lower case.
+# - "over <sequence>" bakes a gesture (a layer TF2 adds over another pose)
+#   onto that pose, so the clip plays on its own. A sequence that is not a
+#   layer plays as it is.
+# - loop: the clip repeats; once: it plays through and holds its last frame;
+#   game: as the game's own looping flag says.
+# - The title is what a person reads; without one it is made from the clip name.
+# - Categories: stance, move, gesture, taunt, partner (one side of a partner
+#   taunt), pose.
+
+# Standing, crouching, moving, per weapon slot
+stand_{slot}        stance   loop  stand_{SLOT}             | Stand, {slot}
+crouch_{slot}       stance   loop  crouch_{SLOT}            | Crouch, {slot}
+run_{slot}          move     loop  run_{SLOT}               | Run, {slot}
+crouch_walk_{slot}  move     loop  crouch_walk_{SLOT}       | Crouch walk, {slot}
+airwalk_{slot}      move     loop  airwalk_{SLOT}           | In the air, {slot}
+jump_start_{slot}   move     once  jump_start_{SLOT},jumpstart_{SLOT},a_jumpstart_{SLOT}  | Jump, {slot}
+jump_float_{slot}   move     loop  jump_float_{SLOT},jumpfloat_{SLOT},a_jumpfloat_{SLOT}  | Jump float, {slot}
+jump_land_{slot}    move     once  jumpland_{SLOT} over stand_{SLOT}  | Land, {slot}
+swim_{slot}         move     loop  swim_{SLOT}              | Swim, {slot}
+
+# Voice command gestures, baked onto the stand pose of their slot. TF2 has
+# gestures for cheers, positive, go and help; jeers and negative have none.
+cheer_{slot}        gesture  once  gesture_{SLOT}_cheer over stand_{SLOT}     | Cheer, {slot}
+positive_{slot}     gesture  once  gesture_{SLOT}_positive over stand_{SLOT}  | Positive, {slot}
+go_{slot}           gesture  once  gesture_{SLOT}_go over stand_{SLOT}        | Go, {slot}
+help_{slot}         gesture  once  gesture_{SLOT}_help over stand_{SLOT}      | Help, {slot}
+
+# Lobby and end of round poses
+menu_idle           pose     loop  selectionMenu_Idle       | Class select
+winner              pose     loop  competitive_winnerstate_idle  | Winner
+loser               pose     loop  competitive_loserstate_idle   | Loser
+
+# Stock weapon taunts (taunt01, taunt02, ..., taunt01_Alt, taunt11_howl), the
+# replay taunt and the kill taunts among them
+{seq}               taunt    once  taunt[0-9]*
+replay              taunt    once  taunt_replay,{class}_replay_taunt  | Replay
+
+# Taunts every class has
+schadenfreude       taunt    once  taunt_laugh              | Schadenfreude
+conga               taunt    loop  taunt_conga              | Conga
+kazotsky_kick       taunt    loop  taunt_russian            | Kazotsky Kick
+mannrobics          taunt    loop  taunt_aerobic_A          | Mannrobics
+mannrobics_b        taunt    loop  taunt_aerobic_B          | Mannrobics (second move)
+yeti_smash          taunt    once  taunt_yeti               | Yeti Smash
+yeti_punch          taunt    once  taunt_yetipunch          | Yeti Punch
+brutal_legend       taunt    once  taunt_brutallegend       | Brutal Legend
+zoomin_broom        taunt    loop  taunt_zoomin_broom       | Zoomin' Broom
+burstchester        taunt    once  taunt_burstchester_{class}  | Burstchester
+second_rate_sorcery taunt    once  secondrate_sorcery_{class}  | Second Rate Sorcery
+scaredy_cat         taunt    once  taunt_the_scaredycat_{class}  | Scaredy-cat!
+killer_joke         taunt    once  taunt_killer_joke_{class}  | Killer Joke
+cheers              taunt    once  taunt_cheers_{class}     | Cheers!
+mourning_mercs      taunt    once  taunt_mourning_mercs_{class}  | Mourning Mercs
+unleashed_rage      taunt    once  taunt_unleashed_rage_{class}  | Unleashed Rage
+commending_clap     taunt    once  taunt_commending_clap_{class}  | Commending Clap
+peace               taunt    once  taunt_peace_{class}      | Peace
+final_score         taunt    once  taunt_the_final_score_{class}  | The Final Score
+critical_fail       taunt    once  taunt_the_critical_fail_{class}  | Critical Fail
+flag                taunt    loop  taunt_flag_{class}       | Flag
+
+# Partner taunts, one side each (what one merc does)
+high_five_wait      partner  loop  taunt_highFiveStart_idle,taunt_highFiveStart  | High Five! (waiting)
+high_five           partner  once  taunt_highFiveSuccessFull,taunt_hifiveSuccessFull  | High Five!
+flippin_wait        partner  once  taunt_flip_start         | Flippin' Awesome (waiting)
+flippin_flip        partner  once  taunt_flip_success_initiator  | Flippin' Awesome (flipping)
+flippin_flipped     partner  once  taunt_flip_success_receiver   | Flippin' Awesome (flipped)
+rps_start           partner  once  taunt_rps_start          | Rock, Paper, Scissors
+rps_rock_win        partner  once  taunt_rps_rock_win       | Rock, Paper, Scissors (rock wins)
+rps_paper_win       partner  once  taunt_rps_paper_win      | Rock, Paper, Scissors (paper wins)
+rps_scissors_win    partner  once  taunt_rps_scissors_win   | Rock, Paper, Scissors (scissors win)
+rps_rock_lose       partner  once  taunt_rps_rock_lose      | Rock, Paper, Scissors (rock loses)
+rps_paper_lose      partner  once  taunt_rps_paper_lose     | Rock, Paper, Scissors (paper loses)
+rps_scissors_lose   partner  once  taunt_rps_scissors_lose  | Rock, Paper, Scissors (scissors lose)
+skullcracker_wait   partner  once  taunt_headbutt_start     | Skullcracker (waiting)
+skullcracker        partner  once  taunt_headbutt_success   | Skullcracker
+square_dance_intro  partner  once  taunt_dosido_intro       | Square Dance (intro)
+square_dance        partner  loop  taunt_dosido_dance       | Square Dance
+fist_bump_wait      partner  once  taunt_the_fist_bump      | Fist Bump (waiting)
+fist_bump           partner  once  taunt_the_fist_bump_fistbump  | Fist Bump
+bear_hug            partner  once  taunt_bear_hug_{class}   | Bear Hug
+neck_snap           partner  once  taunt_neck_snap_{class}  | Neck Snap
+
+# Each class's own taunts
+scout: bat_man                 taunt  once  taunt_bat_man
+scout: chicken                 taunt  once  taunt_chicken
+scout: fresh_beats             taunt  once  taunt_freshbeats
+scout: come_and_get_me         taunt  once  taunt_come_and_get_me
+scout: boston_breakdance       taunt  once  taunt_the_boston_breakdance  | Boston Breakdance
+scout: trackmans_touchdown     taunt  once  taunt_the_trackmans_touchdown  | Trackman's Touchdown
+scout: bunnyhopper             taunt  once  taunt_the_bunnyhopper_intro  | Bunnyhopper
+scout: runners_rhythm          taunt  loop  taunt_runners_rhythm  | Runner's Rhythm
+scout: boston_boarder          taunt  loop  taunt_the_boston_boarder  | Boston Boarder
+scout: spin_to_win             taunt  loop  taunt_spintowin_loop,taunt_spintowin  | Spin-to-Win
+scout: homerunners_hobby       taunt  loop  taunt_the_homerunners_hobby  | Homerunner's Hobby
+scout: killer_signature        taunt  once  taunt_the_killer_signature  | Killer Signature
+scout: foul_play               taunt  once  taunt_foul_play
+scout: peace_out               taunt  once  taunt_peace_out
+scout: healthcare_hog          taunt  once  taunt_healthcarehog
+scout: chair_holder            taunt  loop  taunt_chairholder
+scout: showrunners_spirit      taunt  once  taunt_showrunners_spirit  | Showrunner's Spirit
+soldier: coffee                taunt  once  taunt_coffee
+soldier: maggots_condolence    taunt  once  taunt_maggots_condolence  | Maggot's Condolence
+soldier: fumblers_fanfare      taunt  once  taunt_fumblers_fanfare  | Fumbler's Fanfare
+soldier: rocket_jockey         taunt  loop  taunt_rocket_jockey_loop  | Rocket Jockey
+soldier: profane_puppeteer     taunt  once  taunt_the_profane_puppeteer  | Profane Puppeteer
+soldier: star_spangled_strategy taunt once  tauntstarspangled_strategy  | Star-Spangled Strategy
+soldier: can_it                taunt  once  tauntcan_it  | Can It
+soldier: buffoons_bivouac      taunt  loop  taunt_buffoons_bivouac_a1  | Buffoon's Bivouac
+soldier: one_eyed_punt         taunt  once  taunt_oneeyed_punt  | One-Eyed Punt
+pyro: bubbles                  taunt  once  taunt_bubbles
+pyro: lollichop                taunt  once  taunt_lollichop
+pyro: scorch_shot              taunt  once  taunt_scorch_shot
+pyro: party_trick              taunt  once  taunt_party_trick
+pyro: gas_blast                taunt  once  taunt_gasblast
+pyro: pool_party               taunt  loop  taunt_pyro_pool  | Pool Party
+pyro: spring_rider             taunt  loop  taunt_spring_rider
+pyro: grilled_gunman           taunt  once  taunt_the_grilled_gunman
+pyro: skating_scorcher         taunt  once  taunt_skating_scorcher_intro
+pyro: scorchers_solo           taunt  loop  taunt_scorchers_solo  | Scorcher's Solo
+pyro: hot_wheeler              taunt  loop  taunt_the_hot_wheeler
+pyro: roasty_toasty            taunt  loop  taunt_roasty_toasty
+pyro: cremators_condolences    taunt  once  taunt_cremators_condolences  | Cremator's Condolences
+pyro: friendly_fire            taunt  once  taunt_friendly_fire
+pyro: sear_you_later           taunt  once  taunt_sear_you_later
+demoman: nuke                  taunt  once  taunt_nuke
+demoman: woohoo                taunt  once  taunt_woohoo
+demoman: true_scotsmans_call   taunt  loop  true_scotsmans_call  | True Scotsman's Call
+demoman: scotsmans_stagger     taunt  loop  taunt_scotsmans_stagger  | Scotsman's Stagger
+demoman: pooped_deck           taunt  loop  taunt_the_pooped_deck
+demoman: ship_wheel            taunt  loop  taunt_shipwheel_intro
+demoman: drunk_manns_cannon    taunt  loop  taunt_drunk_manns_cannon  | Drunk Mann's Cannon
+demoman: shanty_shipmate       taunt  loop  taunt_shanty_shipmate
+demoman: roar_owar             taunt  once  taunt_roar_owar  | Roar O'War
+demoman: forehead_slice        taunt  once  taunt_forehead_slice
+demoman: dead_manns_drink      taunt  once  taunt_dead_manns_drink  | Dead Mann's Drink
+demoman: barrel_roll           taunt  loop  taunt_barrel_roll
+heavy: table_flip              taunt  once  taunt_table_flip_intro
+heavy: soviet_showoff          taunt  once  taunt_soviet_showoff
+heavy: workout                 taunt  loop  taunt_heavy_workout_intro_loop
+heavy: soviet_strongarm        taunt  loop  taunt_soviet_strongarm_intro_loop
+heavy: bare_knuckle_beatdown   taunt  loop  taunt_bare_knuckle_beatdown
+heavy: russian_rubdown         taunt  loop  tauntrussian_rubdown
+heavy: road_rager              taunt  loop  taunt_the_road_rager_intro
+heavy: crushing_headache       taunt  once  taunt_crushing_headache
+heavy: ring_king               taunt  once  taunt_ring_king
+heavy: circuit_breaker         taunt  once  taunt_the_circuit_breaker
+heavy: bear_hug_wait           partner once taunt_bearhug_heavy_start  | Bear Hug (waiting)
+heavy: bear_hug_success        partner once taunt_bear_hug_heavy_success  | Bear Hug (hugging)
+engineer: killer_time          taunt  once  taunt_killer_time_intro
+engineer: bucking_bronco       taunt  loop  bucking_bronco_intro
+engineer: bumpkins_banjo       taunt  loop  taunt_bumpkins_banjo  | Bumpkin's Banjo
+engineer: jackhammer_rodeo     taunt  loop  taunt_jackhammer_rodeo
+engineer: texas_truckin        taunt  loop  taunt_texas_truckin  | Texas Truckin'
+engineer: texas_twirl_em       taunt  once  taunt_texas_twirl_em  | Texas Twirl 'Em
+engineer: texan_trickshot      taunt  once  taunt_texan_trickshot
+medic: xray                    taunt  once  taunt_xray  | X-Ray
+medic: surgeons_squeezebox     taunt  loop  taunt_surgeons_squeezebox  | Surgeon's Squeezebox
+medic: time_out_therapy        taunt  loop  taunt_time_out_therapy
+medic: mannbulance             taunt  loop  taunt_the_mannbulance_intro
+medic: doctors_defibrillators  taunt  once  taunt_doctors_defibrillators  | Doctor's Defibrillators
+medic: head_doctor             taunt  once  tauntthe_head_doctor
+medic: borrowed_bones          taunt  once  taunt_borrowed_bones
+medic: heartbreaker            taunt  once  taunt_heartbreaker
+medic: hippocratic_hypocrite   taunt  once  taunt_hippocratic_hypocrite
+sniper: i_see_you              taunt  once  taunt_i_see_you_primary  | I See You
+sniper: killer_solo            taunt  once  killer_solo
+sniper: most_wanted            taunt  once  taunt_most_wanted
+sniper: didgeridrongo          taunt  loop  taunt_didgeridrongo
+sniper: shooters_stakeout      taunt  loop  taunt_shooters_stakeout  | Shooter's Stakeout
+sniper: straight_shooter_tutor taunt  once  taunt_straight_shooter_tutor
+spy: buy_a_life                taunt  once  taunt_buy_a_life
+spy: box_trot                  taunt  loop  taunt_spy_boxtrot_walk
+spy: disco_fever               taunt  loop  disco_fever
+spy: luxury_lounge             taunt  loop  taunt_luxury_lounge
+spy: travel_agent              taunt  loop  taunt_the_travel_agent
+spy: tailored_terminal         taunt  loop  taunttailored_terminal_a1
+spy: tuefort_tango             taunt  loop  taunt_tuefort_tango_a1
+spy: crypt_creeper             taunt  loop  taunt_the_crypt_creeper_a1
+spy: punchline                 taunt  once  taunt_the_punchline
+spy: curtain_call              taunt  once  taunt_curtain_call
+spy: fauxcalization            taunt  once  taunt_fauxcalization

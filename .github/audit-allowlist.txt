@@ -1,0 +1,26 @@
+# High/critical advisories accepted by the dependency audit gate
+# (`bun run audit:deps` = scripts/supply/audit-gate.ts, CI job "Dependency audit").
+# Format, one GHSA id per line:
+#   GHSA-xxxx-xxxx-xxxx  owner=<area>  expires=YYYY-MM-DD  # why it is accepted
+# owner = the workspace/area that re-reviews it; expires = at most a year out.
+# An expired entry fails CI: re-check the advisory, then fix the dependency or
+# renew the date with a fresh reason. Remove a line as soon as an upgrade or
+# override fixes it (the gate warns about entries that match nothing). Any
+# high/critical advisory not listed here fails CI. See docs/DEVELOPMENT.md "Dependency audit".
+
+# --- build/dev tooling, or trade-bot runtime parsing only Steam/our own input ---
+GHSA-w3rx-r6r6-pgpr  owner=trade-bot  expires=2027-01-31  # image-size — ICNS parser loop; steamcommunity sizes only our own avatar uploads, web-ext only our icons
+
+# --- trade-bot runtime: none beyond image-size above. protobufjs 6, request 2.88,
+# cheerio 0.22, tough-cookie 4 and form-data 2.5 are gone via the root
+# `overrides` (steam-appticket 2.0.1, @cypress/request 4.0.1, cheerio 1.2.0);
+# apps/trade-bot/test/runtime-deps.test.ts pins the resolved versions.
+
+# --- dev-tools: the stdio MCP servers (tools/mcp, own bun.lock; local, opt-in) ---
+# None: tools/mcp/package.json `overrides` pin the fixed undici 7.30.2,
+# body-parser 2.4.0 and systeminformation 5.33.19 (`bun run mcp:smoke` starts
+# every server on them). Only the zod 3 copies below remain.
+
+# --- zod: our 4.x copy is patched (4.6.7); 3.25.76 is @expo/cli's own copy (build tooling) and the
+# copy shadcn / next-devtools-mcp use in tools/mcp (zod 3 API: a zod 4 override breaks `shadcn mcp`) ---
+GHSA-mrhx-c7xc-m3w5  owner=native     expires=2027-01-31  # zod <4.6.6 — only 3.25.76 copies: @expo/cli, tools/mcp shadcn + next-devtools (local stdio)

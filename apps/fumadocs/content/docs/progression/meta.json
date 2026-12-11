@@ -1,0 +1,13 @@
+{
+  "title": "Progression",
+  "icon": "Trophy",
+  "pages": [
+    "index",
+    "dailies",
+    "quests",
+    "contracts",
+    "missions",
+    "challenges",
+    "battle-pass"
+  ]
+}

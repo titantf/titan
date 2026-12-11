@@ -1,0 +1,27 @@
+**/node_modules
+**/.env
+**/.env.*
+# Schemas are documentation + validation, never values. varlock only reads
+# env vars declared in the .env.schema of the working directory, so images
+# need them (apps/server, apps/web). .env and .env.*.local stay excluded.
+!**/.env.schema
+**/data
+**/secrets
+**/*.maFile
+**/refresh-token
+**/.next
+**/.turbo
+**/.git
+**/.evlog
+apps/native
+apps/extension
+# Not needed by any image (and large): the TF2 game server tree, compiled
+# plugins, the desktop app's Rust build, e2e screenshots/sessions/reports.
+game
+build
+apps/desktop/src-tauri/target
+apps/web/e2e/__screenshots__
+apps/web/e2e/.auth
+apps/web/e2e/.results
+apps/web/e2e/.output
+apps/web/e2e/.report

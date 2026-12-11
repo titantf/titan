@@ -1,0 +1,325 @@
+// bun test apps/server/src/services/stats
+// The statistics page: the save-server-stat job, the statistics overview and
+// the stored snapshot. Collections of other packages are seeded raw with
+// their real field names (stats.fixtures.ts), like stats.test.ts.
+import { describe, expect, test } from "bun:test";
+import type { SeriesPoint } from "@hype/contracts/stats";
+import {
+	CasinoCounterModel,
+	CommentModel,
+	CouponClaimModel,
+	DonationModel,
+	EmoteModel,
+	ExchangeOrderModel,
+	ForumCommentModel,
+	ForumReactionModel,
+	ForumThreadModel,
+	GameServerModel,
+	HelpArticleModel,
+	InventoryItemModel,
+	PostLikeModel,
+	PostModel,
+	ServerConnectModel,
+	ServerDisconnectModel,
+	ServerPlaytimeModel,
+	ServerStatModel,
+	StatisticsSnapshotModel,
+	StoreItemModel,
+} from "@hype/db";
+import { seedLive } from "../servers/live-state/testing";
+import { MASS_DISCONNECT_REASON } from "./formulas";
+import { SERVER_STAT_SLOT_MS, saveServerStats } from "./server-stat";
+import {
+	computeStatistics,
+	getStatisticsSnapshot,
+	refreshStatisticsOnce,
+	STATISTICS_KEY,
+} from "./statistics";
+import { disconnectClusters } from "./statistics-servers";
+import {
+	ago,
+	makeProfile,
+	ObjectId,
+	seed,
+	setupStatsDatabase,
+} from "./stats.fixtures";
+
+setupStatsDatabase();
+
+describe("save-server-stat job", () => {
+	test("snapshots live servers + 'all' row and is idempotent per slot", async () => {
+		const [n1, n2, n3] = [new ObjectId(), new ObjectId(), new ObjectId()];
+		await seed(GameServerModel, [
+			{ _id: n1, address: "sg:1", countryId: "SG" },
+			{ _id: n2, address: "de:1", countryId: "DE" },
+			{ _id: n3, address: "fr:1", countryId: "FR" },
+		]);
+		const now = new Date();
+		const at = (ms: number) => new Date(now.getTime() - ms);
+		await seedLive(
+			n1,
+			{ bots: 1, hostname: "old", map: "x", players: 1 },
+			at(60_000)
+		);
+		await seedLive(
+			n1,
+			{
+				bots: 2,
+				hostname: "Titan.TF | MvM ◄SG►",
+				map: "mvm_decoy",
+				players: 10,
+			},
+			now
+		);
+		await seedLive(n2, { hostname: "DE", map: "pl_upward", players: 5 }, now);
+		// stale (> 180 s, no A2S poller) → offline
+		await seedLive(n3, { hostname: "FR", map: "x", players: 99 }, at(200_000));
+		const [first, concurrent] = await Promise.all([
+			saveServerStats(now),
+			saveServerStats(now),
+		]);
+		// A re-run a second later, kept inside the same slot when `now` sits in
+		// the slot's last second (the test used to fail at :x4:59.xxx).
+		const slotEnd =
+			(Math.floor(now.getTime() / SERVER_STAT_SLOT_MS) + 1) *
+			SERVER_STAT_SLOT_MS;
+		const second = await saveServerStats(
+			new Date(Math.min(now.getTime() + 1000, slotEnd - 1))
+		);
+		expect(first).toMatchObject({ bots: 2, players: 15, servers: 2 });
+		expect(concurrent).toMatchObject({ players: 15 });
+		expect(second.slot.getTime()).toBe(first.slot.getTime());
+		const rows = await ServerStatModel.find({}).lean();
+		expect(rows).toHaveLength(3);
+		expect(rows.find((r) => r.ip === "all")).toMatchObject({
+			bots: 2,
+			map: "-",
+			players: 15,
+		});
+		const sg = rows.find((r) => r.ip === "sg:1");
+		expect(sg?.name).toBe("SG - MvM SG");
+		expect(String(sg?.serverId)).toBe(String(n1));
+	});
+
+	test("no live servers still records an empty 'all' row", async () => {
+		const result = await saveServerStats();
+		expect(result).toMatchObject({ bots: 0, players: 0, servers: 0 });
+		expect(await ServerStatModel.countDocuments({ ip: "all" })).toBe(1);
+	});
+});
+
+describe("statistics overview", () => {
+	test("each metric reads its owning model with real units and statuses", async () => {
+		const u = await makeProfile({ country: "SG", score: 1000 });
+		const user = u.userId;
+		await seed(DonationModel, [
+			{ amountCents: 1234, currency: "SGD", userId: user },
+			{ amountCents: 1000, userId: user }, // legacy row: SGD default
+			{ amountCents: 500, currency: "USD", userId: user },
+		]);
+		await seed(ExchangeOrderModel, [
+			{ amount: 18, status: "delivered", type: "Withdraw Gems", userId: user },
+			{ amount: 900, status: "pending", type: "Withdraw Gems", userId: user },
+			{ amount: 900, status: "refunded", type: "Withdraw Gems", userId: user },
+			{ amount: 900, status: "delivered", type: "Buy Gems", userId: user },
+			{ amount: 9000, status: "failed", type: "Buy Gems", userId: user },
+		]);
+		await seed(HelpArticleModel, [
+			{ status: "published" },
+			{ status: "published" },
+			{ status: "pending" },
+			{ status: "rejected" },
+		]);
+		await seed(CasinoCounterModel, [
+			{ key: "bts_tried", value: 7 },
+			{ key: "seq:safe", value: 1000 },
+			{ key: "seq:lottery", value: 500 },
+			{ key: "seq:giveaway", value: 300 },
+		]);
+		const post = new ObjectId();
+		await seed(PostModel, [
+			{ _id: post, authorId: user, deleted: 0 },
+			{ authorId: user, deleted: 1 },
+			{ authorId: user, deleted: 2 },
+		]);
+		await seed(CommentModel, [
+			{ authorId: user, deleted: 0, postId: post },
+			{ authorId: user, deleted: 2, postId: post },
+		]);
+		await seed(PostLikeModel, [{ postId: post, userId: user }]);
+		const thread = new ObjectId();
+		await seed(ForumThreadModel, [
+			{ _id: thread, authorId: user, deleted: 0 },
+			{ authorId: user, deleted: 2 },
+		]);
+		await seed(ForumCommentModel, [
+			{ authorId: user, deleted: 0, threadId: thread },
+			{ authorId: user, deleted: 2, threadId: thread },
+		]);
+		await seed(ForumReactionModel, [{ threadId: thread, userId: user }]);
+		await seed(EmoteModel, [{ name: "a" }, { name: "b" }]);
+		await seed(CouponClaimModel, [{ userId: user }]);
+		await seed(StoreItemModel, [
+			{ name: "x", quality: "Common" },
+			{ name: "y", quality: "Titanium" },
+		]);
+		await seed(InventoryItemModel, [{ quantity: 3 }, { quantity: 2 }]);
+		await seed(ServerPlaytimeModel, [
+			{ blu: 3600, red: 7200, spectator: 0, steamId: "1", total: 10_800 },
+		]);
+		await seed(ServerDisconnectModel, [
+			{ createdAt: ago(1000), sessionTime: 60, steamId: "1" },
+			{ createdAt: ago(2000), sessionTime: 60, steamId: "1" },
+			{ createdAt: ago(3000), sessionTime: 60, steamId: "2" },
+		]);
+		await seed(ServerConnectModel, [
+			{ createdAt: ago(1000), ip: "sg:1", steamId: "1" },
+		]);
+
+		const { overview: o, servers, games } = await computeStatistics();
+		// 12.34 + 10.00 SGD + (900 gems / 900) × 0.83; USD is reported apart.
+		expect(o.others.donationsReceived).toBe(23.17);
+		expect(o.donations).toEqual({
+			currency: "SGD",
+			otherCurrencies: [{ amount: 5, amountCents: 500, currency: "USD" }],
+		});
+		expect(o.others.refinedCashedOut).toBe(2);
+		expect(o.others.gemsExchangeOrders).toBe(5);
+		expect(o.others.couponsClaimed).toBe(1);
+		expect(o.website.helpArticles).toBe(2);
+		expect(o.website.emotes).toBe(2);
+		expect(o.events.breakTheSafeAttempts).toBe(7);
+		expect(o.activity).toEqual({
+			comments: 1,
+			likes: 1,
+			posts: 1,
+			subscribed: 0,
+		});
+		expect(o.forums).toEqual({
+			comments: 1,
+			reactions: 1,
+			subscribed: 0,
+			threads: 1,
+		});
+		expect(o.general).toMatchObject({
+			hoursBlu: 1,
+			hoursPlayed: 3,
+			hoursRed: 2,
+			itemsAvailable: 1,
+			itemsInCirculation: 5,
+		});
+		expect(o.players.played?.["24h"]).toBe(2);
+		expect(servers.all[0]).toMatchObject({ ip: "sg:1", sessions: 1 });
+		// A range or bucket key may be absent (noUncheckedIndexedAccess).
+		const day: Partial<Record<string, SeriesPoint[]>> | undefined =
+			games["24h"];
+		const byHour = day?.byHour ?? [];
+		expect(byHour.reduce((n, p) => n + (p.values.sessions ?? 0), 0)).toBe(1);
+	});
+
+	test("servers staff switched off are left out of every server table", async () => {
+		await seed(GameServerModel, [
+			{ address: "on:1", countryId: "SG" }, // imported row, no enabled field
+			{ address: "on:2", countryId: "DE", enabled: true },
+			{ address: "off:1", countryId: "US", enabled: false },
+		]);
+		const ips = ["on:1", "on:2", "off:1", "gone:1"];
+		await seed(
+			ServerConnectModel,
+			ips.map((ip) => ({ createdAt: ago(1000), ip, server: ip, steamId: "1" }))
+		);
+		await seed(
+			ServerDisconnectModel,
+			ips.map((ip) => ({
+				createdAt: ago(1000),
+				ip,
+				server: ip,
+				sessionTime: 60,
+				steamId: "1",
+			}))
+		);
+		const { servers } = await computeStatistics();
+		const sorted = (rows: { ip: string }[]) => rows.map((r) => r.ip).sort();
+		const shown = ["gone:1", "on:1", "on:2"];
+		expect(sorted(servers.table)).toEqual(shown);
+		expect(sorted(servers.all)).toEqual(shown);
+		expect(sorted(servers.month)).toEqual(shown);
+	});
+
+	test("mass-disconnect clusters carry ISO timestamps", async () => {
+		const base = Date.now() - 60_000;
+		await seed(ServerDisconnectModel, [
+			{
+				createdAt: new Date(base),
+				ip: "a",
+				map: "m",
+				reason: MASS_DISCONNECT_REASON,
+				server: "S",
+				sessionTime: 60,
+				steamId: "1",
+			},
+			{
+				createdAt: new Date(base + 5000),
+				ip: "a",
+				map: "m",
+				reason: MASS_DISCONNECT_REASON,
+				server: "S",
+				sessionTime: 60,
+				steamId: "2",
+			},
+			{
+				createdAt: new Date(base + 6000),
+				ip: "a",
+				map: "m",
+				reason: "Kicked",
+				server: "S",
+				sessionTime: 60,
+				steamId: "3",
+			},
+		]);
+		const clusters = await disconnectClusters();
+		expect(clusters).toHaveLength(1);
+		expect(clusters[0]?.leader.at).toBe(new Date(base).toISOString());
+		expect(clusters[0]?.members.map((m) => m.gap)).toEqual([5]);
+	});
+});
+
+describe("statistics snapshot", () => {
+	test("concurrent first loads create exactly one snapshot", async () => {
+		await makeProfile({
+			country: "Germany",
+			score: 30_000,
+			stats: { kills: 3 },
+		});
+		await makeProfile({ country: "SG", score: 1000 });
+		const results = await Promise.all(
+			Array.from({ length: 8 }, () => getStatisticsSnapshot())
+		);
+		expect(
+			await StatisticsSnapshotModel.countDocuments({ key: STATISTICS_KEY })
+		).toBe(1);
+		expect(new Set(results.map((r) => r.generatedAt.getTime())).size).toBe(1);
+		expect(results[0]?.data.overview.general).toMatchObject({
+			communityLevel: 25,
+			countries: 2,
+			kills: 3,
+			players: 2,
+			xp: 31_000,
+		});
+		expect(results[0]?.data.chat?.["24h"]?.byHour).toEqual([]);
+	});
+
+	test("concurrent refreshes share one computation", async () => {
+		await makeProfile({ score: 1 });
+		const [a, b] = await Promise.all([
+			refreshStatisticsOnce(),
+			refreshStatisticsOnce(),
+		]);
+		expect(a).toBe(b);
+		const c = await refreshStatisticsOnce();
+		expect(c.generatedAt.getTime()).toBeGreaterThanOrEqual(
+			a.generatedAt.getTime()
+		);
+		expect(c).not.toBe(a);
+	});
+});

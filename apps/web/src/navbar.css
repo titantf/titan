@@ -1,0 +1,53 @@
+/*
+ * The navigation bar colour (Settings, Look and feel; lib/navbar.ts).
+ *
+ * `data-navbar` on <html> holds the choice ("red-600"), `data-navbar-inverse`
+ * marks inverse, and the `--navbar-*` properties on <html> carry the colours
+ * lib/navbar.ts worked out (each pair checked for WCAG AA). The surfaces are
+ * the desktop rail and the phone's bottom bar (`data-navbar-surface` in
+ * components/site/app-sidebar.tsx and bottom-tabs.tsx). They take the colours
+ * by redefining the theme tokens inside themselves, so every icon, label,
+ * pill and focus ring in them follows without a class of its own. Menus that
+ * open from them render outside them and keep the page's colours.
+ * With no choice nothing here applies: the nav is exactly as without it.
+ * Outside the layers, so these rules win over the utilities they replace
+ * (and come after src/site-looks.css, so the quiet bar takes the colour too).
+ */
+
+/* A coloured nav: the colour is the fill, its text and icons light or dark. */
+[data-navbar]:not([data-navbar-inverse]) [data-navbar-surface] {
+	--foreground: var(--navbar-fg);
+	--muted-foreground: var(--navbar-fg-muted);
+	--brand-text: var(--navbar-fg);
+	--ring: var(--navbar-fg);
+	/* Ghost buttons (the account row) hover in the pill. */
+	--accent: var(--navbar-pill);
+	--accent-foreground: var(--navbar-fg);
+	background-color: var(--navbar-bg);
+}
+
+/* The rail: the open rail's backdrop is the fill, the pill one step off it. */
+[data-navbar]:not([data-navbar-inverse]) [data-navbar-surface="rail"] {
+	--background: var(--navbar-bg);
+	--muted: var(--navbar-pill);
+	box-shadow: 0 0 calc(var(--rail-open) * 2.5rem)
+		rgb(0 0 0 / calc(var(--rail-open) * 0.25));
+}
+[data-navbar]:not([data-navbar-inverse]) .rail-backdrop {
+	mask-image: none;
+}
+
+/* The phone bar: solid (no see-through blur under the words), the current
+   tab's pill one step off the fill. */
+[data-navbar]:not([data-navbar-inverse]) [data-navbar-surface="bar"] {
+	--background: var(--navbar-pill);
+	--muted: var(--navbar-bg);
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+
+/* Inverse: the page-coloured bar, its words and icons in the colour. */
+[data-navbar][data-navbar-inverse] [data-navbar-surface] {
+	--foreground: var(--navbar-ink);
+	--ring: var(--navbar-ink);
+}

@@ -1,0 +1,315 @@
+/*
+ * Avatar backdrops, part 3 of 4 (imported in order by backdrops.css): the
+ * scenes (badlands, sunburst, coldfront, night watch, stage lights,
+ * spectrum, Australium).
+ */
+@layer components {
+	/* Badlands dusk: a low sun between two mesas. */
+	.flair-backdrop--badlands {
+		background:
+			radial-gradient(
+				circle at 64% 30%,
+				oklch(0.97 0.08 98) 0 8%,
+				oklch(0.93 0.14 92 / 0.5) 8.6% 13%,
+				transparent 24%
+			),
+			linear-gradient(
+				180deg,
+				oklch(0.5 0.13 28) 0%,
+				oklch(0.68 0.17 48) 24%,
+				oklch(0.84 0.15 78) 46%,
+				oklch(0.9 0.12 92) 60%
+			);
+	}
+	.flair-backdrop--badlands::before {
+		inset: 0;
+		content: "";
+		background: oklch(0.42 0.1 32);
+		clip-path: polygon(
+			0 34%,
+			7% 34%,
+			9% 28%,
+			24% 28%,
+			26% 37%,
+			33% 37%,
+			36% 50%,
+			60% 52%,
+			64% 44%,
+			71% 44%,
+			73% 36%,
+			90% 36%,
+			92% 42%,
+			100% 42%,
+			100% 100%,
+			0 100%
+		);
+	}
+	.flair-backdrop--badlands::after {
+		inset: 0;
+		content: "";
+		background: linear-gradient(oklch(0.3 0.07 30), oklch(0.2 0.04 30));
+		clip-path: polygon(
+			0 56%,
+			14% 56%,
+			17% 62%,
+			44% 66%,
+			78% 62%,
+			82% 54%,
+			100% 54%,
+			100% 100%,
+			0 100%
+		);
+	}
+
+	/* Sunburst: poster rays that turn about the head. */
+	.flair-backdrop--sunburst {
+		background: oklch(0.8 0.16 78);
+	}
+	.flair-backdrop--sunburst::before {
+		inset: -40% -32% -24%;
+		content: "";
+		background: repeating-conic-gradient(
+			oklch(0.86 0.15 88) 0 15deg,
+			oklch(0.67 0.2 42) 15deg 30deg
+		);
+	}
+	.flair-backdrop--sunburst.flair-anim::before {
+		animation: backdrop-spin 48s linear infinite;
+	}
+	.flair-backdrop--sunburst::after {
+		inset: 0;
+		content: "";
+		background:
+			var(--bd-shade),
+			radial-gradient(
+				circle at 50% 38%,
+				oklch(0.97 0.07 95) 0 8%,
+				oklch(0.97 0.07 95 / 0) 34%
+			);
+	}
+
+	/* Coldfront: pines on both ridges and snow coming down. */
+	.flair-backdrop--coldfront {
+		background:
+			linear-gradient(
+				to top,
+				oklch(0.97 0.01 230) 0 18%,
+				oklch(0.97 0.01 230 / 0) 40%
+			),
+			linear-gradient(
+				180deg,
+				oklch(0.46 0.09 240),
+				oklch(0.7 0.08 228) 55%,
+				oklch(0.88 0.04 222)
+			);
+	}
+	.flair-backdrop--coldfront::before {
+		inset: 0;
+		content: "";
+		background: linear-gradient(oklch(0.27 0.06 190), oklch(0.2 0.04 200));
+		clip-path: polygon(
+			0 100%,
+			0 44%,
+			6% 22%,
+			12% 44%,
+			14% 40%,
+			20% 30%,
+			26% 50%,
+			30% 44%,
+			35% 62%,
+			42% 100%,
+			58% 100%,
+			66% 58%,
+			70% 46%,
+			74% 54%,
+			80% 26%,
+			86% 46%,
+			88% 42%,
+			94% 18%,
+			100% 40%,
+			100% 100%
+		);
+	}
+	.flair-backdrop--coldfront::after {
+		top: -100%;
+		right: 0;
+		left: 0;
+		height: 200%;
+		content: "";
+		background:
+			radial-gradient(circle at 20% 30%, #fff 0 5.5%, transparent 7%) 0 0 /
+			33.4% 12.5%,
+			radial-gradient(circle at 72% 12%, #fff 0 4%, transparent 5.5%) 0 0 /
+			33.4% 12.5%,
+			radial-gradient(circle at 54% 66%, #fff 0 4.5%, transparent 6%) 0 0 /
+			33.4% 12.5%,
+			radial-gradient(circle at 90% 84%, #fff 0 3.2%, transparent 4.6%) 0 0 /
+			33.4% 12.5%;
+		opacity: 0.9;
+	}
+	.flair-backdrop--coldfront.flair-anim::after {
+		animation: backdrop-fall 9s linear infinite;
+	}
+
+	/* Night watch: a full moon, fixed stars and a few that blink. */
+	.flair-backdrop--night {
+		background:
+			radial-gradient(
+				circle at 74% 24%,
+				oklch(0.97 0.05 98) 0 10.5%,
+				oklch(0.97 0.05 98 / 0.28) 11.2% 15%,
+				transparent 27%
+			),
+			radial-gradient(
+				circle at 70.5% 21.5%,
+				oklch(0.86 0.04 98) 0 2%,
+				transparent 2.5%
+			),
+			radial-gradient(circle at 16% 16%, #fff 0 1.3%, transparent 1.9%),
+			radial-gradient(circle at 44% 9%, #fff 0 1%, transparent 1.6%),
+			radial-gradient(circle at 8% 44%, #fff 0 1.1%, transparent 1.7%),
+			radial-gradient(circle at 92% 54%, #fff 0 1.2%, transparent 1.8%),
+			radial-gradient(circle at 30% 31%, #fff 0 0.8%, transparent 1.4%),
+			linear-gradient(
+				180deg,
+				oklch(0.17 0.06 262),
+				oklch(0.3 0.1 252) 62%,
+				oklch(0.42 0.1 238)
+			);
+	}
+	.flair-backdrop--night::before {
+		inset: 0;
+		content: "";
+		background:
+			radial-gradient(circle at 24% 8%, #fff 0 1.5%, transparent 2.2%),
+			radial-gradient(circle at 56% 20%, #fff 0 1.2%, transparent 1.9%),
+			radial-gradient(circle at 10% 28%, #fff 0 1.6%, transparent 2.3%),
+			radial-gradient(circle at 90% 34%, #fff 0 1.3%, transparent 2%);
+	}
+	.flair-backdrop--night.flair-anim::before {
+		animation: backdrop-blink 2.8s ease-in-out infinite alternate;
+	}
+	.flair-backdrop--night::after {
+		inset: 0;
+		content: "";
+		background: var(--bd-shade);
+	}
+
+	/* Stage lights: a velvet curtain and two beams that sway. */
+	.flair-backdrop--stage {
+		background:
+			var(--bd-shade),
+			linear-gradient(180deg, oklch(0 0 0 / 0.5), transparent 26%),
+			repeating-linear-gradient(
+				90deg,
+				oklch(0.33 0.14 22) 0%,
+				oklch(0.52 0.2 26) 6%,
+				oklch(0.33 0.14 22) 12.5%
+			);
+	}
+	.flair-backdrop--stage::before,
+	.flair-backdrop--stage::after {
+		top: -6%;
+		width: 62%;
+		height: 120%;
+		content: "";
+		background: linear-gradient(
+			180deg,
+			oklch(0.98 0.07 95 / 0.78),
+			oklch(0.98 0.07 95 / 0.1) 78%,
+			transparent
+		);
+		clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+		transform-origin: 50% 0;
+	}
+	.flair-backdrop--stage::before {
+		left: -24%;
+		transform: rotate(-24deg);
+	}
+	.flair-backdrop--stage::after {
+		right: -24%;
+		transform: rotate(24deg);
+	}
+	.flair-backdrop--stage.flair-anim::before {
+		animation: backdrop-beam-left 5.5s ease-in-out infinite alternate;
+	}
+	.flair-backdrop--stage.flair-anim::after {
+		animation: backdrop-beam-right 6.5s ease-in-out infinite alternate;
+	}
+
+	/* Spectrum: the 2026 colours, each run of them four avatars wide, drifting,
+	   so only two or three show at a time. The strip holds three runs and
+	   moves by one; it starts (and stands still) on the cyan to lime part. */
+	.flair-backdrop--spectrum::before {
+		top: 0;
+		bottom: 0;
+		left: 0;
+		width: 1200%;
+		content: "";
+		background:
+			linear-gradient(
+				90deg in oklch,
+				oklch(0.831 0.139 72) 0%,
+				oklch(0.699 0.226 351.9) 14%,
+				oklch(0.674 0.289 320.6) 29%,
+				oklch(0.649 0.189 276) 43%,
+				oklch(0.878 0.138 202.9) 57%,
+				oklch(0.896 0.184 152.9) 71%,
+				oklch(0.938 0.2 122.8) 86%,
+				oklch(0.831 0.139 72) 100%
+			)
+			0 0 / 33.3334% 100%;
+		transform: translateX(-19%);
+	}
+	.flair-backdrop--spectrum.flair-anim::before {
+		animation: backdrop-drift 70s linear infinite;
+	}
+	.flair-backdrop--spectrum::after {
+		inset: 0;
+		content: "";
+		background:
+			var(--bd-shade),
+			radial-gradient(
+				120% 95% at 50% 12%,
+				rgb(255 255 255 / 0.32) 0%,
+				rgb(255 255 255 / 0.08) 40%,
+				rgb(255 255 255 / 0) 58%
+			);
+	}
+
+	/* Australium: brushed gold and a shine that crosses now and then. */
+	.flair-backdrop--australium {
+		background:
+			var(--bd-shade),
+			repeating-linear-gradient(
+				118deg,
+				oklch(1 0 0 / 0.12) 0 1.2%,
+				transparent 1.2% 5%
+			),
+			linear-gradient(
+				135deg,
+				oklch(0.93 0.13 98) 0%,
+				oklch(0.8 0.16 86) 26%,
+				oklch(0.62 0.14 70) 52%,
+				oklch(0.84 0.16 90) 78%,
+				oklch(0.7 0.15 76) 100%
+			);
+	}
+	.flair-backdrop--australium::before {
+		top: -20%;
+		bottom: -20%;
+		left: 0;
+		width: 34%;
+		content: "";
+		background: linear-gradient(
+			90deg,
+			transparent,
+			oklch(1 0 0 / 0.75) 50%,
+			transparent
+		);
+		transform: translateX(40%) rotate(18deg);
+	}
+	.flair-backdrop--australium.flair-anim::before {
+		animation: backdrop-shine 5s ease-in-out infinite;
+	}
+}

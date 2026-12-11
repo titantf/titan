@@ -1,0 +1,14 @@
+import { DomainError } from "@hype/contracts/errors";
+
+/**
+ * Errors thrown by admin services. Kept free of server imports (env, auth) so
+ * services stay testable with `bun test`; the admin router maps them to the
+ * standard `{ error: { code, message } }` shape.
+ */
+export class AdminError extends DomainError {
+	declare readonly status: 400 | 403 | 404 | 409 | 502 | 503;
+	constructor(status: AdminError["status"], code: string, message?: string) {
+		super(status, code, message);
+		this.name = "AdminError";
+	}
+}

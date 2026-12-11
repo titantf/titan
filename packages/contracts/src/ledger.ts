@@ -1,0 +1,330 @@
+// Wallet history (GET /api/commerce/ledger, /wallets, /profit): the table that
+// turns a ledger `reason` into a group and a plain sentence, and the response
+// shapes. No imports (zod-free): client components read the labels from here.
+
+export const WALLET_CURRENCIES = [
+	"credits",
+	"gems",
+	"luckycoins",
+	"tokens",
+] as const;
+export type WalletCurrency = (typeof WALLET_CURRENCIES)[number];
+
+export const LEDGER_GROUPS = [
+	"market",
+	"trades",
+	"shop",
+	"casino",
+	"rewards",
+	"exchange",
+	"gifts",
+	"staff",
+	"other",
+] as const;
+export type LedgerGroup = (typeof LEDGER_GROUPS)[number];
+
+export const LEDGER_GROUP_LABELS: Record<LedgerGroup, string> = {
+	casino: "Casino",
+	exchange: "Exchange",
+	gifts: "Gifts",
+	market: "Market",
+	other: "Other",
+	rewards: "Rewards",
+	shop: "Shop",
+	staff: "Staff",
+	trades: "Trades",
+};
+
+export interface LedgerReasonRule {
+	group: LedgerGroup;
+	/** Sentence when the entry takes from the balance (default: `text`). */
+	out?: string;
+	/**
+	 * The entry gives back an earlier payment (a buy order that was cancelled):
+	 * the profit panel takes it off the purchases instead of calling it a sale.
+	 */
+	refund?: boolean;
+	/** Sentence when the entry adds to the balance. */
+	text: string;
+	/** Counts toward the trading line of the profit panel. */
+	trading?: boolean;
+}
+
+/**
+ * Every ledger reason the server writes, by exact name. A reason that is
+ * missing here still shows (see `LEDGER_FALLBACK`), and
+ * `apps/server/src/services/commerce/ledger-reasons.test.ts` lists it so a new
+ * reason does not go unnoticed.
+ */
+export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
+	admin: { group: "staff", text: "Balance adjusted by staff" },
+	"advent.door": { group: "rewards", text: "Advent calendar door" },
+	"advent.keepsake": {
+		group: "rewards",
+		text: "Advent calendar streak keepsake",
+	},
+	"casino.lottery.reset": {
+		group: "casino",
+		text: "Weekly lucky coin reset",
+	},
+	"casino.lottery.tickets": { group: "casino", text: "Lottery ticket" },
+	"casino.safe.attempt": { group: "casino", text: "Break the Safe attempt" },
+	"casino.safe.unlocked": { group: "casino", text: "Cracked the safe" },
+	"chemistry.purchase": { group: "shop", text: "Bought a Chemistry Set" },
+	"coupon.redeem": { group: "rewards", text: "Redeemed a promo code" },
+	"exchange.buy": { group: "exchange", text: "Gems for your metal order" },
+	"exchange.buy-credits": {
+		group: "exchange",
+		text: "Credits for your metal order",
+	},
+	"exchange.refund": { group: "exchange", text: "Exchange order refunded" },
+	"exchange.sell": {
+		group: "exchange",
+		out: "Converted gems to credits",
+		text: "Credits from converting gems",
+	},
+	"exchange.withdraw": {
+		group: "exchange",
+		text: "Withdrew gems as Refined Metal",
+	},
+	"farm.harvest": { group: "rewards", text: "Farm harvest" },
+	"farm.seed_buy": { group: "shop", text: "Bought farm seeds" },
+	"fortune.map_reward": { group: "rewards", text: "Arcade map reward" },
+	"game:battlepass.levelUp": { group: "rewards", text: "Battle pass level" },
+	"game:bossDefeated": { group: "rewards", text: "Boss defeated" },
+	"game:challenges.completed": {
+		group: "rewards",
+		text: "Challenge completed",
+	},
+	"game:challenges.quick.win": {
+		group: "rewards",
+		text: "Quick challenge won",
+	},
+	"game:contracts.abandon": {
+		group: "rewards",
+		text: "Contract abandoned",
+	},
+	"game:contracts.overdue": { group: "rewards", text: "Contract overdue" },
+	"game:contracts.turnIn": { group: "rewards", text: "Contract turned in" },
+	"game:items.sell": {
+		group: "shop",
+		text: "Sold an item back to the shop in game",
+	},
+	"game:levelUp": { group: "rewards", text: "Level up reward" },
+	"game:minigames.target.win": {
+		group: "casino",
+		text: "Target minigame win",
+	},
+	"game:missions.complete": { group: "rewards", text: "Mission completed" },
+	"game:playtime": { group: "rewards", text: "Play time reward" },
+	"game:quests.completed": { group: "rewards", text: "Quest completed" },
+	"game:roundWon": { group: "rewards", text: "Round won" },
+	"game:store.purchase": {
+		group: "shop",
+		text: "Bought from the in-game store",
+	},
+	"game:store.use.expPack": { group: "rewards", text: "Used an EXP pack" },
+	"game:xp": { group: "rewards", text: "Earned while playing" },
+	"giftcard.refund-clawback": {
+		group: "shop",
+		text: "Gift card payment refunded",
+	},
+	"inventory.sell": { group: "shop", text: "Sold an item back to the shop" },
+	"inventory.use.giftcard": { group: "gifts", text: "Used a gift card" },
+	"inventory.use.refund": { group: "shop", text: "Used a refund voucher" },
+	"market.buyorder.cancel": {
+		group: "market",
+		refund: true,
+		text: "Buy order cancelled, credits returned",
+		trading: true,
+	},
+	"market.buyorder.expire": {
+		group: "market",
+		refund: true,
+		text: "Buy order expired, credits returned",
+		trading: true,
+	},
+	"market.buyorder.fill": {
+		group: "market",
+		text: "Sold an item to a buy order",
+		trading: true,
+	},
+	"market.buyorder.place": {
+		group: "market",
+		text: "Credits held for a buy order",
+		trading: true,
+	},
+	"market.listing.buy": {
+		group: "market",
+		out: "Bought an item on the market",
+		text: "Sold an item on the market",
+		trading: true,
+	},
+	"market.listing.trade": {
+		group: "market",
+		out: "Paid credits in an item trade on the market",
+		text: "Received credits in an item trade on the market",
+		trading: true,
+	},
+	"market.mysterybox.buy": {
+		group: "market",
+		out: "Bought a mystery box",
+		text: "Sold a mystery box",
+		trading: true,
+	},
+	"promotion.gems": { group: "rewards", text: "Promotion reward" },
+	"referral.referred": {
+		group: "rewards",
+		text: "Welcome reward for joining through a referral",
+	},
+	"referral.referrer": { group: "rewards", text: "Referral reward" },
+	"seed.demo": { group: "staff", text: "Demo starting balance" },
+	"shop.cart": { group: "shop", text: "Cart checkout" },
+	"shop.cart.gift": { group: "gifts", text: "Gifted a cart" },
+	"shop.cheatcode": { group: "shop", text: "Bought a cheat code" },
+	"shop.exppack": { group: "shop", text: "Bought an EXP pack" },
+	"shop.gift.giftcard": { group: "gifts", text: "Sent a gift card" },
+	"shop.gift.plus": { group: "gifts", text: "Sent a Titan+ pass" },
+	"shop.purchase": { group: "shop", text: "Bought from the shop" },
+	"social.temperature_of_love": {
+		group: "rewards",
+		text: "Likes on your posts",
+	},
+	"supply.cancel": { group: "shop", text: "Supply store order refunded" },
+	"supply.order": { group: "shop", text: "Supply store order" },
+	"supply.refund": {
+		group: "shop",
+		refund: true,
+		text: "Supply store order refunded by staff",
+	},
+	"trade.give": {
+		group: "trades",
+		text: "Paid in a trade",
+		trading: true,
+	},
+	"trade.receive": {
+		group: "trades",
+		text: "Received in a trade",
+		trading: true,
+	},
+	"vote.payout": { group: "rewards", text: "Workshop vote payout" },
+};
+
+/**
+ * Reason families whose last part varies (a daily task, a loot kind, a game
+ * event type). The first matching prefix wins: longer prefixes come first.
+ */
+export const LEDGER_REASON_PREFIXES: readonly (readonly [
+	string,
+	LedgerReasonRule,
+])[] = [
+	["progression.daily.", { group: "rewards", text: "Daily reward" }],
+	["game:casino.", { group: "casino", text: "In-game casino" }],
+	["game:weekly-", { group: "rewards", text: "Weekly play time reward" }],
+	["game:loot:", { group: "rewards", text: "Loot picked up in game" }],
+	["supply.", { group: "shop", text: "Supply store order" }],
+	["market.", { group: "market", text: "Market activity", trading: true }],
+	["game:", { group: "rewards", text: "Earned in game" }],
+];
+
+/** An unknown reason: shown, neutral, and counted under "Other". */
+export const LEDGER_FALLBACK: LedgerReasonRule = {
+	group: "other",
+	text: "Balance change",
+};
+
+export function ledgerRule(
+	reason: string
+): LedgerReasonRule & { known: boolean } {
+	const exact = LEDGER_REASONS[reason];
+	if (exact) {
+		return { ...exact, known: true };
+	}
+	for (const [prefix, rule] of LEDGER_REASON_PREFIXES) {
+		if (reason.startsWith(prefix)) {
+			return { ...rule, known: true };
+		}
+	}
+	return { ...LEDGER_FALLBACK, known: false };
+}
+
+export const ledgerGroupOf = (reason: string): LedgerGroup =>
+	ledgerRule(reason).group;
+
+/** The table's sentence for a reason and the sign of its delta. */
+export function ledgerSentence(reason: string, delta: number): string {
+	const rule = ledgerRule(reason);
+	return delta < 0 ? (rule.out ?? rule.text) : rule.text;
+}
+
+/* -------------------------------- responses ------------------------------- */
+
+/** One row of GET /api/commerce/ledger. Amounts: credits in cents, others whole. */
+export interface LedgerItem {
+	balanceAfter: number;
+	createdAt: string;
+	currency: WalletCurrency;
+	delta: number;
+	group: LedgerGroup;
+	id: string;
+	/** Machine reason (kept for support: a ticket can quote it). */
+	reason: string;
+	/** Plain sentence, e.g. "Sold Skull Charm on the market". */
+	text: string;
+}
+
+export const PROFIT_RANGES = ["7d", "30d", "all"] as const;
+export type ProfitRange = (typeof PROFIT_RANGES)[number];
+
+export interface ProfitGroupLine {
+	group: LedgerGroup;
+	/** Sum of the positive deltas. */
+	in: number;
+	net: number;
+	/** Sum of the negative deltas, as a positive number. */
+	out: number;
+}
+
+export interface ProfitCurrency {
+	currency: WalletCurrency;
+	groups: ProfitGroupLine[];
+	in: number;
+	net: number;
+	out: number;
+	/** Net of the same length of time right before the range; null for "all". */
+	previousNet: number | null;
+	/** Market and trade currency only (item values are not counted). */
+	trading: {
+		marketPurchases: number;
+		marketSales: number;
+		net: number;
+		tradesPaid: number;
+		tradesReceived: number;
+	};
+}
+
+/** GET /api/commerce/profit. */
+export interface ProfitReport {
+	currencies: ProfitCurrency[];
+	/** Number of ledger entries in the range (0 = no activity). */
+	entries: number;
+	from: string | null;
+	range: ProfitRange;
+	to: string;
+}
+
+export interface WalletView {
+	balance: number;
+	/** Net change over the last 24 hours. */
+	change24h: number;
+	currency: WalletCurrency;
+	/** Closing balance per UTC day, oldest first, today last. */
+	series: number[];
+}
+
+/** GET /api/commerce/wallets. */
+export interface WalletsOverview {
+	/** UTC days in every `series`. */
+	days: number;
+	wallets: WalletView[];
+}

@@ -1,0 +1,68 @@
+# Reviewed hand-offs for game/scripts/leak-check.sh. One entry per line, `#` starts a reason.
+#
+#   handoff <function> <arg|*>     passing the handle as that argument transfers ownership
+#   method <Type|*> <Method> <arg> the same for a method call on another handle
+#                                   (`*` = any receiver whose type is not JSON*)
+#   self <Type> <Method>           calling the method on the handle itself transfers ownership
+#   site <path> <function> <var|inline>  one reviewed site (say why)
+#   handler <MenuHandler>          a menu handler that must NOT delete its menu (say why)
+#
+# Not hand-offs (the caller still deletes): SendPanelToClient (copies the panel),
+# JSONObject.Set / JSONArray.Push (ripext adds a reference, ARCHITECTURE.md 4.7),
+# TitanAPI_Emit* payloads (serialized at once) and the TitanAPI_Get query map.
+
+# Async data: the callback frees it on every path (each callback reviewed in plugin-hygiene).
+handoff CreateTimer 3          # TIMER_DATA_HNDL_CLOSE, or the callback deletes it
+handoff RequestFrame 2
+handoff TitanAPI_Get 4
+handoff TitanAPI_EmitWithCallback 6
+method HTTPRequest Get 2       # request callback data
+method HTTPRequest Delete 2
+method HTTPRequest Post 3
+method HTTPRequest Put 3
+method HTTPRequest Patch 3
+
+# Menus: the handler deletes the menu on MenuAction_End, which also fires when Display fails.
+self Menu Display
+self Menu DisplayAt
+self Menu DisplayVote
+self Menu DisplayVoteToAll
+handoff DisplayMenu 1
+handoff DisplayMenuAtItem 1
+handoff VoteMenu 1
+handoff VoteMenuToAll 1
+
+# ripext frees the request when it is performed.
+self HTTPRequest Get
+self HTTPRequest Post
+self HTTPRequest Put
+self HTTPRequest Patch
+self HTTPRequest Delete
+self HTTPRequest DownloadFile
+self HTTPRequest UploadFile
+self HTTPRequest PostForm
+
+# Stored in a container whose owner frees it (reviewed per container).
+method * Push 1
+method * SetValue 2
+method * Set 2
+method * WriteCell 1
+handoff PushArrayCell 2
+handoff SetArrayCell 3
+handoff SetTrieValue 3
+handoff WritePackCell 2
+
+# Plugin helpers that take ownership (they delete the handle on every path).
+handoff Actions_Emit 3                 # titan-items/actions.sp
+handoff Counters_EmitRecovered 3       # titan-api/counters.sp, by-ref: deletes and nulls the list
+handoff Players_SerializeSessionPayload 1  # titan-api/sessions.sp: serializes, then deletes the payload
+handoff Players_KeepSections 2         # titan-api/snapshot_cache.sp: stores `sections` or deletes it
+
+# Plugin functions that return a new handle the caller owns.
+creator Http_Parse                     # titan-api/http.sp
+creator Store_Prepare                  # titan-api/store.sp (DBStatement)
+creator WalkJSON                       # titan-api/natives.sp
+creator GiveToCaller                   # titan-api/natives.sp (clone owned by the calling plugin)
+creator Qc_NewMenu                     # titan-challenges/quick_types.sp
+handoff GiveToCaller 2                 # titan-api/natives.sp: clones to the caller, deletes the node
+handoff Qc_DisplayAll 1                # titan-challenges/quick_types.sp: deletes the template menu

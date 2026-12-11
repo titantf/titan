@@ -1,0 +1,51 @@
+"Games"
+{
+	"tf"
+	{
+		"Offsets"
+		{
+			"EquipWearable"
+			{
+				"windows"	"438"
+				"linux"		"439"
+			}
+			
+			"CTFPlayer::EquipWearable"
+			{
+				"windows"	"438"
+				"linux"		"439"
+			}
+			
+			"CBaseEntity::ShouldTransmit"
+			{
+				"windows"	"18"
+				"linux"		"19"
+			}
+		}
+		
+		"Signatures"
+		{
+			"CPopulationManager::UpdateObjectiveResource"
+			{
+				"library"	"server"
+				"linux"		"@_ZN18CPopulationManager23UpdateObjectiveResourceEv"
+				"mac"		"@_ZN18CPopulationManager23UpdateObjectiveResourceEv"
+			}
+			
+			"CTFPlayer::PlayTauntSceneFromItem"
+			{
+				"library"	"server"
+				"windows"	"\x53\x8B\xDC\x83\xEC\x08\x83\xE4\xF0\x83\xC4\x04\x55\x8B\x6B\x2A\x89\x6C\x24\x2A\x8B\xEC\x81\xEC\x98\x01\x00\x00\x56\x8B\x73"
+				"linux"		"@_ZN9CTFPlayer22PlayTauntSceneFromItemEPK13CEconItemView"
+				"mac"		"@_ZN9CTFPlayer22PlayTauntSceneFromItemEPK13CEconItemView"
+			}
+			
+			"CTFPlayer::PlaySpecificSequence"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CTFPlayer20PlaySpecificSequenceEPKc"
+				"windows"	"\x55\x8B\xEC\x56\xFF\x75\x08\x8B\xF1\xE8\x2A\x2A\x2A\x2A\x8B\xCE\x83\xF8\xFF"
+			}
+		}
+	}
+}

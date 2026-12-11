@@ -1,0 +1,58 @@
+"use client";
+
+// The live item counter (owner seq 2119): items that exist now and the
+// number of the newest item ever created, from GET /api/stats/items (public,
+// shared by every viewer and refreshed every few seconds on the server). One
+// plain block on the Statistics page and in the Black Market header; Designer
+// restyles it.
+import { cn } from "@hype/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+
+import { api } from "@/lib/api-client";
+import { livePoll } from "@/lib/query-policy";
+
+import { StatTile } from "./stat-tile";
+
+export interface ItemCount {
+	at: string;
+	latestId: number;
+	total: number;
+}
+
+/** The server caches the count for 5 s; asking more often shows nothing new. */
+const REFRESH_MS = 10_000;
+
+const number = new Intl.NumberFormat("en-US");
+
+export function ItemCounter({
+	className,
+	initial,
+}: {
+	className?: string;
+	/** The count read by the page on the server (first paint without a wait). */
+	initial?: ItemCount | null;
+}) {
+	const query = useQuery({
+		initialData: initial ?? undefined,
+		queryFn: () => api.get<ItemCount>("/api/stats/items"),
+		queryKey: ["stats", "items"],
+		refetchInterval: livePoll(REFRESH_MS),
+	});
+	const count = query.data;
+	const show = (value: number | undefined) =>
+		value === undefined ? "..." : number.format(value);
+	return (
+		<section
+			// No live region: a number that changes every few seconds would
+			// interrupt a screen reader all the time.
+			aria-label="Live item counter"
+			className={cn("grid grid-cols-2 gap-2 sm:max-w-md", className)}
+		>
+			<StatTile label="Items in existence" value={show(count?.total)} />
+			<StatTile
+				label="Latest item number"
+				value={count ? `#${show(count.latestId)}` : "..."}
+			/>
+		</section>
+	);
+}

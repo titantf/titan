@@ -1,0 +1,21 @@
+{
+  "title": "Community",
+  "icon": "Users",
+  "pages": [
+    "index",
+    "activity-feed",
+    "events",
+    "advent-calendar",
+    "secret-santa",
+    "workshop",
+    "item-designer",
+    "votes",
+    "lfg",
+    "chat",
+    "emotes",
+    "leaderboards",
+    "couples",
+    "birthdays",
+    "titles"
+  ]
+}

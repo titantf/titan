@@ -1,0 +1,191 @@
+/*
+ * The advent calendar scene (components/xmas/advent). Plain CSS: the state of
+ * a door is `data-state` on its SVG group (door-art.tsx), and everything that
+ * moves follows from it, so a door that changes state animates by itself:
+ * the shutters swing on their hinges, the light comes up, the cut-out fades
+ * in. The only light effect is the window light: a flat warm fill and, for
+ * today's door, one radial halo.
+ */
+
+/* The frame scrolls sideways on narrow screens; the canvas keeps its shape. */
+.adv-frame {
+	overflow-x: auto;
+	overflow-y: hidden;
+	overscroll-behavior-x: contain;
+	background: #0c1a36;
+}
+.adv-canvas {
+	position: relative;
+	width: max(100%, 58rem);
+	aspect-ratio: 1200 / 640;
+}
+
+/* Shutter leaves hinge on their outer edge; open means swung flat outside. */
+.adv-leaf {
+	transform-box: fill-box;
+	transition: transform 760ms cubic-bezier(0.34, 0.9, 0.3, 1);
+}
+.adv-leaf-l {
+	transform-origin: 0% 50%;
+}
+.adv-leaf-r {
+	transform-origin: 100% 50%;
+}
+.adv-door[data-leaf="open"] .adv-leaf {
+	transform: scaleX(-0.42);
+}
+
+/* Window light: off, a glow behind closed shutters, or fully lit. */
+.adv-light {
+	opacity: 0;
+	transition: opacity 620ms ease-out 160ms;
+}
+.adv-door[data-state="opened"] .adv-light {
+	opacity: 1;
+}
+.adv-door[data-state="ready"] .adv-light,
+.adv-door[data-state="today"] .adv-light {
+	opacity: 0.9;
+}
+.adv-door[data-snow-ready="true"] .adv-light {
+	opacity: 0.55;
+}
+
+/* Light between the slats and down the middle of closed shutters. */
+.adv-leak {
+	opacity: 0;
+	transition: opacity 300ms ease-out;
+}
+.adv-door[data-state="today"] .adv-leak {
+	opacity: 0.5;
+}
+.adv-door[data-state="ready"] .adv-leak {
+	opacity: 1;
+	animation: adv-pulse 2.8s ease-in-out infinite;
+}
+
+.adv-halo {
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 400ms ease-out;
+}
+.adv-door[data-state="today"] .adv-halo {
+	opacity: 0.35;
+}
+.adv-door[data-state="ready"] .adv-halo {
+	opacity: 1;
+	animation: adv-pulse 2.8s ease-in-out infinite;
+}
+
+.adv-frost,
+.adv-mullion {
+	transition: opacity 400ms ease-out;
+}
+.adv-frost {
+	opacity: 0;
+}
+.adv-door[data-state="future"] .adv-frost,
+.adv-door[data-state="snowed"] .adv-frost {
+	opacity: 0.32;
+}
+.adv-door[data-state="opened"] .adv-mullion {
+	opacity: 0.18;
+}
+
+.adv-glyph {
+	animation: adv-glyph-in 700ms ease-out 420ms both;
+}
+
+.adv-bar {
+	opacity: 0;
+}
+.adv-door[data-state="missed"] .adv-bar {
+	opacity: 1;
+}
+.adv-door[data-state="missed"] .adv-number {
+	opacity: 0.55;
+}
+
+/* The real buttons over the doors. */
+.adv-hit {
+	position: absolute;
+	cursor: pointer;
+	background: transparent;
+}
+.adv-hit:hover {
+	background: rgb(255 255 255 / 0.07);
+}
+
+/* The reward card rising out of an opened door. */
+.adv-reveal {
+	animation: adv-rise 620ms cubic-bezier(0.22, 1, 0.36, 1) 380ms both;
+}
+
+/* A reward landing in the collected strip. */
+.adv-landed {
+	animation: adv-land 720ms cubic-bezier(0.22, 1.2, 0.36, 1) both;
+}
+
+@keyframes adv-pulse {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.62;
+	}
+}
+@keyframes adv-glyph-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+@keyframes adv-rise {
+	from {
+		opacity: 0;
+		translate: 0 2.25rem;
+		scale: 0.86;
+	}
+	to {
+		opacity: 1;
+		translate: 0 0;
+		scale: 1;
+	}
+}
+@keyframes adv-land {
+	from {
+		opacity: 0;
+		translate: 0 -1.75rem;
+	}
+	to {
+		opacity: 1;
+		translate: 0 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.adv-leaf,
+	.adv-light,
+	.adv-leak,
+	.adv-halo,
+	.adv-frost,
+	.adv-mullion {
+		transition: none;
+	}
+	.adv-door .adv-leak,
+	.adv-door .adv-halo,
+	.adv-glyph,
+	.adv-reveal,
+	.adv-landed {
+		animation: none;
+	}
+}
+
+/* The quiet look turns motion down too. */
+[data-quiet] .adv-door .adv-leak,
+[data-quiet] .adv-door .adv-halo {
+	animation: none;
+}

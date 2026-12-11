@@ -1,0 +1,113 @@
+// titan-dodgeball: skill rating (legacy dodgeball/event.sp
+// Dodgeball_PlayerDeath, §16 rows 175–179, and the starting-player count of
+// titan/event.sp Event_PlayerSpawn). Only human-on-human kills with at least
+// 4 players at round start count; the server applies Elo, the HUD shows the
+// local estimate right away.
+
+int g_iStartingPlayers;
+bool g_bAnnounced[MAXPLAYERS + 1];
+
+void Rating_Init()
+{
+	HookEvent("player_spawn", Event_RatingSpawn);
+	HookEvent("player_death", Event_RatingDeath, EventHookMode_Pre);
+}
+
+void Rating_ResetClient(int client)
+{
+	g_bAnnounced[client] = false;
+}
+
+public void Event_RatingSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (!Db_IsDodgeball() || !Db_IsHuman(client) || !IsPlayerAlive(client))
+	{
+		return;
+	}
+	g_iStartingPlayers = Db_HumanCount();
+	if (g_iStartingPlayers < DB_MIN_PLAYERS && !g_bAnnounced[client])
+	{
+		Db_PrintToChat(client, "Skill rating adjustment is disabled. Need at least 4 players (%d/4)", g_iStartingPlayers);
+		g_bAnnounced[client] = true;
+		CreateTimer(5.0, Timer_ResetAnnounce, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	}
+}
+
+public Action Timer_ResetAnnounce(Handle timer, int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client > 0)
+	{
+		g_bAnnounced[client] = false;
+	}
+	return Plugin_Stop;
+}
+
+public Action Event_RatingDeath(Event event, const char[] name, bool dontBroadcast)
+{
+	int victim = GetClientOfUserId(event.GetInt("userid"));
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	if (!g_bApi || !Db_IsDodgeball() || !Db_IsHuman(attacker) || !Db_IsHuman(victim) || victim == attacker
+		|| g_iStartingPlayers < DB_MIN_PLAYERS)
+	{
+		return Plugin_Continue;
+	}
+	char victimId[24];
+	if (!TitanAPI_GetSteamId64(victim, victimId, sizeof(victimId)))
+	{
+		return Plugin_Continue;
+	}
+	JSONObject payload = new JSONObject();
+	payload.SetString("victimSteamId", victimId);
+	payload.SetInt("startingPlayers", g_iStartingPlayers);
+	bool queued = TitanAPI_Emit(attacker, TITAN_EV_DODGEBALL_KILL, payload, TITAN_EV_DODGEBALL_KILL_FLAGS);
+	delete payload;
+	if (!queued)
+	{
+		return Plugin_Continue;
+	}
+	// Local estimate (the server's result replaces it).
+	int diff = Db_EloDiff(g_iSr[attacker], g_iSr[victim]);
+	g_iSr[attacker] += diff * 3;
+	if (g_iSr[attacker] > DB_MAX_SR)
+	{
+		g_iSr[attacker] = DB_MAX_SR;
+	}
+	g_iSr[victim] -= diff;
+	if (g_iSr[victim] < 0)
+	{
+		g_iSr[victim] = 0;
+	}
+	if (g_iSr[attacker] > g_iSeasonHigh[attacker])
+	{
+		g_iSeasonHigh[attacker] = g_iSr[attacker];
+	}
+	SetHudTextParams(-1.0, -1.0, 2.0, 255, 255, 255, 255, 0, 0.35, 0.0, 0.1);
+	if ((GetClientButtons(attacker) & IN_SCORE) == 0)
+	{
+		ShowSyncHudText(attacker, g_hSkillRatingHud, "+%d (%d SR)", diff * 3, g_iSr[attacker]);
+	}
+	if ((GetClientButtons(victim) & IN_SCORE) == 0)
+	{
+		ShowSyncHudText(victim, g_hSkillRatingHud, "-%d (%d SR)", diff, g_iSr[victim]);
+	}
+	return Plugin_Continue;
+}
+
+/** The server's ratings replace the estimate (killer = event actor, victim from the result). */
+void Rating_OnResult(const char[] steamId64, TitanEventStatus status, JSONObject result)
+{
+	if ((status != TitanEvent_Applied && status != TitanEvent_Duplicate) || result == null || !g_bApi)
+	{
+		return;
+	}
+	int killer = TitanAPI_FindClientBySteamId64(steamId64);
+	if (Db_IsHuman(killer) && result.HasKey("killer"))
+	{
+		JSONObject k = view_as<JSONObject>(result.Get("killer"));
+		g_iSr[killer] = k.GetInt("sr");
+		g_iSeasonHigh[killer] = k.GetInt("seasonHigh");
+		delete k;
+	}
+}

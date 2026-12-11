@@ -1,0 +1,196 @@
+/*
+ * Titan Farm: the backdrop (the farmhouse of Harvest, TF2's farm map, and
+ * skybox clouds, farm-art-tf2.tsx) and the ink of the seed packets. Day shows
+ * the golden afternoon plate, night the moonlit one. Set `data-theme="night"`
+ * on any ancestor for night.
+ */
+.tf-ink {
+	stroke: #2a1a12;
+	stroke-width: 2.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.tf-ink-thin {
+	stroke: #2a1a12;
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+
+.tf-land {
+	--tf-ground: #4d2e17;
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	background: #2a1810;
+}
+.tf-land-plate {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	user-select: none;
+	object-fit: cover;
+	/* Keeps the farmhouse gable and door in a phone's narrow slice. */
+	object-position: 54% 40%;
+}
+.tf-land-plate[data-time="night"] {
+	display: none;
+}
+/*
+ * TF2 skybox cloud cards drifting across the top of the plate, tinted to its
+ * grade. They hold still for reduced motion (farm-motion.css).
+ */
+.tf-clouds {
+	position: absolute;
+	inset: 0 0 auto;
+	height: 46%;
+	overflow: hidden;
+	pointer-events: none;
+}
+.tf-cloud {
+	position: absolute;
+	width: 30%;
+	min-width: 9rem;
+	height: auto;
+	user-select: none;
+	opacity: 0.62;
+	filter: sepia(0.75) saturate(1.5) hue-rotate(-8deg) brightness(1.04);
+	animation: tf-cloud-drift 140s linear infinite;
+}
+.tf-cloud[data-cloud="a"] {
+	top: 4%;
+	left: 6%;
+}
+.tf-cloud[data-cloud="b"] {
+	top: 18%;
+	left: 44%;
+	width: 24%;
+	animation-duration: 190s;
+	animation-delay: -60s;
+}
+.tf-cloud[data-cloud="c"] {
+	top: 0;
+	left: 72%;
+	animation-duration: 160s;
+	animation-delay: -110s;
+}
+@keyframes tf-cloud-drift {
+	from {
+		translate: -40cqw 0;
+	}
+	to {
+		translate: 40cqw 0;
+	}
+}
+
+/* The dirt the plot stands on, fading up into the backdrop. */
+.tf-land-ground {
+	position: absolute;
+	inset: auto 0 0;
+	height: 30%;
+	background: linear-gradient(
+		to bottom,
+		rgb(77 46 23 / 0) 0%,
+		rgb(77 46 23 / 0.85) 45%,
+		var(--tf-ground) 100%
+	);
+}
+:is(
+		[data-theme="night"],
+		.dark .tf-scene:not([data-theme]),
+		.dark .tf-teaser-art
+	)
+	.tf-land {
+	--tf-ground: #1a1730;
+	background: #120f20;
+}
+:is(
+		[data-theme="night"],
+		.dark .tf-scene:not([data-theme]),
+		.dark .tf-teaser-art
+	)
+	.tf-land-plate[data-time="day"] {
+	display: none;
+}
+:is(
+		[data-theme="night"],
+		.dark .tf-scene:not([data-theme]),
+		.dark .tf-teaser-art
+	)
+	.tf-land-plate[data-time="night"] {
+	display: block;
+}
+:is(
+		[data-theme="night"],
+		.dark .tf-scene:not([data-theme]),
+		.dark .tf-teaser-art
+	)
+	.tf-cloud {
+	opacity: 0.3;
+	filter: grayscale(0.6) sepia(0.3) hue-rotate(215deg) brightness(0.7);
+}
+:is(
+		[data-theme="night"],
+		.dark .tf-scene:not([data-theme]),
+		.dark .tf-teaser-art
+	)
+	.tf-land-ground {
+	background: linear-gradient(
+		to bottom,
+		rgb(26 23 48 / 0) 0%,
+		rgb(26 23 48 / 0.85) 45%,
+		var(--tf-ground) 100%
+	);
+}
+
+/* The plot, a TF2 crate tray of soil: the soil darkens while it is wet. */
+.tf-plot-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+.tf-plot-wet {
+	opacity: 0;
+	fill: #24120a;
+}
+
+/*
+ * Farmyard props beside the bed (TF2 prop renders, farm-art-tf2.tsx). Each
+ * group is as wide and tall as the bed and sits on the same ground line; the
+ * right group starts past the stake sign. Night dims them with the crop.
+ */
+.tf-props {
+	position: absolute;
+	bottom: 4%;
+	z-index: 0;
+	display: none;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+.tf-props[data-side="left"] {
+	right: 97%;
+}
+.tf-props[data-side="right"] {
+	left: calc(100% + 13.5rem);
+}
+.tf-prop {
+	position: absolute;
+	height: auto;
+	user-select: none;
+	filter: sepia(0.18) saturate(1.08)
+		drop-shadow(0 0.35rem 0.3rem rgb(30 14 6 / 0.45));
+}
+.tf-scene[data-theme="night"] .tf-prop {
+	filter: url("#tf-night-tint") drop-shadow(0 0.35rem 0.3rem rgb(4 6 14 / 0.6));
+}
+@container tf-scene (min-width: 52rem) {
+	.tf-props[data-side="left"] {
+		display: block;
+	}
+}
+@container tf-scene (min-width: 70rem) {
+	.tf-props[data-side="right"] {
+		display: block;
+	}
+}

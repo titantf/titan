@@ -1,0 +1,1 @@
+bun scripts/file-lines/cli.ts --staged

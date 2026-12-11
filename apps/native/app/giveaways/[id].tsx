@@ -1,0 +1,186 @@
+import type {
+	GiveawayDetail,
+	JoinGiveawayResult,
+} from "@hype/contracts/casino";
+import { useQueryClient } from "@tanstack/react-query";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { Button } from "heroui-native";
+import { ScrollView, Text, View } from "react-native";
+
+import {
+	Avatar,
+	InfoRow,
+	ItemThumb,
+	Pill,
+	Refresh,
+	SectionTitle,
+	StateView,
+} from "@/components/ui";
+import { rollback, snapshot } from "@/hooks/optimistic";
+import { useApi } from "@/hooks/use-api";
+import { useApiMutation } from "@/hooks/use-api-mutation";
+import { useUserId } from "@/hooks/use-me";
+import { keyedByOccurrence } from "@/lib/cache";
+import {
+	formatCountdown,
+	formatCredits,
+	formatDateTime,
+	htmlToText,
+} from "@/lib/format";
+import { keys, paths } from "@/lib/query-keys";
+
+// A crash in this screen keeps the header / tab bar and offers "Go home".
+export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
+
+function useJoinGiveaway(cacheKeyId: string) {
+	const queryClient = useQueryClient();
+	return useApiMutation<
+		string,
+		JoinGiveawayResult,
+		Awaited<ReturnType<typeof snapshot>>
+	>({
+		invalidate: () => [keys.giveaway(cacheKeyId), keys.giveaways()],
+		onError: (_error, _id, saved) => rollback(queryClient, saved),
+		onMutate: async () => {
+			const saved = await snapshot(queryClient, [keys.giveaway(cacheKeyId)]);
+			queryClient.setQueryData<GiveawayDetail>(
+				keys.giveaway(cacheKeyId),
+				(data) =>
+					data
+						? { ...data, entered: true, entryCount: data.entryCount + 1 }
+						: data
+			);
+			return saved;
+		},
+		request: (id) => ({ method: "POST", path: paths.giveawayJoin(id) }),
+		successMessage: (result) => {
+			if (result.drawn) {
+				return result.won
+					? "You entered — and won!"
+					: "Entered. The giveaway was drawn.";
+			}
+			return "You're in! Good luck.";
+		},
+	});
+}
+
+export default function GiveawayScreen() {
+	const { id } = useLocalSearchParams<{ id: string }>();
+	const userId = useUserId();
+	const detail = useApi<GiveawayDetail>(id ? paths.giveaway(id) : null);
+	const join = useJoinGiveaway(id ?? "");
+
+	const g = detail.data;
+	if (!g) {
+		return (
+			<View className="flex-1 bg-background">
+				<StateView
+					error={detail.error}
+					loading={detail.loading}
+					onRetry={detail.refresh}
+				/>
+			</View>
+		);
+	}
+	const active = g.status === "active";
+	const full = g.maxEntries > 0 && g.entryCount >= g.maxEntries;
+	let cta: string | null = null;
+	if (!userId) {
+		cta = "Sign in on the Me tab to enter";
+	} else if (g.isHost) {
+		cta = "You are hosting this giveaway";
+	} else if (g.entered) {
+		cta = "You're entered";
+	} else if (full) {
+		cta = "This giveaway is full";
+	}
+
+	return (
+		<ScrollView
+			className="flex-1 bg-background"
+			contentContainerClassName="pb-10"
+			refreshControl={
+				<Refresh onRefresh={detail.refresh} refreshing={detail.refreshing} />
+			}
+		>
+			<Stack.Screen options={{ title: `Giveaway #${g.number}` }} />
+			<View className="gap-2 px-4 pt-5">
+				<Pill inverted={active}>{active ? "Active" : "Ended"}</Pill>
+				<Text className="font-bold text-foreground text-xl">{g.title}</Text>
+				{g.host ? (
+					<View className="flex-row items-center gap-2">
+						<Avatar size={20} uri={g.host.avatar} />
+						<Text className="text-muted text-sm">Hosted by {g.host.name}</Text>
+					</View>
+				) : null}
+			</View>
+
+			<View className="mt-4 border-border border-t">
+				<InfoRow label="Worth" value={formatCredits(g.pot)} />
+				<InfoRow
+					label="Entries"
+					value={
+						g.maxEntries > 0
+							? `${g.entryCount} / ${g.maxEntries}`
+							: String(g.entryCount)
+					}
+				/>
+				<InfoRow
+					label={active ? "Ends in" : "Ended"}
+					value={
+						active
+							? formatCountdown(g.endsAt)
+							: formatDateTime(g.endedAt ?? g.endsAt)
+					}
+				/>
+				{g.winner ? <InfoRow label="Winner" value={g.winner.name} /> : null}
+			</View>
+
+			{active ? (
+				<View className="gap-2 px-4 pt-4">
+					{cta ? (
+						<Text className="text-center text-muted text-sm">{cta}</Text>
+					) : (
+						<Button
+							accessibilityHint="Enters you into the draw for free"
+							isDisabled={join.isPending}
+							onPress={() => join.mutate(g.id)}
+						>
+							<Button.Label>Enter giveaway</Button.Label>
+						</Button>
+					)}
+				</View>
+			) : null}
+
+			{g.messageHtml ? (
+				<Text className="px-4 pt-4 text-foreground text-sm">
+					{htmlToText(g.messageHtml)}
+				</Text>
+			) : null}
+
+			<SectionTitle>Items · {g.items.length}</SectionTitle>
+			<View className="border-border border-t">
+				{keyedByOccurrence(g.items).map(({ item, key }) => (
+					<View
+						accessible
+						className="flex-row items-center gap-3 border-border border-b px-4 py-2.5"
+						key={key}
+					>
+						<ItemThumb size={40} uri={item.image} />
+						<View className="flex-1">
+							<Text className="text-foreground text-sm" numberOfLines={1}>
+								{item.name}
+							</Text>
+							<Text className="text-muted text-xs">{item.quality}</Text>
+						</View>
+						{item.price > 0 ? (
+							<Text className="text-muted text-xs">
+								{formatCredits(item.price)}
+							</Text>
+						) : null}
+					</View>
+				))}
+			</View>
+		</ScrollView>
+	);
+}

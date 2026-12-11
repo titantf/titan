@@ -1,0 +1,85 @@
+/*
+ * Avatar backdrops, part 4 of 4 (imported in order by backdrops.css):
+ * moving backdrops in lists wait for the pointer or the keyboard, the
+ * still versions for reduced motion, and the keyframes of every backdrop.
+ */
+@layer components {
+	/* In lists a moving backdrop waits for the pointer or the keyboard. */
+	[data-flair-context="list"] .flair-backdrop.flair-anim::before,
+	[data-flair-context="list"] .flair-backdrop.flair-anim::after {
+		animation-play-state: paused;
+	}
+	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
+			:hover,
+			:focus-visible,
+			:focus-within
+		)
+		.flair-backdrop.flair-anim::before,
+	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
+			:hover,
+			:focus-visible,
+			:focus-within
+		)
+		.flair-backdrop.flair-anim::after {
+		animation-play-state: running;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.flair-backdrop.flair-anim::before,
+		.flair-backdrop.flair-anim::after {
+			animation: none;
+		}
+	}
+
+	@keyframes backdrop-spin {
+		to {
+			transform: rotate(1turn);
+		}
+	}
+	@keyframes backdrop-fall {
+		to {
+			transform: translateY(50%);
+		}
+	}
+	@keyframes backdrop-blink {
+		from {
+			opacity: 1;
+		}
+		to {
+			opacity: 0.15;
+		}
+	}
+	@keyframes backdrop-beam-left {
+		from {
+			transform: rotate(-30deg);
+		}
+		to {
+			transform: rotate(-16deg);
+		}
+	}
+	@keyframes backdrop-beam-right {
+		from {
+			transform: rotate(30deg);
+		}
+		to {
+			transform: rotate(14deg);
+		}
+	}
+	@keyframes backdrop-drift {
+		from {
+			transform: translateX(-19%);
+		}
+		to {
+			transform: translateX(-52.3334%);
+		}
+	}
+	@keyframes backdrop-shine {
+		0%,
+		55% {
+			transform: translateX(-140%) rotate(18deg);
+		}
+		100% {
+			transform: translateX(420%) rotate(18deg);
+		}
+	}
+}

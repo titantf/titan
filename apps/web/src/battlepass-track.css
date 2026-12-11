@@ -1,0 +1,237 @@
+/*
+ * Battle pass, part 2 of 6 (imported in order by battlepass.css): the
+ * track of tiers, its lanes, the lit rail with a punched hole per tier,
+ * milestone hexes and the you-are-here frame.
+ */
+@layer components {
+	/* ------------------------------------------------------------------ */
+	/* The track.                                                          */
+	/* ------------------------------------------------------------------ */
+	.bp-track {
+		--bp-mark: 1.6rem;
+		--bp-lane: 9.75rem;
+		--bp-railh: 3rem;
+		--bp-col: 7.25rem;
+		--bp-tiercol: 3rem;
+		--bp-rail-off: color-mix(in oklab, var(--foreground) 13%, transparent);
+		position: relative;
+		display: grid;
+		grid-template-columns: 2.75rem minmax(0, 1fr);
+		overflow: hidden;
+		color: var(--card-foreground);
+		background: var(--card);
+		border: 1px solid var(--border);
+		border-radius: 1.5rem;
+	}
+	.bp-lanes {
+		display: grid;
+		grid-template-rows: var(--bp-mark) var(--bp-lane) var(--bp-railh) var(
+				--bp-lane
+			);
+		padding-block: 0.75rem;
+		border-right: 1px solid var(--border);
+	}
+	.bp-lane-label {
+		display: flex;
+		gap: 0.4rem;
+		align-items: center;
+		justify-content: center;
+		font-size: 0.7rem;
+		font-weight: 800;
+		color: var(--muted-foreground);
+		text-transform: uppercase;
+		letter-spacing: 0.18em;
+		writing-mode: vertical-rl;
+		rotate: 180deg;
+	}
+	.bp-lane-label svg {
+		width: 0.8rem;
+		height: 0.8rem;
+		rotate: 180deg;
+	}
+	.bp-lane-label[data-lane="tier"] {
+		grid-row: 3;
+		font-size: 0.6rem;
+		letter-spacing: 0.12em;
+		writing-mode: horizontal-tb;
+		rotate: 0deg;
+	}
+	.bp-lane-label[data-lane="free"] {
+		grid-row: 2;
+	}
+	.bp-lane-label[data-lane="premium"] {
+		grid-row: 4;
+		color: var(--bp-accent-ink);
+		background: color-mix(in oklab, var(--bp-accent) 12%, transparent);
+	}
+
+	.bp-scroll {
+		position: relative;
+		overflow-x: auto;
+		overflow-y: hidden;
+		overscroll-behavior-x: contain;
+	}
+	.bp-scroll:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: -2px;
+	}
+	.bp-tiers {
+		display: flex;
+		width: max-content;
+		padding: 0.75rem 1rem 0.75rem 0.25rem;
+		margin: 0;
+		list-style: none;
+	}
+	.bp-tier {
+		position: relative;
+		display: grid;
+		grid-template-rows: var(--bp-mark) var(--bp-lane) var(--bp-railh) var(
+				--bp-lane
+			);
+		width: var(--bp-col);
+	}
+	.bp-tier[data-milestone] {
+		width: 9.25rem;
+	}
+	.bp-tier[data-final] {
+		width: 10.5rem;
+	}
+	.bp-here {
+		grid-row: 1;
+	}
+	.bp-cell {
+		display: flex;
+		align-items: stretch;
+		justify-content: center;
+		min-width: 0;
+		padding: 0.3rem;
+	}
+	.bp-cell[data-lane="free"] {
+		grid-row: 2;
+	}
+	.bp-rail {
+		grid-row: 3;
+	}
+	.bp-cell[data-lane="premium"] {
+		grid-row: 4;
+		background: color-mix(in oklab, var(--bp-accent) 12%, transparent);
+	}
+
+	/* The rail: lit up to the XP earned; each tier a hole punched in it. */
+	.bp-rail {
+		position: relative;
+		display: grid;
+		place-items: center;
+	}
+	.bp-rail::before,
+	.bp-rail::after {
+		position: absolute;
+		top: 50%;
+		left: 0;
+		height: 6px;
+		content: "";
+		translate: 0 -50%;
+	}
+	.bp-rail::before {
+		right: 0;
+		background: var(--bp-rail-off);
+	}
+	.bp-rail::after {
+		width: var(--fill);
+		background: var(--bp-accent);
+	}
+	.bp-hole {
+		position: relative;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		width: 2.1rem;
+		height: 2.1rem;
+		font-size: 0.8rem;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		color: var(--muted-foreground);
+		background: var(--card);
+		border: 2px dashed color-mix(in oklab, var(--foreground) 26%, transparent);
+		border-radius: 9999px;
+	}
+	.bp-tier[data-reached] .bp-hole {
+		color: var(--bp-on-accent);
+		background: var(--bp-accent);
+		border: 2px solid var(--bp-accent);
+		box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.2);
+	}
+	/* Milestones: a struck hex instead of a hole. */
+	.bp-tier[data-milestone] .bp-hole {
+		width: 2.6rem;
+		height: 2.85rem;
+		font-size: 0.95rem;
+		color: var(--foreground);
+		background: color-mix(in oklab, var(--foreground) 16%, var(--card));
+		border: 0;
+		border-radius: 0;
+		clip-path: polygon(
+			50% 0,
+			93.3% 25%,
+			93.3% 75%,
+			50% 100%,
+			6.7% 75%,
+			6.7% 25%
+		);
+	}
+	.bp-tier[data-current] .bp-hole {
+		outline: 3px solid color-mix(in oklab, var(--bp-accent) 38%, transparent);
+		outline-offset: 3px;
+	}
+
+	/* You are here: a frame round the column, a tab on top. */
+	.bp-tier[data-current]::before {
+		position: absolute;
+		inset: calc(var(--bp-mark) - 1px) 0.05rem -0.35rem;
+		z-index: 1;
+		pointer-events: none;
+		content: "";
+		border: 2px solid var(--bp-accent);
+		border-radius: 0.9rem;
+	}
+	.bp-tier[data-current] .bp-here {
+		align-self: end;
+		justify-self: center;
+		padding: 0.2rem 0.6rem 0.18rem;
+		font-size: 0.62rem;
+		font-weight: 800;
+		line-height: 1.2;
+		color: var(--bp-on-accent);
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+		white-space: nowrap;
+		background: var(--bp-accent);
+		border-radius: 0.4rem 0.4rem 0 0;
+	}
+
+	/* Newly reached while watching: punched. */
+	.bp-tier[data-punch] .bp-hole {
+		animation: bp-punch 620ms var(--micro-spring) both;
+	}
+	/* A reached milestone: the hex filled in the accent. */
+	.bp-tier[data-milestone][data-reached] .bp-hole {
+		color: var(--bp-on-accent);
+		background:
+			linear-gradient(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0) 50%),
+			var(--bp-accent);
+		box-shadow: none;
+	}
+	@keyframes bp-punch {
+		0% {
+			opacity: 0.3;
+			scale: 1.7;
+		}
+		60% {
+			opacity: 1;
+			scale: 0.9;
+		}
+		100% {
+			scale: 1;
+		}
+	}
+}

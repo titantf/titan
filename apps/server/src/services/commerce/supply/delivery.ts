@@ -1,0 +1,302 @@
+// Supply Store: the one place an order becomes items, and the one place its
+// money goes back.
+//
+// Both start with a conditional update on the order's status inside the
+// caller's transaction, so each happens at most once per order: an instant
+// delivery, the delivery job, a staff "deliver now", a player's cancel and a
+// staff refund all race on the same document, and the loser's update matches
+// nothing (or its transaction is retried and then matches nothing).
+import type { SupplyOrderStatus } from "@hype/contracts/supply";
+import {
+	ProfileModel,
+	StoreItemModel,
+	SupplyBuyerCountModel,
+	SupplyOfferModel,
+	SupplyOrderModel,
+} from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
+import { credit } from "@hype/db/lib/wallet";
+
+import { logEvent } from "../../../lib/request-log";
+import { notify } from "../../core/notifications";
+import { grantItems } from "../../inventory";
+import { SELL_GEM_CREDIT_CENTS } from "../constants";
+import { CommerceError } from "../errors";
+import { sortBy } from "../sort";
+import type { ClientSession, ObjectId } from "../types";
+import type { Id, OrderLean } from "./dto";
+
+/** Due orders one job run delivers (the next run takes the rest). */
+const DELIVERY_BATCH = 200;
+
+/** "2 × Sandvich, 1 × Fire Trail" */
+export const describeLines = (
+	items: Pick<OrderLean["items"][number], "name" | "quantity">[]
+): string => items.map((l) => `${l.quantity} × ${l.name ?? "item"}`).join(", ");
+
+/**
+ * Credit value of what one unit of the order cost, in cents (gems at the
+ * rate they sell for). Stored on each granted inventory row, where it caps
+ * the 60% shop buy-back: selling supply goods back never returns more than
+ * 60% of what was paid for them.
+ */
+export function unitPaidCents(
+	order: Pick<OrderLean, "currency" | "items" | "price">
+): number {
+	const units = order.items.reduce((n, l) => n + l.quantity, 0);
+	const cents =
+		order.currency === "gems"
+			? order.price * SELL_GEM_CREDIT_CENTS
+			: order.price;
+	return units > 0 ? Math.floor(cents / units) : 0;
+}
+
+interface PartyRow {
+	name?: string | null;
+	steamId: string;
+	userId: Id;
+}
+
+async function notifyArrival(
+	order: OrderLean,
+	parties: Map<string, PartyRow>,
+	session: ClientSession
+): Promise<void> {
+	const what = `${order.title ?? "Supply order"} (${describeLines(order.items)})`;
+	const payload = {
+		offerId: String(order.offerId),
+		orderId: String(order._id),
+	};
+	const gift = String(order.recipientId) !== String(order.buyerId);
+	if (!gift) {
+		await notify(
+			{
+				category: "store",
+				href: "/supply/orders",
+				message: `Your supply order arrived: ${what}. It is in your inventory.`,
+				payload,
+				recipientId: order.buyerId,
+				title: "Supply order arrived",
+				type: "supply.delivered",
+			},
+			session
+		);
+		return;
+	}
+	const buyerName = parties.get(String(order.buyerId))?.name || "A player";
+	const recipientName =
+		parties.get(String(order.recipientId))?.name || "the player you chose";
+	await notify(
+		{
+			category: "store",
+			href: "/inventory",
+			message: `${buyerName} sent you a supply order: ${what}. It is in your inventory.`,
+			payload,
+			recipientId: order.recipientId,
+			senderId: order.buyerId,
+			title: "Supply delivery",
+			type: "supply.gift",
+		},
+		session
+	);
+	await notify(
+		{
+			category: "store",
+			href: "/supply/orders",
+			message: `Your supply order for ${recipientName} arrived: ${what}.`,
+			payload,
+			recipientId: order.buyerId,
+			title: "Supply order arrived",
+			type: "supply.delivered",
+		},
+		session
+	);
+}
+
+export interface DeliverOptions {
+	/** Only deliver when the delivery time has come (the job). */
+	dueBy?: Date;
+	/** Statuses the order may be delivered from. */
+	from: SupplyOrderStatus[];
+	now: Date;
+	/** Staff "deliver now": recorded on the order. */
+	staff?: { id: Id; reason: string };
+}
+
+/**
+ * Move one order to `delivered` and put its items into the recipient's
+ * inventory, in the caller's transaction. Returns null, granting nothing,
+ * when the order is not (or no longer) in a deliverable status.
+ */
+export async function deliverOrder(
+	orderId: Id,
+	session: ClientSession,
+	options: DeliverOptions
+): Promise<OrderLean | null> {
+	const order = await SupplyOrderModel.findOneAndUpdate(
+		{
+			_id: orderId,
+			status: { $in: options.from },
+			...(options.dueBy ? { deliverAt: { $lte: options.dueBy } } : {}),
+		},
+		{
+			$set: {
+				deliveredAt: options.now,
+				status: "delivered",
+				...(options.staff
+					? {
+							handledAt: options.now,
+							handledById: options.staff.id,
+							reason: options.staff.reason,
+						}
+					: {}),
+			},
+		},
+		{ returnDocument: "after", session }
+	).lean<OrderLean>();
+	if (!order) {
+		return null;
+	}
+	const rows = await ProfileModel.find(
+		{ userId: { $in: [order.buyerId, order.recipientId] } },
+		"userId steamId name",
+		{ session }
+	).lean<PartyRow[]>();
+	const parties = new Map(rows.map((p) => [String(p.userId), p]));
+	const recipient = parties.get(String(order.recipientId));
+	if (!recipient) {
+		throw new CommerceError(
+			409,
+			"RECIPIENT_GONE",
+			"The player this order goes to no longer exists"
+		);
+	}
+	const itemIds = [...new Set(order.items.map((l) => String(l.itemId)))];
+	const known = await StoreItemModel.countDocuments(
+		{ _id: { $in: itemIds } },
+		{ session }
+	);
+	if (known !== itemIds.length) {
+		throw new CommerceError(
+			409,
+			"ITEM_GONE",
+			"An item of this order no longer exists"
+		);
+	}
+	const paidPrice = unitPaidCents(order);
+	const inventoryIds: ObjectId[] = [];
+	for (const line of order.items) {
+		// biome-ignore lint/performance/noAwaitInLoops: writes share one transaction session
+		const ids = await grantItems(
+			{ steamId: recipient.steamId, userId: order.recipientId },
+			line.itemId,
+			line.quantity,
+			session,
+			{
+				cause: {
+					origin: "shop",
+					ref: { id: String(order._id), type: "SupplyOrder" },
+				},
+				paidPrice,
+			}
+		);
+		inventoryIds.push(...ids);
+	}
+	await SupplyOrderModel.updateOne(
+		{ _id: order._id },
+		{ $set: { inventoryIds } },
+		{ session }
+	);
+	await notifyArrival(order, parties, session);
+	return { ...order, inventoryIds };
+}
+
+/**
+ * Give back what an order holds: the charged amount to the buyer (ledger
+ * credit, ref = the order), its stock unit to the offer and its slot of the
+ * per-player limit. Call only after the order's status was moved out of
+ * `queued` / `failed` by a conditional update in the same `session`: that
+ * update is what makes this run once per order.
+ */
+export async function refundAndRelease(
+	order: OrderLean,
+	session: ClientSession,
+	reason: "supply.cancel" | "supply.refund"
+): Promise<number> {
+	const amount = order.price;
+	if (amount > 0) {
+		await credit(order.buyerId, order.currency, amount, {
+			meta: {
+				offerId: String(order.offerId),
+				purchaseId: String(order.purchaseId),
+			},
+			reason,
+			ref: { id: order._id, type: "SupplyOrder" },
+			session,
+		});
+	}
+	if (order.stockTaken) {
+		await SupplyOfferModel.updateOne(
+			{ _id: order.offerId, stockTotal: { $ne: null } },
+			{ $inc: { stockRemaining: 1 }, $set: { soldOutAt: null } },
+			{ session }
+		);
+	}
+	await SupplyBuyerCountModel.updateOne(
+		{ count: { $gte: 1 }, offerId: order.offerId, userId: order.buyerId },
+		{ $inc: { count: -1 } },
+		{ session }
+	);
+	return amount;
+}
+
+export interface DeliveryRun {
+	delivered: number;
+	due: number;
+	failed: { error: string; orderId: string }[];
+}
+
+/**
+ * Deliver every queued order whose delivery time has come, one transaction
+ * per order (a broken order never holds the others back). Safe to run twice
+ * or on two replicas: each order is delivered by the run whose status update
+ * matched.
+ */
+export async function deliverDueOrders(
+	now = new Date(),
+	signal?: AbortSignal
+): Promise<DeliveryRun> {
+	const due = await SupplyOrderModel.find(
+		{ deliverAt: { $lte: now }, status: "queued" },
+		"_id"
+	)
+		.sort(sortBy(["deliverAt", 1], ["_id", 1]))
+		.limit(DELIVERY_BATCH)
+		.lean<{ _id: Id }[]>();
+	const run: DeliveryRun = { delivered: 0, due: due.length, failed: [] };
+	for (const { _id } of due) {
+		if (signal?.aborted) {
+			break;
+		}
+		try {
+			// biome-ignore lint/performance/noAwaitInLoops: one transaction per order, in delivery order
+			const done = await withTransaction((session) =>
+				deliverOrder(_id, session, { dueBy: now, from: ["queued"], now })
+			);
+			if (done) {
+				run.delivered += 1;
+			}
+		} catch (error) {
+			run.failed.push({
+				error: error instanceof Error ? error.message : String(error),
+				orderId: String(_id),
+			});
+			logEvent(
+				"warn",
+				{ action: "supply.delivery_failed", orderId: String(_id) },
+				error
+			);
+		}
+	}
+	return run;
+}

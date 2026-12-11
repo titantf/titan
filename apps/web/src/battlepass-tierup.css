@@ -1,0 +1,94 @@
+/*
+ * Battle pass, part 5 of 6 (imported in order by battlepass.css): the
+ * tier up toast.
+ */
+@layer components {
+	/* ------------------------------------------------------------------ */
+	/* Tier up toast.                                                      */
+	/* ------------------------------------------------------------------ */
+	.bp-tierup {
+		display: flex;
+		gap: 0.9rem;
+		align-items: center;
+		width: var(--width, 356px);
+		max-width: 100%;
+		padding: 0.75rem 0.9rem 0.75rem 0.75rem;
+		color: var(--popover-foreground);
+		background: var(--popover);
+		border: 1px solid var(--border);
+		border-radius: 1rem;
+		box-shadow: 0 12px 30px -14px rgb(0 0 0 / 0.4);
+	}
+	.bp-tierup-ticket {
+		position: relative;
+		display: inline-flex;
+		flex-shrink: 0;
+	}
+	.bp-tierup-stub {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		width: 3.75rem;
+		height: 4.25rem;
+		color: var(--bp-on-accent);
+		border-radius: 0.4rem;
+		mask:
+			radial-gradient(circle 6px at 0 62%, #0000 5.5px, #000 6px) left / 51%
+			100% no-repeat,
+			radial-gradient(circle 6px at 100% 62%, #0000 5.5px, #000 6px) right / 51%
+			100% no-repeat;
+		animation: bp-tierup-punch 640ms var(--micro-spring) both;
+	}
+	.bp-tierup-kicker {
+		font-size: 0.56rem;
+		font-weight: 800;
+		text-transform: uppercase;
+		letter-spacing: 0.18em;
+		opacity: 0.75;
+	}
+	.bp-tierup-num {
+		font-family: var(--font-display);
+		font-size: 1.9rem;
+		font-weight: 800;
+		line-height: 0.95;
+	}
+	.bp-tierup-body {
+		flex: 1;
+		min-width: 0;
+	}
+	.bp-tierup-title {
+		font-weight: 700;
+	}
+	.bp-tierup-sub {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-size: 0.875rem;
+		color: var(--muted-foreground);
+		white-space: nowrap;
+	}
+	.bp-tierup-art {
+		display: inline-flex;
+		flex-shrink: 0;
+	}
+	.bp-tierup-art :is(.bp-art-svg, .bp-art-img) {
+		width: 2.5rem;
+		height: 2.5rem;
+	}
+	@keyframes bp-tierup-punch {
+		0% {
+			opacity: 0;
+			scale: 0.3;
+			rotate: -20deg;
+		}
+		60% {
+			opacity: 1;
+			scale: 1.12;
+			rotate: 4deg;
+		}
+		100% {
+			scale: 1;
+			rotate: 0deg;
+		}
+	}
+}

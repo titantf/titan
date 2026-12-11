@@ -1,0 +1,208 @@
+// Legacy titan.tf URLs the web app keeps answering (next.config.ts
+// `redirects()`); unit-tested in legacy-redirects.test.ts. The legacy
+// sources themselves are listed in legacy-sources.ts.
+
+/** Off-site targets linked from the web app and the docs. */
+export const EXTERNAL_LINKS = {
+	/** Titan DLC content pack (legacy downloads.php). */
+	content: "https://url.titan.tf/content",
+	/** Steam group. */
+	steamGroup: "https://steamcommunity.com/groups/titantf",
+	/** Ultimate DLC pack (legacy downloads.php). */
+	ucp: "https://url.titan.tf/ucp",
+} as const;
+
+/**
+ * Off-site targets of the legacy short links, as the legacy nginx vhost
+ * redirected them.
+ */
+const SHORT_LINK_TARGETS = {
+	attackOnTeufort: "https://steamcommunity.com/groups/attackonteufort",
+	discord: "https://discord.gg/VxPwYfXduh",
+	instagram: "https://instagram.com/titan.tf",
+	issues: "https://github.com/TitanTF/Issue-Tracking",
+	manual: "https://mods.titan.tf",
+	twitter: "https://twitter.com/titan_tf",
+	youtube: "https://www.youtube.com/channel/UCidnuVSyHsrmDav_zoD0YtQ",
+} as const;
+
+/**
+ * [legacy path, current path]: every destination is an existing route (or
+ * an `/api` path the API rewrite serves). Order matters: Next uses the first
+ * matching source.
+ */
+export const LEGACY_REDIRECTS: [string, string][] = [
+	["/index", "/"],
+	["/about", "/stats"],
+	["/profile", "/profiles"],
+	["/id/:key", "/profiles/:key"],
+	["/p/:key", "/profiles/:key"],
+	["/user/:key", "/profiles/:key"],
+	["/post", "/activity"],
+	["/posts", "/activity"],
+	["/post/:id", "/activity/:id"],
+	["/posts/:id", "/activity/:id"],
+	["/blogs", "/blog"],
+	["/blogs/new", "/blog/new"],
+	// blogs/<n> is the blog post with legacy id n (legacy home page links).
+	["/blogs/:id", "/blog/:id"],
+	["/patch", "/patches"],
+	["/patch/new", "/patches/new"],
+	["/patch/:number(\\d+)", "/patches/:number"],
+	["/event/:id", "/events/:id"],
+	["/coinflip", "/arcade/coinflips"],
+	["/coinflips", "/arcade/coinflips"],
+	["/coinflip/:number(\\d+)", "/arcade/coinflips/:number"],
+	["/coinflips/:number(\\d+)", "/arcade/coinflips/:number"],
+	["/superjackpot", "/arcade/jackpot"],
+	["/lottery", "/arcade/lottery"],
+	["/breakthesafe", "/arcade/breakthesafe"],
+	["/bts", "/arcade/breakthesafe"],
+	["/safe", "/arcade/breakthesafe"],
+	["/giveaway", "/arcade/giveaways"],
+	["/giveaways", "/arcade/giveaways"],
+	["/giveaway/:id", "/arcade/giveaways/:id"],
+	["/giveaways/:id", "/arcade/giveaways/:id"],
+	["/chests", "/arcade/chests"],
+	["/cards", "/inventory/cards"],
+	// The bank was retired (Dec 2026): games take items from the inventory.
+	["/bank", "/inventory"],
+	["/gift", "/gifts"],
+	["/donate", "/plus"],
+	["/marketplace", "/market"],
+	["/trade", "/trading"],
+	["/trade/:path*", "/trading"],
+	["/exchange", "/gems"],
+	["/exchange/:path*", "/gems"],
+	["/challenge", "/challenges"],
+	["/challengefactory", "/challenges"],
+	[
+		"/challenges/:tab(active|community|completed|disabled|expired|faq|leaderboards)",
+		"/challenges",
+	],
+	["/law/modules", "/challenges/law-modules"],
+	["/countries", "/leaderboards/countries"],
+	["/dbl", "/leaderboards/dodgeball"],
+	["/couple", "/couples"],
+	["/server", "/servers"],
+	["/server/:region", "/servers/:region"],
+	["/disconnects", "/servers/disconnects"],
+	["/world", "/worldmap"],
+	["/forums", "/forum"],
+	["/forums/new", "/forum/new"],
+	["/forum/threads/:id", "/forum/thread/:id"],
+	["/forums/thread/:id", "/forum/thread/:id"],
+	["/forums/threads/:id", "/forum/thread/:id"],
+	["/forums/category/:id", "/forum/category/:id"],
+	// Edit pages take ObjectIds only; the detail page resolves a legacy id
+	// and links to its editor.
+	["/events/edit/:id", "/events/:id"],
+	["/vote", "/votes"],
+	["/votes/edit/:id", "/votes/:id"],
+	["/workshop/my", "/workshop?scope=mine"],
+	["/workshop/edit/:id", "/workshop/:id"],
+	["/sponsor", "/sponsorship"],
+	["/sponsorships", "/sponsorship"],
+	["/sponsored", "/startups"],
+	["/sponsored/faq", "/startups"],
+	["/sponsored/order", "/startups/order"],
+	["/sponsored/servers", "/startups/servers"],
+	["/sponsored/server/:number(\\d+)", "/startups/servers/:number"],
+	["/sponsored/billing", "/startups/billing"],
+	["/sponsored/invoice/:number(\\d+)", "/startups/invoices/:number"],
+	["/sponsored/print/:number(\\d+)", "/startups/invoices/:number/print"],
+	["/support/tickets", "/tickets"],
+	["/support/tickets/:number(\\d+)", "/tickets/:number"],
+	// Printed in game chat by the legacy report plugin.
+	["/support/ticket/:number(\\d+)", "/tickets/:number"],
+	["/support/new", "/tickets/new"],
+	["/report", "/support/report"],
+	["/reports", "/support/report"],
+	["/application", "/apply"],
+	["/applications", "/apply"],
+	["/affiliate", "/referrals"],
+	["/affiliates", "/referrals"],
+	["/referral", "/referrals"],
+	["/help/topic", "/help"],
+	["/help/topic/:topic", "/help/topics/:topic"],
+	["/help/edit/:number(\\d+)", "/help/article/:number/edit"],
+	["/help/article/edit/:number(\\d+)", "/help/article/:number/edit"],
+	["/support/article/:number(\\d+)", "/help/article/:number"],
+	// Legacy short link to the crash troubleshooting article.
+	["/crash", "/help/article/11"],
+	["/rule", "/rules"],
+	["/roc", "/rules"],
+	["/statistics", "/stats"],
+	["/tos", "/terms"],
+	["/notifications/:path+", "/notifications"],
+	["/session", "/settings/sessions"],
+	["/account", "/settings"],
+	["/payments", "/billing"],
+	// The navbar colour palette is picked in the customization settings.
+	["/colors", "/settings/customization"],
+	// The random gradient easter egg; nothing linked it, people typed it.
+	["/gradients", "/gradient"],
+	["/gradient.php", "/gradient"],
+	// RSS feeds: readers and Discord relays subscribed to the legacy URLs.
+	["/rss_activity", "/api/social/rss/activity"],
+	["/rss_activity.php", "/api/social/rss/activity"],
+	["/rss_blogs", "/api/social/rss/blogs"],
+	["/rss_blogs.php", "/api/social/rss/blogs"],
+	["/rss_forum", "/api/forum/rss"],
+	["/rss_forum.php", "/api/forum/rss"],
+	["/rss_patches", "/api/social/rss/patches"],
+	["/rss_patches.php", "/api/social/rss/patches"],
+	// Staff tools.
+	["/mod", "/admin"],
+	["/admin/activity", "/admin"],
+	["/addmaps", "/admin/servers/maps"],
+	["/addcommands", "/admin/servers/commands"],
+	["/configure", "/admin/servers/version"],
+	["/edit", "/admin/commerce"],
+	["/manage", "/admin/staff"],
+	["/manage/:id", "/admin/staff"],
+	["/admin/alert", "/admin/alerts"],
+	["/admin/event", "/admin/events"],
+	["/admin/help", "/admin/support/help"],
+	["/admin/rcon", "/admin/servers/rcon"],
+	["/admin/orders", "/admin/commerce/orders"],
+	// Legacy numeric user id; the per-player page takes an ObjectId.
+	["/admin/orders/:id", "/admin/commerce/orders"],
+	["/ticket", "/admin/support/tickets"],
+	[
+		"/admin/startups/invoices/edit/:number(\\d+)",
+		"/admin/support/invoices/:number",
+	],
+	["/admin/startups/invoices/new", "/admin/support/invoices/new"],
+	["/admin/startups/invoices", "/admin/support/invoices"],
+	[
+		"/admin/startups/servers/edit/:number(\\d+)",
+		"/admin/support/servers/:number",
+	],
+	["/admin/startups/servers", "/admin/support/servers"],
+];
+
+/**
+ * [legacy short link, off-site destination]: short links the old site and
+ * its accounts portal handed out (titan.tf/dlc, titan.tf/discord, ...).
+ */
+export const EXTERNAL_REDIRECTS: [string, string][] = [
+	["/dlc", EXTERNAL_LINKS.content],
+	["/ucp", EXTERNAL_LINKS.ucp],
+	["/steam", EXTERNAL_LINKS.steamGroup],
+	["/steamgroup", EXTERNAL_LINKS.steamGroup],
+	["/aot", SHORT_LINK_TARGETS.attackOnTeufort],
+	["/dc", SHORT_LINK_TARGETS.discord],
+	["/discord", SHORT_LINK_TARGETS.discord],
+	["/ig", SHORT_LINK_TARGETS.instagram],
+	["/instagram", SHORT_LINK_TARGETS.instagram],
+	["/bug", SHORT_LINK_TARGETS.issues],
+	["/bugs", SHORT_LINK_TARGETS.issues],
+	["/issue", SHORT_LINK_TARGETS.issues],
+	["/issues", SHORT_LINK_TARGETS.issues],
+	["/manual", SHORT_LINK_TARGETS.manual],
+	["/twt", SHORT_LINK_TARGETS.twitter],
+	["/twitter", SHORT_LINK_TARGETS.twitter],
+	["/yt", SHORT_LINK_TARGETS.youtube],
+	["/youtube", SHORT_LINK_TARGETS.youtube],
+];

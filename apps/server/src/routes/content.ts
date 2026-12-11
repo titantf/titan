@@ -1,0 +1,122 @@
+// Work package: content — Titan custom content packs for Titan Desktop.
+// Mounted at /api/content by ./index.ts.
+//
+//   GET    /packs                  published packs (no file lists)
+//   GET    /packs/:key/manifest    full manifest {files: [{path,size,sha256,url}]}
+//                                  — strong ETag (hash of the exact body),
+//                                  honours If-None-Match (304) before loading
+//                                  the file list; rate limited per IP
+//   POST   /packs                  publish / replace a pack (admin)
+//   DELETE /packs/:key             remove a pack (admin)
+//
+// Packs are produced by `apps/server/scripts/build-content-manifest.ts`.
+
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { z } from "zod";
+import {
+	type AppEnv,
+	HttpError,
+	notFound,
+	rateLimit,
+	requireRole,
+	validate,
+} from "../lib/http";
+import { idempotent } from "../lib/idempotency";
+import { describe } from "../lib/route-meta";
+import {
+	etagMatches,
+	packKeySchema,
+	publishPackInput,
+} from "../services/content/manifest";
+import {
+	deletePack,
+	getManifestEtag,
+	getManifestJson,
+	listPacks,
+	publishPack,
+} from "../services/content/store";
+
+const keyParam = z.object({ key: packKeySchema });
+const LIST_CACHE = "public, max-age=60, stale-while-revalidate=300";
+/** Always revalidated (cheap 304 via ETag), so it can't disagree with the list. */
+const MANIFEST_CACHE = "no-cache";
+const MAX_PUBLISH_BYTES = 16 * 1024 * 1024;
+
+export const contentRoutes = new Hono<AppEnv>()
+	.get("/packs", async (c) => {
+		const packs = await listPacks();
+		c.header("Cache-Control", LIST_CACHE);
+		return c.json({ packs });
+	})
+	.get(
+		"/packs/:key/manifest",
+		rateLimit({
+			by: "ip",
+			key: "content.manifest",
+			max: 60,
+			store: "memory",
+			windowMs: 60_000,
+		}),
+		validate("param", keyParam),
+		async (c) => {
+			const { key } = c.req.valid("param");
+			// ETag from a small projection: a 304 never loads the file list.
+			const etag = await getManifestEtag(key);
+			if (!etag) {
+				throw notFound("Unknown content pack");
+			}
+			c.header("Cache-Control", MANIFEST_CACHE);
+			if (etagMatches(c.req.header("if-none-match"), etag)) {
+				c.header("ETag", etag);
+				return c.body(null, 304);
+			}
+			const manifest = await getManifestJson(key, etag);
+			if (!manifest) {
+				throw notFound("Unknown content pack");
+			}
+			c.header("ETag", manifest.etag);
+			c.header("Content-Type", "application/json; charset=UTF-8");
+			return c.body(manifest.body);
+		}
+	)
+	.post(
+		"/packs",
+		describe({ status: 201 }),
+		requireRole("admin"),
+		bodyLimit({
+			maxSize: MAX_PUBLISH_BYTES,
+			onError: () => {
+				throw new HttpError(413, "PAYLOAD_TOO_LARGE", "Manifest is too large");
+			},
+		}),
+		idempotent(),
+		validate("json", publishPackInput),
+		async (c) => {
+			const result = await publishPack(c.req.valid("json"));
+			c.get("log").set({
+				content: {
+					changed: result.changed,
+					files: result.pack.fileCount,
+					key: result.pack.key,
+					version: result.pack.version,
+				},
+			});
+			return c.json(
+				{ changed: result.changed, pack: { ...result.pack, files: undefined } },
+				result.changed ? 201 : 200
+			);
+		}
+	)
+	.delete(
+		"/packs/:key",
+		requireRole("admin"),
+		idempotent(),
+		validate("param", keyParam),
+		async (c) => {
+			if (!(await deletePack(c.req.valid("param").key))) {
+				throw notFound("Unknown content pack");
+			}
+			return c.json({ ok: true });
+		}
+	);

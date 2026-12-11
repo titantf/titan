@@ -1,0 +1,184 @@
+"use client";
+
+import { Button } from "@hype/ui/components/button";
+import { DialogFooter } from "@hype/ui/components/dialog";
+import { Input } from "@hype/ui/components/input";
+import { Label } from "@hype/ui/components/label";
+import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
+import { useState } from "react";
+
+import { listingCap } from "@/components/market/browse/price-words";
+import type { InventoryEntry } from "@/components/market/types";
+import { useFormErrors } from "@/hooks/use-form-errors";
+import { formatCredits } from "@/lib/format";
+
+import { startProblemText } from "./auction-copy";
+import {
+	AUCTION_RULES,
+	DAY_MS,
+	feeOf,
+	payoutOf,
+	startProblems,
+	toCents,
+} from "./auction-rules";
+import { EndTime } from "./countdown";
+import { PickedItem } from "./item-picker";
+import type { StartAuctionBody } from "./types";
+
+const auctionCapNote = (cap: number) =>
+	`Bidding stops at ${formatCredits(cap)} (2× shop price). A bid that high wins at once.`;
+
+/**
+ * The auction half of the sell dialog: start price, optional buyout and how
+ * long it runs, with what the seller gets and what happens without bids
+ * spelled out before the button.
+ */
+export function AuctionForm({
+	entry,
+	now,
+	pending,
+	onSubmit,
+}: {
+	entry: InventoryEntry | null;
+	now: number;
+	pending: boolean;
+	onSubmit: (body: StartAuctionBody) => void;
+}) {
+	const [startPrice, setStartPrice] = useState("");
+	const [buyout, setBuyout] = useState("");
+	const [durationMs, setDurationMs] = useState<number>(DAY_MS);
+	const form = useFormErrors();
+	const cap = entry ? listingCap(entry.item.price) : null;
+	const start = toCents(startPrice);
+	const out = buyout.trim() === "" ? null : toCents(buyout);
+	const problems = startProblems({ buyout: out, cap, startPrice: start });
+	const buyoutUnreadable = buyout.trim() !== "" && out === null;
+
+	return (
+		<form
+			className="grid gap-x-3 gap-y-4 sm:grid-cols-2"
+			noValidate
+			onSubmit={form.onSubmit(
+				() => {
+					if (entry) {
+						onSubmit({
+							buyout: buyout.trim(),
+							durationMs,
+							inventoryItemId: entry.inventoryItemId,
+							startPrice: startPrice.trim(),
+						});
+					}
+				},
+				() => ({
+					"auction-buyout": buyoutUnreadable
+						? "Enter a price in dollars, or leave it empty."
+						: problems.buyout && startProblemText(problems.buyout, start, cap),
+					"auction-start":
+						problems.startPrice &&
+						startProblemText(problems.startPrice, start, cap),
+					"listing-item": entry ? null : "Pick an item to auction.",
+				})
+			)}
+		>
+			<div className="sm:col-span-2">
+				<PickedItem
+					capNote={auctionCapNote}
+					entry={entry}
+					error={form.error("listing-item")}
+				/>
+			</div>
+			<div className="space-y-1">
+				<Label htmlFor="auction-start">Start price ($)</Label>
+				<Input
+					id="auction-start"
+					inputMode="decimal"
+					onChange={(e) => {
+						setStartPrice(e.target.value);
+						form.clear("auction-start");
+						form.clear("auction-buyout");
+					}}
+					placeholder="5.00"
+					value={startPrice}
+					{...form.invalid("auction-start")}
+				/>
+				{form.error("auction-start")}
+			</div>
+			<div className="space-y-1">
+				<Label htmlFor="auction-buyout">Buyout ($), optional</Label>
+				<Input
+					id="auction-buyout"
+					inputMode="decimal"
+					onChange={(e) => {
+						setBuyout(e.target.value);
+						form.clear("auction-buyout");
+					}}
+					placeholder="None"
+					value={buyout}
+					{...form.invalid("auction-buyout")}
+				/>
+				{form.error("auction-buyout")}
+			</div>
+			<div className="space-y-1.5 sm:col-span-2">
+				<p className="font-medium text-sm" id="auction-duration">
+					Runs for
+				</p>
+				<ToggleGroup
+					aria-labelledby="auction-duration"
+					className="flex-wrap"
+					onValueChange={(value) => {
+						if (value[0]) {
+							setDurationMs(Number(value[0]));
+						}
+					}}
+					size="sm"
+					value={[String(durationMs)]}
+					variant="outline"
+				>
+					{AUCTION_RULES.durations.map((d) => (
+						<ToggleGroupItem
+							className="aria-pressed:bg-brand aria-pressed:text-brand-foreground aria-pressed:hover:bg-brand"
+							key={d.ms}
+							value={String(d.ms)}
+						>
+							{d.label}
+						</ToggleGroupItem>
+					))}
+				</ToggleGroup>
+			</div>
+			<dl className="space-y-1.5 rounded-xl bg-muted px-3 py-2.5 text-sm sm:col-span-2">
+				<div className="flex justify-between gap-3">
+					<dt className="text-muted-foreground">Ends</dt>
+					<dd>
+						<EndTime
+							endsAt={new Date(now + durationMs).toISOString()}
+							prefix="About"
+						/>
+					</dd>
+				</div>
+				<div className="flex justify-between gap-3">
+					<dt className="text-muted-foreground">
+						If it sells at the start price
+					</dt>
+					<dd className="tabular-nums">
+						{start !== null && start > 0
+							? `You get ${formatCredits(payoutOf(start))} (${AUCTION_RULES.feePct}% fee: ${formatCredits(feeOf(start))})`
+							: "Set a start price"}
+					</dd>
+				</div>
+				<div className="flex justify-between gap-3">
+					<dt className="text-muted-foreground">With no bids</dt>
+					<dd>The item comes back, no fee</dd>
+				</div>
+			</dl>
+			<p className="text-muted-foreground text-xs sm:col-span-2">
+				You cannot bid on your own auction, and once it has a bid you cannot
+				cancel it.
+			</p>
+			<DialogFooter className="sm:col-span-2">
+				<Button disabled={pending} type="submit">
+					{pending ? "Starting…" : "Start auction"}
+				</Button>
+			</DialogFooter>
+		</form>
+	);
+}

@@ -1,0 +1,23 @@
+{
+  "title": "titan.tf",
+  "pages": [
+    "index",
+    "---Basics---",
+    "getting-started",
+    "rules",
+    "legal",
+    "---Reference---",
+    "commands",
+    "formatting",
+    "---Guides---",
+    "economy",
+    "casino",
+    "progression",
+    "community",
+    "servers",
+    "---Support---",
+    "help",
+    "---Developers---",
+    "api"
+  ]
+}

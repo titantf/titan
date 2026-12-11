@@ -1,0 +1,229 @@
+/*
+ * Server covers (components/servers): the cover card of a shelf, the shelf
+ * row that snaps card by card, the big cover of a server's own page and its
+ * RED and BLU columns. Covers are drawn light on dark in both themes; the
+ * scrim under the text is functional.
+ */
+@layer components {
+	/* ------------------------------ the shelf ------------------------------ */
+	.server-shelf-row {
+		display: flex;
+		gap: 0.875rem;
+		padding-block: 0.5rem 0.75rem;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+	}
+	.server-shelf-row::-webkit-scrollbar {
+		display: none;
+	}
+	/* A phone shows one and a half cards; wider screens three, then four. */
+	.server-shelf-item {
+		flex: 0 0 66%;
+		min-width: 0;
+		scroll-snap-align: start;
+	}
+	@media (min-width: 768px) {
+		.server-shelf-item {
+			flex-basis: calc((100% - 2 * 0.875rem) / 3);
+		}
+	}
+	@media (min-width: 1280px) {
+		.server-shelf-item {
+			flex-basis: calc((100% - 3 * 0.875rem) / 4);
+		}
+	}
+
+	/* ------------------------------ the card ------------------------------- */
+	.server-card {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		justify-content: space-between;
+		height: 100%;
+		min-height: 15rem;
+		overflow: hidden;
+		color: oklch(1 0 0 / 0.96);
+		background: oklch(0.2 0.01 250);
+		border-radius: 1.25rem;
+		isolation: isolate;
+		transition:
+			translate 200ms cubic-bezier(0.22, 1, 0.36, 1),
+			box-shadow 200ms ease;
+	}
+	.server-card:hover,
+	.server-card:focus-within {
+		box-shadow: 0 18px 30px -18px oklch(0 0 0 / 0.6);
+		translate: 0 -0.25rem;
+	}
+	.server-card:has(.server-card-pick:focus-visible) {
+		box-shadow:
+			0 0 0 3px var(--ring),
+			0 18px 30px -18px oklch(0 0 0 / 0.6);
+	}
+	.server-card-cover,
+	.server-card-scrim {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	.server-card-cover {
+		z-index: -2;
+		object-fit: cover;
+		transition: scale 400ms ease;
+	}
+	.server-card:hover .server-card-cover {
+		scale: 1.04;
+	}
+	.server-card[data-status="down"] .server-card-cover {
+		filter: grayscale(1) brightness(0.6);
+	}
+	.server-card-scrim {
+		z-index: -1;
+		pointer-events: none;
+		background: linear-gradient(
+			to top,
+			oklch(0 0 0 / 0.88) 0%,
+			oklch(0 0 0 / 0.6) 42%,
+			oklch(0 0 0 / 0.08) 78%
+		);
+	}
+	/* The daily raid: its own painted frame and ribbon. */
+	.server-card[data-raid]::after {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		pointer-events: none;
+		content: "";
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 3px var(--accent-yellow);
+	}
+	.server-card-top {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.375rem;
+		align-items: flex-start;
+		padding: 0.75rem;
+	}
+	.server-card-top > *,
+	.server-card-more a {
+		position: relative;
+		z-index: 1;
+	}
+	.server-card-body {
+		display: grid;
+		gap: 0.375rem;
+		padding: 0 0.875rem 0.875rem;
+	}
+	.server-card-pick {
+		text-align: left;
+		text-transform: inherit;
+		outline: none;
+	}
+	/* The whole card answers a press: it puts the server on the stage. */
+	.server-card-pick::after {
+		position: absolute;
+		inset: 0;
+		content: "";
+	}
+	/* Grows to its own height (interpolate-size on the root, @hype/ui
+	   globals.css). Browsers without it show the facts at once and fade them. */
+	.server-card-more {
+		display: grid;
+		gap: 0.5rem;
+		block-size: 0;
+		overflow: hidden;
+		opacity: 0;
+		transition:
+			block-size 220ms ease,
+			opacity 180ms ease;
+	}
+	.server-card:hover .server-card-more,
+	.server-card:focus-within .server-card-more {
+		block-size: auto;
+		opacity: 1;
+	}
+	/* No hover on touch screens: the way in is always shown. */
+	@media (hover: none) {
+		.server-card-more {
+			block-size: auto;
+			opacity: 1;
+		}
+	}
+	.favorite-button[data-on] svg {
+		color: var(--destructive);
+		fill: currentColor;
+	}
+	.server-card .favorite-button {
+		color: white;
+		background: oklch(0 0 0 / 0.5);
+	}
+	/* A server that came up while the page was open slides into its shelf. */
+	.server-card[data-arrived] {
+		animation: card-arrive 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+	@keyframes card-arrive {
+		from {
+			opacity: 0;
+			translate: 1.5rem 0;
+		}
+	}
+
+	/* ------------------------ a server's own page ------------------------ */
+	.server-hero {
+		position: relative;
+		display: flex;
+		align-items: flex-end;
+		min-height: 28rem;
+		overflow: hidden;
+		color: oklch(1 0 0 / 0.96);
+		background: oklch(0.16 0.01 250);
+		border-radius: 1.75rem;
+		isolation: isolate;
+	}
+	.server-hero-cover {
+		position: absolute;
+		inset: 0;
+		z-index: -2;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.server-hero-body {
+		width: 100%;
+		padding: 1.25rem 1rem;
+	}
+	@media (min-width: 768px) {
+		.server-hero-body {
+			padding: 2rem;
+		}
+	}
+	.team-column {
+		--team: oklch(0.6 0.19 27);
+		padding: 0.75rem 0.5rem;
+		background: color-mix(in oklab, var(--team) 13%, var(--card));
+		border-radius: 1.25rem;
+	}
+	.team-column[data-team="blu"] {
+		--team: oklch(0.62 0.11 240);
+	}
+	.team-column > h3 {
+		color: color-mix(in oklab, var(--team) 72%, var(--foreground));
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.server-card,
+		.server-card-cover,
+		.server-card-more {
+			transition: none;
+		}
+		.server-card[data-arrived] {
+			animation: none;
+		}
+	}
+	[data-quiet] .server-card[data-arrived] {
+		animation: none;
+	}
+}

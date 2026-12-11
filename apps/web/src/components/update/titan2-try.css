@@ -1,0 +1,370 @@
+/*
+ * TITAN 2.0 update page, part 4 of 5 (imported in order by titan2.css):
+ * the try-it boxes.
+ */
+/* ---------- Try-it boxes ---------- */
+.t2-tries {
+	display: grid;
+	gap: 1.25rem;
+}
+@media (min-width: 860px) {
+	.t2-tries {
+		grid-template-columns: 1fr 1fr;
+	}
+}
+.t2-try {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.25rem;
+	align-items: center;
+	padding: 1.25rem;
+	color: #3a2a1c;
+	background: #fbf3e2;
+	border: 2px solid #3a2a1c;
+	border-radius: 8px;
+	box-shadow: 5px 5px 0 rgb(58 42 28 / 0.9);
+}
+.dark .t2-try {
+	color: #f0e3cc;
+	background: #312619;
+	border-color: #f0e3cc;
+	box-shadow: 5px 5px 0 rgb(0 0 0 / 0.6);
+}
+.t2-try::before {
+	position: absolute;
+	top: -0.8rem;
+	left: 1rem;
+	padding: 0.05rem 0.5rem;
+	font-family: var(--t2-display);
+	font-size: 0.85rem;
+	color: #fff;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	content: "Try it";
+	background: var(--t2-red);
+	border-radius: 3px;
+}
+.t2-try__label {
+	display: block;
+	font-family: var(--t2-display);
+	font-size: 1.15rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+.t2-try__text {
+	font-size: 0.95rem;
+}
+.t2-coins__row,
+.t2-patch {
+	display: flex;
+	gap: 1.25rem;
+	align-items: center;
+}
+.t2-coins__row .t2-btn {
+	margin-top: 0.4rem;
+}
+.dark .t2-try .t2-btn {
+	color: #f0e3cc;
+	border-color: #f0e3cc;
+}
+.t2-range {
+	width: 100%;
+	height: 28px;
+	accent-color: var(--t2-red);
+	cursor: pointer;
+}
+
+/* Faction tag maker and the game chat it prints to. */
+.t2-tags {
+	display: grid;
+	align-items: stretch;
+}
+.t2-tags__form {
+	display: grid;
+	grid-template-columns: 6.5rem 1fr;
+	gap: 0.75rem;
+}
+.t2-tags__form input {
+	width: 100%;
+	height: 42px;
+	padding: 0 0.6rem;
+	margin-top: 0.25rem;
+	font-family: var(--t2-display);
+	font-size: 1.15rem;
+	color: inherit;
+	letter-spacing: 0.04em;
+	background: transparent;
+	border: 2px solid currentcolor;
+	border-radius: 6px;
+}
+.t2-chat {
+	padding: 0.75rem 0.9rem;
+	font-family: var(--t2-label);
+	font-size: 1rem;
+	line-height: 1.45;
+	color: #fbf2e6;
+	text-shadow: 1px 1px 0 #000;
+	background: rgb(20 22 31 / 0.88);
+	border-radius: 4px;
+}
+.t2-chat b {
+	font-weight: 400;
+}
+.t2-chat__tag {
+	color: var(--t2-gold);
+}
+.t2-chat__red {
+	color: #ff4040;
+}
+.t2-chat__blu {
+	color: #99ccff;
+}
+.t2-chat__pink {
+	color: #ff7eb6;
+}
+.t2-chat__sys {
+	color: #a9a49b;
+}
+
+/* Birthday cake: the button is the cake. */
+.t2-cake__btn {
+	position: relative;
+	display: inline-grid;
+	place-items: center;
+	padding: 0.5rem;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: 12px;
+	transition: transform 0.15s ease;
+}
+.t2-cake__btn:hover {
+	transform: rotate(-3deg) scale(1.03);
+}
+.t2-cake[data-out] .bday-cake-flame {
+	opacity: 0;
+	transform: scaleY(0.2);
+	transition:
+		opacity 0.25s ease,
+		transform 0.25s ease;
+}
+.t2-cake .t2-chat {
+	min-height: 3rem;
+}
+.t2-steps {
+	display: grid;
+	gap: 0.9rem;
+	counter-reset: t2-step;
+}
+.t2-steps li {
+	position: relative;
+	display: grid;
+	gap: 0.1rem;
+	padding-left: 3rem;
+}
+.t2-steps li::before {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: grid;
+	place-items: center;
+	width: 2.2rem;
+	height: 2.2rem;
+	font-family: var(--t2-display);
+	font-size: 1.3rem;
+	color: #fff;
+	content: counter(t2-step);
+	counter-increment: t2-step;
+	background: var(--t2-red);
+	border-radius: 9999px;
+}
+.t2-steps b {
+	font-family: var(--t2-display);
+	font-size: 1.3rem;
+	font-weight: 400;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+}
+.t2-bday-box {
+	margin: 1.5rem 0 0 0.5rem;
+}
+
+/* Seasons: a year of pennants, then the metals. */
+.t2-crests {
+	display: flex;
+	gap: 0.6rem;
+	padding: 0.5rem 0.25rem 1rem;
+	overflow-x: auto;
+}
+.t2-crests li {
+	flex-shrink: 0;
+}
+.t2-levels {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.25rem 2rem;
+	margin-top: 1.5rem;
+}
+.t2-levels li {
+	display: grid;
+	gap: 0.4rem;
+	justify-items: center;
+	font-family: var(--t2-display);
+	color: var(--band-soft);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+/* Strikes and sheriffs. */
+.t2-strikes {
+	display: flex;
+	gap: 0.6rem;
+}
+.t2-strikes span {
+	display: grid;
+	place-items: center;
+	width: 3.4rem;
+	height: 3.4rem;
+	font-family: var(--t2-display);
+	font-size: 1.8rem;
+	color: rgb(58 42 28 / 0.35);
+	border: 3px dashed rgb(58 42 28 / 0.35);
+	border-radius: 8px;
+}
+.t2-sheriffs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem 1.5rem;
+}
+.t2-sheriffs li {
+	display: grid;
+	gap: 0.3rem;
+	justify-items: center;
+	font-family: var(--t2-label);
+	font-size: 0.9rem;
+	letter-spacing: 0.06em;
+}
+.t2-star {
+	--size: calc(2.6rem + var(--i) * 0.45rem);
+	display: grid;
+	place-items: center;
+	width: var(--size);
+	height: var(--size);
+	font-family: var(--t2-display);
+	font-size: 1.1rem;
+	color: #3a2600;
+	background: linear-gradient(160deg, #fff3b8, #f3c14b 45%, #c0861a);
+	clip-path: polygon(
+		50% 0,
+		61% 35%,
+		98% 35%,
+		68% 57%,
+		79% 91%,
+		50% 70%,
+		21% 91%,
+		32% 57%,
+		2% 35%,
+		39% 35%
+	);
+}
+
+/* Wardrobe strip. */
+.t2-wardrobe {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 1rem;
+}
+.t2-wardrobe li {
+	overflow: hidden;
+	background: #b8383b;
+	border-radius: 10px;
+	box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.6);
+	transition: transform 0.2s ease;
+}
+.t2-wardrobe li:nth-child(even) {
+	background: #4f7b9a;
+}
+.t2-wardrobe li:hover {
+	transform: translateY(-4px) rotate(-1deg);
+}
+.t2-wardrobe img {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 1;
+	object-fit: cover;
+}
+.t2-wardrobe span {
+	display: block;
+	padding: 0.5rem 0.7rem;
+	font-family: var(--t2-display);
+	color: #fff;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	background: rgb(0 0 0 / 0.35);
+}
+
+/* A strike in the dark, and a struck one. After the wardrobe's plain span
+   rule: these outrank it. */
+.dark .t2-strikes span {
+	color: rgb(240 227 204 / 0.35);
+	border-color: rgb(240 227 204 / 0.35);
+}
+.t2-strikes span[data-on] {
+	color: #fff;
+	background: var(--t2-red);
+	border: 3px solid var(--t2-red-deep);
+	transform: rotate(-4deg);
+}
+
+/* Auction ticket. */
+.t2-ticket {
+	display: flex;
+	max-width: 560px;
+	color: #3a2a1c;
+	background: #fbf3e2;
+	border-radius: 10px;
+	box-shadow: 0 20px 40px -14px rgb(0 0 0 / 0.7);
+	transform: rotate(-1.5deg);
+}
+.t2-ticket__body {
+	flex: 1;
+	padding: 1.25rem 1.5rem;
+	border-right: 3px dashed rgb(58 42 28 / 0.4);
+}
+.t2-ticket__lot {
+	font-family: var(--t2-label);
+	color: var(--t2-red);
+	text-transform: uppercase;
+	letter-spacing: 0.14em;
+}
+.t2-ticket__item {
+	font-family: var(--t2-display);
+	font-size: 2rem;
+	line-height: 1;
+	text-transform: uppercase;
+}
+.t2-ticket dl {
+	display: flex;
+	gap: 2rem;
+	margin-top: 1rem;
+}
+.t2-ticket dt {
+	font-size: 0.8rem;
+	color: #6b5640;
+}
+.t2-ticket dd {
+	font-family: var(--t2-display);
+	font-size: 1.4rem;
+}
+.t2-ticket__stub {
+	display: grid;
+	place-items: center;
+	padding: 1rem;
+	font-family: var(--t2-display);
+	color: var(--t2-red);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	writing-mode: vertical-rl;
+}

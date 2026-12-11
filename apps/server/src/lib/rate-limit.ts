@@ -1,0 +1,107 @@
+// Client IP resolution and the fixed-window rate limiter (MongoDB-backed or
+// per process). Moved unchanged out of lib/http.ts, which re-exports it.
+import { rateLimitSubjectIp, resolveClientIp } from "@hype/contracts/client-ip";
+import { RateLimitModel } from "@hype/db";
+import type { Context, MiddlewareHandler } from "hono";
+import { getConnInfo } from "hono/bun";
+import { createMiddleware } from "hono/factory";
+import { ENV } from "../env.server";
+import { HttpError } from "./errors";
+import type { AppEnv } from "./http";
+import { MemoryRateLimitStore } from "./memory-rate-limit";
+
+/**
+ * Client IP. Never the client-controlled leftmost `X-Forwarded-For` entry:
+ * `CLIENT_IP_HEADER` (set by the edge) wins, else the `TRUSTED_PROXY_HOPS`-th
+ * entry from the right, else the socket address. See
+ * `@hype/contracts/client-ip`.
+ */
+export function getClientIp(c: Context): string {
+	let socket: string | undefined;
+	try {
+		socket = getConnInfo(c).remote.address;
+	} catch {
+		socket = undefined;
+	}
+	return (
+		resolveClientIp(c.req.raw.headers, socket, {
+			header: ENV.CLIENT_IP_HEADER,
+			hops: ENV.TRUSTED_PROXY_HOPS,
+		}) ?? "unknown"
+	);
+}
+
+/** Header the server sets (overwriting any client value) for Better Auth's IP tracking. */
+export const CLIENT_IP_FORWARD_HEADER = "x-hype-client-ip";
+
+export interface RateLimitOptions {
+	/** Who is limited: signed-in user id (falls back to IP), IP, or custom. Default "user". */
+	by?: "user" | "ip" | ((c: Context<AppEnv>) => string);
+	/** IPv6 bucket for IP subjects: /64 (default) or a stricter /56. */
+	ipv6Prefix?: 56 | 64;
+	/** Bucket name, e.g. "coinflip.create". */
+	key: string;
+	max: number;
+	/** "mongo" (shared across instances, default) or "memory" (per process). */
+	store?: "mongo" | "memory";
+	windowMs: number;
+}
+
+/** Buckets of every `store: "memory"` limiter in this process. */
+export const memoryRateLimits = new MemoryRateLimitStore();
+
+/** One hit on the shared (MongoDB) fixed window of `key`; also the Steam call budget's counter. */
+export async function hitMongo(key: string, windowMs: number) {
+	const now = new Date();
+	const resetAt = new Date(now.getTime() + windowMs);
+	const live = { $gt: ["$resetAt", now] };
+	const doc = await RateLimitModel.findOneAndUpdate(
+		{ key },
+		[
+			{
+				$set: {
+					count: { $cond: [live, { $add: ["$count", 1] }, 1] },
+					resetAt: { $cond: [live, "$resetAt", resetAt] },
+				},
+			},
+		],
+		{ returnDocument: "after", updatePipeline: true, upsert: true }
+	).lean<{ count: number; resetAt: Date }>();
+	return {
+		count: doc?.count ?? 1,
+		resetAt: (doc?.resetAt ?? resetAt).getTime(),
+	};
+}
+
+/** Fixed-window rate limiter → 429 `{ error: { code: "RATE_LIMITED" } }`. */
+export const rateLimit = (
+	options: RateLimitOptions
+): MiddlewareHandler<AppEnv> =>
+	createMiddleware<AppEnv>(async (c, next) => {
+		const by = options.by ?? "user";
+		let subject: string;
+		if (typeof by === "function") {
+			subject = by(c);
+		} else if (by === "user" && c.get("user")) {
+			subject = `u:${c.get("user")?.id}`;
+		} else {
+			// IPv6 is bucketed to its /64: one subscriber owns the whole /64
+			// and could otherwise rotate addresses to dodge every limit.
+			subject = `ip:${rateLimitSubjectIp(getClientIp(c), options.ipv6Prefix)}`;
+		}
+		const key = `${options.key}:${subject}`;
+		const { count, resetAt } =
+			options.store === "memory"
+				? memoryRateLimits.hit(key, options.windowMs)
+				: await hitMongo(key, options.windowMs);
+		c.header("X-RateLimit-Limit", String(options.max));
+		c.header("X-RateLimit-Remaining", String(Math.max(0, options.max - count)));
+		if (count > options.max) {
+			c.header(
+				"Retry-After",
+				String(Math.max(1, Math.ceil((resetAt - Date.now()) / 1000)))
+			);
+			throw new HttpError(429, "RATE_LIMITED", "Too many requests");
+		}
+		await next();
+	});

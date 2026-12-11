@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-validate-tf2-path"
+description = "Enables the validate_tf2_path command without any pre-configured scope."
+commands.allow = ["validate_tf2_path"]
+
+[[permission]]
+identifier = "deny-validate-tf2-path"
+description = "Denies the validate_tf2_path command without any pre-configured scope."
+commands.deny = ["validate_tf2_path"]

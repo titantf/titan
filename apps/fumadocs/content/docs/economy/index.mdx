@@ -1,0 +1,81 @@
+---
+title: Currencies
+description: How credits, gems and lucky coins work, how you earn them and what they are for.
+---
+
+<Figure name="economy" />
+
+Your balances are stored once on your account and shared by the website and every game
+server. Type `!balance` on a server to see your wallet.
+
+| Currency | Earned by | Spent on |
+| --- | --- | --- |
+| **Credits** (shown as `$`) | Levelling up on the servers, selling items to the shop or on the [Black Market](/docs/economy/market), [Break the Safe](/docs/casino/break-the-safe), selling gems, gift cards and promotion codes | The [item shop](/docs/economy/shop), [Black Market](/docs/economy/market) listings and mystery boxes, [gift cards](/docs/economy/gifts), [trades](/docs/economy/trading) |
+| **Gems** | A gem drop every **3 minutes** of play on any server, promotion codes, [trades](/docs/economy/trading) | [Titan+ gift passes](/docs/economy/gifts), EXP packs, selling them for credits or TF2 metal on the [Gems exchange](/docs/economy/gems), [trades](/docs/economy/trading) |
+| **Lucky coins** | One every **minute** on the servers (two on Mondays), plus one per round you win | [Lottery](/docs/casino/lottery) tickets and [Break the Safe](/docs/casino/break-the-safe) attempts |
+
+<Figure name="currencies-map" />
+| **Credits** (shown as `$`) | Playing on the servers, selling items, winning casino games, converting gems | The [item shop](/docs/economy/shop), [Marketplace](/docs/economy/market), [gift cards](/docs/economy/gifts), [trades](/docs/economy/trading) |
+| **Gems** | A gem drop every **3 minutes** on any server, [daily tasks](/docs/progression/dailies), events, sponsorships | [Titan+ gift passes](/docs/economy/gifts), [EXP packs](/docs/economy/gems#exp-packs), converting to credits or TF2 metal |
+| **Lucky coins** | One every **minute** on the servers (two on Mondays) | [Lottery](/docs/casino/lottery) tickets and [Break the Safe](/docs/casino/break-the-safe) attempts |
+| **Daily tokens** | Playing the daily games on our servers every day | Collect **7** for bonus loot |
+
+## Credits
+
+Credits are the main site currency, displayed as dollars (for example **$1,250.00**). You
+earn them while playing and spend them on items.
+
+## Gems
+
+Gems are earned by playing on our servers. **A gem drop comes every 3
+minutes** of play on any server. You can spend them on Titan+ gift passes and EXP packs, or
+exchange them for credits or TF2 metal.
+
+Each drop is **1 gem**, plus a bonus for every boost that applies (they add up):
+
+| Boost | When it applies | Extra gems per drop |
+| --- | --- | --- |
+| Twilight hours | 00:00 to 08:59 in the server's region time zone | **+3** |
+| [Titan+](/docs/economy/titan-plus) | You are a Titan+ subscriber | **+1** (2X the base drop) |
+| [Daily raid](/docs/community/events) | On servers running the day's raid gamemode | **+1** |
+| Event | While an [event](/docs/community/events) advertises a gem boost on that server | **+1** |
+| Weekend name tag | Saturdays and Sundays, with `titan.tf` in your Steam name | **+1** |
+| MOTD ads | Your game reported the server's HTML MOTD ads within the last 10 minutes | **+1** |
+
+For example, a Titan+ subscriber without the ads bonus playing at 02:00 on a daily-raid
+server gets 1 + 3 + 1 + 1 = **6 gems** every 3 minutes. Type `!boosts` in-game to see the
+XP boosts in force for you.
+
+- Turn on **Auto Convert Gems** in [in-game settings](/docs/getting-started/in-game-settings) to receive credits instead of gems ($0.30 per gem) as you earn them.
+- See the [Gems exchange](/docs/economy/gems) for conversion rates.
+
+## Lucky coins
+
+Lucky coins are earned by playing on the servers: **one every minute**, and **two** per
+minute on Mondays (server region time). Every round you win gives one more (two on
+Mondays). They are spent on lottery tickets (**1 coin per ticket**) and Break the Safe
+attempts (**5 coins per attempt**).
+
+<Callout type="warn" title="Lucky coins reset weekly">
+  Everyone's lucky coin balance resets to **0** after the weekly [lottery](/docs/casino/lottery)
+  is drawn. Spend them before then!
+</Callout>
+
+## Item rarities
+
+Items come in fourteen qualities, from most to least rare:
+
+**Titanium** › **Lost** › **Corrupted** › **Exotic** › **Sacred** › **Grand** › **Divine** ›
+**Holy** › **Mythic** › **Legendary** › **Epic** › **Rare** › **Uncommon** › **Common**
+
+Titanium items are special variants granted by staff. They have no shop price and cannot be
+bought in the shop.
+
+Holy, Divine and Grand items, and Sacred copies of an item that is not Sacred itself, are
+crafted with [Chemistry Sets](/docs/economy/chemistry-sets): they are never sold in the shop
+and never drop.
+
+<Callout type="info">
+  Balance changes are atomic on the server: an action either completes in full (items and
+  currency move together) or not at all, and a balance can never go below zero.
+</Callout>

@@ -1,0 +1,220 @@
+/*
+ * Achievements, part 1 of 3 (imported in order by achievements.css): the
+ * shared metal colours, the struck coin and the unstruck blank.
+ */
+@layer components {
+	.ach-coin,
+	.ach-card,
+	.ach-bar,
+	.ach-tally-metal,
+	.ach-ladder > li,
+	.service-patch {
+		--m-hi: #f6c08e;
+		--m-mid: #c47b3f;
+		--m-lo: #8b5126;
+		--m-rim: #5a3216;
+		--m-ink: #2a1407;
+	}
+	:is(
+		.ach-coin,
+		.ach-card,
+		.ach-bar,
+		.ach-tally-metal,
+		.ach-ladder > li
+	)[data-tier="silver"],
+	.service-patch[data-metal="silver"] {
+		--m-hi: #ffffff;
+		--m-mid: #cfd7de;
+		--m-lo: #8e99a4;
+		--m-rim: #55606a;
+		--m-ink: #18212a;
+	}
+	:is(
+		.ach-coin,
+		.ach-card,
+		.ach-bar,
+		.ach-tally-metal,
+		.ach-ladder > li
+	)[data-tier="gold"],
+	.service-patch[data-metal="gold"] {
+		--m-hi: #fff3b8;
+		--m-mid: #f3c14b;
+		--m-lo: #c0861a;
+		--m-rim: #7a520a;
+		--m-ink: #3a2600;
+	}
+	:is(
+		.ach-coin,
+		.ach-card,
+		.ach-bar,
+		.ach-tally-metal,
+		.ach-ladder > li
+	)[data-tier="australium"],
+	.service-patch[data-metal="australium"] {
+		--m-hi: oklch(0.938 0.2 122.8);
+		--m-mid: oklch(0.831 0.139 72);
+		--m-lo: oklch(0.699 0.226 351.9);
+		--m-rim: #23182e;
+		--m-ink: #0b0b0d;
+	}
+
+	/* The coin: a reeded edge, a raised rim and the emblem pressed in. */
+	.ach-coin {
+		position: relative;
+		display: inline-grid;
+		flex-shrink: 0;
+		width: var(--s);
+		aspect-ratio: 1;
+		padding: max(1.5px, calc(var(--s) * 0.05));
+		vertical-align: middle;
+		background: repeating-conic-gradient(
+			var(--m-rim) 0 4deg,
+			color-mix(in oklab, var(--m-rim) 58%, var(--m-hi)) 4deg 8deg
+		);
+		border-radius: 9999px;
+		box-shadow: 0 calc(var(--s) * 0.035) calc(var(--s) * 0.09) rgb(0 0 0 / 0.28);
+	}
+	.ach-coin-face {
+		position: relative;
+		display: grid;
+		place-items: center;
+		overflow: hidden;
+		color: var(--m-ink);
+		background: radial-gradient(
+			circle at 34% 26%,
+			var(--m-hi) 0%,
+			var(--m-mid) 56%,
+			var(--m-lo) 100%
+		);
+		border-radius: inherit;
+		box-shadow:
+			inset 0 0 0 max(1px, calc(var(--s) * 0.045))
+			color-mix(in oklab, var(--m-mid) 70%, white),
+			inset 0 0 0 max(1.5px, calc(var(--s) * 0.062)) rgb(0 0 0 / 0.3),
+			inset 0 calc(var(--s) * -0.06) calc(var(--s) * 0.1) rgb(0 0 0 / 0.18);
+	}
+	.ach-coin-face > svg {
+		width: 44%;
+		height: 44%;
+		opacity: 0.84;
+		filter: drop-shadow(
+			0 max(0.5px, calc(var(--s) * 0.012)) 0 rgb(255 255 255 / 0.5)
+		);
+		stroke-width: 2.25;
+	}
+	.ach-coin-face:has(.ach-coin-pips) > svg {
+		translate: 0 -9%;
+	}
+	.ach-coin-pips {
+		position: absolute;
+		bottom: 14%;
+		left: 50%;
+		display: flex;
+		gap: calc(var(--s) * 0.035);
+		translate: -50% 0;
+	}
+	.ach-coin-pips i {
+		width: calc(var(--s) * 0.055);
+		aspect-ratio: 1;
+		border-radius: 9999px;
+		box-shadow: inset 0 0 0 max(1px, calc(var(--s) * 0.012)) var(--m-ink);
+		opacity: 0.45;
+	}
+	.ach-coin-pips i[data-on] {
+		background: var(--m-ink);
+		opacity: 0.85;
+	}
+	.ach-coin[data-tier="australium"] .ach-coin-face {
+		background-color: oklch(0.831 0.139 72);
+		background-image:
+			radial-gradient(
+				120% 95% at 40% 8%,
+				rgb(255 255 255 / 0.5) 0%,
+				rgb(255 255 255 / 0.1) 40%,
+				rgb(255 255 255 / 0) 60%
+			),
+			linear-gradient(
+				90deg in oklch,
+				oklch(0.831 0.139 72) 0%,
+				oklch(0.699 0.226 351.9) 14%,
+				oklch(0.674 0.289 320.6) 29%,
+				oklch(0.649 0.189 276) 43%,
+				oklch(0.878 0.138 202.9) 57%,
+				oklch(0.896 0.184 152.9) 71%,
+				oklch(0.938 0.2 122.8) 86%,
+				oklch(0.831 0.139 72) 100%
+			);
+		background-size:
+			100% 100%,
+			400% 100%;
+		animation: ach-drift 24s linear infinite alternate;
+	}
+	@keyframes ach-drift {
+		from {
+			background-position:
+				0 0,
+				0% 0;
+		}
+		to {
+			background-position:
+				0 0,
+				100% 0;
+		}
+	}
+	/* Unstruck: a dashed blank with the emblem as a shadow. */
+	.ach-coin[data-tier="none"] {
+		padding: 0;
+		color: var(--muted-foreground);
+		background: none;
+		border: max(1.5px, calc(var(--s) * 0.028)) dashed
+			color-mix(in oklab, currentColor 38%, transparent);
+		box-shadow: none;
+	}
+	.ach-coin[data-tier="none"] .ach-coin-face {
+		color: inherit;
+		background: color-mix(in oklab, currentColor 8%, transparent);
+		box-shadow: none;
+	}
+	.ach-coin[data-tier="none"] .ach-coin-face > svg {
+		opacity: 0.45;
+		filter: none;
+	}
+	.ach-coin[data-pop],
+	.service-patch[data-pop] {
+		animation: ach-strike 620ms var(--micro-spring) both;
+	}
+	@keyframes ach-strike {
+		0% {
+			opacity: 0;
+			transform: scale(0.2) rotate(-30deg);
+		}
+		60% {
+			opacity: 1;
+			transform: scale(1.18) rotate(6deg);
+		}
+		100% {
+			transform: scale(1) rotate(0);
+		}
+	}
+	@media (hover: hover) {
+		.ach-card:hover .ach-coin:not([data-tier="none"]) {
+			animation: ach-flip 900ms cubic-bezier(0.3, 0.1, 0.2, 1);
+		}
+	}
+	@keyframes ach-flip {
+		from {
+			transform: perspective(320px) rotateY(0);
+		}
+		to {
+			transform: perspective(320px) rotateY(360deg);
+		}
+	}
+
+	.ach-eyebrow {
+		font-size: 12px;
+		font-weight: 800;
+		color: var(--brand-text);
+		text-transform: uppercase;
+		letter-spacing: 0.18em;
+	}
+}

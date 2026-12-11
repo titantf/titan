@@ -1,0 +1,246 @@
+// A small items_game.txt in the game's own format, for the trade_goods.py tests.
+// Defindexes, prefabs and tokens are copied from TF2's schema; only a handful of items.
+"items_game"
+{
+	"prefabs"
+	{
+		"valve"
+		{
+			"item_quality"	"unique"
+		}
+		"base_tool"
+		{
+			"item_class"	"tool"
+			"craft_class"	"tool"
+			"item_type_name"	"#TF_T"
+		}
+		"paint_can"
+		{
+			"prefab"	"base_tool"
+			"item_type_name"	"#TF_PaintCan"
+			"tool"
+			{
+				"type"	"paint_can"
+			}
+		}
+		"craft_bar"
+		{
+			"item_class"	"craft_item"
+			"craft_class"	"craft_bar"
+			"item_type_name"	"#TF_CraftItem"
+		}
+	}
+	"items"
+	{
+		"default"
+		{
+			"name"	"default"
+		}
+		"18"
+		{
+			"name"	"TF_WEAPON_ROCKETLAUNCHER"
+			"item_class"	"tf_weapon_rocketlauncher"
+			"item_name"	"#TF_Weapon_RocketLauncher"
+			"image_inventory"	"backpack/weapons/w_models/w_rocketlauncher"
+		}
+		"5000"
+		{
+			"name"	"Craft Bar Level 1"
+			"prefab"	"craft_bar valve"
+			"item_name"	"#TF_ScrapMetal"
+			"image_inventory"	"backpack/crafting/pile_of_junk"
+		}
+		"5002"
+		{
+			"name"	"Craft Bar Level 3"
+			"prefab"	"craft_bar"
+			"item_name"	"#TF_RefinedMetal"
+			"image_inventory"	"backpack/crafting/pile_of_junk3"
+		}
+		"5020"
+		{
+			"name"	"Name Tag"
+			"prefab"	"base_tool"
+			"item_name"	"#TF_Tool_NameTag"
+			"image_inventory"	"backpack/crafting/tag"
+			"tool"
+			{
+				"type"		"name"
+			}
+		}
+		"5021"
+		{
+			"name"	"Decoder Ring"
+			"prefab"	"base_tool"
+			"item_name"	"#TF_Tool_DecoderRing"
+			"image_inventory"	"backpack/player/items/crafting/key"
+			"tool"
+			{
+				"type"		"decoder_ring"
+			}
+		}
+		"5046"
+		{
+			"name"	"Paint Can Team Spirit"
+			"prefab"	"paint_can"
+			"item_name"	"#TF_Paint_TeamSpirit"	[$WIN32]
+			"image_inventory"	"backpack/player/items/crafting/paintcan"
+		}
+		"5057"
+		{
+			"name"	"Winter Key"
+			"prefab"	"base_tool"
+			"item_name"	"#TF_Tool_WinterKey"
+			"image_inventory"	"backpack/player/items/crafting/key_winter"
+			"tool"
+			{
+				"type"		"decoder_ring"
+			}
+			"attributes"
+			{
+				"cannot trade"
+				{
+					"attribute_class"	"cannot_trade"
+					"value"			"1"
+				}
+			}
+		}
+		"5068"
+		{
+			"name"	"Salvaged Mann Co. Supply Crate"
+			"item_class"	"supply_crate"
+			"craft_class"	"supply_crate"
+			"item_name"	"#TF_SalvagedCrate"
+			"item_type_name"	"#TF_SupplyCrate"
+			"image_inventory"	"backpack/player/items/crafting/crate_salvage"
+			"static_attrs"
+			{
+				"set supply crate series"	"30"
+			}
+		}
+		"725"
+		{
+			"name"	"Tour of Duty Ticket"
+			"item_class"	"craft_item"
+			"item_name"	"#TF_MvM_Ticket"
+			"item_type_name"	"#TF_MvM_TicketType"
+			"propername"	"0"
+			"image_inventory"	"backpack/crafting/mvm_ticket"
+		}
+		"205"
+		{
+			"name"	"Upgradeable TF_WEAPON_ROCKETLAUNCHER"
+			"item_class"	"tf_weapon_rocketlauncher"
+			"item_name"	"#TF_Weapon_RocketLauncher"
+			"image_inventory"	"backpack/weapons/c_models/c_rocketlauncher/c_rocketlauncher"
+		}
+		"588"
+		{
+			"name"	"The Pomson 6000"
+			"item_class"	"tf_weapon_drg_pomson"
+			"item_name"	"#TF_Pomson"
+			"propername"	"1"
+			"image_inventory"	"backpack/weapons/c_models/c_drg_pomson/c_drg_pomson"
+		}
+		"5661"
+		{
+			"name"	"Pomson 6000 Strangifier"
+			"item_class"	"tool"
+			"item_name"	"#TF_Strangifier_Name"
+			"item_type_name"	"#TF_StrangifierTool"
+			"image_inventory"	"backpack/crafting/strange_generic"
+			"tool"
+			{
+				"type"	"strangifier"
+			}
+			"attributes"
+			{
+				"tool target item"
+				{
+					"attribute_class"	"tool_target_item"
+					"value"	"588"
+				}
+			}
+		}
+		"5726"
+		{
+			"name"	"Rocket Launcher Killstreakifier Basic"
+			"item_class"	"tool"
+			"item_name"	"#TF_KillStreakifier_Name"
+			"item_type_name"	"#TF_KillStreakifierToolA"
+			"image_inventory"	"backpack/crafting/professional_grease_basic"
+			"tool"
+			{
+				"type"	"killstreakifier"
+			}
+			"attributes"
+			{
+				"killstreak tier"
+				{
+					"attribute_class"	"killstreak_tier"
+					"value"	"1"
+				}
+				"tool target item"
+				{
+					"attribute_class"	"tool_target_item"
+					"value"	"205"
+				}
+			}
+		}
+		"6526"
+		{
+			"name"	"Killstreakifier Rare"
+			"item_class"	"tool"
+			"item_name"	"#TF_KillStreakifierRare_Name"
+			"item_type_name"	"#TF_KillStreakifierToolC"
+			"image_inventory"	"backpack/crafting/professional_grease_rare"
+			"tool"
+			{
+				"type"	"killstreakifier"
+			}
+			"attributes"
+			{
+				"killstreak tier"
+				{
+					"attribute_class"	"killstreak_tier"
+					"value"	"3"
+				}
+			}
+		}
+		"5813"
+		{
+			"name"	"Teufort Collection Dummy"
+			"item_class"	"craft_item"
+			"item_name"	"#Teufort_collection"
+			"collection_reference"	"Teufort_collection"
+			"image_inventory"	"backpack/items/paintkit_bundle_01"
+		}
+		"9536"
+		{
+			"name"	"Paintkit"
+			"item_class"	"tool"
+			"propername"	"1"
+			"item_name"	"#TF_PaintKitTool"
+			"image_inventory"	"backpack/items/paintkit_tool"
+			"tool"
+			{
+				"type"	"paintkit"
+			}
+		}
+		"9999"
+		{
+			"name"	"Nameless Tool"
+			"prefab"	"base_tool"
+		}
+	}
+	"items"
+	{
+		"5001"
+		{
+			"name"	"Craft Bar Level 2"
+			"prefab"	"craft_bar"
+			"item_name"	"#tf_reclaimedmetal"
+			"image_inventory"	"backpack/crafting/pile_of_junk2"
+		}
+	}
+}

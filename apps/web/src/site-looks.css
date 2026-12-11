@@ -1,0 +1,267 @@
+/* Settings looks on the shell: the boxed layout and the quiet look. Imported by index.css. */
+
+/*
+ * "Boxed layout" in Settings (`data-boxed` on <html>, components/site/look-sync.tsx):
+ * the content column of app/(site)/layout.tsx narrows to 60rem, unless the
+ * page asks for the full width. Outside the layers, so it wins over `max-w-6xl`.
+ */
+[data-boxed] .shell-column:not(:has([data-shell-wide])) {
+	max-width: 60rem;
+}
+
+/*
+ * "Quiet look" in Settings (`data-quiet` on <html>, lib/accent.ts), after the
+ * x–minimal theme for X: one 640px column, a rail of lowercase words with no
+ * icons, the device's own typeface, hairlines in place of filled cards, no
+ * side panel, and post actions written as words ("like 3 · reply 2").
+ * Components mark the parts it changes: `data-side-panel`, `data-quiet-flat`
+ * (a filled card that becomes a hairline row), `data-quiet-show` (shown on
+ * every width), `data-quiet-tabs`, `data-post-actions`, `data-quiet-word`
+ * (a word only this look shows) and `data-quiet-bar` (the phone bar).
+ * Outside the layers, so these rules win over the utilities they replace.
+ */
+[data-quiet-word] {
+	display: none;
+}
+
+html[data-quiet] {
+	--quiet-font:
+		system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+	--quiet-rail: 12rem;
+	--font-hanken: var(--quiet-font);
+	--font-mona-sans: var(--quiet-font);
+}
+
+[data-quiet] [data-quiet-word] {
+	display: inline;
+}
+[data-quiet] [data-side-panel] {
+	display: none;
+}
+[data-quiet] [data-quiet-show] {
+	display: flex;
+}
+
+/* Headings: the display face and its capitals give way to plain words. */
+[data-quiet] main h1 {
+	font-family: var(--quiet-font);
+	font-size: 1.375rem;
+	font-weight: 600;
+	line-height: 1.25;
+	text-transform: lowercase;
+	letter-spacing: -0.01em;
+}
+[data-quiet] .font-display {
+	font-family: var(--quiet-font);
+	letter-spacing: 0;
+}
+[data-quiet] .font-display.uppercase,
+[data-quiet] [data-slot="tabs-trigger"] {
+	text-transform: lowercase;
+}
+
+/* The column, centred in the room the open rail leaves: 640px for reading
+   (pages that mark `data-quiet-narrow`, such as the feed), 56rem for pages of
+   grids and sub-menus, whose columns are set for a wider page. */
+[data-quiet] .shell-column:not(:has([data-shell-wide])) {
+	max-width: 56rem;
+}
+[data-quiet] .shell-column:has([data-quiet-narrow]) {
+	max-width: 40rem;
+}
+@media (min-width: 48rem) {
+	[data-quiet] [data-shell] {
+		padding-left: calc(var(--rail-pad) + var(--quiet-rail));
+	}
+}
+@media (min-width: 80rem) {
+	[data-quiet] [data-shell]:not(:has([data-shell-wide])) {
+		padding-right: calc(var(--rail-pad) + var(--quiet-rail));
+	}
+}
+
+/* The rail: always open, words only, the current page in the text colour. */
+[data-quiet] .rail {
+	--rail-open: 1;
+	width: calc(var(--rail-pad) + var(--quiet-rail));
+	padding-right: 1rem;
+	transition: none;
+}
+[data-quiet] .rail-backdrop {
+	mask-image: none;
+}
+[data-quiet] .rail-label {
+	transition: none;
+}
+[data-quiet] .rail-row > span:first-child {
+	display: none;
+}
+[data-quiet] .rail-row {
+	height: 1.875rem;
+	padding-inline: 0.875rem;
+	font-size: 0.9375rem;
+	font-weight: 400;
+	line-height: 1.25rem;
+	color: var(--muted-foreground);
+	text-transform: lowercase;
+}
+[data-quiet] .rail-row::before {
+	display: none;
+}
+[data-quiet] .rail-row:hover,
+[data-quiet] .rail-row:focus-visible,
+[data-quiet] .rail-row[data-active],
+[data-quiet] .rail-row[aria-current="page"] {
+	color: var(--foreground);
+}
+[data-quiet] .rail-row[data-active] {
+	font-weight: 500;
+}
+/* A "New" badge is a word in the brand colour, like the unread count. */
+[data-quiet] .rail-row [data-new-badge] {
+	height: auto;
+	padding: 0;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	color: var(--brand-text);
+	text-transform: lowercase;
+	letter-spacing: 0;
+	background: transparent;
+}
+[data-quiet] .rail li > ul .rail-row {
+	height: 1.625rem;
+	padding-left: 1.75rem;
+	font-size: 0.875rem;
+}
+[data-quiet] .rail h2 {
+	padding-top: 1.25rem;
+	font-size: 0.75rem;
+	font-weight: 400;
+	text-transform: lowercase;
+	letter-spacing: 0;
+}
+[data-quiet] .rail .font-display {
+	font-size: 1rem;
+	font-weight: 600;
+}
+/* Balances and Post read as rows of the same list (search is a row already). */
+[data-quiet] .rail [data-quiet-balances] [class*="bg-"] {
+	background: transparent;
+}
+[data-quiet] .rail-search kbd {
+	color: var(--muted-foreground);
+	background: transparent;
+	box-shadow: none;
+}
+[data-quiet] .rail [data-quiet-post] {
+	justify-content: flex-start;
+	height: 1.875rem;
+	padding-inline: 0.875rem;
+	font-size: 0.9375rem;
+	font-weight: 500;
+	color: var(--foreground);
+	text-transform: lowercase;
+	text-shadow: none;
+	background: transparent;
+	border-radius: 0;
+}
+[data-quiet] .rail [data-quiet-post]:hover {
+	color: var(--brand-text);
+}
+
+/* Filled cards become rows on a hairline. */
+[data-quiet] [data-quiet-flat] {
+	padding-inline: 1rem;
+	margin-inline: 0;
+	background: transparent;
+	border-bottom: 1px solid var(--border);
+	border-radius: 0;
+}
+[data-quiet] [data-quiet-tabs] {
+	gap: 1.25rem;
+	justify-content: flex-start;
+	padding: 0;
+	background: transparent;
+	border-radius: 0;
+}
+[data-quiet] [data-quiet-tabs] > button {
+	flex: none;
+	height: 2rem;
+	padding: 0;
+	font-weight: 400;
+	text-transform: lowercase;
+	background: transparent;
+	border-radius: 0;
+}
+/* Line tabs draw their own underline; the quiet look keeps only its hairline. */
+[data-quiet] [data-quiet-tabs] > button::after,
+[data-quiet] [data-quiet-tabs] > [data-slot="tabs-indicator"] {
+	display: none;
+}
+[data-quiet] [data-quiet-tabs] > button[aria-pressed="true"],
+[data-quiet] [data-quiet-tabs] > button[aria-selected="true"] {
+	font-weight: 500;
+	color: var(--foreground);
+	box-shadow: inset 0 -1px 0 var(--foreground);
+}
+[data-quiet] article:has([data-post-actions]) {
+	border-bottom: 1px solid var(--border);
+	border-radius: 0;
+}
+
+/* Post actions: a grey line of words and counts. */
+[data-quiet] [data-post-actions] {
+	gap: 0;
+	margin-left: 0;
+	font-size: 0.8125rem;
+}
+[data-quiet] [data-post-actions] svg,
+[data-quiet] [data-post-actions] .like-heart {
+	display: none;
+}
+[data-quiet] [data-post-actions] > button {
+	gap: 0.3em;
+	height: auto;
+	padding: 0.25rem 0;
+	font-size: inherit;
+	font-weight: 400;
+	color: var(--muted-foreground);
+	background: transparent;
+}
+[data-quiet] [data-post-actions] > button:hover {
+	color: var(--foreground);
+	background: transparent;
+}
+[data-quiet] [data-post-actions] > button[aria-pressed="true"] {
+	color: var(--foreground);
+}
+[data-quiet] [data-post-actions] > * + *::before {
+	margin-inline: 0.5em 0.2em;
+	color: var(--muted-foreground);
+	content: "·";
+}
+
+/* The phone bar: a plain strip on a hairline, the Servers button in line. */
+[data-quiet] [data-quiet-bar] {
+	padding: 0;
+}
+[data-quiet] [data-quiet-bar] > div {
+	max-width: none;
+	height: calc(3.5rem + env(safe-area-inset-bottom));
+	padding-bottom: env(safe-area-inset-bottom);
+	background: color-mix(in oklab, var(--background) 65%, transparent);
+	border-top: 1px solid var(--border);
+	border-radius: 0;
+	box-shadow: none;
+	-webkit-backdrop-filter: blur(20px) saturate(1.5);
+	backdrop-filter: blur(20px) saturate(1.5);
+}
+[data-quiet] [data-quiet-bar] [aria-label="Servers"] {
+	top: calc(50% - env(safe-area-inset-bottom) / 2);
+	width: 2.75rem;
+	height: 2.75rem;
+	color: var(--foreground);
+	background: transparent;
+	box-shadow: none;
+	translate: -50% -50%;
+}

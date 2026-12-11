@@ -1,0 +1,242 @@
+// Trade posts (services), part 2: trade offers made from a post. The post is
+// the permission (no trade URL secret), the offer may only ask for what the
+// post shows, the offer is tagged with the post id, an accept marks the post
+// traded inside the trade's own transaction, and a decline or a failed accept
+// changes nothing. Money and items are conserved by the ordinary trade flow.
+//   bun test apps/server/src/services/market/trade-post-offers.test.ts
+import { describe, expect, test } from "bun:test";
+import {
+	InventoryItemModel,
+	LedgerEntryModel,
+	mongoose,
+	ProfileModel,
+	TradeOfferModel,
+	TradePostModel,
+} from "@hype/db";
+
+import {
+	balanceOf,
+	input,
+	makeUser,
+	offerFrom,
+	ownItem,
+	setupTradePostDatabase,
+} from "./testing/trade-posts";
+import { getPostDetail, listBoard, requirePost } from "./trade-post-list";
+import { postOfferContext } from "./trade-post-offers";
+import { closeEmptyPosts } from "./trade-post-sweep";
+import { closePost, createPost, editPost } from "./trade-post-write";
+import { acceptOffer, declineOffer, sendOffer } from "./trades";
+
+setupTradePostDatabase();
+
+describe("offers made from a post", () => {
+	async function setup() {
+		const poster = await makeUser("poster", { credits: 1000, gems: 30 });
+		const sender = await makeUser("sender", { credits: 5000 });
+		const onPost = await ownItem(poster, "Posted Hat");
+		const notOnPost = await ownItem(poster, "Private Hat");
+		const post = await createPost(
+			poster,
+			input({ hasGems: 20, hasItems: [onPost.inv] })
+		);
+		return { notOnPost, onPost, post, poster, sender };
+	}
+
+	test("opens an offer without a trade URL secret, tags it and shows it to the owner only", async () => {
+		const { onPost, post, poster, sender } = await setup();
+		const context = await postOfferContext(
+			await requirePost(post.id),
+			sender.userId
+		);
+		expect(context.state).toBe("ok");
+		expect(context.items.map((i) => i.inventoryItemId)).toEqual([onPost.inv]);
+		expect(context).toMatchObject({
+			canRequestCredits: false,
+			canRequestGems: true,
+			maxCredits: 0,
+			maxGems: 20,
+		});
+		const { id } = await offerFrom(sender, post.id, {
+			myCredits: 700,
+			theirItems: [onPost.inv],
+		});
+		const offer = await TradeOfferModel.findById(id).lean();
+		expect(String(offer?.postId)).toBe(post.id);
+		expect(String(offer?.partnerId)).toBe(String(poster.userId));
+		expect(offer?.status).toBe("pending");
+		// Nothing is held while the offer is pending.
+		expect(await balanceOf(sender)).toEqual({ credits: 5000, gems: 0 });
+		const owner = await getPostDetail(post.id, {
+			id: poster.userId,
+			isStaff: false,
+		});
+		expect(owner.post.offerCount).toBe(1);
+		expect(owner.offers).toHaveLength(1);
+		expect(owner.offers?.[0]).toMatchObject({ id, status: "pending" });
+		expect(owner.offers?.[0]?.sender.userId).toBe(String(sender.userId));
+		// The sender sees their own state, never the list.
+		const asSender = await getPostDetail(post.id, {
+			id: sender.userId,
+			isStaff: false,
+		});
+		expect(asSender.offers).toBeNull();
+		expect(asSender.post.offerCount).toBeNull();
+		expect(asSender.offerState).toBe("pending");
+	});
+
+	test("an offer may only ask for what the post shows", async () => {
+		const { notOnPost, onPost, post, sender } = await setup();
+		await expect(
+			offerFrom(sender, post.id, { theirItems: [notOnPost.inv] })
+		).rejects.toMatchObject({ code: "NOT_ON_POST" });
+		await expect(
+			offerFrom(sender, post.id, { theirItems: [onPost.inv], theirGems: 21 })
+		).rejects.toMatchObject({ code: "NOT_ON_POST" });
+		await expect(
+			offerFrom(sender, post.id, { theirCredits: 1, theirItems: [onPost.inv] })
+		).rejects.toMatchObject({ code: "NOT_ON_POST" });
+		// The post shows gems, but credits never buy them.
+		await expect(
+			offerFrom(sender, post.id, {
+				myCredits: 700,
+				theirGems: 20,
+				theirItems: [onPost.inv],
+			})
+		).rejects.toMatchObject({ code: "CREDITS_FOR_GEMS" });
+		expect(await TradeOfferModel.countDocuments({})).toBe(0);
+	});
+
+	test("refused for the poster, a closed post, offers switched off and a second pending offer", async () => {
+		const { onPost, post, poster, sender } = await setup();
+		await expect(
+			offerFrom(poster, post.id, { theirItems: [onPost.inv] })
+		).rejects.toMatchObject({ code: "SELF" });
+		await offerFrom(sender, post.id, { theirItems: [onPost.inv] });
+		await expect(
+			offerFrom(sender, post.id, { theirItems: [onPost.inv] })
+		).rejects.toMatchObject({ code: "OFFER_PENDING" });
+		const other = await makeUser("other");
+		await editPost(
+			poster,
+			post.id,
+			input({ allowOffers: false, hasItems: [onPost.inv] })
+		);
+		await expect(
+			offerFrom(other, post.id, { theirItems: [onPost.inv] })
+		).rejects.toMatchObject({ code: "OFFERS_DISABLED" });
+		await closePost(poster, post.id);
+		await expect(
+			offerFrom(other, post.id, { theirItems: [onPost.inv] })
+		).rejects.toMatchObject({ code: "POST_CLOSED" });
+		await expect(
+			offerFrom(other, String(new mongoose.Types.ObjectId()), {
+				myCredits: 1,
+			})
+		).rejects.toMatchObject({ code: "NOT_FOUND" });
+		expect(await TradeOfferModel.countDocuments({})).toBe(1);
+	});
+
+	test("a post offer works for a poster with a private inventory, and shows only the post's items", async () => {
+		const { onPost, post, poster, sender } = await setup();
+		await ProfileModel.updateOne(
+			{ userId: poster.userId },
+			{ $set: { "settings.privateInventory": true } }
+		);
+		const context = await postOfferContext(
+			await requirePost(post.code),
+			sender.userId
+		);
+		expect(context.items.map((i) => i.inventoryItemId)).toEqual([onPost.inv]);
+		const { id } = await offerFrom(sender, post.id, {
+			theirItems: [onPost.inv],
+		});
+		expect(id).toBeTruthy();
+	});
+
+	test("declining changes nothing on the post; accepting moves the trade once and marks the post traded", async () => {
+		const { onPost, post, poster, sender } = await setup();
+		const first = await offerFrom(sender, post.id, {
+			myCredits: 100,
+			theirItems: [onPost.inv],
+		});
+		await declineOffer(poster, first.id);
+		const afterDecline = await TradePostModel.findById(post.id).lean();
+		expect(afterDecline?.status).toBe("open");
+		expect(afterDecline?.slot).toBe(0);
+		expect(await balanceOf(sender)).toEqual({ credits: 5000, gems: 0 });
+		expect(await LedgerEntryModel.countDocuments({})).toBe(0);
+
+		const second = await offerFrom(sender, post.id, {
+			myCredits: 700,
+			theirItems: [onPost.inv],
+		});
+		await acceptOffer(poster, second.id);
+		// The trade is the ordinary one: credits and gems are conserved.
+		expect(await balanceOf(sender)).toEqual({ credits: 4300, gems: 0 });
+		expect(await balanceOf(poster)).toEqual({ credits: 1700, gems: 30 });
+		const row = await InventoryItemModel.findById(onPost.inv).lean();
+		expect(String(row?.userId)).toBe(String(sender.userId));
+		const traded = await TradePostModel.findById(post.id).lean();
+		expect(traded).toMatchObject({ status: "traded" });
+		expect(String(traded?.tradedOfferId)).toBe(second.id);
+		expect(traded?.slot).toBeUndefined();
+		// A repeated accept (lost response) answers the same and moves nothing again.
+		await acceptOffer(poster, second.id);
+		expect(await balanceOf(sender)).toEqual({ credits: 4300, gems: 0 });
+		const board = await listBoard({ limit: 20, sort: "bumped" }, null);
+		expect(board.items).toHaveLength(0);
+	});
+
+	test("an accepted offer that fails its checks leaves the post open", async () => {
+		const { onPost, post, poster, sender } = await setup();
+		const { id } = await offerFrom(sender, post.id, {
+			myCredits: 700,
+			theirItems: [onPost.inv],
+		});
+		// The sender spends the credits elsewhere before the poster accepts.
+		await ProfileModel.updateOne(
+			{ userId: sender.userId },
+			{ $set: { credits: 10 } }
+		);
+		await expect(acceptOffer(poster, id)).rejects.toMatchObject({
+			code: "TRADE_INVALID",
+		});
+		expect((await TradePostModel.findById(post.id).lean())?.status).toBe(
+			"open"
+		);
+		const row = await InventoryItemModel.findById(onPost.inv).lean();
+		expect(String(row?.userId)).toBe(String(poster.userId));
+	});
+
+	test("an ordinary trade offer is not tagged and never touches a post", async () => {
+		const { onPost, post, poster, sender } = await setup();
+		await ProfileModel.updateOne(
+			{ userId: poster.userId },
+			{ $set: { secretKey: "Abcd1234" } }
+		);
+		const { id } = await sendOffer(sender, {
+			message: "",
+			myCredits: 50,
+			myGems: 0,
+			myItems: [],
+			partner: String(poster.userId),
+			secret: "Abcd1234",
+			theirCredits: 0,
+			theirGems: 0,
+			theirItems: [onPost.inv],
+		});
+		expect((await TradeOfferModel.findById(id).lean())?.postId).toBeUndefined();
+		await acceptOffer(poster, id);
+		// The item left, but this offer was not made from the post: the post is
+		// not "traded". It stays open until the sweep sees its only item is gone.
+		expect((await TradePostModel.findById(post.id).lean())?.status).toBe(
+			"open"
+		);
+		expect(await closeEmptyPosts()).toEqual({ closed: 1 });
+		expect(await TradePostModel.findById(post.id).lean()).toMatchObject({
+			closedReason: "items_gone",
+			status: "closed",
+		});
+	});
+});

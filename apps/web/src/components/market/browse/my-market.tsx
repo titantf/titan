@@ -1,0 +1,378 @@
+"use client";
+
+import { Button } from "@hype/ui/components/button";
+import { Skeleton } from "@hype/ui/components/skeleton";
+import { useQuery } from "@tanstack/react-query";
+import type { Route } from "next";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { CreditsIcon } from "@/components/core/currency-icon";
+import { QualityTag } from "@/components/items/item-image";
+import { ColouredText } from "@/components/name-tags/coloured-text";
+import { RelativeTime } from "@/components/site/relative-time";
+import { api } from "@/lib/api-client";
+import { countLabel, formatCredits, formatNumber } from "@/lib/format";
+import { steamSignInUrl } from "@/lib/steam-sign-in";
+
+import { Panel } from "../item-market/panel";
+import { ItemImage } from "../item-tile";
+import { ListingRow, type ListingViewer } from "../listing-row";
+import type { Listing, MarketItem, RemoveListingResult } from "../types";
+import { LoadMore, useCursorList } from "../use-cursor-list";
+import { MARKET_KEY, useMarketAction } from "../use-market-action";
+import {
+	fetchBrowse,
+	fetchMyOpenOrders,
+	fetchMyOrdersSummary,
+	MARKET_PATHS,
+	type MySale,
+	ORDERS_HREF,
+} from "./market-api";
+import { errorText, MarketNotice } from "./market-notice";
+
+const KEY = [...MARKET_KEY, "my-market"] as const;
+/** Rows of the two short lists; the full lists are on the orders page. */
+const PREVIEW = 5;
+
+function Rows({ count = 3 }: { count?: number }) {
+	return (
+		<div aria-busy="true" className="space-y-2 px-4 py-2">
+			{Array.from({ length: count }, (_, n) => `row-${n}`).map((key) => (
+				<Skeleton className="h-12 rounded-xl" key={key} />
+			))}
+		</div>
+	);
+}
+
+function PanelError({
+	what,
+	error,
+	onRetry,
+}: {
+	what: string;
+	error: unknown;
+	onRetry: () => void;
+}) {
+	return (
+		<div
+			className="mx-2 flex flex-col items-center gap-2 rounded-xl bg-tint px-4 py-6 text-center"
+			role="alert"
+		>
+			<p className="font-medium text-sm">Couldn't load {what}</p>
+			<p className="text-muted-foreground text-xs">{errorText(error)}</p>
+			<Button onClick={onRetry} size="sm" variant="outline">
+				Try again
+			</Button>
+		</div>
+	);
+}
+
+const Quiet = ({ children }: { children: ReactNode }) => (
+	<p className="px-4 py-6 text-center text-muted-foreground text-sm">
+		{children}
+	</p>
+);
+
+function ItemLine({
+	item,
+	note,
+	value,
+}: {
+	item: MarketItem | null;
+	note: ReactNode;
+	value: ReactNode;
+}) {
+	const href = (item ? `/market/${item.id}` : "/market") as Route;
+	return (
+		<li className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-tint">
+			<Link
+				className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				href={href}
+				prefetch={false}
+			>
+				<ItemImage className="size-10 shrink-0" item={item} />
+				<span className="min-w-0">
+					<span className="block truncate font-medium text-sm">
+						{item ? <ColouredText text={item.name} /> : "Unknown item"}
+					</span>
+					{item ? <QualityTag quality={item.quality} /> : null}
+				</span>
+			</Link>
+			<div className="shrink-0 text-right">
+				<p className="font-semibold text-sm tabular-nums">{value}</p>
+				<p className="text-muted-foreground text-xs">{note}</p>
+			</div>
+		</li>
+	);
+}
+
+/** The viewer's active listings, each with its price against the lowest. */
+function MyListings({
+	viewer,
+	onSell,
+}: {
+	viewer: ListingViewer;
+	onSell: () => void;
+}) {
+	const { items, pending, query } = useCursorList<Listing>({
+		path: MARKET_PATHS.myListings,
+		queryKey: [...MARKET_KEY, "mine"],
+	});
+	const ids = [...new Set(items.flatMap((l) => (l.item ? [l.item.id] : [])))]
+		.sort()
+		.slice(0, 60);
+	// The lowest price of each listed item, from the list's own route.
+	const lowest = useQuery({
+		enabled: ids.length > 0,
+		queryFn: () => fetchBrowse({ items: ids.join(","), limit: 60 }),
+		queryKey: [...KEY, "lowest", ids],
+	});
+	const lowestOf = new Map(
+		(lowest.data?.items ?? []).map((g) => [g.item.id, g.minPrice])
+	);
+	const remove = useMarketAction(
+		(id: string, attempt) =>
+			api.delete<RemoveListingResult>(
+				`/api/market/listings/${id}`,
+				undefined,
+				attempt
+			),
+		{ success: (d) => `${d.label} is back in your inventory.` }
+	);
+	const count = `${formatNumber(items.length)}${query.hasNextPage ? "+" : ""}`;
+	return (
+		<Panel
+			action={
+				<Button onClick={onSell} size="sm">
+					Sell an item
+				</Button>
+			}
+			aside={items.length > 0 ? `${count} active` : undefined}
+			id="my-listings"
+			title="My listings"
+		>
+			{pending ? <Rows /> : null}
+			{query.error && items.length === 0 ? (
+				<PanelError
+					error={query.error}
+					onRetry={() => query.refetch()}
+					what="your listings"
+				/>
+			) : null}
+			{!(pending || query.error) && items.length === 0 ? (
+				<Quiet>
+					You have nothing listed. An item you list leaves your inventory until
+					it sells or you remove the listing.
+				</Quiet>
+			) : null}
+			{items.length > 0 ? (
+				<ul className="px-2">
+					{items.map((listing) => (
+						<ListingRow
+							hideSeller
+							key={listing.id}
+							listing={listing}
+							lowest={listing.item ? lowestOf.get(listing.item.id) : null}
+							onRemove={(l) => remove.mutate(l.id)}
+							pending={remove.isPending}
+							showItem
+							viewer={viewer}
+						/>
+					))}
+				</ul>
+			) : null}
+			<div className="px-2 pt-2 empty:hidden">
+				<LoadMore query={query} />
+			</div>
+		</Panel>
+	);
+}
+
+/** What the open buy orders hold, the newest few, and the way to all of them. */
+function MyOrders() {
+	const summary = useQuery({
+		queryFn: fetchMyOrdersSummary,
+		queryKey: [...KEY, "orders-summary"],
+	});
+	const orders = useQuery({
+		queryFn: () => fetchMyOpenOrders(PREVIEW),
+		queryKey: [...KEY, "orders"],
+	});
+	const rows = orders.data?.items ?? [];
+	const held = summary.data;
+	return (
+		<Panel
+			action={
+				<Button
+					nativeButton={false}
+					render={<Link href={ORDERS_HREF as Route} prefetch={false} />}
+					size="sm"
+					variant="outline"
+				>
+					Manage buy orders
+				</Button>
+			}
+			aside={
+				held
+					? `${countLabel(held.open, "open order")}, ${formatCredits(held.held)} held`
+					: undefined
+			}
+			id="my-orders"
+			title="My buy orders"
+		>
+			{orders.isPending ? <Rows /> : null}
+			{orders.error && !orders.data ? (
+				<PanelError
+					error={orders.error}
+					onRetry={() => orders.refetch()}
+					what="your buy orders"
+				/>
+			) : null}
+			{orders.data && rows.length === 0 ? (
+				<Quiet>
+					No open buy order. On an item's page you can name your price and wait:
+					the credits are held until a seller takes it, you cancel, or it
+					expires.
+				</Quiet>
+			) : null}
+			{rows.length > 0 ? (
+				<ul className="px-2">
+					{rows.map((order) => (
+						<ItemLine
+							item={order.item}
+							key={order.id}
+							note={
+								<>
+									{countLabel(order.remaining, "still wanted", "still wanted")},{" "}
+									<RelativeTime date={order.expiresAt} prefix="expires" />
+								</>
+							}
+							value={
+								<span className="inline-flex items-center gap-1">
+									<CreditsIcon className="size-3.5" />
+									{formatCredits(order.price)} each
+								</span>
+							}
+						/>
+					))}
+				</ul>
+			) : null}
+		</Panel>
+	);
+}
+
+/** The viewer's newest sales. Purchases and the full history are on the orders page. */
+function MySales() {
+	const sales = useQuery({
+		queryFn: () =>
+			api.get<{ items: MySale[] }>(MARKET_PATHS.mySales, {
+				limit: PREVIEW,
+				side: "sold",
+			}),
+		queryKey: [...KEY, "sales"],
+	});
+	const rows = sales.data?.items ?? [];
+	return (
+		<Panel
+			action={
+				<Button
+					nativeButton={false}
+					render={
+						<Link href={`${ORDERS_HREF}?view=sold` as Route} prefetch={false} />
+					}
+					size="sm"
+					variant="outline"
+				>
+					All sales and purchases
+				</Button>
+			}
+			aside={rows.length > 0 ? `Last ${rows.length}` : undefined}
+			id="my-sales"
+			title="My sales"
+		>
+			{sales.isPending ? <Rows /> : null}
+			{sales.error && !sales.data ? (
+				<PanelError
+					error={sales.error}
+					onRetry={() => sales.refetch()}
+					what="your sales"
+				/>
+			) : null}
+			{sales.data && rows.length === 0 ? (
+				<Quiet>Nothing sold yet. Your first sale shows up here.</Quiet>
+			) : null}
+			{rows.length > 0 ? (
+				<ul className="px-2">
+					{rows.map((sale) => (
+						<ItemLine
+							item={sale.item}
+							key={sale.id}
+							note={
+								<>
+									{sale.viaBuyOrder ? "To a buy order, " : ""}
+									<RelativeTime date={sale.soldAt} />
+								</>
+							}
+							value={saleValue(sale)}
+						/>
+					))}
+				</ul>
+			) : null}
+		</Panel>
+	);
+}
+
+/** What a sale brought: credits, or "For items" for an item trade. */
+function saleValue(sale: MySale): ReactNode {
+	if (sale.forItems || sale.price <= 0) {
+		return "For items";
+	}
+	return (
+		<span className="inline-flex items-center gap-1">
+			<CreditsIcon className="size-3.5" />
+			{formatCredits(sale.price - sale.fee)}
+		</span>
+	);
+}
+
+/**
+ * "My market": the viewer's listings, buy orders and sales on one screen.
+ * Removing a listing calls the market's own route; orders and the full
+ * history are managed on the orders page. Signed out it asks to sign in.
+ */
+export function MyMarket({
+	viewer,
+	onSell,
+}: {
+	viewer: ListingViewer | null;
+	onSell: () => void;
+}) {
+	if (!viewer) {
+		return (
+			<MarketNotice
+				action={
+					<Button
+						nativeButton={false}
+						render={<a href={steamSignInUrl("/market?tab=mine")} />}
+					>
+						Sign in with Steam
+					</Button>
+				}
+				title="Sign in to see your market"
+			>
+				Your listings, your buy orders and what you sold are shown here once you
+				are signed in. Browsing needs no account.
+			</MarketNotice>
+		);
+	}
+	return (
+		<div className="space-y-3">
+			<MyListings onSell={onSell} viewer={viewer} />
+			<div className="grid gap-3 lg:grid-cols-2">
+				<MyOrders />
+				<MySales />
+			</div>
+		</div>
+	);
+}

@@ -1,0 +1,26 @@
+{
+  "title": "Economy",
+  "icon": "Coins",
+  "pages": [
+    "index",
+    "shop",
+    "supply-store",
+    "wardrobe",
+    "inventory",
+    "bank",
+    "loadout",
+    "text-items",
+    "chests",
+    "collection",
+    "chemistry-sets",
+    "market",
+    "trade-posts",
+    "trading",
+    "gems",
+    "cheat-codes",
+    "gifts",
+    "referrals",
+    "flair",
+    "titan-plus"
+  ]
+}

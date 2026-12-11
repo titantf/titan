@@ -1,0 +1,32 @@
+/*
+ * Copied from the market item page branch (design/marketplace): only the
+ * hero in the item's quality colour, which the auction page shares. When the
+ * branches merge, keep that branch's market.css (it has these rules).
+ */
+@layer components {
+	/* The quality colour (`--q`, from itemFrame) washes in behind the art. */
+	.market-hero::before {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		content: "";
+		background:
+			radial-gradient(
+				55% 150% at 0% 60%,
+				color-mix(in oklab, var(--q) 34%, transparent),
+				transparent 72%
+			),
+			linear-gradient(
+				to top,
+				color-mix(in oklab, var(--q) 10%, transparent),
+				transparent 45%
+			);
+	}
+	.market-hero::after {
+		position: absolute;
+		inset: auto 0 0;
+		height: 2px;
+		content: "";
+		background: linear-gradient(to right, var(--q), transparent 70%);
+	}
+}

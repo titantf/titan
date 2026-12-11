@@ -1,0 +1,50 @@
+/*
+ * The delivery track of the Supply Store: a crate that travels from "Ordered"
+ * to "Arrives" while the order waits.
+ *
+ * The component places the crate and sizes the filled part of the track for
+ * the moment it rendered (inline `transform`), so the picture is right
+ * without any motion. Where motion is allowed, one linear animation takes
+ * over: it lasts the whole delivery time (`--supply-total`) and starts in the
+ * past by the time already waited (`--supply-elapsed`), so it is in step with
+ * the clock from the first frame and needs no script to keep moving.
+ */
+@keyframes supply-travel {
+	from {
+		transform: translateX(0%);
+	}
+	to {
+		transform: translateX(100%);
+	}
+}
+@keyframes supply-fill {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(1);
+	}
+}
+
+.supply-crate,
+.supply-fill {
+	animation-duration: var(--supply-total, 1ms);
+	animation-timing-function: linear;
+	animation-delay: calc(var(--supply-elapsed, 0ms) * -1);
+	animation-iteration-count: 1;
+	animation-fill-mode: both;
+}
+.supply-crate {
+	animation-name: supply-travel;
+}
+.supply-fill {
+	transform-origin: left center;
+	animation-name: supply-fill;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.supply-crate,
+	.supply-fill {
+		animation: none;
+	}
+}

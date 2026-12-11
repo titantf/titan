@@ -1,0 +1,423 @@
+{
+  "$comment": "Provenance of every committed .smx under game/tf/addons/sourcemod/plugins (no source in the repo for any of them). myinfo is copied from the binary and checked by scripts/hygiene (manifest drift fails CI); version = myinfo.version. modified = a Titan-edited/branded build (sourceStatus missing: it cannot be rebuilt from upstream). libraries = the RegPluginLibrary names a plugin provides, used by scripts/game/plugin-deps.ts to check every enabled plugin's REQUIRED extensions/libraries against the pinned runtime. upstream/license are best-effort and \"unknown\" where nobody could identify them. scripts/hygiene fails when a committed .smx is missing here or its sha256 differs: update this file with any binary change.",
+  "plugins": [
+    {
+      "path": "calladmin.smx",
+      "name": "calladmin",
+      "enabled": true,
+      "source": "Impact / gugyclan CallAdmin",
+      "upstream": "https://github.com/Impact123/CallAdmin",
+      "version": "0.1.8",
+      "license": "GPL-3.0",
+      "myinfo": {
+        "name": "CallAdmin",
+        "author": "Impact, dordnung",
+        "version": "0.1.8"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "libraries": ["calladmin"],
+      "sha256": "3c5fe83318f249618cb838426994b31c710fd79c66a6c4256cefd635dab53216"
+    },
+    {
+      "path": "clientprefs.smx",
+      "name": "clientprefs",
+      "enabled": true,
+      "source": "SourceMod stock clientprefs 1.10, edited by Titan (sm_settings removed so titan-players owns !settings)",
+      "upstream": "https://github.com/alliedmodders/sourcemod",
+      "version": "1.10.0.6502",
+      "license": "GPL-3.0-only",
+      "myinfo": {
+        "name": "Client Preferences",
+        "author": "AlliedModders LLC",
+        "version": "1.10.0.6502"
+      },
+      "modified": true,
+      "sourceStatus": "missing",
+      "sha256": "c8a60a99425eb446f4e93f984f514164a588870533a85d220d63651946c54392"
+    },
+    {
+      "path": "disabled/auto_steam_update.smx",
+      "name": "auto_steam_update",
+      "enabled": false,
+      "source": "Sarabveer/SM-Plugins (sw_auto_steam_update), Dr. McKay",
+      "upstream": "https://github.com/Sarabveer/SM-Plugins",
+      "version": "1.1",
+      "license": "GPL-3.0-or-later (SourceMod plugin)",
+      "myinfo": {
+        "name": "Automatic Steam Update (SteamWorks)",
+        "author": "Dr. McKay, Sarabveer(VEER™)",
+        "version": "1.1"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "sha256": "975f7bec322c3e9a89f5cfa3e083b54af11d80c527a068f281f68b26beaa18ba",
+      "note": "Disabled: hard-requires the SteamWorks extension, which the pinned runtime (game/vendor/lock.json) does not install. Re-enable only after pinning SteamWorks.ext in lock.json + vendor.sh."
+    },
+    {
+      "path": "disabled/autorecorder.smx",
+      "name": "autorecorder",
+      "enabled": false,
+      "source": "Auto Recorder (theville.org)",
+      "upstream": "http://www.theville.org",
+      "version": "1.3.0",
+      "license": "GPL-3.0",
+      "myinfo": {
+        "name": "Auto Recorder",
+        "author": "Stevo.TVR",
+        "version": "1.3.0"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "sha256": "655f523f050b149d356ab4a83eac3b62ee23bb35fa147d234eece9003c42867b"
+    },
+    {
+      "path": "disabled/autoreload.smx",
+      "name": "autoreload",
+      "enabled": false,
+      "source": "\"Titan.TF - Auto Reload\" by myst",
+      "upstream": "unknown",
+      "version": "1.0",
+      "license": "proprietary (Titan)",
+      "myinfo": {
+        "name": "Titan.TF - Auto Reload",
+        "author": "myst",
+        "version": "1.0"
+      },
+      "modified": true,
+      "sourceStatus": "missing",
+      "sha256": "62190f060c8c9d8f0d7dc402495c95758e049b82b00a6cf86536597ff92a915e"
+    },
+    {
+      "path": "disabled/default-dance.smx",
+      "name": "default-dance",
+      "enabled": false,
+      "source": "Default dance",
+      "upstream": "https://forums.alliedmods.net/showthread.php?p=2622494",
+      "version": "1.0.0",
+      "license": "unknown",
+      "myinfo": {
+        "name": "[TF2] Default Dance",
+        "author": "ShadowMarioBR",
+        "version": "1.0.0"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "sha256": "7b703d9293382a17ef5c0f113483a0106f6dca5e1a3cb4c570809997da99a5b4"
+    },
+    {
+      "path": "disabled/discord.smx",
+      "name": "discord",
+      "enabled": false,
+      "source": "Zipcore \"Discord API\" (Titan.TF-branded build; no source in the repo)",
+      "upstream": "https://github.com/Zipcore (www.zipcore.net)",
+      "version": "1.0",
+      "license": "unknown",
+      "myinfo": {
+        "name": "Titan.TF - Discord API",
+        "author": ".#Zipcore, Credits: Shavit, bara, ImACow and Phire",
+        "version": "1.0"
+      },
+      "modified": true,
+      "sourceStatus": "missing",
+      "sha256": "12c9ccf8b8758f81863b6348a01766a295c69fa6eec7ba160ad9e84cd03bd793",
+      "note": "Disabled: hard-requires the SteamWorks extension (not in the pinned runtime), and nothing calls its only native Discord_SendMessage."
+    },
+    {
+      "path": "disabled/GiveBotsCosmetics.smx",
+      "name": "GiveBotsCosmetics",
+      "enabled": false,
+      "source": "Give Bots Cosmetics (AlliedModders u=43109)",
+      "upstream": "https://forums.alliedmods.net/member.php?u=43109",
+      "version": "1.10",
+      "license": "unknown",
+      "myinfo": {
+        "name": "Give Bots Cosmetics",
+        "author": "luki1412",
+        "version": "1.10"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "sha256": "c4a6dc7d273e184e9c66ce11288e23d73c9188918c23792fb862f67ba98aad3d"
+    },
+    {
+      "path": "disabled/GiveBotsWeapons.smx",
+      "name": "GiveBotsWeapons",
+      "enabled": false,
+      "source": "Give Bots Weapons (AlliedModders u=43109)",
+      "upstream": "https://forums.alliedmods.net/member.php?u=43109",
+      "version": "1.10",
+      "license": "unknown",
+      "myinfo": {
+        "name": "Give Bots Weapons",
+        "author": "luki1412",
+        "version": "1.10"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "sha256": "36828b788b07b3a7fb863e79c830007b9bf6a1aa8b09c283e3e67834ead7bc0b"
+    },
+    {
+      "path": "disabled/maprate.smx",
+      "name": "maprate",
+      "enabled": false,
+      "source": "Map Rate",
+      "upstream": "http://forums.alliedmods.net/showthread.php?p=1530651",
+      "version": "1.2",
+      "license": "GPL-3.0",
+      "myinfo": {
+        "name": "Map Rate",
+        "author": "Ryan \"FLOOR_MASTER\" Mannion & Chefe",
+        "version": "1.2"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "sha256": "d48fca782936f10362465218045928cdd77f816aff09bf8cd245e2b219a93939"
+    },
+    {
+      "path": "disabled/smugdance.smx",
+      "name": "smugdance",
+      "enabled": false,
+      "source": "Smug dance by Moonly Days",
+      "upstream": "rcatf2.ru",
+      "version": "0.01",
+      "license": "unknown",
+      "myinfo": {
+        "name": "Smug dance",
+        "author": "Moonly Days",
+        "version": "0.01"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "sha256": "574a4a1e1ca2c11670f8c372d039446b0b5a2e43fbd22d9fdae0dfb858e78687"
+    },
+    {
+      "path": "disabled/updater.smx",
+      "name": "updater",
+      "enabled": false,
+      "source": "GoD-Tony Updater",
+      "upstream": "https://forums.alliedmods.net/showthread.php?t=169095",
+      "version": "1.2.2",
+      "license": "GPL-3.0",
+      "myinfo": {
+        "name": "Updater",
+        "author": "GoD-Tony",
+        "version": "1.2.2"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "sha256": "25ab3d3b15357a9afe4eca56617d2d0e0cbbb8d4694e47341a07b44836390340",
+      "note": "Disabled: replaces plugins at runtime from URLs embedded in other plugins (several plain http). Re-enable only after auditing every updater URL."
+    },
+    {
+      "path": "disabled/workshopbrowserstrip.smx",
+      "name": "workshopbrowserstrip",
+      "enabled": false,
+      "source": "tech-no.me workshop browser strip",
+      "upstream": "https://tech-no.me",
+      "version": "1.0.0",
+      "license": "unknown",
+      "myinfo": {
+        "name": "Workshop Mapname Stripper",
+        "author": "Techno",
+        "version": "1.0.0"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "sha256": "85e4541ff2eb008c3ae5327f670bad5022c300ab3d0eb1c87b61f80abdd6a32e",
+      "note": "Disabled: hard-requires the SteamWorks extension, which the pinned runtime does not install."
+    },
+    {
+      "path": "gamevoting.smx",
+      "name": "gamevoting",
+      "enabled": true,
+      "source": "neatek/GameVoting",
+      "upstream": "https://github.com/neatek/GameVoting",
+      "version": "1.9.3",
+      "license": "GPL-3.0",
+      "myinfo": {
+        "name": "GameVoting",
+        "author": "Neatek",
+        "version": "1.9.3"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "sha256": "6a6dc0c43f0feb8ca38b82427c70ee9799d57d8385e74e49de904271550a20de"
+    },
+    {
+      "path": "idlesystem.smx",
+      "name": "idlesystem",
+      "enabled": true,
+      "source": "JoinedSenses/SM-Idle-System",
+      "upstream": "https://github.com/JoinedSenses/SM-Idle-System",
+      "version": "0.1.3",
+      "license": "GPL-3.0",
+      "myinfo": {
+        "name": "Idle System",
+        "author": "JoinedSenses",
+        "version": "0.1.3"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "libraries": ["idlesystem"],
+      "sha256": "4a575e7b5d33ceb807494904c94f5d5afddf0d42711c36a722128335a40bebb6"
+    },
+    {
+      "path": "nativevotes.smx",
+      "name": "nativevotes",
+      "enabled": true,
+      "source": "NativeVotes (powerlord / sapphonie)",
+      "upstream": "https://forums.alliedmods.net/showthread.php?t=208008",
+      "version": "1.1.1fix",
+      "license": "GPL-3.0",
+      "myinfo": {
+        "name": "NativeVotes",
+        "author": "Powerlord",
+        "version": "1.1.1fix"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "libraries": ["nativevotes"],
+      "sha256": "76386759a97b69dcbe9115abe90a00149c05cd17efada137f9c39f5e6cc59461"
+    },
+    {
+      "path": "pets_tf2.smx",
+      "name": "pets_tf2",
+      "enabled": true,
+      "source": "SourcePets (Oshizu & noodleboy347), Titan-branded build",
+      "upstream": "unknown",
+      "version": "1.185",
+      "license": "unknown",
+      "myinfo": {
+        "name": "[TF2] SourcePets",
+        "author": "Oshizu & noodleboy347",
+        "version": "1.185"
+      },
+      "modified": true,
+      "sourceStatus": "missing",
+      "sha256": "27729c285dc2ee722526b077d358d083850805b77e56cee1c0c7fa3ec1d4a480"
+    },
+    {
+      "path": "preventnsfwsprays.smx",
+      "name": "preventnsfwsprays",
+      "enabled": true,
+      "source": "Nanochip Prevent NSFW Sprays, Titan-branded build (titan.tf/discord)",
+      "upstream": "https://steamcommunity.com/id/xNanochip",
+      "version": "1.00",
+      "license": "unknown",
+      "myinfo": {
+        "name": "Prevent NSFW Sprays",
+        "author": "Nanochip",
+        "version": "1.00"
+      },
+      "modified": true,
+      "sourceStatus": "missing",
+      "sha256": "275885820678733a70ae4f7c30e2d7c7285e5c6c135781b15f9575bcec289894"
+    },
+    {
+      "path": "spec.smx",
+      "name": "spec",
+      "enabled": true,
+      "source": "mstr.ca spectate plugin",
+      "upstream": "http://mstr.ca/",
+      "version": "1.1b",
+      "license": "unknown",
+      "myinfo": {
+        "name": "Quick Spectate",
+        "author": "MasterOfTheXP",
+        "version": "1.1b"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "sha256": "867878268188d0c26b1bfed5f737a0aa9be41f406d520fcfb0c38ecf5bcfb218"
+    },
+    {
+      "path": "supersprayhandler.smx",
+      "name": "supersprayhandler",
+      "enabled": true,
+      "source": "Super Spray Handler (AlliedModders)",
+      "upstream": "https://forums.alliedmods.net/member.php?u=163134",
+      "version": "1.3.5",
+      "license": "GPL-3.0",
+      "myinfo": {
+        "name": "Super Spray Handler",
+        "author": "shavit, Nican132, CptMoore, Lebson506th, and TheWreckingCrew6",
+        "version": "1.3.5"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "libraries": ["ssh"],
+      "sha256": "78d13a1dc679b8824574410b68e4561ce09edd0d073371690e85f106783a5d8a"
+    },
+    {
+      "path": "tf2attributes.smx",
+      "name": "tf2attributes",
+      "enabled": true,
+      "source": "FlaminSarge/tf2attributes",
+      "upstream": "https://github.com/FlaminSarge/tf2attributes",
+      "version": "1.7.3",
+      "license": "GPL-3.0",
+      "myinfo": {
+        "name": "[TF2] TF2Attributes",
+        "author": "FlaminSarge",
+        "version": "1.7.3"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "libraries": ["tf2attributes"],
+      "sha256": "3189aadf2b7a4f753994d2ded47fa74ad20771628495b80c3e8a63f830c64320"
+    },
+    {
+      "path": "tf2spafixer.smx",
+      "name": "tf2spafixer",
+      "enabled": true,
+      "source": "Serverside Player Attachment Fixer by NiagaraDryGuy",
+      "upstream": "unknown",
+      "version": "1.1",
+      "license": "unknown",
+      "myinfo": {
+        "name": "[TF2] Serverside Player Attachment Fixer",
+        "author": "NiagaraDryGuy",
+        "version": "1.1"
+      },
+      "modified": false,
+      "sourceStatus": "unknown",
+      "sha256": "3202eb1daa9209e40aeb2329b9c74ef8bc29d5e4c3fb5a850397175c2bc8d2a0"
+    },
+    {
+      "path": "tf_econ_data.smx",
+      "name": "tf_econ_data",
+      "enabled": true,
+      "source": "nosoop/SM-TFEconData",
+      "upstream": "https://github.com/nosoop/SM-TFEconData",
+      "version": "0.19.1",
+      "license": "GPL-3.0",
+      "myinfo": {
+        "name": "[TF2] Econ Data",
+        "author": "nosoop",
+        "version": "0.19.1"
+      },
+      "modified": false,
+      "sourceStatus": "upstream",
+      "libraries": ["tf_econ_data"],
+      "sha256": "b9348c352fe6a385a3f1f20dff92e1e1ffcbab2cf29ae3b71d5061188fee7bfa"
+    },
+    {
+      "path": "voicepitch.smx",
+      "name": "voicepitch",
+      "enabled": true,
+      "source": "Voice Commands Pitch by SirDigby",
+      "upstream": "unknown",
+      "version": "1.1.1",
+      "license": "unknown",
+      "myinfo": {
+        "name": "[TF2] Voice Commands Pitch",
+        "author": "SirDigby",
+        "version": "1.1.1"
+      },
+      "modified": false,
+      "sourceStatus": "unknown",
+      "sha256": "8929b55ceaaefb0ed0de2d093ef6f777a7b9f0631ad2f7a858b31a73f99021b8"
+    }
+  ]
+}

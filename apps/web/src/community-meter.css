@@ -1,0 +1,443 @@
+/*
+ * Community goals, part 1 of 6 (imported in order by community.css): the
+ * shared colours and the meter (bezel, well, ruler, fill, overdrive,
+ * milestone cuts and the token rail).
+ */
+@layer components {
+	.cg-meter,
+	.cg-toast,
+	.cg-weekly,
+	.cg-season,
+	.cg-widget {
+		--cg-amber-lo: oklch(0.71 0.17 50);
+		--cg-amber-hi: oklch(0.86 0.165 84);
+		--cg-hot-lo: oklch(0.63 0.215 33);
+		--cg-hot-hi: oklch(0.73 0.2 47);
+		--cg-gold-face: linear-gradient(
+			160deg,
+			#fff3b8 0%,
+			#f3c14b 48%,
+			#c0861a 100%
+		);
+		--cg-gold-rim: #7a520a;
+		--cg-copper-face: linear-gradient(
+			160deg,
+			#ffd6b0 0%,
+			#f0803f 50%,
+			#b23a1b 100%
+		);
+		--cg-copper-rim: #6b200f;
+		--cg-hazard: repeating-linear-gradient(
+			-45deg,
+			#f5c400 0 3px,
+			#17171a 3px 6px
+		);
+		--cg-amber-ink: oklch(0.56 0.15 58);
+		--cg-ok: oklch(0.6 0.16 150);
+		--cg-ease: cubic-bezier(0.33, 1, 0.68, 1);
+	}
+
+	/* ---------- The meter (and the dark tokens for all of them) ---------- */
+	.cg-meter {
+		--cg-h: 3rem;
+		--cg-tok: 2.5rem;
+		--cg-bz: 0.3125rem;
+		--cg-r: 0.75rem;
+		--cg-bezel: linear-gradient(180deg, #f8f4eb 0%, #ddd4c4 100%);
+		--cg-bezel-line: rgb(255 255 255 / 0.8);
+		--cg-well: #29221c;
+		position: relative;
+		min-width: 0;
+	}
+	.dark .cg-meter,
+	.dark .cg-toast,
+	.dark .cg-weekly,
+	.dark .cg-widget,
+	.cg-season,
+	.cg-season .cg-meter {
+		--cg-amber-ink: oklch(0.85 0.15 80);
+		--cg-ok: oklch(0.74 0.17 150);
+	}
+	.dark .cg-meter,
+	.cg-season .cg-meter {
+		--cg-bezel: linear-gradient(180deg, #35333b 0%, #19181d 100%);
+		--cg-bezel-line: rgb(255 255 255 / 0.1);
+		--cg-well: #0b0a0e;
+	}
+	/* Tokens at either end hang past the track; leave them room. */
+	.cg-meter[data-tokens] {
+		padding-inline: calc(var(--cg-tok) / 2 - var(--cg-bz) + 2px);
+	}
+	.cg-meter[data-size="md"] {
+		--cg-h: 1.875rem;
+		--cg-tok: 1.875rem;
+		--cg-bz: 0.25rem;
+		--cg-r: 0.5rem;
+	}
+	.cg-meter[data-size="sm"] {
+		--cg-h: 0.875rem;
+		--cg-bz: 0.1875rem;
+		--cg-r: 0.4375rem;
+	}
+	@media (max-width: 40rem) {
+		.cg-meter[data-size="lg"] {
+			--cg-h: 2.5rem;
+			--cg-tok: 2.125rem;
+			--cg-r: 0.625rem;
+		}
+	}
+
+	/* The big percent and its caption. */
+	.cg-readout {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1rem;
+		align-items: flex-end;
+		justify-content: space-between;
+		margin-bottom: 0.5rem;
+	}
+	.cg-percent {
+		display: inline-flex;
+		align-items: flex-start;
+		font-family: var(--font-display);
+		font-size: clamp(2.75rem, 11vw, 4.5rem);
+		font-weight: 800;
+		line-height: 0.9;
+		letter-spacing: -0.02em;
+	}
+	.cg-meter[data-size="md"] .cg-percent {
+		font-size: 2rem;
+	}
+	.cg-percent-sign {
+		margin-top: 0.12em;
+		margin-left: 0.04em;
+		font-size: 0.45em;
+		color: var(--cg-amber-ink);
+	}
+	.cg-meter[data-paint="season"] .cg-percent-sign {
+		color: var(--season-color, var(--cg-amber-ink));
+	}
+	.cg-caption {
+		min-width: 0;
+		padding-bottom: 0.3rem;
+		text-align: right;
+	}
+	.cg-total {
+		font-size: 0.9375rem;
+		font-variant-numeric: tabular-nums;
+	}
+	.cg-total b {
+		font-family: var(--font-display);
+		font-size: 1.375rem;
+		font-weight: 800;
+	}
+
+	/* The bezel and the well. */
+	.cg-housing {
+		position: relative;
+		padding: var(--cg-bz);
+		background: var(--cg-bezel);
+		border-radius: calc(var(--cg-r) + var(--cg-bz));
+		box-shadow:
+			inset 0 1px 0 var(--cg-bezel-line),
+			inset 0 -1px 0 rgb(0 0 0 / 0.14),
+			0 1px 1px rgb(0 0 0 / 0.08),
+			0 12px 24px -16px rgb(70 35 0 / 0.6);
+		transition: box-shadow 600ms var(--cg-ease);
+	}
+	.cg-meter[data-size="sm"] .cg-housing {
+		box-shadow:
+			inset 0 1px 0 var(--cg-bezel-line),
+			inset 0 -1px 0 rgb(0 0 0 / 0.14);
+	}
+	/* Overdrive: the bezel runs hot. */
+	.cg-meter[data-over][data-seen] .cg-housing {
+		box-shadow:
+			inset 0 1px 0 var(--cg-bezel-line),
+			inset 0 -1px 0 rgb(0 0 0 / 0.14),
+			0 0 0 2px oklch(0.68 0.2 40 / 0.55),
+			0 12px 28px -12px oklch(0.6 0.21 35 / 0.7);
+	}
+	.cg-track {
+		position: relative;
+		height: var(--cg-h);
+		overflow: hidden;
+		background: var(--cg-well);
+		border-radius: var(--cg-r);
+		box-shadow:
+			inset 0 3px 7px rgb(0 0 0 / 0.6),
+			inset 0 0 0 1px rgb(0 0 0 / 0.4);
+		isolation: isolate;
+	}
+	/* A ruler printed along the bottom of the well, a tick every 5%. */
+	.cg-track::before {
+		position: absolute;
+		inset: auto 0 0;
+		height: 34%;
+		content: "";
+		background-image: linear-gradient(
+			90deg,
+			rgb(255 255 255 / 0.16) 1px,
+			transparent 1px
+		);
+		background-size: calc(100% / var(--cg-ticks, 20)) 100%;
+	}
+	.cg-meter[data-size="sm"] .cg-track::before {
+		display: none;
+	}
+
+	/* Past 100%: hazard stripes behind a chequered finish line. */
+	.cg-over-zone {
+		position: absolute;
+		inset-block: 0;
+		right: 0;
+		left: var(--cg-over-at);
+		background: repeating-linear-gradient(
+			-45deg,
+			rgb(255 176 48 / 0.16) 0 7px,
+			transparent 7px 14px
+		);
+	}
+	.cg-over-zone::before {
+		position: absolute;
+		inset-block: 0;
+		left: 0;
+		z-index: 3;
+		width: 8px;
+		content: "";
+		background:
+			repeating-conic-gradient(#f6f2e8 0 25%, #121014 0 50%) 0 0 / 8px 8px;
+		box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+		translate: -50% 0;
+	}
+	.cg-meter[data-size="sm"] .cg-over-zone::before {
+		width: 4px;
+		background-size: 4px 4px;
+	}
+	.cg-over-label {
+		position: absolute;
+		top: 50%;
+		right: 0.75rem;
+		font-size: 0.625rem;
+		font-weight: 800;
+		color: rgb(255 190 96 / 0.8);
+		text-transform: uppercase;
+		letter-spacing: 0.2em;
+		white-space: nowrap;
+		translate: 0 -50%;
+	}
+	@media (max-width: 40rem) {
+		.cg-over-label {
+			right: 0.4rem;
+			font-size: 0.5625rem;
+			letter-spacing: 0.12em;
+		}
+		/* The season's overdrive is too short for the word on a phone. */
+		.cg-meter[data-paint="season"] .cg-over-label {
+			display: none;
+		}
+	}
+
+	/* The fill: the whole track painted, revealed from the left, so the
+	   colours stay put as it grows. */
+	.cg-fill {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		clip-path: inset(0 calc(100% - var(--cg-at)) 0 0 round var(--cg-r));
+		transition: clip-path 1800ms var(--cg-ease);
+	}
+	.cg-meter[data-paint="weekly"] .cg-fill {
+		background:
+			linear-gradient(
+				180deg,
+				rgb(255 255 255 / 0.42) 0%,
+				rgb(255 255 255 / 0.08) 44%,
+				rgb(0 0 0 / 0.1) 100%
+			),
+			linear-gradient(
+				90deg,
+				var(--cg-amber-lo) 0%,
+				var(--cg-amber-hi) var(--cg-over-at)
+			);
+	}
+	.cg-meter[data-paint="season"] .cg-fill {
+		animation: cg-season-drift 30s ease-in-out infinite alternate;
+	}
+	/* Glass catching the light over the season paint. */
+	.cg-meter[data-paint="season"] .cg-fill::after {
+		position: absolute;
+		inset: 0;
+		content: "";
+		background: linear-gradient(
+			180deg,
+			rgb(255 255 255 / 0.3) 0%,
+			rgb(255 255 255 / 0.04) 44%,
+			rgb(0 0 0 / 0.14) 100%
+		);
+	}
+	/* Slow stripes moving along the fill, like a gauge filling. */
+	.cg-fill::before,
+	.cg-fill-hot::before {
+		position: absolute;
+		inset: 0;
+		content: "";
+		background-image: linear-gradient(
+			-45deg,
+			rgb(255 255 255 / 0.17) 25%,
+			transparent 25% 50%,
+			rgb(255 255 255 / 0.17) 50% 75%,
+			transparent 75%
+		);
+		background-size: 1.75rem 1.75rem;
+		animation: cg-stripes 1.6s linear infinite;
+	}
+	.cg-meter[data-size="sm"] .cg-fill::before {
+		background-size: 0.875rem 0.875rem;
+	}
+	.cg-fill-hot {
+		position: absolute;
+		inset-block: 0;
+		right: 0;
+		left: var(--cg-over-at);
+		z-index: 1;
+		background:
+			linear-gradient(
+				180deg,
+				rgb(255 255 255 / 0.32) 0%,
+				rgb(255 255 255 / 0.05) 44%,
+				rgb(0 0 0 / 0.14) 100%
+			),
+			linear-gradient(90deg, var(--cg-hot-lo), var(--cg-hot-hi));
+	}
+	/* Overdrive runs faster and darker. */
+	.cg-fill-hot::before {
+		background-image: linear-gradient(
+			-45deg,
+			rgb(60 10 0 / 0.22) 25%,
+			transparent 25% 50%,
+			rgb(60 10 0 / 0.22) 50% 75%,
+			transparent 75%
+		);
+		animation-duration: 0.7s;
+	}
+	@keyframes cg-stripes {
+		to {
+			background-position: 1.75rem 0;
+		}
+	}
+	@keyframes cg-season-drift {
+		from {
+			background-position:
+				0 0,
+				var(--season-at, 0%) 0;
+		}
+		to {
+			background-position:
+				0 0,
+				calc(var(--season-at, 0%) + 9%) 0;
+		}
+	}
+
+	/* The bright leading edge of the fill. */
+	.cg-edge {
+		position: absolute;
+		inset-block: 14%;
+		left: var(--cg-at);
+		z-index: 2;
+		width: 3px;
+		margin-left: -4px;
+		background: rgb(255 255 255 / 0.92);
+		border-radius: 3px;
+		box-shadow: 0 0 10px 1px rgb(255 236 180 / 0.75);
+		transition: left 1800ms var(--cg-ease);
+	}
+	.cg-meter:not([data-seen]) .cg-edge,
+	.cg-meter[data-full] .cg-edge,
+	.cg-meter[data-size="sm"] .cg-edge {
+		opacity: 0;
+	}
+
+	/* Where each milestone sits, cut through the track. */
+	.cg-notch {
+		position: absolute;
+		inset-block: 0;
+		z-index: 2;
+		width: 2px;
+		margin-left: -1px;
+		background: rgb(255 255 255 / 0.22);
+	}
+	.cg-notch[data-reached] {
+		background: rgb(70 30 0 / 0.38);
+	}
+
+	/* The rail of tokens above the bezel, lined up with the track. */
+	.cg-rail {
+		position: relative;
+		height: calc(var(--cg-tok) + 0.6rem);
+		margin-inline: var(--cg-bz);
+	}
+	.cg-pin {
+		position: absolute;
+		bottom: 0;
+		display: flex;
+		justify-content: center;
+		width: var(--cg-tok);
+		height: 100%;
+		isolation: isolate;
+		translate: -50% 0;
+	}
+	/* The stem down into the bezel. */
+	.cg-pin::after {
+		position: absolute;
+		bottom: calc(var(--cg-bz) * -1);
+		left: 50%;
+		z-index: -1;
+		width: 2px;
+		height: 1rem;
+		margin-left: -1px;
+		content: "";
+		background: color-mix(in oklab, var(--foreground) 28%, transparent);
+		border-radius: 2px;
+	}
+	.cg-pin[data-state="reached"]::after {
+		background: var(--cg-gold-rim);
+	}
+	.cg-pin[data-state="next"]::after {
+		background: var(--cg-amber-ink);
+	}
+	/* The socket a token is stamped into. */
+	.cg-slot {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: var(--cg-tok);
+		height: var(--cg-tok);
+		border: 2px dashed color-mix(in oklab, var(--foreground) 22%, transparent);
+		border-radius: 9999px;
+	}
+	.cg-pin > .cg-token {
+		position: relative;
+	}
+
+	/* The percent under each milestone. */
+	.cg-scale {
+		position: relative;
+		height: 1.25rem;
+		margin-inline: var(--cg-bz);
+		margin-top: 0.375rem;
+	}
+	.cg-scale > span {
+		position: absolute;
+		top: 0;
+		font-size: 0.75rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		color: var(--muted-foreground);
+		white-space: nowrap;
+		translate: -50% 0;
+	}
+	.cg-scale > span[data-reached] {
+		color: var(--foreground);
+	}
+}

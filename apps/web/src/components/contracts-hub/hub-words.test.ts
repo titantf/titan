@@ -1,0 +1,88 @@
+import { describe, expect, test } from "bun:test";
+
+import { dropWords, paceLine, rewardsLine, rewardText } from "./hub-words";
+import { sampleHub } from "./sample-hub";
+import type { HubReward } from "./types";
+
+const key: HubReward = {
+	amount: 1,
+	item: { image: "images/items/key.png", name: "Key", quality: "Rare" },
+	kind: "item",
+};
+
+describe("rewards as text", () => {
+	test("credits are money, the rest counts", () => {
+		expect(rewardText({ amount: 4500, kind: "credits" })).toBe("$45.00");
+		expect(rewardText({ amount: 1500, kind: "xp" })).toBe("1,500 XP");
+		expect(rewardText(key)).toBe("Rare Key");
+		expect(rewardText({ ...key, amount: 2 })).toBe("2 × Rare Key");
+	});
+
+	test("the claim message names the unit of credits", () => {
+		expect(
+			rewardsLine([
+				{ amount: 4500, kind: "credits" },
+				{ amount: 1500, kind: "xp" },
+				key,
+			])
+		).toBe("$45.00 credits, 1,500 XP and Rare Key");
+		expect(rewardsLine([{ amount: 100, kind: "gems" }])).toBe("100 gems");
+	});
+});
+
+describe("paceLine", () => {
+	test("says what the estimate is based on", () => {
+		const play = paceLine({
+			basis: "play",
+			fraction: 0.4,
+			kind: "eta",
+			measuredSeconds: 7200,
+			secondsLeft: 10_800,
+			verdict: "on-pace",
+		});
+		expect(play).toEqual({
+			detail: "40% done in 2 h of play.",
+			text: "About 3 h of play left at your pace",
+			verdict: "on-pace",
+		});
+		const clock = paceLine({
+			basis: "clock",
+			fraction: 0.5,
+			kind: "eta",
+			measuredSeconds: 172_800,
+			secondsLeft: 172_800,
+			verdict: null,
+		});
+		expect(clock?.text).toBe(
+			"About 2 days left at your pace, time away included"
+		);
+	});
+
+	test("no estimate is said in words, or not at all", () => {
+		expect(paceLine({ kind: "none", reason: "early" })?.text).toBe(
+			"Too early to estimate"
+		);
+		expect(paceLine({ kind: "none", reason: "stalled" })?.text).toBe(
+			"No estimate: no progress for 2 days"
+		);
+		expect(paceLine({ kind: "none", reason: "done" })).toBeNull();
+	});
+});
+
+describe("dropWords", () => {
+	const hub = sampleHub(Date.UTC(2026, 10, 30), "busy");
+	const night = hub.contracts.find((c) => c.id === "job-night");
+
+	test("states the fee and whether the player can pay it", () => {
+		if (!night) {
+			throw new Error("no sample contract");
+		}
+		const words = dropWords(night, 12_000);
+		expect(words.canPay).toBe(true);
+		expect(words.description).toContain("$110.88 credits");
+		expect(dropWords(night, 11_087).canPay).toBe(false);
+		expect(dropWords({ ...night, dropFeeCents: 0 }, 0)).toMatchObject({
+			canPay: true,
+		});
+	});
+});

@@ -1,0 +1,61 @@
+/*
+ * Battle pass, part 6 of 6 (imported in order by battlepass.css): the
+ * calm versions of every part for reduced motion and the Quiet look.
+ */
+@layer components {
+	/* ------------------------------------------------------------------ */
+	/* Calm versions.                                                      */
+	/* ------------------------------------------------------------------ */
+	@media (prefers-reduced-motion: reduce) {
+		.bp-xp-fill,
+		.bp-seal[data-stamp],
+		.bp-tier[data-punch] .bp-hole,
+		.bp-stub-unlock,
+		.bp-tierup-stub {
+			animation: none !important;
+		}
+		.bp-stub[data-unlocking] {
+			animation: bp-calm-in 320ms linear var(--bp-delay, 0ms) both !important;
+		}
+		.bp-stub-unlock {
+			display: none;
+		}
+		.bp-xp-fill,
+		.bp-buy {
+			transition: none;
+		}
+	}
+	@keyframes bp-calm-in {
+		from {
+			opacity: 0.55;
+		}
+	}
+	html[data-quiet] .bp-hero-slab {
+		opacity: 0.45;
+	}
+	html[data-quiet] .bp-hero-grid {
+		display: none;
+	}
+	html[data-quiet] :is(.bp-ticket, .bp-seal) {
+		rotate: 0deg;
+	}
+	html[data-quiet]
+		:is(
+			.bp-xp-fill,
+			.bp-seal[data-stamp],
+			.bp-tier[data-punch] .bp-hole,
+			.bp-stub-unlock,
+			.bp-tierup-stub
+		) {
+		animation: none;
+	}
+	html[data-quiet] .bp-stub[data-unlocking] {
+		animation: bp-calm-in 320ms linear var(--bp-delay, 0ms) both;
+	}
+	html[data-quiet] .bp-stub-unlock {
+		display: none;
+	}
+	html[data-quiet] .bp-buy:hover:not(:disabled) {
+		translate: none;
+	}
+}

@@ -1,0 +1,239 @@
+// titan-api: the player's flat snapshot in memory (g_Flat, g_Revs,
+// g_Sections) and its SQLite cache (§7.1): loaded at connect, replaced per
+// section by a snapshot response, patched by batch `hot` values (§7.2).
+
+/** The statement that writes one flat value to the cache (null when SQLite is unusable). */
+static DBStatement Players_PrepareValueInsert()
+{
+	return Store_Prepare("INSERT OR REPLACE INTO snapshot_values (steamid, path, value) VALUES (?, ?, ?)");
+}
+
+/** One flat value into memory and, when `ins` is prepared, into the SQLite cache. */
+static void Players_CacheValue(int client, DBStatement ins, const char[] path, const char[] value)
+{
+	g_Flat[client].SetString(path, value);
+	if (ins != null)
+	{
+		SQL_BindParamString(ins, 0, g_sSteamId[client], false);
+		SQL_BindParamString(ins, 1, path, false);
+		SQL_BindParamString(ins, 2, value, false);
+		Store_Exec(ins);
+	}
+}
+
+static void Players_RemoveSection(int client, const char[] section)
+{
+	char prefix[PATH_LEN], key[PATH_LEN];
+	Format(prefix, sizeof(prefix), "%s.", section);
+	int len = strlen(prefix);
+	StringMapSnapshot snap = g_Flat[client].Snapshot();
+	for (int i = 0; i < snap.Length; i++)
+	{
+		snap.GetKey(i, key, sizeof(key));
+		if (strncmp(key, prefix, len) == 0)
+		{
+			g_Flat[client].Remove(key);
+		}
+	}
+	delete snap;
+}
+
+void Players_LoadCache(int client)
+{
+	DBStatement stmt = Store_Prepare("SELECT path, value FROM snapshot_values WHERE steamid = ?");
+	if (stmt == null)
+	{
+		return;
+	}
+	SQL_BindParamString(stmt, 0, g_sSteamId[client], false);
+	int rows = 0;
+	if (Store_Exec(stmt))
+	{
+		char path[PATH_LEN], value[VALUE_LEN];
+		while (SQL_FetchRow(stmt))
+		{
+			SQL_FetchString(stmt, 0, path, sizeof(path));
+			SQL_FetchString(stmt, 1, value, sizeof(value));
+			g_Flat[client].SetString(path, value);
+			rows++;
+		}
+	}
+	delete stmt;
+	stmt = Store_Prepare("SELECT section, rev FROM snapshot_cache WHERE steamid = ?");
+	if (stmt != null)
+	{
+		SQL_BindParamString(stmt, 0, g_sSteamId[client], false);
+		if (Store_Exec(stmt))
+		{
+			char section[64], rev[REV_LEN];
+			while (SQL_FetchRow(stmt))
+			{
+				SQL_FetchString(stmt, 0, section, sizeof(section));
+				SQL_FetchString(stmt, 1, rev, sizeof(rev));
+				g_Revs[client].SetString(section, rev);
+			}
+		}
+		delete stmt;
+	}
+	if (rows > 0)
+	{
+		g_bLoaded[client] = true;
+		g_bFromCache[client] = true;
+		Players_FireLoaded(client, true);
+	}
+}
+
+/** Replace one section's flat values (memory + cache) and record its rev. Inside a transaction. */
+static void Players_CacheSection(int client, const char[] section, JSONObject values, JSONObject revs, int now)
+{
+	Players_RemoveSection(client, section);
+	DBStatement del = Store_Prepare("DELETE FROM snapshot_values WHERE steamid = ? AND substr(path, 1, length(?) + 1) = ? || '.'");
+	if (del != null)
+	{
+		SQL_BindParamString(del, 0, g_sSteamId[client], false);
+		SQL_BindParamString(del, 1, section, false);
+		SQL_BindParamString(del, 2, section, false);
+		Store_Exec(del);
+		delete del;
+	}
+	char path[PATH_LEN], value[VALUE_LEN], rev[REV_LEN];
+	DBStatement ins = Players_PrepareValueInsert();
+	JSONObjectKeys keys = values.Keys();
+	while (keys.ReadKey(path, sizeof(path)))
+	{
+		values.GetString(path, value, sizeof(value));
+		Players_CacheValue(client, ins, path, value);
+	}
+	delete keys;
+	delete ins;
+
+	rev[0] = '\0';
+	if (revs != null)
+	{
+		revs.GetString(section, rev, sizeof(rev));
+	}
+	g_Revs[client].SetString(section, rev);
+	DBStatement meta = Store_Prepare("INSERT OR REPLACE INTO snapshot_cache (steamid, section, rev, fetched_at) VALUES (?, ?, ?, ?)");
+	if (meta != null)
+	{
+		SQL_BindParamString(meta, 0, g_sSteamId[client], false);
+		SQL_BindParamString(meta, 1, section, false);
+		SQL_BindParamString(meta, 2, rev, false);
+		SQL_BindParamInt(meta, 3, now);
+		Store_Exec(meta);
+		delete meta;
+	}
+}
+
+/** Keep the live sections for TitanAPI_GetJSON (merged on partial fetches). Takes `sections`. */
+static void Players_KeepSections(int client, JSONObject sections, bool full)
+{
+	if (sections == null)
+	{
+		return;
+	}
+	if (full || g_Sections[client] == null)
+	{
+		delete g_Sections[client];
+		g_Sections[client] = sections;
+		return;
+	}
+	char section[64];
+	JSONObjectKeys keys = sections.Keys();
+	while (keys.ReadKey(section, sizeof(section)))
+	{
+		JSON child = sections.Get(section);
+		if (child != null)
+		{
+			g_Sections[client].Set(section, child);
+			delete child;
+		}
+	}
+	delete keys;
+	delete sections;
+}
+
+/** Apply a snapshot body: flat values (memory + SQLite cache), revs, live sections. */
+void Players_ApplySnapshot(int client, JSONObject data, bool full)
+{
+	JSONObject flat = view_as<JSONObject>(data.Get("flat"));
+	JSONObject revs = view_as<JSONObject>(data.Get("revs"));
+	JSONObject sections = view_as<JSONObject>(data.Get("sections"));
+	ArrayList updated = new ArrayList(ByteCountToCells(64));
+	int now = GetTime();
+	char section[64];
+
+	Store_Begin();
+	if (flat != null)
+	{
+		JSONObjectKeys sectionKeys = flat.Keys();
+		while (sectionKeys.ReadKey(section, sizeof(section)))
+		{
+			JSONObject values = view_as<JSONObject>(flat.Get(section));
+			if (values == null)
+			{
+				continue;
+			}
+			Players_CacheSection(client, section, values, revs, now);
+			delete values;
+			updated.PushString(section);
+		}
+		delete sectionKeys;
+	}
+	Store_Commit();
+
+	Players_KeepSections(client, sections, full);
+
+	bool firstLive = !g_bLoaded[client] || g_bFromCache[client];
+	g_bLoaded[client] = true;
+	g_bFromCache[client] = false;
+	// In-flight counters are NOT cleared here: they leave only with their own
+	// counters.delta result (Counters_SettleInFlight, §6).
+	if (firstLive)
+	{
+		Players_FireLoaded(client, false);
+	}
+	else
+	{
+		Players_FireSectionsUpdated(client, updated);
+	}
+	Players_FireSnapshotReady(client);
+	delete updated;
+	delete flat;
+	delete revs;
+}
+
+/** Batch response `hot`: { "<path>": "<value>" } patches, no refetch (§7.2). */
+void Players_ApplyHot(const char[] steamid, JSONObject values)
+{
+	int client = Players_FindBySteamId(steamid);
+	if (client == 0 || g_Flat[client] == null)
+	{
+		return;
+	}
+	ArrayList sections = new ArrayList(ByteCountToCells(64));
+	DBStatement ins = Players_PrepareValueInsert();
+	char path[PATH_LEN], value[VALUE_LEN], section[64];
+	Store_Begin();
+	JSONObjectKeys keys = values.Keys();
+	while (keys.ReadKey(path, sizeof(path)))
+	{
+		values.GetString(path, value, sizeof(value));
+		Players_CacheValue(client, ins, path, value);
+		int dot = FindCharInString(path, '.');
+		if (dot > 0)
+		{
+			strcopy(section, dot + 1 < sizeof(section) ? dot + 1 : sizeof(section), path);
+			if (sections.FindString(section) == -1)
+			{
+				sections.PushString(section);
+				Players_RefetchAfterInFlight(client, section);
+			}
+		}
+	}
+	delete keys;
+	Store_Commit();
+	delete ins;
+	Players_FireSectionsUpdated(client, sections);
+	delete sections;
+}

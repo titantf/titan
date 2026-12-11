@@ -1,0 +1,77 @@
+---
+title: Leaderboards
+description: The website leaderboards (overall, activity, casino, countries, Dodgeball League) and the in-game rank and leaderboard commands.
+---
+
+The <SiteLink href="/leaderboards">leaderboards</SiteLink> page has a tab for each board. Your
+**score** is your total XP, and the level shown next to it comes from that score (see
+[levels and XP](/docs/getting-started/levels)). The boards are recalculated at most every
+**5 minutes**. Click a column header to sort a table by that column.
+
+| Tab | Who is on it | Order |
+| --- | --- | --- |
+| Overall | The top **10** players by score | Score |
+| Activity | The **25** players with the most activity posts plus forum threads | Activity score |
+| Casino | The top **25** players by score | Coinflip wins |
+| Countries | Every country, with the stats of its players added up | Combined score |
+| Dodgeball League | The top **25** players by season 1 skill rating | Season 2 skill rating |
+
+The tab bar also links to the couples leaderboard and the MvM leaderboard.
+
+## Overall
+
+Each row shows the player's country, score, level, currency, gems, kills, assists, deaths, KDR,
+rounds won, quests completed and two battle pass columns (Killing Camp and Tour of Destruction).
+
+## Activity
+
+The activity score counts what you do on the activity feed and the forum:
+
+| Action | Points each |
+| --- | --- |
+| Activity post | 10 |
+| Activity comment | 1 |
+| Post you subscribed to | 0.2 |
+| Like received on a post | 5 |
+| Like received on a comment | 2.5 |
+| Like given on a post | 2 |
+| Like given on a comment | 1 |
+| Forum thread | 20 |
+| Forum comment | 1 |
+| Thread you subscribed to | 2 |
+| Reaction given on a thread | 0.4 |
+| Reaction received on your threads | 0.2 |
+| Like given on a forum comment | 2 |
+| Like received on a forum comment | 0.1 |
+
+The total is rounded to a whole number. Deleted posts, threads and comments do not count. You
+can filter the table by player name.
+
+## Casino
+
+For each player: coinflip wins and losses (finished coinflips only), jackpot wins, safes opened
+and lotteries won.
+
+## Countries
+
+Each row adds up the score, currency, gems, kills, assists, deaths, rounds won, quests completed
+and Killing Camp battle pass of every player from that country, and shows the number of players.
+Players without a country are left out. You can filter the table by country name.
+
+## Dodgeball League
+
+Skill rating and top rocket speed (in MPH) for season 1, and skill rating, season high and top
+speed for season 2.
+
+## In game
+
+| Command | What it does |
+| --- | --- |
+| `!leaderboards` (or `!lb`, `!leaderboard`, `!top`, `!top10` and the other `!top` numbers) | Opens **Leaderboards - Overall**: the players by XP, six per page, with **[&lt;]** and **[&gt;]** to page |
+| `!ntop` (or `!topnations`, `!nation`, `!national` and similar) | Opens **Top Countries - Overall**. Pick a country to see its top players |
+| `!rank` (or `!pos`, `!position`, `!place`, `!xp`, `!exp`, `!level`) | Posts your level, XP bar and your place among all players to the chat |
+| `!nrank` (or `!nr`) | Posts your place among the players of your country to the chat |
+
+On the overall panel, **[Top Nations]** switches to the countries list, and inside a country
+**[Overall Top Players]** switches back. `!rank` and `!nrank` can be used once every **5
+seconds**.

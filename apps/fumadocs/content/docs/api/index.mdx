@@ -1,0 +1,104 @@
+---
+title: Overview
+description: The titan.tf REST API used by the website, the mobile app, the browser extension, Titan Desktop and the trade bot.
+---
+
+<Figure name="api" />
+
+The website, the mobile app, the browser extension, the Titan Desktop app and the
+trade bot all use the same REST API under `/api` on the main site
+(`https://titan.tf/api/...`).
+
+- **Reference:** the pages under **Reference** in the sidebar, one per route,
+  grouped by area. They are generated from the API's own OpenAPI description and
+  show each route's parameters, request body, responses and example requests.
+  They cover public routes, routes for signed-in players and the game server API.
+- **Machine-readable description:** `/api/openapi.json` (OpenAPI 3.1), generated
+  from the server's own route table. It lists every route, staff routes included.
+  A route that needs sign-in shows how (`security`) and the lowest role allowed
+  (`x-required-role`). Some routes are listed without a response schema yet.
+
+## Public and signed-in routes
+
+Many read routes answer without signing in, for example the market listings
+(`/api/market/listings`), the shop items (`/api/commerce/shop/items`), the forum
+categories (`/api/forum/categories`) and the overall leaderboard
+(`/api/stats/leaderboards/overall`). Other routes need a session, and staff
+routes also need a staff role. Each reference page and `/api/openapi.json` tell
+you which.
+
+| Who | How they sign in |
+| --- | --- |
+| Players | Sign in with Steam. Requests then carry the `hype.session_token` cookie. A route that needs a session answers `401 UNAUTHORIZED` without one, and a route that needs a higher role answers `403 FORBIDDEN`. |
+| Server-to-server integrations | Their own bearer token (`Authorization: Bearer ...`): manual job triggers, the CI patch hook, the staff ticket RSS feed, posting updates to Discord, and the trade bot. |
+| Game servers | A game server token (`Authorization: Bearer gs_...`) that staff issue per server. |
+
+Changes made with the session cookie are accepted only from origins the server
+trusts (the website, the mobile app and Titan Desktop); from anywhere else they
+get `403 CSRF`. Browsers on other websites cannot read the API with your
+session either, so the reference pages show example requests but do not send
+them.
+
+## Conventions
+
+| Topic | Rule |
+| --- | --- |
+| Errors | Errors are JSON in the shape `{ "error": { "code", "message", "details"? } }`. The sign-in routes under `/api/auth` answer errors as a flat `{ "code", "message" }`. Switch on `code`, not on `message`. |
+| Lists | Feeds use `?cursor=&limit=` and answer `{ items, nextCursor }` (`null` means the last page). Tables use `?page=&limit=` and answer `{ items, page, limit, pages, total }`. The largest `limit` is 100 and the largest `page` is 10,000. |
+| Retries | Routes that support it take an `Idempotency-Key` header with a UUID; some changes require it (`400 IDEMPOTENCY_KEY_REQUIRED`). For 24 hours, a retry with the same key and the same request returns the original response with the header `Idempotent-Replayed: true`. The same key with a different request gets `409 IDEMPOTENCY_KEY_REUSED`, and a retry while the first request still runs gets `409 IN_PROGRESS`. |
+| Limits | Request bodies are limited to **256 KiB** by default, **1 MiB** under `/api/social/blog`, `/api/social/patches`, `/api/servers/game` and `/api/game`, and **1600 KiB** for `/api/workshop/uploads/audio`, the sound upload of the Item Designer (`413 PAYLOAD_TOO_LARGE`). Rate-limited routes send `X-RateLimit-Limit` and `X-RateLimit-Remaining`; over the limit you get `429 RATE_LIMITED` with `Retry-After`. |
+| Caching | Responses are `Cache-Control: private, no-store` unless a route sets its own. Responses carry weak `ETag`s, except on game server routes. |
+
+<Figure name="api-idempotency" />
+
+## Live updates
+
+`GET /api/live` is one Server-Sent Events stream per client. It tells the
+client that something changed; it never carries the data itself. After a hint
+the client reads the usual `GET` route again.
+
+| Event | Data | What the client does |
+| --- | --- | --- |
+| `ready` | `{ "live": "<cursor>", "resumed": true or false, "scopes": ["public", "own", "admin"] }` | First event of every stream. `scopes` lists what this stream receives. When `resumed` is `false`, refetch what is on screen. |
+| `hints` | `{ "hints": [{ "topic": "coinflips", "id": "1234" }] }` | Refetch the lists of each topic, or the one record when `id` is present. |
+| `reset` | `{ "live": "<cursor>" }` | Hints were lost on the server: refetch everything that is live. |
+
+A signed-out stream receives public topics only. A signed-in stream (the
+`hype.session_token` cookie, as for every other route) also receives hints
+about its own account, and admin topics when the account has the admin role.
+The stream ends when its session ends, at the latest after 30 minutes; the
+client connects again.
+
+To continue after a drop, send the last event id you saw as the
+`Last-Event-ID` header or as `?live=<cursor>`. The cursor is an opaque
+string: send it back unchanged, and expect a new one with every event. A
+comment line (`: hb`) arrives every 15 seconds while nothing changes. The
+website opens its stream with `?presence=1`, which keeps the signed-in user
+"online on the web" while the stream is open; other clients leave it out. `429 RATE_LIMITED` means too many open
+streams (6 per session, 12 per account, 30 per address, 300 per IPv6 /48) and
+`503 LIVE_UNAVAILABLE` that the server cannot send hints right now: both carry
+`Retry-After`, and polling keeps working meanwhile. A server without the
+stream answers `404`.
+
+## Compatibility
+
+The API is not versioned by URL: every area lives at `/api/<area>/...`. When a
+field or route is renamed, the old name stays as an alias for a while (for
+example, the overall and casino leaderboards still send `rows` next to `items`).
+Deprecated routes are marked `deprecated` in the reference and in
+`/api/openapi.json`.
+
+The mobile app and the browser extension identify themselves with
+`X-Hype-Client: <app>/<version>` (for example `native/1.2.0` or
+`extension/0.1.0`). `GET /api/client-versions` returns the oldest build of each
+that the API still supports:
+
+```json
+{ "minimum": { "native": "1.0.0", "extension": "0.1.0" } }
+```
+
+The app and the extension check it and ask you to update when they are older.
+Titan Desktop does not send `X-Hype-Client`, so it is not version-gated.
+
+Bots and other integrations should read `/api/openapi.json` and follow the
+same rules: ignore unknown fields and switch on error `code`.

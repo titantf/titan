@@ -1,0 +1,115 @@
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useThemeColor } from "heroui-native";
+import { FlatList, Pressable, Text, View } from "react-native";
+
+import { Avatar, LoadMore, Refresh, StateView } from "@/components/ui";
+import { useInfiniteApi } from "@/hooks/use-api";
+import { formatCompact, plural, timeAgo } from "@/lib/format";
+import { nextPageParam } from "@/lib/request";
+import type { ThreadFeedPage, ThreadListItem } from "@/lib/types";
+
+// A crash in this screen keeps the header / tab bar and offers "Go home".
+export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
+
+/** One spoken label for the row (title, author, time, counts). */
+function threadRowLabel(thread: ThreadListItem): string {
+	return [
+		thread.pinned ? "Pinned" : null,
+		thread.locked ? "Locked" : null,
+		thread.title,
+		`by ${thread.author.name}`,
+		timeAgo(thread.lastActivityAt),
+		plural(thread.comments, "comment"),
+	]
+		.filter(Boolean)
+		.join(", ");
+}
+
+function ThreadRow({ thread }: { thread: ThreadListItem }) {
+	const muted = useThemeColor("muted");
+	return (
+		<Pressable
+			accessibilityHint="Opens the thread"
+			accessibilityLabel={threadRowLabel(thread)}
+			accessibilityRole="button"
+			className="gap-1.5 border-border border-b px-4 py-3 active:opacity-60"
+			onPress={() =>
+				router.push({ params: { id: thread.id }, pathname: "/forum/[id]" })
+			}
+		>
+			<View className="flex-row items-center gap-2">
+				{thread.pinned ? <Ionicons color={muted} name="pin" size={12} /> : null}
+				{thread.locked ? (
+					<Ionicons color={muted} name="lock-closed" size={12} />
+				) : null}
+				<Text
+					className="flex-1 font-semibold text-foreground text-sm"
+					numberOfLines={2}
+				>
+					{thread.title}
+				</Text>
+			</View>
+			{thread.excerpt ? (
+				<Text className="text-muted text-sm" numberOfLines={2}>
+					{thread.excerpt}
+				</Text>
+			) : null}
+			<View className="flex-row items-center gap-2">
+				<Avatar size={16} uri={thread.author.avatar} />
+				<Text className="flex-1 text-muted text-xs" numberOfLines={1}>
+					{thread.author.name} · {timeAgo(thread.lastActivityAt)}
+				</Text>
+				<Ionicons color={muted} name="chatbubble-outline" size={12} />
+				<Text className="text-muted text-xs tabular-nums">
+					{formatCompact(thread.comments)}
+				</Text>
+				<Ionicons color={muted} name="eye-outline" size={12} />
+				<Text className="text-muted text-xs tabular-nums">
+					{formatCompact(thread.views)}
+				</Text>
+			</View>
+		</Pressable>
+	);
+}
+
+const FEED_QUERY = { feed: "recent", limit: 20 } as const;
+
+export default function ForumScreen() {
+	// Every loaded page lives in the (persisted) query cache: a refetch of
+	// page 1 or a pull-to-refresh keeps the pages below it.
+	const feed = useInfiniteApi<ThreadListItem, ThreadFeedPage>(
+		"/api/forum/threads",
+		FEED_QUERY,
+		{ nextPage: nextPageParam }
+	);
+
+	return (
+		<FlatList
+			className="flex-1 bg-background"
+			data={feed.items}
+			keyExtractor={(item) => item.id}
+			ListEmptyComponent={
+				<StateView
+					empty={{ icon: "chatbubbles-outline", title: "No threads yet" }}
+					error={feed.error}
+					loading={feed.loading}
+					onRetry={feed.refresh}
+				/>
+			}
+			ListFooterComponent={
+				<LoadMore
+					hasMore={feed.hasMore}
+					loading={feed.fetchingMore}
+					onPress={feed.loadMore}
+				/>
+			}
+			onEndReached={feed.loadMore}
+			onEndReachedThreshold={0.5}
+			refreshControl={
+				<Refresh onRefresh={feed.refresh} refreshing={feed.refreshing} />
+			}
+			renderItem={({ item }) => <ThreadRow thread={item} />}
+		/>
+	);
+}

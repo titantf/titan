@@ -1,0 +1,48 @@
+# Edge proxy for docker-compose.prod-example.yml (Caddy: automatic HTTPS).
+# Only this service publishes ports; api/web/docs/mongo stay on the private
+# compose network.
+#
+# Client IP: Caddy OVERWRITES X-Real-IP with the TCP peer, and the app reads
+# it via CLIENT_IP_HEADER=x-real-ip (web + api). Never publish the api port:
+# anyone reaching it directly could set X-Real-IP themselves.
+#
+# This file is for clients connecting to Caddy DIRECTLY. Behind Cloudflare's
+# proxy the TCP peer is a Cloudflare address: use Caddyfile.cloudflare.example.
+#
+# This file is for clients connecting to Caddy DIRECTLY. Behind Cloudflare's
+# proxy the TCP peer is a Cloudflare address: use Caddyfile.cloudflare.example.
+
+# Deploys and restarts: while a container is being replaced its address
+# refuses connections for a moment. Without retries Caddy answers 502 at once;
+# with them it dials again (Docker DNS then returns the other replica, or the
+# new container) for up to 5 s. Only a failed dial is retried for every
+# method: once a request was sent, Caddy repeats it for GET only.
+(retry_upstream) {
+	lb_try_duration 5s
+	lb_try_interval 250ms
+}
+
+# Deploys and restarts: while a container is being replaced its address
+# refuses connections for a moment. Without retries Caddy answers 502 at once;
+# with them it dials again (Docker DNS then returns the other replica, or the
+# new container) for up to 5 s. Only a failed dial is retried for every
+# method: once a request was sent, Caddy repeats it for GET only.
+(retry_upstream) {
+	lb_try_duration 5s
+	lb_try_interval 250ms
+}
+
+{$SITE_HOST:hype.example.com} {
+	encode zstd gzip
+	reverse_proxy web:3001 {
+		header_up X-Real-IP {remote_host}
+		import retry_upstream
+	}
+}
+
+{$DOCS_HOST:docs.hype.example.com} {
+	encode zstd gzip
+	reverse_proxy docs:4000 {
+		import retry_upstream
+	}
+}

@@ -1,0 +1,95 @@
+import { DESIGNER_KINDS } from "@hype/contracts/workshop-designer";
+import { buttonVariants } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
+import { BrushIcon, PackageOpenIcon } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { BackLink } from "@/components/site/back-link";
+import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { SignInRequired } from "@/components/site/sign-in-required";
+import { SubmissionForm } from "@/components/workshop/submission-form";
+import { getMe } from "@/lib/session";
+
+export const metadata: Metadata = {
+	description: "Create a new workshop submission.",
+	title: "New Submission",
+};
+
+const HEADING = "font-display font-extrabold text-xl uppercase leading-tight";
+
+/**
+ * Two ways to submit: make the item in the Item Designer (open to everyone),
+ * or describe something made elsewhere in the form below (signed in).
+ */
+export default async function NewSubmissionPage() {
+	const me = await getMe();
+	return (
+		<PageContainer className="max-w-5xl">
+			<BackLink href="/workshop">Workshop</BackLink>
+			<PageHeader
+				description="Two ways in: make the item here, or send in something you made elsewhere."
+				title="New Submission"
+			/>
+			<div className="grid gap-4 md:grid-cols-2">
+				<section className="flex flex-col gap-3 rounded-xl bg-brand/15 p-5">
+					<BrushIcon aria-hidden className="size-6 text-brand-text" />
+					<h2 className={HEADING}>Design it here</h2>
+					<p className="text-sm">
+						Name tags, dyes, chat lines and sounds are made in the Item
+						Designer. You see and hear them as the game will, and a song is cut
+						to the right length for you.
+					</p>
+					<p className="text-muted-foreground text-xs">
+						{DESIGNER_KINDS.map((kind) => kind.label).join(", ")}.
+					</p>
+					<Link
+						className={cn(buttonVariants(), "mt-auto w-fit")}
+						href="/workshop/designer"
+					>
+						Open the Item Designer
+					</Link>
+				</section>
+				<section className="flex flex-col gap-3 rounded-xl bg-card p-5">
+					<PackageOpenIcon
+						aria-hidden
+						className="size-6 text-muted-foreground"
+					/>
+					<h2 className={HEADING}>Submit something made elsewhere</h2>
+					<p className="text-sm">
+						Weapons, maps, missions, sprays, trails and anything else that needs
+						Valve's tools or your own files. You describe it and link to the
+						files.
+					</p>
+					<a
+						className={cn(
+							buttonVariants({ variant: "outline" }),
+							"mt-auto w-fit"
+						)}
+						href="#submit-form"
+					>
+						Fill in the form below
+					</a>
+				</section>
+			</div>
+			<section
+				aria-labelledby="submit-form-title"
+				className="scroll-mt-20 pt-8"
+				id="submit-form"
+			>
+				<h2 className={HEADING} id="submit-form-title">
+					The submission form
+				</h2>
+				{me ? (
+					<SubmissionForm />
+				) : (
+					<div className="pt-4">
+						<SignInRequired
+							callbackURL="/workshop/new"
+							description="Sign in with Steam to submit to the workshop."
+						/>
+					</div>
+				)}
+			</section>
+		</PageContainer>
+	);
+}

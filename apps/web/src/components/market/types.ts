@@ -1,0 +1,32 @@
+// Response shapes of /api/market/*: the single source is
+// `@hype/contracts/market` (shared with the server and native app).
+export type {
+	BoxContent,
+	BuyListingResult,
+	BuyMysteryboxResult,
+	CreateListingBody,
+	CreateListingResult,
+	CreateMysteryboxBody,
+	InventoryEntry,
+	ItemListings,
+	Items,
+	Listing,
+	ListingGroup,
+	ListingWant,
+	MarketItem,
+	MarketUser,
+	Mysterybox,
+	OfferCounts,
+	OfferSide,
+	OfferTransition,
+	PartnerCheck,
+	PartnerInventory,
+	PartnerStatus,
+	RemoveListingResult,
+	SendOfferBody,
+	StakeItem,
+	TradeOffer,
+	TradeStatus,
+	TradeUrl,
+} from "@hype/contracts/market";
+export type { CursorPage, SearchedPage } from "@hype/contracts/pagination";

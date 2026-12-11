@@ -1,0 +1,35 @@
+{
+  "name": "extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "titan.tf browser extension",
+  "type": "module",
+  "scripts": {
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox",
+    "check-types": "tsc --noEmit",
+    "compile": "tsc --noEmit",
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
+    "e2e": "playwright test -c e2e/playwright.config.ts",
+    "postinstall": "wxt prepare",
+    "test": "bun test ./lib",
+    "zip": "wxt zip",
+    "zip:firefox": "wxt zip -b firefox"
+  },
+  "dependencies": {
+    "@hype/contracts": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/bun": "catalog:",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.2.3",
+    "@wxt-dev/module-react": "^1.1.5",
+    "typescript": "^7.0.2",
+    "web-ext": "^10.5.0",
+    "wxt": "^0.21.5"
+  }
+}

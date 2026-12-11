@@ -1,0 +1,240 @@
+import type { mongoose } from "@hype/db";
+import {
+	NOTIFICATION_CATEGORIES,
+	type NotificationCategory,
+	NotificationModel,
+} from "@hype/db";
+
+type ClientSession = mongoose.ClientSession;
+type ObjectId = mongoose.Types.ObjectId;
+
+/** Filters of the legacy notification centre: none (= Recent), a year, or a sender category. */
+const YEAR_RE = /^\d{4}$/u;
+
+export type NotificationFilter =
+	| { kind: "recent" }
+	| { kind: "year"; year: number }
+	| { kind: "category"; category: NotificationCategory };
+
+export function parseNotificationFilter(
+	raw: string | undefined
+): NotificationFilter {
+	if (!raw || raw === "recent") {
+		return { kind: "recent" };
+	}
+	if (YEAR_RE.test(raw)) {
+		return { kind: "year", year: Number(raw) };
+	}
+	if ((NOTIFICATION_CATEGORIES as readonly string[]).includes(raw)) {
+		return { category: raw as NotificationCategory, kind: "category" };
+	}
+	return { kind: "recent" };
+}
+
+/**
+ * Mongo filter for a notification-centre view. Year filters select that
+ * calendar year (UTC). Legacy used `date < <cutoff>` ("older than"), a bug.
+ */
+export function notificationFilterQuery(
+	recipientId: string | ObjectId,
+	filter: NotificationFilter
+): Record<string, unknown> {
+	const base: Record<string, unknown> = { recipientId };
+	if (filter.kind === "year") {
+		base.createdAt = {
+			$gte: new Date(Date.UTC(filter.year, 0, 1)),
+			$lt: new Date(Date.UTC(filter.year + 1, 0, 1)),
+		};
+	} else if (filter.kind === "category") {
+		base.category = filter.category;
+	}
+	return base;
+}
+
+/** The notification page's combined view: category, year, unread and a text search, together. */
+export interface NotificationView {
+	category?: string;
+	/** Legacy single `filter` (recent | year | category); `category`/`year` win over it. */
+	filter?: string;
+	q?: string;
+	unread?: boolean;
+	year?: number;
+}
+
+const escapeForRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+
+/** Mongo filter for a combined view. Unknown categories are ignored, like `parseNotificationFilter`. */
+export function notificationViewQuery(
+	recipientId: string | ObjectId,
+	view: NotificationView
+): Record<string, unknown> {
+	const legacy = parseNotificationFilter(view.filter);
+	const known =
+		view.category &&
+		(NOTIFICATION_CATEGORIES as readonly string[]).includes(view.category)
+			? view.category
+			: undefined;
+	const category =
+		known ?? (legacy.kind === "category" ? legacy.category : undefined);
+	const year = view.year ?? (legacy.kind === "year" ? legacy.year : undefined);
+	const base = notificationFilterQuery(
+		recipientId,
+		year ? { kind: "year", year } : { kind: "recent" }
+	);
+	if (category) {
+		base.category = category;
+	}
+	if (view.unread) {
+		base.read = false;
+	}
+	const q = view.q?.trim();
+	if (q) {
+		const re = new RegExp(escapeForRegex(q.slice(0, 80)), "iu");
+		base.$or = [{ title: re }, { message: re }];
+	}
+	return base;
+}
+
+interface LinkInput {
+	message?: string | null;
+	payload?: unknown;
+	title?: string | null;
+}
+
+const SAFE_PARAM = /^[\w#/-]{1,128}$/u;
+const SAFE_PATH = /^\/(?!\/)[\w\-/.#?=&%]*$/u;
+
+type LinkRule = [
+	match: (title: string, message: string) => boolean,
+	href: (p: string, viewerSteamId: string | null) => string | null,
+];
+
+const titleIs =
+	(...titles: string[]) =>
+	(title: string) =>
+		titles.includes(title);
+const titleHas = (part: string) => (title: string) => title.includes(part);
+const withParam = (base: string, path: (p: string) => string) => (p: string) =>
+	p ? path(p) : base;
+
+/** Legacy notifications.php routing (first match wins), mapped onto the new routes. */
+const LINK_RULES: LinkRule[] = [
+	[
+		titleIs("Support Reply", "Ticket Closed"),
+		(p) => (p ? `/tickets/${p}` : null),
+	],
+	[
+		// "Item Sold on Black Market" is the title of notifications written
+		// before the rename to Marketplace: old rows keep their link.
+		titleIs(
+			"New Item Acquired",
+			"Item Sold on Black Market",
+			"Item Sold on Marketplace",
+			"Item Traded on Marketplace",
+			"New Gift"
+		),
+		() => "/inventory",
+	],
+	[titleIs("Order Delivered", "Order Failed"), () => "/gems"],
+	[
+		(_, message) => message.includes("comment on your profile"),
+		(_, viewer) => (viewer ? `/u/${viewer}` : "/profiles"),
+	],
+	[
+		titleHas("Super Jackpot #"),
+		withParam("/casino/jackpot", (p) => `/casino/jackpot?round=${p}`),
+	],
+	[
+		titleHas("Lottery #"),
+		withParam("/casino/lottery", (p) => `/casino/lottery?round=${p}`),
+	],
+	[
+		titleHas("Coinflip #"),
+		withParam("/casino/coinflips", (p) => `/casino/coinflips/${p}`),
+	],
+	[
+		titleHas("Giveaway #"),
+		withParam("/casino/giveaways", (p) => `/casino/giveaways/${p}`),
+	],
+	[titleHas("Trade Offer #"), () => "/trading"],
+	[titleHas("Article "), withParam("/help", (p) => `/help/article/${p}`)],
+	[
+		titleHas("Invoice #"),
+		withParam("/startups", (p) => `/startups/invoices/${p}`),
+	],
+	[titleHas("Moderation Activity"), () => "/admin"],
+];
+
+/**
+ * Deep link of a notification. New notifications set `payload.href`
+ * (a same-site path). Legacy rows carry `payload.parameters` and are routed by
+ * title exactly like notifications.php did.
+ */
+export function linkFor(
+	n: LinkInput,
+	viewerSteamId?: string | null
+): string | null {
+	const payload = (n.payload ?? {}) as { href?: unknown; parameters?: unknown };
+	if (typeof payload.href === "string" && SAFE_PATH.test(payload.href)) {
+		return payload.href;
+	}
+	const title = n.title ?? "";
+	const message = n.message ?? "";
+	const raw =
+		payload.parameters === null || payload.parameters === undefined
+			? ""
+			: String(payload.parameters);
+	const p = SAFE_PARAM.test(raw) ? raw : "";
+	const rule = LINK_RULES.find(([match]) => match(title, message));
+	if (rule) {
+		return rule[1](p, viewerSteamId ?? null);
+	}
+	if (!p) {
+		return null;
+	}
+	return p.includes("thread/") ? `/forum/${p}` : `/activity/${p}`;
+}
+
+export interface NotifyInput {
+	category?: NotificationCategory;
+	/** Same-site path the notification links to. */
+	href?: string;
+	message: string;
+	payload?: Record<string, unknown>;
+	/** `false` keeps it in-app only (default: pushed to the user's devices, see services/push). */
+	push?: boolean;
+	recipientId: string | ObjectId;
+	senderId?: string | ObjectId;
+	title: string;
+	/** Machine type, e.g. "referral.reward". */
+	type: string;
+}
+
+/**
+ * Create a notification (optionally inside a transaction). Every new
+ * notification is also a push candidate: the `push-dispatch` job sends it to
+ * the recipient's devices after commit, filtered by their preferences.
+ */
+export async function notify(
+	input: NotifyInput,
+	session?: ClientSession
+): Promise<void> {
+	await NotificationModel.create(
+		[
+			{
+				category: input.category ?? "system",
+				message: input.message,
+				payload: {
+					...input.payload,
+					...(input.href ? { href: input.href } : {}),
+				},
+				...(input.push === false ? { push: false } : {}),
+				recipientId: input.recipientId,
+				senderId: input.senderId,
+				title: input.title,
+				type: input.type,
+			},
+		],
+		{ session }
+	);
+}

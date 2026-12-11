@@ -1,0 +1,122 @@
+"use client";
+
+import { type ReactNode, useRef } from "react";
+
+import { useMe } from "@/hooks/use-me";
+import { useRefocusOnChange } from "@/hooks/use-refocus";
+import { api } from "@/lib/api-client";
+
+import { MarketItemView } from "./item-market/market-item-view";
+import type {
+	ItemMarketInitial,
+	TradeForListingResult,
+} from "./item-market/types";
+import { useItemMarket } from "./item-market/use-item-market";
+import type {
+	BuyListingResult,
+	CursorPage,
+	ItemListings as ItemListingsPage,
+	Listing,
+} from "./types";
+import { LoadMore, useCursorList } from "./use-cursor-list";
+import { MARKET_KEY, useMarketAction } from "./use-market-action";
+
+/**
+ * market.php?id=: one item of the Marketplace. This is the data side
+ * (listings, sales history, buy orders, the viewer's own state and every
+ * action); `MarketItemView` draws it.
+ */
+export function ItemListings({
+	initial,
+	market: initialMarket = {},
+	extra,
+}: {
+	initial: ItemListingsPage;
+	/** Summary, chart, sales and buy orders as the server page loaded them. */
+	market?: ItemMarketInitial;
+	extra?: ReactNode;
+}) {
+	const { item } = initial;
+	const { data: me } = useMe();
+	const { items: listings, query } = useCursorList<Listing, ItemListingsPage>({
+		initial,
+		path: `/api/market/listings/item/${item.id}`,
+		queryKey: [...MARKET_KEY, "item", item.id],
+		select: (page) => ({ items: page.listings, nextCursor: page.nextCursor }),
+	});
+	// Listings that ask for items, with what the viewer has of each want.
+	const trades = useCursorList<Listing, CursorPage<Listing>>({
+		params: { kind: "items" },
+		path: `/api/market/items/${item.id}/listings`,
+		queryKey: [...MARKET_KEY, "item-trades", item.id, me?.user.id ?? null],
+	});
+	const market = useItemMarket(item.id, initialMarket, Boolean(me));
+	const buy = useMarketAction(
+		(id: string, attempt) => {
+			market.touch();
+			return api.post<BuyListingResult>(
+				`/api/market/listings/${id}/buy`,
+				undefined,
+				attempt
+			);
+		},
+		{ success: (d) => `${d.label} was successfully purchased.` }
+	);
+	const trade = useMarketAction(
+		(vars: { give: string[]; id: string }, attempt) => {
+			market.touch();
+			return api.post<TradeForListingResult>(
+				`/api/market/listings/${vars.id}/trade`,
+				{ give: vars.give },
+				attempt
+			);
+		},
+		{ success: (d) => `Traded. ${d.label} is in your inventory.` }
+	);
+	// The bought listing (and its Buy button) leaves the list: focus the next
+	// listing's Buy button, or the list, instead of <body>.
+	const listRef = useRef<HTMLUListElement>(null);
+	useRefocusOnChange(listings.map((l) => l.id).join(","), () => {
+		const list = listRef.current;
+		return list?.querySelector<HTMLElement>("button") ?? list;
+	});
+
+	return (
+		<MarketItemView
+			buyPending={buy.isPending}
+			count={`${listings.length}${query.hasNextPage ? "+" : ""}`}
+			extra={extra}
+			item={item}
+			listFooter={<LoadMore query={query} />}
+			listings={listings}
+			listRef={listRef}
+			market={{
+				book: market.book,
+				history: market.history,
+				onCancelOrder: (order) => market.cancel.mutate(order.id),
+				onPlaceOrder: (body) => market.place.mutate(body),
+				onSellNow: (inventoryItemId, minPrice) =>
+					market.sellNow.mutate({ inventoryItemId, minPrice }),
+				onTrade: (listing, give) => trade.mutate({ give, id: listing.id }),
+				pending:
+					market.place.isPending ||
+					market.cancel.isPending ||
+					market.sellNow.isPending ||
+					trade.isPending,
+				sales: market.sales,
+				summary: market.summary,
+				trades: {
+					data: trades.query.isSuccess ? trades.items : undefined,
+					error: trades.query.error,
+					retry: () => {
+						trades.query.refetch();
+					},
+				},
+				tradesFooter: <LoadMore query={trades.query} />,
+				viewerState: market.viewer.data,
+			}}
+			onBuy={(listing) => buy.mutate(listing.id)}
+			viewer={me ? { credits: me.balances.credits, userId: me.user.id } : null}
+		/>
+	);
+}

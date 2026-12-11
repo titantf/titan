@@ -1,0 +1,181 @@
+/// <reference types="bun" />
+
+import { describe, expect, test } from "bun:test";
+
+import {
+	claimableTiers,
+	formatCountdown,
+	isComplete,
+	isMilestone,
+	lockedTiers,
+	railFill,
+	rewardState,
+	rippleDelays,
+	tierLabel,
+	tierProgress,
+	unlocksOnPurchase,
+	xpToNext,
+} from "./pass-look";
+import type { PassData, PassTier } from "./types";
+
+function makePass(over: Partial<PassData> = {}): PassData {
+	const reached = over.tier ?? 17;
+	const premium = over.premium ?? false;
+	const tiers: PassTier[] = Array.from({ length: 50 }, (_, i) => {
+		const tier = i + 1;
+		return {
+			claimedFree: tier <= reached,
+			claimedPremium: premium && tier <= reached,
+			free:
+				tier % 2 === 0
+					? { kind: "credits", name: "500 credits", amount: 500 }
+					: null,
+			premium: { kind: "flair", name: "Party Hat", quality: "Rare" },
+			tier,
+		};
+	});
+	return {
+		premium,
+		premiumPriceCredits: 1200,
+		season: {
+			endsAt: "2027-01-01T00:00:00.000Z",
+			name: "December 2026",
+			number: 1,
+			startsAt: "2026-12-01T00:00:00.000Z",
+		},
+		tier: reached,
+		tiers,
+		viaTitanPlus: false,
+		xpIntoTier: 1550,
+		xpPerTier: 2500,
+		...over,
+	};
+}
+
+const row = (pass: PassData, tier: number) => {
+	const r = pass.tiers[tier - 1];
+	if (!r) {
+		throw new Error(`no tier ${tier}`);
+	}
+	return r;
+};
+
+describe("progress", () => {
+	test("percent into the tier", () => {
+		expect(tierProgress(makePass())).toBe(62);
+		expect(tierProgress(makePass({ xpIntoTier: 0 }))).toBe(0);
+		expect(tierProgress(makePass({ xpIntoTier: 9999 }))).toBe(100);
+		expect(tierProgress(makePass({ xpIntoTier: -5 }))).toBe(0);
+		expect(tierProgress(makePass({ xpPerTier: 0 }))).toBe(0);
+	});
+
+	test("a finished pass is full and needs nothing", () => {
+		const done = makePass({ tier: 50, xpIntoTier: 0 });
+		expect(isComplete(done)).toBe(true);
+		expect(tierProgress(done)).toBe(100);
+		expect(xpToNext(done)).toBe(0);
+	});
+
+	test("xp to next tier", () => {
+		expect(xpToNext(makePass())).toBe(950);
+		expect(xpToNext(makePass({ xpIntoTier: 2499.2 }))).toBe(1);
+	});
+
+	test("the rail lights up to between the tier reached and the next", () => {
+		const pass = makePass();
+		expect(railFill(1, pass)).toBe(100);
+		expect(railFill(17, pass)).toBe(100);
+		expect(railFill(18, pass)).toBe(12);
+		expect(railFill(19, pass)).toBe(0);
+		expect(railFill(1, makePass({ tier: 0, xpIntoTier: 0 }))).toBe(0);
+		expect(railFill(50, makePass({ tier: 50 }))).toBe(100);
+	});
+});
+
+describe("reward states", () => {
+	test("free rewards: claimed when reached, upcoming after, empty without one", () => {
+		const pass = makePass();
+		expect(rewardState(pass, row(pass, 16), "free")).toBe("claimed");
+		expect(rewardState(pass, row(pass, 17), "free")).toBe("empty");
+		expect(rewardState(pass, row(pass, 18), "free")).toBe("upcoming");
+	});
+
+	test("premium rewards are locked without premium, reached or not", () => {
+		const pass = makePass();
+		expect(rewardState(pass, row(pass, 3), "premium")).toBe("locked");
+		expect(rewardState(pass, row(pass, 30), "premium")).toBe("locked");
+		expect(lockedTiers(pass)).toHaveLength(50);
+	});
+
+	test("with premium, reached rewards pay and later ones wait", () => {
+		const pass = makePass({ premium: true });
+		expect(rewardState(pass, row(pass, 17), "premium")).toBe("claimed");
+		expect(rewardState(pass, row(pass, 18), "premium")).toBe("upcoming");
+		expect(lockedTiers(pass)).toEqual([]);
+	});
+
+	test("claimable means reached and not paid yet", () => {
+		const pass = makePass({ premium: true });
+		const tiers = pass.tiers.map((r) =>
+			r.tier === 4 ? { ...r, claimedPremium: false } : r
+		);
+		expect(claimableTiers({ ...pass, tiers })).toEqual([4]);
+		expect(claimableTiers(pass)).toEqual([]);
+	});
+
+	test("buying late unlocks every premium tier already reached", () => {
+		const pass = makePass();
+		expect(unlocksOnPurchase(pass)).toEqual(
+			Array.from({ length: 17 }, (_, i) => i + 1)
+		);
+		expect(unlocksOnPurchase(makePass({ premium: true }))).toEqual([]);
+		expect(unlocksOnPurchase(makePass({ tier: 0 }))).toEqual([]);
+	});
+});
+
+describe("milestones", () => {
+	test("every tenth tier up to 50", () => {
+		const all = Array.from({ length: 60 }, (_, i) => i).filter(isMilestone);
+		expect(all).toEqual([10, 20, 30, 40, 50]);
+		expect(isMilestone(10.5)).toBe(false);
+	});
+});
+
+describe("countdown", () => {
+	const now = Date.parse("2026-12-18T20:00:00.000Z");
+	test("days and hours, hours and minutes, minutes", () => {
+		expect(formatCountdown("2027-01-01T00:00:00.000Z", now)).toBe("13d 4h");
+		expect(formatCountdown("2026-12-19T01:20:00.000Z", now)).toBe("5h 20m");
+		expect(formatCountdown("2026-12-18T20:03:30.000Z", now)).toBe("3m");
+		expect(formatCountdown("2026-12-18T20:00:10.000Z", now)).toBe("1m");
+	});
+	test("null once over or unreadable", () => {
+		expect(formatCountdown("2026-12-18T20:00:00.000Z", now)).toBeNull();
+		expect(formatCountdown("not a date", now)).toBeNull();
+	});
+});
+
+describe("ripple", () => {
+	test("steady steps, kept near a second", () => {
+		expect(rippleDelays(0)).toEqual([]);
+		expect(rippleDelays(3)).toEqual([0, 55, 110]);
+		const long = rippleDelays(50);
+		expect(long).toHaveLength(50);
+		expect(long.at(-1)).toBeLessThanOrEqual(1000);
+	});
+});
+
+describe("labels", () => {
+	test("say the tier, whether reached and both rewards", () => {
+		const pass = makePass();
+		expect(tierLabel(pass, row(pass, 16))).toBe(
+			"Tier 16, reached, free reward 500 credits, claimed, premium reward Party Hat, locked"
+		);
+		expect(tierLabel(pass, row(pass, 17))).toBe(
+			"Tier 17, reached, you are here, no free reward, premium reward Party Hat, locked"
+		);
+		expect(tierLabel(makePass({ premium: true }), row(pass, 20))).toBe(
+			"Tier 20, not reached, milestone, free reward 500 credits, premium reward Party Hat"
+		);
+	});
+});

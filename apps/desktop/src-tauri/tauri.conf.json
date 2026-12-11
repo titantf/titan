@@ -1,0 +1,97 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Titan Desktop",
+  "version": "0.1.1",
+  "identifier": "tf.titan.desktop",
+  "build": {
+    "beforeDevCommand": "bun run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "bun run build",
+    "beforeBundleCommand": "bun scripts/dmg-background.mjs",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Titan Desktop",
+        "width": 1180,
+        "height": 760,
+        "minWidth": 900,
+        "minHeight": 600,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: https://avatars.steamstatic.com https://avatars.akamai.steamstatic.com https://avatars.cloudflare.steamstatic.com",
+        "font-src": "'self' data:",
+        "connect-src": "ipc: http://ipc.localhost",
+        "object-src": "'none'",
+        "base-uri": "'self'",
+        "form-action": "'none'",
+        "frame-ancestors": "'none'"
+      },
+      "freezePrototype": true
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Game",
+    "shortDescription": "TF2 custom content manager for titan.tf",
+    "longDescription": "Pre-install and update titan.tf custom content, manage your TF2 custom folder, browse Titan servers and launch TF2.",
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "deb": { "depends": ["libwebkit2gtk-4.1-0", "libayatana-appindicator3-1"] }
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "dmg": {
+        "background": "macos/dmg-background.tiff",
+        "windowSize": { "width": 660, "height": 428 },
+        "appPosition": { "x": 170, "y": 196 },
+        "applicationFolderPosition": { "x": 490, "y": 196 }
+      }
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": {
+        "installerHooks": "windows/installer-hooks.nsh",
+        "installerIcon": "windows/installer-icon.ico",
+        "sidebarImage": "windows/installer-sidebar.bmp",
+        "headerImage": "windows/installer-header.bmp"
+      },
+      "wix": {
+        "bannerPath": "windows/wix-banner.bmp",
+        "dialogImagePath": "windows/wix-dialog.bmp",
+        "language": {
+          "en-US": { "localePath": "windows/wix-en-US.wxl" }
+        }
+      }
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": { "schemes": ["titan-desktop"] }
+    },
+    "updater": {
+      "endpoints": [
+        "https://downloads.titan.tf/launcher/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENBNjNBNUYyNDFBOTU0MEIKUldRTFZLbEI4cVZqeXE1MHNVVXdxY2J4VnE1dWMrRWdwK0xXajA4TVB6bys4ZkJzRFlSdzFIV0gK",
+      "windows": { "installMode": "quiet" }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Pinned so a new stable release (new clippy lints / deprecations under
+# `-D warnings`) can't turn unrelated PRs red. Bump in its own PR; CI
+# (.github/workflows/desktop-check.yml, desktop.yml) installs exactly this channel.
+[toolchain]
+channel = "1.97.0"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

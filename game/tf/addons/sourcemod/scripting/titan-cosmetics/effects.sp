@@ -1,0 +1,78 @@
+// titan-cosmetics: particle visibility and the "hide effects" toggle (legacy
+// titan/effect.sp: Command_ToggleEffects, Hook_Effects). Respawn effects are
+// hidden from viewers with `hideEffects`, from their owner in first person,
+// and while the owner is dead or invisible. Settings are cached per client
+// (no getter on the SetTransmit hot path). titan/spray.sp is not ported: its
+// Steam-group gate was always open (titan/external/steamworks.sp:16), so the
+// "Player Decal" hook never blocked anything.
+
+bool g_bHideEffects[MAXPLAYERS + 1];
+bool g_bThirdPerson[MAXPLAYERS + 1];
+
+void Effects_Init()
+{
+	RegConsoleCmd("sm_eff", Command_ToggleEffects, "Hide or show particle effects");
+	RegConsoleCmd("sm_effects", Command_ToggleEffects, "Hide or show particle effects");
+}
+
+void Effects_Reset(int client)
+{
+	g_bHideEffects[client] = false;
+	g_bThirdPerson[client] = false;
+}
+
+void Effects_LoadSettings(int client)
+{
+	if (!g_bApi || !Cosmetics_IsHuman(client))
+	{
+		return;
+	}
+	int value = 0;
+	g_bHideEffects[client] = TitanAPI_GetSetting(client, "hideEffects", value) && value != 0;
+	value = 0;
+	g_bThirdPerson[client] = TitanAPI_GetSetting(client, "thirdPerson", value) && value != 0;
+}
+
+public Action Command_ToggleEffects(int client, int args)
+{
+	if (!Cosmetics_IsHuman(client))
+	{
+		return Plugin_Handled;
+	}
+	g_bHideEffects[client] = !g_bHideEffects[client];
+	if (g_bApi)
+	{
+		TitanAPI_SetSetting(client, "hideEffects", g_bHideEffects[client] ? 1 : 0);
+	}
+	Cosmetics_Reply(client, g_bHideEffects[client] ? "Now hiding effects." : "No longer hiding effects.");
+	return Plugin_Handled;
+}
+
+void Effects_SetFlags(int edict)
+{
+	int flags = GetEdictFlags(edict);
+	if (flags & FL_EDICT_ALWAYS)
+	{
+		SetEdictFlags(edict, flags ^ FL_EDICT_ALWAYS);
+	}
+}
+
+public Action Hook_EffectTransmit(int entity, int viewer)
+{
+	Effects_SetFlags(entity);
+	if (viewer <= 0 || viewer > MaxClients || !IsClientInGame(viewer) || IsFakeClient(viewer))
+	{
+		return Plugin_Handled;
+	}
+	int owner = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
+	if (owner <= 0 || owner > MaxClients || !IsClientInGame(owner) || IsFakeClient(owner) || !IsPlayerAlive(owner)
+		|| TF2_IsPlayerInCondition(owner, TFCond_Cloaked) || TF2_IsPlayerInCondition(owner, TFCond_Stealthed))
+	{
+		return Plugin_Handled;
+	}
+	if (owner == viewer && !g_bThirdPerson[viewer])
+	{
+		return Plugin_Handled;
+	}
+	return g_bHideEffects[viewer] ? Plugin_Handled : Plugin_Continue;
+}

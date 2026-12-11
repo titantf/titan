@@ -1,0 +1,126 @@
+/*
+ * TITAN 2.0 update page, part 1 of 5 (imported in order by titan2.css):
+ * the TF2 faces, the page colours (paper by day, leather by night) and
+ * the buttons.
+ */
+@font-face {
+	font-family: "TF2 Build";
+	src: url("/update/tf2-build.ttf") format("truetype");
+	font-display: swap;
+}
+@font-face {
+	font-family: "TF2 Secondary";
+	src: url("/update/tf2-secondary.ttf") format("truetype");
+	font-display: swap;
+}
+
+.t2 {
+	--t2-display: "TF2 Build", var(--font-mona-sans), "Arial Narrow", sans-serif;
+	--t2-label: "TF2 Secondary", "TF2 Build", sans-serif;
+	--t2-paper: #f3e7cf;
+	--t2-paper-2: #e9d8b6;
+	--t2-ink: #3a2a1c;
+	--t2-ink-soft: #6b5640;
+	--t2-red: #b8383b;
+	--t2-red-deep: #8e2426;
+	--t2-blu: #4f7b9a;
+	--t2-blu-deep: #2f5670;
+	--t2-gold: #e7b53b;
+	--t2-night: #14161f;
+	--t2-titan: oklch(0.72 0.14 235);
+	--t2-paint: linear-gradient(
+		90deg in oklch,
+		oklch(0.831 0.139 72) 0%,
+		oklch(0.699 0.226 351.9) 14%,
+		oklch(0.674 0.289 320.6) 29%,
+		oklch(0.649 0.189 276) 43%,
+		oklch(0.878 0.138 202.9) 57%,
+		oklch(0.896 0.184 152.9) 71%,
+		oklch(0.938 0.2 122.8) 86%,
+		oklch(0.831 0.139 72) 100%
+	);
+	overflow-x: clip;
+	font-size: 16px;
+	color: var(--t2-ink);
+	background: var(--t2-paper);
+}
+.dark .t2 {
+	--t2-paper: #241c15;
+	--t2-paper-2: #2f251b;
+	--t2-ink: #f0e3cc;
+	--t2-ink-soft: #c2ad8e;
+}
+
+/* ---------- Buttons ---------- */
+.t2-btn {
+	display: inline-flex;
+	gap: 0.5rem;
+	align-items: center;
+	justify-content: center;
+	min-height: 44px;
+	padding: 0 1.25rem;
+	font-family: var(--t2-display);
+	font-size: 1.05rem;
+	color: #fff;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	cursor: pointer;
+	background: rgb(255 255 255 / 0.12);
+	border: 2px solid rgb(255 255 255 / 0.5);
+	border-radius: 6px;
+	transition:
+		transform 0.15s ease,
+		background-color 0.15s ease;
+}
+.t2-btn:hover {
+	background-color: rgb(255 255 255 / 0.22);
+	transform: translateY(-1px);
+}
+.t2-btn:active {
+	transform: translateY(1px);
+}
+.t2-btn--go {
+	color: #15120d;
+	background-image:
+		radial-gradient(
+			120% 95% at 50% 12%,
+			rgb(255 255 255 / 0.32) 0%,
+			rgb(255 255 255 / 0.08) 40%,
+			rgb(255 255 255 / 0) 58%
+		),
+		var(--t2-paint);
+	background-size:
+		100% 100%,
+		400% 100%;
+	border-color: transparent;
+	box-shadow: 0 3px 0 rgb(0 0 0 / 0.35);
+	animation: t2-drift 24s linear infinite alternate;
+}
+.t2-btn--go:hover {
+	background-color: transparent;
+	filter: brightness(1.05);
+}
+.t2-btn--big {
+	min-height: 54px;
+	padding: 0 1.75rem;
+	font-size: 1.3rem;
+}
+.t2-try .t2-btn {
+	min-height: 38px;
+	font-size: 0.95rem;
+	color: var(--t2-ink);
+	background: transparent;
+	border-color: var(--t2-ink);
+}
+@keyframes t2-drift {
+	from {
+		background-position:
+			0 0,
+			0% 0;
+	}
+	to {
+		background-position:
+			0 0,
+			100% 0;
+	}
+}

@@ -1,0 +1,64 @@
+/*
+ * Community goals, part 6 of 6 (imported in order by community.css): the
+ * still versions for reduced motion, and the Quiet look outside the layer.
+ */
+@layer components {
+	/* ---------- Still versions ---------- */
+	@media (prefers-reduced-motion: reduce) {
+		.cg-fill,
+		.cg-edge,
+		.cg-housing {
+			transition: none !important;
+		}
+		.cg-fill,
+		.cg-fill::before,
+		.cg-fill-hot::before,
+		.cg-season-glow,
+		.cg-token,
+		.cg-token::after,
+		.cg-boost::after,
+		.cg-boost-live::before,
+		.cg-legend-item .cg-legend-state::before,
+		.cg-feed .cg-feed-flow {
+			animation: none !important;
+		}
+	}
+}
+
+/*
+ * The Quiet look: the same gauge, still and flatter. Outside the layers, so
+ * it wins over the rules above.
+ */
+html[data-quiet] .cg-fill,
+html[data-quiet] .cg-edge,
+html[data-quiet] .cg-housing {
+	transition: none;
+}
+html[data-quiet] .cg-fill,
+html[data-quiet] .cg-season-glow,
+html[data-quiet] .cg-token,
+html[data-quiet] .cg-token::after,
+html[data-quiet] .cg-boost::after,
+html[data-quiet] .cg-boost-live::before,
+html[data-quiet] .cg-legend-item .cg-legend-state::before,
+html[data-quiet] .cg-feed .cg-feed-flow {
+	animation: none;
+}
+html[data-quiet] .cg-fill::before,
+html[data-quiet] .cg-fill-hot::before,
+html[data-quiet] .cg-edge {
+	display: none;
+}
+html[data-quiet] .cg-housing {
+	box-shadow: none;
+}
+html[data-quiet] .cg-token[data-state="reached"],
+html[data-quiet] .cg-token-tick,
+html[data-quiet] .cg-stamp {
+	box-shadow: none;
+	transform: none;
+}
+html[data-quiet] .cg-weekly,
+html[data-quiet] .cg-widget {
+	background: var(--card);
+}

@@ -1,0 +1,9 @@
+env = false
+
+[install]
+# Same supply-chain cooldown as the root bunfig.toml (docs/ops/ci.md).
+minimumReleaseAge = 1209600
+# cross-spawn: security bump to 7.1.2 (exact override in package.json, as in
+# the root bunfig.toml). Remove it from this list after 13 Dec 2026 12:00 SGT,
+# when 7.1.2 is older than the 14-day window.
+minimumReleaseAgeExcludes = ["cross-spawn"]

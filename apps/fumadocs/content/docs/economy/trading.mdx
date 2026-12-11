@@ -1,0 +1,90 @@
+---
+title: Trading
+description: Send trade offers with items, credits and gems using a player's trade URL.
+---
+
+Trade offers let two players swap items, **credits** and **gems** directly. Manage them on
+the <SiteLink href="/trading">trading</SiteLink> page, which has the views **Received**,
+**Sent**, **History**, **Trade URL** and **FAQ**.
+
+## Trade URLs and secret keys
+
+To send someone a trade offer you need their **trade URL**. It contains your user id and a
+**secret key**, a random 8-character alphanumeric string that restricts who can send you
+offers.
+
+- Find and copy your trade URL in the **Trade URL** view.
+- You can share it with anyone you want to trade with. Anyone holding it can send you offers.
+- **Regenerate** the secret key at any time to invalidate your old URL.
+
+## Who can send you offers
+
+| Offer | Who can send it to you |
+| --- | --- |
+| Asks for anything of yours (items, credits or gems) | Only a player who has your trade URL |
+| Asks for nothing (a gift) | A player who has your trade URL, or **anyone** if you switched on **Let anyone send me gifts** |
+
+**Let anyone send me gifts** is in your privacy settings and is **off** by default. It
+only lets players open offers that ask for nothing. It never lets anyone request your
+items, credits or gems, and you still accept or decline every offer yourself. The
+[Send](/docs/economy/gems#send-credits-gems-or-items-to-a-player) button on the exchange
+uses it.
+
+## Sending an offer
+
+<Steps>
+<Step>
+
+Open the other player's trade URL. You cannot trade with yourself, with a mismatched
+secret key, or with a player whose inventory is private.
+
+</Step>
+<Step>
+
+Add items from **your** inventory and items you want from **theirs** (or use **Auto add**
+to add the first N items), plus credits and gems from either side, and an optional
+message. You can only ask for credits or gems the other player has. Credits never buy
+gems: an offer cannot put credits on one side and gems on the other.
+
+</Step>
+<Step>
+
+Send it. The partner receives a "Trade Offer #N" notification.
+
+</Step>
+</Steps>
+
+| Limit | Value |
+| --- | --- |
+| Items per side | Up to **200** of yours and up to **200** of theirs |
+| Message | Optional, up to **1,000** characters (longer messages are cut off) |
+
+At least one side must contain something. Both players must own every item and have
+enough credits and gems **when the offer is sent and again when it is accepted**. Nothing
+is held back while an offer is pending.
+
+## Offer lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: the sender sends the offer
+    Pending --> Accepted: the partner accepts, items and currency swap
+    Pending --> Declined: the partner declines
+    Pending --> Cancelled: the sender cancels
+    Pending --> Expired: 2 weeks pass
+    Pending --> Ended: an item or a balance is gone
+```
+
+| Status | Meaning |
+| --- | --- |
+| Pending | Waiting for the partner to respond |
+| Accepted | The partner accepted. Items and currency swap in one step and the sender is notified. |
+| Declined | The partner declined. The sender is notified. |
+| Cancelled | The sender cancelled the offer |
+| Expired | Offers expire **14 days** after creation. Both sides are notified. |
+| Ended | The offer became invalid when the partner tried to accept it: an item no longer exists, or a side no longer has enough credits or gems. The sender is notified. |
+
+Traded items arrive unfavourited and are taken out of the previous owner's loadout. Only
+items in your inventory can be traded. An item that a
+[game holds](/docs/economy/inventory#items-in-games) cannot be traded until it is back in
+your inventory. Your resolved offers are in the **History** view.

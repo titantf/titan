@@ -1,0 +1,120 @@
+/*
+ * The image viewer (components/media-viewer, on @ramka/react). ramka is
+ * unstyled: these rules are its look. The backdrop is the darkest dark
+ * surface in either theme, fully solid at rest with no blur (it fades only
+ * while the picture is pulled down to close), the media keeps 24 px of room
+ * on a desktop and none on a phone and is never stretched, and open and
+ * close fade in 240 ms (120 ms, no morph, with reduced motion; ramka drops
+ * the morph and the zoom animation itself).
+ */
+@layer components {
+	.mv-backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: 100;
+		background-color: var(--card);
+		opacity: 0;
+		transition: opacity var(--lightbox-pull-snap-duration, 240ms)
+			var(--lightbox-pull-snap-easing, var(--ease-smooth-out));
+	}
+	.mv-backdrop[data-open] {
+		opacity: calc(1 - var(--lightbox-pull-progress, 0) * 0.6);
+	}
+	@starting-style {
+		.mv-backdrop[data-open] {
+			opacity: 0;
+		}
+	}
+	.mv-backdrop[data-pulling] {
+		transition: none;
+	}
+
+	.mv-content {
+		/* Room the media leaves for the controls above and the text below. */
+		--mv-top: calc(4rem + env(safe-area-inset-top, 0px));
+		--mv-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+		--mv-side: 0px;
+		position: fixed;
+		inset: 0;
+		z-index: 100;
+		display: flex;
+		flex-direction: column;
+		overscroll-behavior: contain;
+		font-family: var(--font-sans);
+		color: white;
+		outline: none;
+		opacity: 0;
+		transition: opacity 240ms var(--ease-smooth-out);
+	}
+	.mv-content[data-open] {
+		opacity: 1;
+	}
+	@starting-style {
+		.mv-content[data-open] {
+			opacity: 0;
+		}
+	}
+	@media (min-width: 40rem) {
+		.mv-content {
+			--mv-top: calc(4.5rem + env(safe-area-inset-top, 0px));
+			--mv-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+			--mv-side: 1.5rem;
+		}
+		.mv-content[data-strip] {
+			--mv-bottom: calc(9rem + env(safe-area-inset-bottom, 0px));
+		}
+	}
+
+	.mv-slides {
+		flex: 1;
+		scrollbar-width: none;
+	}
+	.mv-slides::-webkit-scrollbar {
+		display: none;
+	}
+	.mv-slide {
+		flex: 0 0 100%;
+		min-width: 100%;
+		height: 100%;
+		/*
+		 * The caption's own room: the bottom row's measured height
+		 * (--mv-bottom-row, set by media-viewer.tsx) plus 16 px stays free
+		 * under the picture, so a caption of 2 or 3 lines sits below it and the
+		 * picture shrinks instead. Never less than the fixed room above.
+		 */
+		padding: var(--mv-top) var(--mv-side)
+			max(var(--mv-bottom), calc(var(--mv-bottom-row, 0px) + 1rem));
+	}
+	.mv-media img {
+		-webkit-user-select: none;
+		user-select: none;
+		/* A wrong stored size can only letterbox the picture, never distort it. */
+		object-fit: contain;
+	}
+
+	/* The controls step aside while the picture is pulled down to close. */
+	.mv-chrome {
+		transition:
+			opacity 200ms,
+			visibility 0s linear 0s;
+	}
+	@starting-style {
+		.mv-chrome {
+			opacity: 0;
+		}
+	}
+	.mv-content:is([data-pulling], [data-pull-dismissing]) .mv-chrome {
+		visibility: hidden;
+		opacity: 0;
+		transition:
+			opacity 200ms,
+			visibility 0s linear 200ms;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.mv-backdrop,
+		.mv-content {
+			transition-duration: 120ms;
+		}
+	}
+}

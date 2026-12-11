@@ -1,0 +1,201 @@
+// Query-plan guards for the region and country boards (same style as
+// ../datamodel-plans.test.ts): every per-request query of a scoped board reads
+// from an index in sort order. No COLLSCAN, no blocking sort, and a bounded
+// number of documents however many players the scope has. Profiles its own
+// `hype_test_*` database and drops it.
+//   cd apps/server && bun test src/services/stats/regional-plans.test.ts
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mongoose, ProfileModel } from "@hype/db";
+
+import { testDatabaseUrl } from "../../testing/db";
+import { clearCache } from "./cache";
+import { casinoLeaderboard } from "./casino-leaderboard";
+import { dodgeballLeaderboard, overallLeaderboard } from "./leaderboards";
+import { standingRanks } from "./player-standing";
+import { type Scope, scopeCountryValues } from "./scope";
+
+const DB_URL = testDatabaseUrl("region_boards_plans");
+
+/** Profiles: a scan or a blocking sort of a scope reads hundreds of them. */
+const N = 3000;
+/** Stored countries, both spellings: 30 % of the players are in Southeast Asia. */
+const COUNTRIES = [
+	"SG",
+	"Singapore",
+	"MY",
+	"DE",
+	"Germany",
+	"GB",
+	"US",
+	"BR",
+	"JP",
+	"",
+];
+const SEA: Scope = { kind: "region", region: "sea" };
+const MEA: Scope = { kind: "region", region: "mea" };
+const SG: Scope = { code: "SG", kind: "country" };
+
+type Op = Record<string, unknown> & {
+	command?: Record<string, unknown>;
+	docsExamined?: number;
+	hasSortStage?: boolean;
+	keysExamined?: number;
+	ns?: string;
+	planSummary?: string;
+};
+
+beforeAll(async () => {
+	await mongoose.connect(DB_URL, { autoIndex: false });
+	await ProfileModel.createCollection();
+	await ProfileModel.syncIndexes();
+	await ProfileModel.collection.insertMany(
+		Array.from({ length: N }, (_, i) => ({
+			country: COUNTRIES[i % COUNTRIES.length],
+			name: `p${i}`,
+			score: i,
+			stats: { srDodgeball: i % 3 === 0 ? i : 0 },
+			steamId: String(76_561_198_600_000_000n + BigInt(i)),
+			userId: new mongoose.Types.ObjectId(),
+		})),
+		{ ordered: false }
+	);
+}, 180_000);
+
+afterAll(async () => {
+	await mongoose.connection.dropDatabase();
+	await mongoose.disconnect();
+}, 60_000);
+
+async function profiled(fn: () => Promise<unknown>): Promise<Op[]> {
+	const { db } = mongoose.connection;
+	if (!db) {
+		throw new Error("no db");
+	}
+	await db.command({ profile: 0 });
+	await db
+		.collection("system.profile")
+		.drop()
+		.catch(() => undefined);
+	await db.command({ profile: 2 });
+	try {
+		await fn();
+	} finally {
+		await db.command({ profile: 0 });
+	}
+	const ops = (await db
+		.collection("system.profile")
+		.find({ op: { $in: ["query", "command"] } })
+		.toArray()) as Op[];
+	await db.collection("system.profile").drop();
+	return ops.filter(
+		(op) =>
+			String(op.ns).endsWith(".profiles") &&
+			(op.command?.find || op.command?.aggregate || op.command?.count)
+	);
+}
+
+/** Reads that filter by the scope's countries (the board queries themselves). */
+const scoped = (ops: Op[]) =>
+	ops.filter((op) =>
+		JSON.stringify(op.command?.filter ?? op.command?.pipeline ?? "").includes(
+			'"country"'
+		)
+	);
+
+function expectIndexed(ops: Op[], maxDocs: number) {
+	expect(ops.length).toBeGreaterThan(0);
+	for (const op of ops) {
+		expect(op.planSummary ?? "").not.toContain("COLLSCAN");
+		expect(op.hasSortStage ?? false).toBe(false);
+		expect(op.docsExamined ?? 0).toBeLessThanOrEqual(maxDocs);
+	}
+}
+
+describe("scoped boards read from an index in sort order", () => {
+	test("overall board of a region, of the largest region and of a country", async () => {
+		for (const scope of [SEA, MEA, SG]) {
+			clearCache();
+			const values = scopeCountryValues(scope)?.length ?? 0;
+			// biome-ignore lint/performance/noAwaitInLoops: the profiler records one scope at a time
+			const ops = await profiled(async () => {
+				const rows = await overallLeaderboard(25, scope);
+				if (scope !== MEA) {
+					expect(rows).toHaveLength(25);
+					expect(rows[0]?.rank).toBe(1);
+				}
+			});
+			const board = scoped(ops);
+			expectIndexed(board, 25);
+			for (const op of board) {
+				expect(op.planSummary ?? "").toContain(
+					"{ country: 1, score: -1, _id: 1 }"
+				);
+				// One index range per stored country value, merged: about limit + values keys.
+				expect(op.keysExamined ?? 0).toBeLessThanOrEqual(25 + 2 * values + 10);
+			}
+			// The global places come from one covered read of the score index.
+			expectIndexed(
+				ops.filter((op) => !board.includes(op)),
+				0
+			);
+		}
+	});
+
+	test("the Southeast Asia board is the top of its 900 players", async () => {
+		clearCache();
+		const rows = await overallLeaderboard(3, SEA);
+		// i % 10 in {0, 1, 2} are SG, Singapore, MY: the highest are 2992, 2991, 2990.
+		expect(rows.map((r) => r.score)).toEqual([2992, 2991, 2990]);
+		expect(rows.map((r) => r.globalRank)).toEqual([8, 9, 10]);
+	});
+
+	test("casino board of a region picks its players the same way", async () => {
+		clearCache();
+		const ops = await profiled(async () => {
+			expect(await casinoLeaderboard(25, SEA)).toHaveLength(25);
+		});
+		expectIndexed(scoped(ops), 25);
+	});
+
+	test("Dodgeball League of a region or country uses {country, rating, _id}", async () => {
+		for (const scope of [SEA, SG]) {
+			// biome-ignore lint/performance/noAwaitInLoops: the profiler records one scope at a time
+			const ops = await profiled(async () => {
+				const rows = await dodgeballLeaderboard(25, scope);
+				expect(rows).toHaveLength(25);
+				expect(rows[0]?.rank).toBe(1);
+			});
+			expectIndexed(ops, 25);
+			for (const op of ops) {
+				expect(op.planSummary ?? "").toContain(
+					"country: 1, stats.srDodgeball: -1, _id: 1"
+				);
+			}
+		}
+	});
+
+	test("the Global Dodgeball League keeps its own index", async () => {
+		const ops = await profiled(async () => {
+			expect(await dodgeballLeaderboard(25)).toHaveLength(25);
+		});
+		expectIndexed(ops, 25);
+		for (const op of ops) {
+			expect(op.planSummary ?? "").toContain(
+				"{ stats.srDodgeball: -1, _id: 1 }"
+			);
+			expect(op.planSummary ?? "").not.toContain("country: 1");
+		}
+	});
+
+	test("a player's region and country rank count index keys, not documents", async () => {
+		clearCache();
+		const ops = await profiled(async () => {
+			// Score 2991 is the best of Singapore (2990 is next) and second in
+			// Southeast Asia (after Malaysia's 2992).
+			const ranks = await standingRanks({ country: "Singapore", score: N - 9 });
+			expect(ranks.country).toMatchObject({ code: "SG", rank: 1 });
+			expect(ranks.region).toMatchObject({ id: "sea", rank: 2 });
+		});
+		expectIndexed(scoped(ops), 0);
+	});
+});

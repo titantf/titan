@@ -1,0 +1,145 @@
+/*
+ * Leaderboard podium, part 4 of 4 (imported in order by podium.css):
+ * motion and the phone layout, and the Quiet look outside the layer.
+ */
+@layer components {
+	/* -------------------------------------------------------------- motion */
+
+	@keyframes podium-rise {
+		from {
+			translate: 0 calc(100% + var(--depth));
+		}
+	}
+	@keyframes podium-drop {
+		0% {
+			opacity: 0;
+			translate: 0 -3rem;
+		}
+		55% {
+			opacity: 1;
+			translate: 0 0.25rem;
+		}
+		78% {
+			translate: 0 -0.2rem;
+		}
+		100% {
+			opacity: 1;
+			translate: 0 0;
+		}
+	}
+	@keyframes podium-wave {
+		from {
+			transform: perspective(12rem) rotateY(-14deg) skewY(-2deg);
+		}
+		to {
+			transform: perspective(12rem) rotateY(10deg) skewY(1.5deg);
+		}
+	}
+
+	/* ---------------------------------------------------------- the phone */
+
+	@container podium (max-width: 34rem) {
+		.podium-scene {
+			--depth: 2.75rem;
+			--persp: 28rem;
+			--floor: 1.5rem;
+			--gap: 0.5rem;
+			padding: 3.5rem 0.5rem var(--floor);
+			border-radius: 1.125rem;
+		}
+		.podium-kicker {
+			top: 0.875rem;
+			left: 0.875rem;
+			font-size: 0.625rem;
+		}
+		.podium-place {
+			--h: 7rem;
+			--fig: 6.5rem;
+			--card: 4.25rem;
+			--num: 3rem;
+		}
+		.podium-place[data-rank="1"] {
+			--h: 9rem;
+			--fig: 7.75rem;
+			--card: 5.25rem;
+			--num: 4.25rem;
+		}
+		.podium-place[data-rank="3"] {
+			--h: 6rem;
+			--num: 2.5rem;
+		}
+		.podium-plaque {
+			padding: 0.3rem 0.5rem 0.35rem;
+			margin: 0.375rem 0.3rem 0;
+			border-radius: 0.3rem;
+		}
+		.podium-plaque::before,
+		.podium-plaque::after {
+			display: none;
+		}
+		.podium-name {
+			font-size: 0.75rem;
+		}
+		.podium-value {
+			font-size: 0.625rem;
+		}
+		.podium-banner {
+			top: -2.875rem;
+			left: 9%;
+			width: 82%;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.podium-block,
+		.podium-drop,
+		.podium-flag-cloth {
+			animation: none;
+		}
+		.podium-banner-cloth::before {
+			transform: translateX(-26%);
+			animation: none;
+		}
+		.podium-figure,
+		.podium-shadow {
+			transition: none;
+		}
+		.podium-place:has(:where(.podium-figure:hover)) .podium-figure,
+		.podium-place:focus-within .podium-figure {
+			translate: none;
+		}
+		.podium-place:has(:where(.podium-figure:hover)) .podium-shadow,
+		.podium-place:focus-within .podium-shadow {
+			opacity: 1;
+			scale: none;
+		}
+	}
+}
+
+/* The Quiet look: the same stage, standing still. Outside the layer, like
+   the other Quiet rules in index.css. */
+[data-quiet] .podium-block,
+[data-quiet] .podium-drop,
+[data-quiet] .podium-flag-cloth {
+	animation: none;
+}
+[data-quiet] .podium-banner-cloth::before {
+	transform: translateX(-26%);
+	animation: none;
+}
+[data-quiet] .podium-figure,
+[data-quiet] .podium-shadow {
+	transition: none;
+}
+[data-quiet] .podium-place:has(:where(.podium-figure:hover)) .podium-figure,
+[data-quiet] .podium-place:focus-within .podium-figure {
+	translate: none;
+}
+[data-quiet] .podium-place:has(:where(.podium-figure:hover)) .podium-shadow,
+[data-quiet] .podium-place:focus-within .podium-shadow {
+	opacity: 1;
+	scale: none;
+}
+[data-quiet] .podium-numeral {
+	font-family: var(--quiet-font);
+}

@@ -1,0 +1,463 @@
+/*
+ * Motion. One scale of durations, curves, distances and scales for every
+ * animated primitive in components/, so a menu, a dialog and a toast move on
+ * the same clock. The values and the patterns are those of transitions.dev
+ * (Jakub Antalik): opening is slower than closing, a surface grows from the
+ * place it came from, and nothing moves further than it has to.
+ *
+ * The primitives are Base UI, which marks the first frame of an opening
+ * element with `data-starting-style` and a closing one with
+ * `data-ending-style`. Each class below is the resting state plus those two.
+ *
+ * Reduced motion: the rule at the end of globals.css takes every duration
+ * here to ~0, so states still change and nothing travels.
+ * Imported by globals.css.
+ */
+@theme static {
+	--ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+	--ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+	--ease-bounce-strong: cubic-bezier(0.34, 3.85, 0.64, 1);
+}
+
+:root {
+	/* The shared scale. */
+	--duration-stagger: 40ms;
+	--duration-micro: 80ms;
+	--duration-quick: 150ms;
+	--duration-fast: 250ms;
+	--duration-medium: 350ms;
+	--duration-slow: 400ms;
+	--duration-very-slow: 500ms;
+	--distance-micro: 4px;
+	--distance-small: 6px;
+	--distance-base: 8px;
+	--distance-medium: 12px;
+	--distance-large: 30px;
+	--scale-large: 0.96;
+	--scale-medium: 0.97;
+	--scale-small: 0.98;
+	--scale-tiny: 0.99;
+	--blur-small: 2px;
+
+	/* Menu, popover, select, hover card. */
+	--dropdown-open-dur: var(--duration-fast);
+	--dropdown-close-dur: var(--duration-quick);
+	--dropdown-pre-scale: var(--scale-medium);
+	--dropdown-closing-scale: var(--scale-tiny);
+	--dropdown-ease: var(--ease-smooth-out);
+	/* Dialog. */
+	--modal-open-dur: var(--duration-fast);
+	--modal-close-dur: var(--duration-quick);
+	--modal-scale: var(--scale-large);
+	--modal-ease: var(--ease-smooth-out);
+	/* Sheet. */
+	--panel-open-dur: var(--duration-slow);
+	--panel-close-dur: var(--duration-medium);
+	--panel-ease: var(--ease-smooth-out);
+	/* Tooltip. */
+	--tt-in-dur: var(--duration-quick);
+	--tt-out-dur: 50ms;
+	--tt-delay: var(--duration-micro);
+	--tt-scale: var(--scale-small);
+	/* Accordion and collapsible. */
+	--acc-expand: var(--duration-fast);
+	--acc-collapse: var(--duration-fast);
+	--acc-chevron: var(--duration-fast);
+	--acc-ease: var(--ease-smooth-out);
+	/* Tabs. */
+	--tabs-dur: var(--duration-fast);
+	--tabs-ease: var(--ease-smooth-out);
+	--page-slide-dur: var(--duration-fast);
+	--page-slide-distance: var(--distance-base);
+	/* Toast. */
+	--toast-open: var(--duration-medium);
+	--toast-close: var(--duration-fast);
+	--toast-distance: 16px;
+	--toast-scale: var(--scale-medium);
+	--toast-blur: var(--blur-small);
+	--toast-ease: var(--ease-smooth-out);
+	/* Checkbox. */
+	--checkbox-box: var(--duration-quick);
+	--checkbox-draw: var(--duration-medium);
+	--checkbox-uncheck: var(--duration-quick);
+	/* Switch. */
+	--toggle-dur: var(--duration-medium);
+	--toggle-ease: cubic-bezier(0.34, 1.35, 0.64, 1);
+	/* Skeleton. */
+	--pulse-dur: 1000ms;
+	--pulse-min: 0.5;
+	/* A field that turns invalid. */
+	--shake-distance: var(--distance-small);
+	--shake-overshoot: var(--distance-micro);
+	--shake-dur-a: 80ms;
+	--shake-dur-b: 60ms;
+}
+
+@layer components {
+	/* A surface that grows from its trigger. Base UI gives the popup its
+	   `--transform-origin`; the primitives set it with `origin-(...)`. */
+	.motion-pop {
+		transition:
+			scale var(--dropdown-open-dur) var(--dropdown-ease),
+			opacity var(--dropdown-open-dur) var(--dropdown-ease);
+	}
+	.motion-pop[data-starting-style] {
+		opacity: 0;
+		scale: var(--dropdown-pre-scale);
+	}
+	.motion-pop[data-ending-style] {
+		opacity: 0;
+		scale: var(--dropdown-closing-scale);
+		transition-duration: var(--dropdown-close-dur);
+	}
+	/* A select that opens over its trigger lines its text up with it: no scale. */
+	.motion-pop[data-align-trigger="true"] {
+		scale: 1;
+	}
+
+	/* A dialog scales up from the centre of the screen. */
+	.motion-modal {
+		transition:
+			scale var(--modal-open-dur) var(--modal-ease),
+			opacity var(--modal-open-dur) var(--modal-ease);
+	}
+	.motion-modal[data-starting-style],
+	.motion-modal[data-ending-style] {
+		opacity: 0;
+		scale: var(--modal-scale);
+	}
+	.motion-modal[data-ending-style] {
+		transition-duration: var(--modal-close-dur);
+	}
+
+	/* The dimmed page behind a dialog or a sheet, on its surface's clock. */
+	.motion-backdrop {
+		--backdrop-open-dur: var(--modal-open-dur);
+		--backdrop-close-dur: var(--modal-close-dur);
+		transition: opacity var(--backdrop-open-dur) var(--modal-ease);
+	}
+	.motion-backdrop-sheet {
+		--backdrop-open-dur: var(--panel-open-dur);
+		--backdrop-close-dur: var(--panel-close-dur);
+	}
+	.motion-backdrop[data-starting-style],
+	.motion-backdrop[data-ending-style] {
+		opacity: 0;
+	}
+	.motion-backdrop[data-ending-style] {
+		transition-duration: var(--backdrop-close-dur);
+	}
+
+	/* A sheet travels a short way from its edge and fades (sheet.tsx sets the
+	   distance for each side). */
+	.motion-sheet {
+		transition:
+			translate var(--panel-open-dur) var(--panel-ease),
+			opacity var(--panel-open-dur) var(--panel-ease);
+	}
+	.motion-sheet[data-ending-style] {
+		transition-duration: var(--panel-close-dur);
+	}
+
+	/* The credenza (Ryu's dialog.tsx): on a phone every dialog and alert is a
+	   drawer. It floats as a card just above the bottom edge (the gap and
+	   radius of sheet-motion.css), the full width less the gap, whatever size
+	   the dialog asked for on desktop, slides up from below, and is pulled
+	   shut by its handle (drawer-grip.tsx). `!important` because each dialog passes
+	   its own desktop size (max-w-2xl and so on), and those must not apply
+	   here. */
+	@media (max-width: 639.98px) {
+		.drawer-on-phone {
+			top: auto !important;
+			right: var(--sheet-gap) !important;
+			bottom: var(--sheet-gap-bottom) !important;
+			left: var(--sheet-gap) !important;
+			width: auto !important;
+			max-width: none !important;
+			max-height: calc(100dvh - 2.5rem - var(--sheet-gap-bottom)) !important;
+			padding-bottom: 1rem !important;
+			border-radius: var(--sheet-radius) !important;
+			opacity: 1 !important;
+			scale: 1 !important;
+			translate: none !important;
+			transition: transform var(--panel-open-dur) var(--panel-ease);
+		}
+		.drawer-on-phone[data-starting-style],
+		.drawer-on-phone[data-ending-style] {
+			transform: translateY(calc(100% + var(--sheet-gap-bottom)));
+		}
+		.drawer-on-phone[data-ending-style] {
+			transition-duration: var(--panel-close-dur);
+		}
+		/* The footer runs to the card's bottom edge, under its rounded corners. */
+		.drawer-on-phone > [data-slot$="-footer"] {
+			padding-bottom: 1rem;
+			margin-bottom: -1rem;
+			border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
+		}
+		/* A pull on the header moves the drawer, not the page. */
+		.drawer-on-phone [data-slot$="-header"] {
+			touch-action: none;
+		}
+	}
+
+	/* The bottom sheet's motion is in sheet-motion.css. */
+
+	/* A tooltip waits a moment, appears, and leaves at once. Moving from one
+	   trigger to the next (`data-instant`) shows the next one without a wait. */
+	.motion-tip {
+		transition:
+			scale var(--tt-in-dur) ease-out var(--tt-delay),
+			opacity var(--tt-in-dur) ease-out var(--tt-delay);
+	}
+	.motion-tip[data-starting-style],
+	.motion-tip[data-ending-style] {
+		opacity: 0;
+		scale: var(--tt-scale);
+	}
+	.motion-tip[data-ending-style] {
+		transition-delay: 0ms;
+		transition-duration: var(--tt-out-dur);
+	}
+	.motion-tip[data-instant] {
+		transition-delay: 0ms;
+		transition-duration: 0ms;
+	}
+
+	/* A panel that opens to the height of its content: Base UI measures it
+	   into `--accordion-panel-height` or `--collapsible-panel-height`. */
+	.motion-collapse {
+		height: var(
+			--accordion-panel-height,
+			var(--collapsible-panel-height, auto)
+		);
+		transition:
+			height var(--acc-expand) var(--acc-ease),
+			opacity var(--acc-expand) var(--acc-ease);
+	}
+	.motion-collapse[data-starting-style],
+	.motion-collapse[data-ending-style] {
+		height: 0;
+		opacity: 0;
+	}
+	.motion-collapse[data-ending-style] {
+		transition-duration: var(--acc-collapse);
+	}
+	/* The chevron of an open panel flips from a "v" to a "^". */
+	.motion-chevron {
+		transition: scale var(--acc-chevron) var(--acc-ease);
+	}
+	[aria-expanded="true"] > .motion-chevron,
+	[data-panel-open] > .motion-chevron {
+		scale: 1 -1;
+	}
+
+	/* The tab bar's one marker slides to the active tab (tabs.tsx): a pill
+	   behind it, or the underline of a line bar. Base UI writes the active
+	   tab's box into `--active-tab-*`. */
+	.motion-tabs-indicator {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: var(--active-tab-width);
+		height: var(--active-tab-height);
+		pointer-events: none;
+		background: var(--background);
+		border-radius: calc(var(--radius) - 2px);
+		box-shadow:
+			0 1px 3px 0 rgb(0 0 0 / 0.1),
+			0 1px 2px -1px rgb(0 0 0 / 0.1);
+		translate: var(--active-tab-left) var(--active-tab-top);
+		transition:
+			translate var(--tabs-dur) var(--tabs-ease),
+			width var(--tabs-dur) var(--tabs-ease),
+			height var(--tabs-dur) var(--tabs-ease);
+	}
+	/* The underline sits where each tab drew its own: 2px under the tab,
+	   inside its 1px edge. */
+	[data-variant="line"] > .motion-tabs-indicator {
+		width: calc(var(--active-tab-width) - 2px);
+		height: 2px;
+		background: var(--foreground);
+		border-radius: 0;
+		box-shadow: none;
+		translate: calc(var(--active-tab-left) + 1px)
+			calc(var(--active-tab-top) + var(--active-tab-height) + 2px);
+	}
+	[data-variant="line"] > .motion-tabs-indicator[data-orientation="vertical"] {
+		width: 2px;
+		height: calc(var(--active-tab-height) - 2px);
+		translate: calc(var(--active-tab-left) + var(--active-tab-width) + 1px)
+			calc(var(--active-tab-top) + 1px);
+	}
+
+	/* The panel of the tab just chosen comes in from the side it lies on.
+	   Not on the first render, where there is no direction yet. */
+	.motion-tab-panel[data-activation-direction="right"],
+	.motion-tab-panel[data-activation-direction="down"] {
+		animation: motion-panel-in var(--page-slide-dur) var(--ease-smooth-out);
+	}
+	.motion-tab-panel[data-activation-direction="left"],
+	.motion-tab-panel[data-activation-direction="up"] {
+		--motion-panel-from: calc(var(--page-slide-distance) * -1);
+		animation: motion-panel-in var(--page-slide-dur) var(--ease-smooth-out);
+	}
+	@keyframes motion-panel-in {
+		from {
+			opacity: 0;
+			translate: var(--motion-panel-from, var(--page-slide-distance)) 0;
+		}
+	}
+
+	/* Checkbox: the box fills, then the tick draws itself; unticking is quick. */
+	.motion-check {
+		opacity: 0;
+		transition: opacity var(--checkbox-uncheck) var(--ease-smooth-out);
+	}
+	.motion-check path {
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+		transition: stroke-dashoffset var(--checkbox-uncheck) var(--ease-smooth-out);
+	}
+	.motion-check[data-checked] {
+		opacity: 1;
+		transition-duration: 0ms;
+	}
+	.motion-check[data-checked] path {
+		stroke-dashoffset: 0;
+		transition: stroke-dashoffset var(--checkbox-draw) var(--ease-smooth-out);
+	}
+
+	/* Switch: the thumb crosses the track and settles with a small overshoot. */
+	.motion-toggle-thumb {
+		transition: translate var(--toggle-dur) var(--toggle-ease);
+	}
+
+	/* Skeleton: a slow, even pulse while content loads. */
+	.motion-skeleton {
+		animation: motion-pulse var(--pulse-dur) ease-in-out infinite;
+	}
+	@keyframes motion-pulse {
+		50% {
+			opacity: var(--pulse-min);
+		}
+	}
+
+	/* A field that turns invalid shakes once: right, left, a short way back.
+	   In an input group the group owns the outline, so the group shakes. The
+	   rich text box is a field too: alone, or inside a box with a toolbar,
+	   which then shakes as one piece. */
+	:is(input, textarea, [data-slot="select-trigger"])[aria-invalid="true"]:not(
+		[data-slot="input-group-control"]
+	),
+	[data-slot="input-group"]:has(
+		[data-slot="input-group-control"][aria-invalid="true"]
+	),
+	[data-slot="rich-editor"][aria-invalid="true"],
+	[data-slot="editor-box"][data-invalid] {
+		animation: motion-shake
+			calc(var(--shake-dur-a) * 2 + var(--shake-dur-b) * 2) linear;
+	}
+	[data-slot="editor-box"] [data-slot="rich-editor"] {
+		animation: none;
+	}
+	@keyframes motion-shake {
+		0% {
+			translate: 0 0;
+			animation-timing-function: var(--ease-smooth-out);
+		}
+		28.57% {
+			translate: var(--shake-distance) 0;
+			animation-timing-function: var(--ease-smooth-out);
+		}
+		57.14% {
+			translate: calc(var(--shake-distance) * -1) 0;
+			animation-timing-function: var(--ease-smooth-out);
+		}
+		78.57% {
+			translate: var(--shake-overshoot) 0;
+			animation-timing-function: var(--ease-smooth-out);
+		}
+		100% {
+			translate: 0 0;
+		}
+	}
+}
+
+/*
+ * A collapsible (collapsible.tsx) opens the same way, but clips its content
+ * only while it moves, so a focus ring or a menu inside an open panel is
+ * never cut. `overflow` cannot ease: it holds `clip` to the end of an opening
+ * (step-end) and takes it at the start of a closing (step-start). Browsers
+ * without discrete transitions open and close the panel at once, as before.
+ */
+@supports (transition-behavior: allow-discrete) {
+	@layer components {
+		.motion-collapse-free {
+			height: var(--collapsible-panel-height, auto);
+			transition:
+				height var(--acc-expand) var(--acc-ease),
+				opacity var(--acc-expand) var(--acc-ease),
+				overflow var(--acc-expand) step-end allow-discrete;
+		}
+		.motion-collapse-free[data-starting-style],
+		.motion-collapse-free[data-ending-style] {
+			height: 0;
+			overflow-y: clip;
+			opacity: 0;
+		}
+		.motion-collapse-free[data-ending-style] {
+			transition:
+				height var(--acc-collapse) var(--acc-ease),
+				opacity var(--acc-collapse) var(--acc-ease),
+				overflow var(--acc-collapse) step-start allow-discrete;
+		}
+	}
+}
+
+/*
+ * Once the tab bar has its sliding marker, the tabs stop drawing their own
+ * active fill and underline (they keep them until then, so the server's
+ * first paint already shows the active tab). Outside the layers, so it wins
+ * over the utilities in tabs.tsx.
+ */
+[data-slot="tabs-list"]:has(> [data-slot="tabs-indicator"])
+[data-slot="tabs-trigger"] {
+	--tw-shadow: 0 0 #0000;
+	background-color: transparent;
+}
+[data-slot="tabs-list"]:has(> [data-slot="tabs-indicator"])
+	[data-slot="tabs-trigger"]::after {
+	content: none;
+}
+
+/*
+ * Toasts (sonner.tsx). Sonner brings its own stylesheet, unlayered, so these
+ * are unlayered too and lead with `.toaster`. A toast rises a short way with
+ * a fade, a slight scale and a 2px blur; it leaves faster than it came.
+ */
+.toaster [data-sonner-toast] {
+	transition:
+		transform var(--toast-open) var(--toast-ease),
+		opacity var(--toast-open) var(--toast-ease),
+		height var(--toast-open) var(--toast-ease),
+		filter var(--toast-open) var(--toast-ease),
+		box-shadow var(--duration-quick);
+}
+.toaster [data-sonner-toast][data-mounted="false"] {
+	--y: translateY(calc(var(--lift) * -1 * var(--toast-distance)))
+		scale(var(--toast-scale));
+	filter: blur(var(--toast-blur));
+}
+.toaster [data-sonner-toast][data-removed="true"] {
+	filter: blur(var(--toast-blur));
+	transition-duration: var(--toast-close);
+}
+.toaster
+	[data-sonner-toast][data-removed="true"][data-front="true"][data-swipe-out="false"] {
+	--y: translateY(calc(var(--lift) * -1 * var(--toast-distance)))
+		scale(var(--toast-scale));
+}
+.toaster [data-sonner-toast][data-swiping="true"] {
+	transition: none;
+}

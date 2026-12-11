@@ -1,0 +1,132 @@
+// Helpers shared by the /api/inventory sub-routers.
+import { ProfileModel } from "@hype/db";
+import { tryToSteamId64 } from "@hype/db/lib/steamid";
+import { z } from "zod";
+
+import {
+	type AppContext,
+	currentProfile,
+	HttpError,
+	notFound,
+	objectId,
+	type ProfileDoc,
+	rateLimit,
+} from "../../lib/http";
+import {
+	LOADOUT_PRESETS,
+	LOADOUT_SLOTS,
+	type Owner,
+} from "../../services/inventory";
+
+export const ownerOf = (profile: ProfileDoc): Owner => ({
+	steamId: profile.steamId,
+	userId: profile.userId,
+});
+
+/** The signed-in user as an inventory owner. */
+export const me = (c: AppContext): Owner => ownerOf(currentProfile(c));
+
+const LEGACY_USER_ID_RE = /^\d{1,9}$/;
+
+/** Resolve "me", any SteamID format, a legacy numeric user id or a username / custom URL. */
+export async function findProfile(
+	c: AppContext,
+	query: string
+): Promise<ProfileDoc | null> {
+	const q = query.trim();
+	if (q === "me") {
+		return currentProfile(c);
+	}
+	if (!q || q.length > 64) {
+		return null;
+	}
+	if (LEGACY_USER_ID_RE.test(q)) {
+		const byLegacy = await ProfileModel.findOne({
+			legacyId: Number(q),
+		}).lean<ProfileDoc>();
+		if (byLegacy) {
+			return byLegacy;
+		}
+	}
+	const steamId = tryToSteamId64(q);
+	if (steamId) {
+		return ProfileModel.findOne({ steamId }).lean<ProfileDoc>();
+	}
+	return ProfileModel.findOne({
+		$or: [{ username: q }, { customUrl: q }],
+	})
+		.collation({ locale: "en", strength: 2 })
+		.lean<ProfileDoc>();
+}
+
+export function ownerView(profile: ProfileDoc, viewer: ProfileDoc | null) {
+	return {
+		avatar: profile.avatar,
+		isOwner: Boolean(
+			viewer && String(viewer.userId) === String(profile.userId)
+		),
+		maxSlots: profile.maxSlots ?? 0,
+		name: profile.name,
+		privateInventory: Boolean(profile.settings?.privateInventory),
+		steamId: profile.steamId,
+	};
+}
+
+export const privateInventory = (name: string) =>
+	new HttpError(
+		403,
+		"PRIVATE_INVENTORY",
+		`${name}'s inventory is set to private.`
+	);
+
+/** 404 unknown user; 403 PRIVATE_INVENTORY for a private inventory viewed by someone else. */
+export async function visibleInventoryOwner(c: AppContext, user: string) {
+	const profile = await findProfile(c, user);
+	if (!profile) {
+		throw notFound("This inventory does not exist.");
+	}
+	const owner = ownerView(profile, c.get("profile"));
+	if (owner.privateInventory && !owner.isOwner) {
+		throw privateInventory(profile.name);
+	}
+	return { owner, profile };
+}
+
+export const csvIds = z
+	.string()
+	.max(25 * 600)
+	.optional()
+	.transform((v) => (v ? v.split(",").filter(Boolean) : []))
+	.pipe(z.array(objectId).max(500));
+
+export const idParam = z.object({ id: objectId });
+
+export const presetSchema = z.coerce
+	.number()
+	.int()
+	.min(0)
+	.max(LOADOUT_PRESETS - 1);
+
+/**
+ * The highest slot id of the catalogue. Read from it, so a new slot (the name
+ * tag after the name is 60) can never be refused here by an old number.
+ */
+const LOADOUT_SLOT_MAX = Math.max(...LOADOUT_SLOTS.map((s) => s.slot));
+
+export const slotParams = z.object({
+	preset: presetSchema,
+	slot: z.coerce.number().int().min(1).max(LOADOUT_SLOT_MAX),
+});
+
+/** Item mutations (sell/delete/favourite/use/slot) — quick modes click fast. */
+export const itemActionLimit = rateLimit({
+	key: "inventory.item",
+	max: 240,
+	windowMs: 60_000,
+});
+
+export const loadoutLimit = rateLimit({
+	key: "inventory.loadout",
+	max: 120,
+	windowMs: 60_000,
+});

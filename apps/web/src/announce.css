@@ -1,0 +1,17 @@
+/*
+ * Announcement banners in the feed (components/social/announcement.tsx): a
+ * system post drawn as a poster in the colours of its kind, not as a post.
+ *
+ * `.ann` is the banner. `data-tier="banner"` is the big card and
+ * `data-tier="strip"` the slim one. `data-theme` sets five colours (ground,
+ * ink, soft ink, accent, ink on the accent) and the three inks of the
+ * picture; nothing else differs between kinds, so they read as one family.
+ * A banner is its own artwork: the same colours in light and dark.
+ *
+ * Motion: only on hover or keyboard focus, transform and opacity only, and
+ * off for reduced motion and the Quiet look.
+ */
+
+@import "./announce-banner.css";
+@import "./announce-themes.css";
+@import "./announce-motion.css";

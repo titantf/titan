@@ -1,0 +1,62 @@
+---
+title: Coinflips
+description: Head-to-head item coinflips. Creating, joining, the ±3% value window and payouts.
+---
+
+A coinflip is a 50/50 game between two players. Play on the
+<SiteLink href="/casino/coinflips">coinflips</SiteLink> page.
+
+<Figure name="coinflip-round" />
+
+<Steps>
+<Step>
+
+### Create a coinflip
+
+Select items from your [inventory](/docs/economy/inventory#items-in-games) as your wager and
+pick a side: **Red** or **Blue**. Each side holds **1 to 100 items**. The total value of your
+items is shown as you select them, and it must be more than $0. Your items leave your
+inventory and the coinflip appears in the lobby for everyone.
+
+</Step>
+<Step>
+
+### Someone joins
+
+Another player joins by depositing inventory items worth **within ±3%** of your wager. For a
+$100.00 wager that is between $97.00 and $103.00. They automatically take the opposite side. You
+cannot join your own coinflip, and each coinflip takes exactly one challenger. The
+challenger's deposit is also limited to **1 to 100 items**.
+
+<Callout type="info" title="Cancelling a coinflip">
+  Until someone joins, the host can **cancel** it with **Cancel & return items** on its
+  page and the items go straight back to their inventory. A coinflip nobody joins within **7 days** is cancelled
+  automatically (checked hourly) and the items are returned to the host's inventory the same
+  way. Once a challenger has joined, the flip can no longer be cancelled.
+</Callout>
+
+</Step>
+<Step>
+
+### The coin flips
+
+The flip resolves as soon as the challenger joins. The winning side is picked when the
+coinflip is created, and the result is [provably fair](/docs/casino/provably-fair): the
+coinflip's page shows its public seed and hash before anyone joins.
+
+</Step>
+<Step>
+
+### Payout
+
+The winner receives **every item in the pot** in their inventory, minus the
+[house cut](/docs/casino#the-house-cut) (up to 10%, one item that goes to the lottery).
+Both players get a notification: "You won $X from …" or "You lost $X to …".
+
+</Step>
+</Steps>
+
+## Lobby and history
+
+- The lobby lists the open coinflips with the host's items, the total value and the allowed join range, plus the 5 most recent finished flips.
+- The **history** view lists every finished coinflip with its total pot, winner and a link to its verification data.

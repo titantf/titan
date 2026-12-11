@@ -1,0 +1,149 @@
+import { join } from "node:path";
+
+import { varlockNextConfigPlugin } from "@varlock/nextjs-integration/plugin";
+import type { NextConfig } from "next";
+
+import { HSTS_HEADER, SECURITY_HEADERS } from "./src/lib/csp";
+import {
+	EXTERNAL_REDIRECTS,
+	LEGACY_REDIRECTS,
+} from "./src/lib/legacy-redirects";
+import { splitVarlockRule } from "./src/lib/varlock-rules";
+
+const withVarlock = varlockNextConfigPlugin();
+
+// Build-time config: varlock has loaded .env / .env.schema into process.env.
+const TRAILING_SLASH = /\/$/;
+const serverUrl = (process.env.SERVER_URL ?? "http://localhost:3000").replace(
+	TRAILING_SLASH,
+	""
+);
+const assetOrigin = process.env.ASSET_ORIGIN?.replace(TRAILING_SLASH, "");
+const isProd = process.env.NODE_ENV === "production";
+// Container images (apps/web/Dockerfile) build a self-contained server
+// (`.next/standalone`, no workspace node_modules); `next start` keeps the
+// regular output, so this is opt-in.
+const standalone = process.env.NEXT_OUTPUT === "standalone";
+
+const nextConfig: NextConfig = {
+	headers() {
+		return Promise.resolve([
+			{
+				headers: isProd ? [...SECURITY_HEADERS, HSTS_HEADER] : SECURITY_HEADERS,
+				source: "/:path*",
+			},
+		]);
+	},
+	...(standalone
+		? {
+				output: "standalone" as const,
+				// Trace workspace packages (@hype/*) from the monorepo root.
+				outputFileTracingRoot: join(import.meta.dirname, "../.."),
+			}
+		: {}),
+	images: {
+		remotePatterns: [
+			{ hostname: "avatars.steamstatic.com", protocol: "https" },
+			{ hostname: "avatars.akamai.steamstatic.com", protocol: "https" },
+			{ hostname: "avatars.cloudflare.steamstatic.com", protocol: "https" },
+			{ hostname: "cdn.discordapp.com", protocol: "https" },
+		],
+		// Every <Image> is `unoptimized` already. This switches the
+		// /_next/image endpoint off, so no client can make the Next process
+		// resize and disk-cache images from the hosts above.
+		unoptimized: true,
+	},
+	experimental: {
+		// Keep fetch data cache entries (apiGetPublic) in Next's bounded
+		// in-memory LRU. On disk it writes one file per distinct query string
+		// (shop ?q= and ?page=) and never deletes them. No page uses ISR.
+		isrFlushToDisk: false,
+		// The /api rewrite's proxy gives up after 30 s by default and answers
+		// a plain-text 500 while the API may still commit the mutation. Wait
+		// longer than any API request can run (12 s commit budget + retries);
+		// browser mutations time out first (MUTATION_TIMEOUT_MS, 20 s) with
+		// "may have gone through" handling and the same attempt key.
+		proxyTimeout: 60_000,
+	},
+	poweredByHeader: false,
+	redirects() {
+		// Legacy titan.tf URLs (bookmarks, Discord announcements, forum posts).
+		// Numeric ids of posts/events/votes/workshop items are resolved by the
+		// detail pages themselves (src/lib/legacy-links.ts).
+		return Promise.resolve([
+			// Trade URLs (trade?partner=<id>&secret=<key>); the query is kept.
+			{
+				destination: "/trading/new",
+				has: [{ key: "partner", type: "query" as const }],
+				permanent: true,
+				source: "/trade",
+			},
+			...LEGACY_REDIRECTS.map(([source, destination]) => ({
+				destination,
+				permanent: true,
+				source,
+			})),
+			// Legacy short links to off-site downloads and the Steam group.
+			...EXTERNAL_REDIRECTS.map(([source, destination]) => ({
+				destination,
+				permanent: false,
+				source,
+			})),
+			// Novus MvM was retired on 30 Nov 2026; MvM now lives on renown.tf.
+			// Temporary (307), so the old addresses can be reused later.
+			...["/novus", "/novus/:path*", "/servers/novus"].map((source) => ({
+				destination: "https://renown.tf",
+				permanent: false,
+				source,
+			})),
+			// The Casino became the Arcade (Dec 2026). Old links, notifications
+			// and docs keep working.
+			{ destination: "/arcade", permanent: true, source: "/casino" },
+			{
+				destination: "/arcade/:path*",
+				permanent: true,
+				source: "/casino/:path*",
+			},
+			{
+				destination: "/leaderboards/arcade",
+				permanent: true,
+				source: "/leaderboards/casino",
+			},
+		]);
+	},
+	reactCompiler: true,
+	// The Hono API is served from this origin so Better Auth cookies are
+	// first-party (SameSite=Lax) and no CORS is needed in the browser.
+	// Legacy item art (/assets/*) comes from ASSET_ORIGIN when set; otherwise
+	// the /assets route handler serves ASSETS_DIR (dev).
+	rewrites() {
+		return Promise.resolve({
+			afterFiles: [
+				{ destination: `${serverUrl}/api/:path*`, source: "/api/:path*" },
+			],
+			beforeFiles: assetOrigin
+				? [{ destination: `${assetOrigin}/:path*`, source: "/assets/:path*" }]
+				: [],
+			fallback: [],
+		});
+	},
+	transpilePackages: ["shiki"],
+	typedRoutes: true,
+};
+
+type ConfigFn = (
+	phase: string,
+	defaults: { defaultConfig: NextConfig }
+) => Promise<NextConfig>;
+
+const withVarlockConfig = withVarlock(nextConfig) as unknown as ConfigFn;
+
+export default async function webConfig(
+	phase: string,
+	defaults: { defaultConfig: NextConfig }
+): Promise<NextConfig> {
+	return splitVarlockRule(
+		await withVarlockConfig(phase, defaults),
+		join(import.meta.dirname, "varlock-browser-loader.cjs")
+	);
+}

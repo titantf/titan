@@ -1,0 +1,143 @@
+// Collection book data (load_collection.php, slot_item.php): XP per rarity
+// for slotting an item and the sections the book shows. Static legacy tables;
+// the views are built in ./collection-book.ts.
+import type { LegacyIdSet } from "./catalog";
+
+/** XP (score) awarded for slotting an item into the collection book (slot_item.php). */
+export const COLLECTION_REWARDS: Record<string, number> = {
+	Common: 10,
+	Epic: 500,
+	Legendary: 1000,
+	Mythic: 5000,
+	Rare: 100,
+	Uncommon: 50,
+};
+
+/** Item-type sections (load_collection.php). */
+export const COLLECTION_CATEGORIES: [string, string][] = [
+	["Consumable", "Consumables"],
+	["Battle Call", "Battle Calls"],
+	["Death Cry", "Death Cries"],
+	["Medic Cry", "Medic Cries"],
+	["Name Tag", "Name Tags"],
+	["Name Dye", "Name Dyes"],
+	["Chat Dye", "Chat Dyes"],
+	["Ubercharge Reaction", "Ubercharge Reactions"],
+	["Taunt Reaction", "Taunt Reactions"],
+	["Charge Reaction", "Charge Reactions"],
+	["Emote", "Emotes"],
+	["REM", "REMs"],
+	["Trail", "Trails"],
+	["Dispenser Theme", "Dispenser Themes"],
+];
+
+/** Category sections skip the Grand Quest 2017 range. */
+export const COLLECTION_CATEGORY_EXCLUDE: [number, number] = [2080, 2294];
+
+export interface CollectionEventSection {
+	key: string;
+	note?: string;
+	set: LegacyIdSet;
+	subtitle: string;
+	title: string;
+}
+
+/** Special-series sections, in legacy display order. */
+export const COLLECTION_EVENTS: CollectionEventSection[] = [
+	{
+		key: "quests",
+		set: { ids: [3671, 3647, 3678], ranges: [[3672, 3674]] },
+		subtitle: "Only in Quests, Challenges, Jobs and Missions",
+		title: "Exclusive Items",
+	},
+	{
+		key: "cards-1",
+		set: { ranges: [[3201, 3209]] },
+		subtitle: "Trading Cards",
+		title: "Series 1: The Nine",
+	},
+	{
+		key: "promotions",
+		set: { ids: [15, 3198] },
+		subtitle: "2016-2019",
+		title: "Exclusive Promotions",
+	},
+	{
+		key: "circle-of-mysteries",
+		set: { ranges: [[3660, 3668]] },
+		subtitle: "2019",
+		title: "Circle of Mysteries",
+	},
+	{
+		key: "goodbye-2020",
+		set: { ids: [3692, 3693] },
+		subtitle: "2020",
+		title: "Goodbye 2020",
+	},
+	{
+		key: "april-fools-2019",
+		set: { ids: [3659] },
+		subtitle: "2019",
+		title: "April Fools: Owner",
+	},
+	{
+		key: "pewdiepie-2019",
+		set: { ids: [3657, 3658] },
+		subtitle: "2019",
+		title: "Pewdiepie Update",
+	},
+	{
+		key: "temperature-of-love-2019",
+		set: { ranges: [[3650, 3656]] },
+		subtitle: "2019",
+		title: "Temperature of Love",
+	},
+	{
+		key: "tour-of-destruction-2018",
+		set: {
+			ranges: [
+				[3227, 3378],
+				[3478, 3598],
+			],
+		},
+		subtitle: "2018",
+		title: "Tour of Destruction",
+	},
+	{
+		key: "boss-birthday-2018",
+		set: { ranges: [[2841, 3192]] },
+		subtitle: "2018",
+		title: "Boss's Birthday",
+	},
+	{
+		key: "killing-camp-2018",
+		note: "Items from this event do not have to be slot in as they are limited from the way they are distributed",
+		set: { ranges: [[2525, 2784]] },
+		subtitle: "2018",
+		title: "Killing Camp",
+	},
+	{
+		key: "santas-lottery-race-2017",
+		set: { exclude: [2305], ranges: [[2304, 2502]] },
+		subtitle: "2017",
+		title: "Santa's Lottery Race",
+	},
+	{
+		key: "grand-quest-2017",
+		set: { ranges: [[2080, 2294]] },
+		subtitle: "2017",
+		title: "Grand Quest",
+	},
+	{
+		key: "break-the-safe-2017",
+		set: { ranges: [[1842, 2035]] },
+		subtitle: "2017",
+		title: "Break the Safe",
+	},
+	{
+		key: "summer-wars-2017",
+		set: { exclude: [1135], ranges: [[905, 1757]] },
+		subtitle: "2017",
+		title: "Summer Wars",
+	},
+];

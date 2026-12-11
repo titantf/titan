@@ -1,0 +1,90 @@
+/*
+ * Contracts, part 4 of 4 (imported in order by contracts.css): the calm
+ * versions, and the Quiet look outside the layer.
+ */
+@layer components {
+	/* Calm versions: no slam, no flip, no drift; simple fades. */
+	@media (prefers-reduced-motion: reduce) {
+		.ct-card[data-flip="out"] {
+			animation: ct-fade-out 240ms ease-out forwards;
+		}
+		.ct-card[data-flip="in"] {
+			animation: ct-fade-in 360ms ease-out both;
+		}
+		.ct-stamp[data-live] .ct-stamp-word {
+			animation: ct-fade-in 400ms ease-out both;
+		}
+		.ct-stamp[data-live]::before {
+			display: none;
+		}
+		.ct-card:has(.ct-stamp[data-live]),
+		.ct-card[data-rerolling] .ct-dice,
+		.ct-track[data-live] .ct-bonus,
+		.ct-grade,
+		.ct-bar-fill,
+		.ct-body::before {
+			animation: none !important;
+		}
+		.ct-pip[data-landed]::after {
+			animation: ct-fade-in 300ms ease-out 300ms both;
+		}
+		.ct-bonus-fill,
+		.ct-track[data-live] .ct-bonus-fill {
+			animation: none;
+		}
+		.ct-track[data-live] .ct-bonus-fill {
+			animation: ct-fade-in 400ms ease-out 600ms both;
+		}
+		.ct-bar-fill,
+		.ct-pips::after {
+			transition-delay: 0ms;
+			transition-duration: 200ms;
+		}
+	}
+}
+
+/* The Quiet look: the same calm versions, a plain heading, no corner fold. */
+[data-quiet] .ct-objective,
+[data-quiet] .ct-grade,
+[data-quiet] .ct-stamp-word {
+	font-family: var(--quiet-font);
+}
+[data-quiet] .ct-card[data-flip="out"] {
+	animation: ct-fade-out 240ms ease-out forwards;
+}
+[data-quiet] .ct-card[data-flip="in"] {
+	animation: ct-fade-in 360ms ease-out both;
+}
+[data-quiet] .ct-stamp[data-live] .ct-stamp-word {
+	animation: ct-fade-in 400ms ease-out both;
+}
+[data-quiet] .ct-stamp[data-live]::before,
+[data-quiet] .ct-bonus .confetti,
+[data-quiet] .ct-card::before {
+	display: none;
+}
+[data-quiet] .ct-card:has(.ct-stamp[data-live]),
+[data-quiet] .ct-card[data-rerolling] .ct-dice,
+[data-quiet] .ct-track[data-live] .ct-bonus,
+[data-quiet] .ct-grade,
+[data-quiet] .ct-bar-fill,
+[data-quiet] .ct-body::before,
+[data-quiet] .ct-bonus-fill {
+	animation: none;
+}
+[data-quiet] .ct-pip[data-landed]::after {
+	animation: ct-fade-in 300ms ease-out 300ms both;
+}
+[data-quiet] .ct-track[data-live] .ct-bonus-fill {
+	animation: ct-fade-in 400ms ease-out 600ms both;
+}
+[data-quiet] .ct-card {
+	clip-path: none;
+}
+[data-quiet] .ct-set-title {
+	font-family: var(--quiet-font);
+	font-size: 1.125rem;
+	font-weight: 600;
+	text-transform: lowercase;
+	letter-spacing: 0;
+}

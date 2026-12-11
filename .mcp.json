@@ -1,0 +1,32 @@
+{
+  "mcpServers": {
+    "better-t-stack": {
+      "command": "bun",
+      "args": ["run", "--silent", "--cwd", "tools/mcp", "better-t-stack"]
+    },
+    "context7": {
+      "command": "bun",
+      "args": ["run", "--silent", "--cwd", "tools/mcp", "context7"]
+    },
+    "shadcn": {
+      "command": "bun",
+      "args": ["run", "--silent", "--cwd", "tools/mcp", "shadcn"]
+    },
+    "next-devtools": {
+      "command": "bun",
+      "args": ["run", "--silent", "--cwd", "tools/mcp", "next-devtools"]
+    },
+    "better-auth": {
+      "type": "http",
+      "url": "https://mcp.better-auth.com/mcp"
+    },
+    "expo-mcp": {
+      "type": "http",
+      "url": "https://mcp.expo.dev/mcp"
+    },
+    "polar": {
+      "type": "http",
+      "url": "https://mcp.polar.sh/mcp/polar-mcp"
+    }
+  }
+}

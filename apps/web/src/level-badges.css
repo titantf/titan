@@ -1,0 +1,107 @@
+/*
+ * Level badges (components/progression/level-badge.tsx): the season card's
+ * colours, which follow the running season, and the slow drift of the 2026
+ * rims (season level 50+, the top career prestige). Also the badges drawn
+ * from the Titan mark (components/brand): role crests and legacy medals.
+ */
+:root {
+	/* Default season: Titan blue. */
+	--level-season-a: oklch(0.62 0.16 252);
+	--level-season-b: oklch(0.36 0.12 262);
+}
+html[data-season="christmas"],
+.level-season-christmas {
+	/* Christmas: pine green. */
+	--level-season-a: oklch(0.6 0.13 152);
+	--level-season-b: oklch(0.34 0.08 160);
+}
+
+@layer components {
+	/* A strip four badges wide moves under the rim, so only a couple of the
+	   2026 colours show at once. */
+	.level-badge-drift {
+		transform-box: fill-box;
+		animation: level-badge-drift 24s linear infinite alternate;
+	}
+	@keyframes level-badge-drift {
+		to {
+			transform: translateX(-75%);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.level-badge-drift {
+			animation: none;
+		}
+	}
+
+	/*
+	 * Role crests (components/brand/role-crest.tsx): the Titan sword in the
+	 * staff and Titan+ chips. Titan+ wears the 2026 colours, spread four chips
+	 * wide and drifting, so only a couple of them show at once; the white wash
+	 * from the top is the accent's own highlight.
+	 */
+	.role-crest-plus {
+		color: oklch(0.22 0.04 275);
+		background-image:
+			radial-gradient(
+				120% 95% at 50% 12%,
+				rgb(255 255 255 / 0.32) 0%,
+				rgb(255 255 255 / 0.08) 40%,
+				rgb(255 255 255 / 0) 58%
+			),
+			linear-gradient(
+				90deg in oklch,
+				oklch(0.831 0.139 72) 0%,
+				oklch(0.699 0.226 351.9) 14%,
+				oklch(0.674 0.289 320.6) 29%,
+				oklch(0.649 0.189 276) 43%,
+				oklch(0.878 0.138 202.9) 57%,
+				oklch(0.896 0.184 152.9) 71%,
+				oklch(0.938 0.2 122.8) 86%,
+				oklch(0.831 0.139 72) 100%
+			);
+		background-size:
+			100% 100%,
+			400% 100%;
+		animation: role-crest-drift 30s linear infinite alternate;
+	}
+	@keyframes role-crest-drift {
+		from {
+			background-position:
+				0 0,
+				0% 0;
+		}
+		to {
+			background-position:
+				0 0,
+				100% 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.role-crest-plus {
+			animation: none;
+		}
+	}
+
+	/* Legacy medals (components/brand/legacy-medal.tsx): the shine that runs
+	   across the medal's face once when it comes into view, then every 9s. */
+	.legacy-medal-shine {
+		transform-box: fill-box;
+		animation: legacy-medal-shine 9s ease-in-out 0.6s infinite;
+	}
+	@keyframes legacy-medal-shine {
+		0% {
+			transform: translateX(-120%) skewX(-18deg);
+		}
+		18%,
+		100% {
+			transform: translateX(260%) skewX(-18deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.legacy-medal-shine {
+			opacity: 0;
+			animation: none;
+		}
+	}
+}

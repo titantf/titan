@@ -1,0 +1,74 @@
+# The starter set: items converted first, for previews and example loadouts.
+# One "class: Item name" per line, the name as TF2 shows it ("The" may be left
+# out). Each class's stock weapons are always in the set. items.py turns this
+# into models-starter.txt and icons-starter.txt in the lists folder, and
+# resolves the names to definition indexes in starter-items.json there.
+
+scout: Bonk Boy
+scout: Boston Boom-Bringer
+scout: Summer Shades
+scout: Force-A-Nature
+scout: Bonk! Atomic Punch
+scout: Sandman
+
+soldier: Team Captain
+soldier: Killer Exclusive
+soldier: Fancy Dress Uniform
+soldier: Original
+soldier: Gunboats
+soldier: Escape Plan
+
+pyro: Pyromancer's Mask
+pyro: Last Breath
+pyro: Dead Cone
+pyro: Degreaser
+pyro: Flare Gun
+pyro: Powerjack
+
+demoman: Hustler's Hallmark
+demoman: Bounty Hat
+demoman: A Whiff of the Old Brimstone
+demoman: Ali Baba's Wee Booties
+demoman: Chargin' Targe
+demoman: Eyelander
+
+heavy: Tough Guy's Toque
+heavy: All-Father
+heavy: Purity Fist
+heavy: Tomislav
+heavy: Sandvich
+heavy: Gloves of Running Urgently
+
+engineer: Texas Ten Gallon
+engineer: Googly Gazer
+engineer: Gold Digger
+engineer: Frontier Justice
+engineer: Wrangler
+engineer: Gunslinger
+
+medic: Vintage Tyrolean
+medic: Otolaryngologist's Mirror
+medic: Surgeon's Stahlhelm
+medic: Crusader's Crossbow
+medic: Kritzkrieg
+medic: Übersaw
+
+sniper: Trophy Belt
+sniper: Anger
+sniper: Crocleather Slouch
+sniper: Huntsman
+sniper: Razorback
+sniper: Bushwacka
+
+spy: Fancy Fedora
+spy: Rogue's Col Roule
+spy: Noh Mercy
+spy: Ambassador
+spy: Your Eternal Reward
+spy: Dead Ringer
+
+# Worn by every class.
+soldier: Ghastly Gibus
+scout: Bill's Hat
+heavy: Towering Pillar of Hats
+medic: Earbuds

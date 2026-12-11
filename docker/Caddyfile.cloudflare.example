@@ -1,0 +1,62 @@
+# Edge proxy for docker-compose.prod-example.yml when the site is PROXIED BY
+# CLOUDFLARE (orange cloud), as titan.tf is today. Mount this file instead of
+# Caddyfile.example in the `edge` service.
+#
+# Why a second file: behind Cloudflare the TCP peer of every request is a
+# Cloudflare edge address, so Caddyfile.example (X-Real-IP = {remote_host})
+# would give every visitor one of a few hundred shared IPs: by-IP rate limits,
+# session records and MAINTENANCE_ALLOW_IPS would all key on Cloudflare.
+#
+# Client IP: Caddy trusts CF-Connecting-IP ONLY when the TCP peer is inside
+# Cloudflare's published ranges (trusted_proxies + trusted_proxies_strict),
+# resolves {client_ip} from it, and OVERWRITES X-Real-IP with the result. A
+# request that reaches the origin directly gets its own peer address, so the
+# header cannot be forged. The app keeps CLIENT_IP_HEADER=x-real-ip (web + api);
+# do NOT set CLIENT_IP_HEADER=cf-connecting-ip unless the origin's ports
+# 80/443 are firewalled to Cloudflare, or a direct caller can pick its IP.
+#
+# Ranges: https://www.cloudflare.com/ips-v4 and /ips-v6 (copied 2026-11-27).
+# They change rarely; compare when Cloudflare announces a change:
+#   curl -s https://www.cloudflare.com/ips-v4 https://www.cloudflare.com/ips-v6
+#
+# TLS: set the zone to "Full (strict)". Caddy's automatic HTTPS keeps working
+# behind the proxy (HTTP-01 on port 80); a Cloudflare Origin CA certificate
+# (`tls /path/cert.pem /path/key.pem`) works too and needs no renewals.
+# Also firewall 80/443 to the ranges below where the host allows it: it keeps
+# scanners and direct-to-origin floods off the box.
+# Caching: /_next/static/* and /assets/* already answer with a long
+# `Cache-Control`; add a Cloudflare cache rule for /assets/* (docs/ops/production.md
+# "Production checklist") so Next does not proxy every image byte.
+
+{
+	servers {
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		trusted_proxies_strict
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+# Deploys and restarts: while a container is being replaced its address
+# refuses connections for a moment. Without retries Caddy answers 502 at once;
+# with them it dials again (Docker DNS then returns the other replica, or the
+# new container) for up to 5 s. Only a failed dial is retried for every
+# method: once a request was sent, Caddy repeats it for GET only.
+(retry_upstream) {
+	lb_try_duration 5s
+	lb_try_interval 250ms
+}
+
+{$SITE_HOST:hype.example.com} {
+	encode zstd gzip
+	reverse_proxy web:3001 {
+		header_up X-Real-IP {client_ip}
+		import retry_upstream
+	}
+}
+
+{$DOCS_HOST:docs.hype.example.com} {
+	encode zstd gzip
+	reverse_proxy docs:4000 {
+		import retry_upstream
+	}
+}

@@ -1,0 +1,189 @@
+/*
+ * Fort Fortune: the raid. The target's map in shadow with four supply crates
+ * on it; each opens to its coins or a puff of dust. The bar and the card come
+ * from fortune-moments.css.
+ */
+.ff-moment[data-kind="raid"] :is(.ff-land, .ff-marks, .ff-decor) {
+	filter: brightness(0.5) saturate(0.75);
+}
+.ff-crates {
+	position: absolute;
+	inset: 0;
+	z-index: 110;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+.ff-crate {
+	position: absolute;
+	top: 70%;
+	left: calc(var(--x) * 1%);
+	width: 15%;
+	aspect-ratio: 1;
+	translate: -50% -50%;
+	animation: ff-crate-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+	animation-delay: calc(var(--i) * 0.08s + 0.15s);
+}
+@keyframes ff-crate-in {
+	from {
+		opacity: 0;
+		translate: -50% -110%;
+	}
+}
+.ff-crate-box {
+	position: absolute;
+	inset: 0;
+	cursor: pointer;
+	border-radius: 0.6rem;
+	transition: translate 0.15s ease;
+}
+.ff-crate-box img {
+	position: relative;
+	width: 100%;
+	height: 100%;
+}
+.ff-crate-shadow {
+	position: absolute;
+	inset: 55% -8% -12%;
+	background: radial-gradient(closest-side, rgb(14 8 5 / 0.55), transparent);
+}
+.ff-crate[data-state="shut"] .ff-crate-box:not(:disabled):hover {
+	translate: 0 -0.3rem;
+}
+.ff-crate-box:disabled {
+	cursor: default;
+}
+.ff-crate[data-state="opening"] .ff-crate-box {
+	animation: ff-shake 0.12s linear infinite alternate;
+}
+@keyframes ff-shake {
+	from {
+		rotate: -5deg;
+	}
+	to {
+		rotate: 5deg;
+	}
+}
+.ff-crate:is([data-state="coins"], [data-state="empty"]) .ff-crate-box img {
+	filter: brightness(0.62);
+	animation: ff-pop 0.35s ease-out;
+}
+@keyframes ff-pop {
+	40% {
+		scale: 1.12 0.9;
+	}
+}
+.ff-crate[data-shown] .ff-crate-box {
+	opacity: 0.55;
+}
+.ff-crate-loot {
+	position: absolute;
+	bottom: 72%;
+	left: 50%;
+	display: flex;
+	gap: 0.25em;
+	align-items: center;
+	/* The crate is narrow, so without this the amount spills past the pill. */
+	width: max-content;
+	padding: 0.25em 0.55em 0.3em 0.3em;
+	font-size: clamp(0.8rem, 2.4cqw, 1.2rem);
+	line-height: 1;
+	color: #2a1a12;
+	white-space: nowrap;
+	background: #e8a83a;
+	border-radius: 999px;
+	box-shadow:
+		inset 0 -0.16em 0 #a86a12,
+		0 0.16em 0 rgb(14 8 5 / 0.45);
+	translate: -50% 0;
+	animation: ff-loot 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.ff-crate-coin {
+	width: 1.3em;
+	height: 1.3em;
+}
+.ff-crate[data-state="empty"] .ff-crate-loot {
+	padding-left: 0.6em;
+	color: rgb(251 238 203 / 0.9);
+	background: #2f1f18;
+	box-shadow: 0 0.16em 0 rgb(14 8 5 / 0.45);
+}
+.ff-crate[data-shown] .ff-crate-loot {
+	font-size: clamp(0.7rem, 1.9cqw, 0.95rem);
+	opacity: 0.8;
+}
+@keyframes ff-loot {
+	from {
+		opacity: 0;
+		translate: -50% 1.5em;
+		scale: 0.6;
+	}
+}
+.ff-crate-puff {
+	position: absolute;
+	inset: -10%;
+	pointer-events: none;
+	background: url("/arcade/fortune/fx/puff.webp") center / contain no-repeat;
+	opacity: 0;
+	animation: ff-dust 0.9s ease-out;
+}
+
+.ff-sapper {
+	position: absolute;
+	right: 1rem;
+	bottom: 0.9rem;
+	z-index: 4;
+	width: clamp(3.5rem, 11cqw, 6rem);
+	filter: drop-shadow(0 0.25rem 0 rgb(14 8 5 / 0.5));
+	rotate: -8deg;
+}
+.ff-sapper-img {
+	width: 100%;
+	height: auto;
+}
+.ff-raid-total {
+	position: absolute;
+	bottom: 0.9rem;
+	left: 0.9rem;
+	z-index: 4;
+	padding: 0.4rem 0.75rem 0.5rem;
+	font-size: 1.3rem;
+	line-height: 1;
+	color: #ffe39a;
+	background: rgb(36 24 18 / 0.88);
+	border-radius: 0.6rem;
+	box-shadow: 0 0.25rem 0 rgb(14 8 5 / 0.55);
+}
+.ff-raid-total .ff-soft {
+	font-size: 0.75em;
+	color: rgb(251 238 203 / 0.75);
+}
+
+@container ff-moment (max-width: 34rem) {
+	.ff-crate {
+		top: 68%;
+		width: 20%;
+	}
+	.ff-sapper {
+		display: none;
+	}
+	.ff-raid-total {
+		bottom: 0.5rem;
+		left: 0.5rem;
+		font-size: 1.1rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ff-crate,
+	.ff-crate-loot,
+	.ff-crate:is([data-state="coins"], [data-state="empty"]) .ff-crate-box img {
+		animation: ff-calm-in 0.2s ease both;
+	}
+	.ff-crate[data-state="opening"] .ff-crate-box {
+		animation: ff-flicker 0.5s ease-in-out infinite alternate;
+	}
+	.ff-crate-puff {
+		animation: none;
+	}
+}

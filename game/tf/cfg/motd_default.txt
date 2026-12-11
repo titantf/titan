@@ -1,0 +1,5 @@
+Welcome to titan.tf
+
+Your MOTD is disabled. To enjoy the full experience playing on our servers, please enable MOTD by typing `cl_disablehtmlmotd 1` into your console. By having this enabled, you earn gems at a doubled rate.
+
+Our server rules can be found at https://titan.tf/rules

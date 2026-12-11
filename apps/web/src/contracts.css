@@ -1,0 +1,15 @@
+/*
+ * Daily and weekly contracts (components/contracts). A contract is a field
+ * order: a paper card with a dog-eared corner, a stamped grade tab, the
+ * objective in big type, a segmented bar and a tear line above the rewards.
+ * Grades: easy green, medium Titan blue, hard orange, elite the drifting
+ * 2026 gradient (four boxes wide, so a couple of colours show at a time).
+ * Done: a rubber stamp lands. Reroll: the card turns over and back.
+ * Reduced motion and the Quiet look get fades in place of the slam and flip.
+ * Imported by index.css.
+ */
+
+@import "./contracts-set.css";
+@import "./contracts-card.css";
+@import "./contracts-rewards.css";
+@import "./contracts-calm.css";

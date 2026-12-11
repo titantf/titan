@@ -1,0 +1,37 @@
+# New-style plugins compiled by game/scripts/compile.sh (SourceMod 1.12, warnings are
+# errors). One plugin source per line, relative to game/tf/addons/sourcemod/scripting.
+# The superseded legacy monoliths (core.sp, titan-core.sp, titan-lib.sp, role.sp,
+# content.sp, mvm_helper.sp, base.titan, titan/**) live in scripting/legacy/ as
+# reference only (see legacy/SUPERSEDED.md) and are NOT listed here.
+# Domains append their plugins (titan-<name>.sp) when they create them.
+titan-api.sp
+titan-players.sp
+titan-chat.sp
+titan-content.sp
+titan-economy.sp
+titan-supply.sp
+titan-items.sp
+titan-effects.sp
+titan-store.sp
+titan-consumables.sp
+titan-cheats.sp
+titan-law.sp
+titan-quests.sp
+titan-battlepass.sp
+titan-missions.sp
+titan-challenges.sp
+titan-contracts.sp
+titan-casino.sp
+titan-bounty.sp
+titan-minigames.sp
+titan-server.sp
+titan-hop.sp
+titan-admin.sp
+titan-hud.sp
+titan-plus.sp
+titan-cosmetics.sp
+titan-mvm.sp
+titan-dodgeball.sp
+titan-seasonal.sp
+titan-farm.sp
+titan-maps.sp

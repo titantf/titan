@@ -1,0 +1,29 @@
+/*
+ * Seasonal themes (`data-season` on <html>, lib/seasonal-theme.ts). Every
+ * seasonal colour is a token here, so a season's look changes in one place.
+ * Decorations carry `data-season-decor`; the quiet look hides them all.
+ */
+html[data-season="christmas"] {
+	/* Falling snow (components/seasonal/snowfall.tsx): blue grey on light pages. */
+	--season-snow: rgb(148 166 196);
+	/* Snow resting on cards and the drift (snow-cap.tsx, seasonal-separator.tsx). */
+	--season-snow-cap: rgb(255 255 255 / 0.96);
+	--season-snow-shade: rgb(15 23 42 / 0.12);
+	--season-icicle: rgb(219 234 254);
+	/* The Santa hat on avatars (santa-hat.tsx). */
+	--season-hat: rgb(220 38 38);
+	--season-hat-trim: rgb(255 255 255);
+	/* The string of lights is the TF2 Festivizer design (tf2-lights.css). */
+}
+
+html.dark[data-season="christmas"] {
+	--season-snow: rgb(241 245 249);
+	--season-snow-cap: rgb(241 245 249 / 0.92);
+	--season-snow-shade: rgb(0 0 0 / 0.35);
+	--season-icicle: rgb(186 230 253 / 0.8);
+	--season-hat-trim: rgb(244 244 245);
+}
+
+[data-quiet] [data-season-decor] {
+	display: none;
+}

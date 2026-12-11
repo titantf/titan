@@ -1,0 +1,167 @@
+"Phrases"
+{
+	"Advert1"
+	{
+		"en"		"{dodgerblue}[%s] {white}Say {lightblue}/tc {white}before messages about trading."
+		"hu"		"{dodgerblue}[%s] {white}Üzleteléshez használd a {lightblue}/tc {white}parancsot!."
+		"pl"		"{dodgerblue}[%s] {white}Pamiętaj, by wszelkie wiadomości na temat wymiany przedmiotów poprzedzać {lightblue}/T{white}."
+		"ru"		"{dodgerblue}[%s] {white}Пишите {lightblue}/tc {white} перед сообщением об обмене вещами."
+		"es"		"{dodgerblue}[%s] {white}Recuerda, pon {lightblue}/tc {white} antes de cualquier mensaje relacionado con el comercio."
+		"fr"		"{dodgerblue}[%s] {white}N'oubliez pas, tapez {lightblue}/tc {white}avant les messages pour trade."
+		"pt"		"{dodgerblue}[%s] {white}Lembre-se, digite {lightblue}/tc {white}antes de mensagens sobre trocas."
+		"ko"		"[green][%s] {white}거래와 관련된 이야기를 하려면, /tc 기능을 사용하세요."
+	}
+	"Advert2"
+	{
+		"en"		"{dodgerblue}[%s] {white}If you don't want to see trade chat, say {lightblue}/togglechat{white}."
+		"hu"		"{dodgerblue}[%s] {white}Ha nem szeretnéd látni a trade chatet, használd a {lightblue}/togglechat {white} parancsot."
+		"pl"		"{dodgerblue}[%s] {white}Jeśli nie chcesz widzieć wiadomości na temat wymiany, wpisz {lightblue}/togglechat{white}."
+		"ru"		"{dodgerblue}[%s] {white}Если вы не хотите видеть торговый чат, напишите {lightblue}/togglechat{white}."
+		"es"		"{dodgerblue}[%s] {white}Si no quieres ver el chat de comercio, escribe {lightblue}/togglechat{white}."
+		"fr"		"{dodgerblue}[%s] {white}Si vous ne voulez pas voir le chat de trade, tapez {lightblue}/togglechat{white}."
+		"pt"		"{dodgerblue}[%s] {white}Se você não quer ver o chat de trocas, envie {lightblue}/togglechat{white}."
+		"ko"		"{dodgerblue}[%s] {white}거래 채팅을 숨기려면, 채팅에 {lightblue}/togglechat{white}을(를) 입력하세요."
+	}
+	"Advert3"
+	{
+		"en"		"{dodgerblue}[%s] {white}To send again your last offer, say {lightblue}/ltc{white}."
+		"hu"		"{dodgerblue}[%s] {white}Az utolsó ajánlatok megtekintéséhez írd be: {lightblue}/ltc{white}."
+		"pl"		"{dodgerblue}[%s] {white}By wysłać ponownie poprzednią ofertę, wpisz {lightblue}/ltc{white}."
+		"ko"		"{dodgerblue}[%s] {white}마지막으로 보낸 거래 메세지를 다시 보내려면, 채팅에 {lightblue}/ltc{white}을(를) 입력하세요."
+	}
+	"Advert4"
+	{
+		"en"		"{dodgerblue}[%s] {white}To check what was your last offer, say {lightblue}/mlt{white}."
+		"pl"		"{dodgerblue}[%s] {white}By sprawdzić jaka była Twoja poprzednia oferta, wpisz {lightblue}/mlt{white}."
+		"ko"		"{dodgerblue}[%s] {white}자신이 마지막으로 보낸 거래 메세지를 확인하려면, 채팅에 {lightblue}/mlt{white}을(를) 입력하세요."
+	}
+	"HideChatOn"
+	{
+		"en"		"{dodgerblue}[%s] {lightblue}You {dodgerblue}will not {lightblue}see the trade chat."
+		"hu"		"{dodgerblue}[%s] {lightblue}Már {dodgerblue}nem látod {lightblue}a trade chatet."
+		"pl"		"{dodgerblue}[%s] {lightblue}Od teraz {dodgerblue}nie będziesz {lightblue}widział wiadomości dotyczących wymiany przedmiotów."
+		"ru"		"{dodgerblue}[%s] {lightblue}Торговый чат теперь {dodgerblue}спрятан{lightblue}."
+		"es"		"{dodgerblue}[%s] {lightblue}Ya {dodgerblue}no {lightblue}verás el chat de comercio."
+		"fr"		"{dodgerblue}[%s] {lightblue}Vous {dodgerblue}n'allez pas {lightblue}voir le chat de trade."
+		"pt"		"{dodgerblue}[%s] {lightblue}Voce {dodgerblue}não verá {lightblue}o chat de trocas."
+		"ko"		"{green][%s] {lightblue}이제 거래 채팅은 {dodgerblue}나오지 않습니다{lightblue}."
+	}
+	"HideChatOff"
+	{
+		"en"		"{dodgerblue}[%s] {lightblue}You {dodgerblue}will {lightblue}see the trade chat."
+		"hu"		"{dodgerblue}[%s] {lightblue}Már {dodgerblue}látod {lightblue}a trade chatet."
+		"pl"		"{dodgerblue}[%s] {lightblue}Od teraz {dodgerblue}będziesz {lightblue}widział wiadomości dotyczące wymiany przedmiotów."
+		"ru"		"{dodgerblue}[%s] {lightblue}Торговый чат теперь {dodgerblue}включен{lightblue}."
+		"es"		"{dodgerblue}[%s] {lightblue}Ahora {dodgerblue}verás {lightblue} el chat de comercio."
+		"fr"		"{dodgerblue}[%s] {lightblue}Vous {dodgerblue}allez {lightblue}voir le chat de trade."
+		"pt"		"{dodgerblue}[%s] {lightblue}Você {dodgerblue}verá {lightblue}o chat de trocas."
+		"ko"		"{dodgerblue}[%s] {lightblue}이제 거래 채팅이 {dodgerblue}나옵니다{lightblue}."
+	}
+	"HideChatUnavailable"
+	{
+		"en"		"{dodgerblue}[%s] {lightblue}This option is currently unavailable."
+		"pl"		"{dodgerblue}[%s] {lightblue}Ta opcja jest chwilo niedostępna."
+		"ko"		"{dodgerblue}[%s] {lightblue}이 기능은 사용할 수 없습니다."
+	}
+	"TradeDisabledForYou"
+	{
+		"en"		"{dodgerblue}[%s] {lightblue}You can't use {dodgerblue}/tc {lightblue}when you have disabled trade chat."
+		"hu"		"{dodgerblue}[%s] {lightblue}Nem használhatod a {dodgerblue}/tc {lightblue}parancsot, miközben ki van kapcsolva a trade chat."
+		"pl"		"{dodgerblue}[%s] {lightblue}Nie możesz używać {dodgerblue}/tc {lightblue}gdy wyłączyłeś widok wiadomości na temat wymiany przedmiotów."
+		"ru"		"{dodgerblue}[%s] {lightblue}Вы не можете использовать {dodgerblue}/tc{lightblue}, потому что вы отключили торговый чат."
+		"es"		"{dodgerblue}[%s] {lightblue}No puedes usar {dodgerblue}/tc {lightblue}si tienes desactivado el chat de comercio."
+		"fr"		"{dodgerblue}[%s] {lightblue}Vous ne pouvez pas utiliser {dodgerblue}/tc {lightblue}si vous avez desactive le chat de trade."
+		"pt"		"{dodgerblue}[%s] {lightblue}Você não pode usar {dodgerblue}/tc {lightblue}com o chat de trocas desabilitado."
+		"ko"		"{dodgerblue}[%s] {lightblue}거래 채팅을 보지 않는 도중에 {dodgerblue}/tc {lightblue}명령어를 사용할 수 없습니다."
+	}
+	"TradeBanned"
+	{
+		"en"		"{dodgerblue}[%s] {lightblue}You are banned from trade chat."
+		"hu"		"{dodgerblue}[%s] {lightblue}Kitiltottak a trade chatről."
+		"pl"		"{dodgerblue}[%s] {lightblue}Zostałeś pozbawiony możliwości korzystania z trade chatu{lightblue}."
+		"ru"		"{dodgerblue}[%s] {lightblue}Вам заблокировали торговый чат."
+		"es"		"{dodgerblue}[%s] {lightblue}Has sido baneado del chat de comercio."
+		"fr"		"{dodgerblue}[%s] {lightblue}Vous etes banni du chat de trade."
+		"pt"		"{dodgerblue}[%s] {lightblue}Você está banido do chat de trocas."
+		"ko"		"{dodgerblue}[%s] {lightblue}거래 채팅이 금지되어있는 상태입니다."
+	}
+	"TradeBan"
+	{
+		"en"		"{dodgerblue}[%s] {lightblue}%s {white}has banned {lightblue}%s {white}from trade chat."
+		"hu"		"{dodgerblue}[%s] {lightblue}%s {white}tiltotta {lightblue}%s {white}számár a trade chatet."
+		"pl"		"{dodgerblue}[%s] {lightblue}%s {white}zablokował {lightblue}%s {white}możliwość korzystania z trade chatu{white}."
+		"ru"		"{dodgerblue}[%s] {lightblue}%s {white}заблокировали {lightblue}%s {white}в торговый чат."
+		"es"		"{dodgerblue}[%s] {lightblue}%s {white}ha baneado a {lightblue}%s {white}del chat de comercio."
+		"fr" 		"{dodgerblue}[%s] {lightblue}%s {white}a banni {lightblue}%s {white}du chat de trade."
+		"pt"		"{dodgerblue}[%s] {lightblue}%s {white}baniu {lightblue}%s {white}do chat de trocas"
+		"ko"		"{dodgerblue}[%s] {lightblue}%s{white}님이 {lightblue}%s{white}님의 거래 채팅을 금지했습니다."
+	}
+	"TradeUnBan"
+	{
+		"en"		"{dodgerblue}[%s] {lightblue}%s {white}has unbanned {lightblue}%s {white}from trade chat"
+		"hu"		"{dodgerblue}[%s] {lightblue}%s {white}engedélyezte {lightblue}%s {white}számár a trade chatet."
+		"pl"		"{dodgerblue}[%s] {lightblue}%s {white}odblokował {lightblue}%s {white}możliwość korzystania z trade chatu{white}."
+		"ru"		"{dodgerblue}[%s] {lightblue}%s {white}разблокирован {lightblue}%s {white}в торговом чате."
+		"es"		"{dodgerblue}[%s] {lightblue}%s {white}ha desbaneado a {lightblue}%s {white}del chat de comercio."
+		"fr"		"{dodgerblue}[%s] {lightblue}%s {white}a debanni {lightblue}%s {white}du chat de trade."
+		"pt"		"{dodgerblue}[%s] {lightblue}%s {white}desbaniu {lightblue}%s {white}do chat de trocas."
+		"ko"		"{dodgerblue}[%s] {lightblue}%s{white}님이 {lightblue}%s{white}님의 거래 채팅 금지을 해제했습니다."
+	}
+	"TradeGagUsage"
+	{
+		"en"		"Usage: sm_trade_gag <#userid|name> | sm_trade_ungag <#userid|name>"
+		"hu"		"Usage: sm_trade_gag <#userid|name> | sm_trade_ungag <#userid|name>"
+		"pl"		"Użycie: sm_trade_gag <#userid|name> | sm_trade_ungag <#userid|name>"
+		"ru"		"Использование: sm_trade_gag <#userid или имя игрока> | sm_trade_ungag <#userid или имя игрока>"
+		"es"		"Uso: sm_trade_gag <#userid|name> | sm_trade_ungag <#userid|name>"
+		"fr"		"Utilisation: sm_trade_gag <#userid|name> | sm_trade_ungag <#userid|name>"
+		"pt"		"Uso: sm_trade_gag <#userid|name> | sm_trade_ungag <#userid|name>"
+		"ko"		"사용법: sm_trade_gag <#userid|이름> | sm_trade_ungag <#userid|이름>"
+	}
+	"AntiSpamAutoGag"
+	{
+		"en"		"{dodgerblue}[%s] {lightblue}%s {white}was automatically banned from trade chat."
+		"hu"		"{dodgerblue}[%s] {lightblue}%s {white}automatikusan tiltva lett a trade chatről."
+		"pl"		"{dodgerblue}[%s] {lightblue}%s {white}został automatycznie pozbawiony możliwości korzystania z trade chatu{white}."
+		"ru"		"{dodgerblue}[%s] {lightblue}%s {white}был заблокирован в торговом чате."
+		"es"		"{dodgerblue}[%s] {lightblue}%s {white}fue baneado automáticamente del chat de comercio."
+		"fr"		"{dodgerblue}[%s] {lightblue}%s {white}a ete banni automatiquement du chat de trade."
+		"pt"		"{dodgerblue}[%s] {lightblue}%s {white}foi banido automaticamente do chat de trocas."
+		"ko"		"{dodgerblue}[%s] {lightblue}자동으로 %s{white}님의 거래 채팅이 금지되었습니다."
+	}
+	"AntiSpamBlocked"
+	{
+		"en"		"{dodgerblue}[%s] {lightblue}You must wait before sending next offer."
+		"hu"		"{dodgerblue}[%s] {lightblue}Várnod kell a következő ajánlattételig."
+		"pl"		"{dodgerblue}[%s] {lightblue}Musisz poczekać przed wysłaniem kolejnej oferty."
+		"ru"		"{dodgerblue}[%s] {lightblue}Не отправляйте сообщения так часто."
+		"es"		"{dodgerblue}[%s] {lightblue}Debes esperar para poder enviar tu siguiente oferta."
+		"fr"		"{dodgerblue}[%s] {lightblue}Vous devez attendre avant d'envoyer la prochaine offre."
+		"pt"		"{dodgerblue}[%s] {lightblue}Você deve esperar antes de enviar sua próxima oferta."
+		"ko"		"{dodgerblue}[%s] {lightblue}거래 채팅을 다시 보내려면 잠시 기다리세요."
+	}
+	"AntiSpamBlockedInterval"
+	{
+		"en"		"{dodgerblue}[%s] {lightblue}You must wait %d seconds before sending next offer."
+		"pl"		"{dodgerblue}[%s] {lightblue}Musisz poczekać %d sekund przed wysłaniem kolejnej oferty."
+		"ko"		"{dodgerblue}[%s] {lightblue}%d초 이내에 거래 채팅을 다시 보낼 수 없습니다."
+	}
+	"LastMessageIsEmpty"
+	{
+		"en"		"{dodgerblue}[%s] {lightblue}You have not sent any offers yet."
+		"hu"		"{dodgerblue}[%s] {lightblue}Nem küldtél semmilyen ajánlatot."
+		"pl"		"{dodgerblue}[%s] {lightblue}Nie wysłałeś jeszcze żadnej oferty."
+		"ko"		"{dodgerblue}[%s] {lightblue}아직 거래 채팅을 사용하지 않았습니다."
+	}
+	"YourLastMessage"
+	{
+		"en"		"{dodgerblue}[%s] {lightblue}Your last offer: {white}%s"
+		"pl"		"{dodgerblue}[%s] {lightblue}Twoja poprzednia oferta: {white}%s"
+		"ko"		"{dodgerblue}[%s] {lightblue}마지막으로 보낸 거래 채팅: {white}%s"
+	}
+	"Offer"
+	{
+		"en"		"{dodgerblue}[%s] {lightblue}%s: {white}%s"
+		//Should not be translated
+	}
+}

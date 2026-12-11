@@ -1,0 +1,27 @@
+{
+  "name": "@hype/game-contract",
+  "private": true,
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "check-types": "tsc --noEmit",
+    "docs:check": "bun scripts/gen-docs.ts --check",
+    "docs:gen": "bun scripts/gen-docs.ts",
+    "gen:sp": "bun scripts/gen-sp.ts",
+    "sp:check": "bun scripts/gen-sp.ts --check",
+    "test": "bun test src"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hype/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "typescript": "^7.0.2"
+  }
+}

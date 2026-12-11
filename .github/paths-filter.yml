@@ -1,0 +1,36 @@
+# Path filters for the conditional suites in ci.yml (job `changes`), for
+# pull requests and pushes to main. A full run (manual, or CI_FULL) runs
+# every suite regardless.
+game:
+  - "game/**"
+  - "packages/game-contract/**"
+  - "packages/db/src/models/game*.ts"
+  - "packages/db/src/lib/tx.ts"
+  - "apps/server/src/routes/game/**"
+  - "apps/server/src/services/game/**"
+  - "apps/server/src/services/servers/**"
+  - "apps/server/scripts/soak/**"
+  - "apps/server/src/lib/http.ts"
+  - "apps/server/src/index.ts"
+  - "apps/server/src/lib/shutdown.ts"
+  - "apps/server/src/lib/openapi.ts"
+  - "apps/server/src/lib/route-meta.ts"
+  - "scripts/game/**"
+  # Generated / pinned by scripts/game/docs-gen.test.ts (game:test).
+  - "apps/fumadocs/content/docs/**"
+  - "apps/web/src/components/commerce/plus-perks.ts"
+  - "docs/game/CONVARS.md"
+  - "docs/game/server-commands.txt"
+  - "docs/ops/staff-commands.md"
+  - ".github/workflows/game.yml"
+  - "scripts/ci/mongo-replset.sh"
+  - ".github/workflows/ci.yml"
+  - ".github/paths-filter.yml"
+desktop:
+  - "apps/desktop/**"
+  - "packages/ui/**"
+  - "packages/config/**"
+  - "bun.lock"
+  - ".github/workflows/desktop-check.yml"
+  - ".github/workflows/ci.yml"
+  - ".github/paths-filter.yml"

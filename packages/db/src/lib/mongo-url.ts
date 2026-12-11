@@ -1,0 +1,62 @@
+/**
+ * Dependency-free reading of a MongoDB connection string. `new URL()` cannot
+ * parse the multi-host seed lists production uses
+ * (`mongodb://a:27017,b:27017,c:27017/hype?replicaSet=rs0` throws
+ * ERR_INVALID_URL), so scripts that need the database name or want to print
+ * where they are connected go through here.
+ */
+export interface MongoUrlInfo {
+	/** Database from the path ("" when the URL names none). */
+	database: string;
+	hosts: string[];
+	/** Options from the query string (keys as written). */
+	options: URLSearchParams;
+	scheme: "mongodb" | "mongodb+srv";
+}
+
+const MONGO_URL =
+	/^(mongodb(?:\+srv)?):\/\/(?:[^@/]*@)?([^/?]+)(?:\/([^?]*))?(?:\?(.*))?$/;
+
+export function parseMongoUrl(url: string): MongoUrlInfo {
+	const match = url.trim().match(MONGO_URL);
+	if (!match) {
+		throw new Error("not a mongodb:// or mongodb+srv:// connection string");
+	}
+	return {
+		scheme: match[1] as MongoUrlInfo["scheme"],
+		hosts: (match[2] ?? "").split(",").filter(Boolean),
+		database: decodeURIComponent(match[3] ?? ""),
+		options: new URLSearchParams(match[4] ?? ""),
+	};
+}
+
+/** Case-insensitive option lookup (the driver treats option keys that way). */
+export function mongoUrlOption(url: string, key: string): string | undefined {
+	const lower = key.toLowerCase();
+	for (const [k, v] of parseMongoUrl(url).options) {
+		if (k.toLowerCase() === lower) {
+			return v;
+		}
+	}
+	return undefined;
+}
+
+/** `hosts/database` without credentials or options, for logs and prompts. */
+export function describeMongoUrl(url: string): string {
+	const { hosts, database, options } = parseMongoUrl(url);
+	const rs = options.get("replicaSet");
+	return `${hosts.join(",")}/${database || "(default db)"}${rs ? ` (replicaSet=${rs})` : ""}`;
+}
+
+/**
+ * The appName to connect with: an `appName` in the URL wins (operators use it
+ * to tell replicas apart in currentOp and the mongod log) and is suffixed with
+ * the process role; otherwise the role, else "hype".
+ */
+export function resolveAppName(url: string, role?: string): string {
+	const fromUrl = mongoUrlOption(url, "appName");
+	if (fromUrl) {
+		return role ? `${fromUrl}:${role}` : fromUrl;
+	}
+	return role ?? "hype";
+}

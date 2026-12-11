@@ -1,0 +1,365 @@
+/*
+ * The Loadout chapter's scene (loadout-scene.tsx): a backstage dressing room
+ * at night. The room is its own dark world, so it looks the same in the
+ * light and the dark theme. Sizes come from the scene box (container units),
+ * so it works from a 320px phone (4:5) to a 900px desktop stage (16:10).
+ * Motion is transform and opacity only, and stops with reduced motion.
+ */
+
+.root {
+	/* The flair colours that differ per theme, pinned to their dark values:
+	   the dressing room is always at night. */
+	--flair-ring: oklch(0.85 0.02 245);
+	--flair-dashed: oklch(0.837 0.129 216.1);
+	--flair-laurel: oklch(0.78 0.14 125);
+	--flair-spectrum-1: oklch(0.831 0.139 72);
+	--flair-spectrum-2: oklch(0.75 0.2 352);
+	--flair-spectrum-3: oklch(0.76 0.2 320);
+	--flair-spectrum-4: oklch(0.78 0.14 276);
+	--flair-spectrum-5: oklch(0.878 0.138 202.9);
+
+	position: absolute;
+	inset: 0;
+	container: rotl-loadout / size;
+	overflow: hidden;
+	color: #f6ead0;
+	color-scheme: dark;
+	background: #1b1816;
+}
+
+.room {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+/* Landscape: the figure on the left, the rack on the right. */
+.layout {
+	/* The big figure, a head on the hat shelf, a frame or backdrop chip. */
+	--big: min(37cqh, 23cqw);
+	--head: min(7.4cqh, 4.6cqw);
+	--chip: min(5.8cqh, 3.5cqw);
+
+	position: absolute;
+	inset: 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+	gap: clamp(10px, 2cqw, 20px);
+	padding: clamp(12px, 2.4cqw, 22px);
+}
+
+/* ------------------------------- the stage -------------------------------- */
+
+.stage {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: clamp(6px, 1.4cqh, 12px);
+	align-items: center;
+	min-width: 0;
+	min-height: 0;
+}
+
+.spot {
+	position: relative;
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-end;
+	width: 100%;
+	min-height: 0;
+}
+
+/* Never taller than its corner of the stage: the drawing keeps its shape
+   (preserveAspectRatio meet) and sits on the pedestal. */
+.mirror {
+	position: absolute;
+	bottom: calc(var(--big) * 0.12);
+	left: 50%;
+	width: calc(var(--big) * 1.5);
+	height: calc(var(--big) * 1.8);
+	max-height: calc(100% - var(--big) * 0.12);
+	transform: translateX(-50%);
+}
+
+.bulb {
+	animation: twinkle 3.6s ease-in-out infinite;
+}
+
+/* A spotlight from above, in front of the mirror and behind the figure. */
+.beam {
+	position: absolute;
+	top: 0;
+	bottom: calc(var(--big) * 0.1);
+	left: 50%;
+	width: calc(var(--big) * 1.9);
+	pointer-events: none;
+	background: linear-gradient(
+		to bottom,
+		rgb(246 234 208 / 0.2),
+		rgb(246 234 208 / 0.05) 75%,
+		rgb(246 234 208 / 0)
+	);
+	clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+	transform: translateX(-50%);
+}
+
+/* Remounted on every change (its key), so each new look lands with a hop. */
+.model {
+	position: relative;
+	z-index: 1;
+	transform-origin: 50% 100%;
+	animation: pop 420ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+}
+
+/* The empty circle behind the figure, where no backdrop is worn. */
+.base {
+	display: flex;
+	background: radial-gradient(circle at 50% 35%, #2b2350, #1a1430 70%);
+	border-radius: 50%;
+}
+
+.avatar {
+	--lit: #f6ead0;
+
+	position: relative;
+	display: block;
+	width: var(--big);
+	height: var(--big);
+	overflow: hidden;
+	color: #bfae8c;
+	border-radius: 50%;
+}
+
+.figureSvg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.pedestal {
+	position: relative;
+	flex: none;
+	width: calc(var(--big) * 1.3);
+	height: calc(var(--big) * 0.3575);
+	margin-top: calc(var(--big) * -0.1);
+}
+
+/* --------------------------------- the tag -------------------------------- */
+
+.tag {
+	position: relative;
+	z-index: 2;
+	width: min(100%, 20rem);
+	padding: 0.6em 0.85em 0.7em;
+	font-size: clamp(0.7rem, 1.9cqw, 0.9rem);
+	line-height: 1.3;
+	color: #1a1430;
+	background: #f6ead0;
+	border-radius: 0.5rem;
+	box-shadow: 0 0.35em 0 rgb(11 10 26 / 0.45);
+	rotate: -1.5deg;
+}
+
+.tagHead {
+	display: flex;
+	gap: 0.5em;
+	justify-content: space-between;
+	margin: 0 0 0.3em;
+	font-family: var(--font-display);
+	font-size: 0.85em;
+	font-weight: 800;
+	color: #b8413e;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.worn {
+	display: grid;
+	gap: 0.1em;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.row {
+	display: flex;
+	gap: 0.4em;
+	align-items: center;
+	min-width: 0;
+	white-space: nowrap;
+}
+
+.slotName {
+	flex: none;
+	width: 5.2em;
+	font-size: 0.8em;
+	font-weight: 700;
+	color: rgb(26 20 48 / 0.6);
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+.dot {
+	flex: none;
+	width: 0.6em;
+	height: 0.6em;
+	border-radius: 50%;
+}
+
+.itemName {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-weight: 700;
+}
+
+.none {
+	font-style: italic;
+	color: rgb(26 20 48 / 0.5);
+}
+
+.quip {
+	margin: 0.45em 0 0;
+	font-weight: 600;
+	color: #7d2a28;
+}
+
+.sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	white-space: nowrap;
+	clip-path: inset(50%);
+}
+
+/* ------------------------------- the buttons ------------------------------ */
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: clamp(6px, 1.2cqw, 10px);
+	align-items: center;
+}
+
+.button {
+	padding: 0.55em 1.1em;
+	font-family: var(--font-display);
+	font-size: clamp(0.7rem, 1.7cqw, 0.9rem);
+	font-weight: 800;
+	line-height: 1;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	cursor: pointer;
+	border: 0;
+	border-radius: 0.375rem;
+	transition: transform 120ms ease;
+}
+
+.button:active {
+	transform: scale(0.96);
+}
+
+.button:focus-visible {
+	outline: 2px solid #e9c47a;
+	outline-offset: 2px;
+}
+
+.button[data-tone="gold"] {
+	color: #0b0a1a;
+	background: #e9c47a;
+}
+
+.button[data-tone="quiet"] {
+	color: #f6ead0;
+	background: rgb(246 234 208 / 0.1);
+}
+
+.button[data-tone="gold"]:hover {
+	background: #f1d394;
+}
+
+.button[data-tone="quiet"]:hover {
+	background: rgb(246 234 208 / 0.18);
+}
+
+/* ---------------------------- portrait (phones) --------------------------- */
+
+/* The stage on top (figure left, tag right), the rack below it. */
+@container rotl-loadout (orientation: portrait) {
+	.layout {
+		--big: min(23cqh, 34cqw);
+		--head: min(6cqh, 7.4cqw);
+		--chip: min(5.2cqh, 6.8cqw);
+
+		grid-template-rows: minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 8px;
+		padding: 10px;
+	}
+
+	.stage {
+		flex-direction: row;
+		align-items: flex-end;
+	}
+
+	.spot {
+		flex: 1 1 55%;
+		height: 100%;
+	}
+
+	.tag {
+		flex: 0 1 45%;
+		align-self: center;
+		font-size: clamp(0.65rem, 3.2cqw, 0.85rem);
+	}
+
+	.slotName {
+		width: 4.4em;
+	}
+
+	.button {
+		font-size: clamp(0.65rem, 3cqw, 0.85rem);
+	}
+}
+
+/* ------------------------------- motion ---------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+	.bulb,
+	.model {
+		animation: none;
+	}
+
+	.button {
+		transition: none;
+	}
+}
+
+@keyframes pop {
+	0% {
+		transform: translateY(-4%) scale(0.95);
+	}
+	60% {
+		transform: translateY(0) scale(1.03);
+	}
+	100% {
+		transform: none;
+	}
+}
+
+@keyframes twinkle {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.6;
+	}
+}

@@ -1,0 +1,24 @@
+# Text files are LF in the repository and in every working tree. Biome, the
+# hygiene hashes of the vendored includes and the shell scripts need LF, and
+# Git for Windows (core.autocrlf=true) would check them out as CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+
+# Binary game assets: no text diffs or EOL conversion. Custom models and
+# materials are small (about 4 MB in total); see docs/game/VENDOR.md for why
+# they are not in Git LFS.
+*.vtf binary
+*.mdl binary
+*.vvd binary
+*.vtx binary
+*.phy binary
+*.smx binary
+*.png binary
+*.jpg binary
+*.ico binary
+
+# Git hooks run under sh: keep LF so a Windows checkout does not break them.
+.husky/** text eol=lf
+# Copied to the CI server from any checkout, Windows included (docs/ops/ci.md
+# "Runners"): the scripts must stay LF.
+docker/ci-runner/* text eol=lf

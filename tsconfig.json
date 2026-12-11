@@ -1,0 +1,3 @@
+{
+  "extends": "@hype/config/tsconfig.base.json"
+}

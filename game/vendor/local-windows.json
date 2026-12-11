@@ -1,0 +1,45 @@
+{
+  "$comment": "Windows builds of the pinned runtime in lock.json, used ONLY by the local live tests (`bun run game:live`, scripts/game/live) to run the titan plugins on a Windows TF2 dedicated server on a developer PC. Same versions as lock.json; never installed on a game server. The harness downloads each file (first URL that answers), checks sha256 and extracts it into a cache. Bump together with the matching lock.json entry.",
+  "artifacts": {
+    "compiler": {
+      "lock": "compiler",
+      "version": "1.12.0-git7255",
+      "file": "sourcemod-1.12.0-git7255-windows.zip",
+      "sha256": "9b8d049fee41ce8664d4aac3ed445c8fc6eef31d04c53277c1b4a5ed08ca5547",
+      "urls": [
+        "https://sm.alliedmods.net/smdrop/1.12/sourcemod-1.12.0-git7255-windows.zip"
+      ],
+      "license": "GPL-3.0-only (SourceMod), https://www.sourcemod.net/license.php"
+    },
+    "sourcemod": {
+      "lock": "sourcemod",
+      "version": "1.12.0-git7255",
+      "file": "sourcemod-1.12.0-git7255-windows.zip",
+      "sha256": "9b8d049fee41ce8664d4aac3ed445c8fc6eef31d04c53277c1b4a5ed08ca5547",
+      "urls": [
+        "https://sm.alliedmods.net/smdrop/1.12/sourcemod-1.12.0-git7255-windows.zip"
+      ],
+      "license": "GPL-3.0-only (SourceMod), https://www.sourcemod.net/license.php"
+    },
+    "metamod": {
+      "lock": "metamod",
+      "version": "2.0.0-git1286",
+      "file": "mmsource-2.0.0-git1286-windows.zip",
+      "sha256": "d8476813fee69edfc0f64ad68b44063a7ae1db1c2d3a9b931146a4d8523af8d9",
+      "urls": [
+        "https://mms.alliedmods.net/mmsdrop/2.0/mmsource-2.0.0-git1286-windows.zip"
+      ],
+      "license": "zlib (Metamod:Source)"
+    },
+    "ripext": {
+      "lock": "ripext",
+      "version": "1.3.2",
+      "file": "sm-ripext-1.3.2-windows.zip",
+      "sha256": "b66322ae464afc0692097877ad9f5c27ae2c3a41e829cfabe06b93197e1f1d6e",
+      "urls": [
+        "https://github.com/ErikMinekus/sm-ripext/releases/download/1.3.2/sm-ripext-1.3.2-windows.zip"
+      ],
+      "license": "GPL-3.0-only, https://github.com/ErikMinekus/sm-ripext"
+    }
+  }
+}

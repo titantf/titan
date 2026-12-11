@@ -1,0 +1,25 @@
+{
+  "name": "@hype/tf-stage",
+  "version": "0.0.0",
+  "private": true,
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@hype/tf-equipped": "workspace:*",
+    "three": "0.187",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@hype/config": "workspace:*",
+    "@types/bun": "catalog:",
+    "@types/three": "0.187",
+    "typescript": "^6.0.3"
+  }
+}

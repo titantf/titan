@@ -1,0 +1,110 @@
+---
+title: Challenges
+description: Activating challenge sets, the 60-challenge limit, prerequisites, event codes, community challenges and LAW modules.
+---
+
+Take up challenges and complete them on the servers to earn rewards. Challenges are grouped
+into **challenge sets** (packs), and sets are grouped into **categories**. Manage them on the
+<SiteLink href="/challenges">challenges</SiteLink> page (sign in to see yours).
+
+## Tabs
+
+| Tab | Shows |
+| --- | --- |
+| Available | Sets you have not accepted yet |
+| Active | Sets you are working on, with a progress bar per challenge and per set |
+| Disabled | Sets you disabled. Reaccept them later |
+| Completed | Sets where you finished every challenge |
+| Expired | Time-limited sets that ran out while you still had challenges in them |
+| Leaderboard | The progress of the top 500 players on any set or challenge |
+| Events | Redeem an event code |
+| FAQ | Answers to common questions |
+
+<Figure name="challenge-set-states" />
+
+## Accepting a set
+
+<Steps>
+<Step>
+
+Open a set in **Available** and choose **Accept challenge**. Every challenge in the set is
+added to your active challenges.
+
+</Step>
+<Step>
+
+Type **`!challenges`** in game and choose **Force Sync** so the server loads your new
+challenges.
+
+</Step>
+<Step>
+
+Play. Progress from the servers reaches the website within about 15 seconds.
+
+</Step>
+</Steps>
+
+### Rules
+
+| Rule | Detail |
+| --- | --- |
+| Active limit | You can have at most **60 challenges** (not sets) active at once. The counter turns red at 55. |
+| Prerequisites | Some sets are locked until you complete **every** challenge in one or more other sets. The lock tooltip lists them. |
+| Unlock time | A challenge can unlock later than its set. Until then it shows as **???** with the time it unlocks. |
+| Expiry | Time-limited sets show when they expire. Sets that expire with unfinished challenges move to **Expired**. |
+| Rewards | Each challenge has its own rewards. Some sets also give **bonus rewards** for completing *all* of their challenges or *any N* of them. |
+
+<Callout type="info" title="Disabling keeps your progress">
+  **Disable challenge** moves a set to the **Disabled** tab with your progress saved.
+  **Reaccept challenge** brings it back and you continue from where you left off. Disabling
+  sets you are not working on is the way to make room under the 60-challenge limit.
+</Callout>
+
+## In game
+
+**`!challenges`** (or `!challenge`, `!cha`) opens the challenges menu. From there you can:
+
+- open the challenges page in game (**Web UI: Challenges**);
+- **Force Sync** your challenges;
+- see the running community challenge;
+- see your **Pinned** challenges, your **Local** challenges (the ones you can progress on
+  the current map) and your **Active** challenges by category and set;
+- pick a challenge to **pin** or unpin it.
+
+## Event codes
+
+An **event code** unlocks a set of event challenges hosted by moderators. Codes are
+handed out at events; join the Steam group (the **I do not have an event code** button links
+to it) to hear when an event is live.
+
+- Enter the code in the **Events** tab, or with **I have an event code!** in **Available**.
+- A code can require you to have completed other sets first.
+- A code can have an unlock time, an expiry and a limited number of uses.
+
+## Community challenges
+
+A **community challenge** runs every week, until **Wednesday 00:00 UTC**. Everyone on the servers works together towards one shared goal. When the goal is
+reached, **every player who contributed receives a Legendary chest**.
+
+The challenges page shows the current goal, progress, number of participants, the top
+contributors and the last weeks. The `!challenges` menu shows the progress and your own
+contribution. New and completed community challenges are posted in the activity feed, and on
+Discord when staff have set up the Discord webhook.
+
+## LAW modules
+
+Challenges are tracked in game by **LAW modules**, trackers for game events. Each challenge
+is bound to one module, with optional special parameters (for example a specific map). The
+list of modules, with their code, description and special parameters, is on the
+<SiteLink href="/challenges/law-modules">LAW modules</SiteLink> page.
+
+<Callout type="info" title="Challenges not tracking?">
+  Force a sync with `!challenges`. If they still do not track,
+  [report it as a bug](/docs/help/reporting).
+</Callout>
+
+## Creating challenges (staff)
+
+Moderators can create event challenge packs with the challenge factory: a pack has an event
+code, a number of uses, an unlock and expiry window, rewards and prerequisites, and each
+challenge is bound to a LAW module. Packs ideally contain **10 challenges or fewer**.

@@ -1,0 +1,9 @@
+{
+  "_comment": "First-boot fallback when the API is down and the local kv cache is empty (docs/game/ARCHITECTURE.md §7.5). Same shape as GET /bootstrap `flat` (dot paths -> strings). No secrets.",
+  "flat": {
+    "welcome.text": "Welcome to Titan! Type !help for commands.",
+    "commands.rev": "0",
+    "content.rev": "0",
+    "version.version": "0.0.0.0"
+  }
+}

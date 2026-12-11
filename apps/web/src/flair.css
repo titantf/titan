@@ -1,0 +1,766 @@
+/*
+ * Flair: profile cosmetics (components/flair). Every piece is original art in
+ * CSS and inline SVG; ids and prices are in @hype/contracts/flair-catalog.
+ *
+ * Parts: `.flair-avatar` wraps an avatar and holds a backdrop drawn behind it
+ * and a frame and a hat drawn over it (absolute, so the page never moves); `.flair-plate-host` is a name
+ * with a nameplate strip behind it; `.flair-name--*` style the name text;
+ * `.flair-banner--*` and `.flair-effect` draw on the profile header.
+ *
+ * Rules every piece follows:
+ *  - Motion is transform and opacity only, marked `.flair-anim`. In lists
+ *    (`[data-flair-context="list"]`) it is paused until the row is hovered or
+ *    focused; on the profile it plays while on screen (`data-on-screen`).
+ *  - `prefers-reduced-motion`: stills only.
+ *  - Quiet look: flair is hidden in lists, kept on the profile.
+ *  - "Show other players' flair" off: the rule in components/flair/
+ *    viewer-style.tsx hides `[data-flair-art]` of everyone but the viewer.
+ *  - One hat per head: where a flair hat is drawn, the December Santa hat
+ *    (`[data-season-decor]` inside the avatar) is hidden.
+ */
+:root {
+	/* The 2026 accent gradient (micro.css, the Wardrobe's unusual chip). */
+	--flair-2026-stops:
+		oklch(0.831 0.139 72), oklch(0.699 0.226 351.9), oklch(0.674 0.289 320.6),
+		oklch(0.649 0.189 276), oklch(0.878 0.138 202.9), oklch(0.896 0.184 152.9),
+		oklch(0.938 0.2 122.8);
+}
+
+/* Colours that differ per theme (no light-dark(): the site has no
+   color-scheme, so it would always pick the light value). */
+:root {
+	--flair-ring: oklch(0.45 0.02 245);
+	--flair-dashed: oklch(0.5 0.09 224);
+	--flair-laurel: oklch(0.5 0.12 135);
+	--flair-sunrise-1: oklch(0.5 0.14 55);
+	--flair-sunrise-2: oklch(0.48 0.2 10);
+	--flair-spectrum-1: oklch(0.5 0.13 72);
+	--flair-spectrum-2: oklch(0.48 0.2 352);
+	--flair-spectrum-3: oklch(0.46 0.24 320);
+	--flair-spectrum-4: oklch(0.46 0.17 276);
+	--flair-spectrum-5: oklch(0.46 0.09 203);
+	--flair-glow-fill: oklch(0.45 0.1 224);
+	--flair-glow-shadow: oklch(0.7 0.12 216 / 0.45);
+	--flair-sparkle: oklch(0.78 0.15 80);
+	--flair-snow: oklch(0.72 0.05 240);
+}
+.dark {
+	--flair-ring: oklch(0.85 0.02 245);
+	--flair-dashed: oklch(0.837 0.129 216.1);
+	--flair-laurel: oklch(0.78 0.14 125);
+	--flair-sunrise-1: oklch(0.86 0.15 80);
+	--flair-sunrise-2: oklch(0.76 0.17 10);
+	--flair-spectrum-1: oklch(0.831 0.139 72);
+	--flair-spectrum-2: oklch(0.75 0.2 352);
+	--flair-spectrum-3: oklch(0.76 0.2 320);
+	--flair-spectrum-4: oklch(0.78 0.14 276);
+	--flair-spectrum-5: oklch(0.878 0.138 202.9);
+	--flair-glow-fill: oklch(0.94 0.05 216);
+	--flair-glow-shadow: oklch(0.84 0.13 216 / 0.8);
+	--flair-sparkle: oklch(0.97 0.04 95);
+	--flair-snow: oklch(0.98 0.01 245);
+}
+
+@layer components {
+	/* ------------------------------ avatar ------------------------------- */
+	/* fit-content: a stretching flex row (chat, feed) must not make the box
+	   taller than the avatar, or the frame turns into an oval. */
+	.flair-avatar {
+		position: relative;
+		display: inline-flex;
+		flex-shrink: 0;
+		width: fit-content;
+		height: fit-content;
+		vertical-align: middle;
+	}
+	.flair-frame,
+	.flair-hat {
+		position: absolute;
+		overflow: visible;
+		pointer-events: none;
+	}
+	.flair-frame {
+		top: -16%;
+		left: -16%;
+		width: 132%;
+		height: 132%;
+	}
+	/* Sits on the avatar's top edge and may rise above it; never wider than
+	   the avatar, so it never reaches the name beside it. */
+	.flair-hat {
+		bottom: 74%;
+		left: 12%;
+		width: 76%;
+		height: auto;
+	}
+	.flair-hat--halo {
+		bottom: 86%;
+	}
+	.flair-hat--halo.flair-anim {
+		animation: flair-bob 3.2s ease-in-out infinite;
+	}
+
+	.flair-frame--ring {
+		color: var(--flair-ring);
+	}
+	.flair-frame--double {
+		color: var(--brand-text);
+	}
+	.flair-frame--dashed {
+		color: var(--flair-dashed);
+	}
+	.flair-frame--dashed.flair-anim {
+		animation: flair-spin 14s linear infinite;
+	}
+	.flair-frame--ember {
+		color: oklch(0.72 0.18 45);
+	}
+	.flair-frame--ember .flair-ember-glow {
+		opacity: 0.35;
+	}
+	.flair-frame--ember.flair-anim .flair-ember-glow {
+		animation: flair-glow 2.4s ease-in-out infinite;
+		animation-play-state: inherit;
+	}
+	.flair-frame--laurel {
+		color: var(--flair-laurel);
+	}
+	.flair-frame--spectrum {
+		background: conic-gradient(
+			from 0deg in oklch,
+			var(--flair-2026-stops),
+			oklch(0.831 0.139 72)
+		);
+		border-radius: 50%;
+		mask-image: radial-gradient(
+			farthest-side,
+			transparent 77%,
+			#000 78%,
+			#000 90%,
+			transparent 91%
+		);
+	}
+	.flair-frame--spectrum.flair-anim {
+		animation: flair-spin 9s linear infinite;
+	}
+
+	/* Backdrops: fill the avatar's circle behind the picture. The backdrop is
+	   first in the wrapper and the avatar is positioned, so the avatar paints
+	   over it. Sizes are in percent, so every avatar size looks the same. */
+	.flair-backdrop {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+		border-radius: 9999px;
+	}
+	.flair-backdrop--dusk {
+		background: radial-gradient(
+			90% 90% at 50% 30%,
+			oklch(0.66 0.19 290),
+			oklch(0.4 0.15 268) 58%,
+			oklch(0.22 0.08 265)
+		);
+	}
+	.flair-backdrop--mint {
+		background: radial-gradient(
+			90% 90% at 50% 30%,
+			oklch(0.88 0.12 165),
+			oklch(0.62 0.12 172) 58%,
+			oklch(0.36 0.07 185)
+		);
+	}
+	.flair-backdrop--ember {
+		background: radial-gradient(
+			110% 90% at 50% 105%,
+			oklch(0.84 0.17 80),
+			oklch(0.6 0.21 42) 45%,
+			oklch(0.24 0.08 28)
+		);
+	}
+	.flair-backdrop--night {
+		background:
+			radial-gradient(circle at 22% 24%, #fff 0 1.6%, transparent 2.2%),
+			radial-gradient(circle at 71% 16%, #fff 0 1.1%, transparent 1.7%),
+			radial-gradient(circle at 84% 44%, #fff 0 1.5%, transparent 2.1%),
+			radial-gradient(circle at 12% 58%, #fff 0 1%, transparent 1.6%),
+			radial-gradient(circle at 46% 9%, #fff 0 0.9%, transparent 1.5%),
+			radial-gradient(circle at 62% 32%, #fff 0 0.8%, transparent 1.4%),
+			linear-gradient(oklch(0.19 0.07 268), oklch(0.36 0.12 285));
+	}
+	.flair-backdrop--blueprint {
+		background-color: oklch(0.46 0.15 255);
+		background-image:
+			linear-gradient(to right, oklch(1 0 0 / 0.3) 5%, transparent 5%),
+			linear-gradient(to bottom, oklch(1 0 0 / 0.3) 5%, transparent 5%);
+		background-size: 25% 25%;
+	}
+	.flair-backdrop--spectrum::before {
+		position: absolute;
+		inset: -25%;
+		content: "";
+		background: conic-gradient(
+			from 0deg in oklch,
+			var(--flair-2026-stops),
+			oklch(0.831 0.139 72)
+		);
+	}
+	.flair-backdrop--spectrum.flair-anim::before {
+		animation: flair-spin 16s linear infinite;
+	}
+
+	/* Hat colours (fills use currentColor or these custom properties). */
+	.flair-hat--party {
+		--hat-a: oklch(0.699 0.226 351.9);
+		--hat-b: oklch(0.938 0.2 122.8);
+		--hat-c: oklch(0.878 0.138 202.9);
+	}
+	.flair-hat--crown {
+		--hat-a: oklch(0.82 0.15 85);
+		--hat-b: oklch(0.65 0.14 70);
+		--hat-c: oklch(0.674 0.289 320.6);
+	}
+	.flair-hat--beanie {
+		--hat-a: oklch(0.6 0.17 25);
+		--hat-b: oklch(0.95 0.01 245);
+		--hat-c: oklch(0.5 0.15 25);
+	}
+	.flair-hat--cap {
+		--hat-a: oklch(0.62 0.165 256);
+		--hat-b: oklch(0.45 0.13 256);
+		--hat-c: oklch(0.95 0.01 245);
+	}
+	.flair-hat--sprout {
+		--hat-a: oklch(0.72 0.17 140);
+		--hat-b: oklch(0.55 0.14 140);
+		--hat-c: oklch(0.5 0.06 70);
+	}
+	.flair-hat--halo {
+		--hat-a: oklch(0.83 0.16 85);
+		--hat-b: oklch(0.9 0.12 90);
+	}
+	/* Santa Hat 2026: the December Santa hat as an item. Same colours as
+	   --season-hat in index.css (those exist only in the Christmas season), and the same
+	   box: the drawing is in the avatar's own space and rises out of it. */
+	.flair-hat--santa-2026 {
+		--hat-a: rgb(220 38 38);
+		--hat-b: rgb(255 255 255);
+		top: 0;
+		bottom: auto;
+		left: 0;
+		width: 100%;
+		height: 100%;
+		filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3));
+	}
+	.dark .flair-hat--santa-2026 {
+		--hat-b: rgb(244 244 245);
+	}
+
+	/* ----------------------------- nameplate ----------------------------- */
+	.flair-plate-host {
+		position: relative;
+		padding-inline: 0.375em;
+		border-radius: 0.375em;
+		isolation: isolate;
+	}
+	.flair-plate {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		overflow: hidden;
+		pointer-events: none;
+		border-radius: inherit;
+	}
+	.flair-plate--slate {
+		background: color-mix(in oklab, var(--foreground) 10%, transparent);
+	}
+	.flair-plate--dusk {
+		background: linear-gradient(
+			90deg,
+			oklch(0.62 0.165 256 / 0.32),
+			oklch(0.674 0.289 320.6 / 0.26)
+		);
+	}
+	.flair-plate--mint {
+		background: linear-gradient(
+			90deg,
+			oklch(0.896 0.184 152.9 / 0.3),
+			oklch(0.878 0.138 202.9 / 0.16)
+		);
+	}
+	.flair-plate--grid {
+		background-color: color-mix(in oklab, var(--foreground) 6%, transparent);
+		background-image:
+			linear-gradient(
+				color-mix(in oklab, var(--foreground) 10%, transparent) 1px,
+				transparent 1px
+			),
+			linear-gradient(
+				90deg,
+				color-mix(in oklab, var(--foreground) 10%, transparent) 1px,
+				transparent 1px
+			);
+		background-size: 6px 6px;
+	}
+	.flair-plate--scan {
+		background: color-mix(in oklab, var(--foreground) 8%, transparent);
+	}
+	.flair-plate--scan::after {
+		position: absolute;
+		inset: 0;
+		width: 45%;
+		content: "";
+		background: linear-gradient(
+			90deg,
+			transparent,
+			color-mix(in oklab, var(--brand) 50%, transparent),
+			transparent
+		);
+		transform: translateX(-110%);
+		animation: flair-sweep 2.6s ease-in-out infinite;
+	}
+	.flair-plate--spectrum::before {
+		position: absolute;
+		inset: 0;
+		width: 400%;
+		content: "";
+		background: linear-gradient(
+			90deg in oklch,
+			var(--flair-2026-stops),
+			oklch(0.831 0.139 72)
+		);
+		opacity: 0.34;
+		animation: flair-drift 18s linear infinite alternate;
+	}
+
+	/* ----------------------------- name style ---------------------------- */
+	.flair-name--sunrise,
+	.flair-name--spectrum {
+		-webkit-text-fill-color: transparent;
+		-webkit-background-clip: text;
+		background-clip: text;
+	}
+	.flair-name--sunrise {
+		background-image: linear-gradient(
+			90deg,
+			var(--flair-sunrise-1),
+			var(--flair-sunrise-2)
+		);
+	}
+	.flair-name--spectrum {
+		background-image: linear-gradient(
+			90deg in oklch,
+			var(--flair-spectrum-1),
+			var(--flair-spectrum-2),
+			var(--flair-spectrum-3),
+			var(--flair-spectrum-4),
+			var(--flair-spectrum-5)
+		);
+	}
+	/* Moving names: the gradient drifts slowly on a wide strip, so only a
+	   couple of colours show at once. Text clipping leaves no layer to move,
+	   so these two animate background-position; a name is small, so it is
+	   cheap. */
+	.flair-name--spectrum.flair-anim {
+		background-size: 400% 100%;
+		animation: flair-name-drift 22s linear infinite alternate;
+	}
+	.flair-name--shine {
+		-webkit-text-fill-color: transparent;
+		background-image: linear-gradient(
+			100deg,
+			currentColor 42%,
+			var(--brand) 50%,
+			currentColor 58%
+		);
+		/* Still (reduced motion): the glint rests in the middle. */
+		background-position: 50% 0;
+		-webkit-background-clip: text;
+		background-clip: text;
+		background-size: 300% 100%;
+	}
+	.flair-name--shine.flair-anim {
+		animation: flair-name-shine 3.6s ease-in-out infinite;
+	}
+	.flair-name--glow {
+		-webkit-text-fill-color: var(--flair-glow-fill);
+		text-shadow: 0 0 0.5em var(--flair-glow-shadow);
+	}
+	.flair-name--display {
+		font-family: var(--font-display);
+		font-weight: 650;
+		letter-spacing: -0.01em;
+	}
+	.flair-name--mono {
+		font-family: var(--font-code);
+		letter-spacing: -0.02em;
+	}
+
+	/* ------------------------------ banner ------------------------------- */
+	.flair-banner {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+	}
+	.flair-banner--dusk {
+		background: linear-gradient(
+			135deg,
+			oklch(0.32 0.1 264),
+			oklch(0.42 0.17 300)
+		);
+	}
+	.flair-banner--sea {
+		background:
+			radial-gradient(
+				120% 90% at 30% -10%,
+				oklch(0.75 0.12 200 / 0.9),
+				transparent 60%
+			),
+			linear-gradient(180deg, oklch(0.42 0.09 215), oklch(0.22 0.06 240));
+	}
+	.flair-banner--sunset {
+		background: linear-gradient(
+			180deg,
+			oklch(0.55 0.17 330) 0%,
+			oklch(0.7 0.17 45) 60%,
+			oklch(0.83 0.14 80) 100%
+		);
+	}
+	.flair-banner--dots {
+		background-color: oklch(0.26 0.02 245);
+		background-image: radial-gradient(
+			oklch(1 0 0 / 0.2) 1.5px,
+			transparent 1.6px
+		);
+		background-size: 16px 16px;
+	}
+	.flair-banner--stripes {
+		background: repeating-linear-gradient(
+			135deg,
+			oklch(0.3 0.03 245) 0 18px,
+			oklch(0.36 0.045 245) 18px 36px
+		);
+	}
+	.flair-banner--spectrum {
+		background: linear-gradient(100deg in oklch, var(--flair-2026-stops));
+	}
+	/* Moving: a strip four banners wide drifts slowly underneath. */
+	.flair-banner--spectrum.flair-anim::before {
+		position: absolute;
+		inset: 0;
+		width: 400%;
+		content: "";
+		background: linear-gradient(
+			100deg in oklch,
+			var(--flair-2026-stops),
+			oklch(0.831 0.139 72)
+		);
+		animation: flair-drift 40s linear infinite alternate;
+	}
+	/* Two searchlight beams sweep a night sky from below. */
+	.flair-banner--searchlights {
+		background:
+			radial-gradient(
+				80% 60% at 50% 110%,
+				oklch(0.45 0.1 250 / 0.7),
+				transparent 70%
+			),
+			linear-gradient(180deg, oklch(0.18 0.04 265), oklch(0.27 0.06 255));
+	}
+	.flair-banner--searchlights::before,
+	.flair-banner--searchlights::after {
+		position: absolute;
+		bottom: -8%;
+		/* A slim cone: its width follows the banner's height, not its width. */
+		height: 230%;
+		aspect-ratio: 1 / 4;
+		content: "";
+		background: linear-gradient(
+			to top,
+			oklch(0.97 0.05 95 / 0.6),
+			oklch(0.95 0.06 95 / 0.18) 55%,
+			oklch(0.95 0.06 95 / 0)
+		);
+		clip-path: polygon(47% 100%, 53% 100%, 100% 0, 0 0);
+		transform-origin: 50% 100%;
+		translate: -50% 0;
+	}
+	.flair-banner--searchlights::before {
+		left: 27%;
+		transform: rotate(-20deg);
+	}
+	.flair-banner--searchlights::after {
+		left: 71%;
+		transform: rotate(16deg);
+	}
+	.flair-banner--searchlights.flair-anim::before {
+		animation: flair-beam-a 9s ease-in-out infinite alternate;
+	}
+	.flair-banner--searchlights.flair-anim::after {
+		animation: flair-beam-b 7s ease-in-out infinite alternate;
+	}
+
+	/* ------------------------------ effects ------------------------------ */
+	/* Over a banner (all are dark or bright) particles stay light in both themes. */
+	.flair-banner ~ * {
+		--flair-sparkle: oklch(0.97 0.04 95);
+		--flair-snow: oklch(0.98 0.01 245);
+	}
+	.flair-effect {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+	}
+	.flair-effect i {
+		position: absolute;
+		left: var(--x);
+		display: block;
+		will-change: transform, opacity;
+	}
+	.flair-fx-sparkle i {
+		top: var(--y);
+		width: calc(10px * var(--s));
+		aspect-ratio: 1;
+		background: var(--flair-sparkle);
+		opacity: 0.8;
+		clip-path: polygon(
+			50% 0,
+			61% 39%,
+			100% 50%,
+			61% 61%,
+			50% 100%,
+			39% 61%,
+			0 50%,
+			39% 39%
+		);
+		animation: flair-twinkle 2.8s ease-in-out calc(var(--d) * -1) infinite;
+	}
+	.flair-fx-snow i {
+		top: -8px;
+		width: calc(5px * var(--s));
+		aspect-ratio: 1;
+		background: var(--flair-snow);
+		border-radius: 50%;
+		opacity: 0.8;
+		transform: translateY(var(--y));
+		/* Delay -2.3d, not -d: with -d every particle restarts together at 7s. */
+		animation: flair-fall calc(7s + var(--d)) linear calc(var(--d) * -2.3)
+			infinite;
+	}
+	.flair-fx-embers i {
+		bottom: -6px;
+		width: calc(4px * var(--s));
+		aspect-ratio: 1;
+		background: oklch(0.8 0.17 60);
+		border-radius: 50%;
+		box-shadow: 0 0 6px oklch(0.75 0.18 45);
+		opacity: 0.7;
+		transform: translateY(calc(var(--y) * -1));
+		animation: flair-rise calc(5s + var(--d)) ease-out calc(var(--d) * -2.3)
+			infinite;
+	}
+	.flair-fx-aurora i {
+		top: var(--y);
+		left: -25%;
+		width: 150%;
+		height: 45%;
+		background: radial-gradient(closest-side, var(--c), transparent);
+		border-radius: 50%;
+		opacity: 0.5;
+		filter: blur(14px);
+		animation: flair-aurora 14s ease-in-out calc(var(--d) * -1) infinite
+			alternate;
+	}
+
+	/* ------------------------------ context ------------------------------ */
+	/* Lists: still until the row (or the piece itself) is hovered or focused. */
+	[data-flair-context="list"] .flair-anim,
+	[data-flair-context="list"] .flair-anim::before,
+	[data-flair-context="list"] .flair-anim::after,
+	[data-flair-context="list"] .flair-anim .flair-part {
+		animation-play-state: paused;
+	}
+	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
+			:hover,
+			:focus-visible,
+			:focus-within
+		)
+		.flair-anim,
+	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
+			:hover,
+			:focus-visible,
+			:focus-within
+		)
+		.flair-anim::before,
+	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
+			:hover,
+			:focus-visible,
+			:focus-within
+		)
+		.flair-anim::after,
+	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
+			:hover,
+			:focus-visible,
+			:focus-within
+		)
+		.flair-anim
+		.flair-part {
+		animation-play-state: running;
+	}
+
+	/* Off screen (ProfileEffect) or in a Settings tile: still. */
+	.flair-effect:not([data-on-screen]) i {
+		animation-play-state: paused;
+	}
+	/* Settings tiles: an effect swatch is a still until its tile is hovered. */
+	.flair-tile:is(:hover, :focus-visible) .flair-effect i {
+		animation-play-state: running;
+	}
+
+	/* One hat per head: a worn flair hat replaces the December Santa hat. With
+	   "Show other players' flair" off the flair hat of others is not drawn, so
+	   their Santa hat stays; the viewer's own case is in viewer-style.tsx. */
+	html:not([data-flair-others="off"])
+		.flair-avatar[data-flair-hat]
+		[data-season-decor] {
+		display: none;
+	}
+
+	/* Quiet look: no flair in lists; the profile keeps it. */
+	[data-quiet] [data-flair-context="list"] [data-flair-art] {
+		display: none;
+	}
+	[data-quiet] [data-flair-context="list"].flair-plate-host {
+		padding-inline: 0;
+	}
+	[data-quiet] [data-flair-context="list"] .flair-name {
+		font-family: inherit;
+		font-weight: inherit;
+		-webkit-text-fill-color: currentColor;
+		letter-spacing: inherit;
+		text-shadow: none;
+		background: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.flair-anim,
+		.flair-anim::before,
+		.flair-anim::after,
+		.flair-anim *,
+		.flair-effect i {
+			animation: none !important;
+		}
+	}
+
+	@keyframes flair-spin {
+		to {
+			transform: rotate(1turn);
+		}
+	}
+	@keyframes flair-bob {
+		0%,
+		100% {
+			transform: translateY(0);
+		}
+		50% {
+			transform: translateY(-8%);
+		}
+	}
+	@keyframes flair-glow {
+		0%,
+		100% {
+			opacity: 0.2;
+		}
+		50% {
+			opacity: 0.75;
+		}
+	}
+	@keyframes flair-sweep {
+		0% {
+			transform: translateX(-110%);
+		}
+		60%,
+		100% {
+			transform: translateX(240%);
+		}
+	}
+	@keyframes flair-drift {
+		to {
+			transform: translateX(-75%);
+		}
+	}
+	@keyframes flair-name-drift {
+		to {
+			background-position: 100% 0;
+		}
+	}
+	@keyframes flair-name-shine {
+		0% {
+			background-position: 100% 0;
+		}
+		55%,
+		100% {
+			background-position: 0 0;
+		}
+	}
+	@keyframes flair-beam-a {
+		from {
+			transform: rotate(-30deg);
+		}
+		to {
+			transform: rotate(6deg);
+		}
+	}
+	@keyframes flair-beam-b {
+		from {
+			transform: rotate(26deg);
+		}
+		to {
+			transform: rotate(-10deg);
+		}
+	}
+	@keyframes flair-twinkle {
+		0%,
+		100% {
+			opacity: 0.15;
+			transform: scale(0.6);
+		}
+		50% {
+			opacity: 0.95;
+			transform: scale(1);
+		}
+	}
+	@keyframes flair-fall {
+		from {
+			transform: translateY(-10px);
+		}
+		to {
+			transform: translateY(260px);
+		}
+	}
+	@keyframes flair-rise {
+		0% {
+			opacity: 0;
+			transform: translate(0, 0);
+		}
+		15% {
+			opacity: 0.85;
+		}
+		100% {
+			opacity: 0;
+			transform: translate(12px, -240px);
+		}
+	}
+	@keyframes flair-aurora {
+		from {
+			opacity: 0.3;
+			transform: translateX(-8%) rotate(-3deg);
+		}
+		to {
+			opacity: 0.65;
+			transform: translateX(8%) rotate(3deg);
+		}
+	}
+}

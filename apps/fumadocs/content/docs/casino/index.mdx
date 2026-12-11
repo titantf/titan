@@ -1,0 +1,56 @@
+---
+title: Casino overview
+description: The casino games, what they cost, how items move between your inventory and a game, and the house cut.
+---
+
+<Figure name="casino" />
+
+The <SiteLink href="/casino">casino</SiteLink> hosts community games played with **items**
+and **lucky coins**, and every website game that picks a
+winner at random is [provably fair](/docs/casino/provably-fair). The game servers also have
+an [in-game casino](/docs/casino/in-game) played with credits (jackpot, duels, Towers and
+bounties); its results are drawn by the website's server, but their seeds are not shown.
+
+| Game | You stake | How a winner is chosen | Read more |
+| --- | --- | --- | --- |
+| Coinflips | Inventory items | 50/50 coin flip between two players | [Coinflips](/docs/casino/coinflips) |
+| Super Jackpot | Inventory items | Weighted by the value you deposited | [Jackpot](/docs/casino/jackpot) |
+| Lottery | Lucky coins (tickets) | One random ticket, drawn weekly | [Lottery](/docs/casino/lottery) |
+| Break the Safe | Lucky coins (5 per try) | First player to guess the 4-digit PIN | [Break the Safe](/docs/casino/break-the-safe) |
+| Giveaways | Nothing, free to enter | One random entrant | [Giveaways](/docs/casino/giveaways) |
+| Chests | A chest from your inventory | One random item for each chest you open | [Chests](/docs/economy/chests) |
+| In-game casino | Credits (Towers: + lucky coins) | Jackpot draw, coin flip, rock-paper-scissors, Towers bombs, bounties | [In-game casino](/docs/casino/in-game) |
+
+The casino page also shows a leaderboard of the top players with their coinflip wins and
+losses, jackpot wins, safes opened and lotteries won.
+
+[Titan Farm](/docs/casino/titan-farm) sits next to the casino but is not a gamble: you grow
+crops with drips and harvest them for credits and XP, with no stakes and no paid boxes.
+
+## Items come from your inventory
+
+Item games take items straight from your [inventory](/docs/economy/inventory#items-in-games).
+While an item is in play it is out of your inventory: you cannot trade, list, equip, sell or
+use it. When the game ends, the items go straight into the winner's inventory.
+
+Each stake uses one copy. If you own several copies of an item, the others stay in your
+inventory.
+
+Item values are their current **shop price** in credits.
+
+## The house cut
+
+Coinflips and the Super Jackpot take a house cut of up to **10%** of the pot, which feeds
+the weekly [lottery](/docs/casino/lottery):
+
+1. Calculate 10% of the total pot value.
+2. Pick the single **most valuable item** in the pot that is worth **no more than** that amount.
+3. Move that item into the current lottery prize pool. Every other item goes to the winner.
+
+If no item is cheap enough, no cut is taken.
+
+<Figure name="house-cut" />
+
+<Callout type="warn" title="Play responsibly">
+  Casino games are for fun. Only stake items you are happy to lose.
+</Callout>

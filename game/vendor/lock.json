@@ -1,0 +1,67 @@
+{
+  "$comment": "Pinned, checksummed third-party game binaries. game/scripts/vendor.sh downloads them (first URL that answers), verifies sha256 and extracts. Bump version, file, urls and sha256 together; docs/game/VENDOR.md explains how. The servers run SourceMod 1.12 + Metamod 2.0, the same SourceMod build the plugins are compiled with: SourceMod 1.11 refuses plugins compiled by 1.12 (\"unsupported feature set; code is too new\", found by the live tests, docs/game/LIVE-TESTS.md).",
+  "artifacts": {
+    "compiler": {
+      "description": "SourceMod 1.12 (spcomp64 + includes) used by game/scripts/compile.sh in CI",
+      "version": "1.12.0-git7255",
+      "file": "sourcemod-1.12.0-git7255-linux.tar.gz",
+      "sha256": "02be752ddc25d344a379800df9395a2847ab85b71acea9167fdca8163010d5b9",
+      "urls": [
+        "https://sm.alliedmods.net/smdrop/1.12/sourcemod-1.12.0-git7255-linux.tar.gz",
+        "https://github.com/titantf/hype/releases/download/game-vendor/sourcemod-1.12.0-git7255-linux.tar.gz"
+      ],
+      "license": "GPL-3.0-only (SourceMod), https://www.sourcemod.net/license.php"
+    },
+    "sourcemod": {
+      "description": "SourceMod runtime installed on the game servers (addons/sourcemod/bin, extensions, its own gamedata, which must match the build) plus the stock adminmenu plugin (spec.smx requires its library) with its translations; `defaults` are copied only when the server has none",
+      "version": "1.12.0-git7255",
+      "file": "sourcemod-1.12.0-git7255-linux.tar.gz",
+      "sha256": "02be752ddc25d344a379800df9395a2847ab85b71acea9167fdca8163010d5b9",
+      "urls": [
+        "https://sm.alliedmods.net/smdrop/1.12/sourcemod-1.12.0-git7255-linux.tar.gz",
+        "https://github.com/titantf/hype/releases/download/game-vendor/sourcemod-1.12.0-git7255-linux.tar.gz"
+      ],
+      "install": [
+        "addons/sourcemod/bin",
+        "addons/sourcemod/extensions",
+        "addons/sourcemod/gamedata/core.games",
+        "addons/sourcemod/gamedata/sdkhooks.games",
+        "addons/sourcemod/gamedata/sdktools.games",
+        "addons/sourcemod/gamedata/sm-tf2.games.txt",
+        "addons/sourcemod/gamedata/funcommands.games.txt",
+        "addons/sourcemod/plugins/adminmenu.smx",
+        "addons/sourcemod/translations/adminmenu.phrases.txt",
+        "addons/sourcemod/translations/common.phrases.txt"
+      ],
+      "defaults": ["addons/sourcemod/configs/adminmenu_sorting.txt"],
+      "license": "GPL-3.0-only (SourceMod), https://www.sourcemod.net/license.php"
+    },
+    "metamod": {
+      "description": "Metamod:Source runtime (addons/metamod/bin, metamod.vdf)",
+      "version": "2.0.0-git1286",
+      "file": "mmsource-2.0.0-git1286-linux.tar.gz",
+      "sha256": "3813528baf8de57a9ff9417785c788c54ba0d56e10d2a9712a447bee2b53a05a",
+      "urls": [
+        "https://mms.alliedmods.net/mmsdrop/2.0/mmsource-2.0.0-git1286-linux.tar.gz",
+        "https://github.com/titantf/hype/releases/download/game-vendor/mmsource-2.0.0-git1286-linux.tar.gz"
+      ],
+      "install": ["addons/metamod/bin"],
+      "license": "zlib (Metamod:Source)"
+    },
+    "ripext": {
+      "description": "REST in Pawn extension (rip.ext.so, x86 + x64) used by titan-api. 1.3.2 sends request bodies with a Content-Length; the older build used chunked transfer, which its Windows build encodes wrongly (found by the live tests)",
+      "version": "1.3.2",
+      "file": "sm-ripext-1.3.2-linux.zip",
+      "sha256": "c3afa6173b2d5210110e139b00cfb03f04c5615f44840d83be46aa60fc497624",
+      "urls": [
+        "https://github.com/ErikMinekus/sm-ripext/releases/download/1.3.2/sm-ripext-1.3.2-linux.zip",
+        "https://github.com/titantf/hype/releases/download/game-vendor/sm-ripext-1.3.2-linux.zip"
+      ],
+      "install": [
+        "addons/sourcemod/extensions/rip.ext.so",
+        "addons/sourcemod/extensions/x64/rip.ext.so"
+      ],
+      "license": "GPL-3.0-only, https://github.com/ErikMinekus/sm-ripext"
+    }
+  }
+}

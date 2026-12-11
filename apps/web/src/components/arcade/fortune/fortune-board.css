@@ -1,0 +1,437 @@
+/*
+ * Fort Fortune: a map scene. The board is a container; inside it the plate
+ * keeps the scene's shape (1000 by 760) at the largest size that fits, and
+ * the sky and the ground run past the plate to the board's edges, with the
+ * horizon at the same height as the plate's. Landmarks sit on the plate by
+ * percent, so every size of board shows the same scene.
+ */
+.ff-board {
+	position: relative;
+	container: ff-board / size;
+	overflow: hidden;
+	background: var(--ff-ground);
+	isolation: isolate;
+}
+
+.ff-land,
+.ff-plate {
+	--plate-w: min(100cqw, 100cqh * var(--ff-ratio));
+	--plate-h: calc(var(--plate-w) / var(--ff-ratio));
+}
+.ff-land {
+	--horizon: calc(
+		(100cqh - var(--plate-h)) /
+		2 +
+		var(--plate-h) *
+		var(--ff-horizon)
+	);
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+}
+.ff-sky {
+	position: absolute;
+	inset: 0 0 auto;
+	height: var(--horizon);
+	background:
+		var(--ff-sky-tex) center bottom / auto 100% repeat-x,
+		linear-gradient(var(--ff-sky), var(--ff-haze));
+}
+.ff-ground {
+	position: absolute;
+	inset: var(--horizon) 0 0;
+	background: var(--ff-ground);
+}
+/* The map's own ground texture over its colour, then the haze. */
+.ff-ground::before,
+.ff-ground::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+}
+.ff-ground::before {
+	background: var(--ff-ground-tex) 0 0 / calc(var(--plate-w) * 0.2) auto;
+	mix-blend-mode: overlay;
+	opacity: 0.6;
+}
+.ff-ground::after {
+	background:
+		linear-gradient(var(--ff-haze), transparent 1.6rem),
+		linear-gradient(transparent 62%, rgb(24 14 8 / 0.28));
+	opacity: 0.85;
+}
+
+.ff-plate {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	z-index: 1;
+	width: var(--plate-w);
+	aspect-ratio: var(--ff-ratio);
+	translate: -50% -50%;
+}
+.ff-marks {
+	position: absolute;
+	inset: 0;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.ff-mark,
+.ff-decor {
+	position: absolute;
+	top: calc(var(--y) * 1%);
+	left: calc(var(--x) * 1%);
+	z-index: var(--z);
+	width: calc(var(--w) * 1%);
+	aspect-ratio: 1 / var(--ratio);
+	translate: -50% -50%;
+}
+.ff-mark-art {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.ff-mark-art img,
+.ff-decor img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	user-select: none;
+}
+.ff-mark-shadow {
+	position: absolute;
+	inset: 38% -4% -6%;
+	background: radial-gradient(
+		closest-side,
+		rgb(24 14 8 / 0.42),
+		rgb(24 14 8 / 0.16) 60%,
+		transparent
+	);
+}
+
+/* The blueprint until a stage stands; each stage builds up from the ground. */
+.ff-mark .ff-mark-plan {
+	opacity: 0.86;
+}
+.ff-mark :is(.ff-mark-built, .ff-mark-hit) {
+	clip-path: inset(calc((1 - var(--built)) * 100%) 0 0 0);
+	transition: clip-path 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ff-mark[data-empty] :is(.ff-mark-built, .ff-mark-hit) {
+	visibility: hidden;
+}
+
+/* Damaged: scorched, smoking, embers glowing. */
+.ff-smoke {
+	position: absolute;
+	top: -6%;
+	left: 32%;
+	width: 36%;
+	aspect-ratio: 1;
+	background: url("/arcade/fortune/fx/smoke-8x1.webp") 0 0 / 800% 100%;
+	opacity: 0.85;
+	animation: ff-frames-x 1.2s steps(8, jump-none) infinite;
+}
+.ff-embers {
+	position: absolute;
+	top: 34%;
+	left: 34%;
+	width: 32%;
+	aspect-ratio: 1;
+	background: url("/arcade/fortune/fx/embers.webp") center / contain no-repeat;
+	animation: ff-flicker 1.4s ease-in-out infinite alternate;
+}
+@keyframes ff-frames-x {
+	to {
+		background-position-x: 100%;
+	}
+}
+@keyframes ff-frames-y {
+	to {
+		background-position-y: 100%;
+	}
+}
+@keyframes ff-flicker {
+	from {
+		opacity: 0.55;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+/* A stage built or a repair: a puff of dust. */
+.ff-dust {
+	position: absolute;
+	inset: 20% 5% -10%;
+	background: url("/arcade/fortune/fx/puff.webp") center / contain no-repeat;
+	opacity: 0;
+	animation: ff-dust 0.9s ease-out;
+}
+@keyframes ff-dust {
+	from {
+		opacity: 0.95;
+		scale: 0.5;
+	}
+	to {
+		opacity: 0;
+		scale: 1.35;
+	}
+}
+
+/* An attack lands: the explosion sheet, eight rows of eight. */
+.ff-boom {
+	position: absolute;
+	top: -8%;
+	left: 10%;
+	width: 80%;
+	aspect-ratio: 1;
+	background: url("/arcade/fortune/fx/explosion-8x8.webp") 0 0 / 800% 800%;
+	opacity: 0;
+	animation:
+		ff-frames-x 0.11s steps(8, jump-none) 8,
+		ff-frames-y 0.88s steps(8, jump-none),
+		ff-show 0.88s linear;
+}
+@keyframes ff-show {
+	from,
+	to {
+		opacity: 1;
+	}
+}
+
+/* An Uber takes the hit: a red shell over the landmark, then it fades. */
+.ff-dome {
+	position: absolute;
+	inset: -6% -4% 6%;
+	background: radial-gradient(
+		ellipse 50% 50% at 50% 70%,
+		rgb(226 70 60 / 0.12) 55%,
+		rgb(238 96 82 / 0.5) 88%,
+		rgb(255 214 190 / 0.85) 96%,
+		transparent 100%
+	);
+	border-radius: 50% 50% 12% 12%;
+	opacity: 0;
+	animation: ff-dome 1.6s ease-out;
+}
+@keyframes ff-dome {
+	0% {
+		opacity: 0;
+		scale: 0.7;
+	}
+	15% {
+		opacity: 1;
+		scale: 1.04;
+	}
+	25% {
+		scale: 1;
+	}
+	75% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+
+/* ---------------------------------- pins --------------------------------- */
+.ff-pin {
+	position: absolute;
+	bottom: 14%;
+	left: 50%;
+	z-index: 2;
+	display: grid;
+	justify-items: center;
+	font-size: clamp(0.56rem, 1.3cqw, 0.8rem);
+	translate: -50% 0;
+}
+.ff-tag {
+	display: grid;
+	gap: 0.3em;
+	justify-items: center;
+	/* A pin is narrow, so without this a long price spills past the tag. */
+	width: max-content;
+	min-width: 7.5em;
+	padding: 0.45em 0.6em 0.5em;
+	line-height: 1;
+	color: #2a1a12;
+	text-align: center;
+	background: #f3e4c0;
+	border-radius: 0.45em;
+	box-shadow:
+		inset 0 -0.22em 0 #dcc594,
+		0 0.22em 0 rgb(14 8 5 / 0.45);
+}
+button.ff-tag {
+	cursor: pointer;
+	transition: translate 0.15s ease;
+}
+button.ff-tag:not(:disabled):hover {
+	translate: 0 -0.12em;
+}
+button.ff-tag:disabled {
+	cursor: default;
+}
+.ff-tag-name {
+	max-width: 11em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: 1.05em;
+	white-space: nowrap;
+}
+.ff-pips {
+	display: flex;
+	gap: 0.22em;
+}
+.ff-pips i {
+	width: 0.95em;
+	height: 0.42em;
+	background: rgb(42 26 18 / 0.2);
+	border-radius: 0.12em;
+}
+.ff-pips i[data-on] {
+	background: #e8a83a;
+	box-shadow: inset 0 -0.12em 0 #a86a12;
+}
+.ff-pips[data-damaged] i[data-on] {
+	background: #b8383b;
+	box-shadow: inset 0 -0.12em 0 #7c2124;
+}
+.ff-cost {
+	display: flex;
+	gap: 0.3em;
+	align-items: center;
+	padding: 0.22em 0.6em 0.22em 0.3em;
+	font-size: 1.05em;
+	color: #2a1a12;
+	white-space: nowrap;
+	background: #e8a83a;
+	border-radius: 999px;
+	box-shadow: inset 0 -0.16em 0 #a86a12;
+}
+.ff-cost img {
+	width: 1.25em;
+	height: 1.25em;
+}
+.ff-cost[data-kind="repair"] {
+	color: #fbeecb;
+	background: #b8383b;
+	box-shadow: inset 0 -0.16em 0 #7c2124;
+}
+.ff-cost[data-kind="done"] {
+	padding-left: 0.6em;
+	color: #fbeecb;
+	background: #4f8a3c;
+	box-shadow: inset 0 -0.16em 0 #2f5d22;
+}
+.ff-cost[data-short] {
+	color: rgb(42 26 18 / 0.6);
+	background: rgb(42 26 18 / 0.12);
+	box-shadow: none;
+}
+.ff-pin[data-busy] .ff-cost {
+	animation: ff-flicker 0.5s ease-in-out infinite alternate;
+}
+
+/* Attack: a red sight on every landmark that stands. */
+.ff-aim {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 3.4em;
+	height: 3.4em;
+	cursor: pointer;
+	background: rgb(184 56 59 / 0.92);
+	border-radius: 50%;
+	box-shadow:
+		inset 0 0 0 0.3em #fbeecb,
+		inset 0 0 0 0.55em #b8383b,
+		0 0.22em 0 rgb(14 8 5 / 0.45);
+	animation: ff-aim 1.4s ease-in-out infinite;
+}
+.ff-aim::before,
+.ff-aim::after {
+	position: absolute;
+	content: "";
+	background: #fbeecb;
+	border-radius: 1px;
+}
+.ff-aim::before {
+	width: 0.22em;
+	height: 1.7em;
+}
+.ff-aim::after {
+	width: 1.7em;
+	height: 0.22em;
+}
+.ff-aim:disabled {
+	cursor: default;
+	opacity: 0.4;
+	animation: none;
+}
+@keyframes ff-aim {
+	50% {
+		scale: 1.08;
+	}
+}
+.ff-pin .ff-aim + .ff-tag {
+	min-width: 0;
+	margin-top: 0.35em;
+}
+
+.ff-board button:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 2px;
+	box-shadow: 0 0 0 7px #1c120d;
+}
+
+/* Small boards (a phone, a list): the pin drops the name and the cost word. */
+@container ff-board (max-width: 34rem) {
+	.ff-pin {
+		font-size: clamp(0.52rem, 2.4cqw, 0.72rem);
+	}
+	.ff-tag {
+		min-width: 0;
+		padding: 0.35em 0.4em 0.4em;
+	}
+	.ff-tag-name,
+	.ff-cost-word {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ff-mark :is(.ff-mark-built, .ff-mark-hit) {
+		transition-duration: 0.01s;
+	}
+	.ff-smoke {
+		background-position-x: 43%;
+		animation: none;
+	}
+	.ff-embers,
+	.ff-aim,
+	.ff-pin[data-busy] .ff-cost {
+		animation: none;
+	}
+	.ff-dust,
+	.ff-dome {
+		animation-duration: 0.6s;
+		animation-timing-function: linear;
+	}
+	.ff-boom {
+		background-position: 57% 43%;
+		animation: ff-calm 0.6s linear;
+	}
+}
+@keyframes ff-calm {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+	}
+}

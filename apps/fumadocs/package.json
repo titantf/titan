@@ -1,0 +1,40 @@
+{
+  "name": "fumadocs",
+  "version": "0.0.50",
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "check-types": "next typegen && tsc --noEmit",
+    "dev": "next dev --port=4000",
+    "format": "biome format --write",
+    "lint": "biome check",
+    "start": "next start --keepAliveTimeout 130000",
+    "test": "bun test security-headers.test.ts src/lib"
+  },
+  "dependencies": {
+    "fumadocs-core": "16.19.7",
+    "fumadocs-mdx": "15.6.4",
+    "fumadocs-openapi": "12.6.7",
+    "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.3",
+    "geist": "^1.9.2",
+    "lucide-react": "^1.81.0",
+    "mermaid": "^12.3.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "shiki": "^4.6.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.15",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/bun": "catalog:",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "postcss": "^8.5.31",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^7.0.2",
+    "varlock": "catalog:"
+  }
+}

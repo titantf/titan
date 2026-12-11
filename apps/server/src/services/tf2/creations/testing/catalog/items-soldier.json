@@ -1,0 +1,51 @@
+{
+  "class": "soldier",
+  "items": {
+    "6": {
+      "n": "Shovel",
+      "s": "melee",
+      "m": "weapons/c_models/c_shovel/c_shovel",
+      "i": "backpack/weapons/w_models/w_shovel"
+    },
+    "10": {
+      "n": "Shotgun",
+      "s": "secondary",
+      "m": "weapons/c_models/c_shotgun/c_shotgun",
+      "i": "backpack/weapons/w_models/w_shotgun"
+    },
+    "18": {
+      "n": "Rocket Launcher",
+      "s": "primary",
+      "m": "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
+      "i": "backpack/weapons/w_models/w_rocketlauncher"
+    },
+    "378": {
+      "n": "The Team Captain",
+      "s": "cosmetic",
+      "m": "player/items/soldier/soldier_officer",
+      "i": "backpack/player/items/soldier/soldier_officer",
+      "b": {
+        "hat": 1
+      }
+    },
+    "54": {
+      "n": "Soldier's Stash",
+      "s": "cosmetic",
+      "m": "player/items/soldier/soldier_hat",
+      "i": "backpack/player/items/soldier/soldier_hat"
+    },
+    "133": {
+      "n": "The Gunboats",
+      "s": "secondary",
+      "m": "weapons/c_models/c_rocketboots_soldier",
+      "i": "backpack/weapons/c_models/c_rocketboots_soldier",
+      "w": 1
+    }
+  },
+  "stock": {
+    "melee": 6,
+    "primary": 18,
+    "secondary": 10
+  },
+  "v": 1
+}

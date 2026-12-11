@@ -1,0 +1,7 @@
+dist
+node_modules
+src-tauri/target
+src-tauri/gen/schemas
+test-results
+playwright-report
+src-tauri/macos/dmg-background.tiff

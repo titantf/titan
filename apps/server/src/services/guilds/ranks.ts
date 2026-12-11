@@ -1,0 +1,240 @@
+// Guild mutations on ranks: promote and demote, hand over, kick, leave and
+// disband (owner and staff). Every rank check goes through ./guards (see the
+// permission model there).
+import {
+	canKickRank,
+	type GuildRank,
+	guildCan,
+} from "@hype/contracts/guilds-limits";
+import { GuildMemberModel, GuildModel, GuildPendingModel } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
+
+import { clearCache } from "../stats/cache";
+import type { GuildLean } from "./dto";
+import { GuildError, guildChanged, rankTooLow } from "./errors";
+import {
+	type GuildActor,
+	loadGuildByTag,
+	notifyAll,
+	type ObjectId,
+	oid,
+	opts,
+	removeMember,
+	requireMember,
+	requireRank,
+	type Session,
+	targetMember,
+} from "./guards";
+import { afterMembershipChange, GUILD_LIST_CACHE } from "./stats";
+
+const KICK_TEXT: Record<GuildRank, string> = {
+	member: "remove members",
+	officer: "remove officers",
+	owner: "remove the owner",
+};
+
+/* ---------------------------------- ranks --------------------------------- */
+
+/** Owner makes a member an officer or an officer a member. */
+export async function setMemberRank(
+	actor: GuildActor,
+	tag: string,
+	userId: string,
+	rank: "officer" | "member"
+): Promise<void> {
+	await withTransaction(async (session) => {
+		const guild = await loadGuildByTag(tag, session);
+		await requireRank(guild, actor.id, "promote", session);
+		const target = await targetMember(guild, userId, session);
+		if (target.rank === "owner") {
+			throw new GuildError(
+				400,
+				"CANNOT_CHANGE_OWNER_RANK",
+				"Hand the guild over to change the owner."
+			);
+		}
+		if (target.rank === rank) {
+			return;
+		}
+		const result = await GuildMemberModel.updateOne(
+			{ _id: target._id, rank: target.rank },
+			{ $set: { rank } },
+			opts(session)
+		);
+		if (result.matchedCount === 0) {
+			throw guildChanged();
+		}
+	});
+}
+
+/** Owner hands the guild to another member; the old owner becomes an officer. */
+export async function transferOwnership(
+	actor: GuildActor,
+	tag: string,
+	userId: string
+): Promise<void> {
+	await withTransaction(async (session) => {
+		const guild = await loadGuildByTag(tag, session);
+		const self = await requireRank(guild, actor.id, "transfer", session);
+		if (userId === actor.id) {
+			throw new GuildError(400, "ALREADY_OWNER", "You already own this guild.");
+		}
+		const target = await targetMember(guild, userId, session);
+		const owner = await GuildModel.updateOne(
+			{ _id: guild._id, ownerId: oid(actor.id) },
+			{ $set: { ownerId: target.userId } },
+			opts(session)
+		);
+		const promoted = await GuildMemberModel.updateOne(
+			{ _id: target._id, rank: target.rank },
+			{ $set: { rank: "owner" } },
+			opts(session)
+		);
+		const stepped = await GuildMemberModel.updateOne(
+			{ _id: self._id, rank: "owner" },
+			{ $set: { rank: "officer" } },
+			opts(session)
+		);
+		if (
+			owner.matchedCount === 0 ||
+			promoted.matchedCount === 0 ||
+			stepped.matchedCount === 0
+		) {
+			throw guildChanged();
+		}
+		await notifyAll(
+			[
+				{
+					message: `${actor.name} made you the owner of [${guild.tag}] ${guild.name}.`,
+					recipientId: target.userId,
+					senderId: actor.id,
+					tag: guild.tag,
+					title: "You own a guild now",
+					type: "guild.owner",
+				},
+			],
+			session
+		);
+	});
+}
+
+/* ------------------------------ kick / leave ------------------------------ */
+
+/** Owner kicks officers and members; an officer kicks members (`canKickRank`). */
+export async function kickMember(
+	actor: GuildActor,
+	tag: string,
+	userId: string
+): Promise<void> {
+	const guild = await withTransaction(async (session) => {
+		const f = await loadGuildByTag(tag, session);
+		const self = await requireMember(f, actor.id, session);
+		if (userId === actor.id) {
+			throw new GuildError(
+				400,
+				"CANNOT_KICK_SELF",
+				"Use Leave to leave the guild."
+			);
+		}
+		const target = await targetMember(f, userId, session);
+		if (!canKickRank(self.rank, target.rank)) {
+			throw rankTooLow(KICK_TEXT[target.rank]);
+		}
+		await removeMember(f, target, session);
+		await notifyAll(
+			[
+				{
+					message: `You were removed from [${f.tag}] ${f.name}.`,
+					recipientId: target.userId,
+					tag: f.tag,
+					title: "Removed from a guild",
+					type: "guild.kicked",
+				},
+			],
+			session
+		);
+		return f;
+	});
+	await afterMembershipChange(guild._id);
+}
+
+/** A member (not the owner) leaves. */
+export async function leaveGuild(
+	actor: GuildActor,
+	tag: string
+): Promise<void> {
+	const guild = await withTransaction(async (session) => {
+		const f = await loadGuildByTag(tag, session);
+		const self = await requireMember(f, actor.id, session);
+		if (!guildCan(self.rank, "leave")) {
+			throw new GuildError(
+				409,
+				"OWNER_CANNOT_LEAVE",
+				"Hand the guild over to another member or disband it first."
+			);
+		}
+		await removeMember(f, self, session);
+		return f;
+	});
+	await afterMembershipChange(guild._id);
+}
+
+/* --------------------------------- disband -------------------------------- */
+
+/**
+ * Delete a guild with its members and pending rows, and tell the members.
+ * Shared by the owner route and the staff route; the caller has checked the
+ * right to do it (`ownerId` guards the owner path again inside).
+ */
+export async function deleteGuild(
+	guild: GuildLean,
+	{
+		ownerId,
+		message,
+		session,
+	}: { message: string; ownerId?: string; session: Session }
+): Promise<void> {
+	const members = await GuildMemberModel.find(
+		{ guildId: guild._id },
+		"userId",
+		opts(session)
+	).lean<{ userId: ObjectId }[]>();
+	const removed = await GuildModel.deleteOne(
+		ownerId ? { _id: guild._id, ownerId: oid(ownerId) } : { _id: guild._id },
+		opts(session)
+	);
+	if (removed.deletedCount === 0) {
+		throw guildChanged();
+	}
+	await GuildMemberModel.deleteMany({ guildId: guild._id }, opts(session));
+	await GuildPendingModel.deleteMany({ guildId: guild._id }, opts(session));
+	await notifyAll(
+		members
+			.filter((m) => String(m.userId) !== ownerId)
+			.map((m) => ({
+				message,
+				recipientId: m.userId,
+				tag: guild.tag,
+				title: "Guild disbanded",
+				type: "guild.disbanded",
+			})),
+		session
+	);
+}
+
+/** Owner disbands their guild. */
+export async function disbandGuild(
+	actor: GuildActor,
+	tag: string
+): Promise<void> {
+	await withTransaction(async (session) => {
+		const guild = await loadGuildByTag(tag, session);
+		await requireRank(guild, actor.id, "disband", session);
+		await deleteGuild(guild, {
+			message: `[${guild.tag}] ${guild.name} was disbanded by its owner.`,
+			ownerId: actor.id,
+			session,
+		});
+	});
+	clearCache(GUILD_LIST_CACHE);
+}

@@ -1,0 +1,94 @@
+---
+title: Player jobs
+description: Design your own contract in the Workshop, pay its rewards up front, and let other players complete it on the servers.
+---
+
+Player jobs are contracts that players design and pay for. You build one in the
+<SiteLink href="/workshop/contracts/new">Contract Designer</SiteLink>, pay the whole reward pool
+plus a listing fee, and the job appears on the <SiteLink href="/workshop/contracts">Player Jobs board</SiteLink>.
+Other players take it in game from the ConTracker exactly like any other contract, complete it, turn it in,
+and are paid from the money you put in. No credits are created: every payout was paid in by the author first.
+
+## Who can post and who can take a job
+
+| | Level | Account age |
+| --- | --- | --- |
+| Post a job | **level 10** or higher | at least **14 days** |
+| Take a job | **level 5** or higher | at least **7 days** |
+
+Account age counts from the oldest join date we know, so imported Titan accounts keep theirs.
+Banned accounts can do neither. You can never take your own job, and each player gets **one run per job**.
+
+## What a job costs
+
+- Rewards are **credits only**: from **$1 to $1,000** per completion, in whole dollars.
+- A job has **1 to 25 completions**, and the pool (reward x completions) is at most **$10,000**.
+- The listing fee is **10% of the pool, at least $1**. It is not refunded when the job ends or when you cancel it.
+- You can have at most **3 open jobs** (waiting for review or live) and fund at most **$20,000** of jobs per day (UTC).
+
+The pool is held in escrow. Each turn-in pays one reward out of it; whatever is left when the job ends goes back to you.
+
+## Objectives
+
+A job has **1 to 5 tasks**. Each task is a Titan Law objective from a fixed list (kills, assists, damage,
+healing, captures, ubercharges and more) with a goal:
+
+- Objectives that count things (kills, captures) need a goal of at least **10**.
+- Objectives that add amounts (damage, healing) need a goal of at least **2,000**.
+- The goal can never be more than a player could reach inside the run time limit.
+
+A task can be limited to classes, a team, maps and gamemodes the servers run. Objectives about contracts,
+challenges, spending credits or time played are not available.
+
+## Time limits
+
+- A job stays on the board for **1 to 14 days**.
+- Each run has its own time limit from **1 hour to 3 days**. A run finished after its time limit is not paid.
+- The usual contract fees still apply to the player who takes the job: abandoning costs a fee and a run
+  still open 2 days after its deadline is charged the overdue fee. These fees are never paid to the author.
+- When a run is abandoned or runs out of time, its slot goes back on the board while the job is live.
+
+When the job ends, it leaves the board. Runs already taken can still be finished until their own time limit,
+then the unpaid escrow goes back to you and you get a notification.
+
+## Review
+
+A new author's job waits for staff review before it goes live. If nobody reviews it within **72 hours**, it is
+withdrawn and you get everything back, the listing fee included. Once **3** of your jobs went live and none was
+taken down in the last **90 days**, your jobs go live at once.
+
+Staff can:
+
+- **Approve** a job, which puts it live.
+- **Reject** it, which refunds the pool and the listing fee.
+- **Take it down**, which refunds the unpaid escrow, keeps the listing fee and closes runs in progress without
+  charging their players a fee.
+
+Any player can report a job from its page.
+
+A job from posting to the last payout:
+
+```mermaid
+flowchart TD
+    post(["Post the job, pay<br/>the pool and the fee"]) --> trusted{{"3 jobs went live, none<br/>taken down in 90 days?"}}
+    trusted -- Yes --> live
+    trusted -- No --> pending["Waiting for<br/>staff review"]
+    pending -- Approved --> live["Live on the board"]
+    pending -- "Rejected, or no review<br/>in 72 hours" --> rejected["Pool and fee<br/>refunded"]
+    pending -- You cancel --> cancelled
+    live -- "You cancel, nobody<br/>holds a run" --> cancelled["Unpaid escrow back,<br/>fee kept"]
+    live -- "Days up, or every<br/>completion paid" --> ended["Ended: runs taken<br/>can still finish"]
+    live -- Staff take it down --> down["Taken down: unpaid<br/>escrow back, fee kept"]
+    ended -- Staff take it down --> down
+    ended -- "Last run paid<br/>or out of time" --> settled(["Leftover escrow<br/>back to you"])
+    class settled done
+    class rejected,cancelled,down stop
+```
+
+## Fair play
+
+- One player can be paid at most **3 times per author** in any **7 days**.
+- Completing a player job never counts toward other objectives: no XP, no contract ranks, no community goals, no achievements.
+- You can cancel your own job while nobody holds a run on it: the unpaid escrow comes back, the listing fee is kept.
+
+You get a notification when your job is approved, rejected or taken down, every time someone completes it, and when the final refund is paid.

@@ -1,0 +1,228 @@
+/*
+ * Leaderboard podium, part 2 of 4 (imported in order by podium.css): the
+ * plinth box, the figure's shadow, the plaque and the engraved rank.
+ */
+@layer components {
+	/* ------------------------------------------------------------ the box */
+
+	.podium-rig {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 100%;
+		transform: translateZ(0);
+		transform-style: preserve-3d;
+	}
+
+	.podium-figure {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		justify-content: center;
+		max-width: 100%;
+		transform: translateZ(calc(var(--depth) * -0.5));
+		transition: translate 320ms var(--micro-spring, ease-out);
+	}
+	.podium-place:has(:where(.podium-figure:hover)) .podium-figure,
+	.podium-place:focus-within .podium-figure {
+		translate: 0 -0.5rem;
+	}
+	.podium-drop {
+		display: flex;
+		justify-content: center;
+		max-width: 100%;
+		animation: podium-drop 560ms var(--micro-spring, ease-out) var(--drop-delay)
+			both;
+	}
+	.podium-figure-link {
+		display: flex;
+		justify-content: center;
+		max-width: 100%;
+		outline: none;
+	}
+
+	.podium-block {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		height: var(--h);
+		color: #17151b;
+		background:
+			linear-gradient(
+				100deg,
+				transparent 16%,
+				rgb(255 255 255 / 0.36) 28%,
+				transparent 40%
+			),
+			repeating-linear-gradient(
+				90deg,
+				rgb(255 255 255 / 0.06) 0 1px,
+				transparent 1px 3px
+			),
+			var(--metal);
+		box-shadow:
+			inset 0 2px 0 rgb(255 255 255 / 0.65),
+			inset 0 -1.5rem 1.5rem -1rem rgb(0 0 0 / 0.28);
+		transform-style: preserve-3d;
+		animation: podium-rise 680ms var(--micro-spring, ease-out) var(--rise-delay)
+			both;
+	}
+	.podium-face-top {
+		position: absolute;
+		bottom: 100%;
+		left: 0;
+		width: 100%;
+		height: var(--depth);
+		background:
+			radial-gradient(
+				60% 70% at 50% 55%,
+				rgb(255 255 255 / 0.5),
+				transparent 70%
+			),
+			var(--metal-top);
+		transform: rotateX(90deg);
+		transform-origin: 50% 100%;
+		backface-visibility: hidden;
+	}
+	.podium-face-side {
+		position: absolute;
+		top: 0;
+		width: var(--depth);
+		height: 100%;
+		background:
+			linear-gradient(180deg, rgb(255 255 255 / 0.18), transparent 30%),
+			var(--metal-side);
+		backface-visibility: hidden;
+	}
+	.podium-face-side[data-side="right"] {
+		left: 100%;
+		transform: rotateY(90deg);
+		transform-origin: 0 50%;
+	}
+	.podium-face-side[data-side="left"] {
+		right: 100%;
+		transform: rotateY(-90deg);
+		transform-origin: 100% 50%;
+	}
+
+	/* The figure's shadow on the top face, under its feet. */
+	.podium-shadow {
+		position: absolute;
+		top: 22%;
+		left: 50%;
+		width: min(78%, calc(var(--card) * 1.25));
+		height: 56%;
+		background: radial-gradient(
+			closest-side,
+			rgb(0 0 0 / 0.42),
+			rgb(0 0 0 / 0.12) 60%,
+			transparent
+		);
+		translate: -50% 0;
+		transition:
+			scale 320ms var(--micro-spring, ease-out),
+			opacity 320ms;
+	}
+	.podium-place:has(:where(.podium-figure:hover)) .podium-shadow,
+	.podium-place:focus-within .podium-shadow {
+		opacity: 0.65;
+		scale: 0.82;
+	}
+
+	/* The plaque: an enamel plate with two rivets. */
+	.podium-plaque {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 0.125rem;
+		min-width: 0;
+		padding: 0.4rem 0.875rem 0.45rem;
+		margin: 0.75rem 0.75rem 0;
+		color: #f6f3ea;
+		text-align: center;
+		background: linear-gradient(180deg, #2a2731, #131217);
+		border-radius: 0.375rem;
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.09),
+			inset 0 1px 0 rgb(255 255 255 / 0.12),
+			0 1px 0 rgb(255 255 255 / 0.55),
+			0 2px 5px rgb(0 0 0 / 0.35);
+	}
+	.podium-plaque::before,
+	.podium-plaque::after {
+		position: absolute;
+		top: 50%;
+		width: 0.25rem;
+		height: 0.25rem;
+		content: "";
+		background: radial-gradient(circle at 35% 35%, #fff, #9aa3ab 60%, #4f565d);
+		border-radius: 9999px;
+		translate: 0 -50%;
+	}
+	.podium-plaque::before {
+		left: 0.3rem;
+	}
+	.podium-plaque::after {
+		right: 0.3rem;
+	}
+	.podium-name {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-size: 0.9375rem;
+		font-weight: 700;
+		line-height: 1.25;
+		white-space: nowrap;
+		outline: none;
+		border-radius: 0.25rem;
+	}
+	a.podium-name:hover {
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+	a.podium-name:focus-visible {
+		box-shadow: 0 0 0 2px var(--value);
+	}
+	.podium-value {
+		display: flex;
+		gap: 0.375rem;
+		align-items: center;
+		justify-content: center;
+		min-width: 0;
+		font-size: 0.75rem;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.2;
+		color: var(--value);
+	}
+	.podium-value-text {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.podium-badge {
+		display: inline-flex;
+		flex: none;
+	}
+
+	/* The rank, engraved into the metal. */
+	.podium-numeral {
+		display: grid;
+		flex: 1;
+		place-items: center;
+		min-height: 0;
+		font-family: var(--font-display);
+		font-size: var(--num);
+		font-weight: 800;
+		line-height: 1;
+		color: var(--engrave);
+		letter-spacing: -0.04em;
+		text-shadow:
+			0 1px 0 rgb(255 255 255 / 0.6),
+			0 -1px 0 rgb(0 0 0 / 0.2);
+		user-select: none;
+	}
+}

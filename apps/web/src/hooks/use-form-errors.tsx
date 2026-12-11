@@ -1,0 +1,178 @@
+"use client";
+
+import { FieldError } from "@hype/ui/components/field";
+import { type FormEvent, type ReactNode, useCallback, useState } from "react";
+
+type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+const isControl = (el: Element): el is Control =>
+	el instanceof HTMLInputElement ||
+	el instanceof HTMLSelectElement ||
+	el instanceof HTMLTextAreaElement;
+
+const REQUIRED_MARK = /\s*\*\s*$/;
+
+/** The visible label of a control (for the error summary). */
+function fieldName(el: Control): string {
+	const label = el.labels?.[0]?.textContent?.replace(REQUIRED_MARK, "").trim();
+	return (
+		label ||
+		el.getAttribute("aria-label") ||
+		el.getAttribute("placeholder") ||
+		el.name ||
+		el.id
+	);
+}
+
+/** Inline copy for a failed native constraint (one wording on every form). */
+export function constraintMessage(
+	validity: Pick<
+		ValidityState,
+		"valueMissing" | "tooShort" | "tooLong" | "typeMismatch" | "rangeUnderflow"
+	>,
+	el: { minLength?: number; maxLength?: number; min?: string; type?: string }
+): string {
+	if (validity.valueMissing) {
+		return "This field is required.";
+	}
+	if (validity.tooShort) {
+		return `Use at least ${el.minLength} characters.`;
+	}
+	if (validity.tooLong) {
+		return `Use at most ${el.maxLength} characters.`;
+	}
+	if (validity.typeMismatch && el.type === "url") {
+		return "Enter a full URL (https://…).";
+	}
+	if (validity.rangeUnderflow) {
+		return `Enter ${el.min} or more.`;
+	}
+	return "Check this field.";
+}
+
+export interface FormErrors {
+	/**
+	 * Validate on submit: the form's native constraints (`required`,
+	 * `minLength`, …, keyed by control id) plus `extra` checks for custom
+	 * controls (`{ [id]: message | null }`). Marks the failed fields, moves
+	 * focus to the first one and returns whether the form is valid.
+	 */
+	check: (
+		form: HTMLFormElement,
+		extra?: Record<string, string | null | undefined | false>
+	) => boolean;
+	/** Drop the error of `id` (call from the control's onChange). */
+	clear: (id: string) => void;
+	/** The inline message under the control (FieldError, role="alert"). */
+	error: (id: string) => ReactNode;
+	/** `aria-invalid` + `aria-describedby` for the control with this id. */
+	invalid: (id: string) => {
+		"aria-describedby"?: string;
+		"aria-invalid"?: true;
+	};
+	/** `onSubmit` wrapper: preventDefault, check, then run `submit`. */
+	onSubmit: (
+		submit: () => void,
+		extra?: () => Record<string, string | null | undefined | false>
+	) => (e: FormEvent<HTMLFormElement>) => void;
+	/** Every current error as one list (long forms: next to the submit button). */
+	summary: () => ReactNode;
+}
+
+/**
+ * The one form-validation pattern (ux sweep): forms set `noValidate`, keep
+ * the submit button enabled, and show why a submission failed inline under
+ * each field (aria-invalid + aria-describedby, focus on the first invalid
+ * field). Toasts are for server/network errors only.
+ */
+export function useFormErrors(): FormErrors {
+	const [errors, setErrors] = useState<Record<string, string>>({});
+	const [labels, setLabels] = useState<Record<string, string>>({});
+
+	const check = useCallback<FormErrors["check"]>((form, extra = {}) => {
+		const next: Record<string, string> = {};
+		const names: Record<string, string> = {};
+		let first: HTMLElement | null = null;
+		for (const el of Array.from(form.elements)) {
+			if (!isControl(el) || el.validity.valid) {
+				continue;
+			}
+			// Controls the form did not wire with invalid(id) (e.g. repeated
+			// rows) are still marked for assistive tech until edited.
+			el.setAttribute("aria-invalid", "true");
+			el.addEventListener("input", () => el.removeAttribute("aria-invalid"), {
+				once: true,
+			});
+			const key = el.id || el.name || `field-${Object.keys(next).length}`;
+			next[key] = constraintMessage(el.validity, el as HTMLInputElement);
+			names[key] = fieldName(el);
+			first ??= el;
+		}
+		for (const [id, message] of Object.entries(extra)) {
+			if (message && !next[id]) {
+				next[id] = message;
+				const el = form.ownerDocument.getElementById(id);
+				names[id] = el && isControl(el) ? fieldName(el) : id;
+				first ??= el;
+			}
+		}
+		setErrors(next);
+		setLabels(names);
+		// Focus the first invalid field in document order (the extra checks
+		// arrive in key order, which need not match the layout).
+		const inOrder = Array.from(form.querySelectorAll<HTMLElement>("[id]")).find(
+			(el) => el.id in next
+		);
+		first = inOrder ?? first;
+		first?.focus();
+		return Object.keys(next).length === 0;
+	}, []);
+
+	const clear = useCallback((id: string) => {
+		setErrors((prev) => {
+			if (!(id in prev)) {
+				return prev;
+			}
+			const { [id]: _, ...rest } = prev;
+			return rest;
+		});
+	}, []);
+
+	const error = (id: string) =>
+		errors[id] ? (
+			<FieldError id={`${id}-error`}>{errors[id]}</FieldError>
+		) : null;
+
+	const invalid = (id: string) =>
+		errors[id]
+			? { "aria-describedby": `${id}-error`, "aria-invalid": true as const }
+			: {};
+
+	const summary = () => {
+		const entries = Object.entries(errors);
+		if (entries.length === 0) {
+			return null;
+		}
+		return (
+			<FieldError>
+				<ul className="ml-4 list-disc space-y-0.5">
+					{entries.map(([key, message]) => (
+						<li key={key}>
+							{labels[key] ? `${labels[key]}: ` : ""}
+							{message}
+						</li>
+					))}
+				</ul>
+			</FieldError>
+		);
+	};
+
+	const onSubmit: FormErrors["onSubmit"] = (submit, extra) => (e) => {
+		e.preventDefault();
+		if (check(e.currentTarget, extra?.())) {
+			submit();
+		}
+	};
+
+	return { check, clear, error, invalid, onSubmit, summary };
+}

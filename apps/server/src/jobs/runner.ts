@@ -1,0 +1,273 @@
+// Runs one job under its Mongo lock (JobRun), so only one instance runs a
+// given job at a time, whatever started it: a cron tick, a manual run, a
+// delayed job (./queue) or a change-stream trigger (./stream). Every run is
+// logged, counted (hype_job_runs_total) and alerts on failure (./alert).
+import { hostname } from "node:os";
+import { JobRunModel } from "@hype/db";
+import { log } from "evlog";
+
+import { incCounter } from "../lib/metrics";
+import { alertJobFailure, FAILURE_ALERT, sendJobAlert } from "./alert";
+import type { Job, JobTrigger } from "./types";
+
+/** This process, in locks, claims and alerts (`host:pid:random`). */
+export const INSTANCE_ID = `${hostname()}:${process.pid}:${crypto.randomUUID().slice(0, 8)}`;
+export const DEFAULT_TIMEOUT_MS = 10 * 60_000;
+/** A running job extends its lock this often (and at most every minute). */
+const MAX_HEARTBEAT_MS = 60_000;
+
+export type JobRunResult =
+	| { ran: false; reason: "locked" | "draining" }
+	| { ran: true; status: "ok"; result: unknown; durationMs: number }
+	| {
+			ran: true;
+			status: "error" | "interrupted";
+			error: string;
+			durationMs: number;
+	  };
+
+/** Aborted by `drainRuns()` (SIGTERM): running jobs see it on `ctx.signal`. */
+const shutdown = new AbortController();
+const running = new Set<Promise<JobRunResult>>();
+
+/** Shutdown started: no new runs. */
+export const isDraining = () => shutdown.signal.aborted;
+
+/**
+ * Claim the job's lock. A cron run also claims its schedule slot
+ * (`lastSlot < slot`), so a replica whose tick fires after another replica
+ * already finished the same slot does not run it a second time.
+ */
+async function acquireLock(name: string, timeoutMs: number, slot?: Date) {
+	const now = new Date();
+	try {
+		return await JobRunModel.findOneAndUpdate(
+			{
+				lockedUntil: { $lte: now },
+				name,
+				...(slot
+					? {
+							$or: [{ lastSlot: null }, { lastSlot: { $lt: slot } }],
+						}
+					: {}),
+			},
+			{
+				$inc: { runCount: 1 },
+				$set: {
+					lastRunAt: now,
+					lastStatus: "running",
+					lockedBy: INSTANCE_ID,
+					lockedUntil: new Date(now.getTime() + timeoutMs),
+					...(slot ? { lastSlot: slot } : {}),
+				},
+			},
+			{ returnDocument: "after", upsert: true }
+		).lean();
+	} catch (error) {
+		// Duplicate key on upsert = another instance holds the lock (or the slot).
+		if ((error as { code?: number }).code === 11_000) {
+			return null;
+		}
+		throw error;
+	}
+}
+
+/** Keep the lock while the job runs, even past `timeoutMs` if it ignores its signal. */
+function startHeartbeat(name: string, timeoutMs: number) {
+	const timer = setInterval(
+		() => {
+			JobRunModel.updateOne(
+				{ lockedBy: INSTANCE_ID, name },
+				{ $set: { lockedUntil: new Date(Date.now() + timeoutMs) } }
+			).catch((error: unknown) => {
+				log.warn({
+					action: "job.heartbeat",
+					error: error instanceof Error ? error.message : String(error),
+					job: name,
+				});
+			});
+		},
+		Math.min(MAX_HEARTBEAT_MS, Math.max(1000, Math.floor(timeoutMs / 2)))
+	);
+	timer.unref?.();
+	return () => clearInterval(timer);
+}
+
+async function finishRun(
+	name: string,
+	status: "ok" | "error" | "interrupted",
+	error: string | null,
+	durationMs: number
+) {
+	const now = new Date();
+	await JobRunModel.updateOne(
+		{ lockedBy: INSTANCE_ID, name },
+		{
+			$set: {
+				lastDurationMs: durationMs,
+				lastError: error ? error.slice(0, 2000) : null,
+				lastFinishedAt: now,
+				lastStatus: status,
+				lockedUntil: now,
+				...(status === "ok" ? { lastSuccessAt: now } : {}),
+			},
+			// A success re-arms the failure alert (jobs/alert.ts), same write.
+			...(status === "ok"
+				? { $unset: { [`alerts.${FAILURE_ALERT}`]: 1 } }
+				: {}),
+		}
+	);
+}
+
+/** A job's return value, short enough for one log field. */
+export function summarizeResult(result: unknown): unknown {
+	if (result === undefined || result === null) {
+		return null;
+	}
+	if (typeof result !== "object") {
+		return result;
+	}
+	try {
+		const json = JSON.stringify(result);
+		return json.length <= 500 ? result : `${json.slice(0, 497)}...`;
+	} catch {
+		return "[unserialisable]";
+	}
+}
+
+async function execute(
+	job: Job,
+	trigger: JobTrigger,
+	timeoutMs: number
+): Promise<JobRunResult> {
+	const startedAt = new Date();
+	const signal = AbortSignal.any([
+		AbortSignal.timeout(timeoutMs),
+		shutdown.signal,
+	]);
+	const ctx = {
+		alert: async (
+			kind: string,
+			message: string,
+			data?: Record<string, unknown>
+		) => {
+			log.warn({ action: "job.alert", data, job: job.name, kind, message });
+			await sendJobAlert({
+				job: job.name,
+				kind,
+				lines: [message, `**Host:** ${INSTANCE_ID}`],
+				title: `Job alert: ${job.name}`,
+			}).catch(() => undefined);
+		},
+		log: (message: string, data?: Record<string, unknown>) =>
+			log.info({ action: "job.log", data, job: job.name, message }),
+		name: job.name,
+		signal,
+		startedAt,
+		trigger,
+	};
+	const stopHeartbeat = startHeartbeat(job.name, timeoutMs);
+	try {
+		const result = await job.run(ctx);
+		const durationMs = Date.now() - startedAt.getTime();
+		await finishRun(job.name, "ok", null, durationMs);
+		incCounter("hype_job_runs_total", { job: job.name, status: "ok" });
+		// One event per successful run (failures: `job.failed` below).
+		log.info({
+			action: "job.run",
+			durationMs,
+			job: job.name,
+			result: summarizeResult(result),
+			status: "ok",
+			trigger,
+		});
+		return { durationMs, ran: true, result, status: "ok" };
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		const status = shutdown.signal.aborted ? "interrupted" : "error";
+		const durationMs = Date.now() - startedAt.getTime();
+		log.error({
+			action: "job.failed",
+			durationMs,
+			error: {
+				message,
+				name: error instanceof Error ? error.name : undefined,
+				stack: error instanceof Error ? error.stack : undefined,
+			},
+			job: job.name,
+			outcome: status,
+			trigger,
+		});
+		await finishRun(job.name, status, message, durationMs);
+		incCounter("hype_job_runs_total", { job: job.name, status });
+		if (status === "error") {
+			alertJobFailure({
+				error: message,
+				host: INSTANCE_ID,
+				job: job.name,
+				trigger,
+			}).catch(() => undefined);
+		}
+		return { durationMs, error: message, ran: true, status };
+	} finally {
+		stopHeartbeat();
+	}
+}
+
+/**
+ * Run a job now if its lock (and, for cron runs, its schedule `slot`) is
+ * free. Never throws for job failures; refuses once shutdown started.
+ */
+export async function runJob(
+	job: Job,
+	trigger: JobTrigger,
+	{ slot }: { slot?: Date } = {}
+): Promise<JobRunResult> {
+	if (shutdown.signal.aborted) {
+		return { ran: false, reason: "draining" };
+	}
+	const timeoutMs = job.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+	const lock = await acquireLock(job.name, timeoutMs, slot);
+	if (!lock) {
+		return { ran: false, reason: "locked" };
+	}
+	const run = execute(job, trigger, timeoutMs);
+	running.add(run);
+	try {
+		return await run;
+	} finally {
+		running.delete(run);
+	}
+}
+
+/**
+ * Shutdown: abort running jobs (`ctx.signal`), wait up to `graceMs` for
+ * them, then release every lock this instance still holds
+ * (`lastStatus: "interrupted"`) so other replicas can run those jobs right
+ * away instead of after `lockedUntil`.
+ */
+export async function drainRuns({ graceMs }: { graceMs: number }) {
+	shutdown.abort(new Error("Server shutting down"));
+	if (running.size > 0) {
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		await Promise.race([
+			Promise.allSettled([...running]),
+			new Promise<void>((resolve) => {
+				timer = setTimeout(resolve, graceMs);
+			}),
+		]);
+		clearTimeout(timer);
+	}
+	const now = new Date();
+	await JobRunModel.updateMany(
+		{ lastStatus: "running", lockedBy: INSTANCE_ID },
+		{
+			$set: {
+				lastError: "Interrupted by shutdown",
+				lastFinishedAt: now,
+				lastStatus: "interrupted",
+				lockedUntil: now,
+			},
+		}
+	);
+}

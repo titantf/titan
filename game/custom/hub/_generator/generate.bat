@@ -1,0 +1,1 @@
+logic.bat > logs.txt

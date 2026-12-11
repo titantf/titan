@@ -1,0 +1,245 @@
+"use client";
+
+import { Button, buttonVariants } from "@hype/ui/components/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+} from "@hype/ui/components/dialog";
+import { Textarea } from "@hype/ui/components/textarea";
+import { useMutation } from "@tanstack/react-query";
+import {
+	CheckIcon,
+	PencilIcon,
+	RotateCcwIcon,
+	Trash2Icon,
+	XIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { ApiError, api } from "@/lib/api-client";
+import { toast } from "@/lib/toast";
+
+import type { EventDetail } from "./types";
+
+type Action =
+	| { kind: "delete"; all: boolean; reason: string }
+	| { kind: "restore"; all: boolean }
+	| { kind: "approve" };
+
+const SUCCESS: Record<Action["kind"], string> = {
+	approve: "Event approved",
+	delete: "Event deleted",
+	restore: "Event restored",
+};
+
+function ReasonDialog({
+	title,
+	description,
+	trigger,
+	recurring,
+	pending,
+	reasonRequired,
+	onSubmit,
+}: {
+	title: string;
+	description: string;
+	/** Content of the (small, destructive) trigger button. */
+	trigger: React.ReactNode;
+	recurring: boolean;
+	pending: boolean;
+	/**
+	 * Staff acting on someone else's event must say why (the API refuses
+	 * fewer than 3 characters); a host deleting their own event need not.
+	 */
+	reasonRequired: boolean;
+	onSubmit: (reason: string, all: boolean) => void;
+}) {
+	const [reason, setReason] = useState("");
+	const [open, setOpen] = useState(false);
+	const [missing, setMissing] = useState(false);
+	const submit = (all: boolean) => {
+		if (reasonRequired && reason.trim().length < 3) {
+			setMissing(true);
+			return;
+		}
+		onSubmit(reason, all);
+		setOpen(false);
+	};
+	return (
+		<Dialog onOpenChange={setOpen} open={open}>
+			<DialogTrigger render={<Button size="sm" variant="destructive" />}>
+				{trigger}
+			</DialogTrigger>
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>{title}</DialogTitle>
+					<DialogDescription>{description}</DialogDescription>
+				</DialogHeader>
+				<Textarea
+					aria-describedby={missing ? "event-reason-error" : undefined}
+					aria-invalid={missing || undefined}
+					aria-label="Reason"
+					maxLength={1000}
+					onChange={(e) => {
+						setReason(e.target.value);
+						setMissing(false);
+					}}
+					placeholder={reasonRequired ? "Reason (the host reads it)" : "Reason"}
+					rows={4}
+					value={reason}
+				/>
+				{missing ? (
+					<p
+						className="text-destructive text-sm"
+						id="event-reason-error"
+						role="alert"
+					>
+						Give a reason of at least 3 characters. The host is told why.
+					</p>
+				) : null}
+				<DialogFooter>
+					{recurring ? (
+						<Button
+							disabled={pending}
+							onClick={() => submit(true)}
+							variant="destructive"
+						>
+							Delete All
+						</Button>
+					) : null}
+					<Button
+						disabled={pending}
+						onClick={() => submit(false)}
+						variant="destructive"
+					>
+						Delete
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+/** Edit / Approve / Reject / Delete / Restore controls on the event page. */
+export function ModerationToolbar({ detail }: { detail: EventDetail }) {
+	const router = useRouter();
+	const { event, permissions } = detail;
+	const { recurring } = event;
+	const mutation = useMutation({
+		mutationFn: (action: Action) => {
+			const base = `/api/events/${event.id}`;
+			switch (action.kind) {
+				case "approve":
+					return api.post(`${base}/approve`);
+				case "restore":
+					return api.post(`${base}/restore`, { all: action.all });
+				default:
+					return api.post(`${base}/delete`, {
+						all: action.all,
+						reason: action.reason,
+					});
+			}
+		},
+		onError: (error) =>
+			toast.error(error instanceof ApiError ? error.message : "Action failed"),
+		onSuccess: (_res, action) => {
+			toast.success(SUCCESS[action.kind]);
+			router.refresh();
+		},
+	});
+	const canDelete = permissions.canModerate || permissions.isHost;
+	// Staff removing someone else's event must give a reason (the host is told).
+	const mustExplain = permissions.canModerate && !permissions.isHost;
+	if (!(permissions.canEdit || canDelete)) {
+		return null;
+	}
+	return (
+		<div className="flex flex-wrap gap-1.5">
+			{permissions.canEdit && !event.deleted ? (
+				<Link
+					className={buttonVariants({ size: "sm", variant: "outline" })}
+					href={`/events/${event.id}/edit`}
+				>
+					<PencilIcon /> Edit
+				</Link>
+			) : null}
+			{permissions.canModerate && event.deleted ? (
+				<>
+					<Button
+						disabled={mutation.isPending}
+						onClick={() => mutation.mutate({ all: false, kind: "restore" })}
+						size="sm"
+						variant="outline"
+					>
+						<RotateCcwIcon /> Restore
+					</Button>
+					{recurring ? (
+						<Button
+							disabled={mutation.isPending}
+							onClick={() => mutation.mutate({ all: true, kind: "restore" })}
+							size="sm"
+							variant="outline"
+						>
+							<RotateCcwIcon /> Restore All
+						</Button>
+					) : null}
+				</>
+			) : null}
+			{permissions.canModerate && event.pending && !event.deleted ? (
+				<>
+					<Button
+						disabled={mutation.isPending}
+						onClick={() => mutation.mutate({ kind: "approve" })}
+						size="sm"
+					>
+						<CheckIcon /> Approve
+					</Button>
+					<ReasonDialog
+						description="The host is notified with the reason."
+						onSubmit={(reason, all) =>
+							mutation.mutate({ all, kind: "delete", reason })
+						}
+						pending={mutation.isPending}
+						reasonRequired={mustExplain}
+						recurring={recurring}
+						title="Reject event"
+						trigger={
+							<>
+								<XIcon /> Reject
+							</>
+						}
+					/>
+				</>
+			) : null}
+			{canDelete &&
+			!event.deleted &&
+			!(permissions.canModerate && event.pending) ? (
+				<ReasonDialog
+					description={
+						recurring
+							? "Delete only this occurrence, or every occurrence of the series."
+							: "This hides the event from the calendar."
+					}
+					onSubmit={(reason, all) =>
+						mutation.mutate({ all, kind: "delete", reason })
+					}
+					pending={mutation.isPending}
+					reasonRequired={mustExplain}
+					recurring={recurring}
+					title="Delete event"
+					trigger={
+						<>
+							<Trash2Icon /> Delete
+						</>
+					}
+				/>
+			) : null}
+		</div>
+	);
+}

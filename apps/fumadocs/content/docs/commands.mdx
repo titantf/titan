@@ -1,0 +1,382 @@
+---
+title: Commands
+description: In-game chat commands for titan.tf servers.
+icon: Terminal
+---
+
+Commands are typed into the in-game chat. Every chat command works with either prefix:
+
+- **`!command`** runs the command and shows what you typed in chat.
+- **`/command`** runs the command silently.
+
+Names in the list below that have no `!` (such as `em`, `bc` and `sprays`) are console
+commands: type them in the developer console.
+
+<Callout title="Where this list comes from">
+  The [full command list](#all-commands) below is generated from the titan.tf server
+  plugins. The <SiteLink href="/commands">commands page</SiteLink> on the website shows the
+  command list that staff keep on the website. You can search it by command, alias and
+  description, and filter it by type.
+</Callout>
+
+## General
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!settings` | `!hud`, `!set`, `!setting`, `!titan` | Opens your in-game settings menu (see [in-game settings](/docs/getting-started/in-game-settings)). `!hud` takes no argument. |
+| `!challenges` | `!cha`, `!challenge` | Opens the challenges menu. Its **Force Sync** entry pushes your progress and reloads your challenges from the website right away. |
+| `/preview <item_id>` | `!pre` | Previews an item in-game. The website copies this command for you when you click the preview button on an item in your inventory, in the shop, or in the results after opening a chest. |
+| `!boosts` | `!boost` | Shows the XP boosts in force for you right now. |
+| `!help` | `!h`, `!helpmenu` | Opens the help menu. `!commands` opens the command reference. |
+
+## Moderation and voting
+
+These commands come from community plugins that ship with every titan.tf server.
+
+| Command | Plugin | Description |
+| --- | --- | --- |
+| `/calladmin` | CallAdmin | Calls a moderator to the server. |
+| `!votekick` | GameVoting | Starts a vote to kick a player. |
+| `!voteban` | GameVoting | Starts a vote to ban a player. |
+
+The **Vote** entry of the `!help` menu also lists a vote to mute a player.
+
+<Callout type="warn">
+  Abusing `/calladmin` or the voting commands is against the [rules](/docs/rules).
+</Callout>
+
+## Gamemode commands
+
+Some gamemodes bring their own plugin and commands. These are not part of the titan.tf
+plugin set, so they only work on servers running that gamemode.
+
+| Gamemode | Command | Description |
+| --- | --- | --- |
+| Deathrun | `!freerun` | Comes from the deathrun gamemode plugin, which the server loads only on deathrun maps. See the [gamemode rules](/docs/rules/gamemodes) for when to use it. |
+
+## In-game chat
+
+### Chat prefix
+
+Your chat prefix is shown in front of your name in chat. `!chatprefix` (or the chat
+prefix entry of the `!settings` menu) moves to the next prefix and shows you how your
+messages will look. `!chatprefix short` switches between full and shortened numbers. The
+default is **Level Tier**.
+
+The prefixes, in order: Off, Random, Level Tier, Level, XP, Rank, National Rank, Credits,
+Gems, Kills, Assists, Deaths, Rounds Won, Kill-Death Ratio, Robot Kills, Robot Assists,
+Robot Deaths, Robot Kill-Death Ratio, 2 Letter Country Code, 3 Letter Country Code,
+YouTuber, Twitch Streamer, Titan+, Staff, Mod, Admin and Developer.
+
+- **Random** picks one of the prefixes from Level Tier to 3 Letter Country Code for every
+  message.
+- **Level Tier** shows your level with a colour and stars that change as you level up.
+- The special tags (YouTuber to Developer) show only when you hold that status. Otherwise
+  your prefix reads "I ♥ YouTube", "I ♥ Titan+" and so on.
+- On dodgeball servers the prefix shows your dodgeball skill rating and top speed instead.
+  With Off or Random you get no prefix there.
+
+### Name and chat colours
+
+Equipped name tags, name dyes and chat dyes from your [loadout](/docs/economy/inventory)
+change how your name and your messages look. Titan+ members set a custom chat tag with
+`!tag` and its colour with `!tcolor`.
+
+You can also colour your own message: type `\#` and a 6 digit hex colour in front of the
+text, for example `\#FF0000Hello` for a red "Hello". `\##` followed by 8 hex digits
+(colour plus transparency) works too. The colour applies from that point of the line.
+
+### Mentions, hiding chat and spam
+
+- Type `@` and part of a player's name to mention them. When the name matches exactly one
+  player, they get a "has mentioned you" message in the centre of the screen and their
+  name is shown in their colours.
+- `!hidechat` hides other players' chat messages from you. Type it again to show them.
+- Spam is blocked: after you send the same line three times in a row, more copies are not
+  sent, and the sixth copy gets you gagged.
+
+## All commands
+
+{/* generated:commands:start — bun run docs:gen (scripts/game/docs-gen.ts); do not edit by hand */}
+
+Every command the titan.tf server plugins register for players: 147 commands, 423 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
+
+### Profile, settings and stats
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!inbox` | `!mail`, `!noti`, `!notification`, `!notifications` | Open your website notifications |
+| `!clearmotd` |  | Close the MOTD panel |
+| `!settings` | `!hud`, `!set`, `!setting`, `!titan` | Open the settings menu |
+| `!profiles` | `!p`, `!pro`, `!prof`, `!profile` | View player profiles |
+| `!rank` | `!pos`, `!position`, `!place`, `!xp`, `!exp`, `!level` | Show your rank |
+| `!nr` | `!nrank` | Show your national rank |
+| `!leaderboards` | `!lb`, `!leaderboard`, `!top`, `!top3`, `!top5`, `!top10`, `!top25`, `!top50`, `!top100`, `!top200`, `!top500` | Show the leaderboards |
+| `!topnations` | `!ntop`, `!nation`, `!nationtop`, `!national`, `!nationaltop`, `!topn`, `!topnation` | Show the top nations |
+| `!events` | `!ev`, `!evt`, `!event` | Browse events |
+| `!today` | `!td` | Open the today menu |
+| `!help` | `!h`, `!helpmenu` | Open the help menu |
+| `!exchange` | `!ex`, `!exc`, `!free`, `!freehat`, `!freehats`, `!freeitem`, `!freeitems`, `!freeunu`, `!freeunusual`, `!freeunusuals`, `!ge`, `!gem`, `!gems`, `!gemsexchange`, `!givemeall` | Gems and exchange information |
+
+### Chat
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!cb [1-8]` | `!bubble`, `!bubbles`, `!chatbubble` | Open the chat bubble menu, or say a quick slot at once: sm_cb [1-8] |
+| `!chatprefix` | `!prefix` | Cycle your chat prefix ("short" toggles short numbers) |
+| `!hidechat` |  | Hide other players' chat messages |
+| `!gc` | `!irc`, `!global`, `!world` | Send a message to every Titan server |
+| `!report` | `!r`, `!rep`, `!reports` | Report a bug |
+| `!reportmsg` |  | Explain the bug you reported |
+| `!wts` |  | Show your trade post from the website to everyone on the server |
+
+### Credits, gems and boosts
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!boosts` | `!boost` | Show the XP boosts in force for you |
+| `!balance` | `!bal`, `!cash`, `!credits`, `!money` | Show your wallet balance |
+| `!networth` | `!nw` | Announce your net worth |
+| `!economy` | `!econ` | Announce the value of the whole economy |
+
+### Backpack and loadout
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!inventory` | `!bp`, `!backpack`, `!in`, `!inv`, `!item`, `!items`, `!sell` | Open your backpack |
+| `!searchinventory <text>` | `!si`, `!search`, `!searchinv` | Search your backpack: sm_si \<text\> |
+| `!chests` | `!ch`, `!chest`, `!openchest`, `!openchests` | Your unopened chests |
+| `!misc` | `!miscellaneous` | Backpack items of one type: Miscellaneous |
+| `!passive` |  | Backpack items of one type: Passive |
+| `!consumables` |  | Backpack items of one type: Consumable |
+| `!em` | `!emote`, `!emotes` | Backpack items of one type: Emote |
+| `!bad` | `!badge`, `!badges` | Backpack items of one type: Badge |
+| `!nt` |  | Backpack items of one type: Name Tag |
+| `!nd` |  | Backpack items of one type: Name Dye |
+| `!cd` |  | Backpack items of one type: Chat Dye |
+| `!bca` |  | Backpack items of one type: Battle Call |
+| `!mc` |  | Backpack items of one type: Medic Cry |
+| `!ur` |  | Backpack items of one type: Ubercharge Reaction |
+| `!dc` |  | Backpack items of one type: Death Cry |
+| `!trail` | `!trails` | Backpack items of one type: Trail |
+| `!rem` | `!rems` | Backpack items of one type: REM |
+| `!dt` |  | Backpack items of one type: Dispenser Theme |
+| `!cr` |  | Backpack items of one type: Charge Reaction |
+| `!wep` |  | Backpack items of one type: Weapon |
+| `!allbubbles` |  | Backpack items of one type: Chat Bubble |
+| `!loadout` | `!equip`, `!lo` | Your loadout |
+| `!ref` | `!refresh` | Re-roll random slots and reload your loadout |
+| `!preset <A-H\|1-8>` |  | Switch loadout preset: sm_preset \<A-H\|1-8\> |
+| `!pre <item id>` | `!preview` | Preview an item: sm_preview \<item id\> |
+| `!store` |  | The store hub |
+| `!trade` | `!to`, `!trader`, `!trading`, `!tradeoffer`, `!tradeoffers` | Send a trade request to a player on this server |
+
+### Effects
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `em [1-8]` |  | Use or pick an equipped emote: em [1-8] |
+| `emote [1-8]` |  | Use or pick an equipped emote: emote [1-8] |
+| `sprays` |  | Place one of your equipped sprays |
+| `battlecall [1-8]` |  | Play an equipped battle cry: battlecall [1-8] |
+| `bc [1-8]` |  | Play an equipped battle cry: bc [1-8] |
+
+### Shop and website
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!shop` | `!buy` | Open the item shop |
+| `!searchshop <text>` | `!ss`, `!searchsh` | Search the item shop: sm_ss \<text\> |
+| `!cart` | `!shoppingcart` | Open the website's Shopping Cart page (/cart) in the MOTD |
+| `!card` | `!cards` | Open the website's Trading Cards page (/cards) in the MOTD |
+| `!collection` | `!collections` | Open the website's Collection page (/collection) in the MOTD |
+| `!luck` | `!lucky`, `!lot`, `!lottery` | Open the website's Lottery page (/lottery) in the MOTD |
+| `!gift` | `!gifts`, `!send`, `!transfer` | Open the website's Gifts page (/gifts) in the MOTD |
+| `!give` | `!giveaway`, `!giveaways` | Open the website's Giveaways page (/giveaways) in the MOTD |
+| `!bm` | `!dm`, `!market`, `!ls`, `!listings` | Open the website's Marketplace page (/market) in the MOTD |
+| `!posts` | `!tradeposts` | Open the website's Trade Posts page (/market/posts) in the MOTD |
+| `!prom` | `!promo`, `!promotion`, `!promotions` | Open the website's Promotions page (/promotions) in the MOTD |
+
+### Consumables
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!consumable [1-8]` | `!c`, `!con`, `!cons`, `!consum`, `!consume` | Use a consumable: sm_c [1-8] |
+| `!light` |  | Remove your glowing dust |
+
+### Cheat codes
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!cheats` |  | List your active cheat codes and the server's shared cheat code |
+
+### Quests
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!rq <message>` |  | Report the quest chosen in the !quests menu: !rq \<message\> |
+| `!cqr` |  | Cancel a quest report. |
+| `!quests` | `!q`, `!quest` | Show your quests. |
+
+### Battle pass
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!battlepass` | `!battlepasses` | Show your battle pass. |
+
+### Challenges
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!challenges` | `!cha`, `!challenge` | Open the challenges menu. |
+
+### Contracts
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!contracker` | `!j`, `!jm`, `!job`, `!jobm`, `!jobmarket`, `!jobsmarket`, `!cont`, `!contract`, `!contracts`, `!jobs` | Open the ConTracker. |
+
+### In-game casino
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!casino` | `!mg`, `!mini`, `!minigame`, `!minigames`, `!game`, `!games`, `!arcade` | Open the casino |
+| `!jackpot <amount>` | `!dep`, `!deposit`, `!jp`, `!jack`, `!pot` | Deposit credits into the jackpot: !jackpot \<amount\> |
+| `!coinflip` | `!coin`, `!coins`, `!random`, `!toss`, `!flip`, `!flips`, `!flipc`, `!flipcoin`, `!coinf` | Coinflip: flip for fun or start a duel |
+| `!rps` | `!rock`, `!stone`, `!paper`, `!scissor`, `!scissors` | Betrayal rock, paper, scissors |
+| `!coinbet <amount>` |  | Start a coinflip duel: !coinbet \<amount\> |
+| `!rpsbet <amount>` |  | Start an rps duel: !rpsbet \<amount\> |
+| `!towers <amount>` | `!tow`, `!tower` | Play towers: !towers \<amount\> |
+
+### Bounties
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!bounties` | `!b`, `!bounty`, `!listbounties`, `!topbounties` | Show the open bounties |
+| `!setbounty <amount>` |  | Set the bounty reward: !setbounty \<amount\> |
+
+### Server, links and fun
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!version` | `!v` | Show the running Titan build. |
+| `!seed` | `!seeds` | Ask for more players to join this server. |
+| `!news` | `!new`, `!newspaper`, `!change` | Show the latest news. |
+| `!welcome` | `!menu`, `!wel`, `!welc` | Open the welcome panel. |
+| `!cmd` | `!cmds`, `!command`, `!commands` | Open the command reference. |
+| `!ds` | `!disc`, `!discord` | Join our Discord. |
+| `!pu` | `!premium`, `!dl`, `!download`, `!downloads` | Open the downloads page. |
+| `!forum` | `!forums` | Open the forums. |
+| `!gr` | `!group`, `!steam`, `!steamg`, `!community` | Open the Steam group. |
+| `!tiers` | `!ranks`, `!levels` | Open the levels table. |
+| `!ma` | `!mahelp` | Machine Attacks help. |
+| `!maps` |  | Open the maps center. |
+| `!ad` | `!ads` | How to mute ads. |
+| `!plus` | `!tplus`, `!don`, `!dono`, `!donate` | Titan+ and donations. |
+| `!rule` | `!rules`, `!tos` | Open the rules. |
+| `!server` |  | Open the server list. |
+| `!sup` | `!support` | Open support. |
+| `!web` | `!website` | Open the website. |
+| `!key` | `!keys` | Key exchange. |
+| `!slpacks` |  | Slender Fortress boss packs. |
+| `!stuck` |  | Join RED if you are stuck in spectator. |
+| `!joinblu` | `!joinblue`, `!bwr` | How to play on BLU in MvM. |
+| `!online` |  | Players online on every Titan server. |
+| `!hug` |  | Hug a player. |
+| `!kiss` |  | Kiss a player. |
+| `!triggered` |  | Announce that you are triggered. |
+| `!tilt` |  | Announce that you are tilted. |
+| `!melon` | `!water`, `!watermelon`, `!splash` | Splash a melon. |
+| `!like` | `!liked`, `!likes` | Smash the like button. |
+| `!payrespect` | `!pay`, `!res`, `!resp`, `!respect`, `!pr` | Press F to pay respects. |
+| `!emoji` | `!emo`, `!emoj`, `!lenny` | Say a random emoticon. |
+| `!bonkme <time> <type 1-3>` |  | sm_bonkme \<time\> \<type 1-3\> |
+| `!stunme <time>` |  | sm_stunme \<time\> |
+| `!scareme <time>` |  | sm_scareme \<time\> |
+| `!civilian` | `!civ` | Strip all your weapons. |
+| `!changename <name>` | `!name`, `!myname` | sm_name \<name\> |
+| `!fix` | `!stats` | Restore your weapon stats (before the round starts). |
+
+### Server hop
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!hop` | `!servers`, `!serverhop` | Open the server hop menu: join another Titan server. |
+
+### Titan+
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!t` | `!tag` | Set your Titan+ chat tag |
+| `!tcolor` |  | Set your Titan+ chat tag colour (hex) |
+| `!th` | `!targethud`, `!hudcolor` | Set your Titan+ target HUD colour (hex) |
+| `!ctrail` |  | Pick your Titan+ custom trail |
+| `!ctc` |  | Set your Titan+ custom trail colour (hex) |
+| `!losttrails` | `!lt`, `!lost`, `!losttrail` | Titan+ lost trails menu |
+
+### Cosmetics
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!eff` | `!effects` | Hide or show particle effects |
+| `!skins` | `!mm`, `!model`, `!models`, `!skin`, `!char`, `!character`, `!characters` | Open the skin changer |
+| `!bodycolor <red 0-255> <green 0-255> <blue 0-255>` | `!colorme`, `!bodyc`, `!colorb`, `!colorbody` | Set your body colour: \<red 0-255\> \<green 0-255\> \<blue 0-255\> |
+| `!re` |  | Pick your respawn effect |
+| `!thirdperson` | `tp`, `!tp` | Switch to third person |
+| `!firstperson` | `fp`, `!fp` | Switch to first person |
+| `!taunt` | `!taunts` | Open the taunt menu |
+| `!pose` | `!poses`, `!tauntspeed` | Open the taunt poser |
+| `!zombie` | `!zom`, `!zomb` | Toggle the zombie skin |
+| `!speak` | `!speakmenu`, `!vo`, `!voice`, `!voices`, `!voiceline`, `!voicelines` | Open the voice line menu |
+| `!radio` | `!stopradio`, `!listen` | Open the radio |
+| `!radiovolume <percent 10-100>` | `!radiovol` | Set the radio volume: \<percent 10-100\> |
+
+### Dodgeball
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!dtop` |  | Dodgeball top players |
+
+### Seasonal events
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!snow` | `!hidesnow`, `!togglesnow`, `!fog`, `!hidefog`, `!togglefog` | Toggle snow and fog |
+| `!adminmenu` |  | Admin menu |
+| `!kickadmins` |  | Kick every admin |
+
+### Titan Farm
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!farm` |  | Open your Titan Farm: water, harvest and plant |
+
+### Maps
+
+| Command | Aliases | Description |
+| --- | --- | --- |
+| `!rate` |  | Rate the current map (1 to 5 stars) |
+| `!rating` |  | Show the current map's rating |
+
+{/* generated:commands:end */}
+
+<Callout type="info" title="Two notes on the list">
+  `!adminmenu` and `!kickadmins` are April Fools jokes that work all year: they open a
+  video instead of doing anything to admins. On `rp_` maps `!shop` is left to the
+  roleplay mod, so use `!buy` there.
+</Callout>
+
+## Formatting tags
+
+Posts, comments and forum threads on the website support Markdown and a few extra tags. See
+[Formatting](/docs/formatting).
+
+## Useful console commands
+
+These are standard Team Fortress 2 console commands (enable the developer console under
+**Options → Keyboard → Advanced**, then press the key under <kbd>Esc</kbd>).
+
+| Command | When to use it |
+| --- | --- |
+| `status` | Lists everyone on the server with their Steam IDs, needed when [reporting a player](/docs/help/reporting). |
+| `snd_restart` | Fixes "Failed to create decoder for MP3" errors after deleting `tf/sound/sound.cache`. See [Downloads](/docs/help/downloads). |

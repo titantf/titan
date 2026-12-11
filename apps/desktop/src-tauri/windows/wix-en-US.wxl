@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stock WixUI banner lines that ran under the black art panel on wix-banner.bmp.
+     Banner text has to end before x=343 px of the 493 px banner (Tahoma 8). -->
+<WixLocalization Culture="en-us" xmlns="http://schemas.microsoft.com/wix/2006/localization">
+  <String Id="InstallDirDlgDescription">Choose where to install [ProductName].</String>
+  <String Id="DiskCostDlgDescription">Space needed by [ProductName] on each drive.</String>
+  <String Id="OutOfDiskDlgDescription">There is not enough disk space to install.</String>
+  <String Id="OutOfRbDiskDlgDescription">There is not enough disk space to install.</String>
+</WixLocalization>

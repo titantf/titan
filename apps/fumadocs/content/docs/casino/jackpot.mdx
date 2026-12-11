@@ -1,0 +1,48 @@
+---
+title: Super Jackpot
+description: The pooled item jackpot. Depositing, win chances, tickets, round timing and payouts.
+---
+
+The <SiteLink href="/casino/jackpot">Super Jackpot</SiteLink> is a pooled game: everyone
+deposits items into one pot and one player wins it all. The more value you put in, the
+higher your chance.
+
+## Depositing
+
+- Deposit items from your [inventory](/docs/economy/inventory#items-in-games), between **1 and 50 items** per deposit. Only items with a shop value can be deposited.
+- You can deposit **once per round**. After that the join button is disabled.
+- Your items leave your inventory until the round ends.
+
+## Win chance
+
+Your chance of winning is the value you deposited divided by the total pot value:
+
+```text
+chance = your deposit value ÷ total pot value × 100%
+```
+
+Behind the scenes every **$0.01** of item value is one ticket, and tickets are assigned in
+deposit order. The winning ticket is chosen with the round's
+[provably fair](/docs/casino/provably-fair) roll. A chart on the page shows everyone's
+share and refreshes every few seconds.
+
+## When a round ends
+
+| Trigger | What happens |
+| --- | --- |
+| **The pot reaches 500 items** | The round is drawn immediately. |
+| **A second player deposits** | The draw is set for the next half-hour mark plus one minute, and the page shows the countdown. |
+| Only one player has deposited | There is no countdown yet; the page shows "waiting for 2 players". |
+| **Nobody else joins within 24 hours** of the last deposit | The round is cancelled: the lone player's items go back to their [inventory](/docs/economy/inventory#items-in-games) and they get a notification ("Nobody else joined the jackpot, so your items were returned to your inventory."). |
+
+<Figure name="jackpot-round-end" />
+
+## Payout
+
+The winner receives every item in the pot in their inventory, minus the
+[house cut](/docs/casino#the-house-cut) (up to 10%, one item that goes to the lottery).
+The winner is notified with "You have won $X with a Y% chance of winning", and everyone
+else in the round is told who won. A new round starts immediately with a new hash.
+
+The **history** view lists every past round with its winner, total value, every
+participant's items and the verification data.

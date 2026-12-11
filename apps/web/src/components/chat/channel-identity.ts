@@ -1,0 +1,122 @@
+import type { ChatChannel } from "@hype/contracts/chat";
+import { GLOBAL_CHANNEL } from "@hype/contracts/chat-limits";
+
+/** The chat page, opened on `channelId` when given (`/chat?channel=`). */
+export const chatHref = (channelId?: string | null): string =>
+	channelId ? `/chat?channel=${encodeURIComponent(channelId)}` : "/chat";
+
+/**
+ * A channel known only by its id (a `?channel=` link, Start chatting) until
+ * the channel list has it: Global, or a server with no live numbers yet.
+ */
+export function channelStub(
+	id: string,
+	info?: { name: string; map: string }
+): ChatChannel {
+	const global = id === GLOBAL_CHANNEL;
+	return {
+		connecting: 0,
+		countryId: "",
+		flagId: "",
+		id,
+		joinable: true,
+		kind: global ? "global" : "server",
+		last: null,
+		map: info?.map ?? "",
+		name: info?.name ?? (global ? "Global" : ""),
+		online: true,
+		players: 0,
+		slots: 0,
+	};
+}
+
+/**
+ * How busy a channel is, for the small dot beside the map. The dot is never
+ * the only signal: the row also prints the player count.
+ */
+export type ChannelState = "unavailable" | "playing" | "filling" | "empty";
+
+export function channelState(channel: ChatChannel): ChannelState {
+	if (!channel.joinable) {
+		return "unavailable";
+	}
+	if (channel.players > 0) {
+		return "playing";
+	}
+	return channel.connecting > 0 ? "filling" : "empty";
+}
+
+const ISO2_RE = /^[A-Za-z]{2}$/;
+const MODE_RE = /^([a-z]+)_/i;
+
+/** What a channel's round avatar shows. */
+export type ChannelMark =
+	| { kind: "global" }
+	| { kind: "flag"; code: string }
+	| { kind: "mode"; letter: string; team: "red" | "blue" }
+	| { kind: "server" };
+
+/** Two-letter country code of a server, upper case, or null. */
+export function countryCode(channel: ChatChannel): string | null {
+	const raw = (channel.flagId || channel.countryId).trim().toUpperCase();
+	return ISO2_RE.test(raw) ? raw : null;
+}
+
+/** Game mode prefix of a map ("pl_upward" is "pl"), or null. */
+export function mapMode(map: string): string | null {
+	return MODE_RE.exec(map)?.[1]?.toLowerCase() ?? null;
+}
+
+/** A stable team colour per channel, so the same server keeps its colour. */
+function teamOf(id: string): "red" | "blue" {
+	let sum = 0;
+	for (const ch of id) {
+		sum += ch.charCodeAt(0);
+	}
+	return sum % 2 === 0 ? "red" : "blue";
+}
+
+/**
+ * Global is the globe on the brand fill; a server is its country flag, or
+ * the initial of its map's game mode on a team colour when it has no
+ * country, or a plain server mark when it has neither.
+ */
+export function channelMark(channel: ChatChannel): ChannelMark {
+	if (channel.kind === "global") {
+		return { kind: "global" };
+	}
+	const code = countryCode(channel);
+	if (code) {
+		return { code, kind: "flag" };
+	}
+	const mode = mapMode(channel.map);
+	if (mode) {
+		return {
+			kind: "mode",
+			letter: mode.charAt(0).toUpperCase(),
+			team: teamOf(channel.id),
+		};
+	}
+	return { kind: "server" };
+}
+
+/** The name a row shows: offline servers have none, so they say so. */
+export const channelName = (channel: ChatChannel): string =>
+	channel.joinable ? channel.name || channel.id : "Unavailable";
+
+/** The line under the name: the map, or what Global is. */
+export const channelSubline = (channel: ChatChannel): string =>
+	channel.kind === "global" ? "Every server" : channel.map || "Map unknown";
+
+/** "12/24", with the players still connecting as "(+2)". */
+export function slotsText(channel: ChatChannel): string {
+	const connecting = channel.connecting > 0 ? ` (+${channel.connecting})` : "";
+	return `${channel.players}${connecting}/${channel.slots}`;
+}
+
+/** The same count, spelled out for screen readers. */
+export function slotsLabel(channel: ChatChannel): string {
+	const connecting =
+		channel.connecting > 0 ? `, ${channel.connecting} connecting` : "";
+	return `${channel.players} of ${channel.slots} playing${connecting}`;
+}

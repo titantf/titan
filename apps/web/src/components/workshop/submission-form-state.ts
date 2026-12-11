@@ -1,0 +1,152 @@
+// The submission form's state: its fields, the values an edit starts from,
+// and the request body it sends (submission-form.tsx).
+import type { WorkshopDetail, WorkshopType } from "./types";
+
+interface Screenshot {
+	description: string;
+	title: string;
+	url: string;
+}
+interface StatRow {
+	description: string;
+	type: string;
+}
+
+export interface FormState {
+	changeDescription: string;
+	changeTitle: string;
+	creator: boolean;
+	description: string;
+	file: string;
+	itemDescription: string;
+	itemImage: string;
+	itemName: string;
+	/** Dollars as typed. */
+	itemPrice: string;
+	itemRarity: string;
+	itemType: string;
+	mapTypes: string[];
+	missionTypes: string[];
+	screenshots: Screenshot[];
+	source: string;
+	stats: StatRow[];
+	tags: string[];
+	thumbnail: string;
+	title: string;
+	type: WorkshopType;
+	weaponClass: string[];
+	weaponDescription: string;
+	weaponImage: string;
+	weaponName: string;
+	weaponRarity: string;
+	weaponSlot: string;
+}
+
+export type SetField = <K extends keyof FormState>(
+	key: K,
+	value: FormState[K]
+) => void;
+
+const EMPTY: FormState = {
+	changeDescription: "",
+	changeTitle: "",
+	creator: true,
+	description: "",
+	file: "",
+	itemDescription: "",
+	itemImage: "",
+	itemName: "",
+	itemPrice: "0.00",
+	itemRarity: "Common",
+	itemType: "",
+	mapTypes: [],
+	missionTypes: [],
+	screenshots: [],
+	source: "",
+	stats: [],
+	tags: [],
+	thumbnail: "",
+	title: "",
+	type: "Item",
+	weaponClass: [],
+	weaponDescription: "",
+	weaponImage: "",
+	weaponName: "",
+	weaponRarity: "Common",
+	weaponSlot: "Primary",
+};
+
+const orDefault = (value: string, fallback: string) => value || fallback;
+
+export function initialState(initial?: WorkshopDetail): FormState {
+	if (!initial) {
+		return EMPTY;
+	}
+	const s = initial.submission;
+	return {
+		...EMPTY,
+		creator: s.creator,
+		description: s.description,
+		file: s.file,
+		itemDescription: s.itemDescription,
+		itemImage: s.itemImage,
+		itemName: s.itemName,
+		itemPrice: (s.itemPrice / 100).toFixed(2),
+		itemRarity: orDefault(s.itemRarity, EMPTY.itemRarity),
+		itemType: s.itemType,
+		mapTypes: s.mapTypes,
+		missionTypes: s.missionTypes,
+		screenshots: initial.images.map(({ description, title, url }) => ({
+			description,
+			title,
+			url,
+		})),
+		source: s.source,
+		stats: initial.stats.map(({ description, type }) => ({
+			description,
+			type,
+		})),
+		tags: s.tags,
+		thumbnail: s.thumbnail,
+		title: s.title,
+		type: s.type,
+		weaponClass: s.weaponClass,
+		weaponDescription: s.weaponDescription,
+		weaponImage: s.weaponImage,
+		weaponName: s.weaponName,
+		weaponRarity: orDefault(s.weaponRarity, EMPTY.weaponRarity),
+		weaponSlot: orDefault(s.weaponSlot, EMPTY.weaponSlot),
+	};
+}
+
+export const priceCents = (v: string) =>
+	Math.max(0, Math.round(Number.parseFloat(v || "0") * 100) || 0);
+
+export function toBody(f: FormState) {
+	return {
+		creator: f.creator,
+		description: f.description,
+		file: f.file.trim(),
+		itemDescription: f.itemDescription,
+		itemImage: f.itemImage.trim(),
+		itemName: f.itemName,
+		itemPrice: priceCents(f.itemPrice),
+		itemRarity: f.type === "Item" ? f.itemRarity : "",
+		itemType: f.itemType,
+		mapTypes: f.mapTypes,
+		missionTypes: f.missionTypes,
+		screenshots: f.screenshots.filter((r) => r.url.trim()),
+		source: f.source.trim(),
+		tags: f.tags,
+		thumbnail: f.thumbnail.trim(),
+		title: f.title.trim(),
+		type: f.type,
+		weaponClass: f.weaponClass,
+		weaponDescription: f.weaponDescription,
+		weaponImage: f.weaponImage.trim(),
+		weaponName: f.weaponName,
+		weaponRarity: f.type === "Weapon" ? f.weaponRarity : "",
+		weaponSlot: f.type === "Weapon" ? f.weaponSlot : "",
+		weaponStats: f.stats.filter((r) => r.description.trim()),
+	};
+}

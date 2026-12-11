@@ -1,0 +1,29 @@
+# Context of docker/ci-check/Dockerfile (BuildKit uses this file instead of
+# the root .dockerignore). The check needs the whole source tree, including
+# game/, apps/native and apps/extension, which the root ignore file drops.
+# Secrets and installed or built trees stay out, as in the root file.
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.schema
+**/data
+!game/tf/addons/sourcemod/data/*.cfg
+**/secrets
+**/*.maFile
+**/refresh-token
+**/.next
+**/.turbo
+**/.git
+**/.evlog
+**/dist
+**/.output
+build
+apps/desktop/src-tauri/target
+apps/web/e2e/__screenshots__
+apps/web/e2e/.auth
+apps/web/e2e/.results
+apps/web/e2e/.logs
+apps/web/e2e/.output
+apps/web/e2e/.report
+apps/web/e2e/.output-docs
+apps/web/e2e/.report-docs

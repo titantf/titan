@@ -1,0 +1,122 @@
+import type { MapDetail } from "@hype/contracts/maps";
+
+import type { ServerView } from "@/components/servers/types";
+import { PageContainer } from "@/components/site/page-header";
+
+import { modePainting } from "../mode-meta";
+import { buildHeatLayers } from "./heat";
+import { MapActions } from "./map-actions";
+import { MapActivity } from "./map-activity";
+import { MapClasses } from "./map-classes";
+import { MapField } from "./map-field";
+import { MapHero } from "./map-hero";
+import { MapNumbers } from "./map-numbers";
+import { MapRecords, MapTopPlayers } from "./map-players";
+import { MapRatingPanel } from "./map-rating";
+import { MapServers } from "./map-servers";
+import { hasPlayStats, heroShots, pickJoinServer } from "./view-model";
+
+/**
+ * The map's page. Draws only what it is given: the map record and the
+ * servers running it now (null when their list did not answer). Heat points
+ * are binned here, on the server, so the browser gets grid cells instead of
+ * thousands of points.
+ */
+export function MapPage({
+	detail,
+	servers,
+}: {
+	detail: MapDetail;
+	servers: ServerView[] | null;
+}) {
+	const join = pickJoinServer(servers ?? []);
+	const { overview } = detail;
+	const heat =
+		overview && detail.heat
+			? buildHeatLayers(detail.heat, {
+					height: overview.shot.height,
+					posX: overview.posX,
+					posY: overview.posY,
+					rotate: overview.rotate,
+					scale: overview.scale,
+					width: overview.shot.width,
+				})
+			: null;
+	// No stats at all (a map nobody played yet): the numbers panel says so
+	// once, instead of five empty panels saying it again.
+	const quiet =
+		!(hasPlayStats(detail) || heat) &&
+		detail.byClass.length === 0 &&
+		detail.topPlayers.length === 0 &&
+		detail.records.length === 0;
+	const showField = Boolean(overview) || !quiet;
+	const side = <MapRatingPanel rating={detail.rating} />;
+
+	return (
+		<PageContainer className="max-w-6xl space-y-4">
+			<MapHero
+				creators={detail.creators}
+				mode={detail.mode}
+				name={detail.name}
+				painting={modePainting(detail.mode)}
+				shots={heroShots(detail.shots)}
+				title={detail.title}
+			/>
+			<MapActions
+				addedAt={detail.addedAt}
+				downloadUrl={detail.downloadUrl}
+				join={
+					join
+						? {
+								href: join.connectUrl,
+								label: join.state?.hostname || join.alias || join.address,
+							}
+						: null
+				}
+				playersNow={detail.playersNow}
+				serversNow={detail.serversNow}
+				workshopId={detail.workshopId}
+			/>
+			{detail.description ? (
+				<p className="max-w-prose whitespace-pre-line px-1 text-[15px] text-muted-foreground">
+					{detail.description}
+				</p>
+			) : null}
+			<MapNumbers detail={detail} />
+			{showField ? (
+				<div className="grid items-start gap-4 lg:grid-cols-3">
+					<div className="min-w-0 lg:col-span-2">
+						<MapField
+							heat={heat}
+							picture={
+								overview
+									? {
+											height: overview.shot.height,
+											tint: overview.shot.tint,
+											url: overview.shot.url,
+											width: overview.shot.width,
+										}
+									: null
+							}
+							title={detail.title}
+						/>
+					</div>
+					<div className="min-w-0 space-y-4">{side}</div>
+				</div>
+			) : (
+				<div className="grid items-start gap-4 md:grid-cols-2">{side}</div>
+			)}
+			<MapActivity byHour={detail.byHour} daily={detail.daily} />
+			{quiet ? null : (
+				<div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+					<MapClasses byClass={detail.byClass} />
+					<MapTopPlayers players={detail.topPlayers} />
+					<div className="min-w-0 md:col-span-2 lg:col-span-1">
+						<MapRecords records={detail.records} />
+					</div>
+				</div>
+			)}
+			<MapServers servers={servers} />
+		</PageContainer>
+	);
+}

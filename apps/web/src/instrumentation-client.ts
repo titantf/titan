@@ -1,0 +1,28 @@
+// Runs in the browser before any app code (Next.js instrumentation-client).
+//
+// zod 4 compiles object parsers with `new Function` and, to learn whether it
+// may, probes `Function("")` when the first object schema is built. The site's
+// Content-Security-Policy has no 'unsafe-eval', so the browser refuses that
+// probe and files a "script-src eval" policy report even though zod catches
+// the error (seen live on /arcade/climb, where @hype/tf-stage builds its map
+// and clip schemas). `jitless` makes zod parse without generated code and skip
+// the probe. zod reads the flag when a schema is built, so it is set here,
+// before any module that defines one runs.
+//
+// zod keeps that config on `globalThis.__zod_globalConfig` and adopts an
+// object already there (zod/v4/core core.js), so the flag is set without
+// importing zod: `config` from "zod/v4/core" put zod's core (about 4.7 KB
+// gzip) in the first load of every route, most of which never parse with zod.
+// instrumentation-client.test.ts proves zod still reads the flag.
+
+type ZodGlobal = typeof globalThis & {
+	__zod_globalConfig?: Record<string, unknown>;
+};
+
+const zodGlobal = globalThis as ZodGlobal;
+// Mutate, never replace: a zod copy that is already loaded holds this object.
+zodGlobal.__zod_globalConfig ??= {};
+zodGlobal.__zod_globalConfig.jitless = true;
+
+// A module (not a script) with nothing to import or export.
+export {};

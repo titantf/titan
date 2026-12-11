@@ -1,0 +1,130 @@
+// Titan Plus perk catalogue (marketing copy from plus.php). It lists only
+// what the servers and the website provide today: game perks name the command
+// that uses them, website perks apply on their own. The list is pinned against
+// the plugins and economy/titan-plus.mdx by scripts/game/docs-gen.test.ts.
+
+export type PerkRarity = "rare" | "epic" | "legendary" | "mythic";
+
+export interface Perk {
+	/** In-game command(s) that use the perk; absent = applied automatically. */
+	command?: string;
+	description: string;
+	rarity: PerkRarity;
+	title: string;
+}
+
+export const GAME_PERKS: Perk[] = [
+	{
+		description:
+			"Show off your Plus status with the exclusive pink ❤ displayed in front of your name in chat.",
+		rarity: "rare",
+		title: "Exclusive tag",
+	},
+	{
+		description:
+			'The status on the info hud shown to other players when they look at you is "Titan+" instead of "Player".',
+		rarity: "rare",
+		title: "Exclusive HUD status",
+	},
+	{
+		command: "/fakeitem",
+		description:
+			"Trick everyone into thinking you found or traded something super rare. I found a Golden Pan!",
+		rarity: "rare",
+		title: "Fake item messages",
+	},
+	{
+		description:
+			"Earn twice the amount of gems, and you can earn back what you paid for Plus.",
+		rarity: "epic",
+		title: "2× gems multiplier",
+	},
+	{
+		command: "!tag, !tcolor",
+		description:
+			"Create your very own chat tag that will appear beside your name in chat, and it's up to you to decide its color.",
+		rarity: "epic",
+		title: "Custom tag",
+	},
+	{
+		command: "!hudcolor",
+		description:
+			"Change the color of your info hud shown to other players when they look at you.",
+		rarity: "epic",
+		title: "Target HUD",
+	},
+	{
+		command: "!ctrail, !ctc",
+		description:
+			"Make your very own unique trail where you decide what color it should be.",
+		rarity: "epic",
+		title: "Trails+",
+	},
+	{
+		command: "!skins",
+		description: "Gain access to more player skins normal players don't have.",
+		rarity: "legendary",
+		title: "Player skins",
+	},
+	{
+		command: "!pets",
+		description:
+			"Get your very own companion to follow you to the battlefield.",
+		rarity: "legendary",
+		title: "Pets",
+	},
+	{
+		command: "!lt",
+		description:
+			"Stand out in the crowd with special eye catching particles around you.",
+		rarity: "mythic",
+		title: "Lost trails",
+	},
+	{
+		command: "!re",
+		description:
+			"Respawn in style striking particle effects around you. Gain access to more options than normal players.",
+		rarity: "mythic",
+		title: "Respawn effects",
+	},
+];
+
+export const WEBSITE_PERKS: Perk[] = [
+	{
+		description:
+			"Upload up to 100 emotes to the website for everyone to use, instead of 5.",
+		rarity: "rare",
+		title: "100 emote slots",
+	},
+	{
+		description:
+			"Customize the color of your name that appears across the website.",
+		rarity: "epic",
+		title: "Name color",
+	},
+	{
+		description:
+			"Change the banner that appears on your profile to anything you like apart from the default options.",
+		rarity: "epic",
+		title: "Custom banner",
+	},
+	{
+		description:
+			"Set a custom url that will allow others to visit your profile easily other than using your user id.",
+		rarity: "epic",
+		title: "Custom URL",
+	},
+	{
+		description:
+			"Show off your shiny and exclusive Titan+ badge across the entire website.",
+		rarity: "mythic",
+		title: "Titan+ badge",
+	},
+];
+
+/** Legacy manual TF2 key pricing (trade offer). */
+export const KEY_PLANS = [
+	{ keys: 1, months: 1, note: "" },
+	{ keys: 3, months: 3, note: "Most popular" },
+	{ keys: 10, months: 12, note: "Pay for 10 months, get 2 free" },
+];

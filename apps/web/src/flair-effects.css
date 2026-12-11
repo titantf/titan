@@ -1,0 +1,255 @@
+/*
+ * More profile effects (Flair, kind "effect"), in the spirit of the game's
+ * unusual effects: our own drawings and names, none copies a Valve effect.
+ * Particles are the `<i>` of EffectArt (components/flair/art.tsx), placed by
+ * --x, --y, --s (size), --d (delay) and --c (colour). Motion is transform and
+ * opacity only; flair.css pauses it off screen and drops it for reduced
+ * motion, so each effect's still frame must look finished on its own.
+ */
+/* Per-theme colours, like the ones in flair.css. */
+:root {
+	--flair-firefly: oklch(0.8 0.2 128);
+	--flair-firefly-glow: oklch(0.82 0.2 125 / 0.5);
+}
+.dark,
+.flair-banner ~ * {
+	--flair-firefly: oklch(0.94 0.19 118);
+	--flair-firefly-glow: oklch(0.9 0.2 120 / 0.55);
+}
+
+@layer components {
+	/* ------------------------------ confetti ----------------------------- */
+	.flair-fx-confetti i {
+		top: -12px;
+		width: calc(6px * var(--s));
+		height: calc(10px * var(--s));
+		background: var(--c);
+		border-radius: 1px;
+		opacity: 0.9;
+		transform: translateY(var(--y)) rotate(calc(var(--s) * 150deg));
+		animation: flair-confetti calc(6s + var(--d)) linear calc(var(--d) * -2.3)
+			infinite;
+	}
+
+	/* ------------------------------ fireflies ---------------------------- */
+	.flair-fx-fireflies i {
+		top: var(--y);
+		width: calc(5px * var(--s));
+		aspect-ratio: 1;
+		background: var(--flair-firefly);
+		border-radius: 50%;
+		box-shadow: 0 0 10px 3px var(--flair-firefly-glow);
+		opacity: 0.75;
+		animation: flair-firefly calc(4s + var(--d)) ease-in-out
+			calc(var(--d) * -2.3) infinite alternate;
+	}
+
+	/* ------------------------------- hearts ------------------------------ */
+	.flair-fx-hearts i {
+		bottom: -14px;
+		width: calc(13px * var(--s));
+		aspect-ratio: 1;
+		background: oklch(0.7 0.21 2);
+		opacity: 0.8;
+		mask:
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7-4.4-9.5-8.6C.6 9 2.4 4.5 6.6 4.5c2.2 0 3.6 1.2 4.4 2.5.8-1.3 2.2-2.5 4.4-2.5 4.2 0 6 4.5 4.1 7.9C19 16.6 12 21 12 21z'/%3E%3C/svg%3E")
+			center / contain no-repeat;
+		transform: translateY(calc(var(--y) * -1));
+		animation: flair-float calc(6s + var(--d)) ease-out calc(var(--d) * -2.3)
+			infinite;
+	}
+
+	/* ------------------------------ bubbles ------------------------------ */
+	.flair-fx-bubbles i {
+		bottom: -16px;
+		width: calc(12px * var(--s));
+		aspect-ratio: 1;
+		background: radial-gradient(
+			circle at 32% 30%,
+			oklch(1 0 0 / 0.75) 0 14%,
+			transparent 16%
+		);
+		border: 1.5px solid var(--flair-snow);
+		border-radius: 50%;
+		opacity: 0.7;
+		transform: translateY(calc(var(--y) * -1));
+		animation: flair-float calc(7s + var(--d)) ease-in-out calc(var(--d) * -2.3)
+			infinite;
+	}
+
+	/* --------------------------- shooting stars -------------------------- */
+	.flair-fx-shooting i {
+		top: var(--y);
+		width: calc(90px * var(--s));
+		height: 2px;
+		background: linear-gradient(
+			90deg,
+			transparent,
+			var(--flair-sparkle) 85%,
+			oklch(1 0 0)
+		);
+		border-radius: 2px;
+		opacity: 0.7;
+		transform: rotate(24deg);
+		transform-origin: 100% 50%;
+		animation: flair-shoot calc(4s + var(--d) * 0.4) ease-in
+			calc(var(--d) * -2.3) infinite;
+	}
+
+	/* ------------------------------- storm ------------------------------- */
+	/* Child 1: the flash, 2: the bolt, 3: the cloud bank, the rest: rain. */
+	.flair-fx-storm i:nth-child(n + 4) {
+		top: -24px;
+		width: 1.5px;
+		height: calc(18px * var(--s));
+		background: linear-gradient(transparent, var(--flair-snow));
+		opacity: 0.55;
+		transform: translateY(var(--y)) rotate(14deg);
+		animation: flair-rain calc(0.8s + var(--d) * 0.15) linear
+			calc(var(--d) * -2.3) infinite;
+	}
+	.flair-fx-storm i:nth-child(1) {
+		inset: 0;
+		background: oklch(0.97 0.02 250);
+		opacity: 0;
+		animation: flair-flash 7s linear infinite;
+	}
+	.flair-fx-storm i:nth-child(2) {
+		top: 8%;
+		width: 34px;
+		height: 62%;
+		background: oklch(0.9 0.17 95);
+		opacity: 0;
+		filter: drop-shadow(0 0 5px oklch(0.45 0.12 260 / 0.7));
+		clip-path: polygon(
+			58% 0,
+			22% 52%,
+			48% 52%,
+			30% 100%,
+			82% 40%,
+			54% 40%,
+			76% 0
+		);
+		animation: flair-bolt 7s linear infinite;
+	}
+	.flair-fx-storm i:nth-child(3) {
+		top: -34%;
+		left: -15%;
+		width: 130%;
+		height: 62%;
+		background:
+			radial-gradient(
+				35% 60% at 22% 60%,
+				oklch(0.32 0.03 260 / 0.85),
+				transparent
+			),
+			radial-gradient(
+				30% 55% at 55% 50%,
+				oklch(0.28 0.03 260 / 0.9),
+				transparent
+			),
+			radial-gradient(
+				35% 60% at 85% 62%,
+				oklch(0.34 0.03 260 / 0.85),
+				transparent
+			);
+		opacity: 0.9;
+		filter: blur(6px);
+		animation: flair-cloud 16s ease-in-out infinite alternate;
+	}
+
+	@keyframes flair-confetti {
+		from {
+			transform: translate(0, -14px) rotate3d(1, 0.4, 0.2, 0deg);
+		}
+		50% {
+			transform: translate(14px, 120px) rotate3d(1, 0.4, 0.2, 300deg);
+		}
+		to {
+			transform: translate(-6px, 260px) rotate3d(1, 0.4, 0.2, 600deg);
+		}
+	}
+	@keyframes flair-firefly {
+		0% {
+			opacity: 0.15;
+			transform: translate(0, 0);
+		}
+		45% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0.3;
+			transform: translate(22px, -16px);
+		}
+	}
+	@keyframes flair-float {
+		0% {
+			opacity: 0;
+			transform: translate(0, 0) scale(0.6);
+		}
+		15% {
+			opacity: 0.85;
+		}
+		50% {
+			transform: translate(-9px, -120px) scale(0.85);
+		}
+		100% {
+			opacity: 0;
+			transform: translate(7px, -240px) scale(1);
+		}
+	}
+	@keyframes flair-shoot {
+		0% {
+			opacity: 0;
+			transform: rotate(24deg) translateX(-120px);
+		}
+		6% {
+			opacity: 1;
+		}
+		22%,
+		100% {
+			opacity: 0;
+			transform: rotate(24deg) translateX(260px);
+		}
+	}
+	@keyframes flair-rain {
+		from {
+			transform: translate(0, -24px) rotate(14deg);
+		}
+		to {
+			transform: translate(-64px, 260px) rotate(14deg);
+		}
+	}
+	@keyframes flair-flash {
+		0%,
+		86%,
+		88.5%,
+		91%,
+		100% {
+			opacity: 0;
+		}
+		87% {
+			opacity: 0.28;
+		}
+		89.5% {
+			opacity: 0.18;
+		}
+	}
+	@keyframes flair-bolt {
+		0%,
+		86%,
+		91%,
+		100% {
+			opacity: 0;
+		}
+		87%,
+		90% {
+			opacity: 1;
+		}
+	}
+	@keyframes flair-cloud {
+		to {
+			transform: translateX(6%);
+		}
+	}
+}

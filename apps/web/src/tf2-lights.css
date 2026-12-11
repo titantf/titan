@@ -1,0 +1,111 @@
+/*
+ * Festive lights in the design of the Team Fortress 2 Festivizer
+ * (components/holiday/tf2-lights.tsx). Colours are sampled from the game's
+ * festive_lights_red and festive_lights_blue textures, each lit colour from
+ * the socket end (0) to the tip (3), each unlit colour from socket to tip.
+ * The order along the wire is team colour, amber, green, again and again.
+ *
+ * Timing is the game's material: its three texture frames step once a
+ * second, each frame darkening one colour (green, then team, then amber), so
+ * the dark bulb walks one place along the wire every second; the glow
+ * pulses on a one second sine between 0.8 and 1.1. With reduced motion or the
+ * Quiet look every bulb stays lit and still.
+ */
+:root {
+	--tf2-team-0: #f94700;
+	--tf2-team-1: #ef1500;
+	--tf2-team-2: #c80902;
+	--tf2-team-3: #a70905;
+	--tf2-team-off-0: #2e1c12;
+	--tf2-team-off-1: #60312e;
+	--tf2-amber-0: #ffd35a;
+	--tf2-amber-1: #ffbf54;
+	--tf2-amber-2: #ff9410;
+	--tf2-amber-3: #f48800;
+	--tf2-amber-off-0: #262010;
+	--tf2-amber-off-1: #57452b;
+	--tf2-green-0: #c6ff4a;
+	--tf2-green-1: #b5ff26;
+	--tf2-green-2: #a5ff00;
+	--tf2-green-3: #89d500;
+	--tf2-green-off-0: #20290d;
+	--tf2-green-off-1: #394a18;
+	/* The wire and the sockets: festivizer_wire, olive black */
+	--tf2-wire: #2f3629;
+	--tf2-wire-hi: #4a5240;
+	--tf2-socket: #2e3429;
+	--tf2-socket-lip: #3e4537;
+	--tf2-halo-opacity: 0.45;
+}
+
+.dark {
+	--tf2-wire-hi: #59624d;
+	--tf2-halo-opacity: 0.7;
+}
+
+/* The BLU set (festive_lights_blue): team blue, green, gold */
+[data-tf2-team="blu"] {
+	--tf2-team-0: #3ff9fc;
+	--tf2-team-1: #2ed4f1;
+	--tf2-team-2: #21b7e1;
+	--tf2-team-3: #20acd6;
+	--tf2-team-off-0: #12252e;
+	--tf2-team-off-1: #264657;
+	--tf2-amber-0: #ffe078;
+	--tf2-amber-1: #ffd847;
+	--tf2-amber-2: #ffc810;
+	--tf2-amber-3: #f4be00;
+	--tf2-amber-off-0: #23210d;
+	--tf2-amber-off-1: #4c4a23;
+	--tf2-green-0: #5aff73;
+	--tf2-green-1: #2eff4f;
+	--tf2-green-2: #08f82b;
+	--tf2-green-3: #08d429;
+	--tf2-green-off-0: #122d18;
+	--tf2-green-off-1: #215329;
+}
+
+/* Each colour is dark for one second in three: green first, team, amber */
+.tf2-lit {
+	animation: tf2-chase 3s linear infinite;
+}
+.tf2-lit--team {
+	animation-delay: -1s;
+}
+.tf2-lit--green {
+	animation-delay: -2s;
+}
+@keyframes tf2-chase {
+	0%,
+	66.66% {
+		opacity: 1;
+	}
+	66.67%,
+	100% {
+		opacity: 0;
+	}
+}
+
+.tf2-halo {
+	opacity: var(--tf2-halo-opacity);
+	animation: tf2-glow 0.5s ease-in-out infinite alternate;
+}
+@keyframes tf2-glow {
+	from {
+		opacity: calc(var(--tf2-halo-opacity) * 0.73);
+	}
+	to {
+		opacity: var(--tf2-halo-opacity);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tf2-lit,
+	.tf2-halo {
+		animation: none;
+	}
+}
+[data-quiet] .tf2-lit,
+[data-quiet] .tf2-halo {
+	animation: none;
+}

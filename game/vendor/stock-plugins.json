@@ -1,0 +1,23 @@
+{
+  "$comment": "Stock SourceMod plugins (addons/sourcemod/plugins of the server's SourceMod install) on a Titan server. keep: must stay loaded (spec.smx requires adminmenu; admin-flatfile reads admins; basechat owns sm_say). remove: delete them, a titan plugin owns their commands. A stock plugin with the name of a vendored .smx (game/vendor/plugins.json, e.g. clientprefs) is replaced by that copy. docs/ops/game-servers.md lists both sets (scripts/hygiene/game-collisions.test.ts checks it) and `bun run game:collisions --stock <SM scripting dir>` (CI game / plugins) checks the kept ones against the titan and vendored plugins.",
+  "keep": [
+    "admin-flatfile",
+    "adminmenu",
+    "antiflood",
+    "basebans",
+    "basechat",
+    "basecomm",
+    "basecommands",
+    "basetriggers",
+    "basevotes",
+    "funcommands",
+    "funvotes",
+    "nextmap",
+    "playercommands",
+    "reservedslots",
+    "sounds"
+  ],
+  "remove": {
+    "adminhelp": "titan-players owns sm_help (the !help menu)"
+  }
+}

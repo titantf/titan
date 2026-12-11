@@ -1,0 +1,147 @@
+/**
+ * TanStack Query policy of the web client: retries, polling (live-aware,
+ * with back-off) and what the cache must do after a failed request. Pure
+ * (bun-tested); wired in `components/providers.tsx`.
+ */
+import { LIVE_SAFETY_POLL_MS } from "@hype/contracts/live";
+import type { QueryKey } from "@tanstack/react-query";
+
+import { ApiError, isUnauthorized, outcomeUncertain } from "@/lib/api-client";
+import { ME_QUERY_KEY } from "@/lib/live/query-keys";
+import { getLiveState } from "@/lib/live/status-store";
+import { liveCoversKey } from "@/lib/live/topics";
+
+/** Queries whose numbers an economy mutation can change. */
+export const ECONOMY_QUERY_KEYS: readonly QueryKey[] = [
+	ME_QUERY_KEY,
+	["commerce"],
+	["inventory"],
+	["market"],
+];
+
+const MAX_QUERY_RETRIES = 2;
+/** An automatic retry waits at most this long; a longer Retry-After is left to the next poll / the user. */
+const MAX_AUTO_RETRY_WAIT_MS = 10_000;
+/** Polling never backs off further than this. */
+export const MAX_POLL_BACKOFF_MS = 60_000;
+
+const retryAfterOf = (error: unknown): number | undefined =>
+	error instanceof ApiError ? error.retryAfterMs : undefined;
+
+/**
+ * Reads retry network errors and 5xx twice; 4xx answers (429 included) are
+ * final, and so is a 5xx whose Retry-After is longer than a retry would wait.
+ */
+export function shouldRetryQuery(failureCount: number, error: unknown) {
+	if (failureCount >= MAX_QUERY_RETRIES) {
+		return false;
+	}
+	if (error instanceof ApiError && error.status < 500) {
+		return false;
+	}
+	return (retryAfterOf(error) ?? 0) <= MAX_AUTO_RETRY_WAIT_MS;
+}
+
+/** TanStack's back-off (1 s, 2 s, 4 s… ≤ 30 s), never sooner than Retry-After. */
+export function queryRetryDelay(attempt: number, error: unknown): number {
+	return Math.max(
+		Math.min(1000 * 2 ** attempt, 30_000),
+		retryAfterOf(error) ?? 0
+	);
+}
+
+/**
+ * Interval until the next poll: `base` while the query is healthy; after
+ * failures it doubles per consecutive failure (≤ 60 s, never below `base`)
+ * and honours the server's Retry-After, so an outage gets fewer requests,
+ * not more.
+ */
+export function pollInterval(
+	base: number | false,
+	state: { error: unknown; fetchFailureCount: number; status: string }
+): number | false {
+	if (base === false) {
+		return false;
+	}
+	if (state.status !== "error" && state.fetchFailureCount === 0) {
+		return base;
+	}
+	const failures = Math.max(state.fetchFailureCount, 1);
+	const backoff = Math.min(
+		base * 2 ** failures,
+		Math.max(MAX_POLL_BACKOFF_MS, base)
+	);
+	return Math.max(backoff, retryAfterOf(state.error) ?? 0);
+}
+
+/** What TanStack passes to a `refetchInterval` function (the parts read here). */
+export interface PolledQuery<TData> {
+	queryKey: QueryKey;
+	state: {
+		data: TData | undefined;
+		error: unknown;
+		fetchFailureCount: number;
+		status: string;
+	};
+}
+
+/**
+ * `refetchInterval` of a query that live hints keep fresh (its key is in the
+ * topic table, `lib/live/topics.ts`). While the live stream delivers the
+ * key's topic, only the slow safety poll (`LIVE_SAFETY_POLL_MS`) runs; while
+ * it does not (connecting, fallback, a scope this connection lacks) the query
+ * polls every `base` and backs off on failures (see {@link pollInterval}).
+ * Pair it with `retry: false` where `base` is short: the poll is the retry,
+ * so an outage gets no 1 s / 2 s retries stacked on a 3 s interval. `base`
+ * may depend on the data (e.g. stop once a round ended, live or not). The
+ * live layer refetches these queries when the stream drops, so the new
+ * interval applies at once (`lib/live/cache-sync.ts`).
+ */
+export function livePoll<TData>(
+	base: number | false | ((data: TData | undefined) => number | false)
+) {
+	return (query: PolledQuery<TData>): number | false => {
+		const interval = typeof base === "function" ? base(query.state.data) : base;
+		if (interval === false) {
+			return false;
+		}
+		if (liveCoversKey(getLiveState(), query.queryKey)) {
+			return Math.max(
+				LIVE_SAFETY_POLL_MS,
+				retryAfterOf(query.state.error) ?? 0
+			);
+		}
+		return pollInterval(interval, query.state);
+	};
+}
+
+/** What the cache and the page must do after a failed request. */
+export interface ErrorEffects {
+	/** Query keys to refetch (balances and lists may have changed). */
+	invalidate: readonly QueryKey[];
+	/** Re-render server components (lists rendered on the server). */
+	refreshPage: boolean;
+	/** The session ended: treat the viewer as signed out. */
+	signedOut: boolean;
+}
+
+/**
+ * After a mutation failed: a 401 means the session ended; an unknown
+ * outcome (network error, timeout, `OUTCOME_UNKNOWN`, `IN_PROGRESS`,
+ * `IDEMPOTENT_REPLAY_UNAVAILABLE`, a proxy's 5xx) means it may have gone
+ * through, so balances and lists are refetched instead of waiting for a
+ * live hint or the next `/viewer` poll. With `refreshed` set, the mutation
+ * refreshed them itself.
+ */
+export function mutationErrorEffects(
+	error: unknown,
+	{ refreshed = false }: { refreshed?: boolean } = {}
+): ErrorEffects {
+	const signedOut = isUnauthorized(error);
+	const uncertain = !(signedOut || refreshed) && outcomeUncertain(error);
+	return {
+		invalidate: uncertain ? ECONOMY_QUERY_KEYS : [],
+		refreshPage: uncertain,
+		signedOut,
+	};
+}

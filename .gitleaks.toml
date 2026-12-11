@@ -1,0 +1,87 @@
+# Secret scanning (gitleaks 8.30.1, pinned in .github/workflows/ci.yml job
+# `secrets`). Extends the default rules. Known findings that only exist in old
+# commits are handled in the private repository.
+title = "hype gitleaks config"
+
+[extend]
+useDefault = true
+
+# SourceMod / Source engine KeyValues files: "password"  "value". The
+# imported TF2 tree carried an FTP password this way (game/IMPORT.md).
+[[rules]]
+id = "sourcemod-keyvalues-password"
+description = "Non-empty password in a SourceMod KeyValues config"
+regex = '''(?i)"(?:password|passwd|pass|ftp_?pass(?:word)?|rcon_?password|sv_password|db_?pass(?:word)?)"\s+"([^"\s]{4,})"'''
+secretGroup = 1
+keywords = ["pass"]
+
+# Source engine cvars set in .cfg files: rcon_password "x" / sv_password x.
+[[rules]]
+id = "source-cvar-password"
+description = "rcon/sv password set in a Source engine cfg"
+regex = '''(?im)^\s*(?:rcon_password|sv_password|tv_password|tv_relaypassword)\s+"?([^"\s;]{4,})"?'''
+secretGroup = 1
+keywords = ["password"]
+path = '''\.cfg$'''
+
+# Legacy PHP site per-script keys, as quoted in docs/legacy (`key == '…'`). The
+# default generic-api-key rule missed the ones with ^ or * in them and several
+# plain ones (sweep of 2026-12-01).
+[[rules]]
+id = "legacy-php-script-key"
+description = "Hard-coded key compared in a legacy titan.tf PHP script"
+regex = '''key\s*={2,3}\s*'([^'<\s]{6,64})''''
+secretGroup = 1
+keywords = ["key"]
+
+[[allowlists]]
+description = "Example configs carry empty or placeholder values"
+paths = [
+  '''\.example\.cfg$''',
+  '''\.env\.example$''',
+  '''\.env\.schema$''',
+  # Fake KeyValues passwords that prove the custom rule still matches. Not
+  # anchored at ^: a scan of an exported folder sees a longer path.
+  '''(?:^|/)scripts/hygiene/hygiene\.test\.ts$''',
+]
+
+[[allowlists]]
+description = "Intentional non-secret CI values and test fixtures"
+regexTarget = "line"
+regexes = [
+  '''ci-only-secret-''',
+  '''migrate-ci''',
+  '''root-ci''',
+  '''tok_0123456789abcdef0123456789abcdef''',
+  '''aWRlbnRpdHlzZWNyZXQxMjM0NTY=''',
+  '''c2hhcmVkc2VjcmV0MTIzNDU2Nzg=''',
+  '''order-key-123456''',
+  '''8f14e45f-ceea-467a-9575-3b3a5c6b5d3e''',
+  '''<redacted''',
+  # Ops smoke test boots the server with a throwaway auth secret.
+  '''BETTER_AUTH_SECRET: "ops-smoke-secret-''',
+  # Malformed idempotency key in a validation test (not a UUID on purpose).
+  '''"idempotency-key": "0123456789abcdef0123456789abcdef"''',
+  # Discord application public key placeholder (public by design, all zeros).
+  '''DISCORD_PUBLIC_KEY: "0{64}"''',
+  # Made-up values in scripts/hygiene/hygiene.test.ts that prove the custom
+  # rules still match (also allowed by path above).
+  '''"hunter2secret"''',
+  '''"abcd1234"''',
+  '''key == 'Ab3\^xY\*9qZ1w''',
+  '''key=='plainKey123''',
+  # Made-up signing secret of the account-data request tests.
+  '''"test-deletion-record-secret-0123456789"''',
+  # Made-up interaction token of the Discord bot tests (base64 of
+  # "interaction:fake-token-do-not-log").
+  '''"aW50ZXJhY3Rpb246ZmFrZS10b2tlbi1kby1ub3QtbG9n"''',
+]
+
+[[allowlists]]
+description = "Store catalogue event keys and cache keys (slugs, not secrets)"
+regexTarget = "match"
+regexes = [
+  '''key: "[a-z-]+-20\d\d"''',
+  # Cache keys of the TF2 HUD and trading routes, e.g. key: "tf2.hud.compile".
+  '''key: "tf2\.[a-z.]+"''',
+]

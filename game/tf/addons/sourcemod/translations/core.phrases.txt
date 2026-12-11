@@ -1,0 +1,92 @@
+"Phrases"
+{
+	"No Access"
+	{
+		"en"			"This is either an admin or /plus command. Subscribe to Titan Plus and gain access to more commands for just 1 key/month!"
+	}
+	
+	"Back"
+	{
+		"en"			"[<]"
+	}
+	
+	"Next"
+	{
+		"en"			"[>]"
+	}
+	
+	"Exit"
+	{
+		"en"			"[X]"
+	}
+	
+	"Previous"
+	{
+		"en"			"[<<]"
+	}
+	
+	"all players"
+	{
+		"en"			"all players"
+	}
+	
+	"all humans"
+	{
+		"en"			"all humans"
+	}
+	
+	"all bots"
+	{
+		"en"			"all bots"
+	}
+	
+	"all dead players"
+	{
+		"en"			"all dead players"
+	}
+	
+	"all alive players"
+	{
+		"en"			"all alive players"
+	}
+
+	"all spectators"
+	{
+		"en"			"all spectators"
+	}
+
+	"Vote Count"
+	{
+		"#format"		"{1:i},{2:i},{3:i}"
+		"en"			"Votes: {1}/{2}, {3}s left"
+	}
+
+	"Voted For"
+	{
+		"#format"		"{1:s},{2:s}"
+		"en"			"{titangreen}{1} voted for {titanblue}{2}{titanwhite}."	
+	}
+
+	"Changed Vote"
+	{
+		"#format"		"{1:s},{2:s}"
+		"en"			"{titangreen}{1} changed their vote to {titanblue}{2}{titanwhite}."	
+	}
+
+	"No Vote"
+	{
+		"en"			"No Vote"
+	}
+	
+	"Name Reserved"
+	{
+		"en"			"Your name is reserved by titan.tf; set your password to use it."
+	}
+	
+	/* This is a special "pass-thru" translation */
+	"_s"
+	{
+		"#format"		"{1:s}"
+		"en"			"{1}"
+	}
+}

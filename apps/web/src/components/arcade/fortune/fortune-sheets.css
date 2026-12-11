@@ -1,0 +1,194 @@
+/*
+ * Fort Fortune: the sheets (who hit you, leaderboard, what pays). Dark wood,
+ * cream print and the machine's red on the header; rows step from one fill
+ * to the next instead of lines.
+ */
+.ff-sheet {
+	--ff-wood: #2f1f18;
+	--ff-wood-alt: #382620;
+	--ff-wood-deep: #241712;
+	color: #f3e4c0;
+	background: var(--ff-wood);
+}
+.ff-sheet-head {
+	color: #fbeecb;
+	background: #b8383b;
+	box-shadow: inset 0 -0.25rem 0 #7c2124;
+}
+.ff-sheet ul,
+.ff-sheet ol {
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+.ff-sheet-soft {
+	color: rgb(243 228 192 / 0.66);
+}
+.ff-sheet-empty {
+	padding: 1.25rem;
+	font-size: 0.9rem;
+	color: rgb(243 228 192 / 0.72);
+}
+.ff-sheet-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.7rem;
+	align-items: center;
+	padding: 0.65rem 1.1rem;
+}
+.ff-sheet-row:nth-child(even) {
+	background: var(--ff-wood-alt);
+}
+.ff-sheet-row[data-new] {
+	background: #4a2a20;
+}
+.ff-row-text {
+	flex: 1;
+	min-width: 0;
+	font-size: 0.88rem;
+	line-height: 1.3;
+}
+/* The time or the level sits on its own line, so a name never breaks mid-phrase. */
+.ff-row-text > .ff-sheet-soft {
+	display: block;
+}
+.ff-sheet .ff-face-pic {
+	width: 2.2rem;
+	height: 2.2rem;
+	box-shadow: none;
+}
+
+.ff-hit-mark {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 2rem;
+	height: 2rem;
+	padding: 0.2rem;
+	background: #b8383b;
+	border-radius: 0.45rem;
+}
+.ff-hit-mark[data-kind="raid"] {
+	background: #a86a12;
+}
+.ff-hit-mark[data-kind="blocked"] {
+	background: #3d5f7a;
+}
+.ff-hit-mark img {
+	width: 100%;
+	height: 100%;
+}
+.ff-revenge {
+	padding: 0.25rem 0.55rem 0.32rem;
+	font-size: 0.72rem;
+	line-height: 1;
+	color: #fbeecb;
+	background: #b8383b;
+	border-radius: 999px;
+}
+
+.ff-rank {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 2rem;
+	height: 2rem;
+	font-size: 1rem;
+	color: rgb(243 228 192 / 0.8);
+	background: rgb(0 0 0 / 0.25);
+	border-radius: 0.45rem;
+}
+.ff-rank-row[data-top="1"] .ff-rank {
+	color: #2a1a12;
+	background: #e8a83a;
+}
+.ff-rank-row[data-top="2"] .ff-rank {
+	color: #2a1a12;
+	background: #cfc6b4;
+}
+.ff-rank-row[data-top="3"] .ff-rank {
+	color: #fbeecb;
+	background: #a0623a;
+}
+.ff-stars {
+	display: flex;
+	gap: 0.3rem;
+	align-items: center;
+	font-size: 1.05rem;
+	color: #ffe39a;
+}
+.ff-stars::before {
+	width: 0.95rem;
+	height: 0.95rem;
+	content: "";
+	background: #e8a83a;
+	clip-path: polygon(
+		50% 0,
+		61% 35%,
+		98% 35%,
+		68% 57%,
+		79% 91%,
+		50% 70%,
+		21% 91%,
+		32% 57%,
+		2% 35%,
+		39% 35%
+	);
+}
+.ff-peek-button {
+	padding: 0.35rem 0.7rem 0.45rem;
+	font-size: 0.78rem;
+	line-height: 1;
+	color: #2a1a12;
+	cursor: pointer;
+	background: #f3e4c0;
+	border-radius: 0.45rem;
+	box-shadow: inset 0 -0.18rem 0 #dcc594;
+}
+.ff-peek-button[aria-expanded="true"] {
+	color: #f3e4c0;
+	background: rgb(0 0 0 / 0.3);
+	box-shadow: none;
+}
+.ff-peek {
+	display: grid;
+	flex-basis: 100%;
+	gap: 0.5rem;
+}
+.ff-board.ff-peek-board {
+	aspect-ratio: 1000 / 760;
+	border-radius: 0.6rem;
+}
+.ff-peek-note {
+	font-size: 0.8rem;
+	color: rgb(243 228 192 / 0.72);
+}
+
+.ff-pay-faces {
+	display: flex;
+	flex: none;
+	gap: 0.25rem;
+	padding: 0.25rem;
+	background: #f3e4c0;
+	border-radius: 0.5rem;
+}
+.ff-pay-face {
+	display: grid;
+	place-items: center;
+	width: 2.2rem;
+	height: 2.2rem;
+}
+.ff-pay-face img {
+	width: 100%;
+	height: 100%;
+}
+.ff-pay-face[data-any] {
+	background: rgb(42 26 18 / 0.12);
+	border-radius: 0.3rem;
+}
+
+.ff-sheet button:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 2px;
+	box-shadow: 0 0 0 7px #1c120d;
+}

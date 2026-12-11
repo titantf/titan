@@ -1,0 +1,49 @@
+/*
+ * The Marketplace tape (market-ticker.tsx): the newest sales, moving right to
+ * left along the top of the page.
+ *
+ * The list is rendered twice in one row; the row slides left by half its
+ * width and starts over, so the loop has no seam. `--tape-seconds` is set by
+ * the component from the number of sales (a longer tape takes longer, the
+ * speed stays the same). The tape stops while the pointer is on it, while a
+ * link in it has keyboard focus and when the viewer pressed Pause
+ * (`data-paused`). Under reduced motion there is no animation at all: the
+ * second copy is hidden and the row scrolls by hand.
+ */
+@keyframes market-tape {
+	from {
+		transform: translateX(0);
+	}
+	to {
+		transform: translateX(-50%);
+	}
+}
+
+.market-tape-row {
+	width: max-content;
+	animation: market-tape var(--tape-seconds, 60s) linear infinite;
+}
+.market-tape:hover .market-tape-row,
+.market-tape:focus-within .market-tape-row,
+.market-tape[data-paused="true"] .market-tape-row {
+	animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.market-tape-row {
+		animation: none;
+	}
+	.market-tape-view {
+		overflow-x: auto;
+	}
+	.market-tape-copy {
+		display: none;
+	}
+}
+
+/*
+ * A shelf scrolls sideways; its last card must not sit under the page edge.
+ */
+.market-shelf {
+	scroll-padding-inline: 1rem;
+}

@@ -1,0 +1,34 @@
+/*
+ * The titan.tf coin (components/core/coin). Small coins turn from a
+ * pre-rendered strip of the 3D coin (36 frames, one full turn, 10 degrees a
+ * frame): they rest on the face, then turn once every 6 seconds. No turn
+ * with reduced motion or the Quiet look; the first frame is the still coin.
+ */
+.coin-spin {
+	background-image: url("/art/currency/credits-spin-64.webp");
+	background-repeat: repeat-x;
+	background-position: 0% 0;
+	background-size: 3600% 100%;
+	animation: coin-spin 6s infinite;
+	animation-timing-function: steps(36, jump-none);
+}
+
+@keyframes coin-spin {
+	0%,
+	72% {
+		background-position: 0% 0;
+	}
+	100% {
+		background-position: 100% 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.coin-spin {
+		animation: none;
+	}
+}
+
+[data-quiet] .coin-spin {
+	animation: none;
+}

@@ -1,0 +1,21 @@
+/*
+ * Avatar backdrops (components/worn-look/backdrops.ts): the ground behind a
+ * player's in-game look where it stands in for their avatar. One rule per
+ * item, `.flair-backdrop--<name>`, in Flair's naming so these rules can sit
+ * in flair.css as they are.
+ *
+ * `.worn-avatar` is the avatar itself: the team wall, then the worn backdrop,
+ * then the see-through picture of the look. The look is drawn once and kept;
+ * a backdrop is only CSS under it.
+ *
+ * Rules every backdrop follows:
+ *  - Sizes are in percent, so 24 px and 256 px look the same.
+ *  - The interest is in the top and the sides: the figure covers the middle.
+ *  - Motion is transform and opacity only, on ::before and ::after, marked
+ *    `.flair-anim`. In lists it waits for a hover; reduced motion: stills.
+ */
+
+@import "./backdrops-look.css";
+@import "./backdrops-prints.css";
+@import "./backdrops-scenes.css";
+@import "./backdrops-lists.css";

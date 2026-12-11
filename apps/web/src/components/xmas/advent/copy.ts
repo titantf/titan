@@ -1,0 +1,135 @@
+// Words of the advent calendar: what a reward is called and does, the label
+// of a door for screen readers, and the one line of the home band. Plain
+// TypeScript, so the server band and the client page share it.
+import type {
+	AdventDoor,
+	AdventRewardView,
+	AdventState,
+} from "@hype/contracts/advent";
+import {
+	ADVENT_PLAY_SECONDS,
+	adventMinutes,
+} from "@hype/contracts/advent-rules";
+
+import { countLabel, formatCredits } from "@/lib/format";
+
+import { utcDayLabel } from "../shared/season";
+import type { GlyphKind } from "./door-glyphs";
+
+export const PLAY_MINUTES = ADVENT_PLAY_SECONDS / 60;
+
+/** "$10.00 credits", "15 gems", "2 x Rare Chest", "Thin ring (Avatar frame)". */
+export function rewardText(part: AdventRewardView): string {
+	switch (part.kind) {
+		case "credits":
+			return formatCredits(part.amount, { unit: true });
+		case "gems":
+			return countLabel(part.amount, "gem");
+		case "luckycoins":
+			return countLabel(part.amount, "lucky coin");
+		case "item":
+			return part.quantity > 1 ? `${part.quantity} x ${part.name}` : part.name;
+		default:
+			return `${part.name} (${part.flairKind})`;
+	}
+}
+
+export const rewardListText = (parts: readonly AdventRewardView[]): string =>
+	parts.map(rewardText).join(", ");
+
+/** One line on what the reward is for. */
+export function rewardHelp(part: AdventRewardView): string {
+	switch (part.kind) {
+		case "credits":
+			return "Added to your balance. Spend credits in the item shop and on the Black Market.";
+		case "gems":
+			return "Added to your balance. Gems buy Titan+ gift passes and EXP packs, or convert to credits.";
+		case "luckycoins":
+			return "Added to your balance. Lucky coins buy lottery tickets and Break the Safe attempts, and reset with the weekly lottery draw.";
+		case "item":
+			return part.description || "Added to your inventory.";
+		default:
+			return part.blurb
+				? `${part.blurb} Wear it from your flair settings.`
+				: "Wear it from your flair settings.";
+	}
+}
+
+/** The cut-out shown in an opened window: the most special part of the reward. */
+export function glyphOf(
+	reward: readonly AdventRewardView[] | null
+): GlyphKind | null {
+	if (!reward || reward.length === 0) {
+		return null;
+	}
+	const item = reward.find((p) => p.kind === "item");
+	if (item?.kind === "item") {
+		return item.chest ? "chest" : "item";
+	}
+	if (reward.some((p) => p.kind === "flair")) {
+		return "flair";
+	}
+	const other = reward.find((p) => p.kind !== "credits");
+	return other?.kind === "gems" || other?.kind === "luckycoins"
+		? other.kind
+		: "credits";
+}
+
+/**
+ * The name of a door's button: number, date, and what state it is in, e.g.
+ * "Door 12, 12 December, opened: $10.00 credits".
+ */
+export function doorLabel(
+	door: AdventDoor,
+	viewer: { playedTodaySeconds: number } | null
+): string {
+	const base = `Door ${door.day}, ${utcDayLabel(door.date)}`;
+	switch (door.state) {
+		case "opened":
+			return `${base}, opened: ${rewardListText(door.reward ?? [])}`;
+		case "ready":
+			return `${base}, today, ready to open`;
+		case "today":
+			return viewer
+				? `${base}, today, ${adventMinutes(viewer.playedTodaySeconds)} of ${PLAY_MINUTES} minutes played`
+				: `${base}, today, sign in to open`;
+		case "snowed":
+			return door.snowReady
+				? `${base}, snowed in, ready to dig out`
+				: `${base}, snowed in`;
+		case "missed":
+			return `${base}, missed, shut`;
+		default:
+			return `${base}, not open yet`;
+	}
+}
+
+/** The home band's line, or null when there is nothing to say today. */
+export function bandLine(state: AdventState): string | null {
+	const { calendar, viewer } = state;
+	if (calendar?.phase !== "open" || viewer?.banned) {
+		return null;
+	}
+	const today = calendar.doors.find((d) => d.day === calendar.today);
+	if (!today) {
+		const [first] = calendar.doors;
+		return first
+			? `door 1 opens on ${utcDayLabel(first.date)} at 00:00 UTC`
+			: null;
+	}
+	if (!viewer) {
+		return `door ${today.day} is today's. Sign in to open it`;
+	}
+	if (today.state === "ready") {
+		return `door ${today.day} is ready`;
+	}
+	if (today.state === "today") {
+		return `${adventMinutes(viewer.playedTodaySeconds)} of ${PLAY_MINUTES} minutes played today for door ${today.day}`;
+	}
+	if (calendar.doors.some((d) => d.snowReady)) {
+		return "a snowed-in door is ready to dig out";
+	}
+	return calendar.nextDoorAt
+		? `door ${today.day} is open. The next door opens at 00:00 UTC`
+		: `door ${today.day} is open. That was the last door`;
+}

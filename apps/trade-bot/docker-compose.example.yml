@@ -1,0 +1,55 @@
+# Example deployment. Secrets come from files OUTSIDE the repository (never
+# env literals in this file, never inside the build context). The bot runs
+# token-only: no Steam password, shared_secret or identity_secret on the host.
+#
+#   sudo install -d -m 700 -o 10001 -g 10001 /etc/hype-trade-bot/secrets
+#   openssl rand -hex 32 | tr -d '\n' | sudo tee /etc/hype-trade-bot/secrets/bot_api_token >/dev/null
+#   openssl rand -hex 32 | tr -d '\n' | sudo tee /etc/hype-trade-bot/secrets/bot_hmac_secret >/dev/null
+#   sudo chown 10001:10001 /etc/hype-trade-bot/secrets/* && sudo chmod 400 /etc/hype-trade-bot/secrets/*
+#   # one-off: store the Steam refresh token in the volume (password + code are prompted, not stored)
+#   docker compose -f docker-compose.example.yml run --rm -it trade-bot bun run login
+#
+# The bot runs as uid 10001 (fixed in the Dockerfile): files owned by it with
+# mode 400 are readable by the bot and nobody else. Never chmod 644 them.
+services:
+  trade-bot:
+    build:
+      context: ../..
+      dockerfile: apps/trade-bot/Dockerfile
+    image: hype-trade-bot:latest
+    restart: unless-stopped
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    environment:
+      BACKEND_URL: https://hype.example.com
+      STEAM_ACCOUNT_NAME: hypebot
+      BOT_STEAM_ID: "76561198000000000"
+      DATA_DIR: /data
+      ESCROW_POLICY: decline
+      POLL_INTERVAL_MS: "30000"
+      BOT_API_TOKEN_FILE: /run/secrets/bot_api_token
+      BOT_HMAC_SECRET_FILE: /run/secrets/bot_hmac_secret
+      # ALERT_WEBHOOK_URL_FILE: /run/secrets/alert_webhook_url
+    secrets:
+      - bot_api_token
+      - bot_hmac_secret
+    volumes:
+      - trade-bot-data:/data
+    ports:
+      # health only, bound to localhost (put a monitor in front, never expose publicly)
+      - "127.0.0.1:8080:8080"
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+volumes:
+  trade-bot-data:
+
+secrets:
+  bot_api_token: { file: /etc/hype-trade-bot/secrets/bot_api_token }
+  bot_hmac_secret: { file: /etc/hype-trade-bot/secrets/bot_hmac_secret }

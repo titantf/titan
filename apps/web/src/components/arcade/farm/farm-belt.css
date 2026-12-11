@@ -1,0 +1,328 @@
+/*
+ * Titan Farm: the toolbelt at the bottom of the screen, its big tool, the
+ * water amounts and the seed bag that opens above it.
+ */
+/* --------------------------------- bottom -------------------------------- */
+.tf-belt-wrap {
+	position: relative;
+	z-index: 6;
+	display: grid;
+	justify-items: center;
+	padding: 0 0.6rem clamp(0.5rem, 1.4cqw, 1rem);
+}
+.tf-belt {
+	display: flex;
+	gap: 0.6rem;
+	align-items: flex-end;
+	padding: 0.5rem 0.6rem;
+	background: linear-gradient(180deg, #4a2f1e, #33201a);
+	border-radius: 0.9rem;
+	box-shadow:
+		inset 0 0.18rem 0 rgb(255 220 170 / 0.12),
+		inset 0 -0.3rem 0 rgb(0 0 0 / 0.3),
+		0 0.3rem 0 var(--tf-panel-lip);
+}
+.tf-belt-side {
+	display: flex;
+	gap: 0.4rem;
+}
+.tf-belt-main {
+	display: grid;
+	gap: 0.35rem;
+	justify-items: stretch;
+}
+
+.tf-slot {
+	position: relative;
+	display: grid;
+	justify-items: center;
+	width: 4.1rem;
+	padding: 0.35rem 0.2rem 0.3rem;
+	color: var(--tf-cream);
+	cursor: pointer;
+	background: rgb(0 0 0 / 0.26);
+	border-radius: 0.55rem;
+	transition:
+		translate 0.12s,
+		background-color 0.12s;
+}
+.tf-slot:hover {
+	background: rgb(255 230 190 / 0.1);
+	translate: 0 -2px;
+}
+.tf-slot[aria-expanded="true"] {
+	background: rgb(255 230 190 / 0.16);
+}
+.tf-slot-art {
+	width: 2.6rem;
+	height: 2.6rem;
+}
+.tf-slot-label {
+	margin-top: 0.15rem;
+	font-size: 0.68rem;
+	font-weight: 800;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+.tf-slot-count {
+	position: absolute;
+	top: 0.15rem;
+	right: 0.2rem;
+	padding: 0 0.3rem;
+	font-size: 0.68rem;
+	font-weight: 800;
+	color: var(--tf-ink);
+	background: var(--tf-cream);
+	border-radius: 0.3rem;
+}
+/* The daily check-in is waiting: a red flag on the calendar. */
+.tf-slot[data-flag]::after {
+	position: absolute;
+	top: 0.2rem;
+	right: 0.3rem;
+	width: 0.6rem;
+	height: 0.6rem;
+	content: "";
+	background: #e2483c;
+	border-radius: 50%;
+	box-shadow: 0 0 0 2px #33201a;
+}
+
+/* The big tool: what the plot needs now. */
+.tf-act {
+	--tf-face: var(--tf-blue);
+	--tf-face-deep: var(--tf-blue-deep);
+	position: relative;
+	display: flex;
+	gap: 0.55rem;
+	align-items: center;
+	min-width: 11.5rem;
+	padding: 0.5rem 1rem 0.6rem 0.6rem;
+	color: #fbeecb;
+	text-align: left;
+	cursor: pointer;
+	background: var(--tf-face);
+	border-radius: 0.7rem;
+	box-shadow:
+		inset 0 0.18rem 0 rgb(255 255 255 / 0.18),
+		0 0.32rem 0 var(--tf-face-deep);
+	transition:
+		translate 0.1s,
+		box-shadow 0.1s;
+}
+.tf-act[data-mode="harvest"] {
+	--tf-face: var(--tf-gold);
+	--tf-face-deep: var(--tf-gold-deep);
+	color: var(--tf-ink);
+}
+.tf-act[data-mode="plant"] {
+	--tf-face: var(--tf-red);
+	--tf-face-deep: var(--tf-red-deep);
+}
+.tf-act:hover:not([aria-disabled="true"]) {
+	translate: 0 -1px;
+}
+.tf-act:active:not([aria-disabled="true"]) {
+	box-shadow:
+		inset 0 0.18rem 0 rgb(255 255 255 / 0.18),
+		0 0.08rem 0 var(--tf-face-deep);
+	translate: 0 0.24rem;
+}
+.tf-act[aria-disabled="true"] {
+	--tf-face: #6d615a;
+	--tf-face-deep: #463c37;
+	color: rgb(251 238 203 / 0.8);
+	cursor: default;
+}
+.tf-act-art {
+	flex: none;
+	width: 3.4rem;
+	height: 3.4rem;
+	margin-block: -1.1rem -0.2rem;
+	filter: drop-shadow(0 0.15rem 0 rgb(0 0 0 / 0.3));
+}
+.tf-act-words {
+	display: grid;
+	line-height: 1;
+}
+.tf-act-word {
+	font-size: 1.45rem;
+}
+.tf-act-sub {
+	margin-top: 0.2rem;
+	font-size: 0.72rem;
+	font-weight: 700;
+	opacity: 0.88;
+}
+
+.tf-amounts {
+	display: flex;
+	gap: 0.2rem;
+	min-inline-size: 0;
+	padding: 0.18rem;
+	margin: 0;
+	background: rgb(0 0 0 / 0.3);
+	border: 0;
+	border-radius: 0.5rem;
+}
+.tf-amount {
+	display: grid;
+	flex: 1;
+	place-items: center;
+	height: 1.75rem;
+	font-size: 0.8rem;
+	font-weight: 800;
+	color: var(--tf-cream);
+	cursor: pointer;
+	border-radius: 0.35rem;
+}
+.tf-amount:has(input:checked) {
+	color: var(--tf-ink);
+	background: var(--tf-cream);
+}
+.tf-amount:has(input:disabled) {
+	cursor: default;
+	opacity: 0.4;
+}
+.tf-amount:has(input:focus-visible) {
+	outline: 3px solid #fff;
+	outline-offset: 1px;
+}
+
+/* The seed pouch, open above the belt. */
+.tf-pouch {
+	position: absolute;
+	bottom: calc(100% - 0.4rem);
+	z-index: 8;
+	width: min(40rem, calc(100cqw - 1.2rem));
+	padding: 0.75rem;
+	background: #33201a;
+	border-radius: 0.9rem;
+	box-shadow: 0 0.35rem 0 var(--tf-panel-lip);
+}
+.tf-pouch-head {
+	position: relative;
+	padding: 0 2.25rem 0.6rem 0.2rem;
+	font-size: 0.8rem;
+}
+.tf-pouch-head p:first-child {
+	font-size: 1.15rem;
+	line-height: 1.1;
+}
+.tf-pouch-close {
+	position: absolute;
+	top: 0;
+	right: 0;
+	display: grid;
+	place-items: center;
+	width: 2rem;
+	height: 2rem;
+	color: var(--tf-cream);
+	cursor: pointer;
+	border-radius: 0.4rem;
+}
+.tf-pouch-close:hover {
+	background: rgb(255 230 190 / 0.12);
+}
+.tf-pouch-grid {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 0.45rem;
+}
+.tf-packet {
+	position: relative;
+	display: grid;
+	justify-items: center;
+	width: 100%;
+	height: 100%;
+	padding: 0.45rem 0.3rem 0.5rem;
+	color: var(--tf-cream);
+	text-align: center;
+	cursor: pointer;
+	background: rgb(0 0 0 / 0.26);
+	border-radius: 0.55rem;
+	transition:
+		translate 0.12s,
+		background-color 0.12s;
+}
+.tf-packet:hover:not([aria-disabled="true"]) {
+	background: rgb(255 230 190 / 0.1);
+	translate: 0 -2px;
+}
+.tf-packet[aria-disabled="true"] {
+	cursor: default;
+}
+.tf-packet-art {
+	width: 3.6rem;
+	height: 3.6rem;
+}
+.tf-packet[data-empty] .tf-packet-art {
+	opacity: 0.4;
+	filter: grayscale(0.7);
+}
+.tf-packet-count {
+	position: absolute;
+	top: 0.3rem;
+	right: 0.3rem;
+	padding: 0 0.3rem;
+	font-size: 0.7rem;
+	font-weight: 800;
+	color: var(--tf-ink);
+	background: var(--tf-cream);
+	border-radius: 0.3rem;
+}
+.tf-packet[data-empty] .tf-packet-count {
+	color: var(--tf-cream);
+	background: rgb(255 255 255 / 0.14);
+}
+.tf-packet-name {
+	margin-top: 0.3rem;
+	font-size: 0.74rem;
+	font-weight: 800;
+	line-height: 1.1;
+}
+.tf-packet-note {
+	margin-top: 0.15rem;
+	font-size: 0.66rem;
+	line-height: 1.15;
+	color: var(--tf-cream-soft);
+}
+
+@container tf-scene (max-width: 44rem) {
+	.tf-belt-wrap {
+		padding-inline: 0.5rem;
+	}
+	.tf-belt {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.4rem;
+		width: 100%;
+		max-width: 26rem;
+	}
+	.tf-belt-side {
+		display: contents;
+	}
+	.tf-belt-main {
+		display: flex;
+		grid-row: 1;
+		grid-column: 1 / -1;
+		gap: 0.4rem;
+	}
+	.tf-act {
+		flex: 1;
+		min-width: 0;
+	}
+	.tf-amounts {
+		flex-direction: column;
+		width: 3.2rem;
+	}
+	.tf-amount {
+		height: auto;
+	}
+	.tf-slot {
+		width: auto;
+	}
+	.tf-pouch-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}

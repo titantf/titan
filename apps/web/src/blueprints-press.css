@@ -1,0 +1,183 @@
+/*
+ * Blueprints, part three: "How crafting works" (components/blueprints/
+ * crafting-press.tsx and explainer-art.tsx). The press is an inline SVG
+ * drawn in four tones of the page's own ink, lit from above in both themes
+ * (the top faces are the lightest), with one accent: the die, in the
+ * player's `--brand`. Items keep their quality colours (`--q`). On a
+ * pointer that can hover, the ram makes one stroke and the handwheel turns;
+ * under reduced motion nothing moves.
+ */
+@layer components {
+	.bp-press {
+		--pf-top: color-mix(in oklab, var(--foreground) 8%, var(--card));
+		--pf-front: color-mix(in oklab, var(--foreground) 14%, var(--card));
+		--pf-side: color-mix(in oklab, var(--foreground) 23%, var(--card));
+		--pf-dark: color-mix(in oklab, var(--foreground) 40%, var(--card));
+		--pf-line: color-mix(in oklab, var(--foreground) 46%, var(--card));
+	}
+	.dark .bp-press {
+		--pf-top: color-mix(in oklab, var(--foreground) 26%, var(--card));
+		--pf-front: color-mix(in oklab, var(--foreground) 16%, var(--card));
+		--pf-side: color-mix(in oklab, var(--foreground) 9%, var(--card));
+		--pf-dark: color-mix(in oklab, var(--foreground) 4%, var(--card));
+		--pf-line: color-mix(in oklab, var(--foreground) 38%, var(--card));
+	}
+
+	.bp-press :where(polygon, rect, circle) {
+		stroke: var(--pf-line);
+		stroke-width: 0.75;
+		stroke-linejoin: round;
+	}
+	.bp-press .pf-top {
+		fill: var(--pf-top);
+	}
+	.bp-press .pf-front {
+		fill: var(--pf-front);
+	}
+	.bp-press .pf-side {
+		fill: var(--pf-side);
+	}
+	.bp-press :is(.pf-bolt, .pf-vent) {
+		fill: var(--pf-dark);
+	}
+	.bp-press .pf-plate {
+		fill: var(--pf-top);
+	}
+	.bp-press .pf-tag {
+		fill: var(--card);
+	}
+	.bp-press .pf-dot {
+		fill: var(--pf-line);
+		stroke: none;
+	}
+	.bp-press .pf-rule {
+		fill: none;
+		stroke: var(--pf-line);
+		stroke-width: 0.6;
+		stroke-linecap: round;
+	}
+	/* The light catching the round columns. */
+	.bp-press .pf-hl {
+		stroke: var(--pf-top);
+		stroke-width: 1.4;
+		stroke-linecap: round;
+	}
+	/* The handwheel: a rim with an edge, two spokes through the hub. */
+	.bp-press .pf-rim-edge {
+		fill: none;
+		stroke: var(--pf-line);
+		stroke-width: 3.8;
+	}
+	.bp-press .pf-rim {
+		fill: none;
+		stroke: var(--pf-front);
+		stroke-width: 2.4;
+	}
+	.bp-press .pf-spoke {
+		fill: none;
+		stroke: var(--pf-line);
+		stroke-width: 1.4;
+	}
+	/* The one accent: the die that comes down on the items. */
+	.bp-press .bp-press-die {
+		fill: var(--brand);
+	}
+	/* Items in the site's item frame: a quality tint and a quality rule. */
+	.bp-press .bp-press-frame {
+		fill: color-mix(in srgb, var(--q) 24%, var(--card));
+		stroke: none;
+	}
+	.bp-press .bp-press-rule {
+		fill: var(--q);
+		stroke: none;
+	}
+	.bp-press-crushed {
+		opacity: 0.55;
+		filter: grayscale(1);
+	}
+	.bp-press-strike {
+		stroke: var(--destructive);
+		stroke-width: 1.5;
+		stroke-linecap: round;
+	}
+
+	/* The step scenes. Their items are pictures, not tiles: no hover zoom. */
+	.bp-scene-gone img {
+		opacity: 0.35;
+		filter: grayscale(1);
+	}
+	.bp-thumb.item-frame:hover img {
+		transform: none;
+	}
+	.bp-scene-empty {
+		border: 1.5px dashed color-mix(in srgb, var(--q) 70%, transparent);
+		border-radius: min(16%, 15px);
+	}
+	.bp-scene .bp-strike::after {
+		inset: 2px;
+	}
+	.bp-scene-tag rect {
+		fill: var(--card);
+		stroke: color-mix(in oklab, var(--foreground) 45%, transparent);
+		stroke-width: 0.9;
+	}
+	.bp-scene-tag circle {
+		fill: color-mix(in oklab, var(--foreground) 45%, transparent);
+	}
+	.bp-scene-tag path {
+		fill: none;
+		stroke: color-mix(in oklab, var(--foreground) 45%, transparent);
+		stroke-width: 0.9;
+		stroke-linecap: round;
+	}
+
+	/* The labels: a dot on the part, a faint line, a name and a note. */
+	.bp-press .pf-lead {
+		color: var(--muted-foreground);
+	}
+	.bp-press .pf-lead circle {
+		fill: currentColor;
+		stroke: none;
+	}
+	.bp-press .pf-lead line {
+		stroke: currentColor;
+		stroke-opacity: 0.5;
+		stroke-width: 1;
+	}
+	.bp-press .pf-title {
+		font-size: 11px;
+		font-weight: 600;
+		fill: var(--foreground);
+	}
+	.bp-press .pf-note {
+		font-size: 9.5px;
+		fill: var(--muted-foreground);
+	}
+
+	/* One stroke of the ram, and the wheel that drives it. */
+	.bp-press-ram,
+	.bp-press-wheel {
+		transition: transform 700ms cubic-bezier(0.65, 0, 0.35, 1);
+	}
+	.bp-press-wheel {
+		transform-origin: 214px 26px;
+	}
+	@media (hover: hover) {
+		.bp-press:hover .bp-press-ram {
+			transform: translateY(27px);
+		}
+		.bp-press:hover .bp-press-wheel {
+			transform: rotate(180deg);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.bp-press-ram,
+		.bp-press-wheel {
+			transition: none;
+		}
+		.bp-press:hover :is(.bp-press-ram, .bp-press-wheel) {
+			transform: none;
+		}
+	}
+}

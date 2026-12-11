@@ -1,0 +1,475 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "./motion.css";
+@import "./sheet-motion.css";
+@import "./toast.css";
+@import "./scrollbars.css";
+@plugin "@tailwindcss/typography";
+@source "../../../apps/**/*.{ts,tsx}";
+@source "../**/*.{ts,tsx}";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Hype design tokens: cool ink and paper with one brand colour.
+ * Neutrals lean a little towards blue (hue 245) instead of pure grey.
+ * The brand is Titan blue, `titanblue` in the game's chat colours
+ * (#4bdeff, morecolors.inc in the SourceMod includes). It is a light, bright
+ * blue: `--brand` is a fill that takes dark ink (`--brand-foreground`, 11:1),
+ * never white. `--brand-text` is the same blue as text: itself on the dark
+ * page, a deep cut of it on the light one (AA in both themes). `--primary`
+ * stays ink, so every default button keeps its contrast. Charts use Titan blue and the TF2 team colours (RED, YLW, GRN).
+ * State colours (`--success` / `--warning` / `--destructive`) are only for
+ * state. `.light` re-applies the light tokens to a subtree inside dark mode
+ * (e.g. a printable document on a forced white sheet).
+ *
+ * Borderless: surfaces are told apart by their fill, not by an outline.
+ * The page is `--background`; a card is one step off it (`--card`); what
+ * sits in a card is one more step (`--tint`, a see-through layer of ink, so
+ * it steps again at every level of nesting; `--tint-strong` is its hover).
+ * Fields are filled with `--input`. The default border colour is
+ * `--hairline`, which is transparent: `border`, `border-b` and `divide-y`
+ * keep their width and draw nothing, unless a colour is named
+ * (`border-brand`, a focus ring, a state). `--border` is still the colour
+ * of the few real rules: menu separators, chart grids, <hr>.
+ */
+:root,
+.light {
+	--background: oklch(1 0 0);
+	--foreground: oklch(0.21 0.02 245);
+	--card: oklch(0.971 0.005 245);
+	--card-foreground: oklch(0.21 0.02 245);
+	--tint: oklch(0.21 0.02 245 / 4.5%);
+	--tint-strong: oklch(0.21 0.02 245 / 9%);
+	--hairline: transparent;
+	--popover: oklch(1 0 0);
+	--popover-foreground: oklch(0.21 0.02 245);
+	--primary: oklch(0.21 0.02 245);
+	--primary-foreground: oklch(0.985 0.004 245);
+	--secondary: oklch(0.945 0.008 245);
+	--secondary-foreground: oklch(0.26 0.02 245);
+	--muted: oklch(0.95 0.007 245);
+	--muted-foreground: oklch(0.47 0.02 245);
+	--accent: oklch(0.935 0.012 245);
+	--accent-foreground: oklch(0.21 0.02 245);
+	--brand: oklch(0.837 0.129 216.1);
+	--brand-foreground: oklch(0.21 0.02 245);
+	--brand-text: oklch(0.5 0.09 224);
+	/* State colours are used as text on white and on their own /10–/20 tints:
+	 * each keeps ≥ 4.5:1 there (WCAG AA). See globals.contrast.test.ts. */
+	--destructive: oklch(0.5 0.2 27.3);
+	--success: oklch(0.5 0.13 150);
+	--warning: oklch(0.53 0.13 70);
+	--border: oklch(0.918 0.008 245);
+	--input: oklch(0.21 0.02 245 / 6%);
+	--ring: oklch(0.5 0.09 224);
+	--chart-1: oklch(0.6 0.105 224);
+	--chart-2: oklch(0.531 0.164 23.5);
+	--chart-3: oklch(0.798 0.144 85.4);
+	--chart-4: oklch(0.647 0.131 130.7);
+	--chart-5: oklch(0.6 0.02 245);
+	--radius: 0.75rem;
+	--sidebar: oklch(0.971 0.005 245);
+	--sidebar-foreground: oklch(0.21 0.02 245);
+	--sidebar-primary: oklch(0.21 0.02 245);
+	--sidebar-primary-foreground: oklch(0.985 0.004 245);
+	--sidebar-accent: oklch(0.935 0.012 245);
+	--sidebar-accent-foreground: oklch(0.21 0.02 245);
+	--sidebar-border: oklch(0.918 0.008 245);
+	--sidebar-ring: oklch(0.5 0.09 224);
+}
+
+/*
+ * Dark is full black: the page is #000 and the surfaces are steps of
+ * near-neutral graphite off it (a trace of the blue hue, so they do not go
+ * warm next to Titan blue). Shadows do not show on black, so a floating
+ * surface (menu, dialog, the phone bar) is told apart by its lighter fill.
+ */
+.dark {
+	--background: oklch(0 0 0);
+	--foreground: oklch(0.965 0.008 245);
+	--card: oklch(0.185 0.006 245);
+	--card-foreground: oklch(0.965 0.008 245);
+	--tint: oklch(1 0.03 245 / 6.5%);
+	--tint-strong: oklch(1 0.03 245 / 12%);
+	--popover: oklch(0.215 0.008 245);
+	--popover-foreground: oklch(0.965 0.008 245);
+	--primary: oklch(0.965 0.008 245);
+	--primary-foreground: oklch(0.18 0.012 245);
+	--secondary: oklch(0.24 0.008 245);
+	--secondary-foreground: oklch(0.965 0.008 245);
+	--muted: oklch(0.215 0.007 245);
+	--muted-foreground: oklch(0.72 0.02 245);
+	--accent: oklch(0.265 0.01 245);
+	--accent-foreground: oklch(0.965 0.008 245);
+	--brand: oklch(0.837 0.129 216.1);
+	--brand-foreground: oklch(0.21 0.02 245);
+	--brand-text: oklch(0.837 0.129 216.1);
+	--destructive: oklch(0.704 0.191 22.216);
+	--success: oklch(0.72 0.17 150);
+	--warning: oklch(0.82 0.15 80);
+	--border: oklch(1 0.03 245 / 13%);
+	--input: oklch(1 0.03 245 / 10%);
+	--ring: oklch(0.837 0.129 216.1);
+	--chart-1: oklch(0.837 0.129 216.1);
+	--chart-2: oklch(0.66 0.17 24);
+	--chart-3: oklch(0.84 0.14 86);
+	--chart-4: oklch(0.74 0.14 131);
+	--chart-5: oklch(0.7 0.02 245);
+	--sidebar: oklch(0.185 0.006 245);
+	--sidebar-foreground: oklch(0.965 0.008 245);
+	--sidebar-primary: oklch(0.965 0.008 245);
+	--sidebar-primary-foreground: oklch(0.18 0.012 245);
+	--sidebar-accent: oklch(0.25 0.009 245);
+	--sidebar-accent-foreground: oklch(0.965 0.008 245);
+	--sidebar-border: oklch(1 0.03 245 / 13%);
+	--sidebar-ring: oklch(0.837 0.129 216.1);
+}
+
+/*
+ * Accent colours. `data-accent` on <html> swaps the brand colour for one of
+ * the twelve accents a player can pick in Settings (the twelve themes of the
+ * old titan.tf site, same names). Titan blue is the default and needs no
+ * attribute; the TF2 team colours are red, yellow and green. Only the brand
+ * tokens and the focus ring change; neutrals, state colours and charts stay.
+ * Each fill takes the ink (dark or white) that clears 4.5:1 on it, and each
+ * `--brand-text` clears 4.5:1 on every light, dark and dim surface: checked in
+ * globals.contrast.test.ts. `--accent-*` are the fills themselves, for
+ * swatches that show every accent at once.
+ */
+:root {
+	--accent-titan: oklch(0.837 0.129 216.1);
+	--accent-red: oklch(0.531 0.164 23.5);
+	--accent-yellow: oklch(0.798 0.144 85.4);
+	--accent-green: oklch(0.647 0.131 130.7);
+	--accent-blue: oklch(0.62 0.165 256);
+	--accent-brown: oklch(0.565 0.085 58);
+	--accent-cyan: oklch(0.86 0.12 192);
+	--accent-indigo: oklch(0.57 0.19 277);
+	--accent-orange: oklch(0.74 0.165 52);
+	--accent-pink: oklch(0.7 0.185 357);
+	--accent-purple: oklch(0.58 0.2 305);
+	--accent-teal: oklch(0.7 0.12 176);
+}
+
+[data-accent="red"],
+[data-accent="red"] .light {
+	--brand: oklch(0.531 0.164 23.5);
+	--brand-foreground: oklch(0.99 0.004 245);
+	--brand-text: oklch(0.502 0.161 23.5);
+	--ring: oklch(0.502 0.161 23.5);
+	--sidebar-ring: oklch(0.502 0.161 23.5);
+}
+.dark[data-accent="red"] {
+	--brand-text: oklch(0.745 0.127 24.7);
+	--ring: oklch(0.745 0.127 24.7);
+	--sidebar-ring: oklch(0.745 0.127 24.7);
+}
+
+[data-accent="yellow"],
+[data-accent="yellow"] .light {
+	--brand: oklch(0.798 0.144 85.4);
+	--brand-foreground: oklch(0.21 0.02 245);
+	--brand-text: oklch(0.51 0.105 80.3);
+	--ring: oklch(0.51 0.105 80.3);
+	--sidebar-ring: oklch(0.51 0.105 80.3);
+}
+.dark[data-accent="yellow"] {
+	--brand-text: oklch(0.798 0.144 85.4);
+	--ring: oklch(0.798 0.144 85.4);
+	--sidebar-ring: oklch(0.798 0.144 85.4);
+}
+
+[data-accent="green"],
+[data-accent="green"] .light {
+	--brand: oklch(0.647 0.131 130.7);
+	--brand-foreground: oklch(0.21 0.02 245);
+	--brand-text: oklch(0.508 0.12 131.9);
+	--ring: oklch(0.508 0.12 131.9);
+	--sidebar-ring: oklch(0.508 0.12 131.9);
+}
+.dark[data-accent="green"] {
+	--brand-text: oklch(0.781 0.129 129.5);
+	--ring: oklch(0.781 0.129 129.5);
+	--sidebar-ring: oklch(0.781 0.129 129.5);
+}
+
+[data-accent="blue"],
+[data-accent="blue"] .light {
+	--brand: oklch(0.62 0.165 256);
+	--brand-foreground: oklch(0.21 0.02 245);
+	--brand-text: oklch(0.528 0.131 256);
+	--ring: oklch(0.528 0.131 256);
+	--sidebar-ring: oklch(0.528 0.131 256);
+}
+.dark[data-accent="blue"] {
+	--brand-text: oklch(0.64 0.161 256);
+	--ring: oklch(0.64 0.161 256);
+	--sidebar-ring: oklch(0.64 0.161 256);
+}
+
+[data-accent="brown"],
+[data-accent="brown"] .light {
+	--brand: oklch(0.565 0.085 58);
+	--brand-foreground: oklch(0.99 0.004 245);
+	--brand-text: oklch(0.532 0.072 58);
+	--ring: oklch(0.532 0.072 58);
+	--sidebar-ring: oklch(0.532 0.072 58);
+}
+.dark[data-accent="brown"] {
+	--brand-text: oklch(0.644 0.082 58);
+	--ring: oklch(0.644 0.082 58);
+	--sidebar-ring: oklch(0.644 0.082 58);
+}
+
+[data-accent="cyan"],
+[data-accent="cyan"] .light {
+	--brand: oklch(0.86 0.12 192);
+	--brand-foreground: oklch(0.21 0.02 245);
+	--brand-text: oklch(0.512 0.091 192);
+	--ring: oklch(0.512 0.091 192);
+	--sidebar-ring: oklch(0.512 0.091 192);
+}
+.dark[data-accent="cyan"] {
+	--brand-text: oklch(0.86 0.12 192);
+	--ring: oklch(0.86 0.12 192);
+	--sidebar-ring: oklch(0.86 0.12 192);
+}
+
+[data-accent="indigo"],
+[data-accent="indigo"] .light {
+	--brand: oklch(0.57 0.19 277);
+	--brand-foreground: oklch(0.99 0.004 245);
+	--brand-text: oklch(0.537 0.168 277);
+	--ring: oklch(0.537 0.168 277);
+	--sidebar-ring: oklch(0.537 0.168 277);
+}
+.dark[data-accent="indigo"] {
+	--brand-text: oklch(0.648 0.183 277);
+	--ring: oklch(0.648 0.183 277);
+	--sidebar-ring: oklch(0.648 0.183 277);
+}
+
+[data-accent="orange"],
+[data-accent="orange"] .light {
+	--brand: oklch(0.74 0.165 52);
+	--brand-foreground: oklch(0.21 0.02 245);
+	--brand-text: oklch(0.54 0.135 52);
+	--ring: oklch(0.54 0.135 52);
+	--sidebar-ring: oklch(0.54 0.135 52);
+}
+.dark[data-accent="orange"] {
+	--brand-text: oklch(0.74 0.165 52);
+	--ring: oklch(0.74 0.165 52);
+	--sidebar-ring: oklch(0.74 0.165 52);
+}
+
+[data-accent="pink"],
+[data-accent="pink"] .light {
+	--brand: oklch(0.7 0.185 357);
+	--brand-foreground: oklch(0.21 0.02 245);
+	--brand-text: oklch(0.548 0.154 357);
+	--ring: oklch(0.548 0.154 357);
+	--sidebar-ring: oklch(0.548 0.154 357);
+}
+.dark[data-accent="pink"] {
+	--brand-text: oklch(0.7 0.185 357);
+	--ring: oklch(0.7 0.185 357);
+	--sidebar-ring: oklch(0.7 0.185 357);
+}
+
+[data-accent="purple"],
+[data-accent="purple"] .light {
+	--brand: oklch(0.58 0.2 305);
+	--brand-foreground: oklch(0.99 0.004 245);
+	--brand-text: oklch(0.548 0.176 305);
+	--ring: oklch(0.548 0.176 305);
+	--sidebar-ring: oklch(0.548 0.176 305);
+}
+.dark[data-accent="purple"] {
+	--brand-text: oklch(0.66 0.19 305);
+	--ring: oklch(0.66 0.19 305);
+	--sidebar-ring: oklch(0.66 0.19 305);
+}
+
+[data-accent="teal"],
+[data-accent="teal"] .light {
+	--brand: oklch(0.7 0.12 176);
+	--brand-foreground: oklch(0.21 0.02 245);
+	--brand-text: oklch(0.516 0.092 176);
+	--ring: oklch(0.516 0.092 176);
+	--sidebar-ring: oklch(0.516 0.092 176);
+}
+.dark[data-accent="teal"] {
+	--brand-text: oklch(0.7 0.12 176);
+	--ring: oklch(0.7 0.12 176);
+	--sidebar-ring: oklch(0.7 0.12 176);
+}
+
+/*
+ * Dim dark ("Dark" in Settings; "Lights out" and the system's dark mode keep
+ * the full-black page above). `data-depth="dim"` on <html> lifts the page and
+ * every surface a few steps into graphite, the same blue-leaning hue.
+ */
+.dark[data-depth="dim"] {
+	--background: oklch(0.17 0.008 245);
+	--card: oklch(0.215 0.008 245);
+	--popover: oklch(0.245 0.009 245);
+	--secondary: oklch(0.27 0.01 245);
+	--muted: oklch(0.245 0.009 245);
+	--accent: oklch(0.29 0.011 245);
+	--sidebar: oklch(0.215 0.008 245);
+	--sidebar-accent: oklch(0.28 0.01 245);
+}
+
+@theme inline {
+	--font-sans:
+		var(--font-hanken, var(--font-geist-sans, ui-sans-serif)), ui-sans-serif,
+		system-ui, sans-serif;
+	--font-display:
+		var(--font-mona-sans, var(--font-geist-sans, ui-sans-serif)), ui-sans-serif,
+		system-ui, sans-serif;
+	/* `font-mono` marks figures (amounts, levels, counts) all over the apps.
+	 * They are set in the text face with tabular figures, not a code face;
+	 * real code (<code>, <pre>, <kbd>) keeps `--font-code`. */
+	--font-mono:
+		var(--font-hanken, var(--font-geist-sans, ui-sans-serif)), ui-sans-serif,
+		system-ui, sans-serif;
+	--font-code: var(--font-geist-mono, ui-monospace), ui-monospace, monospace;
+	--default-mono-font-family: var(--font-code);
+	--color-brand-text: var(--brand-text);
+	--color-brand-foreground: var(--brand-foreground);
+	--color-brand: var(--brand);
+	--color-accent-titan: var(--accent-titan);
+	--color-accent-red: var(--accent-red);
+	--color-accent-yellow: var(--accent-yellow);
+	--color-accent-green: var(--accent-green);
+	--color-accent-blue: var(--accent-blue);
+	--color-accent-brown: var(--accent-brown);
+	--color-accent-cyan: var(--accent-cyan);
+	--color-accent-indigo: var(--accent-indigo);
+	--color-accent-orange: var(--accent-orange);
+	--color-accent-pink: var(--accent-pink);
+	--color-accent-purple: var(--accent-purple);
+	--color-accent-teal: var(--accent-teal);
+	--color-sidebar-ring: var(--sidebar-ring);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar: var(--sidebar);
+	--color-chart-5: var(--chart-5);
+	--color-chart-4: var(--chart-4);
+	--color-chart-3: var(--chart-3);
+	--color-chart-2: var(--chart-2);
+	--color-chart-1: var(--chart-1);
+	--color-ring: var(--ring);
+	--color-input: var(--input);
+	--color-border: var(--border);
+	--color-tint-strong: var(--tint-strong);
+	--color-tint: var(--tint);
+	--color-warning: var(--warning);
+	--color-success: var(--success);
+	--color-destructive: var(--destructive);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-accent: var(--accent);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-muted: var(--muted);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-secondary: var(--secondary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-primary: var(--primary);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-popover: var(--popover);
+	--color-card-foreground: var(--card-foreground);
+	--color-card: var(--card);
+	--color-foreground: var(--foreground);
+	--color-background: var(--background);
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+	--radius-2xl: calc(var(--radius) + 8px);
+	--radius-3xl: calc(var(--radius) + 12px);
+	--radius-4xl: calc(var(--radius) + 16px);
+}
+
+@layer base {
+	* {
+		border-color: var(--hairline);
+		@apply outline-ring;
+	}
+	/* A box that was drawn with an outline (`border` with no colour of its own)
+	 * is now a filled surface. Any `bg-*` utility on it wins: this is the base
+	 * layer. `border-transparent` only reserves the width (buttons, tabs). */
+	:where([class~="border"]:not([class~="border-transparent"])) {
+		background-color: var(--tint);
+	}
+	:where(a, button, [role="button"]):where(
+		[class~="border"]:not([class~="border-transparent"])
+	):hover {
+		background-color: var(--tint-strong);
+	}
+	hr {
+		border-color: var(--border);
+	}
+	/* Sizes may transition to and from keywords like `auto` (Chromium 129+).
+	 * A progressive enhancement: other browsers change the size at once. */
+	@supports (interpolate-size: allow-keywords) {
+		:root {
+			interpolate-size: allow-keywords;
+		}
+	}
+	html {
+		/* WCAG 2.4.11: focus scrolled into view (Shift+Tab) clears the 48px
+		 * sticky top bar instead of landing under it. */
+		scroll-padding-top: 3.5rem;
+		@apply font-sans;
+	}
+	body {
+		@apply bg-background font-sans text-foreground antialiased;
+	}
+	::selection {
+		@apply bg-brand text-brand-foreground;
+	}
+}
+
+/* The display face (Mona Sans) is set wide: heavy, wide capitals read as a
+ * game title, not a document heading. Apps without the face fall back to a
+ * normal-width sans, which ignores this. */
+.font-display {
+	font-stretch: 120%;
+}
+
+/* Figures marked `font-mono` line up in columns without a code face. */
+.font-mono {
+	font-variant-numeric: tabular-nums;
+}
+
+/* prefers-reduced-motion: no spinning / sliding / smooth scrolling. Durations
+ * go to ~0 (not `none`) so Base UI still gets its animationend /
+ * transitionend events and unmounts closed popups. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		scroll-behavior: auto !important;
+		transition-duration: 0.01ms !important;
+	}
+}
+
+/* `:name:` emotes in server-rendered content (img.emote). Unlayered so it
+ * wins over prose / `[&_img]` utilities in every content renderer. */
+img.emote {
+	display: inline-block;
+	width: auto;
+	height: 1.5em;
+	margin: 0;
+	vertical-align: text-bottom;
+	border-radius: 0;
+}

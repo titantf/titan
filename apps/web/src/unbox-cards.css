@@ -1,0 +1,456 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: rules are grouped by part of the stage, with the state overrides (dark, calm, Quiet) after the base; specificity, not order, decides them. */
+/*
+ * Unboxing, part 4 of 4 (imported in order by unbox.css): the haul, the
+ * card, rarity edges, the landing, and the calm version of the whole stage.
+ */
+@layer components {
+	/* The haul: dealt face down, turned one by one, then a scrolling grid. */
+	.unbox-grid {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 0.375rem;
+		align-content: flex-start;
+		justify-content: center;
+		max-height: min(62vh, 36rem);
+		padding: 3rem 0.5rem 1rem;
+		margin: auto 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		outline: none;
+		list-style: none;
+	}
+	.unbox-slot {
+		transition: opacity 280ms var(--micro-out);
+		animation: unbox-deal 460ms var(--micro-spring) calc(var(--i) * 35ms) both;
+	}
+	.unbox-grid[data-instant] .unbox-slot {
+		animation: none;
+	}
+	@keyframes unbox-deal {
+		from {
+			opacity: 0;
+			translate: 0 -36px;
+			rotate: -8deg;
+			scale: 0.6;
+		}
+	}
+	/* The card about to turn is held up and lit; the rest step back. */
+	.unbox[data-charging] .unbox-slot:not([data-charge]) {
+		opacity: 0.45;
+	}
+	.unbox-slot[data-charge] .unbox-card {
+		animation: unbox-charge 820ms ease-in-out both;
+	}
+	.unbox-slot[data-charge] .unbox-card-back {
+		box-shadow:
+			0 0 0 2px var(--rar),
+			0 0 24px 2px color-mix(in oklab, var(--rar) 60%, transparent);
+	}
+	@keyframes unbox-charge {
+		30% {
+			translate: 0 -6px;
+			rotate: -1.5deg;
+		}
+		45% {
+			rotate: 1.5deg;
+		}
+		60% {
+			rotate: -2deg;
+		}
+		75% {
+			rotate: 2.5deg;
+		}
+		90%,
+		100% {
+			translate: 0 -8px;
+			rotate: 0deg;
+			scale: 1.06;
+		}
+	}
+
+	/* The card. */
+	.unbox-card {
+		--w: 4.5rem;
+		position: relative;
+		width: var(--w);
+		perspective: 700px;
+	}
+	.unbox-card[data-size="lg"] {
+		--w: 7rem;
+	}
+	.unbox-card-inner {
+		position: relative;
+		aspect-ratio: 5 / 7;
+		transform-style: preserve-3d;
+		transition: transform 560ms var(--micro-spring) var(--delay, 0ms);
+	}
+	.unbox-card[data-flipped] .unbox-card-inner {
+		transform: rotateY(180deg);
+	}
+	.unbox-card[data-still] .unbox-card-inner {
+		transition: none;
+	}
+	.unbox-card-back,
+	.unbox-card-face {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		border-radius: 0.625rem;
+		-webkit-backface-visibility: hidden;
+		backface-visibility: hidden;
+	}
+	.unbox-card-back {
+		display: grid;
+		place-items: center;
+		padding: 0;
+		color: rgb(255 255 255 / 0.88);
+		background:
+			repeating-linear-gradient(
+				135deg,
+				rgb(255 255 255 / 0.045) 0 2px,
+				transparent 2px 7px
+			),
+			radial-gradient(90% 70% at 50% 28%, #2c3240, transparent),
+			linear-gradient(160deg, #22262f, #111318);
+		border: 0;
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.08),
+			0 3px 8px -3px rgb(0 0 0 / 0.45);
+		transition: box-shadow 300ms var(--micro-out);
+	}
+	button.unbox-card-back {
+		cursor: pointer;
+	}
+	button.unbox-card-back:hover {
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.22),
+			0 6px 14px -4px rgb(0 0 0 / 0.5);
+	}
+	.unbox-card-back:focus-visible,
+	.unbox-card-face-button:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+	.unbox-card-back-art {
+		position: absolute;
+		inset: 5px;
+		display: grid;
+		place-items: center;
+		border: 1px solid rgb(255 255 255 / 0.14);
+		border-radius: 0.4rem;
+	}
+
+	.unbox-card-face {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		align-items: center;
+		padding: 6px 5px;
+		color: var(--card-foreground);
+		text-align: center;
+		background:
+			linear-gradient(
+				transparent 30%,
+				color-mix(in srgb, var(--rar) 26%, transparent)
+			),
+			var(--card);
+		border: 1px solid color-mix(in srgb, var(--rar) 40%, transparent);
+		border-bottom: 3px solid var(--rar);
+		box-shadow: 0 3px 8px -4px rgb(0 0 0 / 0.35);
+		transform: rotateY(180deg);
+	}
+	.unbox-card-face-button {
+		font: inherit;
+		cursor: pointer;
+	}
+	.unbox-card-art,
+	.unbox-card-name,
+	.unbox-card-quality {
+		position: relative;
+		z-index: 1;
+	}
+	.unbox-card-art {
+		display: grid;
+		flex: 1;
+		place-items: center;
+		width: 100%;
+		min-height: 0;
+	}
+	.unbox-card-art > * {
+		max-width: 100%;
+		max-height: 100%;
+	}
+	.unbox-card-art img {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		transition: scale 200ms var(--micro-out);
+	}
+	.unbox-card-face-button:hover .unbox-card-art img {
+		scale: 1.12;
+	}
+	.unbox-card-name {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		width: 100%;
+		overflow: hidden;
+		-webkit-line-clamp: 2;
+		font-size: 10px;
+		font-weight: 600;
+		line-height: 1.15;
+		overflow-wrap: anywhere;
+	}
+	.unbox-card-quality {
+		font-size: 8.5px;
+		font-weight: 800;
+		line-height: 1.1;
+		/* Plain rarity colour where relative colour syntax is missing. */
+		color: var(--rar);
+		/* biome-ignore lint/suspicious/noDuplicateProperties: the fallback above */
+		color: oklch(from var(--rar) min(l, 0.52) c h);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+	}
+	.dark .unbox-card-quality {
+		color: oklch(from var(--rar) max(l, 0.74) c h);
+	}
+	.unbox-card[data-size="lg"] .unbox-card-face {
+		gap: 3px;
+		padding: 8px 7px;
+	}
+	.unbox-card[data-size="lg"] .unbox-card-name {
+		font-size: 12px;
+	}
+	.unbox-card[data-size="lg"] .unbox-card-quality {
+		font-size: 9.5px;
+	}
+	.unbox-card-badge {
+		position: absolute;
+		top: 4px;
+		left: 4px;
+		z-index: 2;
+		padding: 0 4px;
+		font-size: 9px;
+		font-weight: 800;
+		line-height: 14px;
+		color: var(--background);
+		background: var(--foreground);
+		border-radius: 4px;
+	}
+
+	/* Epic to Mythic: lit edges in the rarity colour. */
+	.unbox-card[data-tier="1"] .unbox-card-face {
+		border-color: var(--rar);
+		box-shadow:
+			inset 0 -22px 26px -14px color-mix(in srgb, var(--rar) 60%, transparent),
+			0 6px 18px -6px color-mix(in srgb, var(--rar) 70%, transparent);
+	}
+	/* Sacred and up: a drifting foil edge and a faint foil sheen. */
+	.unbox-card[data-tier="2"] .unbox-card-face {
+		border: 0;
+		box-shadow:
+			inset 0 -22px 26px -14px color-mix(in srgb, var(--rar) 60%, transparent),
+			0 8px 22px -6px color-mix(in srgb, var(--rar) 80%, transparent);
+	}
+	.unbox-card[data-tier="2"] .unbox-card-face::before,
+	.unbox-card[data-tier="2"] .unbox-card-face::after {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		content: "";
+		background: var(--unbox-foil);
+		background-size: 400% 100%;
+		border-radius: inherit;
+		animation: unbox-foil-drift 18s linear infinite alternate;
+	}
+	.unbox-card[data-tier="2"] .unbox-card-face::before {
+		z-index: 2;
+		padding: 2.5px;
+		mask:
+			linear-gradient(#000 0 0) content-box,
+			linear-gradient(#000 0 0);
+		mask-composite: exclude;
+	}
+	.unbox-card[data-tier="2"] .unbox-card-face::after {
+		z-index: 0;
+		opacity: 0.16;
+		mask-image: linear-gradient(transparent 20%, #000);
+	}
+	.dark .unbox-card[data-tier="2"] .unbox-card-face::after {
+		opacity: 0.22;
+	}
+
+	/* Landing: a pop as it turns, bigger the rarer. */
+	.unbox-card[data-flipped]:not([data-still]) {
+		animation: unbox-pop 600ms var(--micro-spring) var(--delay, 0ms);
+	}
+	.unbox-card[data-tier="1"][data-flipped]:not([data-still]) {
+		animation: unbox-pop-high 760ms var(--micro-spring) var(--delay, 0ms);
+	}
+	.unbox-card[data-tier="2"][data-flipped]:not([data-still]) {
+		animation: unbox-pop-top 1100ms var(--micro-spring) var(--delay, 0ms);
+	}
+	/* The top tier throws a foil ring as it lands. */
+	.unbox-card[data-tier="2"][data-flipped]:not([data-still])::after {
+		position: absolute;
+		inset: -6px;
+		z-index: -1;
+		padding: 3px;
+		pointer-events: none;
+		content: "";
+		background: var(--unbox-foil);
+		background-position: 35% 0;
+		background-size: 400% 100%;
+		border-radius: 0.95rem;
+		opacity: 0;
+		mask:
+			linear-gradient(#000 0 0) content-box,
+			linear-gradient(#000 0 0);
+		mask-composite: exclude;
+		animation: unbox-card-ring 1000ms var(--micro-out) var(--delay, 0ms);
+	}
+	@keyframes unbox-pop {
+		45% {
+			scale: 1.07;
+		}
+	}
+	@keyframes unbox-pop-high {
+		0% {
+			translate: 0 -8px;
+			scale: 1.06;
+		}
+		45% {
+			translate: 0 -10px;
+			scale: 1.16;
+		}
+	}
+	@keyframes unbox-pop-top {
+		0% {
+			translate: 0 -8px;
+			scale: 1.06;
+		}
+		35% {
+			translate: 0 -16px;
+			scale: 1.26;
+		}
+		70% {
+			translate: 0 -2px;
+			scale: 0.98;
+		}
+	}
+	@keyframes unbox-card-ring {
+		0% {
+			opacity: 1;
+			scale: 0.95;
+		}
+		100% {
+			opacity: 0;
+			scale: 1.45;
+		}
+	}
+
+	/*
+	 * The calm version: reduced motion, or the Quiet look. The crate glows,
+	 * then gives way; cards cross-fade instead of turning. Written twice, once
+	 * for each switch.
+	 */
+	@media (prefers-reduced-motion: reduce) {
+		.unbox,
+		.unbox .unbox-crate,
+		.unbox .unbox-crate-body,
+		.unbox .unbox-lid,
+		.unbox .unbox-seams,
+		.unbox .unbox-crate-glow,
+		.unbox .unbox-floor-glow,
+		.unbox-card,
+		.unbox-card::after,
+		.unbox-card-face::before,
+		.unbox-card-face::after,
+		.unbox-slot,
+		.unbox-slot .unbox-card {
+			animation: none !important;
+		}
+		.unbox .unbox-crate {
+			animation: unbox-calm-in 240ms ease-out both !important;
+		}
+		.unbox-slot {
+			animation: unbox-calm-in 240ms ease-out both !important;
+		}
+		.unbox-burst,
+		.unbox-rays {
+			display: none;
+		}
+		.unbox-card-inner {
+			transform: none !important;
+			transition: none;
+		}
+		.unbox-card-back,
+		.unbox-card-face {
+			transform: none;
+			transition: opacity 220ms ease var(--delay, 0ms);
+		}
+		.unbox-card-face {
+			opacity: 0;
+		}
+		.unbox-card[data-flipped] .unbox-card-face {
+			opacity: 1;
+		}
+		.unbox-card[data-flipped] .unbox-card-back {
+			opacity: 0;
+		}
+		.unbox[data-charging] .unbox-slot:not([data-charge]) {
+			opacity: 1;
+		}
+	}
+	[data-quiet] .unbox,
+	[data-quiet] .unbox .unbox-crate,
+	[data-quiet] .unbox .unbox-crate-body,
+	[data-quiet] .unbox .unbox-lid,
+	[data-quiet] .unbox .unbox-seams,
+	[data-quiet] .unbox .unbox-crate-glow,
+	[data-quiet] .unbox .unbox-floor-glow,
+	[data-quiet] .unbox-card,
+	[data-quiet] .unbox-card::after,
+	[data-quiet] .unbox-card-face::before,
+	[data-quiet] .unbox-card-face::after,
+	[data-quiet] .unbox-slot,
+	[data-quiet] .unbox-slot .unbox-card {
+		animation: none !important;
+	}
+	[data-quiet] .unbox .unbox-crate,
+	[data-quiet] .unbox-slot {
+		animation: unbox-calm-in 240ms ease-out both !important;
+	}
+	[data-quiet] .unbox-burst,
+	[data-quiet] .unbox-rays {
+		display: none;
+	}
+	[data-quiet] .unbox-card-inner {
+		transform: none !important;
+		transition: none;
+	}
+	[data-quiet] .unbox-card-back,
+	[data-quiet] .unbox-card-face {
+		transform: none;
+		transition: opacity 220ms ease var(--delay, 0ms);
+	}
+	[data-quiet] .unbox-card-face {
+		opacity: 0;
+	}
+	[data-quiet] .unbox-card[data-flipped] .unbox-card-face {
+		opacity: 1;
+	}
+	[data-quiet] .unbox-card[data-flipped] .unbox-card-back {
+		opacity: 0;
+	}
+	[data-quiet] .unbox[data-charging] .unbox-slot:not([data-charge]) {
+		opacity: 1;
+	}
+	@keyframes unbox-calm-in {
+		from {
+			opacity: 0;
+		}
+	}
+}

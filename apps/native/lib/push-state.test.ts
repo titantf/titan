@@ -1,0 +1,125 @@
+/// <reference types="bun" />
+import { describe, expect, test } from "bun:test";
+
+import {
+	badgeCount,
+	becameGranted,
+	createPendingReads,
+	keysForPush,
+	reminderFailureCopy,
+	shouldRegisterPush,
+	shouldSoftAsk,
+} from "./push-state";
+import { keys } from "./query-keys";
+
+describe("push registration", () => {
+	test("a phone removed from the device list is not registered again on start", () => {
+		expect(shouldRegisterPush({ optedOut: true, permission: "granted" })).toBe(
+			false
+		);
+		// …until the user turns push on for it again.
+		expect(
+			shouldRegisterPush({ force: true, optedOut: true, permission: "granted" })
+		).toBe(true);
+		expect(shouldRegisterPush({ optedOut: false, permission: "granted" })).toBe(
+			true
+		);
+		expect(
+			shouldRegisterPush({ force: true, optedOut: false, permission: "denied" })
+		).toBe(false);
+	});
+
+	test("permission granted outside the app triggers a registration", () => {
+		expect(becameGranted("denied", "granted")).toBe(true);
+		expect(becameGranted("undetermined", "granted")).toBe(true);
+		expect(becameGranted(null, "granted")).toBe(true);
+		expect(becameGranted("granted", "granted")).toBe(false);
+		expect(becameGranted("granted", "denied")).toBe(false);
+	});
+});
+
+describe("pending reads (push tapped before the session loaded)", () => {
+	test("are kept until a user is signed in, then sent once", async () => {
+		const reads = createPendingReads();
+		reads.add("n1");
+		reads.add("n1");
+		reads.add("n2");
+		const sent: string[][] = [];
+		expect(
+			await reads.flush((ids) => {
+				sent.push(ids);
+				return Promise.resolve();
+			})
+		).toBe(2);
+		expect(sent).toEqual([["n1", "n2"]]);
+		expect(await reads.flush(() => Promise.reject(new Error("unused")))).toBe(
+			0
+		);
+	});
+
+	test("a failed send keeps them for the next try", async () => {
+		const reads = createPendingReads();
+		reads.add("n1");
+		await expect(
+			reads.flush(() => Promise.reject(new Error("offline")))
+		).rejects.toThrow("offline");
+		expect(reads.size).toBe(1);
+	});
+});
+
+describe("foreground pushes (native-push-foreground-stale)", () => {
+	const has = (list: (readonly unknown[])[], key: readonly unknown[]) =>
+		list.some((k) => JSON.stringify(k) === JSON.stringify(key));
+
+	test("every push refreshes the inbox and the unread count", () => {
+		const out = keysForPush({ type: "summary", url: "/notifications" });
+		expect(has(out, keys.notifications())).toBe(true);
+		expect(has(out, keys.me())).toBe(true);
+		expect(has(out, keys.tradeCounts())).toBe(false);
+		expect(keysForPush(null).length).toBe(2);
+	});
+
+	test("trade and event pushes refresh their lists", () => {
+		const trade = keysForPush({ type: "trade.received", url: "/trading" });
+		expect(has(trade, keys.tradesAll())).toBe(true);
+		expect(has(trade, keys.tradeCounts())).toBe(true);
+		expect(has(keysForPush({ type: "event.reminder" }), keys.events())).toBe(
+			true
+		);
+	});
+
+	test("badge = unread count, never negative or fractional", () => {
+		expect(badgeCount(3)).toBe(3);
+		expect(badgeCount(0)).toBe(0);
+		expect(badgeCount(-2)).toBe(0);
+		expect(badgeCount(2.7)).toBe(2);
+		expect(badgeCount(undefined)).toBe(0);
+		expect(badgeCount(null)).toBe(0);
+	});
+});
+
+describe("push permission flow (native-push-permission-flow)", () => {
+	test("offered once after sign-in, only while the OS can still ask", () => {
+		expect(shouldSoftAsk({ asked: false, permission: "undetermined" })).toBe(
+			true
+		);
+		expect(shouldSoftAsk({ asked: true, permission: "undetermined" })).toBe(
+			false
+		);
+		for (const permission of ["granted", "denied", "unsupported"] as const) {
+			expect(shouldSoftAsk({ asked: false, permission })).toBe(false);
+		}
+	});
+
+	test("each reminder failure says why; denied offers Settings", () => {
+		expect(reminderFailureCopy("denied").action).toBe("settings");
+		expect(reminderFailureCopy("too-late").action).toBeNull();
+		expect(reminderFailureCopy("unsupported").action).toBeNull();
+		const labels = new Set(
+			(["denied", "too-late", "unsupported"] as const).map(
+				(r) => reminderFailureCopy(r).label
+			)
+		);
+		expect(labels.size).toBe(3);
+	});
+});

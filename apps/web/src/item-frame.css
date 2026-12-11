@@ -1,0 +1,61 @@
+/* The item frame and its quality fade. Imported by index.css. */
+
+@property --item-fade {
+	syntax: "<percentage>";
+	inherits: false;
+	initial-value: 18%;
+}
+
+/*
+ * The item frame of the old site (its assets/css/item.css, `.item-border-*`).
+ * No outline: the tile fades from clear at the top into its quality colour at
+ * the bottom and stands on a 2px rule of that colour. On hover the fade grows
+ * stronger and the picture grows a little. Mythic cycles its rule through
+ * pink, yellow and blue, as it did. `--q` is the quality colour (itemFrame()
+ * in components/items/item-image.tsx). A tile takes the old corner, 15px on
+ * its 93px tile; a card that names its own `rounded-*` keeps that.
+ */
+@layer components {
+	.item-frame {
+		background-image: linear-gradient(
+			transparent 20%,
+			color-mix(in srgb, var(--q, currentColor) var(--item-fade), transparent)
+		);
+		border-bottom: 2px solid var(--q, currentColor);
+		border-radius: min(16%, 15px);
+		transition: --item-fade 200ms ease-out;
+	}
+	.item-frame:hover,
+	.item-frame:focus-visible {
+		--item-fade: 48%;
+	}
+	.item-frame img {
+		transition: transform 200ms;
+	}
+	.item-frame:hover img {
+		transform: scale(1.2);
+	}
+	.item-frame[data-quality="mythic"] {
+		animation: item-frame-mythic 6s infinite;
+	}
+	@keyframes item-frame-mythic {
+		0%,
+		100% {
+			border-bottom-color: #ff66d9;
+		}
+		33% {
+			border-bottom-color: #ffff33;
+		}
+		66% {
+			border-bottom-color: #33ccff;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.item-frame[data-quality="mythic"] {
+			animation: none;
+		}
+		.item-frame:hover img {
+			transform: none;
+		}
+	}
+}

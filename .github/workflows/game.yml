@@ -1,0 +1,122 @@
+# Game API v1 + SourceMod plugins (docs/game/ARCHITECTURE.md §14.3).
+name: game
+# Manual runs only (workflow_dispatch): GitHub Actions is paid for this
+# private repository and every hosted job is refused for billing, so no
+# workflow starts by itself. Checks run with `bun run ci` on a developer PC
+# and in the server's capped builder before a deploy: docs/ops/ci.md.
+# Called by a manual ci.yml run (job `game`) or run on its own.
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions: { contents: read }
+env:
+  # Non-secret values that satisfy apps/server/.env.schema: the server suites
+  # import ENV (varlock refuses to load with required values missing).
+  NODE_ENV: test
+  BETTER_AUTH_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
+  BETTER_AUTH_URL: http://localhost:3001
+  CORS_ORIGIN: http://localhost:3001
+  DATABASE_URL: mongodb://127.0.0.1:27017/hype_ci?replicaSet=rs0
+  POLAR_SUCCESS_URL: http://localhost:3001/success
+  JOBS_ENABLED: "false"
+  TURBO_TELEMETRY_DISABLED: "1"
+jobs:
+  plugins:
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The compiler build, its sha256 and mirror URLs are pinned in
+      # game/vendor/lock.json (artifact `compiler`); the cache key follows it.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/hype-game-vendor
+          key: "game-vendor-${{ hashFiles('game/vendor/lock.json') }}"
+      - name: Fetch SourceMod (checksummed)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: game/scripts/vendor.sh fetch compiler .sm
+      - name: Compile plugins (SM 1.12, warnings as errors, each standalone)
+        run: >
+          SPCOMP=$PWD/.sm/addons/sourcemod/scripting/spcomp64
+          SM_INCLUDE=$PWD/.sm/addons/sourcemod/scripting/include
+          scripts/game/compile.sh --each-standalone --version "3.1.0.${{ github.run_number }}"
+      - name: Lint plugins
+        run: scripts/game/lint.sh
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      # The runbook install (docs/ops/game-servers.md): every lock.json install path lands,
+      # and the stock plugins it installs (adminmenu, required by spec.smx) have their deps.
+      - name: Install the server runtime and check it
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/tf"
+          game/scripts/vendor.sh install "$RUNNER_TEMP/tf"
+          bun scripts/game/plugin-deps.ts --installed "$RUNNER_TEMP/tf"
+      # One owner per command/convar/native/library across the titan plugins, the
+      # enabled vendored .smx and the stock plugins a server keeps
+      # (game/vendor/stock-plugins.json, docs/ops/game-servers.md); and
+      # scripting/include holds only includes a listed plugin reaches, with the
+      # committed SourceMod include list matching the pinned compiler.
+      - name: Plugin name collisions (with stock SourceMod)
+        run: bun run game:collisions --stock .sm/addons/sourcemod/scripting
+      - name: Vendored includes reachable
+        run: bun run game:includes --sm-include .sm/addons/sourcemod/scripting/include
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # Artifact storage is a metered GitHub quota (500 MB on Free): a full
+        # quota must not fail the job, and reports are kept only a few days.
+        continue-on-error: true
+        with: { name: titan-plugins, path: build/game/plugins/*.smx, retention-days: 7 }
+  backend:
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 20
+    env:
+      TEST_DATABASE_URL: "mongodb://127.0.0.1:27017/hype_test_game?replicaSet=rs0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - name: MongoDB replica set
+        run: scripts/ci/mongo-replset.sh
+      - run: bun install --frozen-lockfile
+      # titan-api in real SQLite (every SQL statement, the r4 fixes) + source pins.
+      - run: bun run game:test
+      - run: bun run --cwd packages/game-contract check
+      - run: bun run --cwd packages/game-contract docs:check
+      - run: bun run --cwd packages/game-contract sp:check
+      - run: bun test --cwd packages/game-contract src
+      # The server suites run from apps/server (its env schema lives there); they need no
+      # secrets. --isolate like `bun run test`: the suites share the mongoose connection
+      # and fail when run in one module graph. src/routes/game: the authz harness.
+      - run: bun test --isolate src/services/game src/services/servers src/routes/game
+        working-directory: apps/server
+      - run: bun run --cwd apps/server check-types
+  soak:
+    # Short fleet soak (scripts/soak/game-soak.ts, CI mode): 12 servers share one
+    # community week through the real API process and the plugin model; every
+    # counter, purchase and turn-in must land exactly once, no request may time
+    # out, and seqFloor must never move the outbox sequence. Long runs with
+    # faults: `bun run game:soak -- --minutes 30 --scenario full`.
+    runs-on: ${{ 'ubuntu-latest' }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version-file: .node-version, package-manager-cache: false }
+      - name: MongoDB replica set
+        run: scripts/ci/mongo-replset.sh
+      - run: bun install --frozen-lockfile
+      - run: bun run game:soak:ci
+        env:
+          SOAK_OUT: ${{ runner.temp }}/soak
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        # Artifact storage is a metered GitHub quota (500 MB on Free): a full
+        # quota must not fail the job, and reports are kept only a few days.
+        continue-on-error: true
+        with: { name: game-soak-report, path: "${{ runner.temp }}/soak", if-no-files-found: ignore, retention-days: 7 }

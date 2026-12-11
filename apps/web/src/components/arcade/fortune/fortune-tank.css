@@ -1,0 +1,69 @@
+/*
+ * Fort Fortune: the spins tank under the reels. A sandvich, the count, and a
+ * sight tube that fills to the timer's cap; bonus spins turn it gold.
+ */
+.ff-tank {
+	position: relative;
+	display: flex;
+	gap: 0.6rem;
+	align-items: center;
+	padding: 0.5rem 0.75rem 0.55rem 0.5rem;
+	background: #2f1f18;
+	border-radius: 0.6rem;
+}
+.ff-tank-icon {
+	flex: none;
+	width: 2.4rem;
+}
+.ff-tank-img {
+	width: 100%;
+	height: auto;
+}
+.ff-tank-read {
+	display: grid;
+	flex: 1;
+	gap: 0.28rem;
+}
+.ff-tank-read p {
+	line-height: 1;
+}
+.ff-tank-count {
+	font-size: 1.3rem;
+}
+.ff-tank-bonus {
+	font-size: 0.75rem;
+	color: #b6e39e;
+}
+.ff-tank-next {
+	font-size: 0.72rem;
+	font-weight: 700;
+}
+.ff-tube {
+	position: relative;
+	display: block;
+	height: 0.55rem;
+	overflow: hidden;
+	background: #140c08;
+	border-radius: 999px;
+}
+.ff-tube span {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: calc(var(--level) * 100%);
+	background: linear-gradient(
+		180deg,
+		#ffe39a 0 35%,
+		#e8a83a 35% 70%,
+		#a86a12 70%
+	);
+	border-radius: inherit;
+	transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ff-tank[data-bonus] .ff-tube span {
+	background: linear-gradient(
+		180deg,
+		#d4f2c2 0 35%,
+		#6fae57 35% 70%,
+		#3f7a2e 70%
+	);
+}

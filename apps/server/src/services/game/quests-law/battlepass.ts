@@ -1,0 +1,280 @@
+// Battle pass (legacy `titan/item/battlepass/*`): the active campaign, the
+// `battlepass` snapshot section, the reward kernel's `battlepassXp` handler
+// (level-up loop + level reward items, all inside the event transaction) and
+// the `GET /battlepass/:campaign` reward track.
+//
+// The legacy purchase (5 000 gems, dead code: never registered and never
+// charged) is not ported; progress documents are created lazily on the first
+// battle-pass XP grant, so every player progresses the active campaign.
+import {
+	BattlepassProgressModel,
+	BattlepassRewardModel,
+	CampaignModel,
+	type mongoose,
+	StoreItemModel,
+} from "@hype/db";
+import {
+	BATTLEPASS,
+	type BattlepassSection,
+	BattlepassSectionSchema,
+	type BattlepassTrack,
+} from "@hype/game-contract";
+
+import { getBattlepass } from "../../progression/battlepass";
+import { GameRejection } from "../core/errors";
+import type { EventCtx } from "../core/registry";
+import type { Reward, RewardHandler } from "../core/rewards";
+import type { ClientSession, ObjectId } from "../core/types";
+
+type Id = ObjectId | string;
+
+export interface ActiveCampaign {
+	_id: mongoose.Types.ObjectId;
+	endsAt: Date;
+	maxLevel: number;
+	name: string;
+	slug: string;
+	startsAt: Date;
+}
+
+const unix = (d: Date) => Math.floor(d.getTime() / 1000);
+
+/** Highest rewarded level of a campaign (legacy MAXLEVEL 101 when the track is empty). */
+async function maxLevelOf(
+	campaignId: mongoose.Types.ObjectId,
+	session?: ClientSession
+): Promise<number> {
+	const top = await BattlepassRewardModel.findOne(
+		{ campaignId },
+		{ level: 1 },
+		{ session }
+	)
+		.sort({ level: -1 })
+		.lean<{ level: number }>();
+	return top?.level && top.level > 0 ? top.level : BATTLEPASS.defaultMaxLevel;
+}
+
+/** The running campaign at `at` (enabled, started, not ended; newest start wins). */
+export async function activeCampaign(
+	at: Date,
+	session?: ClientSession
+): Promise<ActiveCampaign | null> {
+	const c = await CampaignModel.findOne(
+		{ enabled: true, endsAt: { $gt: at }, startsAt: { $lte: at } },
+		{ endsAt: 1, name: 1, slug: 1, startsAt: 1 },
+		{ session }
+	)
+		.sort({ startsAt: -1, _id: -1 })
+		.lean<Omit<ActiveCampaign, "maxLevel">>();
+	if (!c) {
+		return null;
+	}
+	return { ...c, maxLevel: await maxLevelOf(c._id, session) };
+}
+
+export interface BattlepassStatus {
+	campaign: ActiveCampaign | null;
+	level: number;
+	xp: number;
+}
+
+export async function battlepassStatus(
+	userId: Id,
+	at: Date,
+	session?: ClientSession
+): Promise<BattlepassStatus> {
+	const campaign = await activeCampaign(at, session);
+	if (!campaign) {
+		return { campaign: null, level: 0, xp: 0 };
+	}
+	const row = await BattlepassProgressModel.findOne(
+		{ campaignId: campaign._id, userId },
+		{ level: 1, xp: 1 },
+		{ session }
+	).lean<{ level?: number; xp?: number }>();
+	return { campaign, level: row?.level ?? 0, xp: row?.xp ?? 0 };
+}
+
+/** True while battle-pass XP still counts (an active campaign below its max level). */
+export const battlepassOpen = (s: BattlepassStatus): boolean =>
+	s.campaign !== null && s.level < s.campaign.maxLevel;
+
+/** `battlepass` snapshot section. */
+export async function loadBattlepassSection(
+	userId: Id | null,
+	now = new Date()
+): Promise<BattlepassSection> {
+	const status = userId
+		? await battlepassStatus(userId, now)
+		: {
+				campaign: await activeCampaign(now),
+				level: 0,
+				xp: 0,
+			};
+	return BattlepassSectionSchema.parse({
+		campaign: status.campaign
+			? {
+					endsAt: unix(status.campaign.endsAt),
+					name: status.campaign.name,
+					slug: status.campaign.slug,
+				}
+			: null,
+		level: status.level,
+		maxLevel: status.campaign?.maxLevel ?? 0,
+		xp: status.xp,
+		xpPerLevel: BATTLEPASS.xpPerLevel,
+	});
+}
+
+export interface BattlepassGrantResult {
+	applied: boolean;
+	campaign: string | null;
+	from: number;
+	items: string[];
+	level: number;
+	xp: number;
+}
+
+/**
+ * Reward kernel `battlepassXp` handler: adds XP to the active campaign and
+ * runs the level-up loop (legacy `BattlePass_LevelUp`), granting each new
+ * level's reward items through the kernel. Notice `battlepass.levelUp`.
+ */
+export const grantBattlepassXp: RewardHandler = async (
+	ctx: EventCtx,
+	{ reward, steamId, userId }
+) => {
+	const { amount } = reward as Extract<Reward, { kind: "battlepassXp" }>;
+	if (
+		!Number.isSafeInteger(amount) ||
+		amount < 0 ||
+		amount > BATTLEPASS.maxGrant
+	) {
+		throw new GameRejection("INVALID_REWARD", "Invalid battle-pass XP");
+	}
+	const campaign = await activeCampaign(ctx.occurredAt, ctx.session);
+	if (!campaign || amount === 0) {
+		return {
+			applied: false,
+			campaign: campaign?.slug ?? null,
+			from: 0,
+			items: [],
+			level: 0,
+			xp: 0,
+		} satisfies BattlepassGrantResult;
+	}
+	const row = await BattlepassProgressModel.findOneAndUpdate(
+		{ campaignId: campaign._id, userId },
+		{
+			$inc: { xp: amount },
+			$set: { steamId },
+			$setOnInsert: { level: 0, swords: 0 },
+		},
+		{ new: true, session: ctx.session, upsert: true }
+	).lean<{ _id: ObjectId; level: number; xp: number }>();
+	if (!row) {
+		throw new GameRejection("INTERNAL", "Battle pass progress not written");
+	}
+	const from = row.level;
+	let { level, xp } = row;
+	while (level < campaign.maxLevel && xp >= BATTLEPASS.xpPerLevel) {
+		level += 1;
+		xp -= BATTLEPASS.xpPerLevel;
+	}
+	if (level >= campaign.maxLevel) {
+		// Maxed: keep the XP of the last level, never beyond one level.
+		xp = Math.min(xp, BATTLEPASS.xpPerLevel);
+	}
+	const items: string[] = [];
+	if (level !== from || xp !== row.xp) {
+		await BattlepassProgressModel.updateOne(
+			{ _id: row._id },
+			{ $set: { level, xp } },
+			{ session: ctx.session }
+		);
+	}
+	if (level > from) {
+		const rewards = await BattlepassRewardModel.find(
+			{ campaignId: campaign._id, level: { $gt: from, $lte: level } },
+			{ itemId: 1, level: 1 },
+			{ session: ctx.session }
+		)
+			.sort({ level: 1, _id: 1 })
+			.lean<{ itemId: ObjectId; level: number }[]>();
+		if (rewards.length > 0) {
+			const summary = await ctx.rewards.grant(
+				userId,
+				rewards.map((r) => ({
+					itemRef: String(r.itemId),
+					kind: "item" as const,
+					qty: 1,
+				})),
+				{ reason: "battlepass.levelUp" }
+			);
+			items.push(...summary.items.map((i) => i.itemId));
+		}
+		const names = await StoreItemModel.find(
+			{ _id: { $in: items } },
+			{ name: 1, quality: 1 },
+			{ session: ctx.session }
+		).lean<{ _id: ObjectId; name: string; quality?: string }[]>();
+		const byId = new Map(names.map((n) => [String(n._id), n]));
+		ctx.notice(steamId, "battlepass.levelUp", {
+			campaign: campaign.name,
+			from,
+			items: items.map((id) => ({
+				id,
+				name: byId.get(id)?.name ?? "",
+				quality: byId.get(id)?.quality ?? "Common",
+			})),
+			level,
+		});
+	}
+	ctx.touch(steamId, "battlepass");
+	return {
+		applied: true,
+		campaign: campaign.slug,
+		from,
+		items,
+		level,
+		xp,
+	} satisfies BattlepassGrantResult;
+};
+
+/** `GET /battlepass/:campaign` (`current` = the active campaign): reward track. */
+export async function battlepassTrack(
+	slug: string,
+	now = new Date()
+): Promise<BattlepassTrack | null> {
+	let target = slug.toLowerCase();
+	if (target === "current") {
+		const active = await activeCampaign(now);
+		if (!active) {
+			return null;
+		}
+		target = active.slug;
+	}
+	const detail = await getBattlepass(target, null);
+	if (!detail) {
+		return null;
+	}
+	return {
+		campaign: {
+			endsAt: unix(new Date(detail.campaign.endsAt)),
+			name: detail.campaign.name,
+			slug: detail.campaign.slug,
+			startsAt: unix(new Date(detail.campaign.startsAt)),
+		},
+		levels: detail.levels.map((l) => ({
+			items: l.items.map((i) => ({
+				id: i.id,
+				name: i.name,
+				quality: i.quality,
+			})),
+			level: l.level,
+		})),
+		maxLevel:
+			detail.maxLevel > 0 ? detail.maxLevel : BATTLEPASS.defaultMaxLevel,
+		xpPerLevel: BATTLEPASS.xpPerLevel,
+	};
+}

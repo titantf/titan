@@ -1,0 +1,50 @@
+# The TF2 maps maps.py converts for Easy SFM, and their hand-picked spots.
+#
+#   map  | <id>     | <display name>
+#   spot | <map id> | <spot id> | <display name> | <x y z> | <yaw>
+#
+# <id> is the BSP's name under tf/maps (ids are [a-z0-9_-]). Spots from the
+# map's entities (spawns, intel, control points, the cart's start) come on
+# their own; a spot line adds one open place more, at most two per map.
+# x y z are Hammer units in the map's own space: x y where the spot goes,
+# z the height the floor search starts from (it looks straight down, so z
+# must be over the floor and under any roof). <yaw> is the facing in
+# degrees (0 = +x, 90 = +y), or - to face the widest open view.
+# Text after # is a comment.
+
+map  | ctf_2fort          | 2Fort
+spot | ctf_2fort          | bridge   | Bridge        | 0 -300 130     | -
+
+map  | pl_badwater        | Badwater Basin
+
+map  | cp_dustbowl        | Dustbowl
+
+map  | koth_harvest_final | Harvest
+# Beside the middle ammo packs, between each spawn and the point. BLU's
+# faces as RED's does (45), turned half round: its widest view is along the
+# porch, which puts the porch rail between the camera and the mercs.
+spot | koth_harvest_final | red-yard | RED yard      | 96 -640 120    | -
+spot | koth_harvest_final | blu-yard | BLU yard      | -96 640 120    | 225
+
+map  | pl_upward          | Upward
+
+map  | koth_viaduct       | Viaduct
+# The health and ammo ledges on each team's half.
+spot | koth_viaduct       | red-side | RED side      | -600 1328 230  | -
+spot | koth_viaduct       | blu-side | BLU side      | -600 -1328 230 | -
+
+map  | cp_well            | Well
+
+map  | ctf_turbine        | Turbine
+# The middle room's floor, beside its health kit.
+spot | ctf_turbine        | middle   | Middle room   | 256 -720 -190  | -
+
+# Night maps: the moon is the sun here and the lamps do most of the work.
+map  | koth_harvest_event | Harvest Event
+spot | koth_harvest_event | red-yard | RED yard      | 96 -640 120    | -
+spot | koth_harvest_event | blu-yard | BLU yard      | -96 640 120    | 225
+
+map  | ctf_doublecross    | Doublecross
+# The open concrete at each end of the bridge, under the night sky.
+spot | ctf_doublecross    | red-yard | RED yard      | -496 -128 64   | -
+spot | ctf_doublecross    | blu-yard | BLU yard      | 496 128 64     | -

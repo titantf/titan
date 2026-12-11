@@ -1,0 +1,130 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Build outputs
+dist
+build
+*.tsbuildinfo
+
+# Generated files
+apps/web/src/routeTree.gen.ts
+local.db
+local.db-*
+
+# Environment variables
+.env
+.env*.local
+
+# IDEs and editors
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs
+/logs
+.evlog/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Turbo
+.turbo
+.nx
+
+# Better-T-Stack
+.alchemy
+.vercel
+
+# Testing
+coverage
+.nyc_output
+
+# Misc
+*.tgz
+# Vendored packages that are not on npm yet (vendor/: the Alchemy SDK).
+!vendor/*.tgz
+.cache
+tmp
+temp
+
+# Game server: titan-api secrets and local state (docs/game/ARCHITECTURE.md §3)
+game/tf/addons/sourcemod/configs/titan/api.cfg
+game/tf/addons/sourcemod/configs/titan/*.local.cfg
+game/tf/addons/sourcemod/configs/titan/secrets.cfg
+game/tf/addons/sourcemod/data/sqlite/titan_local*
+# Server-local credentials (copy the *.example.cfg next to them)
+game/tf/addons/sourcemod/configs/RemoteTargets.cfg
+# MaxMind GeoLite2 databases: fetched at deploy by geoipupdate (docs/game/VENDOR.md)
+game/tf/addons/sourcemod/configs/geoip/*.mmdb
+# SourceMod / Metamod / extension binaries: game/scripts/vendor.sh installs them
+# from game/vendor/lock.json (pinned + sha256)
+game/tf/addons/sourcemod/bin/
+game/tf/addons/sourcemod/extensions/**/*.so
+game/tf/addons/metamod/bin/
+game/**/*.exe
+# Compiled plugins: only the vendored third-party plugins listed in
+# game/vendor/plugins.json are committed
+game/**/*.smx
+!game/tf/addons/sourcemod/plugins/*.smx
+!game/tf/addons/sourcemod/plugins/disabled/*.smx
+# Compiled game plugins (scripts/game/compile.sh output)
+build/game/
+# Playwright e2e (apps/web/e2e): screenshots, sessions, seed ids, reports
+apps/web/e2e/__screenshots__
+apps/web/e2e/.auth
+apps/web/e2e/.results
+apps/web/e2e/.logs
+apps/web/e2e/.output
+apps/web/e2e/.report
+apps/web/e2e/.output-docs
+apps/web/e2e/.report-docs
+apps/desktop/public/THIRD_PARTY_NOTICES-rust.txt
+
+# TF2 assets (Valve files): linked in by tools/tf-assets/link.ts, never committed
+apps/web/public/assets/tf
+# Valve game files and TF2 fonts the project uses: fetched by
+# scripts/valve-assets/fetch.ts (manifest.json), never committed
+game/tf/models/
+game/tf/materials/
+apps/web/public/update/tf2-*.ttf
+
+# Python bytecode (tools/tf-assets run under Blender)
+__pycache__/
+*.pyc
+
+# Agent tooling and residue: third-party skills, editor agent configs and
+# scratch notes stay out of the repo (.mcp.json is the one shared MCP config)
+.agents/
+.claude/skills/
+.claude/commands/
+.claude/agents/
+.claude/settings.local.json
+.codex/
+.cursor/
+.windsurf/
+skills-lock.json
+/TRAIN*.md
+/WAVE*.md
+/PLAN*.md
+/HANDOFF*.md
+/NOTES*.md
+/STATUS*.md
+/*-report.md
+*.bak
+*.orig
+*.rej
+package-lock.json
+yarn.lock
+pnpm-lock.yaml

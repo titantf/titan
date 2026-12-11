@@ -1,0 +1,283 @@
+// Trade posts: create, edit, bump, close. A post holds nothing (no item is
+// locked, no credits or gems move here); these writes only touch the
+// `trade_posts` collection. What a post stores is built in
+// ./trade-post-fields.ts.
+import {
+	TRADE_POST_EXPIRY_DAYS,
+	TRADE_POST_MAX_OPEN,
+	TRADE_POST_MAX_POSTS_PER_ITEM,
+	type TradePostCloseReason,
+} from "@hype/contracts/trade-post-limits";
+import type { TradePost, TradePostUsage } from "@hype/contracts/trade-posts";
+import { TradePostModel } from "@hype/db";
+import { isDuplicateKeyError } from "@hype/db/lib/errors";
+import { randomInt } from "@hype/db/lib/fair";
+import { withTransaction } from "@hype/db/lib/tx";
+
+import {
+	type Actor,
+	type Id,
+	MarketError,
+	type ObjectId,
+	type Session,
+	toObjectId,
+} from "./common";
+import { type PostInput, postFields } from "./trade-post-fields";
+import {
+	BUMP_COOLDOWN_MS,
+	type PostLean,
+	toPostView,
+} from "./trade-post-views";
+
+export type { PostInput, PostWantInput } from "./trade-post-fields";
+
+export const POST_EXPIRY_MS = TRADE_POST_EXPIRY_DAYS * 86_400_000;
+
+const CODE_ALPHABET = "bcdfghjkmnpqrstvwxz23456789";
+const CODE_LENGTH = 7;
+const CREATE_ATTEMPTS = 5;
+const SLOTS = Array.from({ length: TRADE_POST_MAX_OPEN }, (_, n) => n);
+
+/** Short share code: 7 characters without vowels (no accidental words). */
+export const newPostCode = (): string =>
+	Array.from(
+		{ length: CODE_LENGTH },
+		() => CODE_ALPHABET[randomInt(0, CODE_ALPHABET.length)]
+	).join("");
+
+const NOT_FOUND = "This trade post does not exist.";
+const CLOSED = "This trade post is closed.";
+
+type OpenPost = Pick<PostLean, "_id" | "has" | "slot">;
+
+const openPostsOf = (userId: ObjectId, session?: Session) =>
+	TradePostModel.find(
+		{ status: "open", userId },
+		{ has: 1, slot: 1 },
+		session ? { session } : {}
+	).lean<OpenPost[]>();
+
+/** How many of `posts` show each inventory item. */
+function itemUseOf(posts: OpenPost[]): Map<string, number> {
+	const use = new Map<string, number>();
+	for (const post of posts) {
+		for (const h of post.has) {
+			const key = String(h.inventoryItemId);
+			use.set(key, (use.get(key) ?? 0) + 1);
+		}
+	}
+	return use;
+}
+
+/** One inventory item may be on at most 2 of the player's open posts. */
+function assertItemUse(
+	others: OpenPost[],
+	has: { inventoryItemId: ObjectId }[]
+) {
+	const use = itemUseOf(others);
+	if (
+		has.some(
+			(h) =>
+				(use.get(String(h.inventoryItemId)) ?? 0) >=
+				TRADE_POST_MAX_POSTS_PER_ITEM
+		)
+	) {
+		throw new MarketError(
+			409,
+			"ITEM_POST_LIMIT",
+			`An item can be on at most ${TRADE_POST_MAX_POSTS_PER_ITEM} of your open posts.`
+		);
+	}
+}
+
+/**
+ * Create a post. The player's open posts are read inside the transaction and
+ * the new post takes the lowest free `slot` (unique per player): two creates
+ * racing for the last slot cannot both commit, so the open-post limit and
+ * the per-item limit hold under concurrency. A lost race is retried.
+ */
+export async function createPost(
+	actor: Actor,
+	input: PostInput,
+	now = new Date()
+): Promise<TradePost> {
+	const userId = toObjectId(actor.userId);
+	for (let attempt = 1; ; attempt += 1) {
+		try {
+			// biome-ignore lint/performance/noAwaitInLoops: retry of a lost slot race
+			const id = await withTransaction(async (session) => {
+				const open = await openPostsOf(userId, session);
+				const taken = new Set(open.map((p) => p.slot));
+				const slot = SLOTS.find((n) => !taken.has(n));
+				if (open.length >= TRADE_POST_MAX_OPEN || slot === undefined) {
+					throw new MarketError(
+						409,
+						"POST_LIMIT",
+						`You can have at most ${TRADE_POST_MAX_OPEN} open trade posts. Close one first.`
+					);
+				}
+				const fields = await postFields(actor, input, session);
+				assertItemUse(open, fields.has);
+				const [doc] = await TradePostModel.create(
+					[
+						{
+							...fields,
+							bumpedAt: now,
+							code: newPostCode(),
+							expiresAt: new Date(now.getTime() + POST_EXPIRY_MS),
+							slot,
+							steamId: actor.steamId ?? undefined,
+							userId,
+						},
+					],
+					{ session }
+				);
+				if (!doc) {
+					throw new Error("Trade post insert failed");
+				}
+				return doc._id as ObjectId;
+			});
+			return await readOwn(actor, id);
+		} catch (error) {
+			if (!isDuplicateKeyError(error) || attempt >= CREATE_ATTEMPTS) {
+				throw error;
+			}
+		}
+	}
+}
+
+async function readOwn(actor: Actor, id: Id): Promise<TradePost> {
+	const post = await TradePostModel.findOne({
+		_id: toObjectId(id),
+		userId: toObjectId(actor.userId),
+	}).lean<PostLean>();
+	if (!post) {
+		throw new MarketError(404, "NOT_FOUND", NOT_FOUND);
+	}
+	return toPostView(post, actor.userId);
+}
+
+/** Replace the contents of the caller's open post. Does not bump it. */
+export async function editPost(
+	actor: Actor,
+	postId: Id,
+	input: PostInput
+): Promise<TradePost> {
+	const userId = toObjectId(actor.userId);
+	const _id = toObjectId(postId);
+	await withTransaction(async (session) => {
+		const open = await openPostsOf(userId, session);
+		if (!open.some((p) => String(p._id) === String(_id))) {
+			const exists = await TradePostModel.exists({ _id, userId }).session(
+				session
+			);
+			throw exists
+				? new MarketError(409, "POST_CLOSED", CLOSED)
+				: new MarketError(404, "NOT_FOUND", NOT_FOUND);
+		}
+		const fields = await postFields(actor, input, session);
+		assertItemUse(
+			open.filter((p) => String(p._id) !== String(_id)),
+			fields.has
+		);
+		const res = await TradePostModel.updateOne(
+			{ _id, status: "open", userId },
+			{ $set: fields },
+			{ session }
+		);
+		if (res.matchedCount !== 1) {
+			throw new MarketError(409, "POST_CLOSED", CLOSED);
+		}
+	});
+	return readOwn(actor, _id);
+}
+
+/**
+ * Put the caller's post on top of the board. One bump per post per 60
+ * minutes, enforced by the conditional update (two bumps at once: one wins).
+ * Bumps are free; there is no paid or staff bump.
+ */
+export async function bumpPost(
+	actor: Actor,
+	postId: Id,
+	now = new Date()
+): Promise<TradePost> {
+	const filter = { _id: toObjectId(postId), userId: toObjectId(actor.userId) };
+	const post = await TradePostModel.findOneAndUpdate(
+		{
+			...filter,
+			bumpedAt: { $lte: new Date(now.getTime() - BUMP_COOLDOWN_MS) },
+			status: "open",
+		},
+		{
+			$inc: { bumpCount: 1 },
+			$set: {
+				bumpedAt: now,
+				expiresAt: new Date(now.getTime() + POST_EXPIRY_MS),
+			},
+		},
+		{ returnDocument: "after" }
+	).lean<PostLean>();
+	if (post) {
+		return toPostView(post, actor.userId);
+	}
+	const current = await TradePostModel.findOne(filter).lean<PostLean>();
+	if (!current) {
+		throw new MarketError(404, "NOT_FOUND", NOT_FOUND);
+	}
+	if (current.status !== "open") {
+		throw new MarketError(409, "POST_CLOSED", CLOSED);
+	}
+	const nextBumpAt = new Date(current.bumpedAt.getTime() + BUMP_COOLDOWN_MS);
+	const waitSeconds = Math.max(
+		1,
+		Math.ceil((nextBumpAt.getTime() - now.getTime()) / 1000)
+	);
+	throw Object.assign(
+		new MarketError(
+			409,
+			"BUMP_COOLDOWN",
+			`You can bump this post again in ${Math.ceil(waitSeconds / 60)} min.`,
+			{ nextBumpAt: nextBumpAt.toISOString() }
+		),
+		{ retryAfterSeconds: waitSeconds }
+	);
+}
+
+/** The update that closes an open post and frees its slot. */
+export const closeUpdate = (
+	reason: TradePostCloseReason,
+	now: Date,
+	extra: Record<string, unknown> = {}
+) => ({
+	$set: { closedAt: now, closedReason: reason, status: "closed", ...extra },
+	$unset: { slot: 1 },
+});
+
+/** Close the caller's own post. Closing a closed post returns it unchanged. */
+export async function closePost(
+	actor: Actor,
+	postId: Id,
+	now = new Date()
+): Promise<TradePost> {
+	const filter = { _id: toObjectId(postId), userId: toObjectId(actor.userId) };
+	await TradePostModel.updateOne(
+		{ ...filter, status: "open" },
+		closeUpdate("owner", now)
+	);
+	return readOwn(actor, filter._id);
+}
+
+/** The caller's use of the posting limits (new post form). */
+export async function postUsage(userId: Id): Promise<TradePostUsage> {
+	const open = await openPostsOf(toObjectId(userId));
+	return {
+		itemUse: [...itemUseOf(open)].map(([inventoryItemId, posts]) => ({
+			inventoryItemId,
+			posts,
+		})),
+		maxOpenPosts: TRADE_POST_MAX_OPEN,
+		maxPostsPerItem: TRADE_POST_MAX_POSTS_PER_ITEM,
+		openPosts: open.length,
+	};
+}

@@ -1,0 +1,237 @@
+/*
+ * Contracts, part 2 of 4 (imported in order by contracts.css): the
+ * contract card, its folded flap, the Elite edge, the grade tab and the
+ * segmented bar.
+ */
+@layer components {
+	/* ------------------------------------------------------------------ */
+	/* The card.                                                           */
+	/* ------------------------------------------------------------------ */
+
+	.ct-card {
+		--ct-c: oklch(0.78 0.18 150);
+		--ct-ink: oklch(0.5 0.14 150);
+		--ct-fold: 1.25rem;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		height: 100%;
+		padding: 0.875rem 1rem 0.875rem;
+		container-type: inline-size;
+		overflow: hidden;
+		background: var(--card);
+		border-radius: 0.875rem;
+		box-shadow: inset 0 3px 0 var(--ct-c);
+		/* The dog-ear: the top right corner is cut off. */
+		clip-path: polygon(
+			0 0,
+			calc(100% - var(--ct-fold)) 0,
+			100% var(--ct-fold),
+			100% 100%,
+			0 100%
+		);
+		transform-origin: 50% 50%;
+	}
+	/* The folded-over flap. */
+	.ct-card::before {
+		position: absolute;
+		top: 0;
+		right: 0;
+		width: var(--ct-fold);
+		height: var(--ct-fold);
+		content: "";
+		background: linear-gradient(
+			225deg,
+			transparent 50%,
+			color-mix(in oklab, var(--foreground) 11%, var(--card)) 50%
+		);
+		border-bottom-left-radius: 0.3rem;
+		box-shadow: -1px 1px 2px rgb(0 0 0 / 0.08);
+	}
+	.ct-card[data-difficulty="medium"] {
+		--ct-c: oklch(0.837 0.129 216.1);
+		--ct-ink: oklch(0.5 0.1 224);
+	}
+	.ct-card[data-difficulty="hard"] {
+		--ct-c: oklch(0.74 0.165 52);
+		--ct-ink: oklch(0.55 0.16 45);
+	}
+	.ct-card[data-difficulty="elite"] {
+		--ct-c: oklch(0.831 0.139 72);
+		--ct-ink: oklch(0.56 0.13 70);
+		box-shadow: none;
+	}
+	.dark .ct-card {
+		--ct-ink: oklch(0.8 0.18 150);
+	}
+	.dark .ct-card[data-difficulty="medium"] {
+		--ct-ink: oklch(0.837 0.129 216.1);
+	}
+	.dark .ct-card[data-difficulty="hard"] {
+		--ct-ink: oklch(0.76 0.165 52);
+	}
+	.dark .ct-card[data-difficulty="elite"] {
+		--ct-ink: oklch(0.831 0.139 72);
+	}
+	/* Elite wears the drifting gradient along its top edge. */
+	.ct-card[data-difficulty="elite"] .ct-body::before {
+		position: absolute;
+		inset: 0 0 auto;
+		height: 3px;
+		content: "";
+		background-image: var(--ct-2026);
+		background-size: 400% 100%;
+		animation: ct-drift-one 28s linear infinite alternate;
+	}
+
+	.ct-body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+	.ct-head {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: 0.25rem;
+		padding-right: calc(var(--ct-fold) - 0.375rem);
+	}
+
+	/* The grade tab: a printed tag with an outer rule, set down a bit crooked. */
+	.ct-grade {
+		display: inline-flex;
+		align-items: center;
+		height: 1.375rem;
+		padding: 0 0.5rem;
+		margin-left: 0.125rem;
+		font-family: var(--font-display);
+		font-size: 0.6875rem;
+		font-weight: 800;
+		line-height: 1;
+		color: #0b0b0d;
+		text-transform: uppercase;
+		letter-spacing: 0.16em;
+		background: var(--ct-c);
+		border-radius: 3px;
+		/* A thin dark rule printed inside the edge. */
+		box-shadow:
+			inset 0 0 0 2px var(--ct-c),
+			inset 0 0 0 3.25px rgb(0 0 0 / 0.5);
+		mask-image: var(--ct-ink-mask);
+		mask-size: 120px 60px;
+		rotate: -2.5deg;
+	}
+	.ct-card[data-difficulty="elite"] .ct-grade {
+		background-image: var(--ct-2026);
+		background-size: 400% 100%;
+		box-shadow: inset 0 0 0 1.5px rgb(0 0 0 / 0.5);
+		animation: ct-drift-one 24s linear infinite alternate;
+	}
+	@keyframes ct-drift-one {
+		from {
+			background-position: 0% 0;
+		}
+		to {
+			background-position: 100% 0;
+		}
+	}
+	.ct-file {
+		font-size: 0.6875rem;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		color: var(--muted-foreground);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+	}
+
+	.ct-title {
+		margin-top: 0.25rem;
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: var(--ct-ink);
+		text-transform: uppercase;
+		letter-spacing: 0.1em;
+	}
+	.ct-card[data-difficulty="elite"] .ct-title {
+		color: var(--foreground);
+	}
+	.ct-objective {
+		font-family: var(--font-display);
+		font-size: 1.25rem;
+		font-weight: 800;
+		line-height: 1.15;
+		text-wrap: balance;
+		overflow-wrap: anywhere;
+	}
+	.ct-meta {
+		margin-top: -0.25rem;
+		font-size: 0.8125rem;
+		color: var(--muted-foreground);
+	}
+
+	/* The bar: chunky, cut into segments (one per step for small goals). */
+	.ct-progress {
+		display: grid;
+		gap: 0.375rem;
+		margin-top: 0.25rem;
+	}
+	.ct-bar {
+		--ct-gap: 3px;
+		position: relative;
+		height: 0.75rem;
+		overflow: hidden;
+		background: var(--tint-strong);
+		border-radius: 4px;
+		mask-image: linear-gradient(
+			90deg,
+			#000 calc(100% - var(--ct-gap)),
+			transparent 0
+		);
+		mask-repeat: repeat-x;
+		mask-size: calc((100% + var(--ct-gap)) / var(--ct-seg, 10)) 100%;
+	}
+	.ct-bar-fill {
+		height: 100%;
+		background-color: var(--ct-c);
+		background-image: linear-gradient(
+			rgb(255 255 255 / 0.4),
+			rgb(255 255 255 / 0) 55%
+		);
+		transition: width 900ms var(--micro-out);
+	}
+	.ct-card[data-difficulty="elite"] .ct-bar-fill {
+		background-image:
+			linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 55%),
+			var(--ct-2026);
+		background-size:
+			100% 100%,
+			400% 100%;
+		animation: ct-drift 28s linear infinite alternate;
+	}
+	.ct-count {
+		display: flex;
+		gap: 0.25rem;
+		align-items: baseline;
+		font-size: 0.875rem;
+		font-variant-numeric: tabular-nums;
+	}
+	.ct-count-now {
+		font-weight: 800;
+	}
+	.ct-count-of {
+		color: var(--muted-foreground);
+		white-space: pre;
+	}
+	.ct-count-pct {
+		margin-left: auto;
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: var(--ct-ink);
+	}
+	.ct-card[data-difficulty="elite"] .ct-count-pct {
+		color: var(--foreground);
+	}
+}

@@ -1,0 +1,36 @@
+/*
+ * Realm palette: one colour per docs realm (src/lib/realms.ts), for light
+ * (:root) and dark (.dark). global.css turns the active realm's colour into
+ * the docs primary colour. Keep only these variables in this file.
+ *
+ * Rule (src/lib/realms-palette.test.ts): hex values, every light value at
+ * least 4.5:1 against white, every dark value at least 4.5:1 against black.
+ *
+ * Fallback palette: Titan orange for getting-started, Team Fortress 2 item
+ * quality colours for the rest, lightness adjusted per mode, hue kept.
+ */
+:root {
+	--getting-started-color: #ae4c07;
+	--servers-color: #476291;
+	--economy-color: #786500;
+	--casino-color: #8650ac;
+	--progression-color: #4d7455;
+	--community-color: #497230;
+	--help-color: #1b7552;
+	--rules-color: #aa0000;
+	--legal-color: #696969;
+	--api-color: #a50f79;
+}
+
+.dark {
+	--getting-started-color: #eb6709;
+	--servers-color: #7d91b2;
+	--economy-color: #ffd700;
+	--casino-color: #aa84c5;
+	--progression-color: #829e88;
+	--community-color: #70b04a;
+	--help-color: #38f3ab;
+	--rules-color: #d58080;
+	--legal-color: #b2b2b2;
+	--api-color: #ce7bb5;
+}

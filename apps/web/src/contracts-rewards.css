@@ -1,0 +1,241 @@
+/*
+ * Contracts, part 3 of 4 (imported in order by contracts.css): the tear
+ * line, rewards and reroll, the complete stamp and the phone spacing.
+ */
+@layer components {
+	/* Tear line, then the rewards and the reroll. */
+	.ct-foot {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		align-items: center;
+		justify-content: space-between;
+		padding-top: 0.75rem;
+		margin-top: auto;
+		border-top: 1.5px dashed var(--ct-paper-rule);
+	}
+	.ct-rewards {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem;
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+	.ct-chip,
+	.ct-paid {
+		display: inline-flex;
+		gap: 0.25rem;
+		align-items: center;
+		height: 1.5rem;
+		padding: 0 0.5rem;
+		font-size: 0.75rem;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+		background: var(--tint);
+		border-radius: 9999px;
+	}
+	.ct-chip svg,
+	.ct-paid svg {
+		flex: none;
+		width: 0.85rem;
+		height: 0.85rem;
+	}
+	.ct-chip[data-kind="credits"] svg {
+		color: oklch(0.62 0.14 75);
+	}
+	.ct-chip[data-kind="xp"] svg {
+		color: oklch(0.5 0.1 224);
+	}
+	.ct-chip[data-kind="pass"] svg {
+		color: oklch(0.55 0.16 45);
+	}
+	.dark .ct-chip[data-kind="credits"] svg {
+		color: oklch(0.831 0.139 72);
+	}
+	.dark .ct-chip[data-kind="xp"] svg {
+		color: oklch(0.837 0.129 216.1);
+	}
+	.dark .ct-chip[data-kind="pass"] svg {
+		color: oklch(0.76 0.165 52);
+	}
+	.ct-rewards[data-paid] .ct-chip {
+		color: var(--muted-foreground);
+	}
+	.ct-paid {
+		font-weight: 700;
+		color: var(--success);
+		background: color-mix(in oklab, var(--success) 14%, transparent);
+	}
+	.ct-reroll {
+		margin-left: auto;
+	}
+	.ct-card[data-rerolling] .ct-dice {
+		animation: ct-dice 700ms cubic-bezier(0.5, 0, 0.5, 1) infinite;
+	}
+	@keyframes ct-dice {
+		to {
+			rotate: 360deg;
+		}
+	}
+
+	/* Complete: the order fades back a little; the rewards stay clear. */
+	.ct-card .ct-head,
+	.ct-card .ct-title,
+	.ct-card .ct-objective,
+	.ct-card .ct-meta,
+	.ct-card .ct-progress {
+		transition:
+			opacity 400ms ease-out 300ms,
+			filter 400ms ease-out 300ms;
+	}
+	.ct-card[data-complete] .ct-head,
+	.ct-card[data-complete] .ct-title,
+	.ct-card[data-complete] .ct-objective,
+	.ct-card[data-complete] .ct-meta,
+	.ct-card[data-complete] .ct-progress {
+		opacity: 0.55;
+		filter: saturate(0.6);
+	}
+	/* The title stays easy to read; the bar steps back under the stamp. */
+	.ct-card[data-complete] .ct-title {
+		opacity: 0.85;
+	}
+	.ct-card[data-complete] .ct-progress {
+		opacity: 0.4;
+	}
+
+	/* The stamp lands on the progress bar, which says nothing new once the
+	   order is done, and leaves the title above it readable. */
+	.ct-stamp {
+		position: absolute;
+		inset: 0 0 5.25rem;
+		z-index: 2;
+		display: grid;
+		place-items: end center;
+		pointer-events: none;
+	}
+	.ct-stamp-word {
+		display: block;
+		padding: 0.45rem 1rem 0.4rem;
+		font-family: var(--font-display);
+		font-size: clamp(1.125rem, 8.5cqi, 1.5rem);
+		font-weight: 900;
+		line-height: 1;
+		color: var(--ct-ink);
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+		border: 3.5px solid currentColor;
+		border-radius: 0.5rem;
+		/* The second, thinner rule inside the first. */
+		box-shadow:
+			inset 0 0 0 2.5px var(--card),
+			inset 0 0 0 4px currentColor;
+		opacity: 0.9;
+		mask-image: var(--ct-ink-mask);
+		mask-size: 180px 90px;
+		transform: rotate(-11deg);
+	}
+	.ct-stamp[data-live] .ct-stamp-word {
+		animation: ct-stamp-in 560ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
+	}
+	/* A breath of ink pressed out around it on impact. */
+	.ct-stamp[data-live]::before {
+		position: absolute;
+		width: 11rem;
+		height: 4.5rem;
+		content: "";
+		background: radial-gradient(
+			closest-side,
+			color-mix(in oklab, var(--ct-ink) 30%, transparent),
+			transparent
+		);
+		border-radius: 50%;
+		opacity: 0;
+		animation: ct-stamp-breath 700ms ease-out 200ms both;
+	}
+	.ct-card:has(.ct-stamp[data-live]) {
+		animation: ct-thud 360ms ease-out 200ms both;
+	}
+	@keyframes ct-stamp-in {
+		0% {
+			opacity: 0;
+			transform: rotate(-3deg) scale(2.6);
+		}
+		40% {
+			opacity: 0.9;
+			transform: rotate(-12deg) scale(0.93);
+		}
+		62% {
+			transform: rotate(-10.5deg) scale(1.03);
+		}
+		100% {
+			opacity: 0.9;
+			transform: rotate(-11deg) scale(1);
+		}
+	}
+	@keyframes ct-stamp-breath {
+		0% {
+			opacity: 0.9;
+			scale: 0.7;
+		}
+		100% {
+			opacity: 0;
+			scale: 1.5;
+		}
+	}
+	@keyframes ct-thud {
+		0%,
+		100% {
+			scale: 1;
+		}
+		30% {
+			scale: 0.975;
+		}
+	}
+
+	/* Reroll: turn away edge on, then the new order turns back in. */
+	.ct-card[data-flip="out"] {
+		animation: ct-flip-out 240ms cubic-bezier(0.55, 0, 0.8, 0.35) forwards;
+	}
+	.ct-card[data-flip="in"] {
+		animation: ct-flip-in 360ms cubic-bezier(0.2, 0.9, 0.3, 1.18) both;
+	}
+	@keyframes ct-flip-out {
+		to {
+			transform: perspective(900px) rotateY(90deg);
+		}
+	}
+	@keyframes ct-flip-in {
+		from {
+			transform: perspective(900px) rotateY(-90deg);
+		}
+		to {
+			transform: perspective(900px) rotateY(0deg);
+		}
+	}
+	@keyframes ct-fade-out {
+		to {
+			opacity: 0;
+		}
+	}
+	@keyframes ct-fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	/* Phones: a little tighter. */
+	@media (max-width: 30rem) {
+		.ct-set-title {
+			font-size: 1.25rem;
+		}
+		.ct-objective {
+			font-size: 1.125rem;
+		}
+		.ct-track {
+			width: 100%;
+		}
+	}
+}

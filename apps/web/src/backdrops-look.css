@@ -1,0 +1,61 @@
+/*
+ * Avatar backdrops, part 1 of 4 (imported in order by backdrops.css): the
+ * frame the worn look stands in.
+ */
+@layer components {
+	.worn-avatar {
+		--wall-spot: oklch(0.62 0.13 30);
+		--wall-mid: oklch(0.42 0.11 28);
+		--wall-edge: oklch(0.24 0.06 28);
+		position: relative;
+		display: inline-block;
+		flex-shrink: 0;
+		overflow: hidden;
+		vertical-align: middle;
+		background: radial-gradient(
+			circle at 50% 38%,
+			var(--wall-spot) 0%,
+			var(--wall-mid) 46%,
+			var(--wall-edge) 100%
+		);
+		border-radius: 9999px;
+		isolation: isolate;
+	}
+	.worn-avatar[data-team="blu"] {
+		--wall-spot: oklch(0.66 0.08 235);
+		--wall-mid: oklch(0.45 0.07 238);
+		--wall-edge: oklch(0.25 0.04 242);
+	}
+	.worn-avatar[data-shape="tile"] {
+		--backdrop-radius: 18%;
+		border-radius: 18%;
+	}
+	/* The look: a little headroom, so the backdrop shows above the hat. */
+	.worn-avatar > img {
+		position: absolute;
+		inset: 8% 2% 0;
+		width: 96%;
+		height: 92%;
+		object-fit: contain;
+		object-position: 50% 100%;
+	}
+
+	.flair-backdrop {
+		/* A shade at the feet: every look stands on something. */
+		--bd-shade: radial-gradient(
+			120% 64% at 50% 122%,
+			oklch(0 0 0 / 0.46),
+			transparent 64%
+		);
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+		border-radius: var(--backdrop-radius, 9999px);
+	}
+	.flair-backdrop::before,
+	.flair-backdrop::after {
+		position: absolute;
+		content: none;
+	}
+}

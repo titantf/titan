@@ -1,0 +1,258 @@
+/*
+ * Achievements, part 3 of 3 (imported in order by achievements.css): years
+ * of service (the stage, the patch ladder, the enamel patch) and the
+ * shelf in the profile header.
+ */
+@layer components {
+	/* Years of service: a night stage lit in the team colour. */
+	.ach-service {
+		position: relative;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 0.875rem 1.75rem;
+		align-content: center;
+		align-items: center;
+		padding: 1.5rem;
+		overflow: hidden;
+		color: #fff;
+		background:
+			radial-gradient(
+				75% 130% at 0% 40%,
+				color-mix(in oklch, var(--brand) 42%, transparent) 0%,
+				transparent 68%
+			),
+			linear-gradient(160deg, #15151c 0%, #0c0c11 60%, #08080b 100%);
+		border-radius: 1.5rem;
+	}
+	.ach-service-patch {
+		grid-row: 1 / span 2;
+	}
+	.ach-service-text {
+		display: grid;
+		gap: 0.625rem;
+		min-width: 0;
+	}
+	/* With no ladder under it (First Generation) the text fills both rows. */
+	.ach-service-text:last-child {
+		grid-row: 1 / span 2;
+	}
+	.ach-service-line {
+		font-size: 14px;
+		color: rgb(255 255 255 / 0.74);
+	}
+	.ach-service .ach-eyebrow {
+		color: color-mix(in oklch, var(--brand) 70%, white);
+	}
+	.ach-service-ladder {
+		display: flex;
+		flex-wrap: wrap;
+		grid-column: 2;
+		gap: 0.5rem;
+	}
+	.ach-service-ladder > li {
+		position: relative;
+		display: inline-flex;
+		padding-bottom: 0.5rem;
+	}
+	.ach-service-ladder > li[data-now]::after {
+		/* A mark under the patch worn now. */
+		position: absolute;
+		bottom: 0;
+		left: 50%;
+		width: 0.3125rem;
+		aspect-ratio: 1;
+		content: "";
+		background: #fff;
+		border-radius: 9999px;
+		translate: -50% 0;
+	}
+	/* Phones: the patch beside the title, the ladder in two rows of five. */
+	@media (max-width: 40rem) {
+		.ach-service {
+			gap: 1.125rem 1rem;
+			padding: 1.25rem;
+		}
+		.ach-service-patch {
+			--s: 84px !important;
+			grid-row: 1;
+		}
+		.ach-service-text:last-child {
+			grid-row: 1;
+		}
+		.ach-service-ladder {
+			display: grid;
+			grid-template-columns: repeat(5, 1fr);
+			grid-column: 1 / -1;
+			justify-items: center;
+		}
+	}
+
+	.service-patch {
+		--shield: polygon(
+			0 8%,
+			50% 0,
+			100% 8%,
+			100% 55%,
+			93% 70%,
+			78% 84%,
+			50% 100%,
+			22% 84%,
+			7% 70%,
+			0 55%
+		);
+		position: relative;
+		display: inline-grid;
+		flex-shrink: 0;
+		width: var(--s);
+		height: calc(var(--s) * 1.18);
+		padding: max(1.5px, calc(var(--s) * 0.07));
+		vertical-align: middle;
+		background: linear-gradient(
+			160deg,
+			var(--m-hi),
+			var(--m-mid) 50%,
+			var(--m-lo)
+		);
+		clip-path: var(--shield);
+	}
+	.service-patch[data-metal="australium"] {
+		background-color: oklch(0.831 0.139 72);
+		background-image: linear-gradient(
+			90deg in oklch,
+			oklch(0.831 0.139 72) 0%,
+			oklch(0.699 0.226 351.9) 14%,
+			oklch(0.674 0.289 320.6) 29%,
+			oklch(0.649 0.189 276) 43%,
+			oklch(0.878 0.138 202.9) 57%,
+			oklch(0.896 0.184 152.9) 71%,
+			oklch(0.938 0.2 122.8) 86%,
+			oklch(0.831 0.139 72) 100%
+		);
+		background-size: 400% 100%;
+		animation: ach-patch-drift 24s linear infinite alternate;
+	}
+	@keyframes ach-patch-drift {
+		from {
+			background-position: 0% 0;
+		}
+		to {
+			background-position: 100% 0;
+		}
+	}
+	.service-patch-face {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding-bottom: calc(var(--s) * 0.12);
+		overflow: hidden;
+		color: var(--brand-foreground);
+		background: linear-gradient(
+			170deg,
+			color-mix(in oklch, var(--brand) 80%, white) 0%,
+			var(--brand) 46%,
+			color-mix(in oklch, var(--brand) 70%, black) 100%
+		);
+		clip-path: var(--shield);
+	}
+	.service-patch-face::after {
+		/* The light catching the top of the enamel. */
+		position: absolute;
+		inset: 0 0 56%;
+		content: "";
+		background: linear-gradient(rgb(255 255 255 / 0.34), rgb(255 255 255 / 0));
+	}
+	.service-patch-num {
+		position: relative;
+		z-index: 1;
+		font-family: var(--font-display);
+		font-size: calc(var(--s) * 0.52);
+		font-weight: 800;
+		/* Proportional figures: the tabular zero of the display face is slashed. */
+		font-variant-numeric: normal;
+		line-height: 0.9;
+		letter-spacing: -0.02em;
+	}
+	.service-patch[data-digits="2"] .service-patch-num {
+		font-size: calc(var(--s) * 0.42);
+	}
+	.service-patch-unit {
+		position: relative;
+		z-index: 1;
+		font-size: max(6px, calc(var(--s) * 0.115));
+		font-weight: 800;
+		text-transform: uppercase;
+		letter-spacing: 0.14em;
+		opacity: 0.8;
+	}
+	/* First Generation: night enamel, gold letters. */
+	.service-patch[data-first-gen] .service-patch-face {
+		color: #f3c14b;
+		background: linear-gradient(170deg, #2a2a44 0%, #16162a 50%, #0c0c16 100%);
+	}
+	.service-patch[data-first-gen] .service-patch-face::after {
+		opacity: 0.35;
+	}
+	.service-patch[data-first-gen] .service-patch-num {
+		font-size: calc(var(--s) * 0.36);
+	}
+	/* Not earned yet: the outline and its number, no colour. */
+	.service-patch[data-ghost] {
+		background: rgb(255 255 255 / 0.2);
+		animation: none;
+	}
+	.service-patch[data-ghost] .service-patch-face {
+		color: rgb(255 255 255 / 0.42);
+		background: #14141b;
+	}
+	.service-patch[data-ghost] .service-patch-face::after {
+		display: none;
+	}
+
+	/* The shelf in the profile header. */
+	.ach-shelf {
+		display: inline-flex;
+		gap: 0.375rem;
+		align-items: center;
+		padding: 0.375rem 0.75rem 0.375rem 0.5rem;
+		background: color-mix(in oklab, var(--foreground) 6%, transparent);
+		border-radius: 9999px;
+		transition:
+			background-color 150ms,
+			transform 150ms var(--micro-spring);
+	}
+	.ach-shelf:hover {
+		background: color-mix(in oklab, var(--foreground) 11%, transparent);
+	}
+	.ach-shelf:active {
+		transform: scale(0.97);
+	}
+	.ach-shelf-more {
+		padding-left: 0.125rem;
+		font-size: 12px;
+		font-weight: 700;
+		color: var(--muted-foreground);
+	}
+
+	[data-quiet] .ach-card:hover .ach-coin {
+		animation: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ach-coin[data-pop],
+		.service-patch[data-pop],
+		.ach-card:hover .ach-coin:not([data-tier="none"]) {
+			animation: none;
+		}
+		.ach-coin[data-tier="australium"] .ach-coin-face {
+			background-position:
+				0 0,
+				30% 0;
+			animation: none;
+		}
+		.service-patch[data-metal="australium"] {
+			background-position: 30% 0;
+			animation: none;
+		}
+	}
+}

@@ -1,0 +1,121 @@
+/*
+ * The feed on a touch screen (components/social): small buttons marked
+ * `data-tap` reach 44px with an invisible hit area and dip when pressed; a
+ * long-pressed comment opens its menu instead of the phone's text callout;
+ * a double tap on a post throws a heart where the finger was; the "N new
+ * posts" pill floats in under the feed's top bar.
+ */
+@layer components {
+	@media (pointer: coarse) {
+		:where([data-tap]) {
+			position: relative;
+			-webkit-tap-highlight-color: transparent;
+			transition: scale 120ms var(--ease-smooth-out, ease-out);
+		}
+		:where([data-tap])::after {
+			position: absolute;
+			/* At least 44 x 44 whatever the button's own size. */
+			top: 50%;
+			left: 50%;
+			width: max(100%, 44px);
+			height: max(100%, 44px);
+			content: "";
+			translate: -50% -50%;
+		}
+		@media (prefers-reduced-motion: no-preference) {
+			:where([data-tap]):active:not(:disabled) {
+				scale: 0.94;
+			}
+		}
+		[data-comment] {
+			-webkit-touch-callout: none;
+		}
+		[data-comment] [data-comment-actions] {
+			user-select: none;
+		}
+	}
+
+	/* No zoom on a double tap: the double tap likes the post. */
+	.double-tap {
+		touch-action: manipulation;
+	}
+	.tap-heart {
+		position: absolute;
+		z-index: 1;
+		width: 88px;
+		height: 88px;
+		margin: -44px 0 0 -44px;
+		color: var(--like);
+		pointer-events: none;
+		filter: drop-shadow(0 6px 16px rgb(0 0 0 / 0.25));
+		animation: tap-heart 900ms var(--like-ease) forwards;
+	}
+	.tap-heart svg {
+		width: 100%;
+		height: 100%;
+	}
+	@keyframes tap-heart {
+		0% {
+			opacity: 0;
+			scale: 0.3;
+			rotate: -12deg;
+		}
+		18% {
+			opacity: 1;
+			scale: 1.15;
+			rotate: 0deg;
+		}
+		32% {
+			scale: 0.95;
+		}
+		45%,
+		70% {
+			opacity: 1;
+			scale: 1;
+			translate: 0 0;
+		}
+		100% {
+			opacity: 0;
+			scale: 0.8;
+			translate: 0 -48px;
+		}
+	}
+
+	.new-posts-pill {
+		pointer-events: none;
+		opacity: 0;
+		scale: 0.96;
+		translate: 0 -8px;
+		transition:
+			opacity 180ms var(--ease-smooth-out, ease-out),
+			translate 220ms var(--ease-smooth-out, ease-out),
+			scale 220ms var(--ease-smooth-out, ease-out);
+	}
+	.new-posts-pill[data-shown] {
+		pointer-events: auto;
+		opacity: 1;
+		scale: 1;
+		translate: 0 0;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.tap-heart {
+			animation: tap-heart-still 900ms linear forwards;
+		}
+		.new-posts-pill {
+			scale: none;
+			translate: none;
+			transition: opacity 120ms linear;
+		}
+	}
+	@keyframes tap-heart-still {
+		0%,
+		100% {
+			opacity: 0;
+		}
+		20%,
+		70% {
+			opacity: 1;
+		}
+	}
+}

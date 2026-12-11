@@ -1,0 +1,319 @@
+"use client";
+
+import { plainText } from "@hype/contracts/colour-codes";
+// Task templates of a contract (legacy job_task): a contract without tasks is
+// never offered by the restock, so staff edit them here.
+import { Button } from "@hype/ui/components/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+} from "@hype/ui/components/dialog";
+import { Input } from "@hype/ui/components/input";
+import { Label } from "@hype/ui/components/label";
+import { NativeSelect } from "@hype/ui/components/native-select";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { QueryView } from "@/components/site/query-state";
+import { ApiError, api } from "@/lib/api-client";
+import { toast } from "@/lib/toast";
+
+const BASE = "/api/progression/admin";
+
+interface TaskRow {
+	description: string;
+	gamemode: string;
+	goal: number;
+	key: string;
+	lawModuleId: string;
+	map: string;
+	parameters: string;
+}
+
+interface Templates {
+	rewards: { id: string; itemId: string; name: string; quantity: number }[];
+	tasks: (Omit<TaskRow, "key" | "lawModuleId"> & {
+		id: string;
+		lawModuleId: string | null;
+	})[];
+}
+
+interface LawModules {
+	items: { code: string; description: string; id: string }[];
+}
+
+/** Layout only: a contract with two tasks, never shown. */
+const SAMPLE_TASKS: { modules: LawModules; templates: Templates } = {
+	modules: { items: [] },
+	templates: {
+		rewards: [{ id: "sample", itemId: "sample", name: "Credits", quantity: 1 }],
+		tasks: [0, 1].map((n) => ({
+			description: "Kill 25 robots on any payload map",
+			gamemode: "",
+			goal: 25,
+			id: `sample-${n}`,
+			lawModuleId: null,
+			map: "pl_",
+			parameters: "robot!ENEMY,alive",
+		})),
+	},
+};
+
+let rowSeq = 0;
+const newKey = () => {
+	rowSeq += 1;
+	return `row-${rowSeq}`;
+};
+
+function TaskEditor({
+	contractId,
+	initial,
+	modules,
+	onDone,
+}: {
+	contractId: string;
+	initial: Templates;
+	modules: LawModules["items"];
+	onDone: () => void;
+}) {
+	const router = useRouter();
+	const queryClient = useQueryClient();
+	const [rows, setRows] = useState<TaskRow[]>(() =>
+		initial.tasks.map((t) => ({
+			description: t.description,
+			gamemode: t.gamemode,
+			goal: t.goal,
+			key: t.id,
+			lawModuleId: t.lawModuleId ?? "",
+			map: t.map,
+			parameters: t.parameters,
+		}))
+	);
+	const save = useMutation({
+		mutationFn: (tasks: TaskRow[]) =>
+			api.put(`${BASE}/contracts/${contractId}/tasks`, {
+				tasks: tasks.map(({ key: _key, ...task }) => task),
+			}),
+		meta: { silent: true },
+		onError: (error) =>
+			toast.error(error instanceof ApiError ? error.message : "Request failed"),
+		onSuccess: async () => {
+			toast.success("Contract tasks saved");
+			await queryClient.invalidateQueries({
+				queryKey: ["contract-templates", contractId],
+			});
+			router.refresh();
+			onDone();
+		},
+	});
+	const update = (key: string, patch: Partial<TaskRow>) =>
+		setRows((list) =>
+			list.map((r) => (r.key === key ? { ...r, ...patch } : r))
+		);
+
+	return (
+		<form
+			className="space-y-3"
+			onSubmit={(event) => {
+				event.preventDefault();
+				save.mutate(rows);
+			}}
+		>
+			{rows.length === 0 ? (
+				<p className="text-muted-foreground text-sm">
+					No tasks: this contract is never offered.
+				</p>
+			) : null}
+			{rows.map((row, i) => (
+				<fieldset
+					className="grid gap-2 rounded-md border p-3 sm:grid-cols-2"
+					key={row.key}
+				>
+					<legend className="px-1 text-muted-foreground text-xs">
+						Task {i + 1}
+					</legend>
+					<div className="space-y-1 sm:col-span-2">
+						<Label htmlFor={`${row.key}-desc`}>Description</Label>
+						<Input
+							id={`${row.key}-desc`}
+							maxLength={200}
+							onChange={(e) => update(row.key, { description: e.target.value })}
+							required
+							value={row.description}
+						/>
+					</div>
+					<div className="space-y-1">
+						<Label htmlFor={`${row.key}-module`}>LAW module</Label>
+						<NativeSelect
+							id={`${row.key}-module`}
+							onChange={(e) => update(row.key, { lawModuleId: e.target.value })}
+							required
+							value={row.lawModuleId}
+						>
+							<option value="">Choose…</option>
+							{modules.map((m) => (
+								<option key={m.id} value={m.id}>
+									{m.code}
+									{m.description ? `: ${m.description}` : ""}
+								</option>
+							))}
+						</NativeSelect>
+					</div>
+					<div className="space-y-1">
+						<Label htmlFor={`${row.key}-goal`}>Goal</Label>
+						<Input
+							id={`${row.key}-goal`}
+							min={1}
+							onChange={(e) =>
+								update(row.key, { goal: Number(e.target.value) })
+							}
+							required
+							type="number"
+							value={row.goal}
+						/>
+					</div>
+					<div className="space-y-1 sm:col-span-2">
+						<Label htmlFor={`${row.key}-params`}>
+							LAW parameters (e.g. robot!ENEMY,alive)
+						</Label>
+						<Input
+							className="font-mono"
+							id={`${row.key}-params`}
+							onChange={(e) => update(row.key, { parameters: e.target.value })}
+							value={row.parameters}
+						/>
+					</div>
+					<div className="space-y-1">
+						<Label htmlFor={`${row.key}-map`}>Maps (blank = any)</Label>
+						<Input
+							className="font-mono"
+							id={`${row.key}-map`}
+							onChange={(e) => update(row.key, { map: e.target.value })}
+							value={row.map}
+						/>
+					</div>
+					<div className="space-y-1">
+						<Label htmlFor={`${row.key}-mode`}>Game modes (blank = any)</Label>
+						<Input
+							className="font-mono"
+							id={`${row.key}-mode`}
+							onChange={(e) => update(row.key, { gamemode: e.target.value })}
+							value={row.gamemode}
+						/>
+					</div>
+					<div className="sm:col-span-2">
+						<Button
+							onClick={() =>
+								setRows((list) => list.filter((r) => r.key !== row.key))
+							}
+							size="sm"
+							type="button"
+							variant="outline"
+						>
+							Remove task
+						</Button>
+					</div>
+				</fieldset>
+			))}
+			{initial.rewards.length > 0 ? (
+				<p className="text-muted-foreground text-xs">
+					Rewards:{" "}
+					{initial.rewards
+						.map((r) => `${r.quantity}× ${plainText(r.name)}`)
+						.join(", ")}
+				</p>
+			) : null}
+			<div className="flex gap-2">
+				<Button
+					disabled={rows.length >= 10}
+					onClick={() =>
+						setRows((list) => [
+							...list,
+							{
+								description: "",
+								gamemode: "",
+								goal: 1,
+								key: newKey(),
+								lawModuleId: "",
+								map: "",
+								parameters: "",
+							},
+						])
+					}
+					size="sm"
+					type="button"
+					variant="outline"
+				>
+					Add task
+				</Button>
+				<Button disabled={save.isPending} size="sm" type="submit">
+					Save tasks
+				</Button>
+			</div>
+		</form>
+	);
+}
+
+export function ContractTasksDialog({
+	contractId,
+	name,
+	onOpenChange,
+	open,
+}: {
+	contractId: string;
+	name: string;
+	onOpenChange: (open: boolean) => void;
+	open: boolean;
+}) {
+	const templates = useQuery({
+		enabled: open,
+		queryFn: () =>
+			api.get<Templates>(`${BASE}/contracts/${contractId}/templates`),
+		queryKey: ["contract-templates", contractId],
+	});
+	const modules = useQuery({
+		enabled: open,
+		queryFn: () => api.get<LawModules>("/api/challenges/law-modules"),
+		queryKey: ["law-modules"],
+	});
+	return (
+		<Dialog onOpenChange={onOpenChange} open={open}>
+			<DialogContent className="sm:max-w-2xl">
+				<DialogHeader>
+					<DialogTitle>Tasks of {name}</DialogTitle>
+					<DialogDescription>
+						Players get a copy of these tasks when they accept the contract;
+						runs in progress keep theirs.
+					</DialogDescription>
+				</DialogHeader>
+				<QueryView
+					data={
+						templates.data && modules.data
+							? { modules: modules.data, templates: templates.data }
+							: undefined
+					}
+					error={templates.error ?? modules.error}
+					label="Loading the contract tasks"
+					onRetry={() => {
+						templates.refetch();
+						modules.refetch();
+					}}
+					sample={SAMPLE_TASKS}
+				>
+					{(data, isSample) => (
+						<TaskEditor
+							contractId={contractId}
+							initial={data.templates}
+							key={isSample ? "sample" : templates.dataUpdatedAt}
+							modules={data.modules.items}
+							onDone={() => onOpenChange(false)}
+						/>
+					)}
+				</QueryView>
+			</DialogContent>
+		</Dialog>
+	);
+}

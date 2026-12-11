@@ -1,0 +1,822 @@
+/*
+ * Micro-interactions (components/core/micro). Plain CSS, no animation
+ * library. Under reduced motion the state still changes, the movement does
+ * not. Imported by index.css.
+ */
+@layer components {
+	:root {
+		--micro-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+		--micro-out: cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	/* Rolling number: changed digits roll up (the count grew) or down. */
+	.roll {
+		display: inline-flex;
+		font-variant-numeric: tabular-nums;
+	}
+	.roll[data-empty] {
+		display: none;
+	}
+	.roll-digits {
+		display: inline-flex;
+	}
+	.roll-digit {
+		position: relative;
+		display: inline-block;
+		/* Room for the roll without clipping descenders. */
+		padding-block: 0.15em;
+		margin-block: -0.15em;
+		overflow: hidden;
+	}
+	.roll-digit > span {
+		display: inline-block;
+	}
+	.roll-out {
+		position: absolute;
+		inset-inline: 0;
+		top: 0.15em;
+		text-align: center;
+	}
+	.roll[data-dir="up"] .roll-in {
+		animation: roll-in-up 420ms var(--micro-spring) both;
+	}
+	.roll[data-dir="up"] .roll-out {
+		animation: roll-out-up 300ms var(--micro-out) both;
+	}
+	.roll[data-dir="down"] .roll-in {
+		animation: roll-in-down 420ms var(--micro-spring) both;
+	}
+	.roll[data-dir="down"] .roll-out {
+		animation: roll-out-down 300ms var(--micro-out) both;
+	}
+	@keyframes roll-in-up {
+		from {
+			opacity: 0;
+			transform: translateY(85%);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+	@keyframes roll-out-up {
+		to {
+			opacity: 0;
+			transform: translateY(-85%);
+		}
+	}
+	@keyframes roll-in-down {
+		from {
+			opacity: 0;
+			transform: translateY(-85%);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+	@keyframes roll-out-down {
+		to {
+			opacity: 0;
+			transform: translateY(85%);
+		}
+	}
+
+	/*
+	 * Rubber thumb: the leading edge leaps, the trailing edge follows 70ms
+	 * later and overshoots a touch, so the pill stretches and snaps back.
+	 */
+	.rubber-thumb {
+		position: absolute;
+		inset-block: 0.25rem;
+		z-index: -1;
+		background: var(--background);
+		border-radius: 9999px;
+		box-shadow:
+			0 1px 2px rgb(0 0 0 / 0.06),
+			0 2px 8px -2px rgb(0 0 0 / 0.08);
+		transition:
+			left 380ms var(--micro-spring),
+			right 380ms var(--micro-spring);
+	}
+	.dark .rubber-thumb {
+		background: var(--background);
+		box-shadow: none;
+	}
+	.rubber-thumb[data-dir="right"] {
+		transition:
+			right 300ms var(--micro-out),
+			left 460ms var(--micro-spring) 70ms;
+	}
+	.rubber-thumb[data-dir="left"] {
+		transition:
+			left 300ms var(--micro-out),
+			right 460ms var(--micro-spring) 70ms;
+	}
+	[data-quiet] .rubber-thumb {
+		display: none;
+	}
+
+	/* Bell: rings on its hook when a notification arrives. */
+	.bell {
+		overflow: visible;
+		transform-origin: 12px 2px;
+		transform-box: view-box;
+	}
+	.bell-body,
+	.bell-clapper {
+		transform-origin: 12px 2px;
+		transform-box: view-box;
+	}
+	/* Two identical names, so each new arrival restarts the ring. */
+	.bell[data-ring="a"] .bell-body {
+		animation: bell-ring-a 900ms var(--micro-out);
+	}
+	.bell[data-ring="b"] .bell-body {
+		animation: bell-ring-b 900ms var(--micro-out);
+	}
+	.bell[data-ring="a"] .bell-clapper {
+		animation: bell-clap-a 900ms var(--micro-out);
+	}
+	.bell[data-ring="b"] .bell-clapper {
+		animation: bell-clap-b 900ms var(--micro-out);
+	}
+	/* A smaller swing under the pointer. */
+	@media (hover: hover) {
+		:is(a, button):hover > .bell,
+		:is(a, button):hover > span > .bell,
+		:is(a, button):hover > span > span > .bell {
+			animation: bell-nudge 600ms var(--micro-out);
+		}
+	}
+	@keyframes bell-ring-a {
+		0% {
+			rotate: 0deg;
+		}
+		10% {
+			rotate: 16deg;
+		}
+		24% {
+			rotate: -14deg;
+		}
+		38% {
+			rotate: 10deg;
+		}
+		52% {
+			rotate: -7deg;
+		}
+		66% {
+			rotate: 4deg;
+		}
+		80% {
+			rotate: -2deg;
+		}
+		100% {
+			rotate: 0deg;
+		}
+	}
+	@keyframes bell-ring-b {
+		0% {
+			rotate: 0deg;
+		}
+		10% {
+			rotate: 16deg;
+		}
+		24% {
+			rotate: -14deg;
+		}
+		38% {
+			rotate: 10deg;
+		}
+		52% {
+			rotate: -7deg;
+		}
+		66% {
+			rotate: 4deg;
+		}
+		80% {
+			rotate: -2deg;
+		}
+		100% {
+			rotate: 0deg;
+		}
+	}
+	/* The clapper swings a beat behind and a little wider. */
+	@keyframes bell-clap-a {
+		0% {
+			translate: 0 0;
+		}
+		16% {
+			translate: -1.6px 0;
+		}
+		30% {
+			translate: 1.8px 0;
+		}
+		44% {
+			translate: -1.2px 0;
+		}
+		58% {
+			translate: 0.8px 0;
+		}
+		72% {
+			translate: -0.4px 0;
+		}
+		100% {
+			translate: 0 0;
+		}
+	}
+	@keyframes bell-clap-b {
+		0% {
+			translate: 0 0;
+		}
+		16% {
+			translate: -1.6px 0;
+		}
+		30% {
+			translate: 1.8px 0;
+		}
+		44% {
+			translate: -1.2px 0;
+		}
+		58% {
+			translate: 0.8px 0;
+		}
+		72% {
+			translate: -0.4px 0;
+		}
+		100% {
+			translate: 0 0;
+		}
+	}
+	@keyframes bell-nudge {
+		0% {
+			rotate: 0deg;
+		}
+		25% {
+			rotate: 9deg;
+		}
+		55% {
+			rotate: -6deg;
+		}
+		80% {
+			rotate: 2deg;
+		}
+		100% {
+			rotate: 0deg;
+		}
+	}
+
+	/* A count badge pops in when a new notification arrives. */
+	.badge-pop[data-pop] {
+		animation: badge-pop 420ms var(--micro-spring);
+	}
+	@keyframes badge-pop {
+		from {
+			scale: 0.3;
+		}
+		to {
+			scale: 1;
+		}
+	}
+
+	/* Copy to tick: the sheets slide together and fade, the tick draws. */
+	.copy-check {
+		overflow: visible;
+	}
+	.copy-check-sheets,
+	.copy-check-back {
+		transform-origin: 12px 12px;
+		transform-box: view-box;
+		transition:
+			opacity 180ms var(--micro-out),
+			scale 260ms var(--micro-out),
+			translate 220ms var(--micro-out);
+	}
+	.copy-check-tick {
+		color: var(--success);
+		stroke-width: 2.4;
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+		transition: stroke-dashoffset 120ms var(--micro-out);
+	}
+	.copy-check[data-copied] .copy-check-back {
+		opacity: 0;
+		translate: 3px 3px;
+	}
+	.copy-check[data-copied] .copy-check-sheets {
+		opacity: 0;
+		scale: 0.6;
+		transition-delay: 60ms;
+	}
+	.copy-check[data-copied] .copy-check-tick {
+		stroke-dashoffset: 0;
+		transition: stroke-dashoffset 340ms var(--micro-out) 150ms;
+	}
+	.copy-check[data-copied] {
+		animation: copy-check-pop 520ms var(--micro-spring) 150ms;
+	}
+	@keyframes copy-check-pop {
+		0% {
+			scale: 1;
+		}
+		40% {
+			scale: 1.18;
+		}
+		100% {
+			scale: 1;
+		}
+	}
+
+	/* Sun and moon: one drawing. The resting states first. */
+	.theme-icon {
+		overflow: visible;
+	}
+	.theme-icon-rays,
+	.theme-icon-rays line,
+	.theme-icon-core,
+	.theme-icon-bite {
+		transform-origin: 12px 12px;
+		transform-box: view-box;
+	}
+	.theme-icon-rays line {
+		rotate: var(--ray);
+	}
+	/* Half size with a doubled line, so the ring keeps the icon's line weight. */
+	.theme-icon-core {
+		stroke-width: 4;
+		scale: 0.5;
+	}
+	.theme-icon-bite {
+		translate: 9px -9px;
+	}
+	.dark .theme-icon-rays {
+		opacity: 0;
+		rotate: 45deg;
+		scale: 0.5;
+	}
+	.dark .theme-icon-core {
+		stroke-width: 2;
+		scale: 1;
+	}
+	.dark .theme-icon-bite {
+		translate: 0 0;
+	}
+	/* After a tap: keyframes, because the theme switch turns transitions off. */
+	.dark .theme-icon[data-morph] .theme-icon-rays {
+		animation: theme-rays-out 360ms var(--micro-out) both;
+	}
+	.dark .theme-icon[data-morph] .theme-icon-core {
+		animation: theme-core-in 560ms var(--micro-spring) 90ms both;
+	}
+	.dark .theme-icon[data-morph] .theme-icon-bite {
+		animation: theme-bite-in 520ms var(--micro-out) 140ms both;
+	}
+	:root:not(.dark) .theme-icon[data-morph] .theme-icon-rays {
+		animation: theme-rays-in 560ms var(--micro-spring) 160ms both;
+	}
+	:root:not(.dark) .theme-icon[data-morph] .theme-icon-core {
+		animation: theme-core-out 420ms var(--micro-out) 60ms both;
+	}
+	:root:not(.dark) .theme-icon[data-morph] .theme-icon-bite {
+		animation: theme-bite-out 360ms var(--micro-out) both;
+	}
+	@keyframes theme-rays-out {
+		from {
+			opacity: 1;
+			scale: 1;
+			rotate: 0deg;
+		}
+		to {
+			opacity: 0;
+			scale: 0.5;
+			rotate: 45deg;
+		}
+	}
+	@keyframes theme-rays-in {
+		from {
+			opacity: 0;
+			scale: 0.5;
+			rotate: -45deg;
+		}
+		to {
+			opacity: 1;
+			scale: 1;
+			rotate: 0deg;
+		}
+	}
+	@keyframes theme-core-in {
+		from {
+			stroke-width: 4;
+			scale: 0.5;
+		}
+		to {
+			stroke-width: 2;
+			scale: 1;
+		}
+	}
+	@keyframes theme-core-out {
+		from {
+			stroke-width: 2;
+			scale: 1;
+		}
+		to {
+			stroke-width: 4;
+			scale: 0.5;
+		}
+	}
+	@keyframes theme-bite-in {
+		from {
+			translate: 9px -9px;
+		}
+		to {
+			translate: 0 0;
+		}
+	}
+	@keyframes theme-bite-out {
+		from {
+			translate: 0 0;
+		}
+		to {
+			translate: 9px -9px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.roll .roll-in,
+		.roll .roll-out,
+		.bell,
+		.bell *,
+		.badge-pop,
+		.copy-check,
+		.theme-icon * {
+			animation: none !important;
+		}
+		.roll .roll-out {
+			display: none;
+		}
+		.rubber-thumb,
+		.copy-check * {
+			transition: none !important;
+		}
+	}
+
+	/* Hold to confirm: a fill rises across while pressed, drains if let go. */
+	.hold-button {
+		position: relative;
+		overflow: hidden;
+		touch-action: none;
+		user-select: none;
+		-webkit-touch-callout: none;
+	}
+	.hold-button-fill {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background: color-mix(in oklab, currentColor 34%, transparent);
+		transform: scaleX(0);
+		transform-origin: left;
+		transition: transform 260ms var(--micro-out);
+	}
+	.hold-button[data-holding] .hold-button-fill {
+		transform: scaleX(1);
+		transition: transform var(--hold-ms, 900ms) linear;
+	}
+	.hold-button[data-holding] {
+		scale: 0.97;
+	}
+	.hold-button[data-done] {
+		animation: hold-done 420ms var(--micro-spring);
+	}
+	@keyframes hold-done {
+		0% {
+			scale: 0.97;
+		}
+		50% {
+			scale: 1.04;
+		}
+		100% {
+			scale: 1;
+		}
+	}
+
+	/* Slosh gauge: a liquid fill that pours in and waves at its edge. */
+	.slosh {
+		position: relative;
+		height: 0.75rem;
+		overflow: hidden;
+		background: var(--muted);
+		border-radius: 9999px;
+	}
+	.slosh-fill {
+		position: relative;
+		width: var(--slosh);
+		height: 100%;
+		background: var(--brand);
+		border-radius: 9999px 0 0 9999px;
+		animation: slosh-pour 1400ms var(--micro-spring) both;
+	}
+	.slosh[data-full] .slosh-fill {
+		background: var(--success);
+		border-radius: 9999px;
+	}
+	/* The surface catches the light along its top. */
+	.slosh-shine {
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.28);
+	}
+	.slosh-wave {
+		position: absolute;
+		top: 0;
+		left: 100%;
+		width: 0.4rem;
+		height: 200%;
+		margin-left: -1px;
+		fill: var(--brand);
+		transform-origin: left center;
+		animation:
+			slosh-roll 1.6s linear infinite,
+			slosh-tilt 1400ms var(--micro-out) both;
+	}
+	@keyframes slosh-pour {
+		from {
+			width: 0;
+		}
+		to {
+			width: var(--slosh);
+		}
+	}
+	@keyframes slosh-roll {
+		from {
+			translate: 0 0;
+		}
+		to {
+			translate: 0 -50%;
+		}
+	}
+	/* The edge leans forward as it pours, then rocks still. */
+	@keyframes slosh-tilt {
+		0% {
+			scale: 2.2 1;
+		}
+		45% {
+			scale: 1.6 1;
+		}
+		70% {
+			scale: 0.7 1;
+		}
+		100% {
+			scale: 1 1;
+		}
+	}
+
+	/* Pop: a toggle's icon dips, springs past full size and throws a ring. */
+	.pop-icon {
+		position: relative;
+		display: inline-flex;
+	}
+	.pop-icon > svg {
+		transition: fill 150ms var(--micro-out);
+	}
+	.pop-icon[data-fill] > svg {
+		fill: currentColor;
+	}
+	.pop-icon[data-pop] {
+		animation: pop-icon 480ms var(--micro-spring);
+	}
+	.pop-icon[data-pop]::after {
+		position: absolute;
+		inset: -35%;
+		pointer-events: none;
+		content: "";
+		border: 1.5px solid currentColor;
+		border-radius: 9999px;
+		opacity: 0;
+		animation: pop-ring 520ms var(--micro-out);
+	}
+	@keyframes pop-icon {
+		0% {
+			scale: 1;
+		}
+		25% {
+			scale: 0.7;
+		}
+		100% {
+			scale: 1;
+		}
+	}
+	@keyframes pop-ring {
+		0% {
+			opacity: 0.6;
+			scale: 0.4;
+		}
+		100% {
+			opacity: 0;
+			scale: 1.1;
+		}
+	}
+
+	/* Confetti: thrown out from the centre, then falling away. */
+	.confetti {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 0;
+		height: 0;
+		pointer-events: none;
+	}
+	.confetti i {
+		position: absolute;
+		top: -5px;
+		left: -3px;
+		width: calc(6px * var(--size, 1));
+		height: calc(10px * var(--size, 1));
+		/* The accent hues are light; on a light page they go a step deeper. */
+		background: oklch(from var(--c) calc(l - 0.16) c h);
+		border-radius: 1.5px;
+		opacity: 0;
+		animation: confetti var(--d, 1100ms) cubic-bezier(0.2, 0.7, 0.4, 1)
+			var(--delay, 0ms) forwards;
+	}
+	.confetti i[data-round] {
+		width: calc(7px * var(--size, 1));
+		height: calc(7px * var(--size, 1));
+		border-radius: 9999px;
+	}
+	.dark .confetti i {
+		background: var(--c);
+	}
+	/* Small bursts (a toast icon) get small pieces. */
+	.confetti[data-small] i {
+		--size: 0.5;
+	}
+	@keyframes confetti {
+		0% {
+			opacity: 1;
+			transform: translate(0, 0) rotate(0) scale(0.5);
+		}
+		35% {
+			opacity: 1;
+			transform: translate(var(--x), var(--y)) rotate(calc(var(--r) * 0.5))
+				scale(1);
+		}
+		80% {
+			opacity: 1;
+			transform: translate(
+					calc(var(--x) * 1.1),
+					calc(var(--y) + var(--fall) * 0.7)
+				)
+				rotate(calc(var(--r) * 0.85)) scale(0.95);
+		}
+		100% {
+			opacity: 0;
+			transform: translate(calc(var(--x) * 1.15), calc(var(--y) + var(--fall)))
+				rotate(var(--r)) scale(0.9);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.hold-button[data-done],
+		.slosh-fill,
+		.slosh-wave,
+		.pop-icon,
+		.pop-icon::after {
+			animation: none !important;
+		}
+		.confetti {
+			display: none;
+		}
+	}
+}
+
+/*
+ * The Wardrobe (components/wardrobe). The hero is the stage the avatar
+ * renders are shot on: TF2 red with a soft key light, the dancer stepping out
+ * of its bottom edge. The unusual chip wears the 2026 accent gradient, large
+ * and drifting so only a couple of colours show at once.
+ */
+@layer components {
+	.wardrobe-hero {
+		background:
+			radial-gradient(80% 90% at 78% 30%, #9a3b30 0%, transparent 62%),
+			radial-gradient(60% 70% at 10% 100%, #2a0f0c 0%, transparent 70%),
+			linear-gradient(160deg, #6e2a23 0%, #4a1a16 55%, #2e100d 100%);
+	}
+	.wardrobe-hero::after {
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+		pointer-events: none;
+		content: "";
+		/* Keeps the words readable over the figure on a phone. */
+		background: linear-gradient(90deg, rgb(30 8 6 / 0.55), transparent 70%);
+	}
+	.wardrobe-hero-figure {
+		/* The renders have their own backdrop; fade it into the stage. */
+		opacity: 0.95;
+		/* The renders have their own backdrop; fade it into the stage. */
+		mask-image: radial-gradient(58% 62% at 50% 52%, #000 55%, transparent 100%);
+	}
+	@media (max-width: 40rem) {
+		.wardrobe-hero-figure {
+			opacity: 0.55;
+		}
+	}
+	.wardrobe-unusual-chip {
+		background-color: oklch(0.831 0.139 72);
+		background-image:
+			radial-gradient(
+				120% 95% at 50% 12%,
+				rgb(255 255 255 / 0.32) 0%,
+				rgb(255 255 255 / 0.08) 40%,
+				rgb(255 255 255 / 0) 58%
+			),
+			linear-gradient(
+				90deg in oklch,
+				oklch(0.831 0.139 72) 0%,
+				oklch(0.699 0.226 351.9) 14%,
+				oklch(0.674 0.289 320.6) 29%,
+				oklch(0.649 0.189 276) 43%,
+				oklch(0.878 0.138 202.9) 57%,
+				oklch(0.896 0.184 152.9) 71%,
+				oklch(0.938 0.2 122.8) 86%,
+				oklch(0.831 0.139 72) 100%
+			);
+		background-size:
+			100% 100%,
+			400% 100%;
+		animation: wardrobe-drift 24s linear infinite alternate;
+	}
+	@keyframes wardrobe-drift {
+		from {
+			background-position:
+				0 0,
+				0% 0;
+		}
+		to {
+			background-position:
+				0 0,
+				100% 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.wardrobe-unusual-chip {
+			animation: none;
+		}
+	}
+}
+
+/*
+ * Squish switch: the thumb squashes wide while pressed and springs across.
+ * Unlayered, so it wins over the switch's own transition utility.
+ */
+[data-slot="switch-thumb"] {
+	transform-origin: left center;
+	transition:
+		translate 340ms var(--micro-spring),
+		scale 240ms var(--micro-spring),
+		background-color 150ms;
+}
+[data-slot="switch-thumb"][data-checked] {
+	transform-origin: right center;
+}
+[data-slot="switch"]:not([data-disabled]):active [data-slot="switch-thumb"] {
+	scale: 1.3 0.86;
+}
+@media (prefers-reduced-motion: reduce) {
+	[data-slot="switch-thumb"] {
+		transition: background-color 150ms;
+	}
+}
+
+/*
+ * Toasts: a fuse in the toast's type colour (`--toast-accent`, ui toast.css)
+ * along the capsule's straight bottom edge burns down Sonner's 4 s and pauses
+ * with the hovered stack. Unlayered, as Sonner's unlayered styles set the
+ * background; it steps aside for the swipe-out animation.
+ */
+[data-sonner-toast].cn-toast:not([data-type="loading"]):not(
+	[data-promise="true"]
+):not([data-swipe-out="true"]) {
+	background-image: linear-gradient(
+		var(--toast-accent, currentColor),
+		var(--toast-accent, currentColor)
+	);
+	background-repeat: no-repeat;
+	background-position: 1.375rem 100%;
+	background-size: calc(100% - 2.75rem) 3px;
+	/* Longhands, so the pause below is not reset. */
+	animation-name: toast-fuse;
+	animation-duration: 4000ms;
+	animation-timing-function: linear;
+	animation-fill-mode: forwards;
+}
+[data-sonner-toast].cn-toast[data-expanded="true"] {
+	animation-play-state: paused;
+}
+@keyframes toast-fuse {
+	to {
+		background-size: 0% 3px;
+	}
+}

@@ -1,0 +1,30 @@
+"Games"
+{
+	/* Team Fortress 2 */
+	"tf"
+	{
+		"Offsets"
+		{
+			"WeaponEquip"
+			{
+				"windows"	"265"
+				"linux"		"266"
+				"mac"		"266"
+			}
+			
+			"EquipWearable"
+			{
+				"windows"	"438"
+				"linux"		"439"
+				"mac"		"439"
+			}
+
+			"CTFPlayer::EquipWearable"
+			{
+				"windows"	"438"
+				"linux"		"439"
+				"mac"		"439"
+			}
+		}
+	}
+}

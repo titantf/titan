@@ -1,0 +1,13 @@
+/*
+ * TITAN 2.0 major update page (app/(update)/titan-2). Valve's TF2 update
+ * look: TF2's own Build face for titles, Mann Co. paper and ink, team RED and
+ * BLU, rubber stamps, and black film title cards from the 2017 trailer.
+ * The 2026 gradient only appears on the main button, four times wider than
+ * the button and drifting. Dark mode turns the paper to leather.
+ */
+
+@import "./titan2-base.css";
+@import "./titan2-hero.css";
+@import "./titan2-parts.css";
+@import "./titan2-try.css";
+@import "./titan2-film.css";

@@ -1,0 +1,52 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Permissions for the main window. App commands are listed one by one; plugins expose only the file dialogs and event listening (the UI never emits events).",
+  "windows": [
+    "main"
+  ],
+  "platforms": [
+    "linux",
+    "macOS",
+    "windows"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "allow-get-settings",
+    "allow-update-settings",
+    "allow-detect-game",
+    "allow-validate-tf2-path",
+    "allow-app-info",
+    "allow-open-logs-dir",
+    "allow-quit-app",
+    "allow-report-client-error",
+    "allow-list-content-packs",
+    "allow-install-content-pack",
+    "allow-verify-content-pack",
+    "allow-uninstall-content-pack",
+    "allow-cancel-content-operation",
+    "allow-list-custom-entries",
+    "allow-set-custom-entry-enabled",
+    "allow-delete-custom-entry",
+    "allow-open-custom-folder",
+    "allow-backup-custom-folder",
+    "allow-restore-custom-backup",
+    "allow-list-backups",
+    "allow-list-servers",
+    "allow-live-stream",
+    "allow-live-close",
+    "allow-connect-server",
+    "allow-launch-tf2",
+    "allow-toggle-favorite",
+    "allow-start-sign-in",
+    "allow-get-account",
+    "allow-get-notifications",
+    "allow-sign-out",
+    "allow-update-status",
+    "allow-check-for-update",
+    "allow-install-update"
+  ]
+}

@@ -1,0 +1,96 @@
+/// <reference types="bun" />
+
+import { describe, expect, test } from "bun:test";
+
+import {
+	cameraCaption,
+	formatDuration,
+	kdRatio,
+	recordText,
+	winRate,
+	winShares,
+} from "./format";
+
+describe("formatDuration", () => {
+	test("seconds, minutes, hours", () => {
+		expect(formatDuration(0)).toBe("0s");
+		expect(formatDuration(42)).toBe("42s");
+		expect(formatDuration(480)).toBe("8m");
+		expect(formatDuration(522)).toBe("8m 42s");
+		expect(formatDuration(3600)).toBe("1h");
+		expect(formatDuration(3725)).toBe("1h 2m");
+	});
+
+	test("rounds and guards bad input", () => {
+		expect(formatDuration(59.6)).toBe("1m");
+		expect(formatDuration(-3)).toBe("0s");
+		expect(formatDuration(Number.NaN)).toBe("0s");
+	});
+});
+
+describe("ratios", () => {
+	test("kdRatio counts no deaths as one", () => {
+		expect(kdRatio(10, 4)).toBe("2.50");
+		expect(kdRatio(7, 0)).toBe("7.00");
+		expect(kdRatio(0, 0)).toBe("0.00");
+	});
+
+	test("winRate", () => {
+		expect(winRate(0, 0)).toBe("None");
+		expect(winRate(27, 50)).toBe("54%");
+		expect(winRate(60, 50)).toBe("100%");
+	});
+
+	test("winShares add up to 100", () => {
+		const shares = winShares({ blu: 5, red: 5, stalemate: 4 });
+		expect(shares.red + shares.blu + shares.stalemate).toBe(100);
+		expect(shares.total).toBe(14);
+		expect(winShares({ blu: 0, red: 0, stalemate: 0 })).toEqual({
+			blu: 0,
+			red: 0,
+			stalemate: 0,
+			total: 0,
+		});
+	});
+});
+
+describe("cameraCaption", () => {
+	test("drops camera words and splits numbers", () => {
+		expect(cameraCaption("spec_cam_mid")).toBe("Mid");
+		expect(cameraCaption("observer_blu_spawn2")).toBe("Blu Spawn 2");
+		expect(cameraCaption("Last-Point")).toBe("Last Point");
+		expect(cameraCaption("info_observer_point_lobby")).toBe("Lobby");
+		expect(cameraCaption("point_devshot_camera_bridge")).toBe("Bridge");
+	});
+
+	test("no name or only numbers gives no caption", () => {
+		expect(cameraCaption(null)).toBeNull();
+		expect(cameraCaption("")).toBeNull();
+		expect(cameraCaption("devshot_01")).toBeNull();
+		expect(cameraCaption("spec_camera")).toBeNull();
+	});
+});
+
+describe("recordText", () => {
+	test("known kinds", () => {
+		expect(recordText("fastest-round", 133)).toEqual({
+			title: "Fastest round",
+			value: "2m 13s",
+		});
+		expect(recordText("most-kills-life", 1234)).toEqual({
+			title: "Most kills in one life",
+			value: "1,234",
+		});
+	});
+
+	test("unknown kinds stay readable", () => {
+		expect(recordText("longest-overtime-round", 95)).toEqual({
+			title: "Longest overtime round",
+			value: "1m 35s",
+		});
+		expect(recordText("most-captures", 9)).toEqual({
+			title: "Most captures",
+			value: "9",
+		});
+	});
+});

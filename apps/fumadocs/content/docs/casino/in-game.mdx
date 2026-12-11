@@ -1,0 +1,100 @@
+---
+title: In-game casino & bounties
+description: The credit games you can play on the game servers (jackpot, coinflip and rock-paper-scissors duels, Towers) and player bounties.
+---
+
+Besides the item games on the website, the game servers have a small casino played with
+your **credits** (the `$` balance). Type `!casino` in chat to open its menu, or use the
+commands below. Your stake is taken from your balance as soon as you enter a game. If a
+game cannot finish, the stake is refunded (see [When games end early](#when-games-end-early)).
+
+| Game | Command | Stake | How it is decided |
+| --- | --- | --- | --- |
+| Jackpot | `!jackpot <amount>` | **$0.10 to $5,000** | Weighted by deposit: the more you put in, the higher your chance |
+| Coinflip duel | `!coinbet <amount>` | **$0 to $100,000** | A coin flip between you and the player you challenge |
+| Rock, paper, scissors | `!rpsbet <amount>` | **$0 to $100,000** | Both players pick in secret; a draw returns both stakes |
+| Towers | `!towers <amount>` | **$0.10 to $100**, plus **15 lucky coins** per attempt | Climb rows without hitting a bomb |
+| Bounties | `!bounty`, then `!setbounty <amount>` | **$0.10 to $100,000** | Whoever kills the target collects every open bounty on them |
+
+Amounts are in dollars of credits, for example `!jackpot 12.99`.
+
+## Jackpot
+
+`!jackpot <amount>` (also `!deposit`, `!jp`) puts credits into the server's current
+round. Each player can enter a round once, and a round holds up to **32 players**. When
+the second player joins, a **15-second** countdown starts, and every new deposit restarts
+it. When it runs out, one winner is drawn (your chance is your deposit divided by the
+pot) and receives the **whole pot**.
+
+## Coinflip and rock-paper-scissors duels
+
+Start a duel with `!coinbet <amount>` or `!rpsbet <amount>`. You then pick an opponent
+from the players on the server who have enough credits to match your stake, and pick
+your side:
+
+- **Coinflip:** you choose heads or tails, and your opponent gets the other side.
+- **Betrayal rock, paper, scissors:** you choose rock, paper or scissors in secret. You
+  can then tell your opponent what you chose, or lie about it, or skip.
+
+The opponent has **30 seconds** to accept; otherwise the challenge expires and your stake
+is returned. They can also run away, which cancels the challenge and returns your stake.
+When they answer, their stake is taken and the duel is settled at once: the winner
+receives both stakes, and a rock-paper-scissors draw returns each player's stake. A stake
+of $0 is allowed.
+
+`!coinflip` (or `!flip`) and `!rps` open a menu with practice modes that use no credits:
+**Flip for Fun** and **Practice with AI**.
+
+To protect players, a player can lose at most **$10,000** in duels and bounties per day
+(UTC), and the same two players can settle at most **20 duels** a day.
+
+## Towers
+
+`!towers <amount>` starts a climb. Pick a difficulty, then pick a staircase on each row:
+each row hides bombs behind some of its staircases. Every row you clear raises your
+payout multiplier, and you can **claim** your current payout at any time. Clearing the
+top row pays out automatically. Hitting a bomb loses the stake. Starting a new game
+cancels the previous one and refunds its stake (the lucky coins are not refunded).
+
+| Difficulty | Staircases per row | Safe staircases | Payout after 1 row → 10 rows |
+| --- | --- | --- | --- |
+| Easy | 3 | 2 | ×1.2 → ×3.0 |
+| Medium | 2 | 1 | ×1.3 → ×4.0 |
+| Hard | 3 | 1 | ×1.4 → ×5.0 |
+
+Bigger stakes get fewer rows (down to 3 rows at $100), so the top multipliers are only
+reachable with small stakes: a 10-row tower needs a stake of at most $10 on Easy, $3 on
+Medium and $1 on Hard. Each attempt also costs **15 lucky coins**.
+
+## Bounties
+
+Type `!bounty` (or `!bounties`) to see the open bounties, biggest first. Choose
+**New Bounty** to pick a target on the server, then type `!setbounty <amount>` to place
+yours. The credits are taken straight away. You cannot place a bounty on yourself. The
+next player who kills the target collects **every** open bounty on them. Suicides and
+Dead Ringer fake deaths do not count.
+
+## When games end early
+
+- **Map change:** open jackpot deposits and unfinished Towers stakes are refunded, and
+  open duel challenges are cancelled with the challenger's stake returned.
+- **You leave the server:** your unfinished Towers stake is refunded and your open duel
+  challenges are cancelled.
+- **Server crash:** a jackpot deposit, Towers stake or duel stake still held two hours after its last action is refunded
+  automatically.
+
+Refunds return credits only: the lucky coins of a Towers attempt are not refunded.
+
+## How results are picked
+
+The jackpot draw, the coin flip and the Towers bomb rows are decided **on the website's
+server**, not by the game server, from a secret seed generated before the game starts
+(`HMAC-SHA256`). The seed stays on the website's server until the result is decided, so
+the game server cannot predict a result. Unlike the
+[website games](/docs/casino/provably-fair), the in-game games do not show the seeds, so
+you cannot verify them yourself.
+
+<Callout type="warn" title="Play responsibly">
+  Casino games are for fun. Only stake credits you are happy to lose: results are random
+  and cannot be reversed.
+</Callout>

@@ -1,0 +1,79 @@
+# syntax=docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
+# Hype web (Next.js, standalone output). Build from the repository root:
+#   docker build -f apps/web/Dockerfile -t hype-web:prod \
+#     --build-arg SERVER_URL=http://server:3000 \
+#     --build-arg NEXT_PUBLIC_APP_URL=https://hype.example.com \
+#     --build-arg NEXT_PUBLIC_DOCS_URL=https://docs.hype.example.com \
+#     --build-arg TRUSTED_PROXY_HOPS=1 .
+#
+# BUILD ONE IMAGE PER ENVIRONMENT. SERVER_URL and ASSET_ORIGIN become the
+# /api and /assets rewrites in the routes manifest, and the non-sensitive
+# varlock values (NEXT_PUBLIC_*, SERVER_URL, TRUSTED_PROXY_HOPS,
+# CLIENT_IP_HEADER) are inlined at build time: setting them on the running
+# container changes nothing. A staging image cannot be promoted to production.
+# Base images are pinned by tag + digest (Dependabot bumps both together;
+# Node matches .node-version, Bun matches packageManager in package.json).
+
+FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
+COPY --from=oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b /usr/local/bin/bun /usr/local/bin/bun
+WORKDIR /repo
+COPY . .
+RUN bun install --frozen-lockfile --ignore-scripts --filter web
+ARG SERVER_URL=http://server:3000
+ARG NEXT_PUBLIC_APP_URL
+ARG NEXT_PUBLIC_DOCS_URL
+ARG TRUSTED_PROXY_HOPS=1
+ARG CLIENT_IP_HEADER=
+ARG ASSET_ORIGIN=
+# Set (to any path) only where /assets/tf2/* is served in front of this app:
+# it turns on the live 3D figures (servers lobby, wardrobe). Frozen at build
+# time like the values above; empty keeps the class pictures.
+ARG TF2_ASSETS_DIR=
+ENV NEXT_OUTPUT=standalone \
+    NEXT_TELEMETRY_DISABLED=1 \
+    SERVER_URL=${SERVER_URL} \
+    NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL} \
+    NEXT_PUBLIC_DOCS_URL=${NEXT_PUBLIC_DOCS_URL} \
+    TRUSTED_PROXY_HOPS=${TRUSTED_PROXY_HOPS} \
+    CLIENT_IP_HEADER=${CLIENT_IP_HEADER} \
+    ASSET_ORIGIN=${ASSET_ORIGIN} \
+    TF2_ASSETS_DIR=${TF2_ASSETS_DIR}
+WORKDIR /repo/apps/web
+RUN test -n "$NEXT_PUBLIC_APP_URL" && test -n "$NEXT_PUBLIC_DOCS_URL" \
+ && bun run env:generate \
+ && NODE_ENV=production bun run build
+
+FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runtime
+# KEEP_ALIVE_TIMEOUT: idle keep-alive sockets outlive the edge proxy's
+# (Caddy: 2 min); Node's 5 s default resets sockets the proxy is reusing (502s).
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    HOSTNAME=0.0.0.0 \
+    PORT=3001 \
+    KEEP_ALIVE_TIMEOUT=130000
+WORKDIR /app
+RUN addgroup -g 10001 -S hype && adduser -u 10001 -S -G hype -H -s /sbin/nologin hype
+COPY --chown=root:root --chmod=755 docker/env-from-files.sh /usr/local/bin/env-from-files
+# Standalone server (traced node_modules incl. workspace packages), then the
+# assets `next build` leaves out of it.
+COPY --from=build --chown=root:root /repo/apps/web/.next/standalone /app
+COPY --from=build --chown=root:root /repo/apps/web/.next/static /app/apps/web/.next/static
+COPY --from=build --chown=root:root /repo/apps/web/public /app/apps/web/public
+# Valve's TF2 fonts for /update are not in git (AGPL repo, Valve files): they
+# come from our FastDL, pinned by sha256 (scripts/valve-assets/manifest.json;
+# the hygiene test keeps these lines and the manifest in step). The build
+# machine's address must be on the zeus.titan.tf allow-list.
+ADD --chown=root:root --chmod=644 --checksum=sha256:95a87a65da0b20911b7606dae8096b2b31134a4f7c712627c36a6da9b6973a31 https://zeus.titan.tf/tf/resource/hype-web/tf2-build.ttf /app/apps/web/public/update/tf2-build.ttf
+ADD --chown=root:root --chmod=644 --checksum=sha256:a541a60b559fb54a138c02e155d7da81beb3aa205f85e4b7ee5fefb16d53e89f https://zeus.titan.tf/tf/resource/hype-web/tf2-secondary.ttf /app/apps/web/public/update/tf2-secondary.ttf
+# varlock loads .env.schema from the working directory at startup.
+COPY --from=build --chown=root:root /repo/apps/web/.env.schema /app/apps/web/.env.schema
+# Next writes its incremental (ISR) and image caches under .next at runtime.
+RUN mkdir -p /app/apps/web/.next/cache && chown -R hype:hype /app/apps/web/.next
+WORKDIR /app/apps/web
+USER hype
+EXPOSE 3001
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD wget -qO- "http://127.0.0.1:${PORT}/healthz" >/dev/null || exit 1
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/usr/local/bin/env-from-files"]
+CMD ["node", "server.js"]

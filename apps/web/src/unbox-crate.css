@@ -1,0 +1,215 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: rules are grouped by part of the stage, with the state overrides (dark, calm, Quiet) after the base; specificity, not order, decides them. */
+/*
+ * Unboxing, part 2 of 4 (imported in order by unbox.css): the pit and the
+ * crate, its seams and the three knocks.
+ */
+@layer components {
+	/* The pit: floor, shadow, the crate. */
+	.unbox-pit {
+		position: relative;
+		display: grid;
+		place-items: end center;
+		height: 17rem;
+		padding-bottom: 2.25rem;
+	}
+	.unbox-pit::before {
+		/* The pool of light on the floor. */
+		position: absolute;
+		bottom: 0.5rem;
+		left: 50%;
+		width: 24rem;
+		height: 5.5rem;
+		content: "";
+		background: radial-gradient(
+			closest-side,
+			rgb(255 255 255 / 0.55),
+			transparent
+		);
+		translate: -50% 0;
+	}
+	.dark .unbox-pit::before {
+		background: radial-gradient(
+			closest-side,
+			rgb(255 240 220 / 0.08),
+			transparent
+		);
+	}
+	.unbox-floor,
+	.unbox-floor-glow {
+		position: absolute;
+		bottom: 1.6rem;
+		left: 50%;
+		width: 15rem;
+		height: 2.2rem;
+		border-radius: 50%;
+		translate: -50% 0;
+	}
+	.unbox-floor {
+		background: radial-gradient(closest-side, rgb(0 0 0 / 0.34), transparent);
+	}
+	.dark .unbox-floor {
+		background: radial-gradient(closest-side, rgb(0 0 0 / 0.7), transparent);
+	}
+	.unbox-floor-glow {
+		bottom: 0.9rem;
+		width: 20rem;
+		height: 3.5rem;
+		background: radial-gradient(closest-side, var(--rar), transparent);
+		opacity: calc(var(--leak) * 0.4);
+		transition: opacity 350ms var(--micro-out);
+	}
+	.unbox-crate-glow {
+		position: absolute;
+		bottom: 3.25rem;
+		left: 50%;
+		width: 17rem;
+		height: 12rem;
+		background: radial-gradient(closest-side, var(--rar), transparent);
+		border-radius: 50%;
+		opacity: calc(var(--leak) * 0.5);
+		scale: calc(0.7 + var(--leak) * 0.35);
+		translate: -50% 0;
+		transition:
+			opacity 300ms var(--micro-out),
+			scale 420ms var(--micro-spring);
+	}
+
+	.unbox-crate {
+		position: relative;
+		z-index: 1;
+		width: 11.5rem;
+		transform-origin: 50% 100%;
+		animation: unbox-crate-in 520ms var(--micro-spring) both;
+	}
+	.unbox-crate-art {
+		display: block;
+		width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+	.unbox-crate-image {
+		display: grid;
+		place-items: center;
+		width: 100%;
+		aspect-ratio: 1;
+	}
+	.unbox-crate-body,
+	.unbox-lid {
+		transform-box: fill-box;
+	}
+	.unbox-crate-body {
+		transform-origin: 50% 100%;
+	}
+	.unbox-lid {
+		transform-origin: 50% 50%;
+	}
+	.unbox-stencil {
+		font-family: var(--font-display);
+		font-weight: 800;
+	}
+	.unbox-stencil-ink {
+		opacity: 0.66;
+		fill: #2a1a0e;
+	}
+	/* Seams: a soft halo and a hot core, as bright as the leak. */
+	.unbox-seams {
+		opacity: var(--leak);
+		fill: none;
+		stroke: color-mix(in oklab, var(--rar) 40%, white);
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		transition: opacity 260ms var(--micro-out);
+	}
+	.unbox-seams .unbox-seam-halo {
+		opacity: 0.4;
+		stroke: var(--rar);
+		stroke-width: 7;
+	}
+	.unbox-seam-lid {
+		stroke-width: 2.2;
+	}
+	.unbox-seam-lid .unbox-seam-halo {
+		opacity: 0.5;
+		stroke-width: 11;
+	}
+
+	/* Three knocks, each harder: a jolt, a hop, a hop and a wobble. */
+	.unbox[data-knock="1"] .unbox-crate {
+		animation: unbox-knock-1 420ms var(--micro-out);
+	}
+	.unbox[data-knock="2"] .unbox-crate {
+		animation: unbox-knock-2 480ms var(--micro-out);
+	}
+	.unbox[data-knock="3"] .unbox-crate {
+		animation: unbox-knock-3 540ms var(--micro-out);
+	}
+	@keyframes unbox-crate-in {
+		from {
+			opacity: 0;
+			translate: 0 -40px;
+			scale: 0.96 1.06;
+		}
+		60% {
+			opacity: 1;
+			translate: 0 0;
+			scale: 1.07 0.92;
+		}
+		to {
+			scale: 1;
+		}
+	}
+	@keyframes unbox-knock-1 {
+		20% {
+			translate: 0 -3px;
+			rotate: -2deg;
+		}
+		45% {
+			translate: 0 0;
+			rotate: 1.5deg;
+		}
+		70% {
+			rotate: -0.8deg;
+		}
+	}
+	@keyframes unbox-knock-2 {
+		18% {
+			scale: 1.03 0.95;
+		}
+		38% {
+			translate: 0 -10px;
+			rotate: 3deg;
+			scale: 0.98 1.03;
+		}
+		60% {
+			translate: 0 0;
+			rotate: -2.5deg;
+			scale: 1.04 0.95;
+		}
+		80% {
+			rotate: 1deg;
+			scale: 1;
+		}
+	}
+	@keyframes unbox-knock-3 {
+		15% {
+			scale: 1.06 0.9;
+		}
+		35% {
+			translate: 0 -20px;
+			rotate: -5deg;
+			scale: 0.96 1.06;
+		}
+		55% {
+			translate: 0 0;
+			rotate: 4deg;
+			scale: 1.08 0.91;
+		}
+		70% {
+			rotate: -2.5deg;
+			scale: 1;
+		}
+		85% {
+			rotate: 1deg;
+		}
+	}
+}

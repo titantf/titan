@@ -1,0 +1,208 @@
+/*
+ * Blueprints, part two: the output drawing of the sheet, the title block
+ * and its status stamp (components/blueprints/output-drawing.tsx and
+ * blueprint-sheet.tsx). The tokens (`--bp-ink`, `--bp-paper`, ...) are set
+ * by `.bp` in blueprints.css. The title block's cells are set apart by
+ * their fill and the space between them, not by rules.
+ */
+@layer components {
+	/* The output drawing. `--bp-fill` is the share of filled slots, 0 to 1. */
+	.bp-output {
+		position: relative;
+		width: var(--bp-out, 13rem);
+		aspect-ratio: 1;
+		color: var(--bp-ink);
+	}
+	.bp-output-frame {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		fill: none;
+		stroke: currentColor;
+	}
+	.bp-output-ring {
+		stroke: var(--bp-rule);
+		stroke-dasharray: 5 4;
+		transform-origin: center;
+		transition: stroke 300ms;
+	}
+	.bp-output[data-full] .bp-output-ring {
+		stroke: var(--q);
+		stroke-width: 2;
+		stroke-dasharray: none;
+	}
+	.bp-output[data-phase="crafting"] .bp-output-ring {
+		stroke-dasharray: 5 4;
+		animation: bp-spin 4s linear infinite;
+	}
+	@keyframes bp-spin {
+		to {
+			rotate: 360deg;
+		}
+	}
+	/* The quality colour rises inside the circle as the slots fill. */
+	.bp-output-tank {
+		position: absolute;
+		inset: 11%;
+		overflow: hidden;
+		border-radius: 50%;
+	}
+	.bp-output-tank::before {
+		position: absolute;
+		inset: 0;
+		content: "";
+		background: color-mix(in srgb, var(--q) 30%, transparent);
+		transform: translateY(calc((1 - var(--bp-fill, 0)) * 100%));
+		transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	.bp-output[data-full] .bp-output-tank::before {
+		background: color-mix(in srgb, var(--q) 42%, transparent);
+	}
+	.bp-output-item {
+		position: absolute;
+		inset: 23%;
+		display: grid;
+		place-items: center;
+	}
+	/*
+	 * The item as a line drawing: its silhouette in paper colour, ringed by
+	 * four one-pixel shadows in ink.
+	 */
+	.bp-outline {
+		position: absolute;
+		inset: 0;
+		filter: drop-shadow(1px 0 0 var(--bp-ink))
+			drop-shadow(-1px 0 0 var(--bp-ink)) drop-shadow(0 1px 0 var(--bp-ink))
+			drop-shadow(0 -1px 0 var(--bp-ink));
+		transition: opacity 300ms;
+	}
+	.bp-outline > span {
+		position: absolute;
+		inset: 0;
+		background: var(--bp-paper);
+		-webkit-mask: var(--bp-art) center / contain no-repeat;
+		mask: var(--bp-art) center / contain no-repeat;
+	}
+	/* The same silhouette in the quality colour, rising with the fill. */
+	.bp-outline > span + span {
+		background: color-mix(in srgb, var(--q) 62%, var(--bp-paper));
+		clip-path: inset(calc((1 - var(--bp-fill, 0)) * 100%) 0 0 0);
+		transition: clip-path 420ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	/* An unknown result: an outlined question mark that fills the same way. */
+	.bp-unknown {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		font-family: var(--font-display);
+		font-size: calc(var(--bp-out, 13rem) * 0.42);
+		font-weight: 800;
+		line-height: 1;
+		color: transparent;
+		-webkit-text-stroke: 1.5px var(--bp-ink);
+		transition: opacity 300ms;
+	}
+	.bp-unknown + .bp-unknown {
+		color: color-mix(in srgb, var(--q) 62%, var(--bp-paper));
+		clip-path: inset(calc((1 - var(--bp-fill, 0)) * 100%) 0 0 0);
+		transition: clip-path 420ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+	/* The result: the drawing gives way to the real item, turned over. */
+	.bp-output-art {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		opacity: 0;
+	}
+	.bp-output[data-phase="revealed"] .bp-output-art {
+		opacity: 1;
+		animation: bp-turn 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+	}
+	.bp-output[data-phase="revealed"] :is(.bp-outline, .bp-unknown) {
+		opacity: 0;
+	}
+	@keyframes bp-turn {
+		from {
+			opacity: 0;
+			transform: perspective(600px) rotateY(-90deg) scale(0.86);
+		}
+		55% {
+			opacity: 1;
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	/* The title block: the table in the corner of every drawing, as cells. */
+	.bp-block {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.375rem;
+		padding: 0 0.75rem 0.75rem;
+	}
+	.bp-block > div {
+		min-width: 0;
+		padding: 0.5rem 0.75rem;
+		background: var(--bp-cell);
+		border-radius: 0.5rem;
+	}
+	@media (min-width: 48rem) {
+		.bp-block {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			padding: 0 1rem 1rem;
+		}
+	}
+
+	/* The status stamp of the title block: Draft, Ready, Built. */
+	.bp-stamp {
+		display: inline-block;
+		padding: 0.125rem 0.5rem;
+		font-family: var(--font-display);
+		font-size: 0.9375rem;
+		font-weight: 800;
+		line-height: 1.3;
+		color: var(--bp-ink);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		background: color-mix(in oklab, var(--bp-ink) 16%, transparent);
+		border-radius: 0.25rem;
+		rotate: -2deg;
+	}
+	.bp-stamp[data-status="draft"] {
+		background: color-mix(in oklab, var(--bp-ink) 8%, transparent);
+		opacity: 0.8;
+	}
+	.bp-stamp[data-status="built"] {
+		color: var(--bp-paper);
+		background: var(--bp-ink);
+		animation: bp-stamp 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+	}
+	@keyframes bp-stamp {
+		from {
+			opacity: 0;
+			scale: 1.6;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.bp-output-ring,
+		.bp-output-tank::before,
+		.bp-outline,
+		.bp-outline > span + span,
+		.bp-unknown,
+		.bp-unknown + .bp-unknown {
+			transition: none;
+		}
+		.bp-output[data-phase="crafting"] .bp-output-ring,
+		.bp-output[data-phase="revealed"] .bp-output-art,
+		.bp-stamp[data-status="built"] {
+			animation: none;
+		}
+	}
+}

@@ -1,0 +1,119 @@
+/*
+ * Battle pass, part 4 of 6 (imported in order by battlepass.css): the
+ * phone layout, one row per tier in a scrolling box.
+ */
+@layer components {
+	/* ------------------------------------------------------------------ */
+	/* Phone: one row per tier, the list scrolls in its own box.          */
+	/* ------------------------------------------------------------------ */
+	@media (max-width: 39.99rem) {
+		.bp-track {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.bp-lanes {
+			grid-template-rows: none;
+			grid-template-columns: var(--bp-tiercol) 1fr 1fr;
+			gap: 0.5rem;
+			padding: 0.65rem 0.75rem;
+			border-right: 0;
+			border-bottom: 1px solid var(--border);
+		}
+		.bp-lane-label,
+		.bp-lane-label[data-lane] {
+			grid-row: 1;
+			padding-block: 0.3rem;
+			border-radius: 0.5rem;
+			writing-mode: horizontal-tb;
+			rotate: 0deg;
+		}
+		.bp-lane-label svg {
+			rotate: 0deg;
+		}
+		.bp-scroll {
+			max-height: min(72vh, 38rem);
+			overflow-x: hidden;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+		}
+		.bp-tiers {
+			display: block;
+			width: auto;
+			padding: 0.4rem 0.75rem 0.75rem;
+		}
+		.bp-tier,
+		.bp-tier[data-milestone],
+		.bp-tier[data-final] {
+			grid-template-rows: auto auto;
+			grid-template-columns: var(--bp-tiercol) 1fr 1fr;
+			column-gap: 0.5rem;
+			width: auto;
+		}
+		.bp-here {
+			grid-row: 1;
+			grid-column: 1 / -1;
+		}
+		.bp-tier:not([data-current]) .bp-here {
+			display: none;
+		}
+		.bp-rail {
+			grid-row: 2;
+			grid-column: 1;
+		}
+		.bp-cell[data-lane="free"] {
+			grid-row: 2;
+			grid-column: 2;
+		}
+		.bp-cell[data-lane="premium"] {
+			grid-row: 2;
+			grid-column: 3;
+			background: none;
+		}
+		.bp-cell {
+			height: 6.75rem;
+			padding: 0.3rem 0;
+		}
+		.bp-tier[data-milestone] .bp-cell {
+			height: 8.25rem;
+		}
+		.bp-rail::before,
+		.bp-rail::after {
+			top: 0;
+			left: 50%;
+			width: 6px;
+			translate: -50% 0;
+		}
+		.bp-rail::before {
+			right: auto;
+			bottom: 0;
+			height: auto;
+		}
+		.bp-rail::after {
+			height: var(--fill);
+		}
+		.bp-art-svg,
+		.bp-art-img {
+			width: 2.6rem;
+			height: 2.6rem;
+		}
+		.bp-stub[data-size="lg"] :is(.bp-art-svg, .bp-art-img) {
+			width: 3.5rem;
+			height: 3.5rem;
+		}
+		/* The current tier stays pinned at the edge while scrolling past. */
+		.bp-tier[data-current] {
+			position: sticky;
+			top: 0;
+			bottom: 0;
+			z-index: 2;
+			background: var(--card);
+		}
+		.bp-tier[data-current]::before {
+			inset: 0 -0.4rem;
+		}
+		.bp-tier[data-current] .bp-here {
+			justify-self: start;
+			margin: 0.45rem 0 0.1rem 0.15rem;
+			border-radius: 0.4rem;
+		}
+	}
+}

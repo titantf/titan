@@ -1,0 +1,113 @@
+---
+title: Formatting Help
+description: Markdown and the extra tags supported in forum threads, posts, comments, bios and articles.
+---
+
+The formatting below works across the whole website: posts, comments, forum threads,
+profile biographies and help articles. The website formats text with Markdown. Raw HTML is
+**not** supported: it is escaped and
+shows as plain text. Emotes, mentions, `!thread` and `!item` inside code (`` `code` `` or a
+code block) stay as typed.
+Formatting can be combined, for example `# *Italics Header*`.
+
+## Where it works
+
+| Where | What works |
+| --- | --- |
+| Forum threads and forum comments | Everything on this page |
+| Activity feed posts and comments, profile bios, blog posts, patch notes, help articles, workshop, giveaway messages, support tickets | Markdown, emotes, `!thread` and `!item` links. The bracket tags (`[spoiler]`, `[color]`, `[center]`, `[video]`) stay plain text, and mentions do not become links. Posts and comments brought over from the old titan.tf still show their bracket tags as spoilers, colours, centred text and videos, as they did there. |
+| Website chat | Plain text and emotes only |
+
+## Headers
+
+```md
+# Header 1
+## Header 2
+### Header 3
+#### Header 4
+##### Header 5
+###### Header 6
+```
+
+## Text
+
+| Result | Syntax |
+| --- | --- |
+| **Bold Text** | `**Bold Text**` |
+| *Italics Text* | `*Italics Text*` or `_Italics Text_` |
+| ~~Struck Text~~ | `~~Struck Text~~` |
+| `One Line Code` | `` `One Line Code` `` |
+| Quote | `> Quote` |
+| Spoiler (hidden until you hover over it), forum only. In posts from the old titan.tf it is blurred until you click it or press Enter on it. | `[spoiler]text[/spoiler]` |
+| Coloured text, forum only | `[color: red]text[/color]` with red, green, orange, blue, dark or light |
+
+A single line break in your text is kept as a line break.
+
+For a code block, put three backticks on the lines before and after the code:
+
+````md
+```
+Block Code
+```
+````
+
+## Emotes
+
+Type an emote name between colons, for example `:FeelsCuteMan:`. It becomes the emote image
+when an emote with that name exists; otherwise the text stays as typed. See
+[Emotes](/docs/community/emotes).
+
+## Embedded content
+
+```md
+[Link to YouTube](https://youtube.com)
+![image description](https://example.com/sticker.png "image title")
+[video]https://www.youtube.com/watch?v=rRzxEiBLQCA[/video]
+!thread 123
+!item 456
+```
+
+- Links can use `https`, `http` or `mailto`. They open in a new tab.
+- Images must use an `https` address.
+- `[video]` (forum only) embeds a YouTube video from a `youtube.com/watch`, `youtu.be`,
+  `youtube.com/embed` or `youtube.com/shorts` link.
+- `!thread <id>` becomes a link to that forum thread, shown as "Thread #id".
+- `!item <id>` becomes a link to that item in the inventory, shown as "Item #id".
+
+## Lists
+
+```md
+- Unordered List Item 1
+- Unordered List Item 2
+
+1. Ordered List Item 1
+2. Ordered List Item 2
+
+- [ ] Open task
+- [x] Done task
+```
+
+Tables in the Markdown table format work too.
+
+## Lines / separators
+
+```md
+---
+```
+
+## Alignment
+
+Forum only:
+
+```md
+[center]Centered Text[/center]
+```
+
+## Mentions
+
+Mention a player with `@` followed by their username, their old profile number (for
+example `@1`) or their SteamID64.
+
+- In forum threads and comments, a mention becomes a link to the player's profile.
+- In activity feed posts and comments, the mentioned player gets a notification (up to 10
+  players per post or comment). The mention stays plain text.

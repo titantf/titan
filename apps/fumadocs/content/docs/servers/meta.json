@@ -1,0 +1,5 @@
+{
+  "title": "Servers",
+  "icon": "Server",
+  "pages": ["index", "supplies", "in-game-events", "sponsored"]
+}

@@ -1,0 +1,120 @@
+/*
+ * Birthday hats (components/flair/hats-birthday.tsx): one party cone a year.
+ * Colours sit on the avatar picture, not the page, so one set works in light
+ * and dark. Moving parts are `.flair-part` (paused in lists until hovered,
+ * stilled for reduced motion by the rules in flair.css). Motion is transform
+ * and opacity only.
+ */
+@layer components {
+	/* 2026: hot pink, gold, lime pompom, cream frill (the 2026 colours). */
+	.flair-hat--birthday-2026 {
+		--hat-a: oklch(0.699 0.226 351.9);
+		--hat-b: oklch(0.831 0.139 72);
+		--hat-c: oklch(0.938 0.2 122.8);
+		--hat-d: oklch(0.878 0.138 202.9);
+	}
+	/* 2027: teal with cream dots, a deep teal band, a red-striped candle. */
+	.flair-hat--birthday-2027 {
+		--hat-a: oklch(0.72 0.12 195);
+		--hat-b: oklch(0.48 0.09 205);
+		--hat-c: oklch(0.97 0.02 90);
+		--hat-d: oklch(0.62 0.2 25);
+	}
+	/* 2028: violet, gold zigzag, pink and cyan streamers. */
+	.flair-hat--birthday-2028 {
+		--hat-a: oklch(0.62 0.2 290);
+		--hat-b: oklch(0.86 0.15 88);
+		--hat-c: oklch(0.74 0.17 350);
+		--hat-d: oklch(0.86 0.12 205);
+	}
+	/* 2029: midnight, gold and pale stars, a warm glow behind the top star. */
+	.flair-hat--birthday-2029 {
+		--hat-a: oklch(0.32 0.09 272);
+		--hat-b: oklch(0.86 0.15 88);
+		--hat-c: oklch(0.92 0.05 240);
+		--hat-d: oklch(0.86 0.15 88 / 0.35);
+	}
+	/* 2030: cream cone, pink icing, sprinkles in three colours. */
+	.flair-hat--birthday-2030 {
+		--hat-a: oklch(0.93 0.045 85);
+		--hat-b: oklch(0.8 0.13 355);
+		--hat-c: oklch(0.82 0.14 200);
+		--hat-d: oklch(0.86 0.16 120);
+	}
+
+	/* Confetti drifts down a little, turns, fades and starts again. */
+	.flair-hat--birthday-2026 .flair-bday-confetti {
+		transform-origin: center;
+		transform-box: fill-box;
+		animation: flair-bday-confetti 2.8s ease-in infinite;
+	}
+	@keyframes flair-bday-confetti {
+		0% {
+			opacity: 0;
+			translate: 0 -3px;
+			rotate: 0deg;
+		}
+		20%,
+		70% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+			translate: 0 5px;
+			rotate: 160deg;
+		}
+	}
+
+	/* The candle flame flickers from its base. */
+	.flair-bday-flame {
+		transform-origin: 50% 100%;
+		transform-box: fill-box;
+		animation: flair-bday-flame 0.9s ease-in-out infinite alternate;
+	}
+	@keyframes flair-bday-flame {
+		0% {
+			transform: scale(1, 1);
+			opacity: 1;
+		}
+		50% {
+			transform: scale(0.9, 1.12) skewX(-4deg);
+		}
+		100% {
+			transform: scale(1.05, 0.92) skewX(3deg);
+			opacity: 0.85;
+		}
+	}
+
+	/* Streamers sway about the tip of the cone. */
+	.flair-bday-sway {
+		transform-origin: 20px 4.5px;
+		transform-box: view-box;
+		animation: flair-bday-sway 1.8s ease-in-out infinite alternate;
+	}
+	@keyframes flair-bday-sway {
+		from {
+			transform: rotate(-7deg);
+		}
+		to {
+			transform: rotate(7deg);
+		}
+	}
+
+	/* The glow behind the top star breathes. */
+	.flair-bday-glow {
+		transform-origin: center;
+		transform-box: fill-box;
+		animation: flair-bday-glow 2.6s ease-in-out infinite;
+	}
+	@keyframes flair-bday-glow {
+		0%,
+		100% {
+			opacity: 0.4;
+			transform: scale(0.8);
+		}
+		50% {
+			opacity: 1;
+			transform: scale(1.1);
+		}
+	}
+}

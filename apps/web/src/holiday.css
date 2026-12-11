@@ -1,0 +1,332 @@
+/*
+ * The Christmas look (December 2026: the Christmas Season).
+ *
+ * On while <html> carries `data-season="christmas"` (set by Engineering's
+ * holiday switch: dates and the user's "Holiday effects" setting) or the alias
+ * `data-holiday="xmas"` (design previews, `?holiday=1`). Nothing here runs
+ * otherwise. A premium winter event, not clip art: deep pine, cranberry, warm
+ * candle gold, snow white, and a cold night blue for dark mode; frosted edges,
+ * ribbons and wax seals (components/holiday/*).
+ *
+ * Snow caps, the fairy-light trim and the corner ribbon follow the seasonal
+ * touches of Jia Wei's portfolio (portfolio-dex: SeasonalCardAccent,
+ * seasonal-separator), redrawn for titan.tf.
+ *
+ * The season never touches the accent: Titan blue, the default, stays Titan
+ * blue, and every picked accent (`data-accent`) stays as picked. The festive
+ * colours live in the decorations, the landing ribbon and the night-blue dark
+ * mode only.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Gate: decorations exist in the markup but only show in the season   */
+/* ------------------------------------------------------------------ */
+html:not([data-season="christmas"]):not([data-holiday="xmas"]) .xmas-only {
+	display: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Palette                                                             */
+/* ------------------------------------------------------------------ */
+:is(html[data-season="christmas"], html[data-holiday="xmas"]) {
+	--xmas-pine: oklch(0.42 0.09 155);
+	--xmas-pine-deep: oklch(0.31 0.07 158);
+	--xmas-berry: oklch(0.5 0.17 18);
+	--xmas-berry-deep: oklch(0.4 0.15 18);
+	--xmas-gold: oklch(0.83 0.13 82);
+	--xmas-snow: oklch(0.985 0.006 240);
+	--xmas-ice: oklch(0.9 0.035 230);
+	--xmas-night: oklch(0.2 0.04 262);
+	/* Snow caps: white with an ice shadow so they read on light cards */
+	--xmas-cap: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'><path fill='%23c9dbea' d='M0 0H100V4.4Q96 8.4 92 5.4Q87 9.4 81 5.9Q76 8.9 70 5.4Q64 9.4 58 5.9Q52 8.4 47 5.4Q41 9.9 35 5.9Q29 8.4 24 5.4Q18 9.4 12 5.9Q6 8.9 0 5.4Z'/><path fill='white' d='M0 0H100V3Q96 7 92 4Q87 8 81 4.5Q76 7.5 70 4Q64 8 58 4.5Q52 7 47 4Q41 8.5 35 4.5Q29 7 24 4Q18 8 12 4.5Q6 7.5 0 4Z'/></svg>");
+}
+:is(html[data-season="christmas"], html[data-holiday="xmas"]).dark {
+	--xmas-cap: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'><path fill='%237f9bbd' fill-opacity='0.45' d='M0 0H100V4.4Q96 8.4 92 5.4Q87 9.4 81 5.9Q76 8.9 70 5.4Q64 9.4 58 5.9Q52 8.4 47 5.4Q41 9.9 35 5.9Q29 8.4 24 5.4Q18 9.4 12 5.9Q6 8.9 0 5.4Z'/><path fill='%23eef3f9' fill-opacity='0.92' d='M0 0H100V3Q96 7 92 4Q87 8 81 4.5Q76 7.5 70 4Q64 8 58 4.5Q52 7 47 4Q41 8.5 35 4.5Q29 7 24 4Q18 8 12 4.5Q6 7.5 0 4Z'/></svg>");
+}
+
+/* Dark mode is a cold winter night instead of pure black (any accent) */
+:is(html[data-season="christmas"], html[data-holiday="xmas"]).dark:not(
+	[data-depth="dim"]
+) {
+	--background: oklch(0.155 0.026 262);
+	--card: oklch(0.205 0.028 260);
+	--popover: oklch(0.235 0.03 260);
+	--secondary: oklch(0.255 0.026 260);
+	--muted: oklch(0.225 0.026 260);
+	--accent: oklch(0.285 0.028 260);
+	--sidebar: oklch(0.19 0.028 260);
+	--sidebar-accent: oklch(0.26 0.028 260);
+}
+
+/* ------------------------------------------------------------------ */
+/* Snow caps on the rail and on cards (CSS only, behind the content)   */
+/* ------------------------------------------------------------------ */
+@layer components {
+	:is(html[data-season="christmas"], html[data-holiday="xmas"]):not(
+			[data-quiet]
+		)
+		:is([data-slot="sidebar-inner"], [data-slot="card"]:not([data-size="sm"])) {
+		background-image: var(--xmas-cap);
+		background-repeat: no-repeat;
+		background-position: top center;
+		background-size: 100% 12px;
+	}
+	:is(html[data-season="christmas"], html[data-holiday="xmas"]):not(
+			[data-quiet]
+		)
+		[data-slot="sidebar-inner"] {
+		background-size: 100% 15px;
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* Christmas trim (components/holiday/seasonal-separator.tsx); its     */
+/* lights are the TF2 Festivizer design in tf2-lights.css              */
+/* ------------------------------------------------------------------ */
+.xmas-trim__snow {
+	fill: #fff;
+}
+.xmas-trim__shade {
+	fill: #b6cbe0;
+	fill-opacity: 0.7;
+}
+.xmas-trim__ice {
+	fill: #d8eefb;
+}
+.dark .xmas-trim__snow {
+	fill: #e9f0f8;
+}
+.dark .xmas-trim__shade {
+	fill: #5d7795;
+	fill-opacity: 0.55;
+}
+.dark .xmas-trim__ice {
+	fill: #bfe3f7;
+	fill-opacity: 0.85;
+}
+
+/* An in-flow strip for the trim, where there is no edge to hang it from */
+.xmas-trim-strip {
+	position: relative;
+	height: 3.25rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Corner ribbon, seal, holly (components/holiday/holiday-decor.tsx)   */
+/* ------------------------------------------------------------------ */
+.xmas-ribbon-corner {
+	position: absolute;
+	top: 0;
+	right: 0;
+	z-index: 5;
+	width: clamp(7.5rem, 24vw, 13.75rem);
+	height: auto;
+	aspect-ratio: 1;
+	pointer-events: none;
+	filter: drop-shadow(0 3px 6px rgb(20 4 8 / 0.25));
+}
+.xmas-holly {
+	display: inline-block;
+	width: 1.6em;
+	height: 1.2em;
+	vertical-align: -0.2em;
+}
+
+/* ------------------------------------------------------------------ */
+/* Landing hero (components/landing): ribbon and candlelight          */
+/* ------------------------------------------------------------------ */
+:is(html[data-season="christmas"], html[data-holiday="xmas"])
+	.titan-landing
+	.tl-stripe {
+	background:
+		repeating-linear-gradient(90deg, #f2c14e 0 7px, transparent 7px 12px) center
+		/ 100% 1.5px no-repeat,
+		linear-gradient(180deg, #a11d30, #c42a3d 50%, #8f1626);
+}
+/* A warm candle glow from the ribbon corner, and settled snow dust */
+.tl-xmas-frost {
+	position: absolute;
+	inset: 0;
+	z-index: -10;
+	pointer-events: none;
+	background:
+		radial-gradient(70% 55% at 92% 0%, rgb(242 193 78 / 0.2), transparent 65%),
+		radial-gradient(
+			circle at 18px 26px,
+			rgb(255 255 255 / 0.22) 0 1.3px,
+			transparent 1.8px
+		)
+		0 0 / 90px 90px,
+		radial-gradient(
+			circle at 62px 70px,
+			rgb(255 255 255 / 0.16) 0 1px,
+			transparent 1.5px
+		)
+		0 0 / 120px 120px;
+}
+
+/* ------------------------------------------------------------------ */
+/* TITAN 2.0 update page (components/update, app/(update)/titan-2)     */
+/* ------------------------------------------------------------------ */
+:is(html[data-season="christmas"], html[data-holiday="xmas"]) .t2 {
+	/* The main button's drifting paint turns to candlelight gold */
+	--t2-paint: linear-gradient(
+		90deg in oklch,
+		oklch(0.86 0.12 85) 0%,
+		oklch(0.95 0.05 90) 18%,
+		oklch(0.8 0.14 78) 38%,
+		oklch(0.74 0.14 65) 55%,
+		oklch(0.95 0.05 90) 76%,
+		oklch(0.86 0.12 85) 100%
+	);
+}
+:is(html[data-season="christmas"], html[data-holiday="xmas"]) .t2-hero__title {
+	position: relative;
+	z-index: 2;
+}
+
+/* Snow over the hero: two depths of flakes, a drift along the bottom */
+.t2-xmas-snow {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	overflow: hidden;
+	pointer-events: none;
+	background:
+		url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'><path fill='%23dfe9f3' d='M0 40V22Q30 10 64 18T130 14T200 20T270 12T340 19T400 15V40Z'/><path fill='white' d='M0 40V26Q36 16 70 23T138 19T206 25T276 17T344 24T400 20V40Z'/></svg>")
+		bottom center / 100% clamp(18px, 4vw, 34px) no-repeat;
+}
+.t2-xmas-snow::before,
+.t2-xmas-snow::after {
+	position: absolute;
+	inset: -240px -60px 0;
+	content: "";
+}
+/* Near flakes: larger, quicker */
+.t2-xmas-snow::before {
+	background-image:
+		radial-gradient(
+			circle at 24px 30px,
+			rgb(255 255 255 / 0.95) 0 2.4px,
+			transparent 3px
+		),
+		radial-gradient(
+			circle at 150px 64px,
+			rgb(255 255 255 / 0.85) 0 1.8px,
+			transparent 2.4px
+		),
+		radial-gradient(
+			circle at 92px 140px,
+			rgb(255 255 255 / 0.9) 0 2.8px,
+			transparent 3.4px
+		),
+		radial-gradient(
+			circle at 196px 182px,
+			rgb(255 255 255 / 0.8) 0 2px,
+			transparent 2.6px
+		),
+		radial-gradient(
+			circle at 60px 206px,
+			rgb(255 255 255 / 0.75) 0 1.6px,
+			transparent 2.2px
+		);
+	background-size: 240px 240px;
+	animation: t2-xmas-fall-near 11s linear infinite;
+}
+/* Far flakes: small, slow, dimmer, drifting the other way */
+.t2-xmas-snow::after {
+	background-image:
+		radial-gradient(
+			circle at 14px 22px,
+			rgb(255 255 255 / 0.6) 0 1.2px,
+			transparent 1.7px
+		),
+		radial-gradient(
+			circle at 88px 48px,
+			rgb(255 255 255 / 0.5) 0 1px,
+			transparent 1.5px
+		),
+		radial-gradient(
+			circle at 52px 96px,
+			rgb(255 255 255 / 0.55) 0 1.3px,
+			transparent 1.8px
+		),
+		radial-gradient(
+			circle at 128px 120px,
+			rgb(255 255 255 / 0.45) 0 0.9px,
+			transparent 1.4px
+		);
+	background-size: 150px 150px;
+	animation: t2-xmas-fall-far 19s linear infinite;
+}
+@keyframes t2-xmas-fall-near {
+	to {
+		transform: translate3d(36px, 240px, 0);
+	}
+}
+@keyframes t2-xmas-fall-far {
+	to {
+		transform: translate3d(-24px, 150px, 0);
+	}
+}
+
+/* "Better late" ... "Right on time for Christmas": a ribbon tag */
+.t2-xmas-quip {
+	display: inline-flex;
+	gap: 0.5rem;
+	align-items: center;
+	padding: 0.35rem 0.9rem;
+	margin-top: 0.35rem;
+	font-family: var(--t2-label);
+	font-size: clamp(0.85rem, 2.6vw, 1.05rem);
+	color: #fff8ee;
+	text-transform: uppercase;
+	letter-spacing: 0.18em;
+	background: linear-gradient(180deg, #c42a3d, #9a1b2e);
+	border-radius: 4px;
+	box-shadow:
+		0 2px 0 #5e0c18,
+		inset 0 0 0 1px rgb(242 193 78 / 0.55);
+	transform: rotate(-2deg);
+}
+.t2-xmas-quip .xmas-holly {
+	width: 1.5em;
+	height: 1.1em;
+}
+.t2 .xmas-ribbon-corner {
+	z-index: 3;
+	width: clamp(8rem, 26vw, 15rem);
+}
+
+/* A sprig of holly before every "Part N" */
+:is(html[data-season="christmas"], html[data-holiday="xmas"])
+.t2-part__number::before {
+	flex: none;
+	width: 1.7em;
+	height: 1.25em;
+	content: "";
+	background:
+		url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24'><path d='M15 13C11 13 8 9 2 10C4 8 4 6 3 4C6 5 8 4 9 2C10 5 13 6 15 6C14 8 15 10 15 13Z' fill='%232f7d4f' stroke='%23f4ead2' stroke-width='0.9' stroke-linejoin='round'/><path d='M17 13C21 13 24 9 30 10C28 8 28 6 29 4C26 5 24 4 23 2C22 5 19 6 17 6C18 8 17 10 17 13Z' fill='%233a9160' stroke='%23f4ead2' stroke-width='0.9' stroke-linejoin='round'/><circle cx='13' cy='16' r='3.2' fill='%23c42a3d' stroke='%23f4ead2' stroke-width='0.6'/><circle cx='19' cy='16' r='3.2' fill='%23b0233a' stroke='%23f4ead2' stroke-width='0.6'/><circle cx='16' cy='20' r='3.2' fill='%23d23447' stroke='%23f4ead2' stroke-width='0.6'/></svg>")
+		center / contain no-repeat;
+}
+
+/* The trailer title cards between parts wear the fairy-light trim */
+:is(html[data-season="christmas"], html[data-holiday="xmas"]) .t2-card {
+	position: relative;
+	padding-top: 3.75rem;
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion: still for reduced motion; the Quiet look drops the snow     */
+/* ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+	.t2-xmas-snow::before,
+	.t2-xmas-snow::after {
+		animation: none;
+	}
+}
+html[data-quiet] .t2-xmas-snow::before,
+html[data-quiet] .t2-xmas-snow::after,
+html[data-quiet] .tl-xmas-frost {
+	display: none;
+}

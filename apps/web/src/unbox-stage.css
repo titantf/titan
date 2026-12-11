@@ -1,0 +1,170 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: rules are grouped by part of the stage, with the state overrides (dark, calm, Quiet) after the base; specificity, not order, decides them. */
+/*
+ * Unboxing, part 1 of 4 (imported in order by unbox.css): the stage, its
+ * key light and the rays behind the cards.
+ */
+@layer components {
+	:root {
+		--unbox-foil: linear-gradient(
+			90deg in oklch,
+			oklch(0.831 0.139 72) 0%,
+			oklch(0.699 0.226 351.9) 14%,
+			oklch(0.674 0.289 320.6) 29%,
+			oklch(0.649 0.189 276) 43%,
+			oklch(0.878 0.138 202.9) 57%,
+			oklch(0.896 0.184 152.9) 71%,
+			oklch(0.938 0.2 122.8) 86%,
+			oklch(0.831 0.139 72) 100%
+		);
+	}
+
+	/* The stage: a studio set, a key light from above, a floor. */
+	.unbox {
+		--rar: rgb(126 126 126);
+		/* A second shade of the rarity: deeper on a light set, lighter at night. */
+		--rar-hi: color-mix(in oklab, var(--rar) 78%, black);
+		--leak: 0;
+		/* Where the lid is, from the top: the burst starts here. */
+		--crate-y: 8.25rem;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		min-height: 17rem;
+		overflow: hidden;
+		color: var(--foreground);
+		background:
+			radial-gradient(
+				70% 60% at 50% -8%,
+				rgb(255 252 244 / 0.95),
+				transparent 70%
+			),
+			linear-gradient(180deg, #ede8e0 0%, #e2dcd2 62%, #d4cdc1 100%);
+		border-radius: 0.875rem;
+		box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06);
+		isolation: isolate;
+	}
+	.dark .unbox {
+		--rar-hi: color-mix(in oklab, var(--rar) 55%, white);
+		background:
+			radial-gradient(
+				60% 55% at 50% -10%,
+				rgb(255 244 222 / 0.13),
+				transparent 70%
+			),
+			linear-gradient(180deg, #17161b 0%, #0f0e12 62%, #0a090c 100%);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+	}
+	/* The light inside grows knock by knock. */
+	.unbox[data-knock="1"] {
+		--leak: 0.35;
+	}
+	.unbox[data-knock="2"] {
+		--leak: 0.65;
+	}
+	.unbox[data-knock="3"] {
+		--leak: 1;
+	}
+
+	.unbox-set {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+	}
+	.unbox-wash {
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(
+			55% 45% at 50% var(--crate-y),
+			var(--rar),
+			transparent 75%
+		);
+		opacity: calc(var(--leak) * 0.16);
+		transition: opacity 500ms var(--micro-out);
+	}
+	.unbox:not([data-phase="crate"]) .unbox-wash {
+		opacity: 0.34;
+	}
+	.dark .unbox:not([data-phase="crate"]) .unbox-wash {
+		opacity: 0.28;
+	}
+
+	/* Rays from the open crate, turning slowly behind the cards. */
+	.unbox-rays {
+		position: absolute;
+		top: var(--crate-y);
+		left: 50%;
+		width: 46rem;
+		height: 46rem;
+		margin: -23rem 0 0 -23rem;
+		background: var(--rar);
+		opacity: 0.42;
+		mask-image:
+			repeating-conic-gradient(
+				from 0deg,
+				#000 0deg 5deg,
+				transparent 5deg 15deg
+			),
+			radial-gradient(
+				closest-side,
+				#000 6%,
+				rgb(0 0 0 / 0.45) 38%,
+				transparent 100%
+			);
+		mask-composite: intersect;
+		transition: opacity 900ms var(--micro-out);
+		animation:
+			unbox-rays-in 900ms var(--micro-out),
+			unbox-spin 90s linear infinite;
+	}
+	.dark .unbox-rays {
+		opacity: 0.36;
+	}
+	.unbox[data-phase="done"] .unbox-rays {
+		opacity: 0.16;
+	}
+	/* Sacred and up: the rays are cut from the 2026 gradient. */
+	.unbox[data-tier="2"] .unbox-rays {
+		background: var(--unbox-foil);
+		background-size: 400% 100%;
+		animation:
+			unbox-rays-in 900ms var(--micro-out),
+			unbox-spin 90s linear infinite,
+			unbox-foil-drift 24s linear infinite alternate;
+	}
+	@keyframes unbox-rays-in {
+		from {
+			opacity: 0;
+			scale: 0.15;
+		}
+	}
+	@keyframes unbox-spin {
+		to {
+			rotate: 360deg;
+		}
+	}
+	@keyframes unbox-foil-drift {
+		from {
+			background-position: 0% 0;
+		}
+		to {
+			background-position: 100% 0;
+		}
+	}
+
+	.unbox-bar {
+		position: absolute;
+		inset: 0.5rem 0.5rem auto;
+		z-index: 3;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		pointer-events: none;
+	}
+	.unbox-bar > * {
+		pointer-events: auto;
+	}
+	.unbox-skip {
+		background: color-mix(in oklab, var(--background) 55%, transparent);
+	}
+}

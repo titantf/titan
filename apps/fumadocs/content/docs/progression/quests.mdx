@@ -1,0 +1,136 @@
+---
+title: Quests
+description: Quests you receive on the servers, their rewards, replacing and pinning quests, and reporting broken quests.
+---
+
+Quests are objectives you receive while you play on the servers. Your active quests and their
+progress are shown on the <SiteLink href="/quests">quests</SiteLink> page (sign in to see
+yours) and in game with **`!quests`**.
+
+## Getting quests
+
+- You can have up to **5** quests at once.
+- While you have fewer than 5, you receive a new quest every **3 hours**. You get a
+  **NEW QUEST!** message in game when it arrives.
+- If one of your quests is taken out of the game, it is replaced with a new one
+  automatically.
+
+## Rewards
+
+The server checks your progress and completes the quest for you as soon as you reach its goal.
+The completion is announced in chat.
+
+| Quest | Reward |
+| --- | --- |
+| Normal | **2,000 XP** and **100 gems** |
+| Marked **(HARD)** | **4,000 XP** and **200 gems** |
+
+While a [battle pass](/docs/progression/battle-pass) campaign is running and you are below its
+last level, a quest pays **250 XP** plus **battle pass XP** instead. The `!quests` menu shows
+what each of your quests pays. XP boosts apply to the XP part.
+
+## The quests menu
+
+Type **`!quests`** (or `!q`, `!quest`) in game. The menu shows:
+
+- how many quests you have completed, and a track of your last completions;
+- when your next quest arrives and when you can replace a quest again;
+- each quest with its progress, its percentage and its reward. Pinned quests come first,
+  marked with ★;
+- the empty slots, with the time until each one fills.
+
+Pick a quest to:
+
+- **Pin** or unpin it.
+- **Replace** it with a new quest from the same gamemode or a different one. You can replace
+  **one quest every 6 hours**. A **Quest Alter** consumable resets that wait.
+- **Report** it (see below).
+
+Turn on **Quest Progress** in [in-game settings](/docs/getting-started/in-game-settings) to
+see a message each time a quest moves forward.
+
+## On the website
+
+- **Active** shows your quests as `progress/goal` with a progress bar.
+- **Quests gallery** lists the quests that are enabled.
+- **Disabled quests** lists the quests that have been taken out of the game.
+- Quests marked **Hard** carry a red badge.
+
+## Reporting a quest
+
+If a quest is too hard, too easy or does not work, you can report it, but only **in game,
+on one of your active quests**:
+
+<Steps>
+<Step>
+
+Open `!quests`, pick the quest and choose **Report Quest**.
+
+</Step>
+<Step>
+
+Type **`!rq <message>`** to describe the problem. Type `!cqr` to cancel instead.
+
+</Step>
+</Steps>
+
+The **Reported quests** list on the quests page shows every reported quest with its number of
+reports, the most reported first. Staff can open the reports themselves.
+
+## Ranked contracts
+
+The hardest contracts climb one ladder, from **S Class** to the **100 Year Quest**. To take
+a rank you need its player level and enough finished contracts of the rank below it. Job
+contracts count for S Class. Side contracts never count. A contract counts once every task
+is done, whether you have claimed it yet or not.
+
+| Rank | Player level | Finished first | Time to finish |
+| --- | --- | --- | --- |
+| S Class | 25 | 10 job contracts | 7 days |
+| SS Class | 35 | 3 S Class | 10 days |
+| SSS Class | 50 | 3 SS Class | 14 days |
+| Grand Quest | 65 | 2 SSS Class | 30 days |
+| 10 Year Quest | 80 | 1 Grand Quest | 60 days |
+| 100 Year Quest | 100 | 1 10 Year Quest | 120 days |
+
+These are the starting values; staff can change them. Higher ranks appear on the board less
+often, and a 100 Year Quest is rare. Ranked contracts charge the usual fees if you drop one or
+finish late, so pick one you can finish. If you try to take a rank you have not reached, the
+game tells you what is missing.
+
+## Team missions
+
+Team missions (team contracts) start now and then on some gamemodes when at least **6 players**
+are on the server, and last **25 minutes**. The first team to reach the goal wins: every player
+of that team gets **3,500 XP** (before boosts) and a random item. A server rewards at most one
+team mission every **30 minutes**. Their status is shown in the right panel and centre panel
+while a mission is active.
+
+- **Single objective**: one objective, for example "Get kills". The first team to reach its goal wins.
+- **Scoring**: two or three objectives. Each completion adds the objective's score to the team's
+  score, and the first team to reach the playing-to score wins.
+
+### The goal scales with the players
+
+Goals follow the number of **players on RED or BLU** (bots, spectators and SourceTV do not
+count). Each objective is tuned for **12 players** and scales between half and double:
+
+- Objective goal = objective points × players ÷ 12, rounded (halves round up), at least 1.
+- Playing-to score of a scoring mission = **10 × players**.
+- Players count from **6** up to **24**: a mission with fewer players plays the 6-player goal,
+  one with more plays the 24-player goal.
+
+| Players on teams | Goal factor | Objective of 50 points | Playing-to score |
+|---|---|---|---|
+| 1 to 6 | 0.5× | 25 | 60 |
+| 12 | 1× | 50 | 120 |
+| 18 | 1.5× | 75 | 180 |
+| 24 or more | 2× | 100 | 240 |
+
+### The goal only goes up
+
+The goal is set when the mission starts. Every **30 seconds** it is checked again with the most
+players seen during the mission so far: if more players joined, the goal rises and the screen
+says "More players joined: goal raised to 75". Players leaving never lower it, so emptying the
+server does not make a mission easier. The mission panel always shows the goal and the player
+count it is based on, for example "Goal 75 (18 players)".
