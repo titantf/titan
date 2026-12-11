@@ -18,10 +18,10 @@ import { loadParityAdminSuite } from "./parity-admin.fixtures";
 
 const { call, makeUser, staff } = await loadParityAdminSuite();
 
-const PACK_RE = /created challenge pack/;
-const ORDER_RE = /exchange order/;
-const STOCK_RE = /stock/;
-const TOPIC_RE = /deleted help topic/;
+const PACK_RE = /created challenge pack/u;
+const ORDER_RE = /exchange order/u;
+const STOCK_RE = /stock/u;
+const TOPIC_RE = /deleted help topic/u;
 
 describe("Challenge Factory caps (admin-01)", () => {
 	let categoryId = "";

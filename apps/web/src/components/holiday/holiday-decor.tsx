@@ -114,7 +114,7 @@ export function WaxSeal({
 	className?: string;
 	size?: number;
 }) {
-	const id = useId().replace(/[^a-zA-Z0-9-]/g, "");
+	const id = useId().replace(/[^a-zA-Z0-9-]/gu, "");
 	return (
 		<svg
 			aria-hidden="true"
@@ -139,7 +139,7 @@ export function HolidayRibbonCorner({
 	className?: string;
 	label?: string;
 }) {
-	const id = useId().replace(/[^a-zA-Z0-9-]/g, "");
+	const id = useId().replace(/[^a-zA-Z0-9-]/gu, "");
 	return (
 		<svg
 			aria-hidden="true"

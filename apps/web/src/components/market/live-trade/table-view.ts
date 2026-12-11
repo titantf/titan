@@ -192,7 +192,7 @@ export function eventLine(
 	}
 }
 
-const MONEY = /^\$?\s*(\d+)?(?:[.,](\d{1,2}))?$/;
+const MONEY = /^\$?\s*(\d+)?(?:[.,](\d{1,2}))?$/u;
 
 /**
  * A typed credits amount in cents: "2.5", "2,50" and "$2.50" are 250, an

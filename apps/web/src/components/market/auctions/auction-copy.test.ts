@@ -5,7 +5,7 @@ import { bidCopy, bidProblemText, startProblemText } from "./auction-copy";
 import { auctionPhase, viewerState } from "./auction-rules";
 import { sampleAuctions } from "./sample-auctions";
 
-const BIDDER_LEADS_RE = /Bidder \d+ leads/;
+const BIDDER_LEADS_RE = /Bidder \d+ leads/u;
 
 const NOW = Date.parse("2026-11-30T12:00:00.000Z");
 const byId = (id: string) => {

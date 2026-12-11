@@ -14,7 +14,7 @@ import {
 export { REFERRAL_CLAIM_WINDOW_MS } from "./referral-rules";
 
 type ObjectId = mongoose.Types.ObjectId;
-const LEGACY_ID_RE = /^\d{1,10}$/;
+const LEGACY_ID_RE = /^\d{1,10}$/u;
 
 export type ReferralClaimError =
 	| "INVALID_CODE"

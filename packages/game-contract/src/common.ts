@@ -5,7 +5,7 @@ import { z } from "zod";
 export const STEAMID64_MIN = 76_561_197_960_265_729n;
 export const STEAMID64_MAX = 76_561_202_255_233_023n;
 
-const STEAMID64_RE = /^7656\d{13}$/;
+const STEAMID64_RE = /^7656\d{13}$/u;
 
 /** True for an individual, public-universe SteamID64 (`76561197960265729` … `76561202255233023`). */
 export function isIndividualSteamId64(value: string): boolean {
@@ -23,14 +23,14 @@ export const SteamId64 = z
 export type SteamId64 = z.infer<typeof SteamId64>;
 
 const UUID_RE =
-	/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+	/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 
 /** Lower-case RFC 4122 UUID (the plugin generates v4). */
 export const Uuid = z.string().regex(UUID_RE, "Invalid UUID");
 export type Uuid = z.infer<typeof Uuid>;
 
 const EVENT_ID_RE =
-	/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}:[1-9]\d{0,15}$/;
+	/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}:[1-9]\d{0,15}$/u;
 
 /** `<installId>:<seq>`: deterministic idempotency key of an event (and of a session). */
 export const EventId = z.string().regex(EVENT_ID_RE, "Invalid event id");
@@ -61,13 +61,13 @@ export type UnixSeconds = z.infer<typeof UnixSeconds>;
 export const Seq = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 
 /** 24-hex Mongo ObjectId string. */
-export const ObjectIdString = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
+export const ObjectIdString = z.string().regex(/^[a-f0-9]{24}$/iu, "Invalid id");
 
 /** Integer credit cents (credits are stored in cents). */
 export const Cents = z.number().int().min(0).max(1_000_000_000_000);
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: strips control bytes on purpose
-const CONTROL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+const CONTROL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/gu;
 
 /**
  * Same normalisation as the server's `cleanText` (NFC, control bytes removed,
@@ -84,16 +84,16 @@ export const cleanString = (max: number) =>
 export const optionalText = (max: number) => cleanString(max).default("");
 
 /** Event type grammar, e.g. `items.equip`, `store.cart.add`. */
-export const EVENT_TYPE_RE = /^[a-z]+(\.[a-zA-Z]+){1,3}$/;
+export const EVENT_TYPE_RE = /^[a-z]+(\.[a-zA-Z]+){1,3}$/u;
 
 /** Hot-counter key grammar, e.g. `xp:kill`, `quest:6717…`, `contract:<run>:<task>`. */
-export const COUNTER_KEY_RE = /^[a-z]+(:[A-Za-z0-9_-]{1,64}){0,3}$/;
+export const COUNTER_KEY_RE = /^[a-z]+(:[A-Za-z0-9_-]{1,64}){0,3}$/u;
 
 /** Snapshot / server section name grammar. */
-export const SECTION_NAME_RE = /^[a-z][a-zA-Z0-9]{0,31}$/;
+export const SECTION_NAME_RE = /^[a-z][a-zA-Z0-9]{0,31}$/u;
 
 /** Dot path inside a snapshot section (`wallet.credits`, `quests.items.2.progress`). */
-export const DOT_PATH_RE = /^[a-z][a-zA-Z0-9]*(\.[A-Za-z0-9_-]+){0,8}$/;
+export const DOT_PATH_RE = /^[a-z][a-zA-Z0-9]*(\.[A-Za-z0-9_-]+){0,8}$/u;
 
 export const CounterKey = z.string().regex(COUNTER_KEY_RE, "Invalid key");
 

@@ -91,7 +91,7 @@ for (const [code, names] of NAMES_BY_CODE) {
 export const isKnownCountryCode = (code: string): boolean =>
 	NAMES_BY_CODE.has(code);
 
-const ISO2 = /^[A-Za-z]{2}$/;
+const ISO2 = /^[A-Za-z]{2}$/u;
 
 /**
  * Values that mean "no country": '', the legacy 'Unknown Country' and the

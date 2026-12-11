@@ -21,8 +21,8 @@ import {
 } from "../../services/social/patches";
 import { actorOf, isEditor, trackedViewerOf } from "./context";
 
-const LEGACY_ID_RE = /^\d{1,9}$/;
-const HTTP_URL_RE = /^https?:\/\//i;
+const LEGACY_ID_RE = /^\d{1,9}$/u;
+const HTTP_URL_RE = /^https?:\/\//iu;
 
 const httpUrl = z
 	.string()
@@ -30,7 +30,7 @@ const httpUrl = z
 	.max(2048)
 	.refine((v) => v === "" || HTTP_URL_RE.test(v), "Must be an http(s) URL");
 
-const PATCH_NUMBER_RE = /^[\w.-]+$/;
+const PATCH_NUMBER_RE = /^[\w.-]+$/u;
 const patchNumber = z
 	.string()
 	.trim()

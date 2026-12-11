@@ -13,8 +13,8 @@ export const API_CFG_PATH = "tf/addons/sourcemod/configs/titan/api.cfg";
 
 const API_CFG_HEADER =
 	"// Written by hype for this server only. It holds the server's own token: never copy or commit it.";
-const UNSAFE_CFG_VALUE = /["\r\n]/;
-const LOOPBACK_HTTP = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+const UNSAFE_CFG_VALUE = /["\r\n]/u;
+const LOOPBACK_HTTP = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/u;
 
 /**
  * `configs/titan/api.cfg` in the format of `api.example.cfg`: the game API

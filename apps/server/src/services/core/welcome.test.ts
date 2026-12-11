@@ -31,7 +31,7 @@ const { WELCOME_COPY, WELCOME_TYPE, welcomeNewPlayer } = await import(
 	"./welcome"
 );
 
-const AUTH = `${ENV.BETTER_AUTH_URL.replace(/\/+$/, "")}/api/auth`;
+const AUTH = `${ENV.BETTER_AUTH_URL.replace(/\/+$/u, "")}/api/auth`;
 const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
 const SESSION_COOKIE = "hype.session_token=";
 

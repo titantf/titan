@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 
 import { hasRole, highestRole, outranks } from "./role-rank";
 
-const IMPORT_RE = /^\s*import\s/m;
-const REQUIRE_RE = /\brequire\(/;
+const IMPORT_RE = /^\s*import\s/mu;
+const REQUIRE_RE = /\brequire\(/u;
 
 describe("role-rank", () => {
 	test("has no imports (stays out of Better Auth's bundle graph)", () => {

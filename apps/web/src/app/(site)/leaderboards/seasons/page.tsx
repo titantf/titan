@@ -26,8 +26,8 @@ export const metadata: Metadata = {
 	title: "Seasons",
 };
 
-const ISO2_RE = /^[A-Za-z]{2}$/;
-const NUMBER_RE = /^\d{1,6}$/;
+const ISO2_RE = /^[A-Za-z]{2}$/u;
+const NUMBER_RE = /^\d{1,6}$/u;
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 

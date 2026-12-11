@@ -28,7 +28,7 @@ function isHudFile(path: string): boolean {
 	);
 }
 
-const PATCH_VERSION = /^PatchVersion=(\S+)/m;
+const PATCH_VERSION = /^PatchVersion=(\S+)/mu;
 
 function patchVersion(game: string): string {
 	const inf = readFileSync(join(game, "tf", "steam.inf"), "utf8");

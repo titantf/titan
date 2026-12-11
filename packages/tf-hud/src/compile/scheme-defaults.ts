@@ -16,7 +16,7 @@ export interface SchemeFontDefaults {
 	weight: number;
 }
 
-const RGBA = /^\s*\d+\s+\d+\s+\d+(?:\s+\d+)?\s*$/;
+const RGBA = /^\s*\d+\s+\d+\s+\d+(?:\s+\d+)?\s*$/u;
 
 export class SchemeLookup {
 	readonly #base: BaseView;

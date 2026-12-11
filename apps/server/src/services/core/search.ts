@@ -18,7 +18,7 @@ import {
 	withSearchSlot,
 } from "./text-search";
 
-const HEX_COLOR_RE = /^[0-9a-f]{6}$/i;
+const HEX_COLOR_RE = /^[0-9a-f]{6}$/iu;
 
 /** Escape user input for a literal (case-insensitive) regex match — no wildcard DoS. */
 export { escapeRegex } from "@hype/db/lib/text";

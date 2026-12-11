@@ -17,7 +17,7 @@ const { app, call, ENV, makeUser, origin, staff } =
 const { getActiveBan } = await import("../../services/core/bans");
 const { signBanToken } = await import("@hype/auth/lib/ban-token");
 
-const UNBANNED_RE = /unbanned/;
+const UNBANNED_RE = /unbanned/u;
 
 describe("website unban (parity2-web-unban-leaves-ingame-ban)", () => {
 	test("lifts an in-game ban issued by another staff member and re-syncs servers", async () => {

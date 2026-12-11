@@ -19,7 +19,7 @@ if (!(distArg && existsSync(join(distArg, "index.html")))) {
 const dist = normalize(distArg);
 
 const isFile = (path: string) => existsSync(path) && statSync(path).isFile();
-const DYNAMIC_RE = /^\[[^\]]+\]$/;
+const DYNAMIC_RE = /^\[[^\]]+\]$/u;
 
 /** Pre-rendered HTML for `segments` under `dir` (static names win over `[param]`). */
 function routeHtml(dir: string, segments: string[]): string | null {
@@ -41,7 +41,7 @@ function routeHtml(dir: string, segments: string[]): string | null {
 		return null;
 	}
 	for (const entry of readdirSync(dir)) {
-		const name = entry.replace(/\.html$/, "");
+		const name = entry.replace(/\.html$/u, "");
 		if (!DYNAMIC_RE.test(name)) {
 			continue;
 		}
@@ -64,7 +64,7 @@ serve({
 	fetch(req) {
 		const { pathname } = new URL(req.url);
 		const rel = normalize(decodeURIComponent(pathname)).replace(
-			/^(\.\.[/\\])+/,
+			/^(\.\.[/\\])+/u,
 			""
 		);
 		const file = join(dist, rel);

@@ -102,7 +102,7 @@ function toPaidAt(value: string | null | undefined): Date | null | undefined {
 	return value ? new Date(value) : null;
 }
 
-const BEARER = /^Bearer (.+)$/;
+const BEARER = /^Bearer (.+)$/u;
 
 const toInvoiceInput = (b: Partial<z.infer<typeof invoiceBody>>) => ({
 	description: b.description,

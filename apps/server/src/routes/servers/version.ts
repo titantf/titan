@@ -95,7 +95,7 @@ export const versionRoutes = new Hono<AppEnv>().post(
 			name: z.string().trim().max(64).default(""),
 			patchno: z
 				.string()
-				.regex(/^\d+\.\d+\.\d+\.\d+$/, "major.minor.revision.build"),
+				.regex(/^\d+\.\d+\.\d+\.\d+$/u, "major.minor.revision.build"),
 			required: z.union([z.boolean(), z.enum(["0", "1"])]),
 		})
 	),

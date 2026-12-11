@@ -18,7 +18,7 @@ import { formatCredits } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Break the Safe — Provably fair" };
 
-const HASH_RE = /^[a-f0-9]{64}$/i;
+const HASH_RE = /^[a-f0-9]{64}$/iu;
 
 function Result({ hash, result }: { hash: string; result: SafeVerify | null }) {
 	if (!(result?.found && result.ended)) {

@@ -53,7 +53,7 @@ if (ENV.NODE_ENV === "production") {
 // Not new URL(): it throws on multi-host replica-set seed lists.
 const { parseMongoUrl } = await import("@hype/db/lib/mongo-url");
 const dbName = parseMongoUrl(ENV.DATABASE_URL).database || "test";
-if (args.reset && !(/demo|e2e|test|seed/i.test(dbName) || args.yes)) {
+if (args.reset && !(/demo|e2e|test|seed/iu.test(dbName) || args.yes)) {
 	console.error(
 		`--reset drops "${dbName}". Pass --yes to confirm (or use a *demo*/*e2e* database).`
 	);

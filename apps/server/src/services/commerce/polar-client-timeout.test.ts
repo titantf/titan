@@ -30,7 +30,7 @@ setupTestDb("polar_client_timeout");
 /** Short enough for a test; production uses POLAR_CALL_TIMEOUT_MS. */
 const TIMEOUT_MS = 300;
 /** How the SDK's timeout (a network error) reads in the row's lastError (name: message). */
-const TIMED_OUT = /^PolarNetworkError: Polar API network error: .*timed out/;
+const TIMED_OUT = /^PolarNetworkError: Polar API network error: .*timed out/u;
 
 let hanging: ReturnType<typeof serve>;
 let api: PolarSubscriptionsApi;

@@ -1,7 +1,7 @@
 import { ENV } from "@/env";
 
-const TRAILING_SLASH_RE = /\/$/;
-const LEADING_SLASH_RE = /^\//;
+const TRAILING_SLASH_RE = /\/$/u;
+const LEADING_SLASH_RE = /^\//u;
 /** `.env.schema` default; only used if the value is missing entirely. */
 const DEFAULT_DOCS_URL = "http://localhost:4000";
 

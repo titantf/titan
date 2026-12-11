@@ -143,4 +143,4 @@ export function nextWednesday(now: Date): Date {
 
 /** Event codes are matched without spaces, case-insensitively (MySQL *_ci). */
 export const normalizeEventCode = (code: string): string =>
-	code.replace(/\s+/g, "").toUpperCase();
+	code.replace(/\s+/gu, "").toUpperCase();

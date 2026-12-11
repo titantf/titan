@@ -40,8 +40,8 @@ const out = flag("--out");
 const concurrency = Number(flag("--concurrency") ?? 24);
 const only = flag("--only") ?? "/";
 const limitedFetch = rateLimited(fetch, Number(flag("--rate") ?? 5));
-const TRAILING_SLASHES = /\/+$/;
-const EFFECT_FILE = /\/fx\/\d+\.json$/;
+const TRAILING_SLASHES = /\/+$/u;
+const EFFECT_FILE = /\/fx\/\d+\.json$/u;
 const origin = (args[0] ?? "https://hype.titan.tf").replace(
 	TRAILING_SLASHES,
 	""

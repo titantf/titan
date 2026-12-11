@@ -221,7 +221,7 @@ export default function LotteryScreen() {
 						accessibilityLabel="First ticket number"
 						inputMode="numeric"
 						keyboardType="number-pad"
-						onChangeText={(text) => setStart(text.replace(/\D/g, ""))}
+						onChangeText={(text) => setStart(text.replace(/\D/gu, ""))}
 						placeholder={`First number (1–${rules.maxTicket}), empty = random`}
 						value={start}
 					/>

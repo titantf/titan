@@ -7,12 +7,12 @@ import { createCommands, escapeName, interactionSchema } from "../src/commands";
 import { COMMAND_DEFINITIONS } from "../src/definitions";
 import { command, fakeBackend, ID, ping } from "./fixtures";
 
-const COMMAND_NAME = /^[a-z]{1,32}$/;
+const COMMAND_NAME = /^[a-z]{1,32}$/u;
 
-const RANK_1 = /^#1 of /;
-const RANK_3 = /^#3 of /;
+const RANK_1 = /^#1 of /u;
+const RANK_3 = /^#3 of /u;
 const SITE = "https://hype.example.com";
-const STEAM_ID = /7656119\d{10}/;
+const STEAM_ID = /7656119\d{10}/u;
 
 const user = (id: string) => [{ name: "user", type: 6, value: id }];
 const player = (name: string) => [{ name: "player", type: 3, value: name }];

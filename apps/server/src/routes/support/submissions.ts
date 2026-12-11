@@ -39,7 +39,7 @@ export const contentReportBody = z.object({
 	targetId: z
 		.string()
 		.trim()
-		.regex(/^[A-Za-z0-9_-]{1,64}$/, "Invalid id"),
+		.regex(/^[A-Za-z0-9_-]{1,64}$/u, "Invalid id"),
 	type: z.enum(CONTENT_REPORT_TYPES),
 });
 

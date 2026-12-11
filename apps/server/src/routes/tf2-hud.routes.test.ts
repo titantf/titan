@@ -37,7 +37,7 @@ import { setTestEnv } from "../testing/test-env";
 const HUD_BASE_DIR = join(import.meta.dir, "../services/tf2/hud/testing/base");
 const PATCH_VERSION = "8835751";
 /** The buckets of both HUD limits. */
-const HUD_LIMIT_KEYS = /^tf2\.hud\./;
+const HUD_LIMIT_KEYS = /^tf2\.hud\./u;
 
 setTestEnv({
 	DATABASE_URL: SERVER_TEST_DB_URL,

@@ -16,8 +16,8 @@ import { cleanText } from "../../lib/sanitize";
 
 /* -------------------------------- requests -------------------------------- */
 
-const HTTP_PROTOCOL = /^https?$/;
-const STEAM_ID64 = /^\d{17}$/;
+const HTTP_PROTOCOL = /^https?$/u;
+const STEAM_ID64 = /^\d{17}$/u;
 
 export const pageQuery = z.object({
 	page: z.coerce.number().int().min(1).max(10_000).default(1),

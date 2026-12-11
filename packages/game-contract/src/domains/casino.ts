@@ -168,7 +168,7 @@ export const CASINO_ESCROW_TIMEOUT_SECONDS = 2 * 3600;
 /** Plugin-chosen jackpot round key (unique per server). */
 export const JackpotRoundId = z
 	.string()
-	.regex(/^[A-Za-z0-9_-]{6,64}$/, "Invalid roundId");
+	.regex(/^[A-Za-z0-9_-]{6,64}$/u, "Invalid roundId");
 
 export const DUEL_GAMES = ["coinflip", "rps"] as const;
 export type DuelGame = (typeof DUEL_GAMES)[number];
@@ -591,7 +591,7 @@ export const TargetWinPayload = z
 		/** The player who eliminated the enemy target. */
 		killerSteamId: SteamId64,
 		/** Plugin-chosen key of this elimination round (unique per server). */
-		roundKey: z.string().regex(/^[A-Za-z0-9_-]{6,64}$/, "Invalid roundKey"),
+		roundKey: z.string().regex(/^[A-Za-z0-9_-]{6,64}$/u, "Invalid roundKey"),
 		/** The eliminated target. */
 		victimSteamId: SteamId64,
 		/** Human teammates of the killer (the killer included). */

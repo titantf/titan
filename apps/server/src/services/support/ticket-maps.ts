@@ -12,7 +12,7 @@ import { escapeRegex } from "@hype/db/lib/text";
 /** A map name inside an in-game subject: no spaces, brackets or "@". */
 const MAP_TOKEN = String.raw`[^\s()@]+`;
 /** A bare subject counts as a map name only in TF2's `<mode>_<name>` shape. */
-const BARE_MAP = /^[A-Za-z0-9]+_[A-Za-z0-9_.-]*$/;
+const BARE_MAP = /^[A-Za-z0-9]+_[A-Za-z0-9_.-]*$/u;
 
 const inGame = (map: string) =>
 	String.raw`[^(]+\((${map})(?: Wave \d+)? @ [^)]*\)`;

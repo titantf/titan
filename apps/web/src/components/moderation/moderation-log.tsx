@@ -64,7 +64,7 @@ const ACTION: Record<
 	},
 };
 
-const VOWEL_START = /^[aeiou]/;
+const VOWEL_START = /^[aeiou]/u;
 const withArticle = (noun: string) =>
 	`${VOWEL_START.test(noun) ? "an" : "a"} ${noun}`;
 

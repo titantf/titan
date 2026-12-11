@@ -37,7 +37,7 @@ export const ResponseType = {
 } as const;
 const EPHEMERAL = 64;
 /** A Discord user id (snowflake). */
-const SNOWFLAKE = /^\d{15,22}$/;
+const SNOWFLAKE = /^\d{15,22}$/u;
 
 const optionSchema = z.object({
 	name: z.string(),
@@ -95,7 +95,7 @@ export const toWire = (r: InteractionResponse): InteractionResponse =>
 
 /* --------------------------------- helpers -------------------------------- */
 
-const MARKDOWN_RE = /[\\*_~`|>#[\]()<@:-]/g;
+const MARKDOWN_RE = /[\\*_~`|>#[\]()<@:-]/gu;
 
 /**
  * Player text as plain Discord text: no markdown, links, mentions, emoji codes

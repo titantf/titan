@@ -71,12 +71,12 @@ const PLUGINS_DIR = join(ROOT, "game/tf/addons/sourcemod/plugins");
 
 /* ------------------------------ titan sources ----------------------------- */
 
-const SERVER_CMD_RE = /\bRegServerCmd\s*\(/g;
-const NATIVE_RE = /\bCreateNative\s*\(/g;
-const LIBRARY_RE = /\bRegPluginLibrary\s*\(/g;
-const AUTOEXEC_RE = /\bAutoExecConfig\s*\(/g;
-const SP_EXT_RE = /\.sp$/;
-const DEFINE_STRING_RE = /^\s*#define\s+(\w+)\s+("(?:[^"\\]|\\.)*")/gm;
+const SERVER_CMD_RE = /\bRegServerCmd\s*\(/gu;
+const NATIVE_RE = /\bCreateNative\s*\(/gu;
+const LIBRARY_RE = /\bRegPluginLibrary\s*\(/gu;
+const AUTOEXEC_RE = /\bAutoExecConfig\s*\(/gu;
+const SP_EXT_RE = /\.sp$/u;
+const DEFINE_STRING_RE = /^\s*#define\s+(\w+)\s+("(?:[^"\\]|\\.)*")/gmu;
 
 const lineOf = (code: string, index: number) =>
 	code.slice(0, index).split("\n").length;
@@ -152,11 +152,11 @@ const BYTECODE_NATIVES: Record<string, Kind> = {
 	RegPluginLibrary: "library",
 	AutoExecConfig: "autoexec",
 };
-const VENDOR_PREFIX_RE = /^vendor:/;
-const EXT_SUFFIX_RE = /\.ext(\..*)?$/;
-const CMD_NAME_RE = /^[A-Za-z0-9_+\-.]+$/;
-const PRINTABLE_RE = /^[\x20-\x7e\t\n]+$/;
-const OLD_STRING_RE = /^sm_[a-z0-9_]+$/;
+const VENDOR_PREFIX_RE = /^vendor:/u;
+const EXT_SUFFIX_RE = /\.ext(\..*)?$/u;
+const CMD_NAME_RE = /^[A-Za-z0-9_+\-.]+$/u;
+const PRINTABLE_RE = /^[\x20-\x7e\t\n]+$/u;
+const OLD_STRING_RE = /^sm_[a-z0-9_]+$/u;
 
 interface Smx {
 	cells: Uint32Array;
@@ -338,7 +338,7 @@ function vendored(all: boolean): VendorEntry[] {
 /* ------------------------------ stock sources ----------------------------- */
 
 const STOCK_RE =
-	/\b(RegConsoleCmd|RegAdminCmd|RegServerCmd|CreateConVar|CreateNative|RegPluginLibrary)\s*\(\s*"([^"]+)"/g;
+	/\b(RegConsoleCmd|RegAdminCmd|RegServerCmd|CreateConVar|CreateNative|RegPluginLibrary)\s*\(\s*"([^"]+)"/gu;
 const STOCK_KIND: Record<string, Kind> = {
 	RegConsoleCmd: "command",
 	RegAdminCmd: "command",
@@ -373,7 +373,7 @@ export function stockRegs(dir: string, vendoredNames: Set<string>): Reg[] {
 	);
 }
 
-const STOCK_PREFIX_RE = /^stock:/;
+const STOCK_PREFIX_RE = /^stock:/u;
 
 function allStockRegs(dir: string): Reg[] {
 	const out: Reg[] = [];

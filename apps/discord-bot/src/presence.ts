@@ -38,9 +38,9 @@ export const DEFAULT_HEALTH_HOST = "127.0.0.1";
 export const DEFAULT_HEALTH_PORT = 3020;
 const ACTIVITY_TYPES = new Set([0, 2, 3, 5]);
 const MAX_ACTIVITY_NAME = 128;
-const BOT_PREFIX = /^Bot\s+/i;
+const BOT_PREFIX = /^Bot\s+/iu;
 /** Three base64url parts joined by dots: the shape of every Discord bot token. */
-const TOKEN_SHAPE = /^[\w-]{20,}\.[\w-]{4,}\.[\w-]{20,}$/;
+const TOKEN_SHAPE = /^[\w-]{20,}\.[\w-]{4,}\.[\w-]{20,}$/u;
 
 export interface PresenceEnv {
 	DISCORD_BOT_TOKEN?: string;

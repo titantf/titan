@@ -52,7 +52,7 @@ export function pageResultSchema<T extends z.ZodType>(item: T) {
 
 type Shape = Record<string, z.ZodType>;
 
-const INTEGER_TEXT = /^-?\d+$/;
+const INTEGER_TEXT = /^-?\d+$/u;
 
 /** The base type of a field, under any optional or default wrappers. */
 function baseType(schema: z.ZodType): string {

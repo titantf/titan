@@ -72,7 +72,7 @@ describe("economy/market.mdx matches the Marketplace constants", () => {
 
 	test("the old name is gone, the rename is explained once", () => {
 		expect(page).toContain("title: Marketplace");
-		expect(page.match(/Black Market/g) ?? []).toHaveLength(1);
+		expect(page.match(/Black Market/gu) ?? []).toHaveLength(1);
 		expect(page).not.toContain("—");
 	});
 });

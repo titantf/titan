@@ -84,7 +84,7 @@ export function statusFilter(status: StatusParam): Filter {
 	return { status: { $in: STATUS_VALUES[status] } };
 }
 
-const HASH_PREFIX = /^#/;
+const HASH_PREFIX = /^#/u;
 
 /** Staff search: subject or category substring, or the ticket number ("#123"). */
 export function searchFilter(q: string | null): Filter {

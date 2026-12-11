@@ -17,7 +17,7 @@ import type { DesignerKind } from "./workshop-designer-kinds";
 
 /* --------------------------------- colour --------------------------------- */
 
-const LEADING_HASH = /^#/;
+const LEADING_HASH = /^#/u;
 
 /**
  * The colour of a text kind as the designer keeps it (6 lower-case hex

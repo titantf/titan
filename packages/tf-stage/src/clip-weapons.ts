@@ -61,208 +61,208 @@ const ALLCLASS_MELEE = [
 export const CLIP_WEAPONS: readonly ClipWeaponRule[] = [
 	// Poses.
 	{
-		clips: /^(loser|idle)$/,
+		clips: /^(loser|idle)$/u,
 		hold: null,
 		source: `competitive_loserstate_idle (the class model's own idle is this sequence): ${LOSER_HIDES}`,
 	},
 	{
 		classes: ["spy"],
-		clips: /^(winner|proud)$/,
+		clips: /^(winner|proud)$/u,
 		hold: "melee",
 		source: `competitive_winnerstate_idle (the class model's own proud is this sequence): ${WINNER_FROM}`,
 	},
 	{
-		clips: /^(winner|proud)$/,
+		clips: /^(winner|proud)$/u,
 		hold: "primary",
 		source: `competitive_winnerstate_idle (the class model's own proud is this sequence): ${WINNER_FROM}`,
 	},
 	{
 		anyInSlot: true,
 		classes: ["medic"],
-		clips: /^menu_idle$/,
+		clips: /^menu_idle$/u,
 		hold: "secondary",
 		source: `selectionMenu_Idle: ${CLASS_MENU} (LOADOUT_POSITION_SECONDARY for Medic)`,
 	},
 	{
 		anyInSlot: true,
 		classes: ["spy", "engineer"],
-		clips: /^menu_idle$/,
+		clips: /^menu_idle$/u,
 		hold: "melee",
 		source: `selectionMenu_Idle: ${CLASS_MENU} (LOADOUT_POSITION_MELEE for Spy and Engineer)`,
 	},
 	{
 		anyInSlot: true,
-		clips: /^menu_idle$/,
+		clips: /^menu_idle$/u,
 		hold: "primary",
 		source: `selectionMenu_Idle: ${CLASS_MENU} (LOADOUT_POSITION_PRIMARY)`,
 	},
 	// Stock weapon taunts (scripts/talker/tf.txt names the weapon of each).
 	{
 		classes: ["scout"],
-		clips: /^taunt02$/,
+		clips: /^taunt02$/u,
 		hidden: [[0.08, 0.89]],
 		hold: "secondary",
 		source: `tf.txt ScoutTauntSecondary (Pistol, Winger) plays taunt02; ${MDL} taunt02: AE_WPN_HIDE 0.08, AE_WPN_UNHIDE 0.89`,
 	},
 	{
 		classes: ["scout"],
-		clips: /^taunt03$/,
+		clips: /^taunt03$/u,
 		hold: "melee",
 		source: `tf.txt ScoutTauntMelee (WeaponIsBat) plays taunt03; ${MDL} taunt03 has no weapon events`,
 	},
 	{
 		classes: ["scout"],
-		clips: /^taunt05$/,
+		clips: /^taunt05$/u,
 		hold: "melee",
 		only: [44, 450],
 		source: `tf.txt ScoutTauntGrandSlam (WeaponIsWoodBat: Sandman, WeaponIsAtomizer) plays taunt05; ${MDL} taunt05 has no weapon events`,
 	},
 	{
 		classes: ["sniper"],
-		clips: /^taunt02$/,
+		clips: /^taunt02$/u,
 		hold: "secondary",
 		source: `tf.txt SniperTauntSecondary (SMG) plays taunt02; ${MDL} taunt02 has no weapon events`,
 	},
 	{
 		classes: ["scout"],
-		clips: /^taunt06$/,
+		clips: /^taunt06$/u,
 		hidden: [[0, 0.79]],
 		hold: "held",
 		source: `tf.txt ScoutTauntHalloween plays taunt06 with any weapon; ${MDL} taunt06: AE_WPN_HIDE 0.01, AE_WPN_UNHIDE 0.79`,
 	},
 	{
-		clips: /^taunt06$/,
+		clips: /^taunt06$/u,
 		hidden: [[0, 0.99]],
 		hold: "held",
 		source: `tf.txt <Class>TauntHalloween plays taunt06 with any weapon; ${MDL} taunt06: AE_WPN_HIDE 0.01, AE_WPN_UNHIDE 0.99`,
 	},
 	{
 		classes: ["medic"],
-		clips: /^taunt07$/,
+		clips: /^taunt07$/u,
 		hidden: [[0, 0.99]],
 		hold: "held",
 		source: `tf.txt MedicTauntHalloween plays taunt07 with any weapon; ${MDL} taunt07: AE_WPN_HIDE 0.01, AE_WPN_UNHIDE 0.99`,
 	},
 	// Taunt items: the weapon is away, or a prop stands in for it.
 	{
-		clips: /^(conga|kazotsky_kick|crypt_creeper)$/,
+		clips: /^(conga|kazotsky_kick|crypt_creeper)$/u,
 		hold: null,
 		source: `${MDL} taunt_conga, taunt_russian, taunt_the_crypt_creeper_A1: AE_WPN_HIDE at 0 and no AE_WPN_UNHIDE`,
 	},
 	{
-		clips: /^mannrobics(_b)?$/,
+		clips: /^mannrobics(_b)?$/u,
 		hold: null,
 		source: `${MDL} taunt_aerobic_A and taunt_aerobic_B: AE_WPN_HIDE at 0 and again later, no AE_WPN_UNHIDE`,
 	},
 	{
-		clips: /^replay$/,
+		clips: /^replay$/u,
 		hold: null,
 		source: `${MDL} spy_replay_taunt: AE_WPN_HIDE 0.01, AE_WPN_UNHIDE 1.00, hidden from the first frame to the end`,
 	},
 	{
-		clips: /^zoomin_broom$/,
+		clips: /^zoomin_broom$/u,
 		hold: null,
 		source: `${MDL} taunt_zoomin_broom: AE_WPN_HIDE 0, AE_WPN_UNHIDE 0.04 shows the broom: ${PROP_TAUNT}`,
 	},
 	{
 		clips:
-			/^(box_trot|tailored_terminal|tuefort_tango|buffoons_bivouac|scotsmans_stagger)$/,
+			/^(box_trot|tailored_terminal|tuefort_tango|buffoons_bivouac|scotsmans_stagger)$/u,
 		hold: null,
 		source: `items_game.txt: each taunt item has a custom_taunt_prop_per_class and no prop intro scene: ${PROP_TAUNT}`,
 	},
 	// Partner taunts: the wait loop hides the weapon and the rest keeps it away.
 	{
-		clips: /^(high_five_wait|high_five|flippin_wait|rps_start)$/,
+		clips: /^(high_five_wait|high_five|flippin_wait|rps_start)$/u,
 		hold: null,
 		source: `${MDL} taunt_highFiveStart(_idle), taunt_highFiveSuccessFull, taunt_flip_start, taunt_rps_start: AE_WPN_HIDE in the first frame; an AE_WPN_UNHIDE only at 1.00, where the wait loop hides it again`,
 	},
 	// Weapon sets that belong to some weapons only.
 	{
-		clips: /_melee_allclass$/,
+		clips: /_melee_allclass$/u,
 		hold: "melee",
 		only: ALLCLASS_MELEE,
 		source: `${ANIM_SLOT} MELEE_ALLCLASS: Frying Pan, Saxxy and the other all-class melee weapons`,
 	},
 	{
 		classes: ["scout"],
-		clips: /_item1$/,
+		clips: /_item1$/u,
 		hold: "secondary",
 		only: [46, 163, 222, 812, 833, 1145],
 		source: `${ANIM_SLOT} ITEM1: Bonk! Atomic Punch, Crit-a-Cola, Mad Milk, Flying Guillotine`,
 	},
 	{
 		classes: ["scout"],
-		clips: /_item2$/,
+		clips: /_item2$/u,
 		hold: "primary",
 		only: [45, 448, 1078],
 		source: `${ANIM_SLOT} item2: Force-a-Nature, Soda Popper`,
 	},
 	{
 		classes: ["pyro"],
-		clips: /_item1$/,
+		clips: /_item1$/u,
 		hold: "secondary",
 		only: [39, 351, 595, 740, 1081],
 		source: `${ANIM_SLOT} ITEM1: Flare Gun, Detonator, Manmelter, Scorch Shot`,
 	},
 	{
 		classes: ["heavy"],
-		clips: /_item1$/,
+		clips: /_item1$/u,
 		hold: "secondary",
 		only: [42, 159, 311, 433, 863, 1002, 1190],
 		source: `${ANIM_SLOT} ITEM1: Sandvich, Dalokohs Bar, Buffalo Steak Sandvich, Second Banana`,
 	},
 	{
 		classes: ["sniper"],
-		clips: /_item1$/,
+		clips: /_item1$/u,
 		hold: "secondary",
 		only: [58, 1083],
 		source: `${ANIM_SLOT} item1: Jarate`,
 	},
 	{
 		classes: ["sniper"],
-		clips: /_item2$/,
+		clips: /_item2$/u,
 		hold: "primary",
 		only: [56, 1005, 1092],
 		source: `${ANIM_SLOT} item2: Huntsman, Fortified Compound`,
 	},
 	{
 		classes: ["demoman"],
-		clips: /_item1$/,
+		clips: /_item1$/u,
 		hold: "melee",
 		only: [132, 172, 266, 327, 482, 1082],
 		source: `${ANIM_SLOT} item1: Eyelander, Scotsman's Skullcutter, Claidheamh Mor, Nine Iron`,
 	},
 	{
 		classes: ["engineer"],
-		clips: /_item1$/,
+		clips: /_item1$/u,
 		hold: "secondary",
 		only: [140, 1086, 30_668],
 		source: `${ANIM_SLOT} item1: Wrangler, Giger Counter`,
 	},
 	{
 		classes: ["engineer"],
-		clips: /_item2$/,
+		clips: /_item2$/u,
 		hold: "melee",
 		only: [142],
 		source: `${ANIM_SLOT} item2: Gunslinger`,
 	},
 	{
 		classes: ["spy"],
-		clips: /_item1$/,
+		clips: /_item1$/u,
 		hold: "melee",
 		only: [638],
 		source: `${ANIM_SLOT} ITEM1: Sharp Dresser`,
 	},
 	{
 		classes: ["soldier"],
-		clips: /_secondary2$/,
+		clips: /_secondary2$/u,
 		hold: "secondary",
 		only: [442],
 		source: `${ANIM_SLOT} secondary2: Righteous Bison`,
 	},
 	{
 		classes: ["engineer"],
-		clips: /_pda$/,
+		clips: /_pda$/u,
 		hold: "pda",
 		only: [25],
 		source:
@@ -270,7 +270,7 @@ export const CLIP_WEAPONS: readonly ClipWeaponRule[] = [
 	},
 	{
 		classes: ["spy"],
-		clips: /_pda$/,
+		clips: /_pda$/u,
 		hold: "pda",
 		only: [27],
 		source:
@@ -278,7 +278,7 @@ export const CLIP_WEAPONS: readonly ClipWeaponRule[] = [
 	},
 	{
 		classes: ["engineer"],
-		clips: /_building$/,
+		clips: /_building$/u,
 		hold: "building",
 		only: [28],
 		source:
@@ -286,17 +286,17 @@ export const CLIP_WEAPONS: readonly ClipWeaponRule[] = [
 	},
 	// A slot's own set: any weapon of that slot without a set of its own.
 	{
-		clips: /_primary$/,
+		clips: /_primary$/u,
 		hold: "primary",
 		source: "TF2 activity set ACT_MP_*_PRIMARY: the primary weapon",
 	},
 	{
-		clips: /_secondary$/,
+		clips: /_secondary$/u,
 		hold: "secondary",
 		source: "TF2 activity set ACT_MP_*_SECONDARY: the secondary weapon",
 	},
 	{
-		clips: /_melee$/,
+		clips: /_melee$/u,
 		hold: "melee",
 		source: "TF2 activity set ACT_MP_*_MELEE: the melee weapon",
 	},
@@ -304,7 +304,7 @@ export const CLIP_WEAPONS: readonly ClipWeaponRule[] = [
 
 /** For a clip TF2 has no rule for: he keeps the weapon his loadout holds. */
 const UNKNOWN_CLIP: ClipWeaponRule = {
-	clips: /^/,
+	clips: /^/u,
 	hold: "held",
 	source: "no TF2 rule known for this clip: the loadout's held weapon",
 };

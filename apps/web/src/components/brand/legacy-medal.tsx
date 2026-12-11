@@ -174,7 +174,7 @@ export function LegacyMedal({
 	size?: number;
 	className?: string;
 }) {
-	const id = `lm${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+	const id = `lm${useId().replace(/[^a-zA-Z0-9]/gu, "")}`;
 	const look = LOOK[generation];
 	const { metal, ribbon } = look;
 	const year = at ? new Date(at).getUTCFullYear() : null;

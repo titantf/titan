@@ -22,7 +22,7 @@ export interface UploadStorage {
 export const WORKSHOP_AUDIO_BUCKET = "workshop_audio";
 
 /** MongoDB's "file not found" from GridFS `delete` (already gone: fine). */
-const FILE_NOT_FOUND = /file not found/i;
+const FILE_NOT_FOUND = /file not found/iu;
 
 /**
  * An `UploadStorage` over its own GridFS bucket. Also the storage of the

@@ -30,7 +30,7 @@ function parse<T extends z.ZodType>(
 }
 
 const count = z.number().int().min(0);
-const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
+const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/u;
 
 export const seasonBlockData = z.object({
 	badges: z.array(z.string().trim().min(1).max(80)).max(10).default([]),
@@ -79,7 +79,7 @@ export const monthlyRecapData = z.object({
 	/** SteamID64 for the profile link. */
 	steamId: z
 		.string()
-		.regex(/^\d{17}$/)
+		.regex(/^\d{17}$/u)
 		.nullable()
 		.default(null),
 	topServer: z

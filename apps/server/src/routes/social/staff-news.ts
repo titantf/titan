@@ -17,7 +17,7 @@ import {
 	setPatchState,
 } from "../../services/social/staff-news";
 
-const PATCH_NUMBER_RE = /^[\w.-]+$/;
+const PATCH_NUMBER_RE = /^[\w.-]+$/u;
 
 const BLOG_SORTS = ["newest", "oldest", "title", "views"] as const;
 

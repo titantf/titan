@@ -9,9 +9,9 @@ import type { ItemQuality } from "./items";
 // on the site, handed out when the copy is first seen by the history and
 // never reused. A burned number (its transaction rolled back) is a gap.
 
-const SERIAL_INPUT_RE = /^#?\d{1,3}(?:[,\s]?\d{3})*$|^#?\d{1,15}$/;
-const SERIAL_NOISE_RE = /[#,\s]/g;
-const THOUSANDS_RE = /\B(?=(\d{3})+(?!\d))/g;
+const SERIAL_INPUT_RE = /^#?\d{1,3}(?:[,\s]?\d{3})*$|^#?\d{1,15}$/u;
+const SERIAL_NOISE_RE = /[#,\s]/gu;
+const THOUSANDS_RE = /\B(?=(\d{3})+(?!\d))/gu;
 
 /** Highest serial a client may ask for (keeps route params safe integers). */
 export const SERIAL_MAX = 999_999_999_999;

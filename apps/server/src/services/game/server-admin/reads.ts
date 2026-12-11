@@ -26,8 +26,8 @@ import { escapeRegex, revOf } from "./util";
 const CI = { locale: "en", strength: 2 } as const;
 /** Menu info strings are short; descriptions longer than this are cut. */
 const COMMAND_DESCRIPTION_MAX = 240;
-const LT_RE = /&lt;/g;
-const COMMA_RE = /,/;
+const LT_RE = /&lt;/gu;
+const COMMA_RE = /,/u;
 
 const pages = (total: number, size: number) =>
 	Math.max(1, Math.ceil(total / size));

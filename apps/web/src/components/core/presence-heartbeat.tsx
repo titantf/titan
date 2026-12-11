@@ -10,7 +10,7 @@ import { toast } from "@/lib/toast";
 import { claimPresenceBeat, presenceBeatDelay } from "./presence-throttle";
 
 const REF_KEY = "hype.ref";
-const REF_CODE_RE = /^\d{1,17}$/;
+const REF_CODE_RE = /^\d{1,17}$/u;
 /** Legacy `ref` cookie lifetime: 3 hours. */
 const REF_TTL_MS = 3 * 60 * 60 * 1000;
 const HEARTBEAT_MS = 5 * 60 * 1000;

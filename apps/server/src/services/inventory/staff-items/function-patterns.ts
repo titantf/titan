@@ -144,10 +144,10 @@ export function unknownFunctionReason(
 	return null;
 }
 
-const GIFT_OR_EXP = /^Item_(Gift|EXPPack)/i;
-const CHEST = /chest/i;
-const FRAGMENT = /fragment/i;
-const NAME_TAG = /Name Tag/;
+const GIFT_OR_EXP = /^Item_(Gift|EXPPack)/iu;
+const CHEST = /chest/iu;
+const FRAGMENT = /fragment/iu;
+const NAME_TAG = /Name Tag/u;
 
 const currency = {
 	$or: [{ function: GIFT_OR_EXP }, { function: "Item_Refund" }],

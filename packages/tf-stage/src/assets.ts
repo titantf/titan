@@ -17,10 +17,10 @@ import { promiseCache } from "./cache";
 
 export const DEFAULT_ASSET_BASE = "/assets/tf";
 
-const TRAILING_SLASHES = /\/+$/;
-const BACKSLASHES = /\\/g;
-const MODELS_PREFIX = /^\/?models\//i;
-const MODEL_EXTENSION = /\.(mdl|glb)$/i;
+const TRAILING_SLASHES = /\/+$/u;
+const BACKSLASHES = /\\/gu;
+const MODELS_PREFIX = /^\/?models\//iu;
+const MODEL_EXTENSION = /\.(mdl|glb)$/iu;
 
 /** Cleans a base URL: no trailing slash. */
 export function assetBase(base: string | undefined): string {

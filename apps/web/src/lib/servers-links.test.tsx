@@ -31,7 +31,7 @@ import { switchesAnswer } from "./testing/switches-answer";
 
 const OFF = allSwitches(false);
 const ON = allSwitches(true);
-const SERVERS_HREF = /href="\/servers(\/[^"]*)?"/;
+const SERVERS_HREF = /href="\/servers(\/[^"]*)?"/u;
 
 const STATE: ServerState = {
 	bots: 0,
@@ -222,7 +222,7 @@ describe("servers switch on", () => {
 		expect(landing).toContain("All servers");
 		expect(landing).toContain("12 playing now");
 		expect(landing).toContain("Pick one from the live list");
-		expect(landing.match(/href="\/servers"/g)?.length).toBe(3);
+		expect(landing.match(/href="\/servers"/gu)?.length).toBe(3);
 		expect(rail).toContain('href="/servers"');
 		expect(rail).toContain("Titan.TF [SG] | Payload");
 		expect(hub).toContain('href="/servers"');

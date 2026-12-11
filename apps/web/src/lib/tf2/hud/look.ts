@@ -69,7 +69,7 @@ export function fontStack(source: FontSource): string {
 	return STACKS[source.builtin] ?? "sans-serif";
 }
 
-const FILE_ENDING = /\.[a-z0-9]+$/i;
+const FILE_ENDING = /\.[a-z0-9]+$/iu;
 
 /** What a font is called in the builder. */
 export function fontName(source: FontSource): string {

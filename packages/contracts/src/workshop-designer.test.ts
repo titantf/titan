@@ -22,7 +22,7 @@ import {
 } from "./workshop-designer";
 
 /** A sound file name the game accepts. */
-const SAFE_SOUND_NAME = /^ws_[a-z0-9_]{1,61}$/;
+const SAFE_SOUND_NAME = /^ws_[a-z0-9_]{1,61}$/u;
 
 describe("the kinds registry", () => {
 	test("ids and workshop item types are unique; the names are exact", () => {

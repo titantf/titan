@@ -21,7 +21,7 @@ const SLOT_BY_TYPE: Record<string, number> = {
 	"Ubercharge Reaction": 9,
 };
 
-const SPECIAL_FN_RE = /gift|exppack|cheatcode/i;
+const SPECIAL_FN_RE = /gift|exppack|cheatcode/iu;
 
 interface ItemRow {
 	_id: unknown;

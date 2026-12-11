@@ -6,7 +6,7 @@ import { z } from "zod";
 /** A MongoDB ObjectId as the server writes it: 24 lowercase hex digits. */
 export const objectIdSchema = z
 	.string()
-	.regex(/^[0-9a-f]{24}$/, "Not an object id");
+	.regex(/^[0-9a-f]{24}$/u, "Not an object id");
 
 /**
  * The SteamID64 of account id 0 in the public universe, the same constant as
@@ -22,7 +22,7 @@ export const steamId64Schema = z
 	.string()
 	// abort: zod runs later checks after a failed one unless told not to, and
 	// the account id check below needs digits.
-	.regex(/^7656119\d{10}$/, { abort: true, error: "Not a SteamID64" })
+	.regex(/^7656119\d{10}$/u, { abort: true, error: "Not a SteamID64" })
 	.refine((value) => {
 		const accountId = BigInt(value) - STEAM_ID64_BASE;
 		return accountId > BigInt(0) && accountId <= MAX_ACCOUNT_ID;

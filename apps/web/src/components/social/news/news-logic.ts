@@ -48,8 +48,8 @@ export function groupNewsRuns<T>(
 	return out;
 }
 
-const SPACES = /\s+/g;
-const TRAILING = /[\s,;:.!?\-–—(]+$/;
+const SPACES = /\s+/gu;
+const TRAILING = /[\s,;:.!?\-–—(]+$/u;
 const HIGH_SURROGATE = /[\uD800-\uDBFF]$/;
 
 /**
@@ -70,7 +70,7 @@ export function trimExcerpt(text: string, max = EXCERPT_MAX): string {
 	return `${cut.replace(TRAILING, "")}…`;
 }
 
-const WWW = /^www\./;
+const WWW = /^www\./u;
 
 function parseHttpUrl(url: string): URL | null {
 	try {

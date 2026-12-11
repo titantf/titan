@@ -19,7 +19,7 @@ export interface QuarantineEntry {
 	test: string;
 }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/u;
 const ENTRY_KEYS = ["test", "file", "owner", "reason", "expires"] as const;
 
 export const today = () => new Date().toISOString().slice(0, 10);

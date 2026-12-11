@@ -49,7 +49,7 @@ const env = { auth, origin: ORIGIN, secret: ENV.BETTER_AUTH_SECRET };
 const SANTA = "hat-santa-2026";
 /** A moment inside the Christmas 2026 season, so the dates never close it. */
 const DURING = new Date(Date.UTC(2026, 11, 20, 12));
-const FESTIVE_WORDS = /festive|santa hat/i;
+const FESTIVE_WORDS = /festive|santa hat/iu;
 let ip = 0;
 
 async function signedIn(label: string, owned: string[] = []) {

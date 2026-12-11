@@ -15,7 +15,7 @@ export interface RenderRequest {
 type Query = Record<string, string | string[] | undefined>;
 
 // Only the asset tool's own output: /assets/tf2/<patch>/manifest.json.
-const MANIFEST = /^\/assets\/tf2\/[\w.-]{1,40}\/manifest\.json$/;
+const MANIFEST = /^\/assets\/tf2\/[\w.-]{1,40}\/manifest\.json$/u;
 const MAX_ITEMS = 8;
 const MAX_LOOK_LENGTH = 2000;
 const NUMBER_FIELDS = [

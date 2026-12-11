@@ -34,8 +34,8 @@ export function watch(page: Page) {
  * falls back to black for the press highlight; web only, cosmetic).
  */
 const IGNORED_CONSOLE = [
-	/Failed to load resource/,
-	/^\[colorKit\.RGB\] An error occurred while attempting to convert/,
+	/Failed to load resource/u,
+	/^\[colorKit\.RGB\] An error occurred while attempting to convert/u,
 ];
 
 export function expectClean(problems: Problems, screen: string) {
@@ -73,7 +73,7 @@ export async function expectRenders(
 /** Opens the seeded "Weekly Community MvM" event from the events list. */
 export async function openEvent(page: Page) {
 	await visit(page, "/events");
-	await seen(page, /Weekly Community MvM/).click();
+	await seen(page, /Weekly Community MvM/u).click();
 }
 
 /** Opens a server's detail screen and returns its visible Favourite switch. */

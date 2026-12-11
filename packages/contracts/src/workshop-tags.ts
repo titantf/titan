@@ -21,7 +21,7 @@ export const TAG_ITEM_PREFIX = "Name Tag: ";
 /** Marks a tag shown after the name. The game strips every `*` from the text. */
 export const TAG_AFTER_NAME_MARK = "*";
 
-const HEX6 = /^[0-9a-f]{6}$/;
+const HEX6 = /^[0-9a-f]{6}$/u;
 // `*` and `#` have a meaning in a tag's name; control characters are colour
 // bytes in TF2 chat and are stripped by the game.
 const TAG_FORBIDDEN = /[*#\p{Cc}]/u;

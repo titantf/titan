@@ -307,7 +307,7 @@ describe("login bootstrap", () => {
 });
 
 /** `COPY --from=deps /repo/apps/trade-bot /app/apps/trade-bot` would ship .env, data/, secrets/, test/. */
-const WHOLE_APP_COPY = /\/repo\/apps\/trade-bot\s+\/app\/apps\/trade-bot\s*$/m;
+const WHOLE_APP_COPY = /\/repo\/apps\/trade-bot\s+\/app\/apps\/trade-bot\s*$/mu;
 
 describe("deployment files (secrets-ops-docker, compose perms, health bind)", () => {
 	const read = (rel: string) =>

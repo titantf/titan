@@ -6,7 +6,7 @@ import type { CalendarDetail } from "@/components/events/types";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
 
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 
 const load = (id: string) =>
 	OBJECT_ID_RE.test(id)

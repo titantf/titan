@@ -89,7 +89,7 @@ export function parseAnimations(text: string): AnimEvent[] {
 	return events;
 }
 
-const BARE = /^[^\s"{}[\]]+$/;
+const BARE = /^[^\s"{}[\]]+$/u;
 
 function formatArg(arg: string): string {
 	if (arg.includes('"')) {

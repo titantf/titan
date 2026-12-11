@@ -35,7 +35,7 @@ import {
 import { listingAttributes } from "./listing-attributes";
 import { volume24hByItem } from "./sales";
 
-const NUMERIC_RE = /^\d{1,12}$/;
+const NUMERIC_RE = /^\d{1,12}$/u;
 
 export interface ListingLean {
 	_id: ObjectId;

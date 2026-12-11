@@ -55,7 +55,7 @@ const friendLimit = rateLimit({
 });
 
 const steamIdParam = z.object({
-	steamId: z.string().regex(/^\d{17}$/, "Invalid SteamID64"),
+	steamId: z.string().regex(/^\d{17}$/u, "Invalid SteamID64"),
 });
 
 export const farmRoutes = new Hono<AppEnv>()

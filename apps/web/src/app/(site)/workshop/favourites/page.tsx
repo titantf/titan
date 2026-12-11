@@ -34,7 +34,7 @@ export const metadata: Metadata = { title: "My workshop favourites" };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-const PAGE_NUMBER = /^\d{1,5}$/;
+const PAGE_NUMBER = /^\d{1,5}$/u;
 
 const hrefFor = (collections: boolean, page: number): Route => {
 	const qs = new URLSearchParams();

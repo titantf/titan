@@ -9,7 +9,7 @@ import type { Owner } from "../../inventory";
 import type { EventCtx } from "../core/registry";
 import type { GameProfile, ObjectId } from "../core/types";
 
-const LEGACY_ID_RE = /^\d{1,12}$/;
+const LEGACY_ID_RE = /^\d{1,12}$/u;
 
 /** The acting player of a player event as an inventory `Owner`. */
 export function ownerOf(ctx: EventCtx): Owner & { userId: ObjectId } {

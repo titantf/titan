@@ -45,7 +45,7 @@ function overflowOffenders(page: Page) {
 			const rect = el.getBoundingClientRect();
 			if (rect.width > 0 && rect.right > width + 1 && !clipped(el)) {
 				out.push(
-					`${el.tagName.toLowerCase()}.${String(el.className).split(/\s+/).slice(0, 3).join(".")} → ${Math.round(rect.right)}`
+					`${el.tagName.toLowerCase()}.${String(el.className).split(/\s+/u).slice(0, 3).join(".")} → ${Math.round(rect.right)}`
 				);
 			}
 		}
@@ -175,7 +175,7 @@ test("Base UI's slider pre-hydration script carries the CSP nonce", async ({
 	await settle(page);
 	expect(
 		monitor.consoleErrors.filter((e) =>
-			/Refused to execute inline script/.test(e.text)
+			/Refused to execute inline script/u.test(e.text)
 		)
 	).toEqual([]);
 });
@@ -280,7 +280,7 @@ test("dense lists do not prefetch profile / thread routes", async ({
 		const url = new URL(req.url());
 		if (
 			headers["next-router-prefetch"] &&
-			/^\/(u|profiles|forum\/thread|forum\/category|market)\//.test(
+			/^\/(u|profiles|forum\/thread|forum\/category|market)\//u.test(
 				url.pathname
 			)
 		) {

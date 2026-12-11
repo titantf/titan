@@ -66,7 +66,7 @@ describe("feature flags held off by default", () => {
 			expect(routes.length).toBeGreaterThan(0);
 			const open: string[] = [];
 			for (const { method, path } of routes) {
-				const url = path.replace(/:\w+(\{[^}]*\})?\??/g, OBJECT_ID);
+				const url = path.replace(/:\w+(\{[^}]*\})?\??/gu, OBJECT_ID);
 				expect(heldOffBy(url)).toBe(flag);
 				// biome-ignore lint/performance/noAwaitInLoops: one route at a time
 				const res = await app.request(url, {

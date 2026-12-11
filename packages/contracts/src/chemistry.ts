@@ -19,7 +19,7 @@ export {
 	percentOf,
 } from "./chemistry-rules";
 
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 const idSchema = z.string().regex(OBJECT_ID_RE, "Invalid id");
 
 export const chemistryRaritySchema = z.enum(CHEMISTRY_RARITIES);

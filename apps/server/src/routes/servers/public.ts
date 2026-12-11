@@ -257,7 +257,7 @@ export const publicRoutes = new Hono<AppEnv>()
 			"json",
 			z.object({
 				link: z
-					.union([z.url({ protocol: /^https?$/ }).max(500), z.literal("")])
+					.union([z.url({ protocol: /^https?$/u }).max(500), z.literal("")])
 					.default(""),
 				mapName: z.string().trim().min(1).max(128),
 				reason: z.string().trim().min(1).max(2000),

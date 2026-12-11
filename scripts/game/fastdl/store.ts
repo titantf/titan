@@ -19,15 +19,15 @@ export interface Config {
 
 function decodeXml(text: string): string {
 	return text
-		.replace(/&#x([0-9a-f]+);/gi, (_, h) =>
+		.replace(/&#x([0-9a-f]+);/giu, (_, h) =>
 			String.fromCodePoint(Number.parseInt(h, 16))
 		)
-		.replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
-		.replace(/&lt;/g, "<")
-		.replace(/&gt;/g, ">")
-		.replace(/&quot;/g, '"')
-		.replace(/&apos;/g, "'")
-		.replace(/&amp;/g, "&");
+		.replace(/&#(\d+);/gu, (_, d) => String.fromCodePoint(Number(d)))
+		.replace(/&lt;/gu, "<")
+		.replace(/&gt;/gu, ">")
+		.replace(/&quot;/gu, '"')
+		.replace(/&apos;/gu, "'")
+		.replace(/&amp;/gu, "&");
 }
 
 function tag(xml: string, name: string): string | undefined {
@@ -41,7 +41,7 @@ export function parseList(xml: string): {
 	objects: Array<RemoteObject & { key: string }>;
 } {
 	const objects: Array<RemoteObject & { key: string }> = [];
-	for (const m of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
+	for (const m of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/gu)) {
 		const body = m[1] ?? "";
 		const key = tag(body, "Key");
 		if (key === undefined) {
@@ -79,7 +79,7 @@ export class Store {
 		} = {}
 	): Promise<Response> {
 		const path = `/${this.config.bucket}${key ? `/${key}` : ""}`;
-		const amzDate = `${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
+		const amzDate = `${new Date().toISOString().replace(/[-:]/gu, "").slice(0, 15)}Z`;
 		const payloadHash = options.body ? "UNSIGNED-PAYLOAD" : EMPTY_SHA256;
 		const signed: Record<string, string> = {
 			host: this.host,

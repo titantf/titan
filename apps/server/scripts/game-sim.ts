@@ -728,7 +728,7 @@ function playWindow(p: Player, w: number, weekId: string): number {
 
 /* ---------------------------------- checks ---------------------------------- */
 
-const GAME_REQUEST_ID = /^game:/;
+const GAME_REQUEST_ID = /^game:/u;
 const failures: string[] = [];
 let passed = 0;
 

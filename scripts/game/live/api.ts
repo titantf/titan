@@ -13,7 +13,7 @@ import type { LiveConfig } from "./config";
 import { BUILD, ROOT } from "./config";
 
 const SERVER_DIR = join(ROOT, "apps/server");
-const NEWLINE = /\r?\n/;
+const NEWLINE = /\r?\n/u;
 
 export interface Registration {
 	serverId: string;

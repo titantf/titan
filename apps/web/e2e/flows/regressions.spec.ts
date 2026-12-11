@@ -34,7 +34,7 @@ test("event moderation triggers are real buttons (no span with aria-expanded)", 
 	const { page } = await openSession(browser, "admin");
 	await page.goto(`/events/${ids()["events/[id]"]}`);
 	const trigger = page
-		.getByRole("button", { name: /^(Delete|Reject)$/ })
+		.getByRole("button", { name: /^(Delete|Reject)$/u })
 		.first();
 	await expect(trigger).toBeVisible();
 	await expect(
@@ -67,7 +67,7 @@ test("printable invoice keeps light tokens in dark mode", async ({
 	await page.goto(
 		`/startups/invoices/${ids()["startups/invoices/[number]"]}/print`
 	);
-	await expect(page.locator("html")).toHaveClass(/dark/);
+	await expect(page.locator("html")).toHaveClass(/dark/u);
 	const sheet = page.locator("div.light.fixed");
 	await expect(sheet).toBeVisible();
 	// The sheet re-applies the light tokens: its muted grey differs from the
@@ -103,15 +103,15 @@ test("world map geometry is server-rendered; the view switch is a link", async (
 	const { api, page } = await openSession(browser, "user");
 	// The country outlines are in the HTML, not in a client JS chunk.
 	const html = await page.request.get("/worldmap");
-	expect((await html.text()).match(/<path /g)?.length ?? 0).toBeGreaterThan(
+	expect((await html.text()).match(/<path /gu)?.length ?? 0).toBeGreaterThan(
 		100
 	);
 	expect(api).toBeTruthy();
 	await page.goto("/worldmap");
 	const range = page.getByRole("navigation", { name: "Time range" });
-	await range.getByRole("link", { name: /^24H/ }).click();
-	await expect(page).toHaveURL(/view=24h/);
-	await expect(range.getByRole("link", { name: /^24H/ })).toHaveAttribute(
+	await range.getByRole("link", { name: /^24H/u }).click();
+	await expect(page).toHaveURL(/view=24h/u);
+	await expect(range.getByRole("link", { name: /^24H/u })).toHaveAttribute(
 		"aria-current",
 		"page"
 	);
@@ -131,7 +131,7 @@ test("signing in from an admin page comes back to that page", async ({
 	const context = await browser.newContext({ baseURL: BASE_URL });
 	const page = await context.newPage();
 	await page.goto("/admin/alerts");
-	await expect(page).toHaveURL(/\/login\?callbackURL=%2Fadmin%2Falerts$/);
+	await expect(page).toHaveURL(/\/login\?callbackURL=%2Fadmin%2Falerts$/u);
 	await context.close();
 });
 

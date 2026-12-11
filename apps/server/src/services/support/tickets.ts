@@ -342,7 +342,7 @@ const XML_ESCAPES: Record<string, string> = {
 	"<": "&lt;",
 	">": "&gt;",
 };
-const xml = (s: string) => s.replace(/[&<>"']/g, (c) => XML_ESCAPES[c] ?? c);
+const xml = (s: string) => s.replace(/[&<>"']/gu, (c) => XML_ESCAPES[c] ?? c);
 
 /** rss_tickets.php: 10 latest tickets as RSS 2.0 (staff only). */
 export async function ticketsRss(siteUrl: string): Promise<string> {

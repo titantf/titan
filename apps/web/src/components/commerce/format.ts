@@ -9,7 +9,7 @@ import type {
 
 export const SCRAP_PER_REFINED = 9;
 
-const TRAILING_ZERO_DECIMALS = /\.00$/;
+const TRAILING_ZERO_DECIMALS = /\.00$/u;
 
 export { gemsToUsd } from "@hype/contracts/money";
 

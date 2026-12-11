@@ -8,7 +8,7 @@ export const EMPTY_SHA256 =
 /** RFC 3986 encoding of one path segment or query value, as SigV4 wants. */
 export function encodeRfc3986(value: string): string {
 	return encodeURIComponent(value).replace(
-		/[!'()*]/g,
+		/[!'()*]/gu,
 		(c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`
 	);
 }

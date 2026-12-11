@@ -106,9 +106,9 @@ const TEXT: Readonly<Record<string, Sample>> = {
 	"winpanel:winPanel.winner": "BLU wins!",
 };
 
-const WORD_ENDINGS = / (button|heading|label|notice|count)$/i;
-const NUMBERED = /(\d)(Name|Class|Score)$/;
-const COUNT = /Count$/;
+const WORD_ENDINGS = / (button|heading|label|notice|count)$/iu;
+const NUMBERED = /(\d)(Name|Class|Score)$/u;
+const COUNT = /Count$/u;
 
 /** A row of a table ("player2Name"): a name, a class or a score. */
 function numbered(id: string): string | undefined {

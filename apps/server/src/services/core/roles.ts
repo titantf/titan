@@ -7,7 +7,7 @@ export function parseFlags(raw: string): { flags: string; immunity: number } {
 	const [letters = "", immunity = "0"] = raw.trim().split(":");
 	const value = Number.parseInt(immunity, 10);
 	return {
-		flags: letters.replace(/[^a-z]/gi, "").toLowerCase(),
+		flags: letters.replace(/[^a-z]/giu, "").toLowerCase(),
 		immunity: Number.isFinite(value) && value > 0 ? value : 0,
 	};
 }
@@ -30,7 +30,7 @@ export function roleFromFlags(flags: string): Role {
 }
 
 /** Titan+ perks: 'r' or any staff flag (b/o/z). */
-const PLUS_FLAGS_RE = /[rboz]/;
+const PLUS_FLAGS_RE = /[rboz]/u;
 
 export const isPlusFlags = (flags: string): boolean =>
 	PLUS_FLAGS_RE.test(flags);

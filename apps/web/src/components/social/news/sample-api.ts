@@ -41,16 +41,16 @@ const ESCAPES: Record<string, string> = {
 	">": "&gt;",
 };
 const escapeHtml = (text: string) =>
-	text.replace(/[&<>"]/g, (char) => ESCAPES[char] ?? char);
+	text.replace(/[&<>"]/gu, (char) => ESCAPES[char] ?? char);
 
 const isNews = (post: FeedPost): post is NewsPost => Boolean(post.news);
 
 const POST_PATH =
-	/^\/api\/social\/posts\/([^/]+)\/(like|comments|subscription)$/;
-const POST_ONLY = /^\/api\/social\/posts\/([^/]+)$/;
-const COMMENT_LIKE = /^\/api\/social\/comments\/([^/]+)\/like$/;
-const BOT_MUTE = /^\/api\/social\/bots\/([^/]+)\/mute$/;
-const BOT_PATH = /^\/api\/social\/bots\/([^/]+)$/;
+	/^\/api\/social\/posts\/([^/]+)\/(like|comments|subscription)$/u;
+const POST_ONLY = /^\/api\/social\/posts\/([^/]+)$/u;
+const COMMENT_LIKE = /^\/api\/social\/comments\/([^/]+)\/like$/u;
+const BOT_MUTE = /^\/api\/social\/bots\/([^/]+)\/mute$/u;
+const BOT_PATH = /^\/api\/social\/bots\/([^/]+)$/u;
 
 /** One in-memory copy of the sample, with the changes made on the page. */
 export function createSampleApi(now: number, options: SampleOptions) {

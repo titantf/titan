@@ -32,7 +32,7 @@ const ALL_CLASSES = 0;
 const NAME_PREFIX = "Taunt: ";
 const NEW_PREFIX = "NEW | ";
 /** `item_name` holds a localisation token with a leading `#`. */
-const TOKEN_MARK = /^#/;
+const TOKEN_MARK = /^#/u;
 const PREFAB_DEPTH_LIMIT = 16;
 const IDS_PER_LINE = 10;
 

@@ -46,7 +46,7 @@ import {
 } from "../../services/social/wall";
 import { actorOf, viewerOf } from "./context";
 
-const STEAMID64_RE = /^\d{17}$/;
+const STEAMID64_RE = /^\d{17}$/u;
 
 const steamIdParam = z.object({
 	steamId: z.string().regex(STEAMID64_RE, "Invalid SteamID64"),

@@ -5,12 +5,12 @@ import { seedingTarget } from "@hype/contracts/servers";
 import { z } from "zod";
 
 const HOSTNAME_PREFIXES = [
-	/Titan\.TF.*[|-] /i,
-	/Attack on Teufort Official Server.*[|-] /,
-	/WINNER\.TF.*[|-] /,
+	/Titan\.TF.*[|-] /iu,
+	/Attack on Teufort Official Server.*[|-] /u,
+	/WINNER\.TF.*[|-] /u,
 ];
 // biome-ignore lint/suspicious/noControlCharactersInRegex: legacy stripped the \x01 SourceMod colour byte
-const HOSTNAME_STRIP = /[◄►✦\u0001]/g;
+const HOSTNAME_STRIP = /[◄►✦\u0001]/gu;
 
 /**
  * Legacy hostname cleanup: "| AOT" → "/ AOT", strip the network prefixes
@@ -33,7 +33,7 @@ export const isoOrNull = (
 
 const ucfirst = (s: string) => (s ? s[0]?.toUpperCase() + s.slice(1) : s);
 
-const TRAILING_SLASH_RE = /\/$/;
+const TRAILING_SLASH_RE = /\/$/u;
 
 /** A map's .bsp.bz2 on the servers' FastDL; null when no FastDL is set. */
 export const mapDownloadUrl = (
@@ -118,7 +118,7 @@ export function startOfMonth(now = new Date()): Date {
 }
 
 /** `host[:port]` — what `steam://connect/` accepts (GameServer.alias / address). */
-export const CONNECT_TARGET_RE = /^[\w.-]+(:\d{1,5})?$/;
+export const CONNECT_TARGET_RE = /^[\w.-]+(:\d{1,5})?$/u;
 
 /** Admin form field: the connect alias is a `host[:port]` or empty (→ address). */
 export const connectAliasSchema = z

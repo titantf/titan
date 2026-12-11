@@ -58,7 +58,7 @@ function alongSag(
 }
 
 function ChristmasTrim({ width }: { width: number }) {
-	const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+	const id = useId().replace(/[^a-zA-Z0-9_-]/gu, "");
 	const step = 46;
 	const tops: { x: number; y: number }[] = [];
 	for (let x = -step; x <= width + step * 2; x += step) {

@@ -70,7 +70,7 @@ const ELSEWHERE_MAX = 3;
 const ELSEWHERE_WINDOW_MS = 10 * 60_000;
 
 const STEAM_CALL_TIMEOUT_MS = 30_000;
-const NOT_CRAFTABLE = /not usable in crafting/i;
+const NOT_CRAFTABLE = /not usable in crafting/iu;
 
 function withTimeout<T>(
 	label: string,

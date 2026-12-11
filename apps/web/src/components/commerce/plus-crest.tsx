@@ -223,7 +223,7 @@ export function PlusCrest({
 	/** Accessible name; decorative when omitted. */
 	title?: string;
 }) {
-	const uid = useId().replace(/:/g, "");
+	const uid = useId().replace(/:/gu, "");
 	const reduced = useReducedMotion();
 	const t = tierById(tier);
 	const m = MATERIALS[tier];

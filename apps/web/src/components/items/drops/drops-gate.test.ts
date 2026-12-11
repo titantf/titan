@@ -26,7 +26,7 @@ const PAGE_SOURCE = readFileSync(
 );
 
 /** A call of apiGetPublic itself, whose 404 would be a 500 on a page. */
-const RAW_PUBLIC_READ = /apiGetPublic\s*[<(]/;
+const RAW_PUBLIC_READ = /apiGetPublic\s*[<(]/u;
 
 const ANSWERS: Record<string, unknown> = {
 	[DROPS_PATH]: { items: [], nextCursor: null },

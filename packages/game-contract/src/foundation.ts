@@ -116,7 +116,7 @@ export const SessionStartPayload = z.object({
 	ip: z
 		.string()
 		.max(64)
-		.regex(/^[0-9a-fA-F.:]*$/, "Invalid ip")
+		.regex(/^[0-9a-fA-F.:]*$/u, "Invalid ip")
 		.default(""),
 	map: optionalText(128),
 	name: optionalText(64),

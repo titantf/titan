@@ -5,7 +5,7 @@ import type { Outcome } from "./routes";
 
 /** Hydration mismatches (dev text and the minified production codes). */
 export const HYDRATION_RE =
-	/hydrat|did not match|server rendered (html|text)|Minified React error #(418|423|425)/i;
+	/hydrat|did not match|server rendered (html|text)|Minified React error #(418|423|425)/iu;
 
 /**
  * Server-render failures React recovered from on the client: #419 (a Suspense
@@ -13,7 +13,7 @@ export const HYDRATION_RE =
  * The document is still a 200, so the status check alone misses them.
  */
 export const SERVER_RENDER_RE =
-	/Minified React error #(419|441)\b|switched to client rendering|server could not finish this Suspense boundary/i;
+	/Minified React error #(419|441)\b|switched to client rendering|server could not finish this Suspense boundary/iu;
 
 /** `data-error-boundary` on the rendered error.tsx / global-error.tsx screen. */
 export const ERROR_BOUNDARY_SELECTOR = "[data-error-boundary]";
@@ -82,7 +82,7 @@ export function measureOverflow(viewportWidth?: number): OverflowReport {
 				const id = el.id ? `#${el.id}` : "";
 				const cls =
 					typeof el.className === "string" && el.className
-						? `.${el.className.trim().split(/\s+/).slice(0, 3).join(".")}`
+						? `.${el.className.trim().split(/\s+/u).slice(0, 3).join(".")}`
 						: "";
 				offenders.push({
 					right: Math.round(rect.right),

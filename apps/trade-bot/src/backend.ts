@@ -157,7 +157,7 @@ export interface BackendClientOptions {
 }
 
 const PREFIX = "/api/tradebot/bot";
-const TRAILING_SLASHES = /\/+$/;
+const TRAILING_SLASHES = /\/+$/u;
 
 export class BackendClient implements Backend, LeaseBackend {
 	private readonly baseUrl: string;

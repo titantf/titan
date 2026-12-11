@@ -12,8 +12,8 @@ export const ALLOWED_PORTS: readonly string[] = ["", "443"];
 
 type V4 = [number, number, number, number];
 
-const V4_PART_RE = /^\d{1,3}$/;
-const V6_GROUP_RE = /^[0-9a-f]{1,4}$/;
+const V4_PART_RE = /^\d{1,3}$/u;
+const V6_GROUP_RE = /^[0-9a-f]{1,4}$/u;
 
 function parseV4(ip: string): V4 | null {
 	const parts = ip.split(".");

@@ -123,7 +123,7 @@ const histograms = new Map<
 >();
 
 const escapeLabel = (v: string) =>
-	v.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/"/g, '\\"');
+	v.replace(/\\/gu, "\\\\").replace(/\n/gu, "\\n").replace(/"/gu, '\\"');
 
 function key(labels: Labels): string {
 	return Object.keys(labels)

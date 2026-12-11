@@ -23,9 +23,9 @@ const STEAM_ID = "76561198000000001";
 const VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 const DESKTOP_CALLBACK = "titan-desktop://auth?state=0123456789abcdef";
 const APP_CALLBACK = "hype://auth";
-const CODE_RE = /^[A-Za-z0-9]{48}$/;
-const CONTINUE_LINK_RE = /<a class="go" href="([^"]+)"/;
-const EXPIRED_STATE_COOKIE_RE = /steam_state=;.*Max-Age=0/i;
+const CODE_RE = /^[A-Za-z0-9]{48}$/u;
+const CONTINUE_LINK_RE = /<a class="go" href="([^"]+)"/u;
+const EXPIRED_STATE_COOKIE_RE = /steam_state=;.*Max-Age=0/iu;
 
 const fakeSteam = (async () =>
 	new Response(

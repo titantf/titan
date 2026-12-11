@@ -18,7 +18,7 @@ import { formatCredits, formatNumber } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Lottery — Provably fair" };
 
-const HASH_RE = /^[a-f0-9]{64}$/i;
+const HASH_RE = /^[a-f0-9]{64}$/iu;
 
 function Result({ result }: { result: LotteryVerify | null }) {
 	if (!result?.found) {

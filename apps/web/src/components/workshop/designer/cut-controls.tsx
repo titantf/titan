@@ -14,8 +14,8 @@ import { formatNumber } from "@/lib/format";
 export const one = (value: number | readonly number[]): number =>
 	typeof value === "number" ? value : (value[0] ?? 0);
 
-const NOT_FILE_SAFE = /[^a-z0-9]+/g;
-const EDGE_DASHES = /^-+|-+$/g;
+const NOT_FILE_SAFE = /[^a-z0-9]+/gu;
+const EDGE_DASHES = /^-+|-+$/gu;
 
 /** The downloaded file is named after the item. */
 export const fileSlug = (name: string, fallback: string): string =>

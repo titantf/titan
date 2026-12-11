@@ -11,7 +11,7 @@ export const SEEN_BADGES_KEY = "titan:seen-badges";
 const MAX_SEEN = 200;
 
 /** A badge id: a short lowercase slug such as `arcade` or `titan-farm`. */
-export const BADGE_ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
+export const BADGE_ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/u;
 
 export const isBadgeId = (value: unknown): value is string =>
 	typeof value === "string" && BADGE_ID_RE.test(value);

@@ -33,8 +33,8 @@ export async function ensureSocial(
 }
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: strips control bytes on purpose
-const CONTROL_RE = /[\u0000-\u001F\u007F]/g;
-const COLOR_TAG_RE = /\{[^{}]{0,32}\}/g;
+const CONTROL_RE = /[\u0000-\u001F\u007F]/gu;
+const COLOR_TAG_RE = /\{[^{}]{0,32}\}/gu;
 
 /**
  * Text that will be printed in game: `{color}` markup and control bytes

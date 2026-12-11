@@ -2,7 +2,7 @@
 // before sending, and what is sent to POST / PATCH /api/forum/categories.
 import type { StaffForumCategory } from "@hype/contracts/staff-content";
 
-const LEADING_HASH_RE = /^#/;
+const LEADING_HASH_RE = /^#/u;
 
 export interface CategoryDraft {
 	color: string;
@@ -18,7 +18,7 @@ export const ICON_MAX = 100;
 /** The server's placeholder for a category without a description. */
 const NO_DESCRIPTION = "No description.";
 
-const HEX_RE = /^[0-9a-f]{3,8}$/i;
+const HEX_RE = /^[0-9a-f]{3,8}$/iu;
 
 /** "#FFaa00 " → "FFaa00": the API stores the colour without the hash. */
 export const cleanColor = (value: string): string =>

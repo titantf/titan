@@ -145,7 +145,7 @@ function AutoBuyDialog({
 						<Input
 							id="autobuy-amount"
 							inputMode="numeric"
-							onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
+							onChange={(e) => setAmount(e.target.value.replace(/\D/gu, ""))}
 							placeholder="100"
 							value={amount}
 						/>
@@ -155,7 +155,7 @@ function AutoBuyDialog({
 						<Input
 							id="autobuy-start"
 							inputMode="numeric"
-							onChange={(e) => setStart(e.target.value.replace(/\D/g, ""))}
+							onChange={(e) => setStart(e.target.value.replace(/\D/gu, ""))}
 							placeholder={String(defaultStart)}
 							value={start}
 						/>

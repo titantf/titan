@@ -19,8 +19,8 @@ export const BACKUP_CODES_LOW = 2;
  */
 export const BACKUP_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
-const NOT_CODE_CHAR = /[^A-Z0-9]/g;
-const BACKUP_CODE = /^[A-Z0-9]{5}-[A-Z0-9]{5}$/;
+const NOT_CODE_CHAR = /[^A-Z0-9]/gu;
+const BACKUP_CODE = /^[A-Z0-9]{5}-[A-Z0-9]{5}$/u;
 
 /**
  * What the backup code field holds after the browser hands us `raw`: capital

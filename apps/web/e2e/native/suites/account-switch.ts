@@ -15,7 +15,7 @@ export function accountSwitch() {
 		await visit(page, "/me");
 		await expect(seen(page, a.user.name)).toBeVisible();
 		await visit(page, "/inventory");
-		await expect(seen(page, /Fire Trail/)).toBeVisible();
+		await expect(seen(page, /Fire Trail/u)).toBeVisible();
 		await page.waitForTimeout(1500); // persister throttle: 1 s
 		const before = await readStore(page);
 		expect(before.owner).toBe(a.user.id);
@@ -23,7 +23,7 @@ export function accountSwitch() {
 
 		// Queue a mutation while the API is unreachable and the app knows it
 		// is offline: it is paused and persisted with the cache.
-		const toggle = await openFavouriteToggle(page, /us1\.demo\.titan\.tf/);
+		const toggle = await openFavouriteToggle(page, /us1\.demo\.titan\.tf/u);
 		await page.route(`${API}/**`, (route) =>
 			route.abort("internetdisconnected")
 		);
@@ -72,10 +72,10 @@ export function accountSwitch() {
 					r.request().method() === "POST" &&
 					r.url().endsWith("/api/auth/sign-out")
 			),
-			seen(page, /^Sign out$/).click(),
+			seen(page, /^Sign out$/u).click(),
 		]);
 		expect(res.status(), await res.text()).toBe(200);
-		await expect(seen(page, /Sign in with Steam/)).toBeVisible();
+		await expect(seen(page, /Sign in with Steam/u)).toBeVisible();
 		await page.waitForTimeout(1500);
 		const after = await readStore(page);
 		expect(after.owner).toBeNull();

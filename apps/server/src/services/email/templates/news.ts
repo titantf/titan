@@ -6,7 +6,7 @@ import { button, paragraph, renderLayout } from "./layout";
 import type { Template } from "./registry";
 import { EmailDataError } from "./registry";
 
-const PARAGRAPH_BREAK = /\n\s*\n/;
+const PARAGRAPH_BREAK = /\n\s*\n/u;
 
 export const newsData = z.object({
 	body: z.string().trim().min(1).max(10_000),
@@ -29,7 +29,7 @@ export const news: Template = (data, ctx) => {
 	const d = parsed.data;
 	const paragraphs = d.body
 		.split(PARAGRAPH_BREAK)
-		.map((p) => p.replace(/\s+/g, " ").trim())
+		.map((p) => p.replace(/\s+/gu, " ").trim())
 		.filter(Boolean)
 		.slice(0, 30);
 	return renderLayout({

@@ -11,7 +11,7 @@ import type { ObjectId } from "../core/types";
 
 export type StoreItemDoc = StoreItem & { _id: ObjectId };
 
-const LEGACY_ID_RE = /^\d{1,10}$/;
+const LEGACY_ID_RE = /^\d{1,10}$/u;
 
 /** Mongo filter of an `itemRef` (StoreItem `_id` or legacy id). */
 export function itemRefFilter(ref: string): Record<string, unknown> {

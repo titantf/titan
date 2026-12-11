@@ -15,7 +15,7 @@ import {
 } from "../../testing/db";
 
 /** Keys of the scripted two-dispatcher test's first 40 rows (p0 to p39). */
-const P_KEY_RE = /^p/;
+const P_KEY_RE = /^p/u;
 
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";

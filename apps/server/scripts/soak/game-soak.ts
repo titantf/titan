@@ -267,7 +267,7 @@ function procStat(pid: number): { cpu: number; rss: number } | null {
 		const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
 		const cpu = (Number(fields[11]) + Number(fields[12])) / CLK_TCK;
 		const status = readFileSync(`/proc/${pid}/status`, "utf8");
-		const rss = Number(/VmRSS:\s+(\d+)/.exec(status)?.[1] ?? "0") * 1024;
+		const rss = Number(/VmRSS:\s+(\d+)/u.exec(status)?.[1] ?? "0") * 1024;
 		return { cpu, rss };
 	} catch {
 		return null;
@@ -1408,7 +1408,7 @@ async function verify(leftRows: number): Promise<Verdict> {
 		).length;
 		eq(`${tag} purchases unresolved`, "purchase", unresolved, 0);
 		const shop = await ShopPurchaseModel.countDocuments({
-			requestId: /^game:/,
+			requestId: /^game:/u,
 			userId: profile.userId,
 		});
 		eq(`${tag} shop purchases`, "purchase", shop, applied);
@@ -1439,7 +1439,7 @@ async function verify(leftRows: number): Promise<Verdict> {
 			const k = `${l.currency}|${l.reason}`;
 			byReason[k] = (byReason[k] ?? 0) + l.delta;
 		}
-		const levelUp = sum("credits", (l) => /level/i.test(String(l.reason)));
+		const levelUp = sum("credits", (l) => /level/iu.test(String(l.reason)));
 		const challengeCredits =
 			p.medic && p.heal >= CHALLENGE_GOAL ? CHALLENGE_REWARD_DOLLARS * 100 : 0;
 		const contractCredits = turnedIn ? CONTRACT_REWARD_DOLLARS * 100 : 0;
@@ -1453,7 +1453,7 @@ async function verify(leftRows: number): Promise<Verdict> {
 				applied * SHOP_PRICE_CENTS +
 				levelUp
 		);
-		const questGems = sum("gems", (l) => /quest/i.test(String(l.reason)));
+		const questGems = sum("gems", (l) => /quest/iu.test(String(l.reason)));
 		eq(
 			`${tag} gems (playtime + quest)`,
 			"gems",
@@ -1505,11 +1505,11 @@ function apiLogStats() {
 			continue;
 		}
 		for (const m of text.matchAll(
-			/\{"method":"(\w+)","path":"([^"]+)"[^\n]*?"status":(\d+),"durationMs":(\d+)/g
+			/\{"method":"(\w+)","path":"([^"]+)"[^\n]*?"status":(\d+),"durationMs":(\d+)/gu
 		)) {
 			const path = String(m[2])
-				.replace(/players\/\d+\/snapshot/, "players/:id/snapshot")
-				.replace(/\?.*$/, "");
+				.replace(/players\/\d+\/snapshot/u, "players/:id/snapshot")
+				.replace(/\?.*$/u, "");
 			const k = `${m[1]} ${path}`;
 			const r = byRoute[k] ?? { ms: [], n: 0, status: {} };
 			r.n += 1;
@@ -1517,7 +1517,7 @@ function apiLogStats() {
 			r.status[String(m[3])] = (r.status[String(m[3])] ?? 0) + 1;
 			byRoute[k] = r;
 		}
-		for (const m of text.matchAll(/"message":"([^"]{0,120})/g)) {
+		for (const m of text.matchAll(/"message":"([^"]{0,120})/gu)) {
 			const k = String(m[1]);
 			errors[k] = (errors[k] ?? 0) + 1;
 		}

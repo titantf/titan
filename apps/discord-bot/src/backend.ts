@@ -36,7 +36,7 @@ const playerSchema = z.object({
 		total: z.number(),
 	}),
 	score: z.number(),
-	steamId: z.string().regex(/^\d{17}$/),
+	steamId: z.string().regex(/^\d{17}$/u),
 });
 export type PlayerCard = z.infer<typeof playerSchema>;
 

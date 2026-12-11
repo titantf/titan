@@ -53,7 +53,7 @@ const CHAT_LONG_POLLS_PER_SERVER = 4;
 
 const playerParam = validate("param", z.object({ steamId64: SteamId64 }));
 /** Chat shows "titan.tf/market/posts/…": the host without its scheme. */
-const SCHEME = /^https?:\/\//;
+const SCHEME = /^https?:\/\//u;
 
 export const playersChatGameRoutes = new Hono<GameEnv>()
 	.get(

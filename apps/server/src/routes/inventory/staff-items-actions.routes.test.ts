@@ -27,7 +27,7 @@ import {
 	tearDown,
 } from "../../testing/staff-items-harness";
 
-const BULK_LIMIT_KEY_RE = /^inventory\.staff-items\.bulk:/;
+const BULK_LIMIT_KEY_RE = /^inventory\.staff-items\.bulk:/u;
 
 let cast: Cast;
 

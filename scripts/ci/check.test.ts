@@ -27,11 +27,11 @@ const WORKSPACES = [
 const CODEGEN = [{ dir: "apps/extension", name: "extension" }];
 const STEPS = allSteps({}, WORKSPACES, CODEGEN);
 const names = (steps: Step[]) => steps.map((step) => step.name);
-const TEST_FILE = /\.test\.tsx?$/;
+const TEST_FILE = /\.test\.tsx?$/u;
 // Same markers as scripts/hygiene/test-suites.test.ts.
 const USES_MONGO =
-	/createDb\(|mongoose\.connect\(|testDatabaseUrl\(|setupGameTests\(/;
-const SHELL_SYNTAX = /&&|\|\||[|;<>$`]/;
+	/createDb\(|mongoose\.connect\(|testDatabaseUrl\(|setupGameTests\(/u;
+const SHELL_SYNTAX = /&&|\|\||[|;<>$`]/u;
 const NOT_SOURCE = new Set([
 	".git",
 	".next",

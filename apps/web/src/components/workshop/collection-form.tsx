@@ -44,7 +44,7 @@ const VISIBILITY: {
 	},
 ];
 
-const HTTP_URL = /^https?:\/\/\S+$/i;
+const HTTP_URL = /^https?:\/\/\S+$/iu;
 
 /**
  * Create or edit a collection: title, Markdown description, an optional

@@ -16,7 +16,7 @@ const BADGE_LABEL: Record<ForumBadge, string> = {
 	root: "Chief Admin",
 };
 
-const HEX_RE = /^[0-9a-f]{3,8}$/i;
+const HEX_RE = /^[0-9a-f]{3,8}$/iu;
 
 /** Safe CSS colour from a legacy hex value (without '#'). */
 export const hexColor = (hex: string | null | undefined) =>

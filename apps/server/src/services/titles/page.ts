@@ -51,7 +51,7 @@ export const RACE_SHOWN = 3;
 /** Rows read for a profile's history line. */
 const HISTORY_LIMIT = 500;
 
-const HEX_COLOR = /^[0-9a-f]{3,8}$/i;
+const HEX_COLOR = /^[0-9a-f]{3,8}$/iu;
 
 interface HolderProfile {
 	avatar?: string;

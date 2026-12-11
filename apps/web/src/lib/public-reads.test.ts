@@ -21,9 +21,9 @@ const ALLOWED: Record<string, string> = {
 };
 
 const CALL_RE =
-	/\b(apiGet|apiGetOrNull|apiGetForPage)\s*(?:<[\s\S]*?>)?\(\s*(["`])([^"`]*)\2/g;
-const TEMPLATE_PART_RE = /\$\{[^}]*\}/g;
-const SOURCE_FILE_RE = /\.tsx?$/;
+	/\b(apiGet|apiGetOrNull|apiGetForPage)\s*(?:<[\s\S]*?>)?\(\s*(["`])([^"`]*)\2/gu;
+const TEMPLATE_PART_RE = /\$\{[^}]*\}/gu;
+const SOURCE_FILE_RE = /\.tsx?$/u;
 
 function* sourceFiles(dir: string): Generator<string> {
 	for (const name of readdirSync(dir)) {

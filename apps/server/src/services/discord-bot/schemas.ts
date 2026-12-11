@@ -7,7 +7,7 @@ export const BOARDS = ["overall", "dodgeball", "countries"] as const;
 export type Board = (typeof BOARDS)[number];
 
 /** A Discord user id (snowflake). */
-export const DISCORD_ID_RE = /^\d{15,22}$/;
+export const DISCORD_ID_RE = /^\d{15,22}$/u;
 
 /**
  * The Discord account a link call is about. It travels in this request header

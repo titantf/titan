@@ -32,8 +32,8 @@ export const rollSeedBack = (rng: FarmRng): boolean =>
 export const rollItemDrop = (rng: FarmRng, crop: FarmCrop): boolean =>
 	rng.int(0, 1000) < crop.itemPermille;
 
-const EXP_PACK = /exppack/i;
-const NOT_DROPPED = /gift|exppack|fragment|plus|chest/i;
+const EXP_PACK = /exppack/iu;
+const NOT_DROPPED = /gift|exppack|fragment|plus|chest/iu;
 /** The cosmetic pool: cheap, ordinary hats and misc items. */
 const COSMETIC_QUALITIES = ["Common", "Uncommon"];
 

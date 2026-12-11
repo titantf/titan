@@ -48,7 +48,7 @@ import type { Paged, ShopItem } from "./types";
 
 /** Tiles in the first grid row at the widest breakpoint (lg:grid-cols-6). */
 const FIRST_ROW = 6;
-const LEADING_QUESTION = /^\?/;
+const LEADING_QUESTION = /^\?/u;
 
 /** shop.php + load_shop_items.php + load_categories.php. */
 export function ShopView({

@@ -41,7 +41,7 @@ import type { StoreItemDoc } from "./items";
 import { ownerOf, toGranted, toItemRef } from "./items";
 import { alterQuest } from "./quest-alter";
 
-const EXP_PACK_RE = /^Item_EXPPack(\d{1,9})$/i;
+const EXP_PACK_RE = /^Item_EXPPack(\d{1,9})$/iu;
 const MILLI = 1000;
 
 /** What `store.use` does with an item function (null = not usable here). */

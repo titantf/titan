@@ -8,7 +8,7 @@
  */
 import type { CameraSource } from "./protocol";
 
-const FILE_EXTENSION_RE = /\.[^.]+$/;
+const FILE_EXTENSION_RE = /\.[^.]+$/u;
 
 export const MANIFEST_VERSION = 1;
 
@@ -87,7 +87,7 @@ export function cameraCaption(name: string): string | null {
 }
 
 /** Map names are BSP file names: letters, digits, `_`, `-` and `.` only. */
-export const MAP_NAME = /^[A-Za-z0-9_.-]{1,64}$/;
+export const MAP_NAME = /^[A-Za-z0-9_.-]{1,64}$/u;
 
 export function assertMapName(map: string) {
 	if (!MAP_NAME.test(map) || map.includes("..")) {

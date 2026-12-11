@@ -121,8 +121,8 @@ describe("maintenanceConfig with varlock's injected build values", () => {
 	});
 });
 
-const MISSING_CONDITION = /missing:\s*\[/;
-const PREFETCH_503 = /maintenance === "page" && isRouterPrefetch\(request\)/;
+const MISSING_CONDITION = /missing:\s*\[/u;
+const PREFETCH_503 = /maintenance === "page" && isRouterPrefetch\(request\)/u;
 
 describe("proxy matcher", () => {
 	test("Next's RSC prefetches are not excluded from the maintenance switch", () => {

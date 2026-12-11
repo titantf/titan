@@ -20,14 +20,14 @@ const TRACKED = (() => {
 const MANIFEST = await loadManifest();
 
 /** Source engine formats: models, textures and materials, packs, maps, particles, sounds. */
-const GAME_FORMAT = /\.(mdl|vvd|vtx|phy|ani|vtf|vmt|vpk|bsp|pcf|wav|mp3|ogg)$/i;
+const GAME_FORMAT = /\.(mdl|vvd|vtx|phy|ani|vtf|vmt|vpk|bsp|pcf|wav|mp3|ogg)$/iu;
 /** Our own spray (a QR code), the one Source texture we made ourselves. */
 const OWN_GAME_FILES = new Set([
 	"apps/web/public/downloads/sprays/titan-qr.vtf",
 	"apps/web/public/downloads/sprays/titan-qr.vmt",
 ]);
 const TF2_FONT =
-	/(^|\/)tf2[-_]?(build|secondary|professor)[^/]*\.(ttf|otf|woff2?)$/i;
+	/(^|\/)tf2[-_]?(build|secondary|professor)[^/]*\.(ttf|otf|woff2?)$/iu;
 
 describe("Valve game files are not committed", () => {
 	test("no model, texture, material, map, pack, particle or sound file", () => {
@@ -48,7 +48,7 @@ describe("scripts/valve-assets/manifest.json", () => {
 		expect(new Set(paths).size).toBe(paths.length);
 		for (const asset of MANIFEST) {
 			expect(asset.url.startsWith("https://zeus.titan.tf/tf/")).toBe(true);
-			expect(asset.sha256).toMatch(/^[0-9a-f]{64}$/);
+			expect(asset.sha256).toMatch(/^[0-9a-f]{64}$/u);
 			expect(asset.bytes).toBeGreaterThan(0);
 		}
 	});
@@ -86,7 +86,7 @@ describe("scripts/valve-assets/manifest.json", () => {
 			"utf8"
 		);
 		const models = [
-			...pets.matchAll(/"(models\/props_selbyen\/[^"]+\.mdl)"/g),
+			...pets.matchAll(/"(models\/props_selbyen\/[^"]+\.mdl)"/gu),
 		].map((m) => `game/tf/${m[1]}`);
 		expect(models.length).toBeGreaterThan(0);
 		for (const model of new Set(models)) {

@@ -40,7 +40,7 @@ export const storeDomain = "store" as const;
 /** `itemRef`: StoreItem `_id` (24 hex) or legacy `item_id` (digits). */
 export const ItemRef = z
 	.string()
-	.regex(/^(?:[a-f0-9]{24}|\d{1,10})$/i, "Invalid itemRef");
+	.regex(/^(?:[a-f0-9]{24}|\d{1,10})$/iu, "Invalid itemRef");
 export type ItemRef = z.infer<typeof ItemRef>;
 
 /* ------------------------------- shared shapes ------------------------------ */

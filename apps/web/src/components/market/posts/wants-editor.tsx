@@ -15,7 +15,7 @@ import { ItemSearch } from "./item-search";
 import type { PostDraft } from "./post-draft";
 import { wantCount } from "./post-draft";
 
-const NON_DIGITS = /\D/g;
+const NON_DIGITS = /\D/gu;
 
 /** A labelled amount field (credits in dollars, gems as a whole number). */
 export function AmountField({

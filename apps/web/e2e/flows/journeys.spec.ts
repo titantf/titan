@@ -18,7 +18,7 @@ test("shop: buy an item, and an exact replay is not charged twice", async ({
 	await page.goto("/shop");
 	await page.getByRole("textbox", { name: "Search items" }).fill("Sandvich");
 	await page
-		.getByRole("button", { name: /Sandvich/ })
+		.getByRole("button", { name: /Sandvich/u })
 		.first()
 		.click();
 	const dialog = page.getByRole("dialog");
@@ -29,11 +29,11 @@ test("shop: buy an item, and an exact replay is not charged twice", async ({
 	const buyResponse = page.waitForResponse((r) =>
 		r.url().endsWith("/api/commerce/shop/buy")
 	);
-	await dialog.getByRole("button", { name: /Buy now/ }).click();
+	await dialog.getByRole("button", { name: /Buy now/u }).click();
 	const request = await buyRequest;
 	const response = await buyResponse;
 	expect(response.status()).toBe(200);
-	await expect(page.getByText(/Purchased .*Sandvich/)).toBeVisible();
+	await expect(page.getByText(/Purchased .*Sandvich/u)).toBeVisible();
 
 	const afterBuy = await me(api);
 	const price = before.balances.credits - afterBuy.balances.credits;
@@ -83,9 +83,9 @@ test("market: list an item, another player buys it", async ({ browser }) => {
 	const { page } = seller;
 	await page.goto("/market");
 	await page.getByRole("button", { name: "Sell an item" }).click();
-	const dialog = page.getByRole("dialog", { name: /Sell on the Marketplace/ });
+	const dialog = page.getByRole("dialog", { name: /Sell on the Marketplace/u });
 	await dialog.getByPlaceholder("Search your inventory…").fill("Bonk");
-	await dialog.getByRole("button", { name: /Bonk/ }).first().click();
+	await dialog.getByRole("button", { name: /Bonk/u }).first().click();
 	await dialog.getByLabel("Price ($)").fill("0.75");
 	const created = page.waitForResponse(
 		(r) =>
@@ -93,7 +93,7 @@ test("market: list an item, another player buys it", async ({ browser }) => {
 			r.request().method() === "POST"
 	);
 	await dialog
-		.getByRole("button", { name: /List|Sell/ })
+		.getByRole("button", { name: /List|Sell/u })
 		.last()
 		.click();
 	const listing = await (await created).json();
@@ -102,10 +102,10 @@ test("market: list an item, another player buys it", async ({ browser }) => {
 	const before = await me(buyer.api);
 	await buyer.page.goto(`/market/${itemRef}`);
 	const buy = buyer.page.waitForResponse((r) =>
-		/\/api\/market\/listings\/[a-f0-9]+\/buy$/.test(r.url())
+		/\/api\/market\/listings\/[a-f0-9]+\/buy$/u.test(r.url())
 	);
 	await buyer.page
-		.getByRole("button", { name: /Buy \(\$0\.75\)/ })
+		.getByRole("button", { name: /Buy \(\$0\.75\)/u })
 		.first()
 		.click();
 	// Buying asks first, restating the price.
@@ -204,7 +204,7 @@ test("commerce: /plus goal uses the goal currency, /billing offers Titan+ withou
 test("collection: progress is never shown in red", async ({ browser }) => {
 	const { page } = await openSession(browser, "user");
 	await page.goto("/collection");
-	await expect(page.getByText(/ \/ .* items/).first()).toBeVisible();
+	await expect(page.getByText(/ \/ .* items/u).first()).toBeVisible();
 	await expect(page.locator("main .text-destructive")).toHaveCount(0);
 });
 
@@ -217,7 +217,7 @@ test("forum: create a thread and reply to it", async ({ browser }) => {
 		.getByLabel("Content")
 		.fill("Created by the Playwright journey. **Markdown** works.");
 	await page.getByRole("button", { name: "Create Thread" }).click();
-	await page.waitForURL(/\/forum\/thread\/[a-f0-9]{24}/);
+	await page.waitForURL(/\/forum\/thread\/[a-f0-9]{24}/u);
 	await expect(page.getByRole("heading", { name: title })).toBeVisible();
 
 	await page
@@ -243,16 +243,16 @@ test("coinflip: create, another player joins and the flip settles", async ({
 
 	await host.page.goto("/arcade/coinflips");
 	await host.page.getByRole("button", { name: "New coinflip" }).click();
-	const picker = host.page.getByRole("dialog", { name: /New coinflip/ });
+	const picker = host.page.getByRole("dialog", { name: /New coinflip/u });
 	await picker
 		.getByRole("textbox", { name: "Search your inventory" })
 		.fill("Meat");
 	await picker
-		.getByRole("button", { name: /Meat Chunk/ })
+		.getByRole("button", { name: /Meat Chunk/u })
 		.first()
 		.click();
 	await picker.getByRole("button", { name: "Create as Red" }).click();
-	await host.page.waitForURL(/\/arcade\/coinflips\/\d+$/);
+	await host.page.waitForURL(/\/arcade\/coinflips\/\d+$/u);
 	const url = host.page.url();
 
 	await joiner.page.goto(url);
@@ -260,21 +260,21 @@ test("coinflip: create, another player joins and the flip settles", async ({
 	// The button is server-rendered for signed-in viewers now, so a click can
 	// land before hydration: retry until the dialog opens.
 	await expect(async () => {
-		await joiner.page.getByRole("button", { name: /Join as Blue/ }).click();
+		await joiner.page.getByRole("button", { name: /Join as Blue/u }).click();
 		await expect(join).toBeVisible({ timeout: 2000 });
 	}).toPass({ timeout: 20_000 });
 	await join
 		.getByRole("textbox", { name: "Search your inventory" })
 		.fill("Meat");
 	await join
-		.getByRole("button", { name: /Meat Chunk/ })
+		.getByRole("button", { name: /Meat Chunk/u })
 		.first()
 		.click();
-	const joined = joiner.page.waitForResponse((r) => /\/join$/.test(r.url()));
-	await join.getByRole("button", { name: /Deposit & flip/ }).click();
+	const joined = joiner.page.waitForResponse((r) => /\/join$/u.test(r.url()));
+	await join.getByRole("button", { name: /Deposit & flip/u }).click();
 	expect((await joined).status()).toBe(200);
 	await expect(
-		joiner.page.getByRole("status").filter({ hasText: /(Red|Blue) wins/ })
+		joiner.page.getByRole("status").filter({ hasText: /(Red|Blue) wins/u })
 	).toBeVisible({
 		timeout: 15_000,
 	});
@@ -299,12 +299,12 @@ test("support: open a ticket, staff replies, owner answers", async ({
 		.getByLabel("Message")
 		.fill("The page goes blank after I click buy. Steps: …");
 	await user.page.getByRole("button", { name: "Open ticket" }).click();
-	await user.page.waitForURL(/\/tickets\/\d+$/);
+	await user.page.waitForURL(/\/tickets\/\d+$/u);
 	const number = user.page.url().split("/").pop();
 
 	await admin.page.goto(`/admin/support/tickets/${number}`);
 	await admin.page
-		.getByPlaceholder(/Leave a reply/)
+		.getByPlaceholder(/Leave a reply/u)
 		.fill("Thanks — fixed in the next deploy.");
 	const staffReply = admin.page.waitForResponse(
 		(r) =>
@@ -323,7 +323,7 @@ test("support: open a ticket, staff replies, owner answers", async ({
 		user.page.getByText("Thanks — fixed in the next deploy.")
 	).toBeVisible();
 	await user.page
-		.getByPlaceholder(/Leave a reply/)
+		.getByPlaceholder(/Leave a reply/u)
 		.fill("Confirmed, thank you!");
 	await user.page.getByRole("button", { name: "Post reply" }).click();
 	await expect(user.page.getByText("Confirmed, thank you!")).toBeVisible();
@@ -350,7 +350,7 @@ test("admin: ban a user from the console", async ({ browser }) => {
 	await dialog.getByRole("button", { name: "Ban", exact: true }).click();
 	expect((await banned).status()).toBe(200);
 	await expect(dialog).toBeHidden();
-	await expect(admin.page.getByRole("button", { name: /Unban/ })).toBeVisible();
+	await expect(admin.page.getByRole("button", { name: /Unban/u })).toBeVisible();
 	const detail = await admin.api.get<{
 		user?: { banned?: boolean };
 		banned?: boolean;
@@ -360,8 +360,8 @@ test("admin: ban a user from the console", async ({ browser }) => {
 	await expect(
 		admin.page.getByText("Spamming trade chat (e2e)").first()
 	).toBeVisible();
-	await admin.page.getByRole("button", { name: /Unban/ }).click();
-	const unbanDialog = admin.page.getByRole("dialog", { name: /Unban/ });
+	await admin.page.getByRole("button", { name: /Unban/u }).click();
+	const unbanDialog = admin.page.getByRole("dialog", { name: /Unban/u });
 	const confirm = unbanDialog.getByRole("button", {
 		name: "Unban",
 		exact: true,
@@ -406,17 +406,17 @@ test("Titan+ keys: create a key payment order and cancel it", async ({
 			r.url().endsWith("/api/tradebot/orders") &&
 			r.request().method() === "POST"
 	);
-	await page.getByRole("button", { name: /^Pay \d+ keys?/ }).click();
+	await page.getByRole("button", { name: /^Pay \d+ keys?/u }).click();
 	expect([200, 201]).toContain((await created).status());
 	// Order code (HYPE-XXXX-XXXX) to paste into the trade offer message.
 	await expect(
-		page.getByText(/HYPE-[A-Z0-9]{4}-[A-Z0-9]{4}/).first()
+		page.getByText(/HYPE-[A-Z0-9]{4}-[A-Z0-9]{4}/u).first()
 	).toBeVisible();
 	await expect(
 		page.getByRole("button", { name: "Open trade offer" })
 	).toBeVisible();
 	await page.getByRole("button", { name: "Cancel order" }).click();
 	await expect(
-		page.getByRole("button", { name: /^Pay \d+ keys?/ })
+		page.getByRole("button", { name: /^Pay \d+ keys?/u })
 	).toBeVisible();
 });

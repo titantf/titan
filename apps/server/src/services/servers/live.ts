@@ -183,7 +183,7 @@ const dailyRaidMatches = (raid: DailyRaidInfo | null, hostname: string) => {
 	if (!raid?.gamemode) {
 		return false;
 	}
-	const escaped = raid.gamemode.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	const escaped = raid.gamemode.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 	return new RegExp(`\\b${escaped}\\b`, "i").test(hostname);
 };
 

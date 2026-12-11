@@ -17,8 +17,8 @@ import type { CardRenderer } from "./render";
 
 export const DISCORD_API = "https://discord.com/api/v10";
 /** Interaction tokens are URL-safe; anything else is not put into a URL. */
-const TOKEN_RE = /^[A-Za-z0-9._~-]{16,1000}$/;
-const SNOWFLAKE = /^\d{15,22}$/;
+const TOKEN_RE = /^[A-Za-z0-9._~-]{16,1000}$/u;
+const SNOWFLAKE = /^\d{15,22}$/u;
 const MAX_PENDING = 20;
 const ATTEMPTS = 4;
 /** Discord may not know the deferred reply yet when the edit arrives. */

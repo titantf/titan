@@ -3,7 +3,7 @@
 // the sort orders. Zod-free, so the web can use them without a schema chunk.
 import type { MapMode, MapModeCount, MapSort, MapSummary } from "./maps";
 
-const VERSION_WORD_RE = /^(v|rc|b|a)\d+[a-z]?$/;
+const VERSION_WORD_RE = /^(v|rc|b|a)\d+[a-z]?$/u;
 const DROPPED_WORDS = new Set([
 	"final",
 	"rc",

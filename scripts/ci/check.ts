@@ -314,7 +314,7 @@ function execStep(
 			return problems.length === 0 ? 0 : 1;
 		}
 		const report = step.junit
-			? join(junit.dir, `${step.name.replace(/[^\w.-]+/g, "_")}.xml`)
+			? join(junit.dir, `${step.name.replace(/[^\w.-]+/gu, "_")}.xml`)
 			: null;
 		const argv = [
 			...(step.cmd ?? []),

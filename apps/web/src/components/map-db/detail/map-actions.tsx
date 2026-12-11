@@ -8,7 +8,7 @@ import { toast } from "@/lib/toast";
 
 import { playersNowLabel } from "../shared/format";
 
-const WORKSHOP_ID = /^\d{1,20}$/;
+const WORKSHOP_ID = /^\d{1,20}$/u;
 
 /**
  * The row under the hero: Join the best server running the map, who is on

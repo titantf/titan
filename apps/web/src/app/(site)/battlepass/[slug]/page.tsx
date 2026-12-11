@@ -11,7 +11,7 @@ import { PageContainer } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
 import { searchQueryOf } from "@/lib/search-query";
 
-const SLUG = /^[a-z0-9-_]{1,64}$/i;
+const SLUG = /^[a-z0-9-_]{1,64}$/iu;
 
 async function load(slug: string) {
 	if (!SLUG.test(slug)) {

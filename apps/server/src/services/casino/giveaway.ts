@@ -38,7 +38,7 @@ import { CasinoError, isDuplicateKey } from "./errors";
 import { awardRoundItems, holdItems, releaseGiveawayWin } from "./round-holds";
 import type { ObjectId, Session } from "./types";
 
-const NUMBER_RE = /^\d{1,9}$/;
+const NUMBER_RE = /^\d{1,9}$/u;
 
 type GiveawayDoc = Giveaway & { _id: ObjectId };
 

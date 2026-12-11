@@ -16,7 +16,7 @@ import { toBotSummary } from "./serialize";
 export const PROFILE_LATEST = 10;
 
 /** Profile addresses are lower-case words joined by hyphens. */
-export const BOT_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const BOT_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
 export type BotProfile = BotProfileOf<FeedPost>;
 

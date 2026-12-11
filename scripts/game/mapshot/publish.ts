@@ -26,8 +26,8 @@ export interface CapturePublisher {
 	) => Promise<string>;
 }
 
-const BSP_CRC = /^[0-9a-f]{8}$/;
-const FILE_NAME = /^[a-z0-9-]+\.webp$/;
+const BSP_CRC = /^[0-9a-f]{8}$/u;
+const FILE_NAME = /^[a-z0-9-]+\.webp$/u;
 
 /** Checks what every publisher relies on: safe names, and every shot has its picture. */
 export function checkRun(

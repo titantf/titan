@@ -23,7 +23,7 @@ import { answerStored, findStoredRow } from "./stored-answers";
 import type { ObjectId } from "./types";
 
 /** E11000 on the GameEvent idempotency index (not some domain's unique index). */
-const GAME_EVENT_KEY_RE = /game_events|installId/;
+const GAME_EVENT_KEY_RE = /game_events|installId/u;
 
 function retryResult(
 	id: string,

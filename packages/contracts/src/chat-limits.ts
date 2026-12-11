@@ -12,7 +12,7 @@ export const CHAT_TYPING_VISIBLE_SECONDS = 6;
 /** Minimum seconds between two typing signals of one client. */
 export const CHAT_TYPING_SEND_SECONDS = 3;
 /** Valid emote names (legacy `ctype_alnum`). */
-export const EMOTE_NAME_RE = /^[A-Za-z0-9]+$/;
+export const EMOTE_NAME_RE = /^[A-Za-z0-9]+$/u;
 export const EMOTE_NAME_MAX = 32;
 export const EMOTE_DESCRIPTION_MAX = 500;
 export const LFG_PLAYERS_MIN = 2;

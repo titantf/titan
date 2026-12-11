@@ -17,13 +17,13 @@ export function idempotentMutations() {
 		await signIn(context, "u20");
 		await visit(page, "/progress");
 		const claim = page.getByRole("button", {
-			name: /^Claim \d+ gems for Visit Website/,
+			name: /^Claim \d+ gems for Visit Website/u,
 		});
 		await expect(claim).toBeVisible();
 		const req = await requestDuring(
 			page,
 			"POST",
-			/\/dailies\/[^/]+\/claim$/,
+			/\/dailies\/[^/]+\/claim$/u,
 			() => claim.click()
 		);
 		expectIdempotent(req, "daily claim");
@@ -33,9 +33,9 @@ export function idempotentMutations() {
 
 	test("RSVP to an event", async ({ page }) => {
 		await openEvent(page);
-		await expect(seen(page, /Your RSVP/i)).toBeVisible();
-		const maybe = page.getByRole("tab", { name: /^Maybe/ });
-		const req = await requestDuring(page, "PUT", /\/rsvp$/, () =>
+		await expect(seen(page, /Your RSVP/iu)).toBeVisible();
+		const maybe = page.getByRole("tab", { name: /^Maybe/u });
+		const req = await requestDuring(page, "PUT", /\/rsvp$/u, () =>
 			maybe.click()
 		);
 		expectIdempotent(req, "RSVP");
@@ -43,9 +43,9 @@ export function idempotentMutations() {
 	});
 
 	test("favourite a server", async ({ page }) => {
-		const toggle = await openFavouriteToggle(page, /sg1\.demo\.titan\.tf/);
+		const toggle = await openFavouriteToggle(page, /sg1\.demo\.titan\.tf/u);
 		const was = (await toggle.getAttribute("aria-checked")) === "true";
-		const req = await requestDuring(page, "PUT", /\/favorite$/, () =>
+		const req = await requestDuring(page, "PUT", /\/favorite$/u, () =>
 			toggle.click()
 		);
 		expectIdempotent(req, "favourite");
@@ -54,10 +54,10 @@ export function idempotentMutations() {
 	});
 
 	test("a retried mutation reuses its Idempotency-Key", async ({ page }) => {
-		const toggle = await openFavouriteToggle(page, /us2\.demo\.titan\.tf/);
+		const toggle = await openFavouriteToggle(page, /us2\.demo\.titan\.tf/u);
 		const keys: string[] = [];
 		let failed = false;
-		await page.route(/\/favorite$/, (route) => {
+		await page.route(/\/favorite$/u, (route) => {
 			if (route.request().method() !== "PUT") {
 				return route.continue();
 			}
@@ -93,8 +93,8 @@ export function idempotentMutations() {
 		const req = await requestDuring(
 			page,
 			"POST",
-			/\/api\/market\/listings$/,
-			() => page.getByText(/^List for/).click()
+			/\/api\/market\/listings$/u,
+			() => page.getByText(/^List for/u).click()
 		);
 		expectIdempotent(req, "create listing");
 		const res = await req.response();
@@ -103,11 +103,11 @@ export function idempotentMutations() {
 
 	test("accept a trade offer", async ({ page }) => {
 		await visit(page, "/trades");
-		await seen(page, /#[0-9A-F]+\b/i).click();
-		await expect(page).toHaveURL(/\/trades\/\w+/);
+		await seen(page, /#[0-9A-F]+\b/iu).click();
+		await expect(page).toHaveURL(/\/trades\/\w+/u);
 		const accept = page.getByRole("button", { name: "Accept" });
 		await expect(accept).toBeVisible();
-		const req = await requestDuring(page, "POST", /\/accept$/, () =>
+		const req = await requestDuring(page, "POST", /\/accept$/u, () =>
 			accept.click()
 		);
 		expectIdempotent(req, "accept trade");

@@ -17,9 +17,9 @@ export interface CouponReward {
 	type: CouponRewardType;
 }
 
-const GEMS_REWARD = /^\s*([\d,]+)\s+Gems\s*$/i;
-const CREDITS_REWARD = /^\s*\$\s*([\d,]+(?:\.\d{1,2})?)\s*$/;
-const PLUS_REWARD = /^\s*(\d+)\s+Month\(s\)\s+Titan Plus\s*$/i;
+const GEMS_REWARD = /^\s*([\d,]+)\s+Gems\s*$/iu;
+const CREDITS_REWARD = /^\s*\$\s*([\d,]+(?:\.\d{1,2})?)\s*$/u;
+const PLUS_REWARD = /^\s*(\d+)\s+Month\(s\)\s+Titan Plus\s*$/iu;
 
 /**
  * Parse the legacy free-text reward: "<n> Gems", "$<n>", "<n> Month(s) Titan Plus".
@@ -310,7 +310,7 @@ export async function createCoupon(
 
 /** Random gift-card code, e.g. GIFT-3F9A-0B7C-11D2. */
 export const generateGiftCode = (): string =>
-	`GIFT-${randomHex(6).toUpperCase().match(/.{4}/g)?.join("-")}`;
+	`GIFT-${randomHex(6).toUpperCase().match(/.{4}/gu)?.join("-")}`;
 
 export async function listCoupons(limit = 200) {
 	const rows = await CouponModel.find({})

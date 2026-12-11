@@ -31,7 +31,7 @@ import { bulkItems } from "./items-api";
 import { percentLabel, priceLabel } from "./items-format";
 
 /** Gift cards and EXP packs are sold at their base price (commerce/shop.ts). */
-const IGNORES_SALE = /gift|exppack/i;
+const IGNORES_SALE = /gift|exppack/iu;
 
 interface ActionCopy {
 	button: string;

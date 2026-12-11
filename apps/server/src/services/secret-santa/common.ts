@@ -32,7 +32,7 @@ export const SANTA_MIN_ITEM_VALUE_CAP = 10_000_000;
  * (`Item_EXPPack<N>`, XP) and refund tickets (`Item_Refund`, credits).
  * Matched on StoreItem.function.
  */
-export const SANTA_BLOCKED_FUNCTION_RE = /gift|exppack|refund/i;
+export const SANTA_BLOCKED_FUNCTION_RE = /gift|exppack|refund/iu;
 
 /** Path every Secret Santa notification links to. */
 export const SANTA_PATH = "/secret-santa";

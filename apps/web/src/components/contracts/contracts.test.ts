@@ -13,7 +13,7 @@ import {
 	segmentsFor,
 } from "./contract-math";
 
-const FILE_NUMBER_RE = /^No\. \d{4}$/;
+const FILE_NUMBER_RE = /^No\. \d{4}$/u;
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;

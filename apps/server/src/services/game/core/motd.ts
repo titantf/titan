@@ -24,7 +24,7 @@ const hashToken = (token: string) =>
 	createHash("sha256").update(token).digest("hex");
 
 /** Allow-listed relative redirect targets after the exchange. */
-const REDIRECT_RE = /^\/(?!\/)[A-Za-z0-9/_\-.?=&%]{0,200}$/;
+const REDIRECT_RE = /^\/(?!\/)[A-Za-z0-9/_\-.?=&%]{0,200}$/u;
 
 export function safeRedirect(path: string | undefined | null): string {
 	if (!(path && REDIRECT_RE.test(path)) || path.includes("..")) {
@@ -92,7 +92,7 @@ export async function mintMotdToken(
 	return { expiresAt, token };
 }
 
-const TRAILING_SLASH_RE = /\/+$/;
+const TRAILING_SLASH_RE = /\/+$/u;
 
 /** Public web origin (`BETTER_AUTH_URL`; `/api/*` is proxied there). */
 export const webOrigin = () =>
@@ -116,7 +116,7 @@ export async function mintMotdLink(
 	};
 }
 
-const TOKEN_RE = /^[A-Za-z0-9_-]{20,100}$/;
+const TOKEN_RE = /^[A-Za-z0-9_-]{20,100}$/u;
 
 /** Claim a token once (atomic). Null when unknown, used or expired. */
 export function claimMotdToken(token: string, now = new Date()) {

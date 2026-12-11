@@ -153,7 +153,7 @@ export function PatchSlider() {
 	);
 }
 
-const TAG_RE = /[^A-Z0-9]/g;
+const TAG_RE = /[^A-Z0-9]/gu;
 
 /** Make a faction tag and see it in chat, the way the server prints it. */
 export function TagMaker() {

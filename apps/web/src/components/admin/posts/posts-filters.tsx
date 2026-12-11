@@ -43,7 +43,7 @@ export const POSTS_FILTERS = {
 
 export type PostsFilters = typeof POSTS_FILTERS;
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/u;
 
 const dateOf = (value: string): string => (DATE_RE.test(value) ? value : "");
 

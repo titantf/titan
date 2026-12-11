@@ -29,7 +29,7 @@ export type TradeInventoryItem = InventoryEntry;
 const SECRET_ALPHABET =
 	"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 export const SECRET_LENGTH = 8;
-const LEGACY_ID_RE = /^\d{1,12}$/;
+const LEGACY_ID_RE = /^\d{1,12}$/u;
 
 /* ------------------------------- secret key ------------------------------- */
 

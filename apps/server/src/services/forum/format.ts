@@ -35,29 +35,29 @@ export const EMPTY_RENDER_CONTEXT: RenderContext = {
 	mentions: new Map(),
 };
 
-const CODE_SPLIT = /(```[\s\S]*?```|`[^`\n]*`)/g;
-const MENTION_RE = /(^|[^A-Za-z0-9_])@([A-Za-z0-9_]{1,32})/g;
-const EMOTE_RE = /:([A-Za-z0-9_]{1,32}):/g;
-const THREAD_EMBED_RE = /!thread ([A-Za-z0-9]{1,24})/g;
-const ITEM_EMBED_RE = /!item ([A-Za-z0-9]{1,24})/g;
-const REPLY_TOKEN_RE = /(^|[^a-z0-9_])!reply ([0-9a-f]{1,24})\s?/i;
-const NUMERIC_RE = /^\d{1,10}$/;
-const STEAMID64_RE = /^\d{17}$/;
-const MD_SPECIAL = /[\\`*_{}[\]()#+\-.!|<>]/g;
-const SAFE_IMAGE_RE = /^(https?:\/\/|\/)/i;
+const CODE_SPLIT = /(```[\s\S]*?```|`[^`\n]*`)/gu;
+const MENTION_RE = /(^|[^A-Za-z0-9_])@([A-Za-z0-9_]{1,32})/gu;
+const EMOTE_RE = /:([A-Za-z0-9_]{1,32}):/gu;
+const THREAD_EMBED_RE = /!thread ([A-Za-z0-9]{1,24})/gu;
+const ITEM_EMBED_RE = /!item ([A-Za-z0-9]{1,24})/gu;
+const REPLY_TOKEN_RE = /(^|[^a-z0-9_])!reply ([0-9a-f]{1,24})\s?/iu;
+const NUMERIC_RE = /^\d{1,10}$/u;
+const STEAMID64_RE = /^\d{17}$/u;
+const MD_SPECIAL = /[\\`*_{}[\]()#+\-.!|<>]/gu;
+const SAFE_IMAGE_RE = /^(https?:\/\/|\/)/iu;
 const COLORS = ["red", "green", "orange", "blue", "dark", "light"] as const;
 const COLOR_OPEN = new RegExp(
 	`\\[color:\\s*(${COLORS.join("|")})\\s*\\]`,
 	"gi"
 );
 const VIDEO_RE =
-	/\[video\]\s*(?:<a[^>]*href="([^"]+)"[^>]*>[\s\S]*?<\/a>|([^\s<[]+))\s*\[\/video\]/gi;
+	/\[video\]\s*(?:<a[^>]*href="([^"]+)"[^>]*>[\s\S]*?<\/a>|([^\s<[]+))\s*\[\/video\]/giu;
 const YOUTUBE_RE =
-	/(?:youtube\.com\/(?:watch\?(?:[^"\s]*?&(?:amp;)?)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i;
-const CUSTOM_TAG_RE = /\[\/?(?:color(?::\s*[a-z]+)?|center|spoiler|video)\]/gi;
-const URL_RE = /https?:\/\/\S+/g;
+	/(?:youtube\.com\/(?:watch\?(?:[^"\s]*?&(?:amp;)?)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/iu;
+const CUSTOM_TAG_RE = /\[\/?(?:color(?::\s*[a-z]+)?|center|spoiler|video)\]/giu;
+const URL_RE = /https?:\/\/\S+/gu;
 /** `[video]url[/video]`: GFM autolinking would swallow the closing tag into the URL. */
-const VIDEO_SOURCE_RE = /\[video\]\s*(https?:\/\/[^\s<>[\]]+)\s*\[\/video\]/gi;
+const VIDEO_SOURCE_RE = /\[video\]\s*(https?:\/\/[^\s<>[\]]+)\s*\[\/video\]/giu;
 
 const escapeMd = (text: string) => text.replace(MD_SPECIAL, "\\$&");
 
@@ -182,7 +182,7 @@ export async function buildRenderContext(
 }
 
 function preprocess(md: string, ctx: RenderContext): string {
-	return mapOutsideCode(md.replace(/\r/g, ""), (text) =>
+	return mapOutsideCode(md.replace(/\r/gu, ""), (text) =>
 		text
 			.replace(VIDEO_SOURCE_RE, (_m, url: string) => `[video]<${url}>[/video]`)
 			.replace(
@@ -209,7 +209,7 @@ function preprocess(md: string, ctx: RenderContext): string {
 }
 
 function videoEmbed(_m: string, href?: string, raw?: string): string {
-	const url = (href ?? raw ?? "").replace(/&amp;/g, "&");
+	const url = (href ?? raw ?? "").replace(/&amp;/gu, "&");
 	const id = YOUTUBE_RE.exec(url)?.[1];
 	if (!id) {
 		return href ? `<a href="${href}">${href}</a>` : "";
@@ -223,14 +223,14 @@ function postprocess(html: string): string {
 			COLOR_OPEN,
 			(_m, c: string) => `<span class="fm-color-${c.toLowerCase()}">`
 		)
-		.replace(/\[\/color\]/gi, "</span>")
-		.replace(/\[center\]/gi, '<span class="fm-center">')
-		.replace(/\[\/center\]/gi, "</span>")
-		.replace(/\[spoiler\]/gi, '<span class="fm-spoiler">')
-		.replace(/\[\/spoiler\]/gi, "</span>")
+		.replace(/\[\/color\]/giu, "</span>")
+		.replace(/\[center\]/giu, '<span class="fm-center">')
+		.replace(/\[\/center\]/giu, "</span>")
+		.replace(/\[spoiler\]/giu, '<span class="fm-spoiler">')
+		.replace(/\[\/spoiler\]/giu, "</span>")
 		.replace(VIDEO_RE, videoEmbed)
 		.replace(
-			/<img ([^>]*?)alt="(:[A-Za-z0-9_]+:)"/g,
+			/<img ([^>]*?)alt="(:[A-Za-z0-9_]+:)"/gu,
 			'<img class="fm-emote" $1alt="$2"'
 		);
 }
@@ -248,10 +248,10 @@ const FORUM_SANITIZE: sanitizeHtml.IOptions = {
 		th: ["align"],
 	},
 	allowedClasses: {
-		code: [/^language-[\w-]+$/],
+		code: [/^language-[\w-]+$/u],
 		img: ["fm-emote"],
 		span: [
-			/^fm-(?:center|spoiler|color-(?:red|green|orange|blue|dark|light))$/,
+			/^fm-(?:center|spoiler|color-(?:red|green|orange|blue|dark|light))$/u,
 		],
 	},
 	allowedIframeHostnames: ["www.youtube-nocookie.com"],
@@ -275,7 +275,7 @@ export function renderForumMarkdown(
 export function forumExcerpt(md: string, max = 300): string {
 	const cleaned = md
 		.replace(CUSTOM_TAG_RE, "")
-		.replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+		.replace(/!\[[^\]]*\]\([^)]*\)/gu, "")
 		.replace(URL_RE, "");
-	return excerpt(cleaned, max).replace(/#/g, "").trim();
+	return excerpt(cleaned, max).replace(/#/gu, "").trim();
 }

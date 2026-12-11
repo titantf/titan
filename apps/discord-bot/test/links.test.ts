@@ -11,7 +11,7 @@ import { command, fakeBackend, ID } from "./fixtures";
 
 const SITE = "https://hype.example.com";
 const WEB_APP = join(import.meta.dir, "..", "..", "web", "src", "app");
-const STEAM_ID_AT_END = /\d{17}$/;
+const STEAM_ID_AT_END = /\d{17}$/u;
 
 /** Next app-router pages as segment lists, route groups dropped ("[x]" = any one segment). */
 function webPages(): string[][] {

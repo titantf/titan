@@ -31,7 +31,7 @@ export type SidecarResult =
  * most a line break and trailing whitespace. A second line never matches.
  */
 const SHA256SUM_LINE =
-	/^\s*([0-9a-f]{64})(?:[ \t]+\*?([^\r\n]*\S))?[ \t]*(?:\r?\n)?[ \t]*$/i;
+	/^\s*([0-9a-f]{64})(?:[ \t]+\*?([^\r\n]*\S))?[ \t]*(?:\r?\n)?[ \t]*$/iu;
 
 /**
  * The sidecar of an already checked file URL: `.sha256` appended to the

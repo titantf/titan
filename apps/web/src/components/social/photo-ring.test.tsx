@@ -15,7 +15,7 @@ const photo = (i: number): PostAttachment => ({
 	width: 1600,
 });
 
-const DOT = /aria-label="Photo \d+ of \d+"/g;
+const DOT = /aria-label="Photo \d+ of \d+"/gu;
 
 describe("PhotoRing dots", () => {
 	test("one dot per card, the first in front", () => {
@@ -23,7 +23,7 @@ describe("PhotoRing dots", () => {
 			<PhotoRing onOpen={() => undefined} photos={[0, 1, 2].map(photo)} />
 		);
 		expect(html.match(DOT)).toHaveLength(3);
-		expect(html.match(/aria-current="true"/g)).toHaveLength(1);
+		expect(html.match(/aria-current="true"/gu)).toHaveLength(1);
 		expect(html).toContain('aria-current="true" aria-label="Photo 1 of 3"');
 		expect(html).not.toContain("Open all");
 	});

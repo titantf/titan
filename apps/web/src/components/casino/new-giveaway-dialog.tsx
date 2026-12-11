@@ -120,7 +120,7 @@ export function NewGiveawayDialog({
 							<Input
 								id="ga-entries"
 								inputMode="numeric"
-								onChange={(e) => setEntries(e.target.value.replace(/\D/g, ""))}
+								onChange={(e) => setEntries(e.target.value.replace(/\D/gu, ""))}
 								value={entries}
 							/>
 						</div>

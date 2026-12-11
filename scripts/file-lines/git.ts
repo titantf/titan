@@ -22,7 +22,7 @@ function git(args: string[], stdin?: string): Buffer {
 }
 
 /** Regular files only: no submodules (160000) or symlinks (120000). */
-const REGULAR_FILE = /^100[0-7]{3}$/;
+const REGULAR_FILE = /^100[0-7]{3}$/u;
 
 interface StagedBlob {
 	from?: string;

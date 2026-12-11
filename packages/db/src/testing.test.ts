@@ -24,8 +24,8 @@ const DEAD_PID = 2_147_483_000; // above Linux pid_max: never alive
 // sweep this host in parallel (turbo), so fixtures marked with the real
 // host could be taken by them first. Only the sweeps below match this one.
 const SWEEP_HOST = `sweep-fixture-${process.pid}`;
-const BAD_SCOPE = /scope/;
-const REFUSED = /hype_test_/;
+const BAD_SCOPE = /scope/u;
+const REFUSED = /hype_test_/u;
 
 beforeAll(async () => {
 	await createDb(

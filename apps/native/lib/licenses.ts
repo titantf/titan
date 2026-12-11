@@ -3,7 +3,7 @@
 // `bun scripts/supply/notices.ts native`; CI fails when it is stale).
 import notices from "@/assets/third-party-notices.json";
 
-const SPDX_SPLIT = /\s+(?:OR|AND)\s+|[()]/;
+const SPDX_SPLIT = /\s+(?:OR|AND)\s+|[()]/u;
 
 export interface LicenseEntry {
 	license: string;

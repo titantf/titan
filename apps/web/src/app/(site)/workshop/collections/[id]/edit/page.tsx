@@ -8,7 +8,7 @@ import { CollectionForm } from "@/components/workshop/collection-form";
 import { apiGetForPage } from "@/lib/api";
 import { getMe } from "@/lib/session";
 
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
+const OBJECT_ID = /^[a-f0-9]{24}$/iu;
 
 export const metadata: Metadata = { title: "Edit collection" };
 

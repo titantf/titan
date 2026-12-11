@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 import { leaderboardLine } from "../src/commands";
 
 /** A raw decimal in front of "XP". */
-const DECIMAL_XP_RE = /\d\.\d+ XP/;
+const DECIMAL_XP_RE = /\d\.\d+ XP/u;
 
 describe("leaderboard numbers", () => {
 	test("country XP is rounded to a whole number with thousands separators", () => {

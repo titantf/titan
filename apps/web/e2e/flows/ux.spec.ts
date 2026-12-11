@@ -42,12 +42,12 @@ test("command palette opens by click and by Control+K without hitting the error 
 	await page.goto("/forum");
 	await settle(page);
 
-	await page.getByRole("button", { name: /^Search/ }).click();
-	const input = page.getByPlaceholder(/Search pages/);
+	await page.getByRole("button", { name: /^Search/u }).click();
+	const input = page.getByPlaceholder(/Search pages/u);
 	await expect(input).toBeVisible();
 	await input.fill("dailies");
 	await expect(
-		page.getByRole("option", { name: /Dailies/i }).first()
+		page.getByRole("option", { name: /Dailies/iu }).first()
 	).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(input).toBeHidden();
@@ -55,7 +55,7 @@ test("command palette opens by click and by Control+K without hitting the error 
 	await page.keyboard.press("Control+k");
 	await expect(input).toBeVisible();
 	await input.fill("zzz-nothing");
-	await expect(page.getByRole("option", { name: /Search for/ })).toBeVisible();
+	await expect(page.getByRole("option", { name: /Search for/u })).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(input).toBeHidden();
 
@@ -143,7 +143,7 @@ test("dailies: Claim only on manual tasks; weekly rows say In progress / Collect
 	expect(
 		await page.getByRole("button", { name: "Claim" }).count()
 	).toBeLessThanOrEqual(1);
-	await expect(page.getByText(/^Open$/)).toHaveCount(0);
+	await expect(page.getByText(/^Open$/u)).toHaveCount(0);
 	await context.close();
 });
 
@@ -153,7 +153,7 @@ test("home activity never shows internal type keys", async ({ page }) => {
 	await settle(page);
 	const text = await page.locator("main").innerText();
 	expect(text).not.toMatch(
-		/Events daily raid|Challenges community (started|completed)|Casino (safe|lottery|giveaway) /
+		/Events daily raid|Challenges community (started|completed)|Casino (safe|lottery|giveaway) /u
 	);
 });
 
@@ -215,7 +215,7 @@ test("forms explain an empty submission inline (aria-invalid, focus, enabled sub
 
 	await page.goto("/lfg/new");
 	await settle(page);
-	await page.getByRole("button", { name: /Create party/ }).click();
+	await page.getByRole("button", { name: /Create party/u }).click();
 	await expect(page.locator("#party-title")).toHaveAttribute(
 		"aria-invalid",
 		"true"
@@ -246,13 +246,13 @@ test("coinflip lobby counts open and closed flips; server h1 holds only the name
 	const { context, page } = await openSession(browser, "user2");
 	await page.goto("/arcade/coinflips");
 	await settle(page);
-	await expect(page.getByText(/\d+ open · \d+ recently closed/)).toBeVisible();
+	await expect(page.getByText(/\d+ open · \d+ recently closed/u)).toBeVisible();
 
 	const slug = loadSeedIds().routes["servers/[slug]"];
 	if (slug) {
 		await page.goto(`/servers/${encodeURIComponent(slug)}`);
 		await settle(page);
-		await expect(page.locator("h1")).not.toContainText(/Online|Offline/);
+		await expect(page.locator("h1")).not.toContainText(/Online|Offline/u);
 	}
 	await context.close();
 });

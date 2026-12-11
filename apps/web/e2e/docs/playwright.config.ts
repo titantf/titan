@@ -24,7 +24,7 @@ export default defineConfig({
 		: "list",
 	retries: process.env.CI ? 1 : 0,
 	testDir: ".",
-	testMatch: /docs\.spec\.ts/,
+	testMatch: /docs\.spec\.ts/u,
 	timeout: 60_000,
 	use: {
 		baseURL: process.env.DOCS_E2E_BASE_URL ?? "http://localhost:4105",

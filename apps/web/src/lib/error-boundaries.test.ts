@@ -10,9 +10,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const APP = join(import.meta.dir, "../app");
-const BOUNDARY = /^(global-)?error\.tsx$/;
-const RESET_ONLY = /onClick=\{reset\}/;
-const USES_RETRY = /\bretry\b/;
+const BOUNDARY = /^(global-)?error\.tsx$/u;
+const RESET_ONLY = /onClick=\{reset\}/u;
+const USES_RETRY = /\bretry\b/u;
 
 const boundaries = (dir: string, out: string[] = []): string[] => {
 	for (const name of readdirSync(dir)) {

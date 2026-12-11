@@ -29,7 +29,7 @@ export const DROPS_SUMMARY_CACHE_SECONDS = 15;
 export const RECENT_HISTORY_CACHE_SECONDS = 30;
 
 const serialParam = z.object({
-	serial: z.string().regex(/^\d{1,12}$/, "Invalid serial"),
+	serial: z.string().regex(/^\d{1,12}$/u, "Invalid serial"),
 });
 
 const historyQuery = z.object({

@@ -8,12 +8,12 @@ export const docsContentRoute = "/llms.mdx/docs";
 /** Origin of the main titan.tf web app (nav links, "open on site" links). */
 export const siteUrl = (
 	process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001"
-).replace(/\/+$/, "");
+).replace(/\/+$/u, "");
 
 /** Public origin of this docs site (sitemap, robots, metadataBase). */
 export const docsUrl = (
 	process.env.NEXT_PUBLIC_DOCS_URL ?? "http://localhost:4000"
-).replace(/\/+$/, "");
+).replace(/\/+$/u, "");
 
 /** Build an absolute URL on the main site, e.g. `siteHref("/commands")`. */
 export function siteHref(path = "/"): string {

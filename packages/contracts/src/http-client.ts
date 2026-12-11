@@ -51,7 +51,7 @@ export const MUTATION_TIMEOUT_MS = 20_000;
 /** Reads. */
 export const QUERY_TIMEOUT_MS = 15_000;
 
-const RETRY_AFTER_SECONDS = /^\d+$/;
+const RETRY_AFTER_SECONDS = /^\d+$/u;
 /** Longest Retry-After a client honours (a bogus value must not park it for hours). */
 export const MAX_RETRY_AFTER_MS = 5 * 60_000;
 

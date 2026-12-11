@@ -3,7 +3,7 @@
 // so the form previews where that happens. Pure, unit-tested.
 import { IN_GAME_NEWS_LINE_WIDTH } from "@hype/contracts/staff-events-news";
 
-const LINE_BREAK = /\r\n?|\n/;
+const LINE_BREAK = /\r\n?|\n/u;
 
 export interface MenuLine {
 	/** What does not fit on the menu line (empty when the line fits). */

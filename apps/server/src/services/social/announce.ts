@@ -67,10 +67,10 @@ export async function announcePublished(
 	return ok;
 }
 
-const DISCORD_MARKDOWN = /[\\*_~|>#[\]()`<]/g;
-const URL_SCHEME = /([a-z][a-z0-9+.-]*):(?=\/\/)/gi;
-const LINE_BREAKS = /\s*[\r\n]+\s*/g;
-const TRAILING_BACKSLASHES = /\\+$/;
+const DISCORD_MARKDOWN = /[\\*_~|>#[\]()`<]/gu;
+const URL_SCHEME = /([a-z][a-z0-9+.-]*):(?=\/\/)/giu;
+const LINE_BREAKS = /\s*[\r\n]+\s*/gu;
+const TRAILING_BACKSLASHES = /\\+$/u;
 
 /**
  * User text for a Discord message: one line (no headers, quotes or lists),

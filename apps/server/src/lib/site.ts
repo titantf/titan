@@ -1,6 +1,6 @@
 import { ENV } from "../env.server";
 
-const TRAILING_SLASH = /\/+$/;
+const TRAILING_SLASH = /\/+$/u;
 
 /** Public web origin used in links (Discord embeds, RSS, notifications). */
 export const SITE_ORIGIN = (ENV.PUBLIC_SITE_URL ?? ENV.BETTER_AUTH_URL).replace(

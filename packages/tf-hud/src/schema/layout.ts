@@ -14,7 +14,7 @@ import { checkLayout } from "./refine";
 
 export const HUD_LAYOUT_VERSION = 1;
 
-const ID = /^[a-z][a-zA-Z0-9]{0,39}$/;
+const ID = /^[a-z][a-zA-Z0-9]{0,39}$/u;
 /** Printable text without the quote KeyValues cannot hold. */
 const SAFE_TEXT = /^[^"\p{Cc}]*$/u;
 const MAX_FONTS = 8;

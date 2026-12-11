@@ -11,7 +11,7 @@ import { basename, join } from "node:path";
 import { forbiddenImportChains } from "@/lib/testing/import-graph";
 
 const SRC = join(import.meta.dir, "../../..");
-const SAMPLE_FILE = /^sample-/;
+const SAMPLE_FILE = /^sample-/u;
 
 describe("the staff news feeds page", () => {
 	test("imports no sample feeds", () => {

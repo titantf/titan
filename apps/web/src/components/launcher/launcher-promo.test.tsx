@@ -52,14 +52,14 @@ const RELEASE: LauncherRelease = {
 };
 
 /** A disabled control, as an attribute (the button's classes name the state). */
-const DISABLED = /\sdisabled(?:=|\s|>)|aria-disabled="true"/;
+const DISABLED = /\sdisabled(?:=|\s|>)|aria-disabled="true"/u;
 
 /** The list is named by its "Other platforms" label. */
 const LABELLED_LIST =
-	/<span[^>]* id="([^"]+)"[^>]*>Other platforms<\/span><ul aria-labelledby="\1"/;
-const HREF = /<a [^>]*href="([^"]+)"/g;
+	/<span[^>]* id="([^"]+)"[^>]*>Other platforms<\/span><ul aria-labelledby="\1"/u;
+const HREF = /<a [^>]*href="([^"]+)"/gu;
 /** The main slot with nothing inside. */
-const EMPTY_MAIN = /^<div [^>]*data-launcher-main="none"[^>]*><\/div>$/;
+const EMPTY_MAIN = /^<div [^>]*data-launcher-main="none"[^>]*><\/div>$/u;
 const UNSIGNED = LAUNCHER_COPY.unsignedWindows.replace("'", "&#x27;");
 const UNNOTARIZED = LAUNCHER_COPY.unnotarizedMac
 	.replace("&", "&amp;")

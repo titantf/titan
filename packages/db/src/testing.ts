@@ -16,10 +16,10 @@
 import { hostname } from "node:os";
 import mongoose from "mongoose";
 
-const TEST_DB_PREFIX = /^hype_test/;
-const SCOPE_RE = /^[a-z0-9_]+$/;
+const TEST_DB_PREFIX = /^hype_test/u;
+const SCOPE_RE = /^[a-z0-9_]+$/u;
 /** `hype_test_<scope>_p<pid>` — the only shape `sweepTestDatabases` touches. */
-const OWNED_DB_RE = /^hype_test_[a-z0-9_]+_p(\d+)$/;
+const OWNED_DB_RE = /^hype_test_[a-z0-9_]+_p(\d+)$/u;
 /** Records which host/process owns a database; kept by `clearTestDatabase`. */
 export const TEST_DB_OWNER_COLLECTION = "__hype_test_owner";
 const DEFAULT_TEST_MONGO = "mongodb://127.0.0.1:27017/?replicaSet=rs0";

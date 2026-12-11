@@ -13,7 +13,7 @@ import { parseCents } from "./table-view";
 import type { ViewerAction } from "./trade-machine";
 import type { TradeBalance } from "./types";
 
-const DIGITS_ONLY = /^\d*$/;
+const DIGITS_ONLY = /^\d*$/u;
 
 /** The field text of an amount on the table: empty for zero. */
 const asText = (amount: number, unit: number) => {

@@ -22,8 +22,8 @@ import {
 	normalizeFactionTag,
 } from "./factions-limits";
 
-const STEAMID64_RE = /^\d{17}$/;
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+const STEAMID64_RE = /^\d{17}$/u;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 
 /* ------------------------------ input schemas ----------------------------- */
 

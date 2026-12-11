@@ -30,7 +30,7 @@ import { PLUGIN_SECTIONS } from "./plugin-sections";
 
 /* --------------------------------- sources -------------------------------- */
 
-const INCLUDE_RE = /^\s*#\s*(?:try)?include\s*([<"])([^>"]+)[>"]/;
+const INCLUDE_RE = /^\s*#\s*(?:try)?include\s*([<"])([^>"]+)[>"]/u;
 const VENDOR_INCLUDE = join(SCRIPTING, "include");
 const TITAN_INCLUDE = join(VENDOR_INCLUDE, "titan");
 
@@ -62,7 +62,7 @@ export function stripComments(text: string): string {
 		} else if (c === "/" && next === "*") {
 			const end = text.indexOf("*/", i + 2);
 			const stop = end === -1 ? text.length : end + 2;
-			out += text.slice(i, stop).replace(/[^\n]/g, " ");
+			out += text.slice(i, stop).replace(/[^\n]/gu, " ");
 			i = stop;
 		} else {
 			out += c;
@@ -150,12 +150,12 @@ export function readArgs(
 	throw new Error("unterminated argument list");
 }
 
-const LITERAL_RE = /"((?:[^"\\]|\\.)*)"/g;
-const ONLY_LITERALS_RE = /^(?:\s*"(?:[^"\\]|\\.)*"\s*)+$/;
+const LITERAL_RE = /"((?:[^"\\]|\\.)*)"/gu;
+const ONLY_LITERALS_RE = /^(?:\s*"(?:[^"\\]|\\.)*"\s*)+$/u;
 
-const ESCAPE_RE = /\\(.)/g;
-const SP_EXT_RE = /\.sp$/;
-const LAST_ALIAS_RE = /,[^,]*$/;
+const ESCAPE_RE = /\\(.)/gu;
+const SP_EXT_RE = /\.sp$/u;
+const LAST_ALIAS_RE = /,[^,]*$/u;
 
 const unescapeLiteral = (s: string) => s.replace(ESCAPE_RE, "$1");
 
@@ -275,9 +275,9 @@ interface Registration {
 	subkey: string;
 }
 
-const REG_RE = /\b(RegConsoleCmd|RegAdminCmd)\s*\(/g;
-const INDEXED_RE = /^(\w+)\s*\[\s*\w+\s*\](\s*\[\s*0\s*\])?$/;
-const WEB_REGISTER_RE = /\bWeb_Register\s*\(/g;
+const REG_RE = /\b(RegConsoleCmd|RegAdminCmd)\s*\(/gu;
+const INDEXED_RE = /^(\w+)\s*\[\s*\w+\s*\](\s*\[\s*0\s*\])?$/u;
+const WEB_REGISTER_RE = /\bWeb_Register\s*\(/gu;
 
 /**
  * Names behind a non-literal first argument. Handles `arr[i]` / `arr[i][0]`
@@ -340,8 +340,8 @@ function resolveNames(
 	);
 }
 
-const CALLBACK_PREFIX_RE = /^Command_/;
-const SM_PREFIX_RE = /^sm_/;
+const CALLBACK_PREFIX_RE = /^Command_/u;
+const SM_PREFIX_RE = /^sm_/u;
 
 function primaryFirst(names: string[], callback: string): string[] {
 	const wanted = callback.replace(CALLBACK_PREFIX_RE, "").toLowerCase();
@@ -390,7 +390,7 @@ export function allCommands(): Command[] {
 	return listedPlugins().flatMap(pluginCommands);
 }
 
-const ARG_RE = /<[^<>]+>|\[[^[\]]+\]/g;
+const ARG_RE = /<[^<>]+>|\[[^[\]]+\]/gu;
 
 /** `<required>` / `[optional]` arguments quoted in the help text. */
 export function commandArgs(help: string): string[] {
@@ -411,10 +411,10 @@ export interface Convar {
 	source: string;
 }
 
-const CONVAR_RE = /\bCreateConVar\s*\(/g;
-const DEFINE_STRING_RE = /^\s*#define\s+(\w+)\s+("(?:[^"\\]|\\.)*")/gm;
-const AUTOEXEC_RE = /\bAutoExecConfig\s*\(\s*true\s*,\s*"([^"]+)"/;
-const FLOAT_TRAILING_RE = /\.0$/;
+const CONVAR_RE = /\bCreateConVar\s*\(/gu;
+const DEFINE_STRING_RE = /^\s*#define\s+(\w+)\s+("(?:[^"\\]|\\.)*")/gmu;
+const AUTOEXEC_RE = /\bAutoExecConfig\s*\(\s*true\s*,\s*"([^"]+)"/u;
+const FLOAT_TRAILING_RE = /\.0$/u;
 
 const bound = (has: string | undefined, value: string | undefined) =>
 	has?.trim() === "true" ? (value ?? "").replace(FLOAT_TRAILING_RE, "") : null;
@@ -468,8 +468,8 @@ export function allConvars(): Convar[] {
 
 const sectionOf = (plugin: string) => PLUGIN_SECTIONS[plugin] ?? plugin;
 
-const MDX_ESCAPE_RE = /[<>{}|\\]/g;
-const MD_PIPE_RE = /\|/g;
+const MDX_ESCAPE_RE = /[<>{}|\\]/gu;
+const MD_PIPE_RE = /\|/gu;
 /** `sm_x` is typed as `!x` in chat; other names are console-only commands. */
 const PLAYER_PREFIX = (name: string) =>
 	SM_PREFIX_RE.test(name) ? `!${name.replace(SM_PREFIX_RE, "")}` : name;

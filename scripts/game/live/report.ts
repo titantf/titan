@@ -18,15 +18,15 @@ export interface SuiteResult {
 	passed: string[];
 }
 
-const LINE = /\[TITAN TEST\] (PASS|FAIL) ([\w.-]+): (.*)$/;
-const DONE = /\[TITAN TEST\] DONE ([\w.-]+) checks=(\d+) failed=(\d+)/;
-const DETAIL = /^(.*) \((.*)\)$/;
-const NEWLINE = /\r?\n/;
-const LOG_LINE = /^L \d\d\/\d\d\/\d{4} - \d\d:\d\d:\d\d: (.*)$/;
+const LINE = /\[TITAN TEST\] (PASS|FAIL) ([\w.-]+): (.*)$/u;
+const DONE = /\[TITAN TEST\] DONE ([\w.-]+) checks=(\d+) failed=(\d+)/u;
+const DETAIL = /^(.*) \((.*)\)$/u;
+const NEWLINE = /\r?\n/u;
+const LOG_LINE = /^L \d\d\/\d\d\/\d{4} - \d\d:\d\d:\d\d: (.*)$/u;
 const SESSION_LINE =
-	/(Error log file|SourceMod error) session (started|closed)/;
-const MAP_INFO_LINE = /^Info \(map ".*"\) \(file ".*"\)$/;
-const FAILED_EXTENSION = /<FAILED>|<NO FILE>/;
+	/(Error log file|SourceMod error) session (started|closed)/u;
+const MAP_INFO_LINE = /^Info \(map ".*"\) \(file ".*"\)$/u;
+const FAILED_EXTENSION = /<FAILED>|<NO FILE>/u;
 
 export function parseTestLines(text: string): Map<string, SuiteResult> {
 	const suites = new Map<string, SuiteResult>();

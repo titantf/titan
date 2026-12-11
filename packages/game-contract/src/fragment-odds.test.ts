@@ -18,7 +18,7 @@ const DOCS = readFileSync(
 		"../../../apps/fumadocs/content/docs/economy/chests.mdx"
 	),
 	"utf8"
-).replace(/\s+/g, " ");
+).replace(/\s+/gu, " ");
 
 /** Rarity of a roll in `1..ROLL_SPACE`, the way the server reads the table. */
 const rarityOf = (roll: number) =>

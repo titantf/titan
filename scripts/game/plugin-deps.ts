@@ -103,16 +103,16 @@ export interface PluginDeps {
 	plugin: string;
 }
 
-const INCLUDE_RE = /^\s*#\s*(?:try)?include\s*([<"])([^>"]+)[>"]/;
+const INCLUDE_RE = /^\s*#\s*(?:try)?include\s*([<"])([^>"]+)[>"]/u;
 const DEFINE_RE =
-	/^\s*#\s*(define|undef)\s+(REQUIRE_EXTENSIONS|REQUIRE_PLUGIN)\b/;
+	/^\s*#\s*(define|undef)\s+(REQUIRE_EXTENSIONS|REQUIRE_PLUGIN)\b/u;
 const EXT_RE =
-	/public\s+Extension(?::|\s+)__ext_\w+\s*=\s*\{([\s\S]*?)\}\s*;?/g;
+	/public\s+Extension(?::|\s+)__ext_\w+\s*=\s*\{([\s\S]*?)\}\s*;?/gu;
 const PL_RE =
-	/public\s+SharedPlugin(?::|\s+)__pl_\w+\s*=\s*\{([\s\S]*?)\}\s*;?/g;
-const DIR_PREFIX = /^.*\//;
-const SP_EXT = /\.sp$/;
-const SMX_EXT = /\.smx$/;
+	/public\s+SharedPlugin(?::|\s+)__pl_\w+\s*=\s*\{([\s\S]*?)\}\s*;?/gu;
+const DIR_PREFIX = /^.*\//u;
+const SP_EXT = /\.sp$/u;
+const SMX_EXT = /\.smx$/u;
 const FIELD = (block: string, field: string) =>
 	block.match(new RegExp(`${field}\\s*=\\s*"([^"]+)"`))?.[1] ?? "";
 
@@ -524,7 +524,7 @@ export function reachableIncludes(sm = sourcemodIncludes()): Set<string> {
  * titan/events/* of packages/game-contract) stay even while no listed plugin
  * includes one of them yet.
  */
-const FIRST_PARTY_INCLUDE = /^titan\//;
+const FIRST_PARTY_INCLUDE = /^titan\//u;
 
 /** Files under scripting/include that no listed plugin compiles. */
 export function unreachableIncludes(sm = sourcemodIncludes()): string[] {

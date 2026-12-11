@@ -12,12 +12,12 @@ import { SiteFooter } from "./site-footer";
  * `/` is the timeline once signed in.
  */
 const PUBLIC_PAGE_RES: readonly RegExp[] = [
-	/^\/(?:help|support|support\/report|apply|sponsorship|startups|downloads|rules|terms|privacy|formatting|return-of-the-legends|blog|patches)$/,
-	/^\/help\/(?:topics|article)\/[^/]+$/,
-	/^\/(?:blog|patches)\/(?!new$)[^/]+$/,
+	/^\/(?:help|support|support\/report|apply|sponsorship|startups|downloads|rules|terms|privacy|formatting|return-of-the-legends|blog|patches)$/u,
+	/^\/help\/(?:topics|article)\/[^/]+$/u,
+	/^\/(?:blog|patches)\/(?!new$)[^/]+$/u,
 ];
 
-const TRAILING_SLASH_RE = /\/+$/;
+const TRAILING_SLASH_RE = /\/+$/u;
 
 /** Whether the page at `pathname` ends with the site footer. */
 export function hasPublicFooter(pathname: string | null): boolean {

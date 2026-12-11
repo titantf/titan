@@ -92,7 +92,7 @@ export interface TodayFeed {
 }
 
 /** Newest shop items (legacy `store_items … ORDER BY item_id DESC LIMIT 5`). */
-const GIFT_OR_EXP_RE = /Gift|EXPPack/i;
+const GIFT_OR_EXP_RE = /Gift|EXPPack/iu;
 
 function newestItems() {
 	return cached("game:today:newest", 60_000, async () => {

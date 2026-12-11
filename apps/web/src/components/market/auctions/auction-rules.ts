@@ -86,7 +86,7 @@ export function feeOf(price: number): number {
 /** What the seller gets for a sale at `price`. */
 export const payoutOf = (price: number): number => price - feeOf(price);
 
-const PRICE_RE = /^\d+(\.\d{1,2})?$/;
+const PRICE_RE = /^\d+(\.\d{1,2})?$/u;
 
 /** "12.50" → 1250. Null for anything that is not a price in whole cents. */
 export function toCents(text: string): number | null {

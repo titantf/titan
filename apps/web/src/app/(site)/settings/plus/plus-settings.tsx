@@ -18,7 +18,7 @@ import type { SettingsResponse } from "@/components/core/types";
 import { useSaveSettings, useSettings } from "@/components/core/use-settings";
 import { formatDate } from "@/lib/format";
 
-const HEX = /^[0-9a-f]{6}$/i;
+const HEX = /^[0-9a-f]{6}$/iu;
 
 function ColorField({
 	id,
@@ -130,7 +130,7 @@ function PlusForm({ data }: { data: SettingsResponse }) {
 								id="custom-url"
 								maxLength={32}
 								onChange={(e) =>
-									set("customUrl", e.target.value.replace(/[^a-z0-9]/gi, ""))
+									set("customUrl", e.target.value.replace(/[^a-z0-9]/giu, ""))
 								}
 								placeholder="yourname"
 								value={form.customUrl}

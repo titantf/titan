@@ -42,7 +42,7 @@ export type Outcome =
 			message?: string;
 	  };
 
-const CODE_RE = /^[A-Z][A-Z0-9_]{1,63}$/;
+const CODE_RE = /^[A-Z][A-Z0-9_]{1,63}$/u;
 
 /** A property of an unknown thrown value (undefined for non-objects). */
 function prop(value: unknown, key: string): unknown {

@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { isoDateTimeSchema } from "./dates";
 
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 export const hubIdSchema = z.string().regex(OBJECT_ID_RE, "Invalid id");
 
 /* ------------------------------ metal orders ------------------------------ */

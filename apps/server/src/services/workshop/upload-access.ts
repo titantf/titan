@@ -121,7 +121,7 @@ export async function readUploadAudio(actor: Actor, uploadId: string) {
 	return { bytes, canDownload: mayDownload(actor, upload), upload };
 }
 
-const SAFE_NAME = /^[A-Za-z0-9_-]{1,64}$/;
+const SAFE_NAME = /^[A-Za-z0-9_-]{1,64}$/u;
 
 /**
  * File name for `Content-Disposition`: the sound's game name when it has one

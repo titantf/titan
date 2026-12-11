@@ -24,7 +24,7 @@ const { grantItems } = await import("../services/inventory/testing");
 const { makeUser, mintSession } = await import("../authz/personas");
 const { sessionCookie } = await import("../testing/session-users");
 
-const EVENT_PRIZE_RE = /reason: event prize/;
+const EVENT_PRIZE_RE = /reason: event prize/u;
 const app = createApp();
 const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
 const env = { auth, origin: ORIGIN, secret: ENV.BETTER_AUTH_SECRET };

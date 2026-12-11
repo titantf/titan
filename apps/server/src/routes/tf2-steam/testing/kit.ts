@@ -129,7 +129,7 @@ export async function ok<T>(res: Response, status = 200): Promise<T> {
 }
 
 /** The rate limit counters of these routes (./limits.ts), cleared before each test. */
-const STEAM_RATE_LIMIT_KEYS = /^tf2\.steam\./;
+const STEAM_RATE_LIMIT_KEYS = /^tf2\.steam\./u;
 
 /** Database and Steam hooks every suite registers once. */
 export function registerSteamSuite(): void {

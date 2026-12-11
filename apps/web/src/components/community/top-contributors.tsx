@@ -9,7 +9,7 @@ import type { CommunityContributor } from "./types";
 const METALS = ["gold", "silver", "bronze"] as const;
 
 const NOT_LETTERS = /[^\p{L}\p{N} ]/gu;
-const SPACES = /\s+/;
+const SPACES = /\s+/u;
 
 function initials(name: string): string {
 	const letters = name

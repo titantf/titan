@@ -186,7 +186,7 @@ export const challengesQuickWin = defineEvent({
 	payload: z.object({
 		challengeKey: z
 			.string()
-			.regex(/^[A-Za-z0-9_.:-]{1,64}$/, "Invalid challenge key"),
+			.regex(/^[A-Za-z0-9_.:-]{1,64}$/u, "Invalid challenge key"),
 		/** Quick challenge type (1–12, legacy `g_iQuickChallenge_CurrentType`), audit only. */
 		kind: z.number().int().min(0).max(32).default(0),
 	}),

@@ -77,16 +77,16 @@ const SERVER_DIR = join(import.meta.dir, "..", "..");
 const REPO = join(SERVER_DIR, "..", "..");
 const BASE = "/api/game/v1";
 
-if (!/test/i.test(new URL(DB_URL).pathname)) {
+if (!/test/iu.test(new URL(DB_URL).pathname)) {
 	throw new Error("PROBE_DATABASE_URL must name a *test* database");
 }
 
-const VMRSS_RE = /VmRSS:\s+(\d+)/;
-const QUERY_RE = /\?.*$/;
-const TRAILING_STAR_RE = /\*$/;
+const VMRSS_RE = /VmRSS:\s+(\d+)/u;
+const QUERY_RE = /\?.*$/u;
+const TRAILING_STAR_RE = /\*$/u;
 /** Relative paths in docs/game that are not /api/game/v1 routes. */
-const ELSEWHERE_RE = /^GET \/(healthz|rank)$/;
-const NON_SERVER_RE = /\/(admin|public)\//;
+const ELSEWHERE_RE = /^GET \/(healthz|rank)$/u;
+const NON_SERVER_RE = /\/(admin|public)\//u;
 
 const rng = makeRng(SEED);
 const rec = new Recorder();
@@ -269,15 +269,15 @@ const docs: Prop = async () => {
 		}
 		for (const m of Object.keys(ops)) {
 			live.add(
-				`${m.toUpperCase()} ${path.slice(BASE.length).replace(/\{(\w+)\}/g, ":$1")}`
+				`${m.toUpperCase()} ${path.slice(BASE.length).replace(/\{(\w+)\}/gu, ":$1")}`
 			);
 		}
 	}
 	const norm = (p: string) =>
 		p
 			.replace(QUERY_RE, "")
-			.replace(/:steamId64|:id(?=\/|$)/g, ":param")
-			.replace(/:[A-Za-z]+/g, ":param")
+			.replace(/:steamId64|:id(?=\/|$)/gu, ":param")
+			.replace(/:[A-Za-z]+/gu, ":param")
 			.replace(TRAILING_STAR_RE, "");
 	const docFiles = [
 		join(REPO, "docs/game/API.md"),
@@ -290,7 +290,7 @@ const docs: Prop = async () => {
 	for (const f of docFiles) {
 		const text = readFileSync(f, "utf8");
 		for (const m of text.matchAll(
-			/`(GET|POST|PUT|PATCH|DELETE) (\/[^`\s]*)`/g
+			/`(GET|POST|PUT|PATCH|DELETE) (\/[^`\s]*)`/gu
 		)) {
 			let path = m[2] as string;
 			if (path.startsWith(BASE)) {
@@ -362,7 +362,7 @@ async function serverRoutes(): Promise<{ method: string; path: string }[]> {
 				method: m.toUpperCase(),
 				path: path
 					.replace("{steamId64}", "76561198000000002")
-					.replace(/\{[^}]+\}/g, "65f1c0ffee0000000000abcd"),
+					.replace(/\{[^}]+\}/gu, "65f1c0ffee0000000000abcd"),
 			});
 		}
 	}

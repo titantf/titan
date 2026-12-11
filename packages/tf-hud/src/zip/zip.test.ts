@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readZip, writeZip } from "./zip";
 
-const CRC_MISMATCH = /CRC mismatch/;
+const CRC_MISMATCH = /CRC mismatch/u;
 
 describe("zip", () => {
 	test("writes the standard CRC-32 of each entry", () => {

@@ -19,9 +19,9 @@ const HEADER = [
 	"Reason",
 ];
 
-const NEEDS_QUOTES = /[",\r\n]/;
+const NEEDS_QUOTES = /[",\r\n]/u;
 /** A cell a spreadsheet would run as a formula. */
-const FORMULA_START = /^[=+\-@\t\r]/;
+const FORMULA_START = /^[=+\-@\t\r]/u;
 
 /**
  * One text cell: quoted when it holds a comma, quote or line break, and

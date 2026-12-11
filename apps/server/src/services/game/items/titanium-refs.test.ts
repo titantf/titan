@@ -26,7 +26,7 @@ import type { SimServer } from "../testing/sim";
 import { createSimServer } from "../testing/sim";
 
 const A = "76561198000004321";
-const HEX_REF = /^[a-f0-9]{24}$/;
+const HEX_REF = /^[a-f0-9]{24}$/u;
 
 let app: App;
 

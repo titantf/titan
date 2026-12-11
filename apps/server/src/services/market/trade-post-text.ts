@@ -15,24 +15,24 @@ const OWN_HOSTS = ["titan.tf"];
  * com") are caught by SPELLED_DOT_RE. A full stop followed by a space is a
  * sentence end, never a host.
  */
-const SCHEME_RE = /\b[a-z][a-z0-9+.-]{1,15}:\/\/\S+/gi;
-const WWW_RE = /\bwww\.\S+/gi;
+const SCHEME_RE = /\b[a-z][a-z0-9+.-]{1,15}:\/\/\S+/giu;
+const WWW_RE = /\bwww\.\S+/giu;
 const TLDS =
 	"com|net|org|gg|tf|io|me|ru|co|cc|xyz|tv|ly|to|shop|store|trade|win|bet|market|link|site|online|app|dev|info|biz|us|uk|de|fr|eu|cn|pl|br|gl|vip|top|club|fun|pro|live";
 const HOST_RE = new RegExp(
 	`\\b((?:[a-z0-9-]+\\.)+(?:${TLDS}))\\b(?:[/:?#]\\S*)?`,
 	"gi"
 );
-const IP_RE = /\b\d{1,3}(?:\.\d{1,3}){3}(?::\d{2,5})?\b/g;
+const IP_RE = /\b\d{1,3}(?:\.\d{1,3}){3}(?::\d{2,5})?\b/gu;
 const SPELLED_DOT_RE =
-	/\b[a-z0-9-]{2,}\s*(?:\(dot\)|\[dot\]|\sdot\s)\s*(?:com|net|org|gg|tf|io|ru)\b/i;
-const LEADING_SCHEME_RE = /^[a-z][a-z0-9+.-]*:\/\//i;
-const LEADING_WWW_RE = /^www\./i;
-const HOST_END_RE = /[/:?#]/;
+	/\b[a-z0-9-]{2,}\s*(?:\(dot\)|\[dot\]|\sdot\s)\s*(?:com|net|org|gg|tf|io|ru)\b/iu;
+const LEADING_SCHEME_RE = /^[a-z][a-z0-9+.-]*:\/\//iu;
+const LEADING_WWW_RE = /^www\./iu;
+const HOST_END_RE = /[/:?#]/u;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: strips control and zero-width characters on purpose
-const INVISIBLE_RE = /[\u0000-\u0008\u000B-\u001F\u007F​-‏⁠﻿]/g;
-const BLANK_LINES_RE = /\n{3,}/g;
-const SPACES_RE = /[ \t]{2,}/g;
+const INVISIBLE_RE = /[\u0000-\u0008\u000B-\u001F\u007F​-‏⁠﻿]/gu;
+const BLANK_LINES_RE = /\n{3,}/gu;
+const SPACES_RE = /[ \t]{2,}/gu;
 
 const hostOf = (match: string): string =>
 	(
@@ -68,7 +68,7 @@ export function offSiteLinks(text: string): string[] {
 export function cleanPostNotes(input: string): string {
 	const text = input
 		.normalize("NFC")
-		.replace(/\r\n?/g, "\n")
+		.replace(/\r\n?/gu, "\n")
 		.replace(INVISIBLE_RE, "")
 		.replace(SPACES_RE, " ")
 		.replace(BLANK_LINES_RE, "\n\n")

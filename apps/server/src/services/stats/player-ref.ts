@@ -29,7 +29,7 @@ export interface ProfileLean {
 	userId: mongoose.Types.ObjectId;
 }
 
-const HEX_COLOR = /^[0-9a-f]{3,8}$/i;
+const HEX_COLOR = /^[0-9a-f]{3,8}$/iu;
 
 /** Public player fields; nameColor only when it is a plain hex colour (legacy injected it into a style attr). */
 export const playerRef = (p: ProfileLean): PlayerRef => ({

@@ -195,8 +195,8 @@ export const catalogue: Catalogue = {
 	xpReasons: new Map(),
 };
 
-const PREFIX_RE = /^[a-z]+$/;
-const XP_REASON_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const PREFIX_RE = /^[a-z]+$/u;
+const XP_REASON_RE = /^[A-Za-z0-9_-]{1,64}$/u;
 
 class ContractError extends Error {
 	constructor(message: string) {
@@ -404,8 +404,8 @@ export function defineServerSection<S extends z.ZodType>(input: {
 	return def;
 }
 
-const TUNING_NAME_RE = /^[A-Z][A-Z0-9_]*$/;
-const TUNING_KEY_RE = /^[a-z][A-Za-z0-9]*$/;
+const TUNING_NAME_RE = /^[A-Z][A-Z0-9_]*$/u;
+const TUNING_KEY_RE = /^[a-z][A-Za-z0-9]*$/u;
 
 /** Declare integer tuning shared with the plugins (see `TuningDef`). */
 export function defineTuning(input: {

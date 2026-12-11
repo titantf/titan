@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 
 import { toast } from "./toast";
 
-const SOURCE_RE = /\.tsx?$/;
-const SONNER_IMPORT_RE = /from\s+"sonner"/;
+const SOURCE_RE = /\.tsx?$/u;
+const SONNER_IMPORT_RE = /from\s+"sonner"/u;
 
 describe("lazy toast", () => {
 	test("returns the caller's id, or a new one per toast", () => {

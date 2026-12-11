@@ -18,16 +18,16 @@ import { basename, join, relative, sep } from "node:path";
 import { sourceFiles } from "./testing/import-graph";
 
 const APP = join(import.meta.dir, "..", "app");
-const DEV_ONLY_SEGMENT = /(?:-preview|-sample)$|^zz-/;
+const DEV_ONLY_SEGMENT = /(?:-preview|-sample)$|^zz-/u;
 const ROUTE_FILES = new Set(["page.tsx", "route.ts"]);
-const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//g;
-const LINE_COMMENT = /^\s*\/\/.*$/gm;
+const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//gu;
+const LINE_COMMENT = /^\s*\/\/.*$/gmu;
 const GATE =
-	/^\s*if\s*\(\s*process\.env\.NODE_ENV\s*===\s*["']production["']\s*\)\s*\{\s*notFound\(\);?\s*\}/;
-const DEFAULT_FUNCTION = /export\s+default\s+(?:async\s+)?function\b[^(]*\(/;
-const DEFAULT_NAME = /export\s+default\s+([A-Za-z_$][\w$]*)\s*;/;
+	/^\s*if\s*\(\s*process\.env\.NODE_ENV\s*===\s*["']production["']\s*\)\s*\{\s*notFound\(\);?\s*\}/u;
+const DEFAULT_FUNCTION = /export\s+default\s+(?:async\s+)?function\b[^(]*\(/u;
+const DEFAULT_NAME = /export\s+default\s+([A-Za-z_$][\w$]*)\s*;/u;
 const HTTP_HANDLER =
-	/export\s+(?:async\s+)?function\s+(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)\s*\(/g;
+	/export\s+(?:async\s+)?function\s+(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)\s*\(/gu;
 /** The smallest walk that still covers the dev-only pages known today. */
 const MIN_PAGES = 15;
 
@@ -77,7 +77,7 @@ const gatedParamLists = (code: string, file: string): number[] => {
 		return [];
 	}
 	const named = new RegExp(
-		`(?:async\\s+)?function\\s+${name.replace(/\$/g, "\\$")}\\s*\\(`
+		`(?:async\\s+)?function\\s+${name.replace(/\$/gu, "\\$")}\\s*\\(`
 	).exec(code);
 	return named ? [named.index + named[0].length - 1] : [];
 };

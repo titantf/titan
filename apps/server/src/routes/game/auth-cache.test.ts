@@ -37,7 +37,7 @@ const {
 } = await import("../../services/servers/game");
 
 /** Rate-limit keys of the per-server game limiters (`<bucket>:gs:<server id>`). */
-const PER_SERVER_KEY_RE = /gs:/;
+const PER_SERVER_KEY_RE = /gs:/u;
 const A = "76561198000000401";
 const B = "76561198000000402";
 

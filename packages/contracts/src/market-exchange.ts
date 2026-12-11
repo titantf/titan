@@ -29,7 +29,7 @@ export {
 	RECENT_SALES_LIMIT,
 } from "./market-exchange-limits";
 
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 const exchangeId = z.string().regex(OBJECT_ID_RE, "Invalid id");
 
 /* -------------------------------- requests -------------------------------- */

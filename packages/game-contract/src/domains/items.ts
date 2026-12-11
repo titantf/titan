@@ -166,7 +166,7 @@ export function loadoutSlotKeyOf(id: number): string | null {
 /** `StoreItem` legacy id (digits) or `_id` (24 hex), as the kernel accepts. */
 export const InventoryItemRef = z
 	.string()
-	.regex(/^(\d{1,12}|[a-f0-9]{24})$/i, "Invalid item reference");
+	.regex(/^(\d{1,12}|[a-f0-9]{24})$/iu, "Invalid item reference");
 
 /**
  * Rarities (legacy `titan/item/function/rarity.sp`), lowest first. Equal to

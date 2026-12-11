@@ -38,7 +38,7 @@ export const outranks = (
  * Matches a stored `user.role` that contains a staff role (mod+), including
  * comma lists like "user,mod". For Mongo `{ role: { $regex } }` counts/lists.
  */
-export const STAFF_ROLE_PATTERN = /(^|,)\s*(mod|admin|root)\s*(,|$)/;
+export const STAFF_ROLE_PATTERN = /(^|,)\s*(mod|admin|root)\s*(,|$)/u;
 
 /** Like `STAFF_ROLE_PATTERN`, for admin+ (admin or root). */
-export const ADMIN_ROLE_PATTERN = /(^|,)\s*(admin|root)\s*(,|$)/;
+export const ADMIN_ROLE_PATTERN = /(^|,)\s*(admin|root)\s*(,|$)/u;

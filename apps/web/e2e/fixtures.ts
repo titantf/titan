@@ -122,7 +122,7 @@ export function monitorPage(page: Page): PageMonitor {
 	page.on("requestfailed", (request: Request) => {
 		const failure = request.failure()?.errorText ?? "failed";
 		// Navigations/prefetches the page itself cancelled are not failures.
-		if (/ERR_ABORTED|NS_BINDING_ABORTED/.test(failure)) {
+		if (/ERR_ABORTED|NS_BINDING_ABORTED/u.test(failure)) {
 			return;
 		}
 		monitor.requests.push({

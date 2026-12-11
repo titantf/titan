@@ -10,7 +10,7 @@ import { HttpError } from "../../../lib/errors";
 export const CLOUDFLARE_API_URL = "https://api.cloudflare.com/client/v4";
 export const DEFAULT_STAFF_EMAIL_DOMAIN = "titan.tf";
 
-const CLOUDFLARE_ID = /^[a-f0-9]{32}$/;
+const CLOUDFLARE_ID = /^[a-f0-9]{32}$/u;
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 

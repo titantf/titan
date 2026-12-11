@@ -31,7 +31,7 @@ import {
 } from "./periods";
 import { compareRanked, pickWinner, rank, withoutOwnerBoost } from "./rank";
 
-const TITLE_NAME_RE = /^[A-Z][a-z]+ [A-Z][a-z]+$/;
+const TITLE_NAME_RE = /^[A-Z][a-z]+ [A-Z][a-z]+$/u;
 
 const at = (iso: string) => new Date(iso);
 const row = (

@@ -86,7 +86,7 @@ function expectedReason(
 }
 
 const RESOURCE_STATUS_RE =
-	/Failed to load resource: the server responded with a status of (\d+)/;
+	/Failed to load resource: the server responded with a status of (\d+)/u;
 
 for (const route of routes) {
 	test(`${route.pattern}`, async ({ page, monitor }, testInfo) => {
@@ -116,7 +116,7 @@ for (const route of routes) {
 			redirects.unshift(r.url());
 		}
 		const notFoundUi = await page
-			.getByText(/this page could not be found|page not found|^404$/i)
+			.getByText(/this page could not be found|page not found|^404$/iu)
 			.first()
 			.isVisible()
 			.catch(() => false);

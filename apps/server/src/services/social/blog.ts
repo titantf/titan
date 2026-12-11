@@ -31,7 +31,7 @@ import type { Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
 
-const DIGITS_RE = /^\d{1,9}$/;
+const DIGITS_RE = /^\d{1,9}$/u;
 
 /* ---------------------------------- blog ---------------------------------- */
 

@@ -20,7 +20,7 @@ import { getMe } from "@/lib/session";
 export const metadata: Metadata = { title: "Help Articles" };
 
 type Row = ArticleCard & { author: Person; html: string };
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
+const OBJECT_ID = /^[a-f0-9]{24}$/iu;
 
 /** What a review search reads: number, title, topic, author name and SteamID. */
 const rowText = (a: Row) =>

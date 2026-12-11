@@ -58,7 +58,7 @@ export const EMPTY_DRAFT: Draft = {
 	tasks: [newTask()],
 };
 
-const WHOLE = /^\d{1,9}$/;
+const WHOLE = /^\d{1,9}$/u;
 
 const int = (s: string): number | null =>
 	WHOLE.test(s.trim()) ? Number(s.trim()) : null;

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { FLAG_FILE_NAMES, flagFile } from "./flags";
 
 const DIR = join(import.meta.dir, "../../public/flags");
-const ACTIVE_CONTENT_RE = /<script|<foreignObject|<image|\son\w+\s*=/i;
+const ACTIVE_CONTENT_RE = /<script|<foreignObject|<image|\son\w+\s*=/iu;
 
 describe("flagFile", () => {
 	test("maps a code in any case to its file", () => {

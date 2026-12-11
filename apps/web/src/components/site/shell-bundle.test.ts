@@ -17,9 +17,9 @@ const SHELL_FILES = [
 	"./bottom-tabs.tsx",
 ];
 
-const SOURCE_RE = /\.tsx?$/;
-const SHEET_IMPORT_RE = /^import[^;]*from\s+"@hype\/ui\/components\/sheet";/m;
-const STATIC_IMPORT_RE = /^import\s[^;]*?from\s+"([^"]+)";/gm;
+const SOURCE_RE = /\.tsx?$/u;
+const SHEET_IMPORT_RE = /^import[^;]*from\s+"@hype\/ui\/components\/sheet";/mu;
+const STATIC_IMPORT_RE = /^import\s[^;]*?from\s+"([^"]+)";/gmu;
 
 function staticImports(file: string): string[] {
 	const source = readFileSync(new URL(file, import.meta.url), "utf8");

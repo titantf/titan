@@ -10,11 +10,11 @@
 import { readFileSync, statSync } from "node:fs";
 import { z } from "zod";
 
-const STEAMID64 = /^7656119\d{10}$/;
+const STEAMID64 = /^7656119\d{10}$/u;
 /** http is only allowed to these hosts (local / compose network). */
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "server"]);
 /** shared_secret from the maFile: base64 of 20 bytes. */
-const STEAM_SECRET = /^[A-Za-z0-9+/]{27}=$/;
+const STEAM_SECRET = /^[A-Za-z0-9+/]{27}=$/u;
 
 export const SECRET_KEYS = [
 	"STEAM_PASSWORD",

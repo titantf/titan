@@ -67,19 +67,19 @@ export interface ReplayOutcome {
 
 /** Path patterns of replayable actions → the words a toast uses for them. */
 const ACTION_NAMES: [RegExp, string][] = [
-	[/^\/api\/market\/listings\/[^/]+\/buy$/, "Marketplace purchase"],
-	[/^\/api\/market\/listings/, "Marketplace listing"],
-	[/^\/api\/market\/mysteryboxes/, "mystery box action"],
-	[/^\/api\/market\/trades\/[^/]+\/(accept|decline|cancel)$/, "trade $1"],
-	[/^\/api\/market\/trades/, "trade offer"],
-	[/^\/api\/commerce\//, "shop purchase"],
-	[/^\/api\/forum\//, "forum action"],
-	[/^\/api\/social\//, "post"],
-	[/^\/api\/chat\//, "chat message"],
-	[/^\/api\/core\/notifications/, "notification update"],
-	[/^\/api\/core\/settings/, "settings change"],
-	[/^\/api\/servers\/[^/]+\/favorite$/, "favourite"],
-	[/^\/api\/events\//, "event RSVP"],
+	[/^\/api\/market\/listings\/[^/]+\/buy$/u, "Marketplace purchase"],
+	[/^\/api\/market\/listings/u, "Marketplace listing"],
+	[/^\/api\/market\/mysteryboxes/u, "mystery box action"],
+	[/^\/api\/market\/trades\/[^/]+\/(accept|decline|cancel)$/u, "trade $1"],
+	[/^\/api\/market\/trades/u, "trade offer"],
+	[/^\/api\/commerce\//u, "shop purchase"],
+	[/^\/api\/forum\//u, "forum action"],
+	[/^\/api\/social\//u, "post"],
+	[/^\/api\/chat\//u, "chat message"],
+	[/^\/api\/core\/notifications/u, "notification update"],
+	[/^\/api\/core\/settings/u, "settings change"],
+	[/^\/api\/servers\/[^/]+\/favorite$/u, "favourite"],
+	[/^\/api\/events\//u, "event RSVP"],
 ];
 
 /** "trade accept", "Marketplace purchase", … for a stored request. */

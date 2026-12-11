@@ -16,15 +16,15 @@ import { markRequestLogFinished } from "./request-log";
 
 /** IPv6 addresses (full, compressed and IPv4-mapped forms). */
 const IPV6 =
-	/(?<![\w:.])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?|::(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{1,4}|::(?:ffff:)?\d{1,3}(?:\.\d{1,3}){3})(?![\w:])/gi;
+	/(?<![\w:.])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?|::(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{1,4}|::(?:ffff:)?\d{1,3}(?:\.\d{1,3}){3})(?![\w:])/giu;
 
 /** Credentials in query strings: Steam trade URL tokens, API keys, OAuth codes. */
 const QUERY_SECRET =
-	/([?&](?:access_token|api_?key|code|key|password|secret|sig|signature|state|token)=)[^&\s"'#]+/gi;
+	/([?&](?:access_token|api_?key|code|key|password|secret|sig|signature|state|token)=)[^&\s"'#]+/giu;
 
 const QUERY_SECRET_ONE = new RegExp(QUERY_SECRET.source, "i");
 
-const IPV4_ADDRESS = /^(?:::ffff:)?(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.\d{1,3}$/i;
+const IPV4_ADDRESS = /^(?:::ffff:)?(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.\d{1,3}$/iu;
 
 /** `2001:db8:85a3::8a2e:370:7334` → `2001:db8:85a3::/48`. */
 export function truncateIp(ip: string): string {

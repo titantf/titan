@@ -12,9 +12,9 @@ import {
 	raiseAll,
 } from "./legends-data";
 
-const FUTURE_PROMISE = /\b(soon|coming|not yet|later|comes next)\b/i;
+const FUTURE_PROMISE = /\b(soon|coming|not yet|later|comes next)\b/iu;
 
-const FESTIVE = /festive|santa hat/i;
+const FESTIVE = /festive|santa hat/iu;
 
 /** Every chapter and note as the page shows them, festive contracts open or not. */
 const pageCopy = (festiveOpen: boolean) =>

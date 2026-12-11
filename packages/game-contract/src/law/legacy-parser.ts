@@ -78,7 +78,7 @@ interface ParseState {
 	unknown: string[];
 }
 
-const SIDE_TOKEN_RE = /^(\w+)!(SELF|ENEMY)$/;
+const SIDE_TOKEN_RE = /^(\w+)!(SELF|ENEMY)$/u;
 
 function parseClassOrTeam(token: string, state: ParseState): boolean {
 	const match = SIDE_TOKEN_RE.exec(token);

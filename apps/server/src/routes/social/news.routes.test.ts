@@ -8,9 +8,9 @@ import { createHmac, randomUUID } from "node:crypto";
 
 import { resetTestDatabase, SERVER_TEST_DB_URL } from "../../testing/db";
 
-const MEDIA_URL_RE = /^\/api\/social\/news\/media\/[a-f0-9]{24}$/;
+const MEDIA_URL_RE = /^\/api\/social\/news\/media\/[a-f0-9]{24}$/u;
 
-const TESTED_FEED_LOG_RE = /tested news feed/;
+const TESTED_FEED_LOG_RE = /tested news feed/u;
 
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";

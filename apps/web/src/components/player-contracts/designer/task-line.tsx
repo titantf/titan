@@ -95,7 +95,7 @@ export function TaskLine({
 								problem && "bg-warning/15 text-warning"
 							)}
 							inputMode="numeric"
-							onChange={(e) => set({ goal: e.target.value.replace(/\D/g, "") })}
+							onChange={(e) => set({ goal: e.target.value.replace(/\D/gu, "") })}
 							value={task.goal}
 						/>
 					</span>

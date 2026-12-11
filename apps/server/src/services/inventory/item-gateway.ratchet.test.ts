@@ -129,7 +129,7 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 
 // Test support: suites, their helpers, fixtures and harnesses (only test
 // files import them) and testing folders, the top-level src/testing too.
-const FIXTURE_RE = /[.-](fixtures?|harness)\.ts$/;
+const FIXTURE_RE = /[.-](fixtures?|harness)\.ts$/u;
 const isTestFile = (path: string): boolean =>
 	path.endsWith(".test.ts") ||
 	path.endsWith("test-helpers.ts") ||

@@ -8,11 +8,11 @@ import { file as bunFile, spawn } from "bun";
 
 export const FOLDERS = ["maps", "materials", "models", "sound", "particles"];
 
-const SKIP_NAME_RE = /^\.|\.bz2$|\.ztmp$|\.filepart$|\.sync-conflict-|~$/i;
-const UNSAFE_PATH_RE = /\\|(^|\/)\.\.?(\/|$)|\/\/|^\/|\/$/;
+const SKIP_NAME_RE = /^\.|\.bz2$|\.ztmp$|\.filepart$|\.sync-conflict-|~$/iu;
+const UNSAFE_PATH_RE = /\\|(^|\/)\.\.?(\/|$)|\/\/|^\/|\/$/u;
 const FIRST_PRINTABLE = 0x20;
 const DELETE_CHAR = 0x7f;
-export const MD5_ETAG_RE = /^[0-9a-f]{32}$/;
+export const MD5_ETAG_RE = /^[0-9a-f]{32}$/u;
 
 export interface LocalFile {
 	/** Absolute path on disk. */

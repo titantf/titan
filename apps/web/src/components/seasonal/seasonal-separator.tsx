@@ -100,7 +100,7 @@ function Drift({ width }: { width: number }) {
 
 /** A string of TF2 Festivizer lights (holiday/tf2-lights.tsx). */
 function Lights({ width, y }: { width: number; y: number }) {
-	const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+	const id = useId().replace(/[^a-zA-Z0-9_-]/gu, "");
 	const spacing = 110;
 	const sag = 7;
 	const bulbs = alongSag(width, spacing, sag, 3, y);

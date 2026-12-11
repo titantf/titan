@@ -7,7 +7,7 @@ import { REGION_SLUGS } from "@/components/servers/utils";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
 
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
+const OBJECT_ID = /^[a-f0-9]{24}$/iu;
 
 export async function generateMetadata({
 	params,

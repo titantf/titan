@@ -49,7 +49,7 @@ const prefsSchema = z.object({
 const deviceParam = z.object({
 	token: z.union([
 		expoPushTokenSchema,
-		z.string().regex(/^[a-f0-9]{24}$/i, "Not a device id"),
+		z.string().regex(/^[a-f0-9]{24}$/iu, "Not a device id"),
 	]),
 });
 

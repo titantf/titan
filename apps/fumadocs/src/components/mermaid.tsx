@@ -5,13 +5,13 @@ import type { CSSProperties } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 
 /** The width in the first line of Mermaid's SVG, `viewBox="x y width height"`. */
-const VIEW_BOX = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) /;
+const VIEW_BOX = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) /u;
 
 /** A flowchart, after its optional frontmatter: it takes the two node kinds. */
-const FLOWCHART = /^(?:---[\s\S]*?---\s*)?(?:flowchart|graph)\b/;
+const FLOWCHART = /^(?:---[\s\S]*?---\s*)?(?:flowchart|graph)\b/u;
 
 /** Anything but letters and digits, dropped from the render id. */
-const NOT_ID = /[^a-zA-Z0-9]/g;
+const NOT_ID = /[^a-zA-Z0-9]/gu;
 
 /**
  * A CSS colour as #rrggbb, laid over `under` the way the page shows it, so

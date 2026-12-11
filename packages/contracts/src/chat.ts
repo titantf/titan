@@ -46,7 +46,7 @@ export {
 /* -------------------------------- constants ------------------------------- */
 
 // Zod-free limits live in ./chat-limits (client bundles import them there).
-const SERVER_CHANNEL_RE = /^[A-Za-z0-9.-]{1,253}:\d{1,5}$/;
+const SERVER_CHANNEL_RE = /^[A-Za-z0-9.-]{1,253}:\d{1,5}$/u;
 
 /** "global" or a server "host:port". */
 export const isValidChannel = (channel: string): boolean =>
@@ -75,7 +75,7 @@ export type PostMessageBody = z.infer<typeof postMessageBodySchema>;
 export const createEmoteBodySchema = z.object({
 	description: z.string().max(EMOTE_DESCRIPTION_MAX).default(""),
 	image: z
-		.url({ error: "Image must be an https:// URL", protocol: /^https$/ })
+		.url({ error: "Image must be an https:// URL", protocol: /^https$/u })
 		.max(500),
 	name: z
 		.string()

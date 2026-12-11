@@ -103,7 +103,7 @@ const campaignInput = z.object({
 		.string()
 		.trim()
 		.toLowerCase()
-		.regex(/^[a-z0-9-_]{1,64}$/, "Use letters, digits, - or _"),
+		.regex(/^[a-z0-9-_]{1,64}$/u, "Use letters, digits, - or _"),
 	startsAt: isoDateTimeSchema,
 });
 

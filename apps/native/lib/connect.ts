@@ -26,7 +26,7 @@ export async function tryConnect(
 	}
 }
 
-const CONNECT_RE = /^steam:\/\/connect\/([^/?#]+)/i;
+const CONNECT_RE = /^steam:\/\/connect\/([^/?#]+)/iu;
 
 /** `ip:port` from a `steam://connect/<address>[/password]` URL (or the input). */
 export function connectAddress(url: string): string {

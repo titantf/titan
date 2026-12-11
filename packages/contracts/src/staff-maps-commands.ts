@@ -11,7 +11,7 @@ import type { PageResult } from "./pagination";
 /* --------------------------------- maps ---------------------------------- */
 
 /** A map name as the game uses it: letters, digits, `_`, `.`, `-`; 1 to 128 long. */
-export const MAP_NAME_RE = /^[\w.-]{1,128}$/;
+export const MAP_NAME_RE = /^[\w.-]{1,128}$/u;
 
 /** Longest note staff can leave on a map request (`MapRequest.reviewNote`). */
 export const MAP_REQUEST_NOTE_MAX = 1000;
@@ -67,7 +67,7 @@ export interface StaffBulkAddResult {
 	skipped: number;
 }
 
-const NEWLINE_RE = /\r?\n/;
+const NEWLINE_RE = /\r?\n/u;
 
 /** A textarea as trimmed, non-empty lines. */
 export const pastedLines = (text: string): string[] =>

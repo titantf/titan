@@ -44,7 +44,7 @@ import { setBotMuted, setHideAllNews } from "./prefs";
 import { getBotProfile } from "./profile";
 import { runDueChecks } from "./run-checks";
 
-const ADDED_FEED_LOG_RE = /added news feed "TF2 Blog"/;
+const ADDED_FEED_LOG_RE = /added news feed "TF2 Blog"/u;
 
 const HOUR = 3_600_000;
 const deps: FetchDeps = {

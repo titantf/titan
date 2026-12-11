@@ -56,7 +56,7 @@ const AUTHOR = "76561198000004321";
 const B = "76561198000000001";
 const C = "76561198000000002";
 
-const KERNEL_TURN_IN = /contracts\.turnIn/;
+const KERNEL_TURN_IN = /contracts\.turnIn/u;
 
 let app: App;
 let sim: SimServer;

@@ -9,7 +9,7 @@ import { apiGetForPage } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Edit Event" };
 
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 
 export default async function EditEventPage({
 	params,

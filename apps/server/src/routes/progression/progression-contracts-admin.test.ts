@@ -274,7 +274,7 @@ describe("contract templates (tasks + rewards)", () => {
 	});
 });
 
-const RANKS_CHANGED = /changed the contract ranks/;
+const RANKS_CHANGED = /changed the contract ranks/u;
 
 describe("contract ranks (admin)", () => {
 	const as = { role: "admin" };

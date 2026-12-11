@@ -28,7 +28,7 @@ export interface SseParser {
 	readonly retryMs: number | null;
 }
 
-const DIGITS = /^\d+$/;
+const DIGITS = /^\d+$/u;
 const BOM = 0xfe_ff;
 
 /** A parser for one connection; `lastEventId` carries the cursor over from the previous one. */

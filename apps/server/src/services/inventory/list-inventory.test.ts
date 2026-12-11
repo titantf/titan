@@ -42,7 +42,7 @@ function sortStage(order: number): Record<string, SortDir> {
 }
 
 const escapeRegex = (value: string) =>
-	value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
 async function reference(
 	userId: mongoose.Types.ObjectId,

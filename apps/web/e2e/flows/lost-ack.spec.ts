@@ -63,7 +63,7 @@ test("cart: a lost checkout ack refetches the cart, and a changed cart never rep
 	const before = await me(api);
 
 	await page.goto("/cart");
-	const checkoutButton = page.getByRole("button", { name: /^Checkout \(/ });
+	const checkoutButton = page.getByRole("button", { name: /^Checkout \(/u });
 	await expect(checkoutButton).toBeEnabled();
 
 	const keys: string[] = [];
@@ -109,7 +109,7 @@ test("cart: a lost checkout ack refetches the cart, and a changed cart never rep
 	const request = page.waitForRequest((r) =>
 		r.url().endsWith("/api/commerce/cart/checkout")
 	);
-	await page.getByRole("button", { name: /^Checkout \(/ }).click();
+	await page.getByRole("button", { name: /^Checkout \(/u }).click();
 	const second = await checkout;
 	const secondKey = (await request).headers()["idempotency-key"];
 	expect(secondKey).toBeTruthy();
@@ -175,7 +175,7 @@ test("shop: a final 409 retires the attempt key, so the next Buy now is a new pu
 	await page.goto("/shop");
 	await page.getByRole("textbox", { name: "Search items" }).fill("Sandvich");
 	await page
-		.getByRole("button", { name: /Sandvich/ })
+		.getByRole("button", { name: /Sandvich/u })
 		.first()
 		.click();
 	const dialog = page.getByRole("dialog");
@@ -199,12 +199,12 @@ test("shop: a final 409 retires the attempt key, so the next Buy now is a new pu
 			}),
 		{ times: 1 }
 	);
-	await dialog.getByRole("button", { name: /Buy now/ }).click();
-	await expect(page.getByText(/already went through/)).toBeVisible();
+	await dialog.getByRole("button", { name: /Buy now/u }).click();
+	await expect(page.getByText(/already went through/u)).toBeVisible();
 	const bought = page.waitForResponse((r) =>
 		r.url().endsWith("/api/commerce/shop/buy")
 	);
-	await dialog.getByRole("button", { name: /Buy now/ }).click();
+	await dialog.getByRole("button", { name: /Buy now/u }).click();
 	expect((await bought).status()).toBe(200);
 	expect(keys).toHaveLength(2);
 	expect(keys[1]).not.toBe(keys[0]);
@@ -221,12 +221,12 @@ test("an ended session shows one sign-in toast and the shell signs out", async (
 	).toHaveCount(0);
 	await page.getByRole("textbox", { name: "Search items" }).fill("Sandvich");
 	await page
-		.getByRole("button", { name: /Sandvich/ })
+		.getByRole("button", { name: /Sandvich/u })
 		.first()
 		.click();
 	const buyNow = page
 		.getByRole("dialog")
-		.getByRole("button", { name: /Buy now/ });
+		.getByRole("button", { name: /Buy now/u });
 	await expect(buyNow).toBeEnabled();
 	// The session ends while the page is open (expiry, sign-out elsewhere).
 	await context.clearCookies();
@@ -249,5 +249,5 @@ test("an ended session shows one sign-in toast and the shell signs out", async (
 	await expect(
 		page.getByRole("link", { name: "Sign in with Steam" }).first()
 	).toBeVisible();
-	await expect(page.getByRole("button", { name: /^Credits:/ })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /^Credits:/u })).toHaveCount(0);
 });

@@ -20,7 +20,7 @@ type Id = string | mongoose.Types.ObjectId;
 export const DEFAULT_STAFF_FLAGS = "abcfjkot:80";
 
 /** SourceMod admin flags (a–z) with optional ":immunity" (0–100). */
-export const STAFF_FLAGS_RE = /^[a-z]{0,26}(?::\d{1,3})?$/;
+export const STAFF_FLAGS_RE = /^[a-z]{0,26}(?::\d{1,3})?$/u;
 
 /** The flag letter that grants each site role. */
 const ROLE_LETTER: Record<StaffRole, string> = {
@@ -30,7 +30,7 @@ const ROLE_LETTER: Record<StaffRole, string> = {
 };
 
 /** Flags that only exist for staff (removed when the role is removed). */
-const STAFF_LETTERS_RE = /[^r]/g;
+const STAFF_LETTERS_RE = /[^r]/gu;
 
 /**
  * Make a flag string agree with the chosen role: letters that would derive a

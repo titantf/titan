@@ -134,7 +134,7 @@ console.log(JSON.stringify(out, null, 1));
 
 api.kill("SIGKILL");
 const err = await new Response(api.stderr).text();
-console.log(err.match(/"message":"\[game-revs\][^"]*"/g)?.slice(0, 5));
+console.log(err.match(/"message":"\[game-revs\][^"]*"/gu)?.slice(0, 5));
 proxy.kill();
 await db.dropDatabase();
 await client.close();

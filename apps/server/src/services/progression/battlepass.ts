@@ -35,7 +35,7 @@ interface CampaignLean {
 	startsAt: Date;
 }
 
-const ESCAPED_NEWLINE = /\\[rn]/g;
+const ESCAPED_NEWLINE = /\\[rn]/gu;
 
 /** Legacy display cleanup: strip `#RRGGBB` colour codes, un-double quotes. */
 export const cleanItemText = (text: string | null | undefined): string =>

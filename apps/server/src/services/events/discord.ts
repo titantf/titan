@@ -20,7 +20,7 @@ export interface DiscordMessage {
 }
 
 const DISCORD_WEBHOOK_RE =
-	/^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
+	/^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/u;
 
 export function eventsWebhookUrl(): string | null {
 	const url = ENV.DISCORD_EVENTS_WEBHOOK_URL?.trim();

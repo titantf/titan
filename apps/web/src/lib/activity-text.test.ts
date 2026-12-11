@@ -68,10 +68,10 @@ describe("describeActivity", () => {
 	});
 });
 
-const CREATE = /ActivityModel\.create\(([\s\S]*?)\{\s*session/g;
-const TYPE = /\btype:\s*"([a-z_.]+)"/g;
-const CASINO = /ACTIVITY_TYPES = \{([\s\S]*?)\}/;
-const VALUE = /:\s*"([a-z_.]+)"/g;
+const CREATE = /ActivityModel\.create\(([\s\S]*?)\{\s*session/gu;
+const TYPE = /\btype:\s*"([a-z_.]+)"/gu;
+const CASINO = /ACTIVITY_TYPES = \{([\s\S]*?)\}/u;
+const VALUE = /:\s*"([a-z_.]+)"/gu;
 /** Every activity type the API writes has feed copy (no raw keys on Home). */
 describe("server activity types", () => {
 	const SERVICES = join(import.meta.dir, "../../../server/src/services");

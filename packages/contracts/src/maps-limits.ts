@@ -7,7 +7,7 @@
  * web's /maps/:name): a letter, digit or "_" first, then those, "." and "-",
  * at most 128 characters.
  */
-export const MAP_NAME_RE = /^\w[\w.-]{0,127}$/;
+export const MAP_NAME_RE = /^\w[\w.-]{0,127}$/u;
 
 /** Game modes by BSP prefix, plus Titan's own community modes. */
 export const MAP_MODES = [

@@ -8,7 +8,7 @@ import { formatCredits } from "@/lib/format";
 
 import type { SideDraft } from "./offer-draft";
 
-const NON_DIGITS = /\D/g;
+const NON_DIGITS = /\D/gu;
 
 /** Credits and gems of the side whose inventory tab is open. */
 export function OfferCurrencyInputs({

@@ -11,10 +11,10 @@ const SCRIPT = join(ROOT, "game", "scripts", "leak-check.sh");
 const SEED = join(import.meta.dir, "fixtures", "leak-seed.sp");
 /** A whole-tree scan (the legacy tree is the largest). */
 const SCAN_TIMEOUT_MS = 120_000;
-const LINE_RE = /\r?\n/;
-const HEADER_RE = /^(?:public\s+)?[A-Za-z_]\w*\s+([A-Za-z_]\w*)\s*\(/;
-const REPORT_RE = /^leak: .*?:(\d+): /gm;
-const SEEDED_RE = /^\w+\s+((?:Leak|Ok)_\w+)\s*\(/gm;
+const LINE_RE = /\r?\n/u;
+const HEADER_RE = /^(?:public\s+)?[A-Za-z_]\w*\s+([A-Za-z_]\w*)\s*\(/u;
+const REPORT_RE = /^leak: .*?:(\d+): /gmu;
+const SEEDED_RE = /^\w+\s+((?:Leak|Ok)_\w+)\s*\(/gmu;
 
 function run(args: string[]) {
 	const proc = spawnSync("bash", [SCRIPT, ...args], {

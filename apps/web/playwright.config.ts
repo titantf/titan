@@ -30,7 +30,7 @@ const crawlProjects = ROLES.flatMap((role) =>
 		(Object.keys(VIEWPORTS) as (keyof typeof VIEWPORTS)[]).map((viewport) => ({
 			metadata: { role, theme, viewport },
 			name: `crawl-${role}-${theme}-${viewport}`,
-			testMatch: /crawl\.spec\.ts/,
+			testMatch: /crawl\.spec\.ts/u,
 			use: {
 				colorScheme: theme,
 				// The crawl records its own screenshot + JSON per visit; traces of
@@ -57,19 +57,19 @@ export default defineConfig({
 			// Web performance regressions (e2e/webperf): CLS at 4x CPU, the
 			// phone drawer's interaction cost, API calls per render.
 			name: "webperf",
-			testMatch: /e2e\/webperf\/[^/]+\.spec\.ts$/,
+			testMatch: /e2e\/webperf\/[^/]+\.spec\.ts$/u,
 			use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS["1440"] },
 		},
 		{
 			// Accessibility regressions of the a11y sweep (e2e/a11y): focus
 			// rings and recovery, zoom/reflow, live announcements, landmarks.
 			name: "a11y",
-			testMatch: /e2e\/a11y\/[^/]+\.spec\.ts$/,
+			testMatch: /e2e\/a11y\/[^/]+\.spec\.ts$/u,
 			use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS["1440"] },
 		},
 		{
 			name: "flows",
-			testMatch: /flows\/.*\.spec\.ts/,
+			testMatch: /flows\/.*\.spec\.ts/u,
 			use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS["1440"] },
 		},
 	],

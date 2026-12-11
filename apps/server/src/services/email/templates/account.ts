@@ -37,7 +37,7 @@ function parse<T extends z.ZodType>(
 /* verify-address (required) ------------------------------------------------ */
 
 export const verifyAddressData = z.object({
-	code: z.string().regex(/^\d{6}$/),
+	code: z.string().regex(/^\d{6}$/u),
 	expiresInMinutes: z.number().int().min(1).max(1440).default(15),
 });
 

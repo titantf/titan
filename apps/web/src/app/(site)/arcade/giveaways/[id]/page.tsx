@@ -6,7 +6,7 @@ import type { GiveawayDetail } from "@/components/casino/types";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
 
-const ID_RE = /^(?:[a-f0-9]{24}|\d{1,9})$/i;
+const ID_RE = /^(?:[a-f0-9]{24}|\d{1,9})$/iu;
 
 export async function generateMetadata({
 	params,

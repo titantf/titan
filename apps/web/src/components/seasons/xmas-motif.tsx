@@ -89,7 +89,7 @@ const BULB = 5;
  * `slice` keeps the boughs at their size and crops the sides on a phone.
  */
 export function XmasGarland({ className }: { className?: string }) {
-	const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+	const uid = useId().replace(/[^a-zA-Z0-9_-]/gu, "");
 	return (
 		<svg
 			aria-hidden="true"
@@ -260,7 +260,7 @@ export function HollySprig({ className }: { className?: string }) {
  * A cranberry wax seal pressed with a snowflake: the Christmas Season's mark.
  */
 export function WaxSeal({ className }: { className?: string }) {
-	const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+	const uid = useId().replace(/[^a-zA-Z0-9_-]/gu, "");
 	const wax = `xmas-wax-${uid}`;
 	return (
 		<svg

@@ -67,10 +67,10 @@ export interface UpdaterFragment {
 	signature: string;
 }
 
-const WHITESPACE = /\s+/g;
-const APP_TAR = /\.app\.tar\.gz(\.sig)?$/;
-const SAFE_NAME = /^[A-Za-z0-9._+-]+$/;
-const FRAGMENT = /^updater-(.+)\.json$/;
+const WHITESPACE = /\s+/gu;
+const APP_TAR = /\.app\.tar\.gz(\.sig)?$/u;
+const SAFE_NAME = /^[A-Za-z0-9._+-]+$/u;
+const FRAGMENT = /^updater-(.+)\.json$/u;
 
 export function isUpdaterKey(value: string): value is UpdaterKey {
 	return (UPDATER_KEYS as readonly string[]).includes(value);

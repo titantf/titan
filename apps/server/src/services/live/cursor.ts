@@ -27,7 +27,7 @@ export const LIVE_CURSOR_LENGTH = 22;
 /** Highest position a cursor can hold. */
 export const LIVE_CURSOR_MAX_SEQ = 2 ** (SEQ_BYTES * 8) - 1;
 
-const CURSOR_RE = /^[A-Za-z0-9_-]{22}$/;
+const CURSOR_RE = /^[A-Za-z0-9_-]{22}$/u;
 
 export class CursorSeal {
 	private readonly key = randomBytes(BLOCK_BYTES);

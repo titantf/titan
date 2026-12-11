@@ -36,10 +36,10 @@ const vec3 = z.tuple([coordinate, coordinate, coordinate]);
 /** A colour as "#rrggbb". */
 export const hexColorSchema = z
 	.string()
-	.regex(/^#[0-9a-f]{6}$/i, "Not a #rrggbb colour");
-const id = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/, "Not an id");
+	.regex(/^#[0-9a-f]{6}$/iu, "Not a #rrggbb colour");
+const id = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/u, "Not an id");
 /** A map or spot id from the maps index, such as "ctf_2fort". */
-const mapId = z.string().regex(/^[A-Za-z0-9_.-]{1,64}$/, "Not a map id");
+const mapId = z.string().regex(/^[A-Za-z0-9_.-]{1,64}$/u, "Not a map id");
 
 /** One item a merc wears or holds: the shape a saved loadout stores. */
 export const loadoutItemSchema = z
@@ -67,7 +67,7 @@ export const loadoutItemSchema = z
 export type LoadoutItem = z.infer<typeof loadoutItemSchema>;
 
 /** A clip by its id in the class's clip index, such as "kazotsky_kick". */
-const clipName = z.string().regex(/^[a-z0-9_]{1,64}$/, "Not a clip name");
+const clipName = z.string().regex(/^[a-z0-9_]{1,64}$/u, "Not a clip name");
 
 /** Where a merc looks, his head turned there over what his clip does with
  * it: into the camera, at another merc, at a point of the stage, or turned
@@ -125,7 +125,7 @@ export const scenePropSchema = z
 	.object({
 		id,
 		/** TF2 model path under models/ without .mdl. */
-		model: z.string().regex(/^[A-Za-z0-9_./-]{1,200}$/, "Not a model path"),
+		model: z.string().regex(/^[A-Za-z0-9_./-]{1,200}$/u, "Not a model path"),
 		paint: z.number().int().min(0).max(0xff_ff_ff).optional(),
 		/** Its lowest point on the floor at [x, 0, z]; y lifts it. Metres. */
 		position: vec3,
@@ -163,7 +163,7 @@ export const cameraKeySchema = z
 
 export type SceneCameraKey = z.infer<typeof cameraKeySchema>;
 
-const PATH_PARTS = /[/?#]/;
+const PATH_PARTS = /[/?#]/u;
 
 /** True for "/assets/x.webp"; false for "//other.site/x", "a/../b", a
  * backslash, or any URL with a scheme (data:, https:). */

@@ -144,7 +144,7 @@ export function DesignerFields({
 						aria-label="Reward per completion in dollars"
 						className={`${PICKER} w-20 text-right`}
 						inputMode="numeric"
-						onChange={(e) => set({ reward: e.target.value.replace(/\D/g, "") })}
+						onChange={(e) => set({ reward: e.target.value.replace(/\D/gu, "") })}
 						value={draft.reward}
 					/>
 					<span className="text-muted-foreground">to each of</span>
@@ -152,7 +152,7 @@ export function DesignerFields({
 						aria-label="Completions"
 						className={`${PICKER} w-14 text-right`}
 						inputMode="numeric"
-						onChange={(e) => set({ slots: e.target.value.replace(/\D/g, "") })}
+						onChange={(e) => set({ slots: e.target.value.replace(/\D/gu, "") })}
 						value={draft.slots}
 					/>
 					<span className="text-muted-foreground">players. Keep it up for</span>

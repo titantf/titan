@@ -3,7 +3,7 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
 	clean: true,
 	deps: {
-		alwaysBundle: [/@hype\/.*/],
+		alwaysBundle: [/@hype\/.*/u],
 		// One copy of the driver/BSON at runtime: better-auth (external) and
 		// mongoose must share the same ObjectId class, or casts fail.
 		neverBundle: [
@@ -11,8 +11,8 @@ export default defineConfig({
 			"bson",
 			"mongodb",
 			"mongoose",
-			/^mongoose\//,
-			/^mongodb\//,
+			/^mongoose\//u,
+			/^mongodb\//u,
 		],
 	},
 	// sync-indexes ships in the image as the one-shot deploy step (Dockerfile);

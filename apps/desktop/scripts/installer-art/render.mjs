@@ -208,7 +208,7 @@ export function trayIconSvg(size) {
 	let sword = "";
 	TRAY_GLYPH[size].forEach((row, i) => {
 		const y = TRAY_TOP[size] + i;
-		for (const { 0: run, index: x } of row.matchAll(/#+|\++/g)) {
+		for (const { 0: run, index: x } of row.matchAll(/#+|\++/gu)) {
 			const soft = run[0] === "+" ? ' fill-opacity="0.55"' : "";
 			sword += `<rect x="${x}" y="${y}" width="${run.length}" height="1"${soft}/>`;
 		}

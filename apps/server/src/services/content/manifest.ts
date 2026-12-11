@@ -16,16 +16,16 @@ export const MAX_URL_LENGTH = 512;
 const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
 const FILE_OVERHEAD_BYTES = 64;
 const MAX_PATH_LENGTH = 240;
-const SHA256_RE = /^[a-f0-9]{64}$/;
-const SAFE_SEGMENT_RE = /^[\w .+()[\]-]+$/;
+const SHA256_RE = /^[a-f0-9]{64}$/u;
+const SAFE_SEGMENT_RE = /^[\w .+()[\]-]+$/u;
 /** DOS device names, reserved in any folder and with any extension. */
-const RESERVED_NAME_RE = /^(con|prn|aux|nul|com\d|lpt\d) *(\..*)?$/i;
+const RESERVED_NAME_RE = /^(con|prn|aux|nul|com\d|lpt\d) *(\..*)?$/iu;
 /** The installer's own temp suffixes (`<file>.part`, `<state>.tmp`). */
-const RESERVED_SUFFIX_RE = /\.(part|tmp)$/i;
-const IPV4_RE = /^\d+\.\d+\.\d+\.\d+$/;
-const BACKSLASH_RE = /\\/g;
-const WEAK_ETAG_RE = /^W\//;
-const VERSION_RE = /^[\w.+-]{1,40}$/;
+const RESERVED_SUFFIX_RE = /\.(part|tmp)$/iu;
+const IPV4_RE = /^\d+\.\d+\.\d+\.\d+$/u;
+const BACKSLASH_RE = /\\/gu;
+const WEAK_ETAG_RE = /^W\//u;
+const VERSION_RE = /^[\w.+-]{1,40}$/u;
 
 /**
  * A manifest path must stay inside the pack folder and be writable on every

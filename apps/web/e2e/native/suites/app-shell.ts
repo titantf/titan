@@ -9,7 +9,7 @@ export function appShellFindings() {
 		page,
 	}) => {
 		await visit(page, "/me");
-		await expect(seen(page, /^Appearance$/i)).toBeVisible();
+		await expect(seen(page, /^Appearance$/iu)).toBeVisible();
 		await page.getByRole("tab", { name: "Dark" }).click();
 		await expect
 			.poll(() => page.evaluate(() => localStorage.getItem("hype.theme")))
@@ -33,7 +33,7 @@ export function appShellFindings() {
 		page,
 	}) => {
 		// A payload the screen cannot render (event: null).
-		await page.route(/\/api\/events\/[a-f0-9]{24}$/, (route) =>
+		await page.route(/\/api\/events\/[a-f0-9]{24}$/u, (route) =>
 			route.fulfill({ json: { boosts: [], event: null, server: null } })
 		);
 		await openEvent(page);
@@ -41,14 +41,14 @@ export function appShellFindings() {
 		await expect(home).toBeVisible();
 		await expect(seen(page, "Something went wrong")).toBeVisible();
 		await home.click();
-		await expect(seen(page, /Daily rewards & quests/)).toBeVisible();
+		await expect(seen(page, /Daily rewards & quests/u)).toBeVisible();
 	});
 
 	test("no local reminder button on the web target (native-push-permission-flow)", async ({
 		page,
 	}) => {
 		await openEvent(page);
-		await expect(seen(page, /Your RSVP/i)).toBeVisible();
-		await expect(page.getByText(/^Remind me/)).toHaveCount(0);
+		await expect(seen(page, /Your RSVP/iu)).toBeVisible();
+		await expect(page.getByText(/^Remind me/u)).toHaveCount(0);
 	});
 }

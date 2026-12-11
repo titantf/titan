@@ -9,7 +9,7 @@
 /** Longest query kept; longer input is cut (as in the global search). */
 export const SEARCH_QUERY_MAX = 64;
 const MAX_WORDS = 6;
-const SPACE_RE = /\s+/;
+const SPACE_RE = /\s+/u;
 
 /** The distinct lower-case words of a query. */
 export function searchWords(q: string | null | undefined): string[] {

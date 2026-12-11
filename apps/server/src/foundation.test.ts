@@ -250,7 +250,7 @@ describe("OpenAPI auth coverage", () => {
 			if (!methods.get || path.startsWith("/api/game/")) {
 				continue;
 			}
-			const url = path.replace(/\{[^}]+\}/g, OBJECT_ID);
+			const url = path.replace(/\{[^}]+\}/gu, OBJECT_ID);
 			// biome-ignore lint/performance/noAwaitInLoops: sequential keeps the in-memory rate limits quiet
 			const res = await app.request(url, { headers: { origin: ORIGIN } });
 			if (res.status === 401 && !methods.get.security) {

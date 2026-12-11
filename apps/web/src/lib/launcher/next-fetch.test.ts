@@ -45,7 +45,7 @@ const WINDOW_MS = LAUNCHER_FEED_REVALIDATE_SECONDS * 1000;
 const DEADLINE_MS = 400;
 /** Socket buffer ceiling where /proc is missing (macOS, Windows). */
 const BUFFER_FALLBACK = 4 * 1024 * 1024;
-const WHITESPACE = /\s+/;
+const WHITESPACE = /\s+/u;
 
 /**
  * Bytes the kernel may hold for one loopback connection: the send ceiling

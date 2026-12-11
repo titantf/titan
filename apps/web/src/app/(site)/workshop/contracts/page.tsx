@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 	title: "Player Jobs",
 };
 
-const NUMBER_RE = /^\d{1,7}$/;
+const NUMBER_RE = /^\d{1,7}$/u;
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

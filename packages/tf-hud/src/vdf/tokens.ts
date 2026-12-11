@@ -21,7 +21,7 @@ const ESCAPES: Record<string, string> = {
 	t: "\t",
 };
 
-const WHITESPACE = /\s/;
+const WHITESPACE = /\s/u;
 
 function isWordEnd(char: string): boolean {
 	return WHITESPACE.test(char) || char === '"' || char === "{" || char === "}";

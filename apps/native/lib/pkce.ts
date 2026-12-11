@@ -3,9 +3,9 @@
 // expo-crypto in lib/auth-client.ts.
 
 /** RFC 7636 §4.1: 43–128 chars of the unreserved set. */
-export const VERIFIER_RE = /^[A-Za-z0-9._~-]{43,128}$/;
+export const VERIFIER_RE = /^[A-Za-z0-9._~-]{43,128}$/u;
 /** The server's one-time sign-in code (48 alphanumerics). */
-export const AUTH_CODE_RE = /^[A-Za-z0-9]{48}$/;
+export const AUTH_CODE_RE = /^[A-Za-z0-9]{48}$/u;
 
 const BASE64URL =
 	"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";

@@ -26,7 +26,7 @@ const makeUser = sessionUserFactory(authEnv, {
 
 const oid = (id: string) => new mongoose.Types.ObjectId(id);
 const FILE_NAME =
-	/^attachment; filename="titan-tf-data-\d{4}-\d{2}-\d{2}\.json"$/;
+	/^attachment; filename="titan-tf-data-\d{4}-\d{2}-\d{2}\.json"$/u;
 
 function call(
 	user: SessionUser,

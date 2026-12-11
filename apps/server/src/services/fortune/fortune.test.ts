@@ -43,7 +43,7 @@ import {
 	T0,
 } from "./test-helpers";
 
-const UUID = /^[0-9a-f-]{36}$/;
+const UUID = /^[0-9a-f-]{36}$/u;
 
 setupTestDb("fortune");
 beforeEach(resetFortune);

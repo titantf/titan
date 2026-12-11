@@ -34,9 +34,9 @@ import {
 registerPageBackgroundSuite();
 
 /** A strong ETag: 43 base64url characters in quotes. */
-const ETAG_RE = /^"[\w-]{43}"$/;
+const ETAG_RE = /^"[\w-]{43}"$/u;
 /** A stored picture named after an ObjectId. */
-const STORED_NAME_RE = /^page-background\/[a-f0-9]{24}\.webp$/;
+const STORED_NAME_RE = /^page-background\/[a-f0-9]{24}\.webp$/u;
 
 const chunkTypes = (bytes: Uint8Array): string[] =>
 	[...webpChunks(bytes)].map((chunk) => chunk.type);

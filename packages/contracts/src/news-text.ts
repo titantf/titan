@@ -20,7 +20,7 @@ export function intervalLabel(minutes: number): string {
 	return hours === 1 ? "Every hour" : `Every ${hours} hours`;
 }
 
-const TRAILING_SLASH = /\/+$/;
+const TRAILING_SLASH = /\/+$/u;
 
 /** One spelling of a feed address: host case and a trailing slash do not count. */
 export function feedUrlKey(url: string): string {

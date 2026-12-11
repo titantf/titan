@@ -8,7 +8,7 @@ import { SECTIONS } from "./catalogue";
 import { SPRAY_DIR, SPRAYS } from "./sprays";
 
 const PUBLIC = join(import.meta.dir, "../../../public");
-const FILE_PATH = /^\/[^?#]*\.[a-z0-9]+$/i;
+const FILE_PATH = /^\/[^?#]*\.[a-z0-9]+$/iu;
 
 /** The file in `public/` a site path points at. */
 const publicFile = (href: string) =>

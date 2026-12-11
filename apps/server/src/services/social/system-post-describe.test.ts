@@ -48,11 +48,11 @@ const SYSTEM_KINDS: PostKind[] = [
 
 /** Text a card must never show: "0th", "$0", "#" without a number, a missing value, loose spaces. */
 const NEVER = [
-	/\b0th\b/,
-	/\$0(?![.\d])/,
-	/#(?!\d)/,
-	/undefined|null|NaN/,
-	/ {2}| [.,!]|^ | $/,
+	/\b0th\b/u,
+	/\$0(?![.\d])/u,
+	/#(?!\d)/u,
+	/undefined|null|NaN/u,
+	/ {2}| [.,!]|^ | $/u,
 ];
 
 function expectWhole(text: string) {

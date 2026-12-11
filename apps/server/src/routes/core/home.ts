@@ -55,7 +55,7 @@ import {
 import { homeTitles } from "../../services/titles/page";
 
 const DAY = 86_400_000;
-const NUMERIC_STATUS_RE = /^[0-9]+$/;
+const NUMERIC_STATUS_RE = /^[0-9]+$/u;
 /** load_home.php windows: 24 h, 7 d and one month (2,629,746 s). */
 const WINDOWS = { day: DAY, month: 2_629_746_000, week: 7 * DAY } as const;
 
@@ -344,7 +344,7 @@ export const homeRoutes = new Hono<AppEnv>()
 				message: z
 					.string()
 					.max(MAX_TEXT * 2)
-					.transform((s) => cleanText(s.replace(/\r/g, ""), MAX_TEXT))
+					.transform((s) => cleanText(s.replace(/\r/gu, ""), MAX_TEXT))
 					.pipe(
 						z.string().min(20, "Tell us why the ban is wrong").max(MAX_TEXT)
 					),

@@ -37,9 +37,9 @@ const GENERIC_ART: Record<string, GeneratedArtKind> = {
 };
 
 /** "/assets/images/…", "assets/images/…" and "images/…" all match. */
-const LEADING = /^\/*(?:assets\/)?/;
-const WORD_SPLIT = /[\s\-–:]+/;
-const HAS_LETTER = /[a-z0-9]/i;
+const LEADING = /^\/*(?:assets\/)?/u;
+const WORD_SPLIT = /[\s\-–:]+/u;
+const HAS_LETTER = /[a-z0-9]/iu;
 
 /** The drawn kind for a legacy image path, or null when it has its own art. */
 export function generatedArtKind(
@@ -73,8 +73,8 @@ function hash(text: string): number {
 	return h;
 }
 
-const HEX = /^#?([0-9a-f]{6})$/i;
-const RGB = /^rgb\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*\)$/i;
+const HEX = /^#?([0-9a-f]{6})$/iu;
+const RGB = /^rgb\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*\)$/iu;
 
 /** "#aabbcc", "aabbcc" or "rgb(r g b)" to "#aabbcc"; anything else to null. */
 function parseHex(value: string | undefined): string | null {

@@ -1,7 +1,7 @@
 // Arguments of the registration script (register.ts), checked before anything
 // is sent to Discord. Pure, so a mistyped command line is caught in tests.
 
-const SNOWFLAKE = /^\d{15,22}$/;
+const SNOWFLAKE = /^\d{15,22}$/u;
 
 /**
  * How register.ts signs in to Discord. A bot token is used as it is; the

@@ -91,9 +91,9 @@ export const UNATTACHED_UPLOAD_CAP = 5;
 export const UNATTACHED_UPLOAD_TTL_HOURS = 24;
 
 /** The `#` in front of a colour. */
-const LEADING_HASH = /^#/;
-const NOT_SAFE = /[^A-Za-z0-9]+/g;
-const EDGE_UNDERSCORES = /^_+|_+$/g;
+const LEADING_HASH = /^#/u;
+const NOT_SAFE = /[^A-Za-z0-9]+/gu;
+const EDGE_UNDERSCORES = /^_+|_+$/gu;
 const COMBINING_MARKS = /\p{M}/gu;
 
 /**

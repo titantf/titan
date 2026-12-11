@@ -32,7 +32,7 @@ const appticketEntry = fromSteamUser.resolve("steam-appticket");
 const fromAppticket = createRequire(appticketEntry);
 
 const major = (version: string) => Number(version.split(".")[0]);
-const ADM_ZIP_FIXED = /^0\.(6\.[1-9]|[7-9])/;
+const ADM_ZIP_FIXED = /^0\.(6\.[1-9]|[7-9])/u;
 
 /** The first require of request / steam-user is cold and slow under a parallel `turbo run test`. */
 const COLD_REQUIRE_TIMEOUT_MS = 30_000;

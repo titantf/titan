@@ -47,16 +47,16 @@ function walk(dir: string, ext: RegExp): string[] {
 // POSIX separators so the allow-lists also match on Windows.
 const rel = (path: string) => relative(ROOT, path).replaceAll("\\", "/");
 
-const HANDLER_RE = /generate_handler!\[([\s\S]*?)\]/;
-const COMMANDS_RE = /const COMMANDS: &\[&str\] = &\[([\s\S]*?)\];/;
-const QUOTED_RE = /"([a-z0-9_]+)"/g;
-const SOURCE_EXT = /\.(ts|tsx|js|mjs|cjs|jsx|json|css|mdx|toml|ya?ml)$/;
-const TS_EXT = /\.ts$/;
-const DUPLICATE_KEY_DEF_RE = /const isDuplicateKey\w* = \(/;
-const ESCAPE_REGEX_DEF_RE = /const escapeRegex = \(/;
-const OBJECT_ID_DEF_RE = /const OBJECT_ID_RE = /;
-const INLINE_PLUS_RE = /plusUntil\??\.getTime\(\)\s*>/;
-const MASTER_DEF_RE = /const MASTER_STEAM_ID = /;
+const HANDLER_RE = /generate_handler!\[([\s\S]*?)\]/u;
+const COMMANDS_RE = /const COMMANDS: &\[&str\] = &\[([\s\S]*?)\];/u;
+const QUOTED_RE = /"([a-z0-9_]+)"/gu;
+const SOURCE_EXT = /\.(ts|tsx|js|mjs|cjs|jsx|json|css|mdx|toml|ya?ml)$/u;
+const TS_EXT = /\.ts$/u;
+const DUPLICATE_KEY_DEF_RE = /const isDuplicateKey\w* = \(/u;
+const ESCAPE_REGEX_DEF_RE = /const escapeRegex = \(/u;
+const OBJECT_ID_DEF_RE = /const OBJECT_ID_RE = /u;
+const INLINE_PLUS_RE = /plusUntil\??\.getTime\(\)\s*>/u;
+const MASTER_DEF_RE = /const MASTER_STEAM_ID = /u;
 
 describe("desktop Tauri ACL", () => {
 	const handlers = (

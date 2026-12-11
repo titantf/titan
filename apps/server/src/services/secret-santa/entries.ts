@@ -29,8 +29,8 @@ import type { EntryDoc, Id, LikeDoc, SantaActor } from "./common";
 import { SANTA_BLOCKED_FUNCTION_RE, SantaError } from "./common";
 import { requireEvent, stageOf } from "./schedule";
 
-const BLANK_LINES_RE = /\s*\n\s*/g;
-const SPACES_RE = /[ \t]+/g;
+const BLANK_LINES_RE = /\s*\n\s*/gu;
+const SPACES_RE = /[ \t]+/gu;
 
 /** Plain text, trimmed, single line breaks, capped. */
 export const cleanNote = (input: string, max: number): string =>

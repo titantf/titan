@@ -134,11 +134,11 @@ export function foldForBlocklist(text: string): string {
 	return out.normalize("NFD").replace(/\p{M}+/gu, "");
 }
 
-const WORD_SPLIT_RE = /[^a-z]+/;
-const NOT_LETTER_RE = /[^a-z]+/g;
+const WORD_SPLIT_RE = /[^a-z]+/u;
+const NOT_LETTER_RE = /[^a-z]+/gu;
 /** "example.com", "foo.tf": a web address in any form. */
 const DOMAIN_RE =
-	/\b[a-z0-9-]{2,}\s*[.,]\s*(com|net|org|tf|gg|io|xyz|ru|me|co|uk|de)\b/;
+	/\b[a-z0-9-]{2,}\s*[.,]\s*(com|net|org|tf|gg|io|xyz|ru|me|co|uk|de)\b/u;
 
 /** The first blocked word or fragment the text contains, or null. */
 export function blockedTerm(text: string): string | null {
@@ -190,10 +190,10 @@ export function hasControlCharacter(text: string): boolean {
 	}
 	return false;
 }
-const MARKUP_RE = /[<>{}\\%`]/;
+const MARKUP_RE = /[<>{}\\%`]/u;
 /** Three or more combining marks in a row ("Zalgo" text). */
 const MARK_RUN_RE = /\p{M}{3,}/u;
-const SPACES_RE = /\s{2,}/;
+const SPACES_RE = /\s{2,}/u;
 
 export type PlainTextProblem =
 	| "empty"

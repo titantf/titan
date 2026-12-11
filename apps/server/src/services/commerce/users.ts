@@ -3,7 +3,7 @@ import { NotificationModel, ProfileModel } from "@hype/db";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 import { CommerceError } from "./errors";
 
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
+const OBJECT_ID = /^[a-f0-9]{24}$/iu;
 
 import { escapeRegex } from "@hype/db/lib/text";
 import type { ClientSession, ObjectId } from "./types";

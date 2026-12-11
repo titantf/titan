@@ -13,7 +13,7 @@ const LEAD = 60;
 const SNIPPET_LENGTH = 180;
 /** Plain text read for a snippet: posts are short, this only bounds a huge one. */
 const SNIPPET_SOURCE_MAX = 50_000;
-const SPACES_RE = /\s+/g;
+const SPACES_RE = /\s+/gu;
 
 /**
  * About a line of the post's plain text around the first word found, with

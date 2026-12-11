@@ -32,7 +32,7 @@ export const SORT_OPTIONS: readonly MapSort[] = [
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-const SPACES = /\s+/g;
+const SPACES = /\s+/gu;
 
 const first = (value: string | string[] | undefined): string =>
 	(Array.isArray(value) ? value[0] : value) ?? "";

@@ -53,7 +53,7 @@ interface Filters {
 /** A screen of history rows. */
 const SAMPLE_ROWS = sampleLedger(10);
 
-const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/u;
 
 /** A URL value to an ISO date-time: a day is that local day's start or end. */
 function toIso(value: string | undefined, edge: "start" | "end"): string {

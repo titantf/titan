@@ -38,12 +38,12 @@ const LAW_INC = join(
 	"../../../../../game/tf/addons/sourcemod/scripting/include/titan/law/codes.inc"
 );
 
-const DEFINE_RE = /#define LAW_\w+ "([a-z0-9_]+)"/g;
-const DEAD_RE = /\/\/ law-(?:dead|dynamic): (.*)/g;
-const SPACES = /\s+/;
+const DEFINE_RE = /#define LAW_\w+ "([a-z0-9_]+)"/gu;
+const DEAD_RE = /\/\/ law-(?:dead|dynamic): (.*)/gu;
+const SPACES = /\s+/u;
 /** Contract, quest, mission, bounty and idle codes: never allowlisted. */
 const META_RE =
-	/^(finish_job|take_job|complete_|claim_bounty|place_bounty|internal_|collect_|pickup_|play_|win_)/;
+	/^(finish_job|take_job|complete_|claim_bounty|place_bounty|internal_|collect_|pickup_|play_|win_)/u;
 
 describe("player contract rules", () => {
 	test("classes and caps match the game contract", () => {

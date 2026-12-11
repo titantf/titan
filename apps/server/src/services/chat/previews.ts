@@ -19,7 +19,7 @@ const LAST_FIELDS = { channel: 1, createdAt: 1, message: 1, steamId: 1 };
 
 /** One line of preview text: whitespace folded, cut on a character boundary. */
 export function previewText(message: string): string {
-	const flat = message.replace(/\s+/g, " ").trim();
+	const flat = message.replace(/\s+/gu, " ").trim();
 	const chars = [...flat];
 	return chars.length > CHAT_PREVIEW_MAX
 		? `${chars.slice(0, CHAT_PREVIEW_MAX - 1).join("")}…`

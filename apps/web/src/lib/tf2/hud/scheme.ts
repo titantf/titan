@@ -6,7 +6,7 @@
 import type { BuiltinFontId } from "@hype/tf-hud";
 import { BUILTIN_FONTS } from "@hype/tf-hud";
 
-const RGBA = /^\s*(\d+)\s+(\d+)\s+(\d+)(?:\s+(\d+))?\s*$/;
+const RGBA = /^\s*(\d+)\s+(\d+)\s+(\d+)(?:\s+(\d+))?\s*$/u;
 const MAX_CHANNEL = 255;
 
 /** "235 226 202 255" as a CSS colour. */

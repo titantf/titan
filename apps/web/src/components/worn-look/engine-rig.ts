@@ -6,7 +6,7 @@ import { Quaternion, Skeleton, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type { ModelExtras } from "./engine-materials";
 
-const HAND_BONE = /^bip_hand_[LR]$/;
+const HAND_BONE = /^bip_hand_[LR]$/u;
 
 const isBone = (o: Object3D): o is Bone => (o as Bone).isBone === true;
 export const isSkinned = (o: Object3D): o is SkinnedMesh =>

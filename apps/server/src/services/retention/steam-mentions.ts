@@ -3,7 +3,7 @@
 // Steam2, all returned as SteamID64 strings.
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 
-const MENTION_RE = /\b7656119\d{10}\b|\[U:1:\d+\]|\bSTEAM_[0-5]:[01]:\d+\b/gi;
+const MENTION_RE = /\b7656119\d{10}\b|\[U:1:\d+\]|\bSTEAM_[0-5]:[01]:\d+\b/giu;
 
 /** Every SteamID written in `text`, as unique SteamID64 strings. */
 export function steamIdsIn(text: string): string[] {

@@ -19,8 +19,8 @@ const getThread = cache((id: string) =>
 	apiGetOrNull<ThreadDetail>(`/api/forum/threads/${encodeURIComponent(id)}`)
 );
 
-const ID_RE = /^(?:[a-f0-9]{24}|\d{1,10})$/i;
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/;
+const ID_RE = /^(?:[a-f0-9]{24}|\d{1,10})$/iu;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/u;
 
 /** Comments and related threads of a live thread, read in parallel. */
 function threadReads(id: string) {
@@ -47,7 +47,7 @@ export async function generateMetadata({
 		return { title: "Forum" };
 	}
 	return {
-		description: detail.thread.message.replace(/[#\r\n]+/g, " ").slice(0, 500),
+		description: detail.thread.message.replace(/[#\r\n]+/gu, " ").slice(0, 500),
 		title: `${detail.thread.title} · Forum`,
 	};
 }

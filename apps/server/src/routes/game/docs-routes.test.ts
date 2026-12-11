@@ -13,12 +13,12 @@ import { setupGameTests } from "../../services/game/testing/setup";
 const BASE = "/api/game/v1";
 const REPO = join(import.meta.dir, "..", "..", "..", "..", "..");
 
-const QUERY_RE = /\?.*$/;
-const TRAILING_STAR_RE = /\*$/;
-const OPENAPI_PARAM_RE = /\{\w+\}/g;
-const HONO_PARAM_RE = /:[A-Za-z0-9]+/g;
-const DOC_ROUTE_RE = /`(GET|POST|PUT|PATCH|DELETE) (\/[^`\s]*)`/g;
-const ELSEWHERE_RE = /^(GET|POST) \/(public\/|healthz$|rank$)/;
+const QUERY_RE = /\?.*$/u;
+const TRAILING_STAR_RE = /\*$/u;
+const OPENAPI_PARAM_RE = /\{\w+\}/gu;
+const HONO_PARAM_RE = /:[A-Za-z0-9]+/gu;
+const DOC_ROUTE_RE = /`(GET|POST|PUT|PATCH|DELETE) (\/[^`\s]*)`/gu;
+const ELSEWHERE_RE = /^(GET|POST) \/(public\/|healthz$|rank$)/u;
 
 let spec: { paths: Record<string, Record<string, Record<string, unknown>>> };
 

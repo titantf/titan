@@ -55,7 +55,7 @@ export const SERVER_GAMEMODES = [
 ] as const;
 
 const TTL_MS = 60_000;
-const MAP_NAME = /^[a-z0-9_]{3,64}$/i;
+const MAP_NAME = /^[a-z0-9_]{3,64}$/iu;
 
 interface Cached {
 	at: number;
@@ -69,7 +69,7 @@ export function clearCatalogCache(): void {
 	cache = null;
 }
 
-const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
 async function load(now: number): Promise<Cached> {
 	const servers = await GameServerModel.find(

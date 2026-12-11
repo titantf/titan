@@ -6,7 +6,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 export const metadata: Metadata = { title: "Staff audit log" };
 
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
+const OBJECT_ID = /^[a-f0-9]{24}$/iu;
 
 /** Staff action audit log (legacy serverlogs). */
 export default async function AdminLogsPage({

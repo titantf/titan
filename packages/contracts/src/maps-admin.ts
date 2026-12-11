@@ -28,9 +28,9 @@ export const MAP_SHOT_UPLOAD_TYPES = [
 export const MAP_SHOTS_PATCH_MAX = 50;
 
 /** SteamID64 of a person: 17 digits starting 7656119. */
-export const STEAM_ID64_RE = /^7656119\d{10}$/;
+export const STEAM_ID64_RE = /^7656119\d{10}$/u;
 /** Steam Workshop file id. */
-export const WORKSHOP_ID_RE = /^\d{1,20}$/;
+export const WORKSHOP_ID_RE = /^\d{1,20}$/u;
 
 /**
  * Where a picture stands:

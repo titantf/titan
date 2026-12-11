@@ -48,7 +48,7 @@ const env = {
 };
 
 /** A sealed cursor (services/live/cursor.ts): the clients only hand it back. */
-const CURSOR_RE = /^[A-Za-z0-9_-]{22}$/;
+const CURSOR_RE = /^[A-Za-z0-9_-]{22}$/u;
 
 /** Stop reading; a reader that already ended has nothing to cancel. */
 const cancelQuietly = (reader: { cancel: () => Promise<void> }) =>

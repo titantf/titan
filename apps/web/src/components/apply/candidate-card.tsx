@@ -11,7 +11,7 @@ import { PersonAvatar } from "@/components/support/person-chip";
 import { ROLES } from "./staff-roles";
 import { SupportActions } from "./support-actions";
 
-const COLOR = /^[0-9a-f]{3,8}$/i;
+const COLOR = /^[0-9a-f]{3,8}$/iu;
 const DAY = 86_400_000;
 
 export const roleOf = (position: CandidateSummary["position"]) =>

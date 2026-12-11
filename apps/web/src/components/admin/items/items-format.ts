@@ -5,10 +5,10 @@ import { plainText } from "@hype/contracts/colour-codes";
 import type { Tone } from "@/components/admin/kit/status-pill";
 import { formatCredits, formatNumber } from "@/lib/format";
 
-const ESCAPED_NEWLINE = /\\n/g;
-const ESCAPED_CR = /\\r/g;
-const GEM_PRICED = /exppack|plus/i;
-const HEX_SIX = /^[0-9A-Fa-f]{6}$/;
+const ESCAPED_NEWLINE = /\\n/gu;
+const ESCAPED_CR = /\\r/gu;
+const GEM_PRICED = /exppack|plus/iu;
+const HEX_SIX = /^[0-9A-Fa-f]{6}$/u;
 
 /** The name without in-game colour codes ("#FF0000Red" reads "Red"). */
 export const cleanItemName = (name: string): string => plainText(name).trim();

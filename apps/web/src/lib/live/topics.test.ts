@@ -87,10 +87,10 @@ const OWN_KEYS = new Set([
 	"components/xmas/advent/advent-calendar.tsx",
 ]);
 
-const SOURCE_FILE = /\.tsx?$/;
-const POLL_LINE = /^\s*refetchInterval:/;
+const SOURCE_FILE = /\.tsx?$/u;
+const POLL_LINE = /^\s*refetchInterval:/u;
 /** `livePoll(` or `livePoll<Data>(`. */
-const LIVE_POLL_CALL = /livePoll(<[^>]*>)?\(/;
+const LIVE_POLL_CALL = /livePoll(<[^>]*>)?\(/u;
 
 const read = (file: string) => readFileSync(new URL(file, SRC), "utf8");
 

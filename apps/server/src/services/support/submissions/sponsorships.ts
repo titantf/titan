@@ -13,9 +13,9 @@ import { withTicketStatus } from "./shared";
 
 /* ----------------------------- sponsorships ------------------------------- */
 
-const YOUTUBE_ID = /^[\w-]{11}$/;
-const YOUTUBE_HOST_PREFIX = /^(www\.|m\.|music\.)/;
-const YOUTUBE_PATH_ID = /^\/(?:shorts|live|embed)\/([\w-]{11})/;
+const YOUTUBE_ID = /^[\w-]{11}$/u;
+const YOUTUBE_HOST_PREFIX = /^(www\.|m\.|music\.)/u;
+const YOUTUBE_PATH_ID = /^\/(?:shorts|live|embed)\/([\w-]{11})/u;
 
 /** Canonical YouTube watch URL, or null if `link` is not a YouTube video link. */
 export function normalizeYoutubeLink(link: string): string | null {

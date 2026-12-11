@@ -149,10 +149,10 @@ export interface SubtitleParts {
 	text: string;
 }
 
-const COUNT = /\(?\s*(\d[\d,]*)\s*\/\s*(\d[\d,]*)\s*\)?/;
-const DASH = /\s+[–—]\s+/;
-const COMMA = /,/g;
-const TRAILING = /[\s–—-]+$/;
+const COUNT = /\(?\s*(\d[\d,]*)\s*\/\s*(\d[\d,]*)\s*\)?/u;
+const DASH = /\s+[–—]\s+/u;
+const COMMA = /,/gu;
+const TRAILING = /[\s–—-]+$/u;
 
 const toNumber = (text: string): number => Number(text.replace(COMMA, ""));
 
@@ -189,7 +189,7 @@ export function splitSubtitle(subtitle: string): SubtitleParts {
 	};
 }
 
-const END_MARK = /[.!]+$/;
+const END_MARK = /[.!]+$/u;
 
 /** A headline without its closing full stop or exclamation marks. */
 export const headline = (title: string): string =>

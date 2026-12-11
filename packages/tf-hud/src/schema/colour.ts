@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 
-const HEX_COLOUR = /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i;
+const HEX_COLOUR = /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/iu;
 
 export const hexColourSchema = z
 	.string()

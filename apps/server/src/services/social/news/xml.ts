@@ -35,7 +35,7 @@ const PREDEFINED: Record<string, string> = {
 	quot: '"',
 };
 
-const ENTITY = /&(#x[0-9a-fA-F]{1,6}|#\d{1,7}|[a-zA-Z][a-zA-Z0-9]{0,31});/g;
+const ENTITY = /&(#x[0-9a-fA-F]{1,6}|#\d{1,7}|[a-zA-Z][a-zA-Z0-9]{0,31});/gu;
 
 /**
  * Decodes the predefined entities and character references. Any other named
@@ -60,8 +60,8 @@ export function decodeXmlEntities(text: string): string {
 	});
 }
 
-const NAME = /^[A-Za-z_][\w.:-]*/;
-const ATTR = /\s*([A-Za-z_][\w.:-]*)\s*=\s*("([^"]*)"|'([^']*)')/y;
+const NAME = /^[A-Za-z_][\w.:-]*/u;
+const ATTR = /\s*([A-Za-z_][\w.:-]*)\s*=\s*("([^"]*)"|'([^']*)')/yu;
 
 function splitName(qname: string): { name: string; prefix: string } {
 	const lower = qname.toLowerCase();

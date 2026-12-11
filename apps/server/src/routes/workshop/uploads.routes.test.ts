@@ -28,7 +28,7 @@ import {
 	uploadRaw,
 } from "../../testing/workshop-designer";
 
-const SHA256_HEX_RE = /^[0-9a-f]{64}$/;
+const SHA256_HEX_RE = /^[0-9a-f]{64}$/u;
 
 const {
 	mongoose,

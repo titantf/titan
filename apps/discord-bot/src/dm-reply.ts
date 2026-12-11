@@ -16,7 +16,7 @@ export const USER_COOLDOWN_MS = 10 * 60_000;
 /** At most this many cards a minute for everyone together. */
 export const GLOBAL_PER_MINUTE = 20;
 const MAX_TRACKED_USERS = 5000;
-const SNOWFLAKE = /^\d{15,22}$/;
+const SNOWFLAKE = /^\d{15,22}$/u;
 /** A default message (0) or a reply (19); everything else is a system message. */
 const USER_MESSAGE_TYPES = new Set([0, 19]);
 /** Titan blue (cards/theme.ts). */

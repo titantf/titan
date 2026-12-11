@@ -43,7 +43,7 @@ const { heldOffBy } = await import("./feature-gate");
 const app = createApp();
 const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
 const env = { auth, origin: ORIGIN, secret: ENV.BETTER_AUTH_SECRET };
-const PARAM_RE = /:\w+/g;
+const PARAM_RE = /:\w+/gu;
 const SESSION_KEYS = new Set(["user", "session", "profile"]);
 
 /** A request path for a listed pattern (`:param` segments filled in). */

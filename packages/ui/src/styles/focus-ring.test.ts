@@ -14,8 +14,8 @@ const DIRS = [
 	"apps/desktop/src",
 	"apps/extension/entrypoints",
 ];
-const SOURCE = /\.(?:tsx?|css)$/;
-const TEST_FILE = /\.test\.tsx?$/;
+const SOURCE = /\.(?:tsx?|css)$/u;
+const TEST_FILE = /\.test\.tsx?$/u;
 /**
  * `ring-ring/50`, `outline-ring/40`, `ring-sidebar-ring/50` anywhere, and a
  * `focus-visible:` / `focus-within:` ring in the destructive colour with an
@@ -23,9 +23,9 @@ const TEST_FILE = /\.test\.tsx?$/;
  * not a focus indicator, and stays).
  */
 const ALPHA_RING =
-	/\b(?:ring|outline)-(?:ring|sidebar-ring)\/(?:\d+|\[[^\]]+\])|focus-(?:visible|within):(?:ring|outline)-destructive\/\d+/g;
+	/\b(?:ring|outline)-(?:ring|sidebar-ring)\/(?:\d+|\[[^\]]+\])|focus-(?:visible|within):(?:ring|outline)-destructive\/\d+/gu;
 
-const BASE_OUTLINE = /@apply outline-ring;/;
+const BASE_OUTLINE = /@apply outline-ring;/u;
 
 const walk = (dir: string, out: string[] = []): string[] => {
 	let names: string[] = [];

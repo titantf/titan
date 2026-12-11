@@ -1,7 +1,7 @@
 // The bot's bearer token, as the API knows it: sha256 hashes only
 // (DISCORD_BOT_API_TOKEN_SHA256, "new,old" during a rotation).
 
-const HEX64 = /^[0-9a-f]{64}$/i;
+const HEX64 = /^[0-9a-f]{64}$/iu;
 
 export interface BotTokenHashes {
 	/** Usable hashes. Empty = the bot API answers 401 to everyone (bot off). */

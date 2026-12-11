@@ -120,7 +120,7 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 	},
 ];
 
-const PARAM_SEGMENT = /^:/;
+const PARAM_SEGMENT = /^:/u;
 
 /** The registry entry for `path` (query string ignored), if any. */
 export function findPublicRead(path: string): PublicRead | undefined {

@@ -22,7 +22,7 @@ import { loadAuthors, unknownAuthor } from "./authors";
 
 type ObjectIdT = mongoose.Types.ObjectId;
 
-const HASH_RE = /#/g;
+const HASH_RE = /#/gu;
 
 /** Legacy: profile tab excerpt 130 chars; home feed 200 chars. */
 export const PROFILE_THREAD_EXCERPT = 130;

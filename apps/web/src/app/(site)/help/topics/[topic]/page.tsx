@@ -21,7 +21,7 @@ import { SupportTabs } from "@/components/support/support-tabs";
 
 export const metadata: Metadata = { title: "Help Center" };
 
-const TOPIC = /^(?:[a-f0-9]{24}|my|general|all)$/i;
+const TOPIC = /^(?:[a-f0-9]{24}|my|general|all)$/iu;
 
 function emptyCopy(
 	search: string | null | undefined,

@@ -19,7 +19,7 @@ import { crateArt } from "./crate-art";
  * knock by knock, exactly as on the plain crate.
  */
 export function XmasCrate({ className }: { className?: string }) {
-	const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+	const uid = useId().replace(/[^a-zA-Z0-9_-]/gu, "");
 	const id = (name: string) => `xmas-crate-${name}-${uid}`;
 	const url = (name: string) => `url(#${id(name)})`;
 	return (

@@ -32,14 +32,14 @@ export default defineConfig({
 	resolve: {
 		alias: [
 			{
-				find: /^@hype\/ui\/components\/(.*)$/,
+				find: /^@hype\/ui\/components\/(.*)$/u,
 				replacement: `${uiSrc}/components/$1.tsx`,
 			},
-			{ find: /^@hype\/ui\/hooks\/(.*)$/, replacement: `${uiSrc}/hooks/$1.ts` },
-			{ find: /^@hype\/ui\/lib\/(.*)$/, replacement: `${uiSrc}/lib/$1.ts` },
+			{ find: /^@hype\/ui\/hooks\/(.*)$/u, replacement: `${uiSrc}/hooks/$1.ts` },
+			{ find: /^@hype\/ui\/lib\/(.*)$/u, replacement: `${uiSrc}/lib/$1.ts` },
 			// Shared, dependency-free client modules (live stream); source only.
 			{
-				find: /^@hype\/contracts\/(.*)$/,
+				find: /^@hype\/contracts\/(.*)$/u,
 				replacement: `${contractsSrc}/$1.ts`,
 			},
 			{

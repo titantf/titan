@@ -14,7 +14,7 @@ export const RELEASES_PATH = "/launcher/releases/";
 
 /** Plain semver: the folder name the promo derives from latest.json. */
 const SEMVER =
-	/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+	/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u;
 
 /** `https://downloads.titan.tf/` becomes `https://downloads.titan.tf`; anything with a path, query or login fails. */
 export function downloadsOrigin(value: string): string {
@@ -97,7 +97,7 @@ export function signedBundles(
 }
 
 /** Installer kinds a visitor runs, the promo's list; each gets a sidecar. */
-const INSTALLER = /\.(exe|msi|appimage|deb|rpm|dmg)$/i;
+const INSTALLER = /\.(exe|msi|appimage|deb|rpm|dmg)$/iu;
 
 export const isInstaller = (name: string) => INSTALLER.test(name);
 

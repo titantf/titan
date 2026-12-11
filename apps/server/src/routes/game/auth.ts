@@ -29,7 +29,7 @@ export type GameEnv = AppEnv & {
 };
 
 /** Shape of a server token header (`Bearer gs_<base64url>`). */
-const BEARER_RE = /^Bearer gs_[A-Za-z0-9_-]{20,200}$/;
+const BEARER_RE = /^Bearer gs_[A-Za-z0-9_-]{20,200}$/u;
 
 /** Failed token lookups per client IP and minute (memory; never touches Mongo). */
 const AUTH_FAILURES_PER_MINUTE = 30;

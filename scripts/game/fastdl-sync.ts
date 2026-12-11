@@ -74,7 +74,7 @@ import { encodePath } from "./fastdl/sigv4";
 import type { Config } from "./fastdl/store";
 import { Store } from "./fastdl/store";
 
-const TRAILING_SLASHES_RE = /\/+$/;
+const TRAILING_SLASHES_RE = /\/+$/u;
 
 async function pool<T>(
 	items: T[],

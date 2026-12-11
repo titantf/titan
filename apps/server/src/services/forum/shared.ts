@@ -33,7 +33,7 @@ export const isMod = (viewer?: Viewer | null) =>
 export const isAdmin = (viewer?: Viewer | null) =>
 	Boolean(viewer && hasRole(viewer.role, "admin"));
 
-const LEGACY_INT_RE = /^\d{1,10}$/;
+const LEGACY_INT_RE = /^\d{1,10}$/u;
 
 export { isObjectIdString } from "@hype/db/lib/text";
 

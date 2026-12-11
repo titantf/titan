@@ -24,7 +24,7 @@ import { utcStamp } from "./format";
 import { SANTA_KEY } from "./use-santa";
 
 const BASE = "/api/secret-santa/admin";
-const YEAR_RE = /^20\d\d$/;
+const YEAR_RE = /^20\d\d$/u;
 
 /** "2026-12-11T00:00" (UTC) for a datetime-local input. */
 const toField = (iso: string) => iso.slice(0, 16);

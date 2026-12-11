@@ -31,8 +31,8 @@ import {
 } from "./index";
 
 const INSTALL = "8c1d9f8e-3c1b-4b8e-9f3a-1d2c3b4a5e6f";
-const CHEAT_KEY_RE = /^[a-z0-9]+$/;
-const CHEAT_WORD_RE = /^[A-Z0-9]+$/;
+const CHEAT_KEY_RE = /^[a-z0-9]+$/u;
+const CHEAT_WORD_RE = /^[A-Z0-9]+$/u;
 
 describe("catalogue", () => {
 	test("every event type is complete", () => {

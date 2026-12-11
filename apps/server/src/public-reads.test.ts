@@ -18,7 +18,7 @@ const { createApp } = await import("./app");
 const { heldOffBy } = await import("./lib/feature-gate");
 
 const app = createApp();
-const MAX_AGE_RE = /max-age=(\d+)/;
+const MAX_AGE_RE = /max-age=(\d+)/u;
 
 beforeAll(async () => {
 	await resetTestDatabase();

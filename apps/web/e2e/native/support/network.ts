@@ -4,7 +4,7 @@ import type { BrowserContext, Page, Request } from "@playwright/test";
 import { expect } from "@playwright/test";
 
 const UUID_RE =
-	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 /** Persisted TanStack cache + its owner (lib/query-client.ts, lib/session-gate.ts). */
 const CACHE_KEY = "hype.query-cache.v1";
 const OWNER_KEY = "hype.cache.owner";

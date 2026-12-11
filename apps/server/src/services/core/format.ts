@@ -22,25 +22,25 @@ import {
 import { SITE_ORIGIN } from "../../lib/site";
 import { SPOILER_ATTRIBUTES, spoilerBlock, spoilerTag } from "./spoiler-markup";
 
-const HOST_PREFIX_RE = /^(www\.|m\.)/;
-const ID_RE = /^[\w-]{1,64}$/;
-const YT_PATH_RE = /^\/(?:embed|shorts|live)\/([\w-]+)/;
-const VIMEO_RE = /^\/(\d+)/;
-const DAILYMOTION_RE = /(?:\/video\/|^\/)([\w]+)/;
-const TWITCH_CLIP_RE = /^\/[\w]+\/clip\/([\w-]+)/;
-const TWITCH_VIDEO_RE = /^\/videos\/(\d+)/;
-const TWITCH_CHANNEL_RE = /^\/([\w]+)$/;
-const CENTER_START_RE = /\[center\]/i;
-const CENTER_RE = /^\[center\]([\s\S]+?)\[\/center\]\s*(?:\n|$)/i;
-const VIDEO_START_RE = /\[video/i;
-const VIDEO_RE = /^\[video(?:=[\w.-]*)?\]([\s\S]+?)\[\/video\]\s*(?:\n|$)/i;
-const SPOILER_START_RE = /\[spoiler\]/i;
-const SPOILER_RE = /^\[spoiler\]([\s\S]+?)\[\/spoiler\]/i;
-const COLOR_START_RE = /\[color/i;
+const HOST_PREFIX_RE = /^(www\.|m\.)/u;
+const ID_RE = /^[\w-]{1,64}$/u;
+const YT_PATH_RE = /^\/(?:embed|shorts|live)\/([\w-]+)/u;
+const VIMEO_RE = /^\/(\d+)/u;
+const DAILYMOTION_RE = /(?:\/video\/|^\/)([\w]+)/u;
+const TWITCH_CLIP_RE = /^\/[\w]+\/clip\/([\w-]+)/u;
+const TWITCH_VIDEO_RE = /^\/videos\/(\d+)/u;
+const TWITCH_CHANNEL_RE = /^\/([\w]+)$/u;
+const CENTER_START_RE = /\[center\]/iu;
+const CENTER_RE = /^\[center\]([\s\S]+?)\[\/center\]\s*(?:\n|$)/iu;
+const VIDEO_START_RE = /\[video/iu;
+const VIDEO_RE = /^\[video(?:=[\w.-]*)?\]([\s\S]+?)\[\/video\]\s*(?:\n|$)/iu;
+const SPOILER_START_RE = /\[spoiler\]/iu;
+const SPOILER_RE = /^\[spoiler\]([\s\S]+?)\[\/spoiler\]/iu;
+const COLOR_START_RE = /\[color/iu;
 const COLOR_RE =
-	/^\[color:\s*(red|green|orange|blue|dark|light)\]([\s\S]+?)\[\/color\]/i;
-const LEGACY_ID_RE = /^\d{1,10}$/;
-const DIGITS_RE = /^\d+$/;
+	/^\[color:\s*(red|green|orange|blue|dark|light)\]([\s\S]+?)\[\/color\]/iu;
+const LEGACY_ID_RE = /^\d{1,10}$/u;
+const DIGITS_RE = /^\d+$/u;
 
 const COLOR_CLASSES: Record<string, string> = {
 	blue: "text-info",
@@ -228,7 +228,7 @@ const SANITIZE: sanitizeHtml.IOptions = {
 	},
 	allowedClasses: {
 		a: ["mention"],
-		code: [/^language-[\w-]+$/],
+		code: [/^language-[\w-]+$/u],
 		div: ["text-center", "embed", "spoiler"],
 		img: ["emote"],
 		span: ["spoiler", ...Object.values(COLOR_CLASSES)],
@@ -270,14 +270,14 @@ const SANITIZE: sanitizeHtml.IOptions = {
 	},
 };
 
-const MENTION_RE = /(^|[^a-z0-9_/[`])@([a-z0-9_]{1,32})/gi;
-const CODE_SPLIT_RE = /(```[\s\S]*?```|`[^`\n]*`)/g;
-const EMOTE_RE = /:([A-Za-z0-9_]{1,32}):/g;
-const HAS_EMOTE_RE = /:[A-Za-z0-9_]{1,32}:/;
-const EMOTE_ALT_RE = /^:[A-Za-z0-9_]{1,32}:$/;
-const THREAD_EMBED_RE = /(^|[^\w])!thread ([A-Za-z0-9]{1,24})/g;
-const ITEM_EMBED_RE = /(^|[^\w])!item ([A-Za-z0-9]{1,24})/g;
-const SAFE_IMAGE_RE = /^(https:\/\/|\/(?!\/))[^\s()<>]+$/i;
+const MENTION_RE = /(^|[^a-z0-9_/[`])@([a-z0-9_]{1,32})/giu;
+const CODE_SPLIT_RE = /(```[\s\S]*?```|`[^`\n]*`)/gu;
+const EMOTE_RE = /:([A-Za-z0-9_]{1,32}):/gu;
+const HAS_EMOTE_RE = /:[A-Za-z0-9_]{1,32}:/u;
+const EMOTE_ALT_RE = /^:[A-Za-z0-9_]{1,32}:$/u;
+const THREAD_EMBED_RE = /(^|[^\w])!thread ([A-Za-z0-9]{1,24})/gu;
+const ITEM_EMBED_RE = /(^|[^\w])!item ([A-Za-z0-9]{1,24})/gu;
+const SAFE_IMAGE_RE = /^(https:\/\/|\/(?!\/))[^\s()<>]+$/iu;
 const MAX_EMOTES = 100;
 
 /** Apply `fn` to the parts of `md` outside inline / fenced code. */
@@ -339,7 +339,7 @@ export async function expandLegacyTokens(markdown: string): Promise<string> {
 }
 
 /** Escape text for use inside a Markdown link label. */
-const mdLabel = (text: string) => text.replace(/[[\]\\*_`]/g, "\\$&");
+const mdLabel = (text: string) => text.replace(/[[\]\\*_`]/gu, "\\$&");
 
 /**
  * Resolve @mentions (legacy numeric profile id, or username) into Markdown
@@ -393,7 +393,7 @@ export function renderRichTextSync(markdown: string): string {
 
 /** Full formatter: mentions, emotes, embeds + Markdown + legacy tags → sanitized HTML. */
 export async function renderRichText(markdown: string): Promise<string> {
-	const source = markdown.replace(/\r/g, "").slice(0, 20_000);
+	const source = markdown.replace(/\r/gu, "").slice(0, 20_000);
 	return renderRichTextSync(
 		await expandLegacyTokens(await resolveMentions(source))
 	);

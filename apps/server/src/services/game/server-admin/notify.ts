@@ -10,7 +10,7 @@ import { ENV } from "../../../env.server";
 import { postJsonWebhook } from "../../../lib/webhook";
 
 const WEBHOOK_RE =
-	/^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
+	/^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/u;
 
 export function adminWebhookUrl(): string | null {
 	const value = ENV.GAME_ADMIN_DISCORD_WEBHOOK?.trim();

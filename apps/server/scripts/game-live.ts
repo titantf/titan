@@ -25,7 +25,7 @@ const DB_URL =
 	process.env.LIVE_DATABASE_URL ??
 	"mongodb://127.0.0.1:27017/hype_test_game_live?replicaSet=rs0";
 
-if (!/test/i.test(new URL(DB_URL).pathname)) {
+if (!/test/iu.test(new URL(DB_URL).pathname)) {
 	throw new Error("LIVE_DATABASE_URL must name a *test* database");
 }
 

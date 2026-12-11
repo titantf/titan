@@ -29,8 +29,8 @@ import {
 	tearDown,
 } from "../../testing/staff-content-harness";
 
-const CATEGORIES_PATH_RE = /\/api\/forum\/categories/;
-const REORDER_LOG_RE = /reordered forum categories \(.* -> .*Counted.*\)/;
+const CATEGORIES_PATH_RE = /\/api\/forum\/categories/u;
+const REORDER_LOG_RE = /reordered forum categories \(.* -> .*Counted.*\)/u;
 
 const {
 	ForumCategoryModel,

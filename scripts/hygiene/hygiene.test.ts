@@ -25,18 +25,18 @@ function trackedFiles(): string[] {
 }
 
 const TRACKED = trackedFiles();
-const SHA256_HEX = /^[0-9a-f]{64}$/;
-const BINARY_EXT = /\.(mmdb|so|dll|exe)$/i;
-const RE2_FLAGS = /^\(\?([a-z]+)\)/;
-const RE2_FLAGS_PREFIX = /^\(\?[a-z]+\)/;
-const GITLEAKS_VERSION = /GITLEAKS_VERSION: \d+\.\d+\.\d+/;
-const GITLEAKS_SHA = /GITLEAKS_SHA256: [0-9a-f]{64}/;
-const CURL_PIPE_TAR = /curl[^\n]*\|\s*tar/;
-const USES_LINE = /uses:\s*([^\s#]+)(.*)$/gm;
-const SHA_REF = /@[0-9a-f]{40}$/;
-const TAG_COMMENT = /#\s*\S+/;
-const WORKSPACE_MANIFEST = /^(apps|packages)\/[^/]+\/package\.json$/;
-const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
+const SHA256_HEX = /^[0-9a-f]{64}$/u;
+const BINARY_EXT = /\.(mmdb|so|dll|exe)$/iu;
+const RE2_FLAGS = /^\(\?([a-z]+)\)/u;
+const RE2_FLAGS_PREFIX = /^\(\?[a-z]+\)/u;
+const GITLEAKS_VERSION = /GITLEAKS_VERSION: \d+\.\d+\.\d+/u;
+const GITLEAKS_SHA = /GITLEAKS_SHA256: [0-9a-f]{64}/u;
+const CURL_PIPE_TAR = /curl[^\n]*\|\s*tar/u;
+const USES_LINE = /uses:\s*([^\s#]+)(.*)$/gmu;
+const SHA_REF = /@[0-9a-f]{40}$/u;
+const TAG_COMMENT = /#\s*\S+/u;
+const WORKSPACE_MANIFEST = /^(apps|packages)\/[^/]+\/package\.json$/u;
+const EXACT_VERSION = /^\d+\.\d+\.\d+$/u;
 const SM = "game/tf/addons/sourcemod";
 
 describe("no credentials or vendored binaries are committed", () => {

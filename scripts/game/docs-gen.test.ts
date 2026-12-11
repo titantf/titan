@@ -52,10 +52,10 @@ const EXTERNAL_COMMANDS: Record<string, string> = {
 	votekick: "GameVoting (game/vendor/plugins.json)",
 };
 
-const SHARED_SM_X = /sm_x \(titan-a\/x\.sp:1, titan-b\/x\.sp:1\)/;
-const SECTION_RE = /^\/\/ ---- (\S+) -+$/;
-const CHAT_COMMAND_RE = /`[!/](\w+)/g;
-const SM_COMMAND_RE = /`(sm_\w+)/g;
+const SHARED_SM_X = /sm_x \(titan-a\/x\.sp:1, titan-b\/x\.sp:1\)/u;
+const SECTION_RE = /^\/\/ ---- (\S+) -+$/u;
+const CHAT_COMMAND_RE = /`[!/](\w+)/gu;
+const SM_COMMAND_RE = /`(sm_\w+)/gu;
 
 /** Chat / sm_ commands named in a page (inline code only). */
 function namedCommands(text: string): string[] {
@@ -209,7 +209,7 @@ describe("environment example", () => {
 	});
 });
 
-const SOON_WORDS = /coming soon|\(soon\)|more to come/;
+const SOON_WORDS = /coming soon|\(soon\)|more to come/u;
 
 describe("Titan+ perks", () => {
 	const page = read(`${DOCS}/economy/titan-plus.mdx`);

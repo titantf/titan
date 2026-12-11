@@ -40,7 +40,7 @@ export function controlNames() {
 					const role = el.getAttribute("role") ?? implicit[el.tagName];
 					// Icon fonts render private-use glyphs, which are not a name.
 					const name = (el.getAttribute("aria-label") ?? el.textContent ?? "")
-						.replace(/[-]/g, "")
+						.replace(/[-]/gu, "")
 						.trim();
 					if (!(role && name)) {
 						out.push(
@@ -57,16 +57,16 @@ export function controlNames() {
 		await expect(
 			page
 				.getByRole("button", {
-					name: /Server crash during boss wave, by .+ comments?$/,
+					name: /Server crash during boss wave, by .+ comments?$/u,
 				})
 				.first()
 		).toBeVisible();
 		await expect(
-			page.getByRole("button", { name: /Switch to (dark|light) theme/ }).first()
+			page.getByRole("button", { name: /Switch to (dark|light) theme/u }).first()
 		).toBeVisible();
 		await visit(page, "/me");
 		await expect(
-			page.getByRole("heading", { name: /^Balances$/i }).first()
+			page.getByRole("heading", { name: /^Balances$/iu }).first()
 		).toBeVisible();
 	});
 }

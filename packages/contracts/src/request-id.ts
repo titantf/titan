@@ -8,7 +8,7 @@
 export const REQUEST_ID_HEADER = "X-Request-Id";
 
 /** Accepted shape of a client-supplied request id. */
-export const REQUEST_ID_PATTERN = /^[A-Za-z0-9._:-]{8,64}$/;
+export const REQUEST_ID_PATTERN = /^[A-Za-z0-9._:-]{8,64}$/u;
 
 export const isValidRequestId = (value: string | null | undefined): boolean =>
 	typeof value === "string" && REQUEST_ID_PATTERN.test(value);

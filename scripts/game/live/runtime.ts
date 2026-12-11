@@ -17,7 +17,7 @@ import { CryptoHasher } from "bun";
 
 import { GAME } from "./config";
 
-const ZIP_EXT = /\.zip$/;
+const ZIP_EXT = /\.zip$/u;
 
 export interface Artifact {
 	file: string;

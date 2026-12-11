@@ -16,10 +16,10 @@ export { dollarsToCents } from "./money";
 export const itemRefSchema = z
 	.string()
 	.trim()
-	.regex(/^([a-f0-9]{24}|\d{1,9})$/i, "Invalid item id");
+	.regex(/^([a-f0-9]{24}|\d{1,9})$/iu, "Invalid item id");
 export const userRefSchema = z
 	.string()
-	.regex(/^[a-f0-9]{24}$/i, "Invalid user id");
+	.regex(/^[a-f0-9]{24}$/iu, "Invalid user id");
 
 /** Largest single credit amount (cents) staff tools accept: $1,000,000. */
 export const MAX_CREDIT_CENTS = 100_000_000;

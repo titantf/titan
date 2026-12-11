@@ -12,7 +12,7 @@ import { apiGetForPage } from "@/lib/api";
 export const metadata: Metadata = { title: "Player jobs" };
 
 const PATH = "/admin/progression/player-contracts";
-const PAGE_RE = /^\d{1,4}$/;
+const PAGE_RE = /^\d{1,4}$/u;
 
 export default async function PlayerJobsAdminPage({
 	searchParams,

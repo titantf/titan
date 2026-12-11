@@ -34,12 +34,12 @@ export interface Advisory {
 	vulnerableVersions: string;
 }
 
-const GHSA = /^GHSA(-[a-z0-9]{4}){3}$/;
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const GHSA_IN_URL = /GHSA(-[a-z0-9]{4}){3}/;
+const GHSA = /^GHSA(-[a-z0-9]{4}){3}$/u;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
+const GHSA_IN_URL = /GHSA(-[a-z0-9]{4}){3}/u;
 const DAY_MS = 86_400_000;
-const WHITESPACE = /\s+/;
-const COMMA = /\s*,\s*/g;
+const WHITESPACE = /\s+/u;
+const COMMA = /\s*,\s*/gu;
 export const MAX_EXPIRY_DAYS = 366;
 /** Directories with a bun.lock whose tree `bun audit` checks. */
 export const AUDITED_LOCKFILES = [".", "tools/mcp"];

@@ -28,7 +28,7 @@ export interface OfferDraft {
 	title: string;
 }
 
-const WHOLE = /^\d+$/;
+const WHOLE = /^\d+$/u;
 
 /** A whole number typed into a field, or null when empty or not one. */
 export const whole = (value: string): number | null =>

@@ -6,7 +6,7 @@ import type { AppEnv } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { activityRss, blogsRss, patchesRss } from "../../services/social/rss";
 
-const TRAILING_SLASH = /\/$/;
+const TRAILING_SLASH = /\/$/u;
 /** Public web origin (never the request Host header — legacy host-header injection). */
 const origin = () => ENV.BETTER_AUTH_URL.replace(TRAILING_SLASH, "");
 

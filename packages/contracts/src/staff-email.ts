@@ -44,8 +44,8 @@ export const STAFF_EMAIL_RESERVED = [
 const RESERVED = new Set<string>(STAFF_EMAIL_RESERVED);
 
 /** a-z 0-9 . - _, starting and ending with a letter or digit. */
-const HANDLE_RE = /^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$/;
-const DOUBLE_DOT = /\.\./;
+const HANDLE_RE = /^[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$/u;
+const DOUBLE_DOT = /\.\./u;
 
 /** Trimmed and lower-cased; a pasted "@titan.tf" ending is dropped. */
 export function normalizeStaffHandle(raw: string, domain?: string): string {
@@ -112,7 +112,7 @@ export const staffEmailRemoveSchema = z.object({
 
 /** POST /api/admin/email/outside/:ruleId/link */
 export const staffEmailLinkSchema = z.object({
-	userId: z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id"),
+	userId: z.string().regex(/^[a-f0-9]{24}$/iu, "Invalid id"),
 });
 
 /** DELETE /api/admin/email/outside/:ruleId: the handle, typed again. */

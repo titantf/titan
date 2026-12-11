@@ -51,8 +51,8 @@ export type LiveHintSpec =
 export const LIVE_RING_SIZE = 2000;
 
 /** A hint id names one record: an ObjectId, a number or `<type>:<id>`. */
-const HINT_ID_RE = /^[A-Za-z0-9:._-]{1,64}$/;
-const USER_ID_RE = /^[a-f0-9]{24}$/;
+const HINT_ID_RE = /^[A-Za-z0-9:._-]{1,64}$/u;
+const USER_ID_RE = /^[a-f0-9]{24}$/u;
 
 /** The hub event of a spec, or null when it may not be published. */
 export function hintEventOf(spec: LiveHintSpec): LiveHubEvent | null {

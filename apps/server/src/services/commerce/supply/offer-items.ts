@@ -17,7 +17,7 @@ import { cleanItemName } from "../items";
 import { sortBy } from "../sort";
 
 /** The shop's own classes of value items (gift cards, Titan+ passes, EXP packs). */
-const SHOP_VALUE_FUNCTION_RE = /gift|exppack|plus/i;
+const SHOP_VALUE_FUNCTION_RE = /gift|exppack|plus/iu;
 const EXCLUDED_QUALITY = "Titanium";
 
 export const isValueItem = (item: Pick<StoreItemLean, "function">): boolean => {

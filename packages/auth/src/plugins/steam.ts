@@ -62,8 +62,8 @@ import { findOrCreateSteamUser } from "./steam-user";
 export const STEAM_OPENID_ENDPOINT = "https://steamcommunity.com/openid/login";
 const OPENID_NS = "http://specs.openid.net/auth/2.0";
 const IDENTIFIER_SELECT = "http://specs.openid.net/auth/2.0/identifier_select";
-const CLAIMED_ID_RE = /^https:\/\/steamcommunity\.com\/openid\/id\/(\d{17})$/;
-const STATE_RE = /^[A-Za-z0-9]{32}$/;
+const CLAIMED_ID_RE = /^https:\/\/steamcommunity\.com\/openid\/id\/(\d{17})$/u;
+const STATE_RE = /^[A-Za-z0-9]{32}$/u;
 const STATE_TTL_SECONDS = 600;
 const STATE_PREFIX = "steam-openid:";
 const STATE_COOKIE = "steam_state";
@@ -72,10 +72,10 @@ const EXCHANGE_PATH = "/steam/exchange";
 const DESKTOP_EXCHANGE_PATH = "/steam/desktop/exchange";
 const CODE_PREFIX = "steam-desktop-code:";
 const CODE_TTL_SECONDS = 60;
-const CODE_RE = /^[A-Za-z0-9]{48}$/;
+const CODE_RE = /^[A-Za-z0-9]{48}$/u;
 /** RFC 7636: S256(verifier) as base64url without padding. */
-const CHALLENGE_RE = /^[A-Za-z0-9_-]{43}$/;
-const VERIFIER_RE = /^[A-Za-z0-9._~-]{43,128}$/;
+const CHALLENGE_RE = /^[A-Za-z0-9_-]{43}$/u;
+const VERIFIER_RE = /^[A-Za-z0-9._~-]{43,128}$/u;
 const REQUIRED_SIGNED = [
 	"op_endpoint",
 	"claimed_id",
@@ -225,7 +225,7 @@ const HTML_ESCAPES: Record<string, string> = {
 };
 
 const escapeHtml = (text: string) =>
-	text.replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch] ?? ch);
+	text.replace(/[&<>"']/gu, (ch) => HTML_ESCAPES[ch] ?? ch);
 
 /**
  * Confirmation page shown before a custom-scheme redirect (RFC 8252 §8.6: a

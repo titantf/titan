@@ -25,7 +25,7 @@ export const maybeActor = (c: AppContext): Actor | null =>
 export const line = (max: number) =>
 	z
 		.string()
-		.transform((s) => cleanText(s, max).replace(/\s+/g, " "))
+		.transform((s) => cleanText(s, max).replace(/\s+/gu, " "))
 		.pipe(z.string().min(1, "Required").max(max));
 
 /** Required, cleaned multi-line text (markdown). */
@@ -33,7 +33,7 @@ export const text = (max: number) =>
 	z
 		.string()
 		.max(max * 2)
-		.transform((s) => cleanText(s.replace(/\r/g, ""), max))
+		.transform((s) => cleanText(s.replace(/\r/gu, ""), max))
 		.pipe(z.string().min(1, "Required").max(max));
 
 /** Optional multi-line text ("" allowed). */
@@ -42,7 +42,7 @@ export const optionalText = (max: number) =>
 		.string()
 		.max(max * 2)
 		.optional()
-		.transform((s) => cleanText((s ?? "").replace(/\r/g, ""), max));
+		.transform((s) => cleanText((s ?? "").replace(/\r/gu, ""), max));
 
 /** Route param `:number` (ticket / invoice / server / article number). */
 export const numberParam = z.object({

@@ -15,20 +15,20 @@ type Origin = ItemCause["origin"];
  * battle pass, challenges, level ups, weekly play time).
  */
 const REASON_RULES: readonly [RegExp, Origin, string][] = [
-	[/^loot:/, "drop", "loot"],
-	[/^Item_StackOfChests$/, "drop", "stack-of-chests"],
-	[/^Item_BasketOfEggs$/, "drop", "basket-of-eggs"],
-	[/Fragment/, "chest", "fragment"],
-	[/^contracts?\./, "reward", "contract"],
-	[/^quests?\./, "reward", "quest"],
-	[/^missions?\./, "reward", "mission"],
-	[/^battlepass\./, "reward", "battlepass"],
-	[/^challenges\./, "reward", "challenge"],
-	[/^levelUp$/, "reward", "level-up"],
-	[/^weekly-/, "reward", "weekly-playtime"],
-	[/^(playtime|timePlayed)$/, "drop", "playtime"],
-	[/^chest$/, "reward", "reward-chest"],
-	[/boss|seasonal/i, "event", "boss"],
+	[/^loot:/u, "drop", "loot"],
+	[/^Item_StackOfChests$/u, "drop", "stack-of-chests"],
+	[/^Item_BasketOfEggs$/u, "drop", "basket-of-eggs"],
+	[/Fragment/u, "chest", "fragment"],
+	[/^contracts?\./u, "reward", "contract"],
+	[/^quests?\./u, "reward", "quest"],
+	[/^missions?\./u, "reward", "mission"],
+	[/^battlepass\./u, "reward", "battlepass"],
+	[/^challenges\./u, "reward", "challenge"],
+	[/^levelUp$/u, "reward", "level-up"],
+	[/^weekly-/u, "reward", "weekly-playtime"],
+	[/^(playtime|timePlayed)$/u, "drop", "playtime"],
+	[/^chest$/u, "reward", "reward-chest"],
+	[/boss|seasonal/iu, "event", "boss"],
 ];
 
 /** A reason nobody mapped is a reward of the event that granted it. */

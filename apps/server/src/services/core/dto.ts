@@ -13,7 +13,7 @@ type Id = mongoose.Types.ObjectId | string;
 const iso = (value: unknown): string | null =>
 	value instanceof Date ? value.toISOString() : null;
 
-const HEX_COLOR_RE = /^[0-9a-f]{6}$/i;
+const HEX_COLOR_RE = /^[0-9a-f]{6}$/iu;
 
 interface NotificationRow {
 	_id: Id;

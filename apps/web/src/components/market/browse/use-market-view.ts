@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MarketView } from "./filters";
 import { marketViewQuery, parseMarketView, searchToParams } from "./filters";
 
-const LEADING_QUESTION = /^\?/;
+const LEADING_QUESTION = /^\?/u;
 
 /**
  * Take over what the address bar says when this view did not write it: Back

@@ -13,7 +13,7 @@ import { toast } from "@/lib/toast";
 import { errorMessage } from "./shared";
 import { SimpleSelect } from "./simple-select";
 
-const HEX = /^#[0-9a-f]{6}$/i;
+const HEX = /^#[0-9a-f]{6}$/iu;
 
 const randomHex = () =>
 	`#${Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) =>

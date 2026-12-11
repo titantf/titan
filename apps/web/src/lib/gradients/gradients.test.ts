@@ -17,8 +17,8 @@ import {
 	randomGradient,
 } from "./gradients";
 
-const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/iu;
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
 describe("gradient list", () => {
 	test("is the whole list of the old site", () => {

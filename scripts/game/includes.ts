@@ -31,8 +31,8 @@ export interface IncludesManifest {
 	thirdParty: IncludeEntry[];
 }
 
-const INCLUDE_RE = /^\s*#\s*(?:try)?include\s*([<"])([^>"]+)[>"]/;
-const INC_EXT = /\.(inc|sp)$/;
+const INCLUDE_RE = /^\s*#\s*(?:try)?include\s*([<"])([^>"]+)[>"]/u;
+const INC_EXT = /\.(inc|sp)$/u;
 
 export function readManifest(): IncludesManifest {
 	return JSON.parse(readFileSync(MANIFEST, "utf8")) as IncludesManifest;

@@ -25,9 +25,9 @@ import {
 } from "./gen-unusuals";
 import { parseKeyValues } from "./keyvalues";
 
-const TRAILING_COMMA = /,$/;
+const TRAILING_COMMA = /,$/u;
 const TAUNT_FROM_TABLE =
-	/int g_iLostTauntFrom\[\] =\r?\n\{\r?\n\t(\d+)\r?\n\};/;
+	/int g_iLostTauntFrom\[\] =\r?\n\{\r?\n\t(\d+)\r?\n\};/u;
 
 const ITEMS_GAME = `
 "items_game"

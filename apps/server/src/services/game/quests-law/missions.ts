@@ -25,7 +25,7 @@ const MS = 1000;
 /** Clock slack between the plugin's mission start and the event (seconds). */
 const START_SLACK_SECONDS = 60;
 
-const EXCLUDED_FUNCTIONS = /Gift|EXPPack|Fragment/i;
+const EXCLUDED_FUNCTIONS = /Gift|EXPPack|Fragment/iu;
 
 /** Legacy `GetRandomItem` rarity roll (1–100). */
 export function rarityFor(roll: number): string {

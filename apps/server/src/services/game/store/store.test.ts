@@ -59,8 +59,8 @@ import {
 } from "./test-kit";
 import { kindOfUse } from "./use";
 
-const GIFT_RE = /gift/i;
-const EXP_PACK_RE = /exppack/i;
+const GIFT_RE = /gift/iu;
+const EXP_PACK_RE = /exppack/iu;
 
 let app: App;
 

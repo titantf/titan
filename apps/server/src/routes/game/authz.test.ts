@@ -58,7 +58,7 @@ const fill = (path: string) =>
 	path
 		.replace("{steamId64}", PLAYER)
 		.replace("{installId}", UUID)
-		.replace(/\{[^}]+\}/g, OBJECT_ID);
+		.replace(/\{[^}]+\}/gu, OBJECT_ID);
 
 let probes: Probe[] = [];
 let ipCounter = 0;

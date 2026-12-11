@@ -41,17 +41,17 @@ export const PII_PATTERNS: [name: string, re: RegExp][] = [
 	// Full or "::"-compressed IPv6 inside a JSON string (not a /48 prefix).
 	[
 		"ipv6",
-		/"(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}"|"(?:[0-9a-f]{0,4}:){1,6}:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,5}"/i,
+		/"(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}"|"(?:[0-9a-f]{0,4}:){1,6}:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,5}"/iu,
 	],
-	["raw-email", /"[\w.+-]{2,}@(?!\*\*\*)[\w-]+\.[a-z]{2,}"/i],
-	["query-key", /[?&](?:key|token|access_token)=(?!\[REDACTED\])[^&"*\s]{6,}/i],
-	["gs-token", /gs_[A-Za-z0-9_-]{20,}/],
-	["cookie", /hype\.session_token=|better-auth\.session/],
-	["bearer", /Bearer (?!\*\*\*)[A-Za-z0-9._~+/-]{12,}/],
+	["raw-email", /"[\w.+-]{2,}@(?!\*\*\*)[\w-]+\.[a-z]{2,}"/iu],
+	["query-key", /[?&](?:key|token|access_token)=(?!\[REDACTED\])[^&"*\s]{6,}/iu],
+	["gs-token", /gs_[A-Za-z0-9_-]{20,}/u],
+	["cookie", /hype\.session_token=|better-auth\.session/u],
+	["bearer", /Bearer (?!\*\*\*)[A-Za-z0-9._~+/-]{12,}/u],
 ];
 
-const ID_RE = /[0-9a-f]{24}/g;
-const NUMBER_RE = /\b\d{5,}\b/g;
+const ID_RE = /[0-9a-f]{24}/gu;
+const NUMBER_RE = /\b\d{5,}\b/gu;
 
 export interface LogAuditReport {
 	bareMutations: Record<string, number>;

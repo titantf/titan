@@ -40,8 +40,8 @@ export const hasFilters = (f: BoardFilters): boolean =>
 	Boolean(f.has || f.wants || f.item || f.user);
 
 const REF_KEYS = ["has", "wants", "item", "user"] as const;
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
-const STEAM_ID_RE = /^\d{17}$/;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
+const STEAM_ID_RE = /^\d{17}$/u;
 
 /** Filters → query of GET /api/market/posts (empty values left out). */
 export function boardParams(f: BoardFilters): Record<string, string> {

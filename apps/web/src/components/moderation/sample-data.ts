@@ -45,7 +45,7 @@ function author(
 		name,
 		record: { ...clean, ...record },
 		role,
-		steamId: `7656119800000${id.replace(/\D/g, "").padStart(4, "0")}`,
+		steamId: `7656119800000${id.replace(/\D/gu, "").padStart(4, "0")}`,
 	};
 }
 

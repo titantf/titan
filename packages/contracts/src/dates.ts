@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const HAS_ZONE_RE = /(?:[zZ]|[+-]\d\d:?\d\d)$/;
+const HAS_ZONE_RE = /(?:[zZ]|[+-]\d\d:?\d\d)$/u;
 
 /**
  * A request date-time: ISO 8601 with a zone (`2026-10-01T10:00:00Z`,

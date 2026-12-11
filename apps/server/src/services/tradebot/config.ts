@@ -58,7 +58,7 @@ export interface TradebotEnv {
 	TRADEBOT_TRADE_URL?: string;
 }
 
-const HEX64 = /^[a-f0-9]{64}$/i;
+const HEX64 = /^[a-f0-9]{64}$/iu;
 
 /** Comma-separated list (rotation: "new,old"). */
 const list = (raw: string | undefined): string[] =>

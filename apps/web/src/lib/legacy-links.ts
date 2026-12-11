@@ -3,7 +3,7 @@ import { permanentRedirect } from "next/navigation";
 
 import { apiGetOrNull } from "@/lib/api";
 
-const LEGACY_ID_RE = /^\d{1,10}$/;
+const LEGACY_ID_RE = /^\d{1,10}$/u;
 
 export type LegacyLinkKind = "event" | "post" | "vote" | "workshop";
 

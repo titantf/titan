@@ -25,7 +25,7 @@ describe("linkExternalImages", () => {
 			),
 			(src) => src === "https://cdn.example.com/kek.png"
 		);
-		expect(html.match(/<img/g)).toHaveLength(2);
+		expect(html.match(/<img/gu)).toHaveLength(2);
 	});
 
 	test("a forged emote alt text does not keep a foreign image inline", () => {

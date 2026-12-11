@@ -7,8 +7,8 @@
 // signatures when the endpoint URL is saved and refuses an endpoint that
 // accepts them.
 
-const HEX_RE = /^[0-9a-f]+$/i;
-const TIMESTAMP_RE = /^\d{1,12}$/;
+const HEX_RE = /^[0-9a-f]+$/iu;
+const TIMESTAMP_RE = /^\d{1,12}$/u;
 /** A timestamp further than this from now is refused (replay window). */
 export const MAX_SKEW_SECONDS = 5 * 60;
 

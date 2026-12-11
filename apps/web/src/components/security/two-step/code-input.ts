@@ -5,7 +5,7 @@
 /** Digits of an authenticator app code. */
 export const CODE_LENGTH = 6;
 
-const NOT_DIGIT = /\D/g;
+const NOT_DIGIT = /\D/gu;
 
 /**
  * What the field holds after the browser hands us `raw` (typing, a paste, an

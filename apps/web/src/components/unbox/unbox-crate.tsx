@@ -121,7 +121,7 @@ export function Burst() {
  * knock by knock.
  */
 function CrateArt() {
-	const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+	const uid = useId().replace(/[^a-zA-Z0-9_-]/gu, "");
 	const id = (name: string) => `unbox-${name}-${uid}`;
 	const url = (name: string) => `url(#${id(name)})`;
 	return (

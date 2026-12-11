@@ -19,9 +19,9 @@ export interface DiscordMessage {
 }
 
 const WEBHOOK_RE =
-	/^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
+	/^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/u;
 
-const TRAILING_SLASH_RE = /\/$/;
+const TRAILING_SLASH_RE = /\/$/u;
 
 export const isDiscordWebhookUrl = (url: string) => WEBHOOK_RE.test(url);
 

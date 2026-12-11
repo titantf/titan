@@ -6,14 +6,14 @@ import { mongoose } from "@hype/db";
 
 /** Keys never exported: credentials, provably-fair seeds and the like. */
 export const SECRET_KEY =
-	/token|password|secret|signature|serverseed|apikey|hash$/i;
+	/token|password|secret|signature|serverseed|apikey|hash$/iu;
 
 /** What another player's id or SteamID is replaced with. */
 export const OTHER_PLAYER = "another player";
 
-const STEAM_ID64 = /^7656119\d{10}$/;
+const STEAM_ID64 = /^7656119\d{10}$/u;
 const USER_ID_LEAF =
-	/^(author|buyer|challenger|claimedBy|completer|creator|followee|follower|giver|host|issuer|killer|looter|member|opponent|owner|participant|partner|placer|player|recipient|referred|referrer|reporter|santa|seller|sender|source|target|user|victim|voter|winner)Id$/;
+	/^(author|buyer|challenger|claimedBy|completer|creator|followee|follower|giver|host|issuer|killer|looter|member|opponent|owner|participant|partner|placer|player|recipient|referred|referrer|reporter|santa|seller|sender|source|target|user|victim|voter|winner)Id$/u;
 
 export interface RedactContext {
 	/** The player's own SteamID64. */
@@ -27,7 +27,7 @@ export interface RedactContext {
 const isUserPath = (path: string, ctx: RedactContext) =>
 	ctx.userRefs.has(path) || USER_ID_LEAF.test(path.split(".").at(-1) ?? "");
 
-const HEX_ID = /^[a-f0-9]{24}$/;
+const HEX_ID = /^[a-f0-9]{24}$/u;
 
 function redactString(value: string, path: string, ctx: RedactContext) {
 	if (STEAM_ID64.test(value) && value !== ctx.steamId) {

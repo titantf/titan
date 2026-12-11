@@ -156,7 +156,7 @@ export function marketFiltersQuery(filters: MarketFilters): string {
 export const MARKET_TABS = ["listings", "mysteryboxes", "tf2", "mine"] as const;
 export type MarketTab = (typeof MARKET_TABS)[number];
 
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 
 /** Everything of the market page that lives in its link. */
 export interface MarketView {

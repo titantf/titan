@@ -14,7 +14,7 @@ import { rollupDailyBuckets } from "../../../services/market/sales-rollup";
 import type { Seeder, SeedUser } from "../context";
 import { rng } from "../context";
 
-const GIFT_OR_EXP_PACK_RE = /gift|exppack/i;
+const GIFT_OR_EXP_PACK_RE = /gift|exppack/iu;
 
 const DAY_MS = 86_400_000;
 const HISTORY_DAYS = 30;

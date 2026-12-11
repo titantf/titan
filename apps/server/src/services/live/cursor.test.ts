@@ -6,7 +6,7 @@ import { CursorSeal, LIVE_CURSOR_LENGTH, LIVE_CURSOR_MAX_SEQ } from "./cursor";
 import { LiveHub } from "./hub";
 import { oid } from "./test-helpers";
 
-const CURSOR_SHAPE = /^[A-Za-z0-9_-]{22}$/;
+const CURSOR_SHAPE = /^[A-Za-z0-9_-]{22}$/u;
 
 describe("the cursor seal", () => {
 	test("a cursor opens to its position, for its own seal only", () => {

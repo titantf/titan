@@ -17,7 +17,7 @@ export const JOB_ALERT_WINDOW_MS = 60 * 60 * 1000;
 /** Debounce kind of failed runs (re-armed by the next successful run). */
 export const FAILURE_ALERT = "failure";
 
-const ALERT_KIND = /^[a-z][a-z0-9-]{0,39}$/;
+const ALERT_KIND = /^[a-z][a-z0-9-]{0,39}$/u;
 
 /**
  * Claim the alert window of (job, kind) on its JobRun document: true when

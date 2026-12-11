@@ -14,8 +14,8 @@ export const PLUS_TRAIL_TYPES = [0, 1, 2, 3] as const;
 export const PLUS_TAG_MAX = 63;
 
 /** Hex colour as the legacy commands accepted it (no '#', 1–6 digits, "" resets). */
-const HEX_RE = /^[0-9A-Fa-f]{0,6}$/;
-const HASH_RE = /^#/;
+const HEX_RE = /^[0-9A-Fa-f]{0,6}$/u;
+const HASH_RE = /^#/u;
 export const HexColor = z
 	.string()
 	.max(7)

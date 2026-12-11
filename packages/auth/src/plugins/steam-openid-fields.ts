@@ -44,7 +44,7 @@ export const OPENID_FIELD_NAMES: ReadonlySet<string> = new Set([
 ]);
 
 /** Any key that mentions OpenID, in any case or spelling, is held to the list. */
-const OPENID_LIKE_RE = /openid/i;
+const OPENID_LIKE_RE = /openid/iu;
 
 /**
  * Collects the `openid.*` fields of the callback query. Refuses the whole

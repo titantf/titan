@@ -38,7 +38,7 @@ import type { Id, OrderLean } from "./dto";
 import { loadLineItems, serializeOrders } from "./dto";
 import { loadOffer } from "./offers";
 
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
+const OBJECT_ID = /^[a-f0-9]{24}$/iu;
 const HOUR_MS = 3_600_000;
 /**
  * Buyers of one limited offer all write its stock counter, so a drop is a

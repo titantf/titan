@@ -7,7 +7,7 @@ import { smallAvatar } from "@/lib/avatar";
 import { readableColor } from "@/lib/name-color";
 import type { CasinoUser } from "./types";
 
-const HEX_AVATAR_RE = /^[a-f0-9]{40}$/i;
+const HEX_AVATAR_RE = /^[a-f0-9]{40}$/iu;
 
 /** Legacy avatars were Steam avatar hashes or full URLs. */
 export function avatarUrl(

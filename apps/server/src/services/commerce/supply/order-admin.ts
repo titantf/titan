@@ -32,7 +32,7 @@ import { deliverOrder, describeLines, refundAndRelease } from "./delivery";
 import type { Id, OrderLean } from "./dto";
 import { serializeAdminOrders } from "./dto";
 
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
+const OBJECT_ID = /^[a-f0-9]{24}$/iu;
 /** Players a name search may match. */
 const NAME_MATCHES = 20;
 

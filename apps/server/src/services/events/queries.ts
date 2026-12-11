@@ -24,13 +24,13 @@ const RANGE_LIMIT = 500;
 /** Card description preview length (legacy: 250 chars + "..."). */
 const EXCERPT_LENGTH = 250;
 
-const MD_NOISE_RE = /[#*_`>~[\]()!|]/g;
-const WS_RE = /\s+/g;
+const MD_NOISE_RE = /[#*_`>~[\]()!|]/gu;
+const WS_RE = /\s+/gu;
 
 /** Cheap plain-text preview of markdown (no HTML is ever returned here). */
 export function previewText(markdown: string, max = EXCERPT_LENGTH): string {
 	const text = markdown
-		.replace(/<[^>]*>/g, " ")
+		.replace(/<[^>]*>/gu, " ")
 		.replace(MD_NOISE_RE, "")
 		.replace(WS_RE, " ")
 		.trim();

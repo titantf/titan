@@ -47,7 +47,7 @@ export type GuildColor = (typeof GUILD_COLORS)[number];
 export const GUILD_TAG_MIN = 2;
 export const GUILD_TAG_MAX = 5;
 /** Upper-case letters and digits only (input is upper-cased first). */
-export const GUILD_TAG_RE = /^[A-Z0-9]{2,5}$/;
+export const GUILD_TAG_RE = /^[A-Z0-9]{2,5}$/u;
 
 export const GUILD_NAME_MIN = 3;
 export const GUILD_NAME_MAX = 32;
@@ -55,7 +55,7 @@ export const GUILD_NAME_MAX = 32;
  * Same character rule as player names (letters and digits), as words joined
  * by single spaces.
  */
-export const GUILD_NAME_RE = /^[A-Za-z0-9]+(?: [A-Za-z0-9]+)*$/;
+export const GUILD_NAME_RE = /^[A-Za-z0-9]+(?: [A-Za-z0-9]+)*$/u;
 
 export const GUILD_DESCRIPTION_MAX = 280;
 
@@ -145,7 +145,7 @@ export const canKickRank = (
 export const normalizeGuildTag = (tag: string): string =>
 	tag.trim().toUpperCase();
 
-const SPACES_RE = /\s+/g;
+const SPACES_RE = /\s+/gu;
 
 /** Name with runs of spaces collapsed, as stored. */
 export const normalizeGuildName = (name: string): string =>

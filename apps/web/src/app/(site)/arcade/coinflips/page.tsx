@@ -11,7 +11,7 @@ import { searchQueryOf } from "@/lib/search-query";
 
 export const metadata: Metadata = { title: "Coinflips" };
 
-const HASH = /^[a-f0-9]{64}$/i;
+const HASH = /^[a-f0-9]{64}$/iu;
 
 export default async function CoinflipsPage({
 	searchParams,

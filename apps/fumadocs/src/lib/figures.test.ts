@@ -10,17 +10,17 @@ const app = join(import.meta.dirname, "../..");
 const figuresDir = join(app, "public/figures");
 const contentDir = join(app, "content/docs");
 
-const SVG_TAG = /<svg\b[^>]*>/;
-const WIDTH = /\swidth="([\d.]+)"/;
-const HEIGHT = /\sheight="([\d.]+)"/;
-const VIEW_BOX = /\sviewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/;
+const SVG_TAG = /<svg\b[^>]*>/u;
+const WIDTH = /\swidth="([\d.]+)"/u;
+const HEIGHT = /\sheight="([\d.]+)"/u;
+const VIEW_BOX = /\sviewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/u;
 // A reference that leaves the file: an http(s) or protocol-relative URL in
 // href, src or CSS url(). Namespace declarations (xmlns) are not loads.
 const EXTERNAL_LOAD =
-	/(?:href|src)\s*=\s*["'](?:https?:)?\/\/|url\(\s*["']?(?:https?:)?\/\//i;
-const FIGURE_TAG = /<Figure\b([^>]*)>/g;
-const NAME_ATTRIBUTE = /\bname="([^"]*)"/;
-const FENCE = /^\s*(```|~~~)/;
+	/(?:href|src)\s*=\s*["'](?:https?:)?\/\/|url\(\s*["']?(?:https?:)?\/\//iu;
+const FIGURE_TAG = /<Figure\b([^>]*)>/gu;
+const NAME_ATTRIBUTE = /\bname="([^"]*)"/u;
+const FENCE = /^\s*(```|~~~)/u;
 
 /** The picture's own size: width and height, or the viewBox without them. */
 function svgSize(svg: string): { height: number; width: number } {

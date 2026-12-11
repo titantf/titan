@@ -123,7 +123,7 @@ export interface Swap {
 	removed: string;
 }
 
-const NOT_ALNUM = /[^a-z0-9]+/g;
+const NOT_ALNUM = /[^a-z0-9]+/gu;
 const plain = (name: string) => name.toLowerCase().replace(NOT_ALNUM, "");
 
 /** Edit distance, capped: names two typos apart read as the same name. */

@@ -23,7 +23,7 @@ export type ItemPage = keyof typeof ITEM_PAGE_ROLES;
 export const ITEMS_HREF = "/admin/items" as Route;
 export const NEW_ITEM_HREF = "/admin/items/new" as Route;
 
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
+const OBJECT_ID = /^[a-f0-9]{24}$/iu;
 
 /** An item or submission id as the API takes it (24 hex digits). */
 export const isObjectId = (value: unknown): value is string =>

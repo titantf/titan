@@ -23,10 +23,10 @@ import {
 import { ariaSort, DataTable, statusText } from "@/components/stats/data-table";
 import { focusWasLost } from "@/hooks/use-refocus";
 
-const NATIVE_DISABLED = /\sdisabled=""/;
-const LOG_ROLE = /role="log"/;
+const NATIVE_DISABLED = /\sdisabled=""/u;
+const LOG_ROLE = /role="log"/u;
 const AVATAR_LINK =
-	/<a[^>]*href="\/u\/76561198000000001"[^>]*>\s*<span[^>]*data-slot="avatar"/;
+	/<a[^>]*href="\/u\/76561198000000001"[^>]*>\s*<span[^>]*data-slot="avatar"/u;
 describe("notifications bell", () => {
 	test("the accessible name carries the unread count", () => {
 		expect(bellLabel(0)).toBe("Notifications");

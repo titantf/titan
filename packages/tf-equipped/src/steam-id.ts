@@ -9,11 +9,11 @@ const INDIVIDUAL_BASE = BigInt("76561197960265728");
 /** Account numbers are 32 bits; 0 is no account. */
 const ACCOUNT_MAX = BigInt(0xff_ff_ff_ff);
 const NO_ACCOUNT = BigInt(0);
-const STEAM_ID64 = /^\d{17}$/;
+const STEAM_ID64 = /^\d{17}$/u;
 /** What Steam allows in a custom profile URL. */
-const VANITY_NAME = /^[\w-]{2,32}$/;
+const VANITY_NAME = /^[\w-]{2,32}$/u;
 const PROFILE_LINK =
-	/^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/(id|profiles)\/([^/?#]+)(?:[/?#].*)?$/i;
+	/^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/(id|profiles)\/([^/?#]+)(?:[/?#].*)?$/iu;
 
 /** Longest profile input read; a profile link with a long path still fits. */
 export const PROFILE_INPUT_MAX = 200;

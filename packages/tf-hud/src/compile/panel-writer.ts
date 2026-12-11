@@ -11,7 +11,7 @@ import type { BaseView } from "./base-view";
 import type { Overrides } from "./overrides";
 
 const MINMODE = "_minmode";
-const MODE_BLOCK = /^if_/i;
+const MODE_BLOCK = /^if_/iu;
 /** Reference extents for comparing two positions of one panel and its shadow. */
 const REFERENCE_WIDE = 854;
 const REFERENCE_TALL = 480;

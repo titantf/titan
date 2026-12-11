@@ -6,8 +6,8 @@ import { z } from "zod";
 
 import { objectId } from "../../lib/http";
 
-const HEX_COLOR = /^#?[0-9a-f]{6}$/i;
-const LEADING_HASH = /^#/;
+const HEX_COLOR = /^#?[0-9a-f]{6}$/iu;
+const LEADING_HASH = /^#/u;
 
 const hexColor = z
 	.string()

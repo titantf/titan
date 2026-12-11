@@ -13,7 +13,7 @@ import { gridFsStorage } from "../workshop/upload-storage";
 export const PAGE_BACKGROUND_BUCKET = "page_backgrounds";
 
 /** A Better Auth user id: 24 hex digits. */
-const USER_ID = /^[a-f0-9]{24}$/;
+const USER_ID = /^[a-f0-9]{24}$/u;
 
 let storage: UploadStorage = gridFsStorage(PAGE_BACKGROUND_BUCKET);
 

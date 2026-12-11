@@ -578,7 +578,7 @@ export function LevelBadge({
 	complete?: boolean;
 	className?: string;
 }) {
-	const id = `lb${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+	const id = `lb${useId().replace(/[^a-zA-Z0-9]/gu, "")}`;
 	const n = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
 	const label = badgeLabel(kind, n, complete);
 	let art: ReactNode;

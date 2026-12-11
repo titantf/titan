@@ -83,7 +83,7 @@ const resendLimit = () =>
 
 const userParam = z.object({ userId: objectId });
 const ruleParam = z.object({
-	ruleId: z.string().regex(/^[a-zA-Z0-9]{1,64}$/, "Invalid rule id"),
+	ruleId: z.string().regex(/^[a-zA-Z0-9]{1,64}$/u, "Invalid rule id"),
 });
 
 const viewerOf = (c: AppContext): Viewer => ({

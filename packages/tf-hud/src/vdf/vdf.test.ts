@@ -9,8 +9,8 @@ import { resolveFile } from "./resolve";
 import { VdfSyntaxError } from "./tokens";
 import { writeVdf } from "./write";
 
-const UNCLOSED_STRING = /Unclosed string/;
-const NO_QUOTE = /no way to quote/;
+const UNCLOSED_STRING = /Unclosed string/u;
+const NO_QUOTE = /no way to quote/u;
 
 const SAMPLE = `// a comment at the top
 #base "other.res"

@@ -30,7 +30,7 @@ const TYPES: Record<PlayerContractEvent["kind"], string> = {
 	takenDown: "player_contract.taken_down",
 };
 
-const SENTENCE_END = /[.!?]$/;
+const SENTENCE_END = /[.!?]$/u;
 
 const sentence = (text: string) => {
 	const t = text.trim();

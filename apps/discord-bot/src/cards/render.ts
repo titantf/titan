@@ -55,7 +55,7 @@ const AVATAR_TIMEOUT_MS = 1500;
 const AVATAR_MAX_BYTES = 512 * 1024;
 /** Steam's avatar hosts: the only pictures the bot fetches. */
 const AVATAR_HOST =
-	/^(?:avatars\.(?:(?:akamai|cloudflare|fastly)\.)?steamstatic\.com|steamcdn-a\.akamaihd\.net)$/;
+	/^(?:avatars\.(?:(?:akamai|cloudflare|fastly)\.)?steamstatic\.com|steamcdn-a\.akamaihd\.net)$/u;
 const AVATAR_TYPES = new Set(["image/jpeg", "image/png"]);
 
 const DEFAULT_FLAGS = new URL("../../../web/public/flags/", import.meta.url);

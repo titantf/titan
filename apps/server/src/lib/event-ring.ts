@@ -16,7 +16,7 @@ export interface RingEntry<E> {
 	seq: number;
 }
 
-const CURSOR_RE = /^([0-9a-f]{8})\.(\d{1,15})$/;
+const CURSOR_RE = /^([0-9a-f]{8})\.(\d{1,15})$/u;
 
 export class EventRing<E, T extends RingEntry<E> = RingEntry<E>> {
 	readonly boot = randomBytes(4).toString("hex");

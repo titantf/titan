@@ -27,7 +27,7 @@ import { buildManifest, loadSeedIds } from "../routes";
 
 test.describe.configure({ mode: "default" });
 
-const POINTER_EVENT_RE = /click|pointer/;
+const POINTER_EVENT_RE = /click|pointer/u;
 const RUNS = Number(process.env.E2E_WEBPERF_RUNS ?? 3);
 const CPU_SLOWDOWN = 4;
 /**
@@ -137,12 +137,12 @@ test("first data is server-rendered (shop, notifications, profile feed, inventor
 	const shop = await html(signedOut, "/shop");
 	// Item tiles with their art are in the HTML; the first row is eager.
 	expect(shop).toMatch(
-		/<img(?=[^>]*fetchpriority="high")(?=[^>]*src="\/assets\/)[^>]*>/i
+		/<img(?=[^>]*fetchpriority="high")(?=[^>]*src="\/assets\/)[^>]*>/iu
 	);
 	expect(shop).not.toContain("unknown.gif");
 
 	const notifications = await html(user, "/notifications");
-	expect(notifications).toMatch(/divide-y rounded-lg border[^>]*>\s*<li/);
+	expect(notifications).toMatch(/divide-y rounded-lg border[^>]*>\s*<li/u);
 
 	// The tabs (and the activity feed in them) are in the shell, not in a
 	// streamed segment revealed later (`<div hidden id="S:…">`).
@@ -155,7 +155,7 @@ test("first data is server-rendered (shop, notifications, profile feed, inventor
 	}
 
 	const inventory = await html(signedOut, pathOf("/inventory/[user]"));
-	expect(inventory).toMatch(/fetchPriority="high"/i);
+	expect(inventory).toMatch(/fetchPriority="high"/iu);
 
 	await signedOut.close();
 	await user.close();

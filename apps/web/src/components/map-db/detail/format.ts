@@ -51,15 +51,15 @@ export function winRate(wins: number, rounds: number): string {
 	return `${Math.round((Math.min(wins, rounds) / rounds) * 100)}%`;
 }
 
-const LETTER_DIGIT = /([a-z])(\d)/gi;
-const WORD_BREAK = /[\s_\-.]+/;
-const DIGITS = /^\d+$/;
+const LETTER_DIGIT = /([a-z])(\d)/giu;
+const WORD_BREAK = /[\s_\-.]+/u;
+const DIGITS = /^\d+$/u;
 // Camera entity class names a mapper left in the name (info_observer_point,
 // point_devshot_camera). "Point" alone is a real word in TF2 ("Last Point"),
 // so it only goes as part of these.
 const CAMERA_CLASSES =
-	/info[\s_\-.]*observer[\s_\-.]*point|point[\s_\-.]*devshot[\s_\-.]*camera/gi;
-const FIRST_LETTER = /^./;
+	/info[\s_\-.]*observer[\s_\-.]*point|point[\s_\-.]*devshot[\s_\-.]*camera/giu;
+const FIRST_LETTER = /^./u;
 
 const CAMERA_NOISE = new Set([
 	"cam",

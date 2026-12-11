@@ -22,10 +22,10 @@ const { buildRenderContext, renderForumMarkdown } = await import(
 	"../forum/format"
 );
 
-const LINK_RE = /<a [^>]*href="([^"]*)"/g;
-const SCRIPT_URL_RE = /(href|src)="\s*javascript:/i;
-const IMG_ONERROR_RE = /<img[^>]*onerror/i;
-const EVENT_ATTR_RE = /<[a-z]+[^>]*\son[a-z]+=/i;
+const LINK_RE = /<a [^>]*href="([^"]*)"/gu;
+const SCRIPT_URL_RE = /(href|src)="\s*javascript:/iu;
+const IMG_ONERROR_RE = /<img[^>]*onerror/iu;
+const EVENT_ATTR_RE = /<[a-z]+[^>]*\son[a-z]+=/iu;
 
 const HOSTILE_NAME =
 	"x](javascript:alert(1)) <img src=x onerror=alert(1)> `tick` [y]";

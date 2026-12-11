@@ -5,7 +5,7 @@ import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { smallAvatar } from "@/lib/avatar";
 import type { UserView } from "./types";
 
-const HEX_COLOR = /^[0-9a-f]{6}$/i;
+const HEX_COLOR = /^[0-9a-f]{6}$/iu;
 
 /** Avatar + name linking to the public profile. */
 export function UserChip({

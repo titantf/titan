@@ -23,7 +23,7 @@ export interface MaintenanceInput {
 	pathname: string;
 }
 
-const SEPARATORS = /[\s,]+/;
+const SEPARATORS = /[\s,]+/u;
 
 const TRUE_VALUES = new Set(["true", "1", "yes", "on"]);
 const MODE_KEY = ["MAINTENANCE", "MODE"].join("_");

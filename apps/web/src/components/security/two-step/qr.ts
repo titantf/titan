@@ -5,8 +5,8 @@ import type { QrMatrix } from "./types";
 /** Light modules around the code that a scanner needs (QR standard: 4). */
 export const QR_QUIET_ZONE = 4;
 
-const ROW = /^[01]+$/;
-const BASE32 = /^[A-Z2-7]+$/;
+const ROW = /^[01]+$/u;
+const BASE32 = /^[A-Z2-7]+$/u;
 
 /** The matrix is square and holds only "0" and "1". */
 export function isQrMatrix(matrix: QrMatrix | null | undefined): boolean {

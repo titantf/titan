@@ -46,7 +46,7 @@ export function relativeTo(fromFile: string, toFile: string): string {
  * drive colon, and not "." or "..". An uploaded file is named this way, so a
  * name can never point at another folder.
  */
-const FOLDER_CHARACTER = /[/\\:]/;
+const FOLDER_CHARACTER = /[/\\:]/u;
 
 export function isBareFileName(name: string): boolean {
 	return (

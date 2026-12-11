@@ -26,7 +26,7 @@ export {
 	TRADE_MESSAGE_MAX,
 } from "./market-limits";
 
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 const marketId = z.string().regex(OBJECT_ID_RE, "Invalid id");
 
 /* -------------------------------- requests -------------------------------- */

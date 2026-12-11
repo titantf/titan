@@ -3,7 +3,7 @@
  * from `proxy.ts`): `/healthz` is a static liveness check; `/readyz` is ready
  * only when the API behind the `/api` rewrite reports ready within 1 s.
  */
-const TRAILING_SLASH = /\/$/;
+const TRAILING_SLASH = /\/$/u;
 export const API_READY_TIMEOUT_MS = 1000;
 
 export async function checkApiReady(

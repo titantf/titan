@@ -26,8 +26,8 @@ import {
 	plainTextProblem,
 } from "./item-text-rules";
 
-const KEY_RE = /^[a-z0-9]+$/;
-const LOWER_RE = /^[a-z]+$/;
+const KEY_RE = /^[a-z0-9]+$/u;
+const LOWER_RE = /^[a-z]+$/u;
 
 const spec = (type: string): ItemEffectSpec => {
 	const s = itemEffectOf(type);

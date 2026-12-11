@@ -88,7 +88,7 @@ export const validate = <T extends Target, S extends ZodType>(
 	);
 
 /** 24-hex ObjectId string (use in params: `z.object({ id: objectId })`). */
-export const objectId = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
+export const objectId = z.string().regex(/^[a-f0-9]{24}$/iu, "Invalid id");
 
 /* ----------------------------- session / auth ----------------------------- */
 
@@ -150,7 +150,7 @@ export const isGameServerRoute = (path: string): boolean =>
 	!path.startsWith(GAME_V1_PUBLIC);
 
 /** `Authorization: Bearer gs_…` (game server token shape). */
-const GAME_TOKEN_RE = /^Bearer gs_/;
+const GAME_TOKEN_RE = /^Bearer gs_/u;
 
 /**
  * Viewer-independent reads that signed-in tabs poll but that are not in the

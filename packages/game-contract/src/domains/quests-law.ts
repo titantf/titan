@@ -95,7 +95,7 @@ export const LawCode = z
 	.string()
 	.min(1)
 	.max(64)
-	.regex(/^[a-z0-9_]+$/, "Invalid law code");
+	.regex(/^[a-z0-9_]+$/u, "Invalid law code");
 
 /* -------------------------------- counters -------------------------------- */
 
@@ -196,11 +196,11 @@ export const MissionCompletePayload = z
 			.max(MISSIONS.maxObjectives)
 			.optional(),
 		/** Plugin-generated id of this mission run (`m-<unix>-<rand>`), unique per server. */
-		missionKey: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, "Invalid key"),
+		missionKey: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/u, "Invalid key"),
 		mode: z.enum(["single", "scoring"]),
 		/** `GameMissionDef.key` of each objective (from `GET /missions/pool`). */
 		objectives: z
-			.array(z.string().regex(/^[A-Za-z0-9_-]{1,64}$/))
+			.array(z.string().regex(/^[A-Za-z0-9_-]{1,64}$/u))
 			.min(1)
 			.max(MISSIONS.maxObjectives),
 		/** Peak humans on RED/BLU during the run that the final `goals` are based on. */
@@ -372,18 +372,18 @@ export const MissionPoolQuery = z.object({
 	categories: z
 		.string()
 		.max(128)
-		.regex(/^[A-Za-z0-9 ,_-]*$/)
+		.regex(/^[A-Za-z0-9 ,_-]*$/u)
 		.default(""),
 	/** Server type / hostname without region (legacy `g_sHostname_NoRegion`). */
 	gamemode: z
 		.string()
 		.max(64)
-		.regex(/^[A-Za-z0-9 _.-]*$/)
+		.regex(/^[A-Za-z0-9 _.-]*$/u)
 		.default(""),
 	map: z
 		.string()
 		.max(128)
-		.regex(/^[A-Za-z0-9_.-]*$/)
+		.regex(/^[A-Za-z0-9_.-]*$/u)
 		.default(""),
 });
 

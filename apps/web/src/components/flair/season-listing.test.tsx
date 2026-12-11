@@ -20,8 +20,8 @@ import { FlairChoices } from "./look-picker";
 
 const SANTA = "hat-santa-2026";
 const SANTA_NAME = "Santa Hat 2026";
-const FESTIVE = /festive|santa hat/i;
-const STALE_CLOSED_LINE = /not on offer/i;
+const FESTIVE = /festive|santa hat/iu;
+const STALE_CLOSED_LINE = /not on offer/iu;
 const OWNER = "76561198000000001";
 const HOUR = 60 * 60 * 1000;
 const SOME_OWNED = new Set(["hat-party"]);

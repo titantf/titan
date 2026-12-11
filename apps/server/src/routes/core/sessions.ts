@@ -138,7 +138,7 @@ export const sessionsRoutes = new Hono<AppEnv>()
 				user.steamId as string | undefined,
 				c.req.header("cf-ipcountry") ?? ""
 			);
-			const name = cleanText(c.req.valid("json").name, 64).replace(/\s+/g, " ");
+			const name = cleanText(c.req.valid("json").name, 64).replace(/\s+/gu, " ");
 			await DeviceSessionModel.updateOne(
 				{ sessionId: session._id },
 				{ $set: { name } }

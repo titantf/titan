@@ -10,7 +10,7 @@ import { apiGetForPage } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Player" };
 
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
+const OBJECT_ID = /^[a-f0-9]{24}$/iu;
 
 export default async function AdminUserPage({
 	params,

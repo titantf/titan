@@ -8,10 +8,10 @@
  * one is dropped, so the player gets our TF2 class silhouette instead.
  */
 const STEAM_FULL_AVATAR =
-	/^(https:\/\/avatars\.(?:akamai\.|cloudflare\.)?steamstatic\.com\/[0-9a-f]+)_full\.jpg$/i;
+	/^(https:\/\/avatars\.(?:akamai\.|cloudflare\.)?steamstatic\.com\/[0-9a-f]+)_full\.jpg$/iu;
 
 const STEAM_DEFAULT_AVATAR =
-	/\/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb(?:_medium|_full)?\.jpg$/i;
+	/\/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb(?:_medium|_full)?\.jpg$/iu;
 
 export function smallAvatar(
 	src: string | null | undefined

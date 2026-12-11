@@ -60,7 +60,7 @@ export interface Where {
 }
 
 const PREFIX = "MAPSHOT ";
-const SPACES = /\s+/;
+const SPACES = /\s+/u;
 const CAMERA_SOURCES: readonly string[] = ["devshot", "observer", "fallback"];
 
 /** The MAPSHOT lines of an answer, prefix removed; throws on an ERROR line. */

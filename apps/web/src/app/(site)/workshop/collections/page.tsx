@@ -37,8 +37,8 @@ export const metadata: Metadata = {
 type SearchParams = Record<string, string | string[] | undefined>;
 
 const SORTS = ["top", "new", "favourites"];
-const STEAM_ID64 = /^\d{17}$/;
-const PAGE_NUMBER = /^\d{1,5}$/;
+const STEAM_ID64 = /^\d{17}$/u;
+const PAGE_NUMBER = /^\d{1,5}$/u;
 
 /** Only values the API accepts go into the query (a bad link is not an error page). */
 function readQuery(params: SearchParams) {

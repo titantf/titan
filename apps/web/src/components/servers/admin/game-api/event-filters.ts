@@ -1,4 +1,4 @@
-const STEAMID64_RE = /^\d{17}$/;
+const STEAMID64_RE = /^\d{17}$/u;
 
 /** Statuses the event audit can filter by. */
 export const EVENT_STATUSES = ["applied", "rejected", "expired"] as const;

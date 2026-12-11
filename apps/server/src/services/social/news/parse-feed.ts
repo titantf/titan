@@ -20,9 +20,9 @@ import {
 	XmlError,
 } from "./xml";
 
-const PROLOG_ENCODING_RE = /<\?xml[^>]*encoding\s*=\s*["']([\w-]+)["']/i;
+const PROLOG_ENCODING_RE = /<\?xml[^>]*encoding\s*=\s*["']([\w-]+)["']/iu;
 
-const CHARSET_RE = /charset\s*=\s*"?([\w-]+)/i;
+const CHARSET_RE = /charset\s*=\s*"?([\w-]+)/iu;
 
 export interface ParsedItem {
 	excerpt: string;

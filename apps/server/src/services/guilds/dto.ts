@@ -59,7 +59,7 @@ export interface PendingLean {
 export const hours = (seconds: number): number =>
 	Math.round((seconds / 3600) * 10) / 10;
 
-const HEX_COLOR = /^#?[0-9a-f]{3,8}$/i;
+const HEX_COLOR = /^#?[0-9a-f]{3,8}$/iu;
 
 /** A plain hex colour with its `#`, or "" (name colours are user data). */
 export const safeColor = (value: string | null | undefined): string => {

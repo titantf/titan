@@ -17,7 +17,7 @@ type Id = string | mongoose.Types.ObjectId;
 export const ACTIVITY_WINDOW_MS = 604_800 * 1000;
 
 /** Legacy excluded map-rating logs (`log LIKE '%<> rated%'`) from the follow-up queue. */
-const RATED_LOG = /<> rated/;
+const RATED_LOG = /<> rated/u;
 
 export interface StaffActor {
 	id: Id;

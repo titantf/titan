@@ -21,7 +21,7 @@ import {
 	setupTestDb,
 } from "./test-helpers";
 
-const PUBLIC_SEED_RE = /^\d{10}$/;
+const PUBLIC_SEED_RE = /^\d{10}$/u;
 
 setupTestDb("safe");
 beforeEach(clearCollections);

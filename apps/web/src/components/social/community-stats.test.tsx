@@ -43,7 +43,7 @@ describe("CommunityStats", () => {
 
 	test("lets no number leave its cell", () => {
 		const html = render(295_910, 0, 1);
-		expect(html.match(/min-w-0/g)).toHaveLength(3);
-		expect(html.match(/\[overflow-wrap:anywhere\]/g)).toHaveLength(3);
+		expect(html.match(/min-w-0/gu)).toHaveLength(3);
+		expect(html.match(/\[overflow-wrap:anywhere\]/gu)).toHaveLength(3);
 	});
 });

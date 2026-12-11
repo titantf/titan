@@ -37,8 +37,8 @@ export function layoutText(layout: HudLayout): string {
 	return JSON.stringify(layout);
 }
 
-const NOT_FILE = /[^a-z0-9]+/gi;
-const EDGE_DASHES = /^-+|-+$/g;
+const NOT_FILE = /[^a-z0-9]+/giu;
+const EDGE_DASHES = /^-+|-+$/gu;
 
 /** The name a layout file is saved under. */
 export function layoutFileName(layout: HudLayout): string {

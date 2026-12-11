@@ -96,7 +96,7 @@ export const SELL_RATE = 0.6;
 /** Items priced above $5000 cannot be sold back (load_inventory_item.php). */
 export const SELL_MAX_PRICE = 500_000;
 
-const NON_SELLABLE_FUNCTION_RE = /gift|exppack|cheatcode/i;
+const NON_SELLABLE_FUNCTION_RE = /gift|exppack|cheatcode/iu;
 
 /** Whether an item may be sold back to the shop (rules of the inspect modal, enforced server-side). */
 export const isSellable = (item: {
@@ -137,10 +137,10 @@ export const sellPrice = (
 
 /* ------------------------------ item actions ------------------------------ */
 
-const FRAGMENT_RE = /fragment/i;
-const CHEST_RE = /chest/i;
+const FRAGMENT_RE = /fragment/iu;
+const CHEST_RE = /chest/iu;
 /** Cheat codes are used in game only (`store.use`); the website refuses them. */
-const CHEAT_CODE_RE = /^Item_CheatCode_/i;
+const CHEAT_CODE_RE = /^Item_CheatCode_/iu;
 
 /** Chest detection used by the chest list (load_chests.php, case-insensitive LIKE). */
 export const isChestFunction = (fn: string): boolean =>
@@ -246,7 +246,7 @@ export const inLegacySet = (id: unknown, set: LegacyIdSet): boolean => {
 };
 
 /** Base exclusion for chest drops: no gift cards, EXP packs, cheat codes, fragments or Titanium. */
-export const DROP_EXCLUDED_FUNCTION_RE = /gift|exppack|cheatcode|fragment/i;
+export const DROP_EXCLUDED_FUNCTION_RE = /gift|exppack|cheatcode|fragment/iu;
 
 /* ------------------------------ trading cards ----------------------------- */
 

@@ -9,8 +9,8 @@ import { cleanText, toPlainText } from "../../lib/sanitize";
 import { contractInvalid } from "./errors";
 
 const URL_RE =
-	/\b(?:https?:\/\/|www\.)[^\s)]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|gg|io|tf|xyz|ru|me|co|info|biz|link|ly|be|uk|de)(?:\/[^\s)]*)?\b/gi;
-const MARKUP_RE = /[*_`~#>|[\]{}<>\\]/g;
+	/\b(?:https?:\/\/|www\.)[^\s)]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|gg|io|tf|xyz|ru|me|co|info|biz|link|ly|be|uk|de)(?:\/[^\s)]*)?\b/giu;
+const MARKUP_RE = /[*_`~#>|[\]{}<>\\]/gu;
 
 const ENTITIES: Record<string, string> = {
 	"&#39;": "'",
@@ -23,16 +23,16 @@ const ENTITIES: Record<string, string> = {
 /** Plain text: no tags, no links, no Markdown markup, single spaces. */
 export function plainContractText(input: string): string {
 	const text = toPlainText(input).replace(
-		/&(?:#39|amp|gt|lt|quot);/g,
+		/&(?:#39|amp|gt|lt|quot);/gu,
 		(e) => ENTITIES[e] ?? " "
 	);
 	return cleanText(
 		text
 			.replace(URL_RE, " ")
-			.replace(/\(\s*\)/g, " ")
+			.replace(/\(\s*\)/gu, " ")
 			.replace(MARKUP_RE, " ")
 	)
-		.replace(/\s+/g, " ")
+		.replace(/\s+/gu, " ")
 		.trim();
 }
 

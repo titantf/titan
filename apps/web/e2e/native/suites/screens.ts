@@ -12,11 +12,11 @@ import {
 /** The tabs a signed-out visitor sees. */
 export function signedOutTabs() {
 	for (const [path, text] of [
-		["/", /titan\.tf/],
-		["/servers", /sg1\.demo\.titan\.tf/],
-		["/market", /lowest price per item/i],
-		["/forum", /Server crash during boss wave|What do you think/],
-		["/me", /Sign in with Steam/],
+		["/", /titan\.tf/u],
+		["/servers", /sg1\.demo\.titan\.tf/u],
+		["/market", /lowest price per item/iu],
+		["/forum", /Server crash during boss wave|What do you think/u],
+		["/me", /Sign in with Steam/u],
 	] as const) {
 		test(`tab ${path} renders`, async ({ page }) => {
 			await expectRenders(page, path, text);
@@ -27,24 +27,24 @@ export function signedOutTabs() {
 /** Every tab and stack screen of a signed-in player, with its seeded data. */
 export function signedInScreens() {
 	const screens: [string, RegExp][] = [
-		["/", /Daily rewards & quests/],
-		["/servers", /sg1\.demo\.titan\.tf/],
-		["/market", /lowest price per item/i],
-		["/forum", /What do you think|Server crash during boss wave/],
-		["/me", /Pyrolysis/],
-		["/trades", /Incoming/],
-		["/inventory", /Fire Trail/],
-		["/events", /Weekly Community MvM/],
-		["/giveaways", /Weekend trail drop/],
-		["/lottery", /Tickets sold/],
-		["/leaderboards", /Bonk Boy/],
-		["/notifications", /Mark all read/],
-		["/progress", /^daily rewards$/i],
-		["/market/mine", /Sell an item/],
-		["/market/sell", /Pick the item you want to sell/],
-		["/settings/notifications", /Quiet hours/i],
+		["/", /Daily rewards & quests/u],
+		["/servers", /sg1\.demo\.titan\.tf/u],
+		["/market", /lowest price per item/iu],
+		["/forum", /What do you think|Server crash during boss wave/u],
+		["/me", /Pyrolysis/u],
+		["/trades", /Incoming/u],
+		["/inventory", /Fire Trail/u],
+		["/events", /Weekly Community MvM/u],
+		["/giveaways", /Weekend trail drop/u],
+		["/lottery", /Tickets sold/u],
+		["/leaderboards", /Bonk Boy/u],
+		["/notifications", /Mark all read/u],
+		["/progress", /^daily rewards$/iu],
+		["/market/mine", /Sell an item/u],
+		["/market/sell", /Pick the item you want to sell/u],
+		["/settings/notifications", /Quiet hours/iu],
 		// The bundle's third-party notices (assets/third-party-notices.json).
-		["/settings/licenses", /react-native \d/],
+		["/settings/licenses", /react-native \d/u],
 	];
 	for (const [path, text] of screens) {
 		test(`screen ${path} renders seeded data`, async ({ page }) => {
@@ -58,16 +58,16 @@ export function detailScreens() {
 	const details: [string, RegExp, RegExp, RegExp][] = [
 		[
 			"/forum",
-			/Server crash during boss wave/,
-			/\/forum\/\w+/,
-			/Reply|comment/i,
+			/Server crash during boss wave/u,
+			/\/forum\/\w+/u,
+			/Reply|comment/iu,
 		],
-		["/servers", /sg1\.demo\.titan\.tf/, /\/servers\/\w+/, /Favourite/],
-		["/events", /Weekly Community MvM/, /\/events\/\w+/, /Your RSVP/i],
-		["/giveaways", /Weekend trail drop/, /\/giveaways\/\w+/, /entries/i],
-		["/trades", /#[0-9A-F]+\b/i, /\/trades\/\w+/, /You give/i],
-		["/inventory", /Fire Trail/, /\/inventory\/\w+/, /Fire Trail/],
-		["/market", /Skull Charm/, /\/market\/item\/\w+/, /Skull Charm|listing/i],
+		["/servers", /sg1\.demo\.titan\.tf/u, /\/servers\/\w+/u, /Favourite/u],
+		["/events", /Weekly Community MvM/u, /\/events\/\w+/u, /Your RSVP/iu],
+		["/giveaways", /Weekend trail drop/u, /\/giveaways\/\w+/u, /entries/iu],
+		["/trades", /#[0-9A-F]+\b/iu, /\/trades\/\w+/u, /You give/iu],
+		["/inventory", /Fire Trail/u, /\/inventory\/\w+/u, /Fire Trail/u],
+		["/market", /Skull Charm/u, /\/market\/item\/\w+/u, /Skull Charm|listing/iu],
 	];
 	for (const [list, row, url, text] of details) {
 		test(`detail from ${list} renders`, async ({ page }) => {

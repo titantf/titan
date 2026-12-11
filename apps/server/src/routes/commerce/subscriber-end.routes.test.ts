@@ -25,7 +25,7 @@ import {
 } from "../../testing/staff-people-harness";
 
 const LIST = "/api/commerce/admin/subscribers";
-const ENDED_AUDIT_RE = /ended Titan Plus of/;
+const ENDED_AUDIT_RE = /ended Titan Plus of/u;
 const { PLUS_LIFETIME, PlusSubscriptionModel, RoleGrantModel, ServerLogModel } =
 	db;
 

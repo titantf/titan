@@ -12,7 +12,7 @@ export const usernameSchema = z
 	.string()
 	.trim()
 	.max(32)
-	.regex(/^[a-z0-9]*$/i, "Letters and numbers only");
+	.regex(/^[a-z0-9]*$/iu, "Letters and numbers only");
 
 let timezones: Set<string> | null = null;
 export function isTimezone(value: string): boolean {
@@ -167,7 +167,7 @@ export const gameSettingsSchema = z
 
 /** Anchored version of the legacy (unanchored) Steam trade-offer URL regex. */
 export const STEAM_TRADE_URL_RE =
-	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d{1,12}&token=[a-zA-Z0-9_-]{1,16}$/;
+	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d{1,12}&token=[a-zA-Z0-9_-]{1,16}$/u;
 
 export const privacySettingsSchema = z
 	.object({
@@ -189,7 +189,7 @@ const hexColor = z.union([
 	z.literal(""),
 	z
 		.string()
-		.regex(/^#?[0-9a-f]{6}$/i, "Use a hex colour")
+		.regex(/^#?[0-9a-f]{6}$/iu, "Use a hex colour")
 		.transform((v) => v.replace("#", "").toUpperCase()),
 ]);
 
@@ -197,7 +197,7 @@ export const plusSettingsSchema = z
 	.object({
 		background: z.union([
 			z.literal(""),
-			z.url({ protocol: /^https$/ }).max(512),
+			z.url({ protocol: /^https$/u }).max(512),
 		]),
 		customTitle: z.string().trim().max(32),
 		customTitleColor: hexColor,
@@ -205,7 +205,7 @@ export const plusSettingsSchema = z
 			.string()
 			.trim()
 			.max(32)
-			.regex(/^[a-z0-9]*$/i, "Letters and numbers only"),
+			.regex(/^[a-z0-9]*$/iu, "Letters and numbers only"),
 		nameColor: hexColor,
 		targetHudColor: hexColor,
 		trailColor: hexColor,

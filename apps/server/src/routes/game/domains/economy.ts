@@ -27,7 +27,7 @@ import {
 import type { GameEnv } from "../auth";
 import { gameServer, perServerLimit, requireCapability } from "../auth";
 
-const MAP_RE = /^[A-Za-z0-9_.-]{1,128}$/;
+const MAP_RE = /^[A-Za-z0-9_.-]{1,128}$/u;
 
 export const economyGameRoutes = new Hono<GameEnv>()
 	.get(

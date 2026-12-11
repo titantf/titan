@@ -18,12 +18,12 @@ export type SponsorshipStatus = (typeof SPONSORSHIP_STATUSES)[number];
 export const CREATOR_HANDLE_MAX = 128;
 
 /** A channel or account handle (the game prints it, so no markup characters). */
-export const CREATOR_HANDLE_RE = /^[A-Za-z0-9_.-]{1,128}$/;
+export const CREATOR_HANDLE_RE = /^[A-Za-z0-9_.-]{1,128}$/u;
 
 /** Same rule for an HTML `pattern` attribute (an optional leading "@"). */
 export const CREATOR_HANDLE_PATTERN = "@?[A-Za-z0-9_.\\-]{1,128}";
 
-const LEADING_AT = /^@/;
+const LEADING_AT = /^@/u;
 
 /** Trimmed handle with a leading "@" removed, or null when it breaks the rule. */
 export function normalizeCreatorHandle(raw: string): string | null {

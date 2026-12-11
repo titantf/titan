@@ -12,7 +12,7 @@ export const SEARCH_MAX_TIME_MS = 250;
 const CASE_VARIANT_CHARS = 3;
 
 const escapeText = (text: string): string =>
-	text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
 /** Next code point after `cp` that is not a surrogate (null at the end of Unicode). */
 function nextCodePoint(cp: number): number | null {
@@ -88,7 +88,7 @@ export function collatedPrefix(term: string): Record<string, unknown> {
  * must appear as typed). Needs a text index with `default_language: "none"`.
  */
 export function phraseSearch(term: string): { $search: string } {
-	const phrase = term.replaceAll('"', " ").replace(/\s+/g, " ").trim();
+	const phrase = term.replaceAll('"', " ").replace(/\s+/gu, " ").trim();
 	return { $search: `"${phrase}"` };
 }
 

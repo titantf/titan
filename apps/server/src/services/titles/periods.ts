@@ -4,7 +4,7 @@
 export const DAY_MS = 86_400_000;
 export const WEEK_MS = 7 * DAY_MS;
 
-const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_KEY_RE = /^\d{4}-\d{2}-\d{2}$/u;
 
 /** "YYYY-MM-DD" of the UTC day of `at`. */
 export const utcDayKey = (at: Date): string => at.toISOString().slice(0, 10);

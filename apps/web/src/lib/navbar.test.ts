@@ -28,7 +28,7 @@ import {
 const MIN_ICON_CONTRAST = 3;
 const WHITE = "#ffffff";
 const BLACK = "#000000";
-const LIGHT_DARK_PAIR = /^light-dark\(#[0-9a-f]{6}, #[0-9a-f]{6}\)$/;
+const LIGHT_DARK_PAIR = /^light-dark\(#[0-9a-f]{6}, #[0-9a-f]{6}\)$/u;
 /** The dim dark page (oklch 0.17 0.008 245). */
 const DIM_PAGE = "#0d1013";
 

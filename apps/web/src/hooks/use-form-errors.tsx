@@ -11,7 +11,7 @@ const isControl = (el: Element): el is Control =>
 	el instanceof HTMLSelectElement ||
 	el instanceof HTMLTextAreaElement;
 
-const REQUIRED_MARK = /\s*\*\s*$/;
+const REQUIRED_MARK = /\s*\*\s*$/u;
 
 /** The visible label of a control (for the error summary). */
 function fieldName(el: Control): string {

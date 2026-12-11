@@ -23,7 +23,7 @@ import { rank, withoutOwnerBoost } from "./rank";
 import type { RawScore } from "./sources";
 import { DAILY_SOURCES, weekGameXp, weekPlayedSeconds } from "./sources";
 
-const HEX_COLOR = /^[0-9a-f]{3,8}$/i;
+const HEX_COLOR = /^[0-9a-f]{3,8}$/iu;
 
 export interface Scored extends Ranked {
 	isPrivate: boolean;

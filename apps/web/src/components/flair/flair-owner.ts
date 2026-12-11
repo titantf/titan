@@ -2,7 +2,7 @@
 // "Show other players' flair" rule. No catalog import: the root layout's
 // <FlairViewerStyle> uses it on every page. Tested in flair-model.test.ts.
 
-const STEAMID64_RE = /^\d{17}$/;
+const STEAMID64_RE = /^\d{17}$/u;
 
 /** A SteamID64 safe to put in a CSS attribute selector, else "". */
 export const safeSteamId = (steamId: string | null | undefined): string =>

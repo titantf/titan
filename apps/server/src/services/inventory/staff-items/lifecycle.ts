@@ -37,7 +37,7 @@ import { StaffItemError, staffItemNotFound } from "./rules";
 type ObjectId = mongoose.Types.ObjectId;
 
 const COPY_SUFFIX = " (copy)";
-const GIFT_OR_EXP = /gift|exppack/i;
+const GIFT_OR_EXP = /gift|exppack/iu;
 
 /** POST /items/:id/retire and /restore. */
 export async function setStaffItemRetired(

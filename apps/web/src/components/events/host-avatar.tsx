@@ -4,7 +4,7 @@ import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { smallAvatar } from "@/lib/avatar";
 import type { PublicProfile } from "./types";
 
-const HEX_COLOR_RE = /^[0-9a-f]{3,8}$/i;
+const HEX_COLOR_RE = /^[0-9a-f]{3,8}$/iu;
 
 export const avatarUrl = (avatar: string) =>
 	avatar.startsWith("https://") ? avatar : undefined;

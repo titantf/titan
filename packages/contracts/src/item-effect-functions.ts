@@ -167,7 +167,7 @@ export function publicEffectFunction(item: {
 	return parsed.ok ? composeEffectFunction(parsed.value) : null;
 }
 
-const PLACEHOLDER_RE = /\{(name|team)\}/g;
+const PLACEHOLDER_RE = /\{(name|team)\}/gu;
 
 /** A template with its placeholders filled ("{name} joined {team}"). */
 export function renderEffectTemplate(

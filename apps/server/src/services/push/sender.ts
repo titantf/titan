@@ -45,7 +45,7 @@ const TITLE_MAX = 80;
 const BODY_MAX = 178;
 
 const clip = (text: string, max: number) => {
-	const clean = text.replace(/\s+/g, " ").trim();
+	const clean = text.replace(/\s+/gu, " ").trim();
 	return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
 };
 

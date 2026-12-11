@@ -76,7 +76,7 @@ function VideoEmbed({
 	);
 }
 
-const LINK_ONLY_PARAGRAPH = /<p>(\s*<a\s[^>]*>[^<]+<\/a>\s*)<\/p>/g;
+const LINK_ONLY_PARAGRAPH = /<p>(\s*<a\s[^>]*>[^<]+<\/a>\s*)<\/p>/gu;
 
 /**
  * A link on a line of its own in the message becomes the card's button: the

@@ -13,7 +13,7 @@ const SKIP = "img.emote, img.fm-emote, a img";
 /** Smaller than this on both sides is an icon, not a picture. */
 const ICON = 64;
 /** Pictures that end in a file name say nothing as a caption. */
-const FILE_NAME = /\.(?:avif|gif|jpe?g|png|webp)$/i;
+const FILE_NAME = /\.(?:avif|gif|jpe?g|png|webp)$/iu;
 const HIDDEN_SPOILER = '.spoiler:not([aria-expanded="true"])';
 
 /** The look of a picture in post HTML that opens the viewer. */

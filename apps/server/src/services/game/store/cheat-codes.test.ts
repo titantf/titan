@@ -49,7 +49,7 @@ const MOONWALK = 7003;
 const BIGHEADS = 7004;
 const CHEAT_UNKNOWN = 7005;
 const CHEAT_WRONG_TYPE = 7006;
-const SHARED_COOLDOWN_RE = /in \d+ seconds/;
+const SHARED_COOLDOWN_RE = /in \d+ seconds/u;
 
 async function seedCheats() {
 	return await seedItems([

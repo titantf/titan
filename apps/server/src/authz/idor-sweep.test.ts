@@ -22,7 +22,7 @@ const enabled = Boolean(
 );
 const REUSE = process.env.AUTHZ_IDOR_DATABASE_URL;
 const DB_URL = testDatabaseUrl("authz_idor", REUSE);
-if (!/\/hype_test[^/?]*/.test(DB_URL)) {
+if (!/\/hype_test[^/?]*/u.test(DB_URL)) {
 	throw new Error("AUTHZ_IDOR_DATABASE_URL must name a hype_test_* database");
 }
 process.env.DATABASE_URL = DB_URL;
@@ -53,7 +53,7 @@ const { sample, withIds } = await import("./sample");
 const app = createApp();
 const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
 const env = { auth, origin: ORIGIN, secret: ENV.BETTER_AUTH_SECRET };
-const SKIP_COLLECTIONS = /^(system\.|idempotency|rate|session|seed_)/;
+const SKIP_COLLECTIONS = /^(system\.|idempotency|rate|session|seed_)/u;
 const ID_PARAMS = new Set(["id", "commentId", "contractId", "number", "round"]);
 
 /**
@@ -177,7 +177,7 @@ beforeAll(async () => {
 		paths: Record<string, Record<string, Record<string, unknown>>>;
 	};
 	for (const [path, methods] of Object.entries(spec.paths)) {
-		const params = [...path.matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? "");
+		const params = [...path.matchAll(/\{(\w+)\}/gu)].map((m) => m[1] ?? "");
 		if (!params.some((p) => ID_PARAMS.has(p))) {
 			continue;
 		}
@@ -239,7 +239,7 @@ describe.skipIf(!enabled)("IDOR sweep", () => {
 					continue;
 				}
 				const url = op.path.replace(
-					/\{(\w+)\}/g,
+					/\{(\w+)\}/gu,
 					(_m, name: string) => value(name) ?? "1"
 				);
 				ip += 1;

@@ -9,7 +9,7 @@ import { apiGetOrNull } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Super Jackpot" };
 
-const HASH = /^[a-f0-9]{64}$/i;
+const HASH = /^[a-f0-9]{64}$/iu;
 
 export default async function JackpotPage({
 	searchParams,

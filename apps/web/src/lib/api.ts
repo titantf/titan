@@ -14,7 +14,7 @@ import { isMalformedRef, orNotFound, orNull } from "./page-read";
 export { ApiError } from "./api-client";
 export { isMalformedRef } from "./page-read";
 
-const TRAILING_SLASH = /\/$/;
+const TRAILING_SLASH = /\/$/u;
 
 /**
  * Server-side (RSC / route handlers / server actions) fetch to the Hono API.

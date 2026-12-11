@@ -11,8 +11,8 @@ export const ITEM_IMAGE_UNKNOWN = "/assets/images/items/unknown.png";
 /** Image for the "random from favourites" loadout entry (legacy 'random'). */
 export const ITEM_IMAGE_RANDOM = "/assets/images/items/random.png";
 
-const ABSOLUTE_HTTP_RE = /^https?:\/\//i;
-const LEADING_SLASHES_RE = /^\/+/;
+const ABSOLUTE_HTTP_RE = /^https?:\/\//iu;
+const LEADING_SLASHES_RE = /^\/+/u;
 const ASSETS_PREFIX = "assets/";
 
 /**
@@ -106,7 +106,7 @@ export const QUALITY_RGB: Record<ItemQuality, string> = {
 	Uncommon: "rgb(0 170 76)",
 };
 
-const RGB_PARTS = /\d+/g;
+const RGB_PARTS = /\d+/gu;
 
 /** "rgb(26 166 145)" → "1AA691" (SourcePawn colour tables, chat colour codes). */
 export function qualityHex(quality: ItemQuality): string {

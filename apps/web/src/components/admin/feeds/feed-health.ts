@@ -158,8 +158,8 @@ export const OWN_HOSTS: readonly string[] = [
 	"media.titan.tf",
 ];
 
-const IP_V4 = /^\d{1,3}(\.\d{1,3}){3}$/;
-const TRAILING_SLASH = /\/+$/;
+const IP_V4 = /^\d{1,3}(\.\d{1,3}){3}$/u;
+const TRAILING_SLASH = /\/+$/u;
 
 /** Two addresses that mean the same feed (case of host, trailing slash). */
 export function sameFeedUrl(a: string, b: string): boolean {

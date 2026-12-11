@@ -26,7 +26,7 @@ import { createSimServer } from "../testing/sim";
 import { HOP_PARTNERS, resetHopPartnerCache } from "./hop-partners";
 import { getJson, PLAYER, userIdOf } from "./testing";
 
-const WEAK_ETAG_RE = /^W\/"[0-9a-f]{32}"$/;
+const WEAK_ETAG_RE = /^W\/"[0-9a-f]{32}"$/u;
 
 let app: App;
 const realFetch = globalThis.fetch;

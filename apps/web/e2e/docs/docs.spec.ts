@@ -14,14 +14,14 @@ import { expect, test } from "@playwright/test";
 /** Main-site origin the docs were built with (NEXT_PUBLIC_SITE_URL). */
 const SITE_URL = (
 	process.env.DOCS_E2E_SITE_URL ?? "https://titan.example"
-).replace(/\/+$/, "");
+).replace(/\/+$/u, "");
 
 const COMPONENT_TAG =
-	/<\/?(SiteLink|Tabs|Tab|Callout|Steps|Step|Accordions|Accordion|Cards|Card)\b/;
-const FENCE = /^\s*(```|~~~)/;
-const LOC = /<loc>([^<]+)<\/loc>/g;
-const DOCS_HREF = /href="(\/docs[^"#?]*)(?:#([^"]*))?"/g;
-const ID_ATTR = /\bid="([^"]+)"/g;
+	/<\/?(SiteLink|Tabs|Tab|Callout|Steps|Step|Accordions|Accordion|Cards|Card)\b/u;
+const FENCE = /^\s*(```|~~~)/u;
+const LOC = /<loc>([^<]+)<\/loc>/gu;
+const DOCS_HREF = /href="(\/docs[^"#?]*)(?:#([^"]*))?"/gu;
+const ID_ATTR = /\bid="([^"]+)"/gu;
 
 async function docsPaths(page: Page): Promise<string[]> {
 	const res = await page.request.get("/sitemap.xml");
@@ -119,7 +119,7 @@ test.describe("docs site", () => {
 		}
 		const broken = links
 			.filter(({ hash, to }) => {
-				const ids = pages.get(to.replace(/\/$/, "") || "/");
+				const ids = pages.get(to.replace(/\/$/u, "") || "/");
 				return !ids || (hash !== "" && !ids.has(decodeURIComponent(hash)));
 			})
 			.map(({ from, hash, to }) => `${from} → ${to}${hash ? `#${hash}` : ""}`);

@@ -51,7 +51,7 @@ export interface SteamCodeExchangeResponse {
 
 /** `ExponentPushToken[…]` / `ExpoPushToken[…]` as returned by `getExpoPushTokenAsync()`. */
 export const EXPO_PUSH_TOKEN_RE =
-	/^Expo(?:nent)?PushToken\[[A-Za-z0-9_-]{8,200}\]$/;
+	/^Expo(?:nent)?PushToken\[[A-Za-z0-9_-]{8,200}\]$/u;
 
 /** A user keeps at most this many devices; registering an 11th drops the least recently used. */
 export const MAX_PUSH_TOKENS_PER_USER = 10;

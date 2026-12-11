@@ -15,7 +15,7 @@ import { ServerLobby } from "./server-lobby";
 import type { BrowserResponse, CostsResponse } from "./types";
 import { REGIONS } from "./utils";
 
-const PLACE_RE = /^[A-Z]{2}$/;
+const PLACE_RE = /^[A-Z]{2}$/u;
 
 async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
 	try {

@@ -42,7 +42,7 @@ export function mergeUpcoming(
 		.sort((a, b) => a.startAt.localeCompare(b.startAt));
 }
 
-const SERVER_ADDRESS_RE = /^[\w.-]+(?::\d{1,5})?$/;
+const SERVER_ADDRESS_RE = /^[\w.-]+(?::\d{1,5})?$/u;
 
 /** `steam://connect/<ip>` for an event server address, when it looks like one. */
 export function connectUrlFor(serverIp: string): string | null {

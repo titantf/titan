@@ -29,9 +29,9 @@ interface CalendarLean {
 	visible: boolean;
 }
 
-const URL_RE = /https?:\/\/\S+/g;
-const WORD_RE = /[A-Za-z'-]+/g;
-const TAG_RE = /<[^>]*>/g;
+const URL_RE = /https?:\/\/\S+/gu;
+const WORD_RE = /[A-Za-z'-]+/gu;
+const TAG_RE = /<[^>]*>/gu;
 
 /** Legacy estimate_reading_time: 200 wpm → "N sec" under a minute else "Nm". */
 export function readingTime(content: string): string {

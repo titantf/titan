@@ -15,7 +15,7 @@ import {
 	viewerCount,
 } from "./media-viewer";
 
-const TRIGGER = /<button[^>]*aria-haspopup="dialog"/g;
+const TRIGGER = /<button[^>]*aria-haspopup="dialog"/gu;
 
 describe("viewer text", () => {
 	test("counts as 3 of 12", () => {

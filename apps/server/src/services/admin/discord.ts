@@ -25,7 +25,7 @@ export const DISCORD_CHANNEL_KEYS = Object.keys(
 ) as DiscordChannel[];
 
 const WEBHOOK_RE =
-	/^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
+	/^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/u;
 
 export function webhookUrl(channel: DiscordChannel): string | null {
 	const value = ENV[DISCORD_CHANNELS[channel].env]?.trim();

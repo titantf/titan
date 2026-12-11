@@ -56,9 +56,9 @@ initLogger({
 	silent: true,
 });
 
-const REQUEST_ID_SHAPE = /^[\w-]{8,}$/;
-const GENERIC_TOPIC_ENTRY = /POST \/api\/support\/admin\/help\/categories/;
-const SPECIFIC_STOCK_ENTRY = /set key stock: priceCents/;
+const REQUEST_ID_SHAPE = /^[\w-]{8,}$/u;
+const GENERIC_TOPIC_ENTRY = /POST \/api\/support\/admin\/help\/categories/u;
+const SPECIFIC_STOCK_ENTRY = /set key stock: priceCents/u;
 
 const settle = () => new Promise((r) => setTimeout(r, 20));
 

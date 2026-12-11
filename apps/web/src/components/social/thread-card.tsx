@@ -13,7 +13,7 @@ import { AuthorAvatar, AuthorLine } from "./author";
 import { TimeAgo } from "./time-ago";
 import type { ThreadCard as ThreadCardT } from "./types";
 
-const HEX_RE = /^[0-9a-f]{3}([0-9a-f]{3})?$/i;
+const HEX_RE = /^[0-9a-f]{3}([0-9a-f]{3})?$/iu;
 
 /** Forum thread card (feed interleave + profile Forum tab). */
 export function ThreadCard({ thread }: { thread: ThreadCardT }) {

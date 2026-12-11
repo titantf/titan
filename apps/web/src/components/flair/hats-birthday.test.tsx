@@ -13,7 +13,7 @@ import { BIRTHDAY_HAT_SHAPES } from "./hats-birthday";
 const read = (file: string) =>
 	readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
 const css = read("flair-birthday.css");
-const KEYFRAMES_RE = /@keyframes\s+([\w-]+)/g;
+const KEYFRAMES_RE = /@keyframes\s+([\w-]+)/gu;
 
 describe("birthday hats", () => {
 	test("keyframe names are their own (a shared name would restyle other flair)", () => {
@@ -51,7 +51,7 @@ describe("birthday hats", () => {
 			expect(css).toContain(`.flair-hat--birthday-${year} {`);
 		}
 		// No two years draw the same hat (ignoring the class names).
-		const bodies = drawings.map((d) => d.replace(/class="[^"]*"/g, ""));
+		const bodies = drawings.map((d) => d.replace(/class="[^"]*"/gu, ""));
 		expect(new Set(bodies).size).toBe(bodies.length);
 	});
 

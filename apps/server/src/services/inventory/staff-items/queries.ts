@@ -42,7 +42,7 @@ type ObjectId = mongoose.Types.ObjectId;
 type Filter = Record<string, unknown>;
 
 const HISTORY_MAX = 50;
-const LEGACY_ID = /^\d{1,9}$/;
+const LEGACY_ID = /^\d{1,9}$/u;
 const NOT_RETIRED = { retiredAt: null };
 const PRICED = { price: { $gt: 0 } };
 

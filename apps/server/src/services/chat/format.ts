@@ -23,7 +23,7 @@ export const CHANNEL_INITIAL_LIMIT = 100;
 export const CHANNEL_PAGE_LIMIT = 50;
 
 /** Legacy emote token regex: `/:[^:\s]*(?:::[^:\s]*)*:/`. */
-const EMOTE_TOKEN_RE = /:[^:\s]*(?:::[^:\s]*)*:/g;
+const EMOTE_TOKEN_RE = /:[^:\s]*(?:::[^:\s]*)*:/gu;
 
 /** Unique emote names referenced as `:name:` in a message (colons stripped, trimmed). */
 export function extractEmoteNames(message: string): string[] {
@@ -37,11 +37,11 @@ export function extractEmoteNames(message: string): string[] {
 	return [...names];
 }
 
-const TITAN_PREFIX_RE = /Titan.TF.*[|-] /i;
-const AOT_PREFIX_RE = /Attack on Teufort Official Server.*[|-] /;
-const WINNER_PREFIX_RE = /WINNER.TF.*[|-] /;
-const DECORATION_RE = /[◄►✦]/g;
-const GLOBAL_LABEL_RE = /Titan.TF /i;
+const TITAN_PREFIX_RE = /Titan.TF.*[|-] /iu;
+const AOT_PREFIX_RE = /Attack on Teufort Official Server.*[|-] /u;
+const WINNER_PREFIX_RE = /WINNER.TF.*[|-] /u;
+const DECORATION_RE = /[◄►✦]/gu;
+const GLOBAL_LABEL_RE = /Titan.TF /iu;
 
 /**
  * Display name of a game server from its hostname (legacy chat_post /
@@ -116,5 +116,5 @@ export const normaliseChatMessage = (message: string): string =>
 		.replaceAll("\\n", "")
 		.normalize("NFC")
 		// biome-ignore lint/suspicious/noControlCharactersInRegex: strip control chars from user input
-		.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, "")
+		.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/gu, "")
 		.trim();

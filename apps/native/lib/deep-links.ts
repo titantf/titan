@@ -11,7 +11,7 @@ export type LinkTarget =
 export const FALLBACK_PATH = "/notifications";
 
 const OBJECT_ID = "[a-f0-9]{24}";
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 const NUMBER = "\\d{1,9}";
 
 type Rule = [
@@ -70,10 +70,10 @@ const RULES: Rule[] = [
 	fixed("/leaderboards(?:/overall)?", "/leaderboards"),
 ];
 
-const SCHEME_RE = /^([a-z][a-z0-9+.-]*):/i;
-const SAFE_PATH_RE = /^\/(?!\/)[\w\-./~%]*$/;
-const LEADING_SLASHES_RE = /^\/+/;
-const TRAILING_SLASHES_RE = /\/+$/;
+const SCHEME_RE = /^([a-z][a-z0-9+.-]*):/iu;
+const SAFE_PATH_RE = /^\/(?!\/)[\w\-./~%]*$/u;
+const LEADING_SLASHES_RE = /^\/+/u;
+const TRAILING_SLASHES_RE = /\/+$/u;
 
 interface SplitUrl {
 	path: string;
@@ -165,7 +165,7 @@ export function notificationIdOf(data: unknown): string | null {
 	return typeof id === "string" && OBJECT_ID_RE.test(id) ? id : null;
 }
 
-const AUTH_RETURN_RE = /^(?:[a-z][a-z0-9+.-]*:\/\/)?\/?auth(?:[/?#]|$)/i;
+const AUTH_RETURN_RE = /^(?:[a-z][a-z0-9+.-]*:\/\/)?\/?auth(?:[/?#]|$)/iu;
 
 /**
  * Where an incoming system link (`hype://…`, `+native-intent`) lands: the

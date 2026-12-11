@@ -65,9 +65,9 @@ export const emptyActivityCounts = (): ActivityCounts =>
 		ACTIVITY_KEYS.map((k) => [k, 0])
 	) as unknown as ActivityCounts;
 
-const TITAN_PREFIX = /Titan\.TF.*[|-] /;
-const AOT_PREFIX = /Attack on Teufort Official Server.*[|-] /;
-const WINNER_PREFIX = /WINNER\.TF.*[|-] /;
+const TITAN_PREFIX = /Titan\.TF.*[|-] /u;
+const AOT_PREFIX = /Attack on Teufort Official Server.*[|-] /u;
+const WINNER_PREFIX = /WINNER\.TF.*[|-] /u;
 
 /**
  * Hostname cleaning of save_server_stat.php: "| AOT" → "/ AOT", strip the

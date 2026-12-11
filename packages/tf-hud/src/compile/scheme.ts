@@ -27,7 +27,7 @@ export function schemeFor(file: string): SchemeFile {
 /** Key numbers for our font files, above the ones TF2 registers itself. */
 const FIRST_FONT_FILE_KEY = 90;
 const DEFAULT_WEIGHT = 500;
-const NOT_NAME = /[^a-z0-9]/gi;
+const NOT_NAME = /[^a-z0-9]/giu;
 
 export interface GlyphFont {
 	family: string;

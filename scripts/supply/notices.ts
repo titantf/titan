@@ -62,11 +62,11 @@ export interface PackageNotice {
 	version: string;
 }
 
-const LICENSE_FILE = /^(licen[cs]e|copying|notice)(\b|[-_.])/i;
-const SPDX_SPLIT = /\s+(?:OR|AND)\s+|[()]/;
+const LICENSE_FILE = /^(licen[cs]e|copying|notice)(\b|[-_.])/iu;
+const SPDX_SPLIT = /\s+(?:OR|AND)\s+|[()]/u;
 const NODE_MODULES = `${sep}node_modules${sep}`;
-const NUL_PREFIX = /^\0/;
-const QUERY = /\?.*$/;
+const NUL_PREFIX = /^\0/u;
+const QUERY = /\?.*$/u;
 
 /** True when every id of an SPDX expression is allowed (OR: any branch). */
 export function licenseAllowed(expression: string): boolean {
@@ -79,7 +79,7 @@ export function licenseAllowed(expression: string): boolean {
 	}
 	if (expr.includes(" OR ")) {
 		return expr
-			.replace(/^\(|\)$/g, "")
+			.replace(/^\(|\)$/gu, "")
 			.split(" OR ")
 			.some((part) => licenseAllowed(part));
 	}
@@ -430,7 +430,7 @@ if (import.meta.main) {
 		if (missing.length > 0) {
 			fail(`${file} does not list ${missing.join(", ")}`);
 		}
-		const packages = text.match(/^={72}$/gm)?.length ?? 0;
+		const packages = text.match(/^={72}$/gmu)?.length ?? 0;
 		console.log(
 			`notices: ${relative(process.cwd(), file)} lists ${packages} packages`
 		);

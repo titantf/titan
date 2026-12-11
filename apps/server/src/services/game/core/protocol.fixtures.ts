@@ -7,7 +7,7 @@ export const A = "76561198000004321";
 export const B = "76561198000000001";
 export const C = "76561198000000002";
 
-export const REV_RE = /^\d{16}$/;
+export const REV_RE = /^\d{16}$/u;
 
 export type Sections = Record<string, Record<string, unknown> | undefined>;
 

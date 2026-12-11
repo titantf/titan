@@ -110,7 +110,7 @@ describe("LeaderboardPodium markup", () => {
 		renderToStaticMarkup(
 			createElement(LeaderboardPodium, { entries, metricLabel: "score" })
 		);
-	const text = (html: string) => html.replace(/<[^>]+>/g, "");
+	const text = (html: string) => html.replace(/<[^>]+>/gu, "");
 
 	test("an ordered list, best first, each place read as ordinal, name, value", () => {
 		const html = render([
@@ -130,13 +130,13 @@ describe("LeaderboardPodium markup", () => {
 
 	test("one or two places still render; none renders nothing", () => {
 		expect(
-			render([{ name: "Solo", rank: 1, value: "1 score" }]).match(/<li /g)
+			render([{ name: "Solo", rank: 1, value: "1 score" }]).match(/<li /gu)
 		).toHaveLength(1);
 		expect(
 			render([
 				{ name: "A", rank: 1, value: "2 score" },
 				{ name: "B", rank: 2, value: "1 score" },
-			]).match(/<li /g)
+			]).match(/<li /gu)
 		).toHaveLength(2);
 		expect(render([])).toBe("");
 	});

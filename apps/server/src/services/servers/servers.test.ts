@@ -118,7 +118,7 @@ const heartbeat = (overrides: Record<string, unknown> = {}) => ({
 	...overrides,
 });
 
-const ALIAS_RE = /\balias: "([^"]*)"/g;
+const ALIAS_RE = /\balias: "([^"]*)"/gu;
 
 describe("connect targets (steam://connect/<alias|address>)", () => {
 	test("a display name in alias falls back to the address", () => {

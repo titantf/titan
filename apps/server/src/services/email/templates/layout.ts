@@ -28,7 +28,7 @@ const FONT =
 
 export const esc = (value: unknown): string => escapeHtml(String(value ?? ""));
 
-const SAFE_URL = /^https?:\/\//i;
+const SAFE_URL = /^https?:\/\//iu;
 
 /** An absolute http(s) URL, or the site URL of a path. Anything else becomes the site root. */
 export function linkUrl(target: string): string {
@@ -41,8 +41,8 @@ export function linkUrl(target: string): string {
 /** Where players change what we send (the Settings email section). */
 export const EMAIL_SETTINGS_PATH = "/settings";
 
-const LINE_BREAKS = /[\r\n\t]+/g;
-const SPACES = / {2,}/g;
+const LINE_BREAKS = /[\r\n\t]+/gu;
+const SPACES = / {2,}/gu;
 const SUBJECT_MAX = 150;
 
 /** One header-safe line: no CR/LF (header injection), no runs of spaces, capped. */

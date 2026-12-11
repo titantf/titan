@@ -32,7 +32,7 @@ import {
 } from "./auth";
 
 /** Never store a server token echoed by a console command (§8). */
-const TOKEN_RE = /gs_[A-Za-z0-9_-]{20,}/g;
+const TOKEN_RE = /gs_[A-Za-z0-9_-]{20,}/gu;
 
 export const redactTokens = (text: string) =>
 	text.replace(TOKEN_RE, "gs_[redacted]");

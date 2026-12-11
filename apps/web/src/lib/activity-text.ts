@@ -7,7 +7,7 @@ export interface ActivityText {
 	text: string;
 }
 
-const SAFE_PATH = /^\/(?!\/)/;
+const SAFE_PATH = /^\/(?!\/)/u;
 
 const str = (value: unknown): string | null =>
 	typeof value === "string" && value.trim() ? value.trim() : null;

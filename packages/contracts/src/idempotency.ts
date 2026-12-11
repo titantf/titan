@@ -14,7 +14,7 @@ export const IDEMPOTENCY_HEADER = "Idempotency-Key";
 export const IDEMPOTENT_REPLAY_HEADER = "Idempotent-Replayed";
 
 const UUID_RE =
-	/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+	/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 export const isIdempotencyKey = (value: unknown): value is string =>
 	typeof value === "string" && UUID_RE.test(value);

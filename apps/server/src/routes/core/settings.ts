@@ -171,7 +171,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 				$set.contactEmail = body.contactEmail;
 			}
 			if (body.statusText !== undefined) {
-				$set.statusText = cleanText(body.statusText, 140).replace(/\n/g, " ");
+				$set.statusText = cleanText(body.statusText, 140).replace(/\n/gu, " ");
 			}
 			if (body.bio !== undefined) {
 				$set.bio = cleanText(body.bio, 5000);

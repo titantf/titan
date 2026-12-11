@@ -26,7 +26,7 @@ import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 const TRADE_URL_RE =
-	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d{1,12}&token=[a-zA-Z0-9_-]{1,16}$/;
+	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d{1,12}&token=[a-zA-Z0-9_-]{1,16}$/u;
 
 export function PrivacySettings() {
 	const { data, isPending } = useSettings();

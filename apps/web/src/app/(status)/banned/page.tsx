@@ -8,8 +8,8 @@ import type { BanStatus } from "@/components/core/types";
 import { apiGetOrNull } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 
-const STEAM_ID64_RE = /^\d{17}$/;
-const BAN_TOKEN_RE = /^\d{17}\.\d{1,12}\.[A-Za-z0-9_-]{43}$/;
+const STEAM_ID64_RE = /^\d{17}$/u;
+const BAN_TOKEN_RE = /^\d{17}\.\d{1,12}\.[A-Za-z0-9_-]{43}$/u;
 
 export const metadata: Metadata = { title: "Banned" };
 

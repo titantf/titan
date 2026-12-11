@@ -24,9 +24,9 @@ export const GRADIENT_PARAM = "g";
 export const GRADIENT_DESCRIPTION = "A random gradient, every time.";
 
 const COMBINING_MARKS = /\p{M}/gu;
-const APOSTROPHES = /['’]/g;
-const NON_SLUG = /[^a-z0-9]+/g;
-const EDGE_DASHES = /^-+|-+$/g;
+const APOSTROPHES = /['’]/gu;
+const NON_SLUG = /[^a-z0-9]+/gu;
+const EDGE_DASHES = /^-+|-+$/gu;
 
 /** "Ed's Sunset Gradient" → "eds-sunset-gradient", "Black Rosé" → "black-rose". */
 export function gradientSlug(name: string): string {

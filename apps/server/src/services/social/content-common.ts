@@ -19,8 +19,8 @@ import type { Viewer } from "./viewer";
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
 
-const URL_RE = /https?:\/\/\S+/g;
-const WORD_RE = /[A-Za-z'-]+/g;
+const URL_RE = /https?:\/\/\S+/gu;
+const WORD_RE = /[A-Za-z'-]+/gu;
 
 /** Legacy estimate_reading_time(): 200 wpm; "<m>m" or "<s> sec" under a minute. */
 export function estimateReadingTime(markdown: string): string {

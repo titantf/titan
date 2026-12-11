@@ -8,8 +8,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 /** Lifetime of a ban token (time to read the ban and write an appeal). */
 export const BAN_TOKEN_TTL_SECONDS = 60 * 60;
 
-const STEAM_ID_RE = /^\d{17}$/;
-const TOKEN_RE = /^(\d{17})\.(\d{1,12})\.([A-Za-z0-9_-]{43})$/;
+const STEAM_ID_RE = /^\d{17}$/u;
+const TOKEN_RE = /^(\d{17})\.(\d{1,12})\.([A-Za-z0-9_-]{43})$/u;
 
 const mac = (secret: string, body: string) =>
 	createHmac("sha256", secret).update(`ban-token:${body}`).digest("base64url");

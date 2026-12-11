@@ -28,7 +28,7 @@ import {
 
 export * from "./supply-limits";
 
-const idSchema = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
+const idSchema = z.string().regex(/^[a-f0-9]{24}$/iu, "Invalid id");
 const priceSchema = z.number().int().min(1).max(SUPPLY_MAX_PRICE);
 
 /* -------------------------------- responses ------------------------------- */

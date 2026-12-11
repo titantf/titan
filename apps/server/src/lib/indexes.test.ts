@@ -11,7 +11,7 @@ import { assertCriticalIndexes } from "./indexes";
 const DB_URL =
 	process.env.INDEXES_TEST_DATABASE_URL ?? testDatabaseUrl("critical_indexes");
 
-const MISSING_KEY_PAYMENT = /Missing unique indexes[\s\S]*KeyPayment/;
+const MISSING_KEY_PAYMENT = /Missing unique indexes[\s\S]*KeyPayment/u;
 
 const keyPaymentMissing = async () =>
 	(await findMissingUniqueIndexes()).filter(

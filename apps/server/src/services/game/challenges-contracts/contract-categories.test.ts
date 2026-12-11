@@ -44,7 +44,7 @@ import type { SimServer } from "../testing/sim";
 import { createSimServer } from "../testing/sim";
 import { sweepOverdueContracts } from "./contract-sweep";
 
-const ABANDON_REASON_RE = /contracts.abandon/;
+const ABANDON_REASON_RE = /contracts.abandon/u;
 
 setDefaultTimeout(30_000);
 

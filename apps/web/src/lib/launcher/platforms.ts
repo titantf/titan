@@ -104,8 +104,8 @@ export interface Visitor {
 	os: LauncherOs | null;
 }
 
-const MOBILE_OR_CHROMEOS = /Android|iPhone|iPad|iPod|CrOS/i;
-const ARM_UA = /aarch64|arm64|armv\d/i;
+const MOBILE_OR_CHROMEOS = /Android|iPhone|iPad|iPod|CrOS/iu;
+const ARM_UA = /aarch64|arm64|armv\d/iu;
 
 const CLIENT_HINT_OS: Record<string, LauncherOs> = {
 	linux: "linux",

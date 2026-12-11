@@ -15,15 +15,15 @@ const WEB = join(import.meta.dir, "../..");
 const APP = join(WEB, "src/app");
 const DOCS_CONTENT = join(WEB, "../fumadocs/content/docs");
 
-const GROUP = /^\(.+\)$/;
-const SOURCE_FILE = /\.(tsx?|mdx?)$/;
-const TITAN_LINK = /https?:\/\/(?:www\.)?titan\.tf(\/[\w./-]*)?/g;
-const PARAM = /^:(\w+)(?:\((.+)\))?([*+])?$/;
-const CATCH_ALL = /^\[\.\.\.\w+\]$/;
-const OPTIONAL_CATCH_ALL = /^\[\[\.\.\.\w+\]\]$/;
-const DYNAMIC = /^\[\w+\]$/;
-const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
-const QUERY = /\?.*$/;
+const GROUP = /^\(.+\)$/u;
+const SOURCE_FILE = /\.(tsx?|mdx?)$/u;
+const TITAN_LINK = /https?:\/\/(?:www\.)?titan\.tf(\/[\w./-]*)?/gu;
+const PARAM = /^:(\w+)(?:\((.+)\))?([*+])?$/u;
+const CATCH_ALL = /^\[\.\.\.\w+\]$/u;
+const OPTIONAL_CATCH_ALL = /^\[\[\.\.\.\w+\]\]$/u;
+const DYNAMIC = /^\[\w+\]$/u;
+const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/gu;
+const QUERY = /\?.*$/u;
 
 /** Sample values for the `:name` segments of legacy sources. */
 const SAMPLE: Record<string, string> = {

@@ -63,7 +63,7 @@ export function DesignItemCard({
 	);
 }
 
-const RGB = /rgb\((\d+) (\d+) (\d+)\)/;
+const RGB = /rgb\((\d+) (\d+) (\d+)\)/u;
 
 /** `QUALITY_RGB` ("rgb(126 126 126)") as `#rrggbb`, for `readableColor`. */
 function qualityHex(quality: string): string | null {

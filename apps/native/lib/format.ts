@@ -39,7 +39,7 @@ export function timeAgo(date: string | number | Date): string {
 
 /** "coinflip.won" → "Coinflip won" */
 export const humanize = (type: string): string => {
-	const text = type.replace(/[._-]+/g, " ").trim();
+	const text = type.replace(/[._-]+/gu, " ").trim();
 	return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
@@ -51,11 +51,11 @@ const ENTITIES: Record<string, string> = {
 	nbsp: " ",
 	quot: '"',
 };
-const BLOCK_END_RE = /<\/(p|div|li|h[1-6]|blockquote|pre|tr)>/gi;
-const BR_RE = /<br\s*\/?>/gi;
-const TAG_RE = /<[^>]*>/g;
-const ENTITY_RE = /&(#x?[0-9a-f]+|[a-z]+);/gi;
-const BLANK_LINES_RE = /\n{3,}/g;
+const BLOCK_END_RE = /<\/(p|div|li|h[1-6]|blockquote|pre|tr)>/giu;
+const BR_RE = /<br\s*\/?>/giu;
+const TAG_RE = /<[^>]*>/gu;
+const ENTITY_RE = /&(#x?[0-9a-f]+|[a-z]+);/giu;
+const BLANK_LINES_RE = /\n{3,}/gu;
 
 /** Sanitized server HTML → readable plain text (React Native has no HTML view). */
 export function htmlToText(html: string): string {
@@ -144,9 +144,9 @@ export function formatDateTime(date: string | number | Date): string {
 	});
 }
 
-const DOLLARS_RE = /^\d{1,7}(?:\.\d{1,2})?$/;
-const DOLLAR_SIGN_RE = /^\$/;
-const THOUSANDS_RE = /,/g;
+const DOLLARS_RE = /^\d{1,7}(?:\.\d{1,2})?$/u;
+const DOLLAR_SIGN_RE = /^\$/u;
+const THOUSANDS_RE = /,/gu;
 
 /** "12.5" / "$12.50" → 1250 cents; null when not a positive amount. */
 export function parseDollars(input: string): number | null {

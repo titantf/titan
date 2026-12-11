@@ -112,11 +112,11 @@ function routeFiles(dir: string): string[] {
 }
 
 const ROUTE_RE =
-	/(?:\n[ \t]*|\b\w*Routes)\.(get|post|put|patch|delete|all)\(\s*"([^"]*)"/g;
-const RETURNS_201_RE = /[,?:]\s*201\s*[):]/;
-const DOCUMENTS_201_RE = /status:\s*201/;
-const GENERIC_CONFLICT_RE = /\bconflict\(\s*"/;
-const TO_OBJECT_RE = /c\.json\(\s*[\w.]+\.toObject\(\)/;
+	/(?:\n[ \t]*|\b\w*Routes)\.(get|post|put|patch|delete|all)\(\s*"([^"]*)"/gu;
+const RETURNS_201_RE = /[,?:]\s*201\s*[):]/u;
+const DOCUMENTS_201_RE = /status:\s*201/u;
+const GENERIC_CONFLICT_RE = /\bconflict\(\s*"/u;
+const TO_OBJECT_RE = /c\.json\(\s*[\w.]+\.toObject\(\)/u;
 
 const FILES = routeFiles(ROUTES_DIR).map((path) => ({
 	name: relative(ROUTES_DIR, path),

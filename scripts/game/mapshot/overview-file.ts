@@ -17,7 +17,7 @@ import type { Rgba } from "./image";
 import { decodeVtf } from "./vtf";
 
 const ENGINE_OVERVIEW_SIZE = 1024;
-const VMT_EXT = /\.vmt$/i;
+const VMT_EXT = /\.vmt$/iu;
 
 /** Reads a game file by its lowercase forward-slash path; null when absent. */
 export type GameFiles = (path: string) => Uint8Array | null;

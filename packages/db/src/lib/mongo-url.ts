@@ -15,7 +15,7 @@ export interface MongoUrlInfo {
 }
 
 const MONGO_URL =
-	/^(mongodb(?:\+srv)?):\/\/(?:[^@/]*@)?([^/?]+)(?:\/([^?]*))?(?:\?(.*))?$/;
+	/^(mongodb(?:\+srv)?):\/\/(?:[^@/]*@)?([^/?]+)(?:\/([^?]*))?(?:\?(.*))?$/u;
 
 export function parseMongoUrl(url: string): MongoUrlInfo {
 	const match = url.trim().match(MONGO_URL);

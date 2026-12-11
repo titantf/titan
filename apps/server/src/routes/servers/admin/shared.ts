@@ -16,8 +16,8 @@ export const text = (max: number) =>
 		.transform((s) => cleanText(s, max));
 
 /** Split a textarea into trimmed non-empty lines (bulk tools). */
-const NEWLINE_RE = /\r?\n/;
-export const LINE_BREAK_RE = /[\r\n]/;
+const NEWLINE_RE = /\r?\n/u;
+export const LINE_BREAK_RE = /[\r\n]/u;
 
 export const lines = (input: string) =>
 	input
@@ -30,7 +30,7 @@ export const newsSchema = z
 		body: text(SERVER_NEWS_MAX_LENGTH).default(""),
 		endsAt: isoDateTimeSchema,
 		link: z
-			.union([z.url({ protocol: /^https?$/ }).max(500), z.literal("")])
+			.union([z.url({ protocol: /^https?$/u }).max(500), z.literal("")])
 			.default(""),
 		startsAt: isoDateTimeSchema,
 		title: text(256).pipe(z.string().min(1, "Title is required")),
@@ -46,7 +46,7 @@ export const serverSchema = z.object({
 		.trim()
 		.min(3)
 		.max(255)
-		.regex(/^[\w.-]+:\d{1,5}$/, "Use host:port"),
+		.regex(/^[\w.-]+:\d{1,5}$/u, "Use host:port"),
 	/** steam://connect target (`host[:port]`); empty → the address is used. */
 	alias: connectAliasSchema.default(""),
 	countryId: z.string().trim().max(8).default(""),
@@ -98,15 +98,15 @@ export const commandSchema = z.object({
 
 export const configSchema = z.object({
 	fastDlBaseUrl: z
-		.union([z.url({ protocol: /^https?$/ }), z.literal("")])
+		.union([z.url({ protocol: /^https?$/u }), z.literal("")])
 		.optional(),
 	mapRequestWebhookUrl: z.string().trim().max(300).optional(),
 	monthlyGoal: z.number().min(0).max(1_000_000).optional(),
 	monthlyGoalCurrency: z.string().trim().min(1).max(8).optional(),
 	patchWebhookUrl: z.string().trim().max(300).optional(),
-	seedRoleId: z.string().trim().regex(/^\d*$/).max(32).optional(),
+	seedRoleId: z.string().trim().regex(/^\d*$/u).max(32).optional(),
 	seedWebhookUrl: z.string().trim().max(300).optional(),
-	siteUrl: z.url({ protocol: /^https?$/ }).optional(),
+	siteUrl: z.url({ protocol: /^https?$/u }).optional(),
 });
 
 export const mask = (url: string) => (url ? `${url.slice(0, 45)}…` : "");

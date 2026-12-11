@@ -5,7 +5,7 @@ import { ENV } from "@/env";
 import { getFeatureFlags } from "@/lib/feature-flags";
 import { getFeatureSwitches } from "@/lib/feature-switches";
 
-const TRAILING_SLASH = /\/$/;
+const TRAILING_SLASH = /\/$/u;
 
 /** Public section pages from the nav, less any section the API holds off. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

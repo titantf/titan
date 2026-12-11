@@ -34,7 +34,7 @@ export const fortuneBetSchema = z
 /** A landmark id of the catalog (the server checks it against the player's map). */
 export const fortuneLandmarkIdSchema = z
 	.string()
-	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Not a landmark id")
+	.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u, "Not a landmark id")
 	.max(40);
 
 export const fortuneSpinSchema = z.object({ bet: fortuneBetSchema });

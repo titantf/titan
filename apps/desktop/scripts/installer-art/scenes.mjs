@@ -25,8 +25,8 @@ export const C = {
 const MARK_BOX = { x: 130, y: -12, w: 820, h: 1088 };
 
 // A scene's own <svg> wrapper, stripped when it is nested in a wider picture.
-const SVG_OPEN = /^<svg[^>]*>/;
-const SVG_CLOSE = /<\/svg>\s*$/;
+const SVG_OPEN = /^<svg[^>]*>/u;
+const SVG_CLOSE = /<\/svg>\s*$/u;
 function markBody(color) {
 	return (
 		`<g fill="${color}" stroke="${color}" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"><path d="M532.2 1024.5 451.2 910.8 484 355.8l48.3-11.7z"/><path d="M484 355.8 368.7 331.4l21.5-64.8c.7-2 2.5-3.4 4.6-3.4l142-4.7z"/><path d="M542.2 1024.5V344.1l48.3 11.7 32.8 555z"/><path d="m590.5 355.7-53.7-97.2 142.9 4.7c2.1.1 3.9 1.4 4.6 3.4l21.5 64.8z"/></g>` +

@@ -10,7 +10,7 @@ const CALLOUT_EDGE = "#f3e6c4";
 const POINTER = "#2a241e";
 const MAX_LINE = 12;
 const MAX_LINES = 3;
-const SPACES = /\s+/;
+const SPACES = /\s+/u;
 
 /** Up to three lines of at most about twelve characters, cut with an ellipsis. */
 export function bubbleLines(phrase: string): string[] {

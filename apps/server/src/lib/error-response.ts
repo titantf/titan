@@ -13,7 +13,7 @@ import { ENV } from "../env.server";
 import { DomainError, errorBody } from "./errors";
 import type { AppEnv } from "./http";
 
-const MALFORMED_JSON_RE = /^Malformed JSON/;
+const MALFORMED_JSON_RE = /^Malformed JSON/u;
 
 const isProd = ENV.NODE_ENV === "production";
 

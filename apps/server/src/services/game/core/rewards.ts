@@ -146,7 +146,7 @@ export function registerRewardHandler(
 
 /* ---------------------------------- grants --------------------------------- */
 
-const LEGACY_ID_RE = /^\d{1,10}$/;
+const LEGACY_ID_RE = /^\d{1,10}$/u;
 
 function itemFilter(ref: string): Record<string, unknown> {
 	if (isObjectIdString(ref)) {

@@ -98,7 +98,7 @@ export const NO_FILTERS: Filters = {
 	sort: "best",
 };
 
-const WHITESPACE = /\s+/;
+const WHITESPACE = /\s+/u;
 
 const hasTag = (s: ServerView, tag: string) =>
 	s.tags.some((t) => t.toLowerCase().includes(tag));

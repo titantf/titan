@@ -18,7 +18,7 @@ import { formatCredits } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Coinflip fairness" };
 
-const HASH = /^[a-f0-9]{64}$/i;
+const HASH = /^[a-f0-9]{64}$/iu;
 
 const SNIPPET = `import { createHash } from "node:crypto";
 

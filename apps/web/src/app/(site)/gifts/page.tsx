@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 	title: "Gift Shop",
 };
 
-const STEAMID64_RE = /^\d{17}$/;
+const STEAMID64_RE = /^\d{17}$/u;
 
 export default async function GiftsPage({
 	searchParams,

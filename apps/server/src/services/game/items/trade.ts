@@ -14,7 +14,7 @@ import { ownerOf } from "./common";
 
 /** Only real Steam trade-offer links are handed out (the field is user-editable on the website). */
 const STEAM_TRADE_URL_RE =
-	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d{1,12}&token=[A-Za-z0-9_-]{1,32}$/;
+	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d{1,12}&token=[A-Za-z0-9_-]{1,32}$/u;
 
 export const safeSteamTradeUrl = (url: unknown): string =>
 	typeof url === "string" && STEAM_TRADE_URL_RE.test(url.trim())

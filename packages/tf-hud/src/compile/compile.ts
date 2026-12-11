@@ -30,8 +30,8 @@ import { SchemeBuilder } from "./scheme";
 /** Where the pristine copies of TF2's files go inside the HUD. */
 export const PRISTINE_ROOT = "_titan/tf2";
 const REFRACT_MATERIAL = "materials/vgui/replay/thumbnails/titan_refract.vmt";
-const NOT_FOLDER = /[^a-z0-9]+/g;
-const EDGE_DASHES = /^-+|-+$/g;
+const NOT_FOLDER = /[^a-z0-9]+/gu;
+const EDGE_DASHES = /^-+|-+$/gu;
 
 const STATE_COLOURS: Record<
 	Exclude<ThemeColour, "text" | "numbers">,

@@ -85,7 +85,7 @@ export function logDetail(detail: string): string {
 		: `${chars.slice(0, LOG_DETAIL_MAX_CHARS - 1).join("")}…`;
 }
 
-const REDIRECT = /redirect/i;
+const REDIRECT = /redirect/iu;
 
 function errorCode(error: unknown): string {
 	if (!(error instanceof Error)) {

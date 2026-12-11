@@ -44,8 +44,8 @@ export interface Catalog {
 /** Reads the catalog; the running server's reloads itself as the files change. */
 export type CatalogProvider = () => Promise<Catalog>;
 
-const PUNCTUATION = /[^a-z0-9 ]+/g;
-const SPACES = / +/g;
+const PUNCTUATION = /[^a-z0-9 ]+/gu;
+const SPACES = / +/gu;
 
 /** Lower case without punctuation, so "bills hat" finds "Bill's Hat". */
 function searchText(text: string): string {

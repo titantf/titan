@@ -41,7 +41,7 @@ export interface FeedRowActions {
 	onTest: (feed: AdminFeed) => void;
 }
 
-const PROTOCOL = /^https?:\/\//;
+const PROTOCOL = /^https?:\/\//u;
 
 function Identity({ feed }: { feed: AdminFeed }) {
 	return (

@@ -27,19 +27,19 @@ const PATTERNS: readonly [ForbiddenOfferKind, RegExp][] = [
 	// not the word "wallet" on its own.
 	[
 		"gift-card",
-		/\bgift\s*-?\s*(?:cards?|codes?)\b|\b(?:steam|amazon|itunes|apple|google\s*play|psn|playstation|xbox|nintendo|visa|g2a)\s*(?:gift\s*)?(?:cards?|codes?|credit)\b|\bsteam\s*wallet\b|\bwallet\s*(?:codes?|funds?|cards?|balance)\b/,
+		/\bgift\s*-?\s*(?:cards?|codes?)\b|\b(?:steam|amazon|itunes|apple|google\s*play|psn|playstation|xbox|nintendo|visa|g2a)\s*(?:gift\s*)?(?:cards?|codes?|credit)\b|\bsteam\s*wallet\b|\bwallet\s*(?:codes?|funds?|cards?|balance)\b/u,
 	],
 	[
 		"crypto",
-		/\b(?:crypto(?:currenc(?:y|ies))?|bitcoins?|btc|eth|ethereum|ether|usdt|usdc|tether|litecoin|ltc|doge(?:coin)?|monero|xmr|bnb|solana|xrp|ripple|nfts?)\b/,
+		/\b(?:crypto(?:currenc(?:y|ies))?|bitcoins?|btc|eth|ethereum|ether|usdt|usdc|tether|litecoin|ltc|doge(?:coin)?|monero|xmr|bnb|solana|xrp|ripple|nfts?)\b/u,
 	],
 	[
 		"real-money",
-		/[$€£¥₽₹₩]\s*\d|\d\s*(?:[$€£¥₽₹₩]|usd|eur|gbp|cad|aud|rub|dollars?|euros?|bucks|quid)\b|\b(?:usd|eur|gbp|dollars?|euros?|bucks|quid|cash|money|pay\s*-?\s*pal|venmo|cash\s*-?\s*app|zelle|revolut|skrill|payoneer|western\s*union|wise\s*transfer|bank\s*transfer|wire\s*transfer|rmt|(?:credit|debit)\s*cards?)\b/,
+		/[$€£¥₽₹₩]\s*\d|\d\s*(?:[$€£¥₽₹₩]|usd|eur|gbp|cad|aud|rub|dollars?|euros?|bucks|quid)\b|\b(?:usd|eur|gbp|dollars?|euros?|bucks|quid|cash|money|pay\s*-?\s*pal|venmo|cash\s*-?\s*app|zelle|revolut|skrill|payoneer|western\s*union|wise\s*transfer|bank\s*transfer|wire\s*transfer|rmt|(?:credit|debit)\s*cards?)\b/u,
 	],
 	[
 		"site-currency",
-		/\btitan\s*(?:\.\s*tf)?\s*(?:credits?|gems?|items?|plus|\+|coins?|tokens?|inventory|market)|\b(?:site|store|black\s*market)\s*(?:credits?|gems?|items?)\b|\bcredits?\b|\bgems?\b|\blucky\s*coins?\b/,
+		/\btitan\s*(?:\.\s*tf)?\s*(?:credits?|gems?|items?|plus|\+|coins?|tokens?|inventory|market)|\b(?:site|store|black\s*market)\s*(?:credits?|gems?|items?)\b|\bcredits?\b|\bgems?\b|\blucky\s*coins?\b/u,
 	],
 ];
 
@@ -52,8 +52,8 @@ const LOOKALIKE_READINGS: readonly Readonly<Record<string, string>>[] = [
 	{ "@": "a", "0": "o", "1": "l", "3": "e", "5": "s" },
 ];
 /** Look-alikes only stand for letters next to letters ("p@ypal", "b1tcoin"). */
-const LOOKALIKE_IN_WORD = /(?<=[a-z])[@0135]|[@0135](?=[a-z])/g;
-const INVISIBLE = /[­​-‏⁠﻿]/g;
+const LOOKALIKE_IN_WORD = /(?<=[a-z])[@0135]|[@0135](?=[a-z])/gu;
+const INVISIBLE = /[­​-‏⁠﻿]/gu;
 
 /** Lower case, compatibility forms folded, invisible characters dropped. */
 function folded(text: string): string {

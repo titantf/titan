@@ -16,7 +16,7 @@ export const REPEAT_OPTIONS: { label: string; value: RepeatInterval }[] = [
 ];
 
 const HOUR_MS = 3_600_000;
-const TRAILING_COMMA_RE = /,$/;
+const TRAILING_COMMA_RE = /,$/u;
 
 /** A new event: starts this minute, lasts an hour, nothing else set. */
 export function newEventValues(now = new Date()): EventFormValues {

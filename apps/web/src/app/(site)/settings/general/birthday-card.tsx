@@ -156,7 +156,7 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 				/>
 			</SettingRow>
 			<SettingRow
-				description={`It runs from midnight to midnight in ${zone.replace(/_/g, " ")}, your timezone under Preferences.${
+				description={`It runs from midnight to midnight in ${zone.replace(/_/gu, " ")}, your timezone under Preferences.${
 					data.privacy.privateProfile
 						? " Your profile is private, so the home page leaves you out. The badge still shows."
 						: ""

@@ -33,8 +33,8 @@ const FLAG_WORDS: Record<string, string> = {
 	z: "Everything (root)",
 };
 
-const LETTER_RE = /^[a-z]$/;
-const IMMUNITY_RE = /^\d{1,3}$/;
+const LETTER_RE = /^[a-z]$/u;
+const IMMUNITY_RE = /^\d{1,3}$/u;
 
 export interface StaffFlags {
 	/** What each known letter allows, in the order the letters were written. */

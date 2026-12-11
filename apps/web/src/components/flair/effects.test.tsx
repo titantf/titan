@@ -6,8 +6,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { EFFECT_SLUGS, EffectArt } from "./art";
 import { flairSlug } from "./flair-model";
 
-const NETWORK_URL_RE = /url\(["']?https?:/;
-const CLASS_RE = /flair-effect (flair-fx-[a-z-]+)/;
+const NETWORK_URL_RE = /url\(["']?https?:/u;
+const CLASS_RE = /flair-effect (flair-fx-[a-z-]+)/u;
 
 const css = ["../../flair.css", "../../flair-effects.css"]
 	.map((f) => readFileSync(new URL(f, import.meta.url), "utf8"))

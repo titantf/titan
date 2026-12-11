@@ -11,7 +11,7 @@ import { isChestFunction, toItemDefView } from "./catalog";
 
 type Id = string | mongoose.Types.ObjectId;
 
-const CHEST_FN_RE = /chest/i;
+const CHEST_FN_RE = /chest/iu;
 
 interface OwnedChest {
 	def: ItemDefView;

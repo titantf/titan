@@ -119,7 +119,7 @@ export function VersionPanel() {
 									onChange={(e) =>
 										setForm((f) => ({
 											...f,
-											[key]: e.target.value.replace(/\D/g, ""),
+											[key]: e.target.value.replace(/\D/gu, ""),
 										}))
 									}
 									value={form[key]}

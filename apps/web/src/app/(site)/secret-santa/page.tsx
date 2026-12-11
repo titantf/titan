@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 	title: "Secret Santa",
 };
 
-const THREAD_ID_RE = /^[a-f0-9]{24}$/i;
+const THREAD_ID_RE = /^[a-f0-9]{24}$/iu;
 
 /**
  * /secret-santa: one page that changes with the stage of the event. The

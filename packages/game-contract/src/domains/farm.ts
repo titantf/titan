@@ -24,7 +24,7 @@ import { defineEvent } from "../registry";
 export const farmDomain = "farm" as const;
 
 /** Crop id as sent by the plugin (checked against the catalogue by the server). */
-export const FarmCropRef = z.string().regex(/^[a-z]{2,16}$/, "Invalid crop id");
+export const FarmCropRef = z.string().regex(/^[a-z]{2,16}$/u, "Invalid crop id");
 
 /** The farm as the plugin shows it (flat: ripext reads it by key). */
 export const FarmGameState = z.object({

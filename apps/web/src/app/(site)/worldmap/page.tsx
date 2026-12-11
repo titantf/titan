@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 /** host:port or ip:port — the legacy `?connect=` parameter was echoed raw (XSS). */
-const CONNECT = /^[a-z0-9.-]{1,253}:\d{1,5}$/i;
+const CONNECT = /^[a-z0-9.-]{1,253}:\d{1,5}$/iu;
 
 export default async function WorldMapPage({
 	searchParams,

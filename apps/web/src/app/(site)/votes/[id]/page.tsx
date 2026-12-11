@@ -11,7 +11,7 @@ interface Props {
 	params: Promise<{ id: string }>;
 }
 
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
+const OBJECT_ID = /^[a-f0-9]{24}$/iu;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { id } = await params;

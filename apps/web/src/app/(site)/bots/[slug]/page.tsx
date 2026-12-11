@@ -7,7 +7,7 @@ import type { BotProfile } from "@/components/social/news/types";
 import { apiGetOrNull } from "@/lib/api";
 
 /** Profile addresses are lower-case words joined by hyphens (the server's rule). */
-const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
 interface Props {
 	params: Promise<{ slug: string }>;

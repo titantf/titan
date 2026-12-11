@@ -74,9 +74,9 @@ export async function assertUnique(
 	}
 }
 
-const NON_WORD = /[^a-z0-9]+/g;
-const EDGE_HYPHENS = /^-+|-+$/g;
-const MARKS = /[̀-ͯ]/g;
+const NON_WORD = /[^a-z0-9]+/gu;
+const EDGE_HYPHENS = /^-+|-+$/gu;
+const MARKS = /[̀-ͯ]/gu;
 /** Longest base of a profile address; a number may follow. */
 const SLUG_BASE_MAX = 40;
 

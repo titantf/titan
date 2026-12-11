@@ -22,10 +22,10 @@ import { BUILD, GAME, ROOT, SCRIPTING, TESTS } from "./config";
 import type { ArtifactName } from "./runtime";
 
 const SM = "addons/sourcemod";
-const NEWLINE = /\r?\n/;
-const COMMENT = /#.*/;
-const SP_EXT = /\.sp$/;
-const SMX_EXT = /\.smx$/;
+const NEWLINE = /\r?\n/u;
+const COMMENT = /#.*/u;
+const SP_EXT = /\.sp$/u;
+const SMX_EXT = /\.smx$/u;
 
 /** Test plugins of game/tests (not in game/plugins.txt, never shipped). */
 export function testPlugins(): string[] {

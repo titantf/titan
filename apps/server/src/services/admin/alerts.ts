@@ -136,8 +136,8 @@ export function clearAlertsCache(): void {
 	alertsCache = null;
 }
 
-const YOUTUBE_ID = /^[\w-]{6,20}$/;
-const TWITCH_LOGIN = /^\w{3,25}$/;
+const YOUTUBE_ID = /^[\w-]{6,20}$/u;
+const TWITCH_LOGIN = /^\w{3,25}$/u;
 
 /** Validate cross-field rules and normalise the input. */
 export function normaliseAlert(

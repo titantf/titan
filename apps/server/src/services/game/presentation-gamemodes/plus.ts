@@ -31,8 +31,8 @@ import {
 	stampOf,
 } from "./common";
 
-const COLOR_PREFIX_RE = /^(#|0x)/i;
-const HEX6_RE = /^[0-9A-Fa-f]{1,6}$/;
+const COLOR_PREFIX_RE = /^(#|0x)/iu;
+const HEX6_RE = /^[0-9A-Fa-f]{1,6}$/u;
 
 const PARTICLES = new Set<string>(LOST_TRAIL_PARTICLES);
 const SPECIAL = new Set<string>(LOST_TRAIL_SPECIAL);

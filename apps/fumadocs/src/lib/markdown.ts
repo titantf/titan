@@ -5,21 +5,21 @@
 
 import { figures, isFigureName } from "./figures";
 
-const FENCE = /^\s*(```|~~~)/;
-const ATTRIBUTE = /(\w+)=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/g;
+const FENCE = /^\s*(```|~~~)/u;
+const ATTRIBUTE = /(\w+)=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/gu;
 
-const SITE_LINK = /<SiteLink\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/SiteLink>)/g;
-const CARD_SELF_CLOSING = /^(\s*)<Card\s+([^>]*?)\/>\s*$/;
-const FIGURE = /^\s*<Figure\s+([^>]*?)\/>\s*$/;
-const ALT_BRACKET = /[[\]]/g;
-const CALLOUT_OPEN = /^\s*<Callout(\s[^>]*)?>\s*$/;
-const CALLOUT_CLOSE = /^\s*<\/Callout>\s*$/;
-const TITLED_OPEN = /^\s*<(Accordion|Card)\s+([^>]*)>\s*$/;
-const TAB_OPEN = /^\s*<Tab\s+([^>]*)>\s*$/;
+const SITE_LINK = /<SiteLink\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/SiteLink>)/gu;
+const CARD_SELF_CLOSING = /^(\s*)<Card\s+([^>]*?)\/>\s*$/u;
+const FIGURE = /^\s*<Figure\s+([^>]*?)\/>\s*$/u;
+const ALT_BRACKET = /[[\]]/gu;
+const CALLOUT_OPEN = /^\s*<Callout(\s[^>]*)?>\s*$/u;
+const CALLOUT_CLOSE = /^\s*<\/Callout>\s*$/u;
+const TITLED_OPEN = /^\s*<(Accordion|Card)\s+([^>]*)>\s*$/u;
+const TAB_OPEN = /^\s*<Tab\s+([^>]*)>\s*$/u;
 const DROPPED_LINE =
-	/^\s*<\/?(Steps|Step|Tabs|Accordions|Cards)(\s[^>]*)?>\s*$|^\s*<\/(Tab|Accordion|Card)>\s*$/;
-const BLANK_RUNS = /\n{3,}/g;
-const LEADING_INDENT = /^\s*/;
+	/^\s*<\/?(Steps|Step|Tabs|Accordions|Cards)(\s[^>]*)?>\s*$|^\s*<\/(Tab|Accordion|Card)>\s*$/u;
+const BLANK_RUNS = /\n{3,}/gu;
+const LEADING_INDENT = /^\s*/u;
 
 function attributes(source: string): Partial<Record<string, string>> {
 	const out: Partial<Record<string, string>> = {};

@@ -12,20 +12,20 @@ import { join, relative } from "node:path";
 
 const SRC = join(import.meta.dir, "..");
 const UI = join(import.meta.dir, "../../../../packages/ui/src/components");
-const TSX = /\.tsx$/;
-const TEST_FILE = /\.test\.tsx?$/;
+const TSX = /\.tsx$/u;
+const TEST_FILE = /\.test\.tsx?$/u;
 
-const EXEMPT_TAG = /^(?:input|textarea|Input|Textarea|main|section|p|span)$/;
-const CLASS_ATTR = /className=(?:"([^"]*)"|\{[\s\S]*?\}\s)/;
-const OUTLINE_NONE = /\boutline-none\b/;
-const FOCUS_STYLE = /focus|has-focus/;
-const SCRIPT_FOCUS_ONLY = /tabIndex=\{-1\}/;
-const SMOOTH_SCROLL = /behavior:\s*["']smooth["']/;
-const VH_CAP = /max-h-\[\d+vh\]/;
-const ARIA_LIVE = /aria-live=/g;
-const LIVE_ROLE = /role="(?:log|status)"/;
-const ALERT_ROLE_BEFORE_PROPS = /role="alert"\s*\n\s*\{\.\.\.props\}/;
-const ALERT_ROLE_AFTER_SLOT = /data-slot="alert"\s*\n\s*role="alert"/;
+const EXEMPT_TAG = /^(?:input|textarea|Input|Textarea|main|section|p|span)$/u;
+const CLASS_ATTR = /className=(?:"([^"]*)"|\{[\s\S]*?\}\s)/u;
+const OUTLINE_NONE = /\boutline-none\b/u;
+const FOCUS_STYLE = /focus|has-focus/u;
+const SCRIPT_FOCUS_ONLY = /tabIndex=\{-1\}/u;
+const SMOOTH_SCROLL = /behavior:\s*["']smooth["']/u;
+const VH_CAP = /max-h-\[\d+vh\]/u;
+const ARIA_LIVE = /aria-live=/gu;
+const LIVE_ROLE = /role="(?:log|status)"/u;
+const ALERT_ROLE_BEFORE_PROPS = /role="alert"\s*\n\s*\{\.\.\.props\}/u;
+const ALERT_ROLE_AFTER_SLOT = /data-slot="alert"\s*\n\s*role="alert"/u;
 const walk = (dir: string, out: string[] = []): string[] => {
 	for (const name of readdirSync(dir)) {
 		const path = join(dir, name);
@@ -40,7 +40,7 @@ const walk = (dir: string, out: string[] = []): string[] => {
 
 /** Source with comments blanked (same length, so offsets stay valid). */
 export function stripComments(src: string): string {
-	return src.replace(/\/\*[\s\S]*?\*\/|(^|[^:"'`\\])\/\/[^\n]*/g, (m, lead) =>
+	return src.replace(/\/\*[\s\S]*?\*\/|(^|[^:"'`\\])\/\/[^\n]*/gu, (m, lead) =>
 		typeof lead === "string"
 			? lead + " ".repeat(m.length - lead.length)
 			: " ".repeat(m.length)
@@ -100,8 +100,8 @@ const files = walk(SRC).map((path) => ({
 	src: stripComments(readFileSync(path, "utf8")),
 }));
 
-const NAMED = /aria-label=|aria-labelledby=|\bid=|\{\.\.\./;
-const NON_TEXT_INPUT = /type="(?:hidden|checkbox|radio|file|submit|button)"/;
+const NAMED = /aria-label=|aria-labelledby=|\bid=|\{\.\.\./u;
+const NON_TEXT_INPUT = /type="(?:hidden|checkbox|radio|file|submit|button)"/u;
 
 describe("openingTags", () => {
 	test("reads attributes across arrow functions and nested JSX", () => {

@@ -37,8 +37,8 @@ export {
 	adventMinutes,
 } from "./advent-rules";
 
-const objectIdString = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
-const utcDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+const objectIdString = z.string().regex(/^[a-f0-9]{24}$/iu, "Invalid id");
+const utcDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u, "Use YYYY-MM-DD");
 
 /* ------------------------------ stored reward ------------------------------ */
 

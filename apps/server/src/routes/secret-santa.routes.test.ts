@@ -16,7 +16,7 @@ import { clearTestDatabase, SERVER_TEST_DB_URL } from "../testing/db";
 // Type-only: erased, so the harness loads after the environment is set.
 import type { TestUser } from "./secret-santa/test-harness";
 
-const WISH_RE = /^wish \d$/;
+const WISH_RE = /^wish \d$/u;
 
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";

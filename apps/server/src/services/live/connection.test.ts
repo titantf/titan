@@ -28,7 +28,7 @@ const bob: LiveViewer = { admin: false, userId: BOB };
 const staff: LiveViewer = { admin: true, userId: oid(0xad) };
 
 /** What every cursor looks like: nothing of the position it holds. */
-const CURSOR_SHAPE = /^[A-Za-z0-9_-]{22}$/;
+const CURSOR_SHAPE = /^[A-Za-z0-9_-]{22}$/u;
 
 const readyOf = (sink: RecordingSink) =>
 	sink.frames()[0] as {

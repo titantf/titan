@@ -46,7 +46,7 @@ const { mongoose, UserModel } = await import("@hype/db");
 const { auth } = await import("../services");
 const { DEMO_PEOPLE, demoSteamId } = await import("./seed-demo/data");
 
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
 
 interface FoundUser {
 	_id: unknown;

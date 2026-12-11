@@ -36,8 +36,8 @@ import { itemFields, itemRefFilter, slotKeyOfId } from "./common";
 
 type Query = z.infer<typeof InventoryQuery>;
 
-const CHEST_RE = /chest/i;
-const FRAGMENT_RE = /fragment/i;
+const CHEST_RE = /chest/iu;
+const FRAGMENT_RE = /fragment/iu;
 
 interface ItemDoc extends ItemDefLike {
 	_id: ObjectId;

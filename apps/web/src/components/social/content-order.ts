@@ -60,7 +60,7 @@ function yearOf(card: DatedCard): string {
 	return String(new Date(card.publishedAt).getUTCFullYear());
 }
 
-const YEAR_RE = /^20\d{2}$/;
+const YEAR_RE = /^20\d{2}$/u;
 
 /**
  * The year filter's choices, newest first: the years that have posts, plus

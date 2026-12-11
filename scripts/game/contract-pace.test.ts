@@ -39,7 +39,7 @@ describe("in-game contract estimate", () => {
 	});
 
 	test("the offer menu states the due time, not a made-up window", () => {
-		expect(offers).not.toMatch(/timeLimit \/ 3/);
+		expect(offers).not.toMatch(/timeLimit \/ 3/u);
 		expect(offers).toContain("Due %s if taken now");
 	});
 });

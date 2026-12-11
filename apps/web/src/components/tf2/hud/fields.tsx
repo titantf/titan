@@ -55,7 +55,7 @@ export function ResetButton({
 	);
 }
 
-const HEX = /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i;
+const HEX = /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/iu;
 
 /** A typed colour, with or without its #, as the layout keeps it; undefined when it is not one. */
 export function readHex(text: string): string | undefined {

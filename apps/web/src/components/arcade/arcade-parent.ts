@@ -25,9 +25,9 @@ const EXTRA_NAMES: Readonly<Record<string, string>> = {
 	climb: "The Climb",
 };
 
-const WORD_SPLIT = /[-_]+/;
-const QUERY_OR_HASH = /[?#]/;
-const TRAILING_SLASHES = /\/+$/;
+const WORD_SPLIT = /[-_]+/u;
+const QUERY_OR_HASH = /[?#]/u;
+const TRAILING_SLASHES = /\/+$/u;
 
 function nameOfSegment(segment: string): string {
 	const words = decodeURIComponent(segment).split(WORD_SPLIT).filter(Boolean);

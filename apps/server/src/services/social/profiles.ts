@@ -51,8 +51,8 @@ export const FEATURED_QUALITIES: string[] = [
 ];
 export const FEATURED_TYPES = ["Badge"];
 
-const DIGITS_RE = /^\d+$/;
-const COUNTRY_PREFIX_RE = /^([A-Z]{2}) - /;
+const DIGITS_RE = /^\d+$/u;
+const COUNTRY_PREFIX_RE = /^([A-Z]{2}) - /u;
 
 /* -------------------------------- resolving ------------------------------- */
 

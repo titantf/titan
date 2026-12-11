@@ -20,19 +20,19 @@ import { YAML } from "bun";
 const ROOT = join(import.meta.dir, "../../../..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
-const REGEX_SPECIALS = /[.+^${}()|[\]\\]/g;
-const USER_LINE = /^USER hype$/m;
-const HEALTHCHECK_LINE = /^HEALTHCHECK /m;
-const STOPSIGNAL_LINE = /^STOPSIGNAL SIGTERM$/m;
-const WORKDIR_LINE = /^WORKDIR (\S+)/gm;
-const MD_LINK = /\]\(([^)\s]+)\)/g;
-const URL_SCHEME = /^[a-z]+:/i;
-const LOG_MAX_SIZE = /^\d+m$/;
-const CADDY_TRY_DURATION = /lb_try_duration \d+s/;
-const CADDY_PROXY_LINE = /^\treverse_proxy .*$/gm;
-const CADDY_RETRY_IMPORT = /^\t\timport retry_upstream$/gm;
+const REGEX_SPECIALS = /[.+^${}()|[\]\\]/gu;
+const USER_LINE = /^USER hype$/mu;
+const HEALTHCHECK_LINE = /^HEALTHCHECK /mu;
+const STOPSIGNAL_LINE = /^STOPSIGNAL SIGTERM$/mu;
+const WORKDIR_LINE = /^WORKDIR (\S+)/gmu;
+const MD_LINK = /\]\(([^)\s]+)\)/gu;
+const URL_SCHEME = /^[a-z]+:/iu;
+const LOG_MAX_SIZE = /^\d+m$/u;
+const CADDY_TRY_DURATION = /lb_try_duration \d+s/u;
+const CADDY_PROXY_LINE = /^\treverse_proxy .*$/gmu;
+const CADDY_RETRY_IMPORT = /^\t\timport retry_upstream$/gmu;
 const GENERATE_TYPES_NO_AUTO =
-	/^# @generateTsTypes\(path=\.\/src\/env\.ts, exposeEnv=local, auto=false\)$/m;
+	/^# @generateTsTypes\(path=\.\/src\/env\.ts, exposeEnv=local, auto=false\)$/mu;
 
 /** .dockerignore pattern → RegExp (Docker semantics: `**`, `*`, `?`). */
 function patternRegex(pattern: string): RegExp {

@@ -19,7 +19,7 @@ const marked = new Marked({
 	},
 });
 
-const EMOTE_ALT_RE = /^:[A-Za-z0-9_]{1,32}:$/;
+const EMOTE_ALT_RE = /^:[A-Za-z0-9_]{1,32}:$/u;
 
 /**
  * The one Markdown tag allow-list. Dialect sanitizers (forum, core rich text)
@@ -75,7 +75,7 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
 		td: ["align"],
 		th: ["align"],
 	},
-	allowedClasses: { code: [/^language-[\w-]+$/], img: ["emote"] },
+	allowedClasses: { code: [/^language-[\w-]+$/u], img: ["emote"] },
 	allowedSchemesByTag: { img: ["https"] },
 	allowedTags: [...BASE_ALLOWED_TAGS, "input", "span"],
 	transformTags: {
@@ -113,7 +113,7 @@ const HTML_ESCAPES: Record<string, string> = {
 
 /** Escape text for inclusion in HTML. */
 export const escapeHtml = (text: string): string =>
-	text.replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch] ?? ch);
+	text.replace(/[&<>"']/gu, (ch) => HTML_ESCAPES[ch] ?? ch);
 
 /** Sanitize already-rendered HTML with the allow-list above. */
 export const sanitize = (html: string): string =>
@@ -128,8 +128,8 @@ export function renderMarkdown(markdown: string): string {
 /** Strip all tags → plain text (e.g. legacy HTML columns, previews, notifications). */
 export const toPlainText = (html: string): string =>
 	sanitizeHtml(html, { allowedAttributes: {}, allowedTags: [] })
-		.replace(/&nbsp;/g, " ")
-		.replace(/\s+/g, " ")
+		.replace(/&nbsp;/gu, " ")
+		.replace(/\s+/gu, " ")
 		.trim();
 
 /** Normalise user plain text: NFC, strip control chars (keeps \n \t), trim, max length. */
@@ -138,7 +138,7 @@ export function cleanText(input: string, maxLength = 10_000): string {
 		input
 			.normalize("NFC")
 			// biome-ignore lint/suspicious/noControlCharactersInRegex: intentional
-			.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+			.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/gu, "")
 			.trim()
 			.slice(0, maxLength)
 	);

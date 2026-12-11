@@ -33,17 +33,17 @@ const WORKSPACES = ["apps", "packages"].flatMap((dir) =>
 		.map((name) => `${dir}/${name}`)
 		.filter((ws) => existsSync(join(ROOT, ws, "package.json")))
 );
-const TEST_FILE = /\.test\.tsx?$/;
+const TEST_FILE = /\.test\.tsx?$/u;
 const USES_MONGO =
-	/createDb\(|mongoose\.connect\(|testDatabaseUrl\(|setupGameTests\(/;
-const BUN_TEST = /\bbun test\b/;
-const TIMEOUT_FLAG = /--timeout[ =](\d+)/;
-const FIXED_TEST_DB = /mongodb:\/\/[^"'`\s]*\/hype_test_[A-Za-z0-9_-]*/;
-const DROP = /\.dropDatabase\(\)/;
-const OWN_DB = /testDatabaseUrl\(|testDatabaseName\(/;
-const TS_SOURCE = /\.(ts|tsx)$/;
+	/createDb\(|mongoose\.connect\(|testDatabaseUrl\(|setupGameTests\(/u;
+const BUN_TEST = /\bbun test\b/u;
+const TIMEOUT_FLAG = /--timeout[ =](\d+)/u;
+const FIXED_TEST_DB = /mongodb:\/\/[^"'`\s]*\/hype_test_[A-Za-z0-9_-]*/u;
+const DROP = /\.dropDatabase\(\)/u;
+const OWN_DB = /testDatabaseUrl\(|testDatabaseName\(/u;
+const TS_SOURCE = /\.(ts|tsx)$/u;
 /** Test files and their shared setup (helpers, game test bootstrap). */
-const TEST_SOURCE = /\.test\.tsx?$|test-helpers\.ts$|\/testing\/[^/]+\.ts$/;
+const TEST_SOURCE = /\.test\.tsx?$|test-helpers\.ts$|\/testing\/[^/]+\.ts$/u;
 
 const sourceFiles = (ws: string) =>
 	TRACKED.filter((path) => path.startsWith(`${ws}/`) && TS_SOURCE.test(path));

@@ -40,9 +40,9 @@ function pluginSource(name: string): string {
 
 const PLUGINS = readFileSync(join(ROOT, "game/plugins.txt"), "utf8")
 	.split("\n")
-	.map((line) => line.replace(/#.*/, "").trim())
+	.map((line) => line.replace(/#.*/u, "").trim())
 	.filter(Boolean)
-	.map((file) => file.replace(/\.sp$/, ""));
+	.map((file) => file.replace(/\.sp$/u, ""));
 
 /** Function body of `signature` (first `{` … matching `}`), for focused pins. */
 function body(source: string, signature: string): string {
@@ -68,9 +68,9 @@ function body(source: string, signature: string): string {
 describe("settings offered in game are read by a plugin", () => {
 	const settings = read("titan-players/settings.sp");
 	const keysBlock = settings.match(
-		/g_sDefKeys\[\]\[\]\s*=\s*\{([\s\S]*?)\};/
+		/g_sDefKeys\[\]\[\]\s*=\s*\{([\s\S]*?)\};/u
 	)?.[1];
-	const keys = [...(keysBlock ?? "").matchAll(/"([A-Za-z]+)"/g)].map(
+	const keys = [...(keysBlock ?? "").matchAll(/"([A-Za-z]+)"/gu)].map(
 		(m) => m[1] as string
 	);
 	/** Inert on purpose (with the reason); anything else must have a reader. */
@@ -155,7 +155,7 @@ describe("r5 parity pins", () => {
 			"TITAN_EV_SOCIAL_DIVORCE"
 		);
 		expect(body(chat, "void Wedding_OnPlayerUnloading(")).toMatch(
-			/GetMarriageScore[\s\S]*TITAN_EV_SOCIAL_COUPLE_SCORE/
+			/GetMarriageScore[\s\S]*TITAN_EV_SOCIAL_COUPLE_SCORE/u
 		);
 		expect(body(chat, "public void TitanAPI_OnPlayerUnloading(")).toContain(
 			"Wedding_OnPlayerUnloading(client)"
@@ -179,13 +179,13 @@ describe("r5 parity pins", () => {
 			"ChangeClientTeam("
 		);
 		expect(body(server, "public Action Timer_JoinClassPanel(")).toMatch(
-			/class_blue[\s\S]*class_red/
+			/class_blue[\s\S]*class_red/u
 		);
 		expect(body(server, "public void OnClientDisconnect(")).toContain(
 			"Join_OnClientDisconnect(client)"
 		);
 		expect(body(server, "public Action Timer_EmptyReload(")).toMatch(
-			/Server_CountConnectedHumans\(\) != 0[\s\S]*ForceChangeLevel/
+			/Server_CountConnectedHumans\(\) != 0[\s\S]*ForceChangeLevel/u
 		);
 	});
 
@@ -213,7 +213,7 @@ describe("r5 parity pins", () => {
 	test("pyrovision is applied on spawn and on a settings update (parity-pyrovision-setting-inert)", () => {
 		const cosmetics = pluginSource("titan-cosmetics");
 		expect(body(cosmetics, "void Pyrovision_Apply(")).toMatch(
-			/"pyroVision"|Pyrovision_Wanted/
+			/"pyroVision"|Pyrovision_Wanted/u
 		);
 		expect(cosmetics).toContain('"vision opt in flags"');
 		expect(body(cosmetics, "public void Event_PlayerSpawn(")).toContain(
@@ -250,7 +250,7 @@ describe("r5 parity pins", () => {
 		expect(body(server, "public Action Event_AutoBalanceBroadcast(")).toContain(
 			"for game balance"
 		);
-		expect(server.match(/BroadcastDisabled = true/g)?.length).toBeGreaterThan(
+		expect(server.match(/BroadcastDisabled = true/gu)?.length).toBeGreaterThan(
 			5
 		);
 		// Never block the event itself: titan-mvm / titan-law count canteen uses.
@@ -280,7 +280,7 @@ describe("supply chest looting is cancelled by damage (owner seq 2085)", () => {
 		expect(hurt).toContain("took damage");
 		// Only supply chests: the other loot kinds keep their old behaviour.
 		expect(body(supply, "static bool Looting_CancelsOnDamage(")).toMatch(
-			/return kind == LOOT_SUPPLYCHEST;\s*\}$/
+			/return kind == LOOT_SUPPLYCHEST;\s*\}$/u
 		);
 	});
 

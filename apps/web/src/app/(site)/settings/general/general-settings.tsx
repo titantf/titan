@@ -101,7 +101,7 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 							onChange={(e) =>
 								setForm({
 									...form,
-									username: e.target.value.replace(/[^a-z0-9]/gi, ""),
+									username: e.target.value.replace(/[^a-z0-9]/giu, ""),
 								})
 							}
 							placeholder="letters and numbers"
@@ -176,7 +176,7 @@ function PreferencesCard({ data }: { data: SettingsResponse }) {
 				: ["UTC"];
 		return [
 			{ label: "Automatic (browser)", value: "" },
-			...zones.map((z) => ({ label: z.replace(/_/g, " "), value: z })),
+			...zones.map((z) => ({ label: z.replace(/_/gu, " "), value: z })),
 		];
 	}, []);
 	return (

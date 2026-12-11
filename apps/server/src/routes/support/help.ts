@@ -32,7 +32,7 @@ const icon = z
 	.string()
 	.trim()
 	.max(64)
-	.regex(/^[a-z0-9 -]*$/i, "Letters, digits, spaces and dashes only")
+	.regex(/^[a-z0-9 -]*$/iu, "Letters, digits, spaces and dashes only")
 	.optional();
 
 export const articleBody = z.object({

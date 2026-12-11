@@ -74,23 +74,23 @@ export function patternOf(file: string): string {
 }
 
 const EDITOR_PATTERNS = [
-	/^\/blog\/new$/,
-	/^\/blog\/\[id\]\/edit$/,
-	/^\/patches\/new$/,
-	/^\/patches\/\[number\]\/edit$/,
-	/^\/calendar\/new$/,
-	/^\/calendar\/\[id\]\/edit$/,
-	/^\/help\/article\/\[number\]\/edit$/,
+	/^\/blog\/new$/u,
+	/^\/blog\/\[id\]\/edit$/u,
+	/^\/patches\/new$/u,
+	/^\/patches\/\[number\]\/edit$/u,
+	/^\/calendar\/new$/u,
+	/^\/calendar\/\[id\]\/edit$/u,
+	/^\/help\/article\/\[number\]\/edit$/u,
 ];
 const OWNER_PATTERNS = [
-	/^\/tickets\/\[number\]$/,
-	/^\/startups\/invoices\//,
-	/^\/startups\/servers\/\[number\]$/,
-	/^\/events\/\[id\]\/edit$/,
-	/^\/votes\/\[id\]\/edit$/,
-	/^\/workshop\/\[id\]\/edit$/,
-	/^\/workshop\/collections\/\[id\]\/edit$/,
-	/^\/forum\/thread\/\[id\]\/edit$/,
+	/^\/tickets\/\[number\]$/u,
+	/^\/startups\/invoices\//u,
+	/^\/startups\/servers\/\[number\]$/u,
+	/^\/events\/\[id\]\/edit$/u,
+	/^\/votes\/\[id\]\/edit$/u,
+	/^\/workshop\/\[id\]\/edit$/u,
+	/^\/workshop\/collections\/\[id\]\/edit$/u,
+	/^\/forum\/thread\/\[id\]\/edit$/u,
 ];
 
 /**
@@ -99,19 +99,19 @@ const OWNER_PATTERNS = [
  * invoices) and 404s through `StaffDenied` for an admin.
  */
 const ROOT_GATE_RE =
-	/requireAdminRole\(\s*["'`]root["'`]|minRole=["'`]root["'`]/;
+	/requireAdminRole\(\s*["'`]root["'`]|minRole=["'`]root["'`]/u;
 const ROOT_PATTERNS = [
-	/^\/admin\/staff(?:\/|$)/,
-	/^\/admin\/support\/invoices(?:\/|$)/,
-	/^\/admin\/support\/servers(?:\/|$)/,
+	/^\/admin\/staff(?:\/|$)/u,
+	/^\/admin\/support\/invoices(?:\/|$)/u,
+	/^\/admin\/support\/servers(?:\/|$)/u,
 ];
 
 /** Pages that gate on the session: sign-in prompt or a /login redirect. */
-const SIGN_IN_RE = /SignInRequired|redirect\(\s*["'`]\/login/;
+const SIGN_IN_RE = /SignInRequired|redirect\(\s*["'`]\/login/u;
 /** Pages outside /admin that 404 below a staff role (e.g. forum tags). */
-const STAFF_GATE_RE = /hasRole\([^)]*["'`](?:mod|admin|root)["'`]\)/;
+const STAFF_GATE_RE = /hasRole\([^)]*["'`](?:mod|admin|root)["'`]\)/u;
 /** Pages that only forward elsewhere (outcome = wherever they point). */
-const REDIRECT_RE = /\b(?:permanentRedirect|redirect)\(\s*["'`]\/(?!login)/;
+const REDIRECT_RE = /\b(?:permanentRedirect|redirect)\(\s*["'`]\/(?!login)/u;
 
 function accessOf(pattern: string, source: string): Access {
 	if (
@@ -159,7 +159,7 @@ export function buildManifest(ids: SeedIds): RouteEntry[] {
 		let unresolved = false;
 		// Resolve each `[param]` by the longest pattern prefix that has an id.
 		let path = pattern;
-		const dynamic = [...pattern.matchAll(/\[([^\]]+)\]/g)];
+		const dynamic = [...pattern.matchAll(/\[([^\]]+)\]/gu)];
 		for (const match of dynamic) {
 			const upTo = pattern.slice(1, (match.index ?? 0) + match[0].length);
 			const value = ids.routes[upTo];

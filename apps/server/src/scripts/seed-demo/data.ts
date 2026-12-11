@@ -73,7 +73,7 @@ export const DEMO_PEOPLE: DemoPerson[] = PEOPLE.map(
 			name,
 			role,
 			status: STATUSES[i % STATUSES.length] ?? "",
-			username: name.toLowerCase().replace(/[^a-z0-9]/g, ""),
+			username: name.toLowerCase().replace(/[^a-z0-9]/gu, ""),
 		};
 	}
 );

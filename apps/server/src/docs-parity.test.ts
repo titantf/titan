@@ -372,7 +372,7 @@ describe("the /commands seed", () => {
 });
 
 /** The Christmas season's contracts by name: a static page cannot follow whether they are live. */
-const FESTIVE = /festive/i;
+const FESTIVE = /festive/iu;
 
 describe("flair docs quote how every item is got", () => {
 	const page = doc("economy/flair.mdx");

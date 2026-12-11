@@ -14,9 +14,9 @@ import {
 import { FESTIVE_CONTRACTS_PATH, festiveOpenFrom } from "./festive-gate";
 import { LegendsPage } from "./legends-page";
 
-const FESTIVE = /festive|santa hat/i;
+const FESTIVE = /festive|santa hat/iu;
 /** The snow button: its label follows reduced motion. */
-const SNOW_BUTTON = /Make it stop|Let it snow/;
+const SNOW_BUTTON = /Make it stop|Let it snow/u;
 
 /** The season read answering `answer` (an Error makes it fail). */
 const answering = (answer: unknown) => {

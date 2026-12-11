@@ -11,7 +11,7 @@ import {
 } from "@hype/db";
 
 const read = (path: string) =>
-	readFileSync(new URL(path, import.meta.url), "utf8").replace(/\s+/g, " ");
+	readFileSync(new URL(path, import.meta.url), "utf8").replace(/\s+/gu, " ");
 
 const PLAYER_PAGE = read(
 	"../../../../../fumadocs/content/docs/servers/index.mdx"

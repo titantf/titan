@@ -45,7 +45,7 @@ const AVAILABILITY_KEYS = [
 	"stopWeekends",
 ] as const;
 
-const STARTS_WITH_VOWEL = /^[aeiou]/i;
+const STARTS_WITH_VOWEL = /^[aeiou]/iu;
 
 /** "a moderator", "an admin", "a hero". */
 const withArticle = (title: string) =>

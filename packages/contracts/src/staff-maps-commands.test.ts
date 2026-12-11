@@ -14,7 +14,7 @@ import {
 	splitCommandLine,
 } from "./staff-maps-commands";
 
-const IMPORT_RE = /^import\s+(type\s+)?[^;]*?from\s+"([^"]+)";/gm;
+const IMPORT_RE = /^import\s+(type\s+)?[^;]*?from\s+"([^"]+)";/gmu;
 
 describe("staff-maps-commands entry point", () => {
 	test("stays free of zod: only type imports (the web dialogs import it)", () => {

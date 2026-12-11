@@ -44,7 +44,7 @@ export const canFulfil = (status: KeyOrderStatus) =>
 
 export const canClose = (status: KeyOrderStatus) => FAILABLE.includes(status);
 
-const OFFER_ID = /^\d{1,20}$/;
+const OFFER_ID = /^\d{1,20}$/u;
 
 /** The optional Steam trade offer id of a manual fulfil: empty or 1 to 20 digits. */
 export const isOfferIdValid = (offerId: string) =>

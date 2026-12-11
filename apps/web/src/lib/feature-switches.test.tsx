@@ -36,7 +36,7 @@ const ON: FeatureSwitches = {
 	items: true,
 	servers: true,
 };
-const SWITCHED = /^\/(guilds|factions|item)(\/|$)/;
+const SWITCHED = /^\/(guilds|factions|item)(\/|$)/u;
 
 const api = switchesAnswer();
 const { reads } = api;

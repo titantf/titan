@@ -26,7 +26,7 @@ interface HeaderSource {
 }
 
 const MAX_IP_LENGTH = 64;
-const IP_CHARS = /^[0-9a-fA-F:.]+$/;
+const IP_CHARS = /^[0-9a-fA-F:.]+$/u;
 
 const clean = (value: string | null | undefined): string | null => {
 	const ip = value?.trim();
@@ -70,8 +70,8 @@ export const parseProxyHops = (value: unknown): number => {
 	return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 1;
 };
 
-const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
-const HEX_GROUP_RE = /^[0-9a-f]{1,4}$/;
+const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/u;
+const HEX_GROUP_RE = /^[0-9a-f]{1,4}$/u;
 
 const isIpv4 = (value: string): boolean => {
 	const m = IPV4_RE.exec(value);

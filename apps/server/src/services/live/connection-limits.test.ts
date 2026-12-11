@@ -15,7 +15,7 @@ import {
 } from "./test-helpers";
 
 /** An id frame of a sealed cursor (./cursor.ts), then a heartbeat. */
-const SEALED_ID_THEN_HEARTBEAT = /\nid: [A-Za-z0-9_-]{22}\n: hb\n\n/;
+const SEALED_ID_THEN_HEARTBEAT = /\nid: [A-Za-z0-9_-]{22}\n: hb\n\n/u;
 
 afterEach(closeLiveConnections);
 

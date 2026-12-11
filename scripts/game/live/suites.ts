@@ -70,10 +70,10 @@ async function pluginSuite(
 	ctx.problems.push(...suiteProblems(result, suite));
 }
 
-const NEWLINE = /\r?\n/;
-const BOT_LINE = /\bBOT\b/;
-const OUTBOX = /outbox=(\d+)/;
-const DEAD_LETTERS = /dead_letters=(\d+)/;
+const NEWLINE = /\r?\n/u;
+const BOT_LINE = /\bBOT\b/u;
+const OUTBOX = /outbox=(\d+)/u;
+const DEAD_LETTERS = /dead_letters=(\d+)/u;
 
 const CLASSES = [
 	"scout",

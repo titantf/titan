@@ -6,10 +6,10 @@
 export type CrateArtId = "xmas";
 
 /** A crate named for the season. */
-const FESTIVE = /\b(christmas|xmas|holiday|winter|festive|advent|yule)\b/i;
+const FESTIVE = /\b(christmas|xmas|holiday|winter|festive|advent|yule)\b/iu;
 /** A crate named for another time of year keeps its own look. */
 const OTHER_SEASON =
-	/\b(halloween|spooky|scream|summer|spring|easter|valentine'?s?)\b/i;
+	/\b(halloween|spooky|scream|summer|spring|easter|valentine'?s?)\b/iu;
 
 /**
  * "xmas" for a Christmas, Holiday or Winter crate, any time of year. While

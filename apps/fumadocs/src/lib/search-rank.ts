@@ -4,7 +4,7 @@
 // Unit-tested in search-rank.test.ts.
 import type { SortedResult } from "fumadocs-core/search";
 
-const SPACES = /\s+/g;
+const SPACES = /\s+/gu;
 const WORD_SPLIT = /[^\p{L}\p{N}]+/u;
 
 const normalize = (value: string) =>

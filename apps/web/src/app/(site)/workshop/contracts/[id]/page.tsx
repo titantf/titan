@@ -29,7 +29,7 @@ interface Props {
 	params: Promise<{ id: string }>;
 }
 
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
+const OBJECT_ID = /^[a-f0-9]{24}$/iu;
 
 async function load(id: string) {
 	return OBJECT_ID.test(id)

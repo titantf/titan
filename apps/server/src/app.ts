@@ -60,7 +60,7 @@ import { titleHolders } from "./services/titles/holders";
 
 const NATIVE_APP_URL = "hype://";
 /** `Cache-Control` of a response a shared cache or browser may reuse. */
-const PUBLIC_CACHE_RE = /(?:^|,)\s*public\s*(?:,|$)/i;
+const PUBLIC_CACHE_RE = /(?:^|,)\s*public\s*(?:,|$)/iu;
 /** Deep-link schemes `/polar/success` may redirect to (Expo Go only in dev). */
 const allowedNativeProtocols = nativeReturnProtocols(ENV);
 

@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 
 import { contentHeroCopy, NO_PACKS, serversEmptyText } from "./empty-states";
 
-const SENTENCE = /^No content packs yet\. .+\.$/;
+const SENTENCE = /^No content packs yet\. .+\.$/u;
 
 const loaded = {
 	hasData: true,

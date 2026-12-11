@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { mongoose } from "@hype/db";
 
-const REFUSED = /Refusing to drop/;
-const TEST_DB = /^hype_test/;
+const REFUSED = /Refusing to drop/u;
+const TEST_DB = /^hype_test/u;
 // The local replica set: TEST_MONGO_URL when set (as @hype/db/testing reads it).
 const mongoUrl = (name: string) => {
 	const url = new URL(

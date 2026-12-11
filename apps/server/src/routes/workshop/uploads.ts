@@ -39,7 +39,7 @@ import {
 } from "./designer-schemas";
 import { actorOf, idParam } from "./schemas";
 
-const RANGE = /^bytes=(\d*)-(\d*)$/;
+const RANGE = /^bytes=(\d*)-(\d*)$/u;
 
 /** One `Range: bytes=a-b` request against `size` bytes; null = not satisfiable. */
 export function byteRange(

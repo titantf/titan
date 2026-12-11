@@ -15,7 +15,7 @@ const WHITE = "#ffffff";
 const LIGHT_MUTED = "#f5f5f5";
 const BLACK = "#000000";
 const DARK_HOVER = "#1f1f1f";
-const LIGHT_DARK_RE = /^light-dark\(#[0-9a-f]{6}, #22c55e\)$/;
+const LIGHT_DARK_RE = /^light-dark\(#[0-9a-f]{6}, #22c55e\)$/u;
 
 describe("normalizeHex", () => {
 	test("accepts legacy values without '#', short and alpha forms", () => {

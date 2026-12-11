@@ -5,7 +5,7 @@ const SUMMARIES_URL =
 
 /** Steam persona names had `<` and `>` stripped in legacy; React escapes now, but keep names tidy. */
 export const cleanPersonaName = (name: string): string =>
-	name.replace(/[<>]/g, "").trim().slice(0, 64);
+	name.replace(/[<>]/gu, "").trim().slice(0, 64);
 
 /** GetPlayerSummaries over HTTPS (legacy used plain http). Returns null on any failure. */
 export async function fetchSteamSummary(

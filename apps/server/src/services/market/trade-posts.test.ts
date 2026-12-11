@@ -30,7 +30,7 @@ import {
 	postUsage,
 } from "./trade-post-write";
 
-const POST_CODE_RE = /^[bcdfghjkmnpqrstvwxz2-9]{7}$/;
+const POST_CODE_RE = /^[bcdfghjkmnpqrstvwxz2-9]{7}$/u;
 
 setupTradePostDatabase();
 

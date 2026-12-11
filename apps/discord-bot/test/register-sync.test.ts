@@ -19,8 +19,8 @@ const COMMANDS = ["leaderboard", "rank", "link", "unlink", "sharing"].map(
 	(name) => ({ description: name, name })
 );
 const NAMES = COMMANDS.map((c) => c.name);
-const GUILD_COMMANDS_PATH = /\/guilds\/(\d+)\/commands$/;
-const AFTER_PARAM = /after=(\d+)/;
+const GUILD_COMMANDS_PATH = /\/guilds\/(\d+)\/commands$/u;
+const AFTER_PARAM = /after=(\d+)/u;
 
 /** In-memory Discord: one global list, one list per server, servers the app may not read. */
 function fakeDiscord(state: {

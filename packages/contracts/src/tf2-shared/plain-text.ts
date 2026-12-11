@@ -22,7 +22,7 @@ export interface PlainTextRules {
  * before a letter, "/", "!" or "?". A bare "<" stays allowed ("under < 5
  * keys", "<3"), as does ">".
  */
-const TAG = /<[a-z/!?]/i;
+const TAG = /<[a-z/!?]/iu;
 
 /** Line breaks and tabs are fine in a note; other control characters are not. */
 const LINE_CONTROLS = new Set([0x09, 0x0a, 0x0d]);

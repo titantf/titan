@@ -60,11 +60,11 @@ test.describe("every page", () => {
 		const problems = watch(page);
 		await open(page, "content", ["no-auto-update"]);
 		const html = page.locator("html");
-		await expect(html).toHaveClass(/dark/);
+		await expect(html).toHaveClass(/dark/u);
 		await page.getByRole("button", { name: "Toggle theme" }).click();
-		await expect(html).toHaveClass(/light/);
+		await expect(html).toHaveClass(/light/u);
 		await page.reload();
-		await expect(html).toHaveClass(/light/);
+		await expect(html).toHaveClass(/light/u);
 		expect(problems).toEqual([]);
 	});
 });
@@ -75,12 +75,12 @@ test.describe("content", () => {
 	}) => {
 		// Default mock: auto-update starts installing `core` on launch.
 		await open(page, "content");
-		const installAll = page.getByRole("button", { name: /^Install all/ });
-		const core = page.getByRole("progressbar", { name: /Titan Core/ });
+		const installAll = page.getByRole("button", { name: /^Install all/u });
+		const core = page.getByRole("progressbar", { name: /Titan Core/u });
 		await expect(core).toBeVisible();
 		await expect(installAll).toBeDisabled();
 		// The running pack is not counted (only `maps` is left to install).
-		await expect(installAll).toHaveText(/Install all \(1\)/);
+		await expect(installAll).toHaveText(/Install all \(1\)/u);
 		// Progress bars are named (axe aria-progressbar-name).
 		expect(await seriousViolations(page)).toEqual([]);
 
@@ -89,26 +89,26 @@ test.describe("content", () => {
 		await expect(installAll).toBeEnabled();
 		await installAll.click();
 		await expect(
-			page.getByRole("progressbar", { name: /Titan Maps/ })
+			page.getByRole("progressbar", { name: /Titan Maps/u })
 		).toBeVisible();
 		await expect(installAll).toBeDisabled();
-		await expect(page.getByText(/already in progress/)).toHaveCount(0);
+		await expect(page.getByText(/already in progress/u)).toHaveCount(0);
 	});
 
 	test("starting a row install disables Install all", async ({ page }) => {
 		await open(page, "content", ["no-auto-update"]);
-		const installAll = page.getByRole("button", { name: /^Install all/ });
-		await expect(installAll).toHaveText(/Install all \(2\)/);
+		const installAll = page.getByRole("button", { name: /^Install all/u });
+		await expect(installAll).toHaveText(/Install all \(2\)/u);
 		await page.getByRole("button", { exact: true, name: "Update" }).click();
 		await expect(installAll).toBeDisabled();
-		await expect(page.getByText(/already in progress/)).toHaveCount(0);
+		await expect(page.getByText(/already in progress/u)).toHaveCount(0);
 	});
 
 	test("TF2 not found: install actions are disabled", async ({ page }) => {
 		await open(page, "content", ["no-tf2", "no-auto-update"]);
 		await expect(page.getByRole("alert")).toContainText("TF2 not found");
 		await expect(
-			page.getByRole("button", { name: /^Install all/ })
+			page.getByRole("button", { name: /^Install all/u })
 		).toBeDisabled();
 		await expect(
 			page.getByRole("button", { exact: true, name: "Update" })
@@ -125,7 +125,7 @@ test.describe("content", () => {
 
 	test("no packs: an empty state, not a blank list", async ({ page }) => {
 		await open(page, "content", ["no-packs", "no-auto-update"]);
-		await expect(page.getByText(/^No content packs yet\./)).toBeVisible({
+		await expect(page.getByText(/^No content packs yet\./u)).toBeVisible({
 			timeout: 15_000,
 		});
 		await expect(page.getByText("No packs yet")).toBeVisible();
@@ -215,7 +215,7 @@ test.describe("servers", () => {
 			"Couldn't load servers",
 			{ timeout: 15_000 }
 		);
-		await expect(page.getByText(/^No servers/)).toHaveCount(0);
+		await expect(page.getByText(/^No servers/u)).toHaveCount(0);
 	});
 
 	test("an empty list says no servers are online", async ({ page }) => {
@@ -233,7 +233,7 @@ test.describe("account", () => {
 		await expect(page.getByRole("alert")).toContainText("Can't reach Titan", {
 			timeout: 15_000,
 		});
-		await expect(page.getByRole("button", { name: /Sign in/ })).toHaveCount(0);
+		await expect(page.getByRole("button", { name: /Sign in/u })).toHaveCount(0);
 		await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
 		await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 	});

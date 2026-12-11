@@ -73,7 +73,7 @@ const SORTS: { label: string; value: StaffEventSort }[] = [
 	{ label: "Most going", value: "going" },
 ];
 
-const USER_ID = /^[a-f0-9]{24}$/i;
+const USER_ID = /^[a-f0-9]{24}$/iu;
 
 const isStatus = (value: string): value is StaffEventStatus =>
 	STATUSES.some((s) => s.value === value);

@@ -21,9 +21,9 @@ import {
 } from "./logic";
 import type { CommunityMilestone } from "./types";
 
-const SIGN_IN_RE = /^Sign in/;
+const SIGN_IN_RE = /^Sign in/u;
 
-const YOU_QUALIFY_RE = /^You qualify/;
+const YOU_QUALIFY_RE = /^You qualify/u;
 
 const ms = (
 	percent: number,

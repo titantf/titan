@@ -22,7 +22,7 @@ export const describedItemSchema = z.object({
 });
 export type DescribedItem = z.infer<typeof describedItemSchema>;
 
-export const assetIdSchema = z.string().regex(/^\d{1,20}$/, "Not an asset id");
+export const assetIdSchema = z.string().regex(/^\d{1,20}$/u, "Not an asset id");
 
 /** An item in a Steam backpack, as imported from the trader's backpack. */
 export const ownedItemSchema = describedItemSchema.extend({
@@ -127,7 +127,7 @@ export type CatalogSearch = z.infer<typeof catalogSearchSchema>;
 /** A defindex as it arrives in a URL path. */
 export const defindexParamSchema = z
 	.string()
-	.regex(/^\d{1,7}$/, "Not a defindex")
+	.regex(/^\d{1,7}$/u, "Not a defindex")
 	.transform(Number)
 	.pipe(defindexSchema);
 

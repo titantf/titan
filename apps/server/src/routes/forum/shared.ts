@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { cleanText } from "../../lib/sanitize";
 
-export const PUBLIC_ID_RE = /^(?:[a-f0-9]{24}|\d{1,10})$/i;
+export const PUBLIC_ID_RE = /^(?:[a-f0-9]{24}|\d{1,10})$/iu;
 
 /** Thread / comment / category path param: ObjectId or legacy numeric id. */
 export const idParam = z.object({

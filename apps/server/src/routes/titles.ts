@@ -22,7 +22,7 @@ import { staffActorOf } from "../lib/staff-audit";
 import { playerTitles, titlesPage } from "../services/titles/page";
 import { revokeTitle } from "../services/titles/revoke";
 
-const steamIdParam = z.object({ steamId: z.string().regex(/^\d{17}$/) });
+const steamIdParam = z.object({ steamId: z.string().regex(/^\d{17}$/u) });
 const idParam = z.object({ id: objectId });
 
 const adminRoutes = new Hono<AppEnv>()

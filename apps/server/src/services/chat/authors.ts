@@ -5,7 +5,7 @@ import { badgeFor, levelBucket } from "./format";
 
 export type { ChatAuthor } from "@hype/contracts/chat";
 
-const HEX_COLOR_RE = /^[0-9a-f]{3,8}$/i;
+const HEX_COLOR_RE = /^[0-9a-f]{3,8}$/iu;
 
 const unknownAuthor = (steamId: string): ChatAuthor => ({
 	avatar: "",

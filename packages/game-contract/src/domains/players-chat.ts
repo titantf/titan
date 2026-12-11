@@ -258,7 +258,7 @@ export const LeaderboardPlayersQuery = z.object({
  * (`<boot>.<seq>`). Plugins store and return `nextCursor` as it is.
  */
 export const CHAT_RELAY_CURSOR_RE =
-	/^([0-9a-f]{24})(?:\.([0-9a-f]{8}\.\d{1,15}))?$/;
+	/^([0-9a-f]{24})(?:\.([0-9a-f]{8}\.\d{1,15}))?$/u;
 /** Longest cursor (the plugin's buffer must hold it): 24 + 1 + 8 + 1 + 15. */
 export const CHAT_RELAY_CURSOR_MAX = 49;
 

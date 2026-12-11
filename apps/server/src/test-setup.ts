@@ -16,7 +16,7 @@ import { SERVER_TEST_DB_URL } from "./testing/db";
 
 setDefaultTimeout(30_000);
 
-const TEST_DB_NAME = /^hype_test/;
+const TEST_DB_NAME = /^hype_test/u;
 
 // Suites that import ./services (or ./lib/http, which imports it) without
 // setting DATABASE_URL first would otherwise connect to apps/server/.env's

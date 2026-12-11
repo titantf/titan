@@ -23,7 +23,7 @@ const CampaignParam = z.object({
 		.string()
 		.min(1)
 		.max(64)
-		.regex(/^[A-Za-z0-9_-]+$/, "Invalid campaign"),
+		.regex(/^[A-Za-z0-9_-]+$/u, "Invalid campaign"),
 });
 
 export const questsLawGameRoutes = new Hono<GameEnv>()

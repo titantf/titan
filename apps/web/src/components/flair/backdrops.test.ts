@@ -4,7 +4,7 @@ import { FLAIR_KINDS, flairOfKind } from "@hype/contracts/flair-catalog";
 
 import { bannerClass, flairSlug, nameStyleClass } from "./flair-model";
 
-const NETWORK_URL_RE = /url\(["']?https?:/;
+const NETWORK_URL_RE = /url\(["']?https?:/u;
 
 const css = ["../../flair.css", "../../flair-warpaints.css"]
 	.map((f) => readFileSync(new URL(f, import.meta.url), "utf8"))

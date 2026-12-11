@@ -81,11 +81,11 @@ export function clearBoostCache(): void {
 	cache.clear();
 }
 
-const REGION_PREFIX_RE = /^\s*(\[[^\]]*\]|\([^)]*\)|[A-Z]{2,4}\s*[|-])\s*/;
-const XP_BOOST_RE = /\b(xp|exp|experience)\b/i;
-const GEM_BOOST_RE = /\bgems?\b/i;
+const REGION_PREFIX_RE = /^\s*(\[[^\]]*\]|\([^)]*\)|[A-Z]{2,4}\s*[|-])\s*/u;
+const XP_BOOST_RE = /\b(xp|exp|experience)\b/iu;
+const GEM_BOOST_RE = /\bgems?\b/iu;
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 
 /** Legacy `T_DailyRaid`: the raid gamemode appears as a word in the hostname (region prefix stripped). */
 export function raidMatches(gamemode: string, hostname: string): boolean {

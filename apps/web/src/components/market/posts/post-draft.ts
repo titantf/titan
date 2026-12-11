@@ -47,7 +47,7 @@ export const EMPTY_DRAFT: PostDraft = {
 	wantOffers: true,
 };
 
-const DIGITS_RE = /^\d+$/;
+const DIGITS_RE = /^\d+$/u;
 
 const dollars = (cents: number): string =>
 	cents > 0 ? (cents / 100).toFixed(2) : "";

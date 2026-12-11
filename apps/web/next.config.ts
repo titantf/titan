@@ -13,7 +13,7 @@ import { splitVarlockRule } from "./src/lib/varlock-rules";
 const withVarlock = varlockNextConfigPlugin();
 
 // Build-time config: varlock has loaded .env / .env.schema into process.env.
-const TRAILING_SLASH = /\/$/;
+const TRAILING_SLASH = /\/$/u;
 const serverUrl = (process.env.SERVER_URL ?? "http://localhost:3000").replace(
 	TRAILING_SLASH,
 	""

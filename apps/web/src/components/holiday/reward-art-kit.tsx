@@ -26,7 +26,7 @@ export function seeded(seed: number) {
 }
 
 export function useUid() {
-	return useId().replace(/[^a-zA-Z0-9_-]/g, "");
+	return useId().replace(/[^a-zA-Z0-9_-]/gu, "");
 }
 
 /** A stand-in avatar: head and shoulders, for the frames. */

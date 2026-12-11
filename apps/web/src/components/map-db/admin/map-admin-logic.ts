@@ -34,10 +34,10 @@ type Parsed =
 	| { error: string; value?: undefined }
 	| { error?: undefined; value: string | null };
 
-const PROFILES_URL = /steamcommunity\.com\/profiles\/(\d+)/i;
-const VANITY_URL = /steamcommunity\.com\/id\//i;
-const WORKSHOP_URL = /[?&]id=(\d+)/;
-const CAMERA_SEPARATORS = /[_-]+/g;
+const PROFILES_URL = /steamcommunity\.com\/profiles\/(\d+)/iu;
+const VANITY_URL = /steamcommunity\.com\/id\//iu;
+const WORKSHOP_URL = /[?&]id=(\d+)/u;
+const CAMERA_SEPARATORS = /[_-]+/gu;
 
 /** A SteamID64, or a steamcommunity.com/profiles/ link; empty is none. */
 export function parseSteamId(input: string): Parsed {

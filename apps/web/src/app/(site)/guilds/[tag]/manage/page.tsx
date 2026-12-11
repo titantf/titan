@@ -13,7 +13,7 @@ import { apiGetForPage } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
 
 /** Same shape the API accepts (2 to 5 letters or digits, any case). */
-const TAG_RE = /^[A-Za-z0-9]{2,5}$/;
+const TAG_RE = /^[A-Za-z0-9]{2,5}$/u;
 
 interface Props {
 	params: Promise<{ tag: string }>;

@@ -38,9 +38,9 @@ export const text = (max: number) =>
 		.max(max * 2)
 		.transform((s) => cleanText(s, max));
 
-const HEX_COLOR = /^#?[0-9a-f]{6}$/i;
-const LEADING_HASH = /^#/;
-const HTTP_PROTOCOL = /^https?$/;
+const HEX_COLOR = /^#?[0-9a-f]{6}$/iu;
+const LEADING_HASH = /^#/u;
+const HTTP_PROTOCOL = /^https?$/u;
 
 /** '' or an http(s) URL (blocks javascript:/data: links — legacy stored XSS). */
 const httpUrl = z.union([

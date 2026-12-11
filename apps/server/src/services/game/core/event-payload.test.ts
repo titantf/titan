@@ -6,7 +6,7 @@ import { LIMITS } from "@hype/game-contract";
 
 import { payloadBytes, payloadHash, terminalPayload } from "./event-payload";
 
-const SHA256_HEX = /^[0-9a-f]{64}$/;
+const SHA256_HEX = /^[0-9a-f]{64}$/u;
 
 const env = {
 	occurredAt: 1_700_000_000,

@@ -19,7 +19,7 @@ export interface DistinctSource {
 	};
 }
 
-const ROUND_NUMBER_RE = /^#?(\d{1,10})$/;
+const ROUND_NUMBER_RE = /^#?(\d{1,10})$/u;
 
 /**
  * Mongo filter: every word names a player of the round (through any of

@@ -91,7 +91,7 @@ function migrations(): string[] {
 			throw new Error(`${name} not found`);
 		}
 		out.push(
-			...[...m[1].matchAll(/"(?:[^"\\]|\\.)*"/g)].map((x) => unquote(x[0]))
+			...[...m[1].matchAll(/"(?:[^"\\]|\\.)*"/gu)].map((x) => unquote(x[0]))
 		);
 	}
 	return out;
@@ -100,7 +100,7 @@ function migrations(): string[] {
 function localDb(): Database {
 	const db = new Database(":memory:");
 	// Store_CurrentVersion creates the version table before the migrations.
-	const version = /"(CREATE TABLE IF NOT EXISTS schema_version[^"]*)"/.exec(
+	const version = /"(CREATE TABLE IF NOT EXISTS schema_version[^"]*)"/u.exec(
 		body("Store_CurrentVersion")
 	)?.[1];
 	if (!version) {
@@ -117,14 +117,14 @@ describe("titan-api local SQLite (runtime)", () => {
 	test("every literal SQL statement prepares against the migrated schema", () => {
 		const db = localDb();
 		const literal =
-			/\b(?:Store_Prepare|Store_Fast|Store_QueryInt|SQL_FastQuery\(g_DB,|SQL_Query\(g_DB,)\s*\(?\s*("(?:[^"\\]|\\.)*")/g;
+			/\b(?:Store_Prepare|Store_Fast|Store_QueryInt|SQL_FastQuery\(g_DB,|SQL_Query\(g_DB,)\s*\(?\s*("(?:[^"\\]|\\.)*")/gu;
 		const statements = [...ALL.matchAll(literal)]
 			.map((m) => unquote(m[1] as string))
 			.filter((sql) => !(sql.startsWith("PRAGMA") || sql.includes("%")));
 		expect(statements.length).toBeGreaterThan(60);
 		const broken: string[] = [];
 		for (const sql of statements) {
-			if (/^(BEGIN|COMMIT|ROLLBACK)/.test(sql)) {
+			if (/^(BEGIN|COMMIT|ROLLBACK)/u.test(sql)) {
 				continue;
 			}
 			try {
@@ -142,7 +142,7 @@ describe("titan-api local SQLite (runtime)", () => {
 		const db = localDb();
 		const raise = body("Store_RaiseSeqFloor");
 		const setSql = [
-			...body("Store_SetSequence").matchAll(/"(?:[^"\\]|\\.)*"/g),
+			...body("Store_SetSequence").matchAll(/"(?:[^"\\]|\\.)*"/gu),
 		].map((m) => unquote(m[0]));
 		const insert = db.prepare(
 			"INSERT INTO outbox (type, payload, occurred_at) VALUES ('t', '{}', 1)"
@@ -157,7 +157,7 @@ describe("titan-api local SQLite (runtime)", () => {
 					.get() as { seq: number }
 			).seq;
 		// The guard, as written in the plugin: `if (floor <= current) return;`.
-		const guard = /if \(floor (<=|<) current\)\s*\{\s*return;/.exec(raise);
+		const guard = /if \(floor (<=|<) current\)\s*\{\s*return;/u.exec(raise);
 		expect(guard?.[1]).toBe("<=");
 		const margin = define("SEQ_FLOOR_MARGIN");
 		const apply = (floor: number) => {
@@ -184,7 +184,7 @@ describe("titan-api local SQLite (runtime)", () => {
 	test("recovered counters without a session are dead-lettered with local seqs", () => {
 		const db = localDb();
 		const sql =
-			/Store_Prepare\("(INSERT INTO dead_letter[^"]*NO_SESSION[^"]*)"\)/.exec(
+			/Store_Prepare\("(INSERT INTO dead_letter[^"]*NO_SESSION[^"]*)"\)/u.exec(
 				body("Counters_EmitRecovered")
 			)?.[1];
 		expect(sql).toBeTruthy();
@@ -201,7 +201,7 @@ describe("titan-api local SQLite (runtime)", () => {
 			.all() as { seq: number }[];
 		expect(seqs.map((r) => r.seq)).toEqual([-2, -1]);
 		// Outbox_Stats counts local drops only (not server answers).
-		const statsSql = /"(SELECT COUNT\(\*\) FROM dead_letter[^"]*)"/.exec(
+		const statsSql = /"(SELECT COUNT\(\*\) FROM dead_letter[^"]*)"/u.exec(
 			body("Outbox_Stats")
 		)?.[1];
 		expect(
@@ -214,7 +214,7 @@ describe("titan-api local SQLite (runtime)", () => {
 	test("a benign retry defers the chain without escalating its backoff", () => {
 		const db = localDb();
 		const sql =
-			/"(INSERT INTO player_chain[^"]*MAX\(player_chain\.next_try_at[^"]*)"/.exec(
+			/"(INSERT INTO player_chain[^"]*MAX\(player_chain\.next_try_at[^"]*)"/u.exec(
 				body("Sync_DeferChain")
 			)?.[1];
 		expect(sql).toBeTruthy();
@@ -256,12 +256,12 @@ describe("titan-api r4 fixes (source pins)", () => {
 	});
 
 	test("OnPlayerLoaded only fires for in-game clients (game-playerloaded-before-putinserver)", () => {
-		const fires = [...ALL.matchAll(/Call_StartForward\(g_fwdPlayerLoaded\)/g)];
+		const fires = [...ALL.matchAll(/Call_StartForward\(g_fwdPlayerLoaded\)/gu)];
 		expect(fires).toHaveLength(1);
 		const fire = body("Players_FireLoaded");
 		expect(fire).toContain("Call_StartForward(g_fwdPlayerLoaded)");
 		expect(fire).toMatch(
-			/if \(!IsClientInGame\(client\)\)\s*\{\s*g_iLoadedPending/
+			/if \(!IsClientInGame\(client\)\)\s*\{\s*g_iLoadedPending/u
 		);
 		expect(body("OnClientPutInServer")).toContain(
 			"Players_OnPutInServer(client)"
@@ -309,7 +309,7 @@ describe("titan-api r4 fixes (source pins)", () => {
 			expect(benign).toContain(`"${code}"`);
 		}
 		expect(body("Sync_HandleBatch")).toMatch(
-			/if \(Sync_IsBenignRetry\(code\)\)\s*\{\s*Sync_DeferChain/
+			/if \(Sync_IsBenignRetry\(code\)\)\s*\{\s*Sync_DeferChain/u
 		);
 	});
 
@@ -320,7 +320,7 @@ describe("titan-api r4 fixes (source pins)", () => {
 		expect(body("Sync_ProbeFailed")).toContain("Sync_CooldownDeadline(");
 		const success = body("Sync_Success");
 		expect(success).toContain("Players_RefreshAllSpread(");
-		expect(success).not.toMatch(/Players_RefreshAll\(\)/);
+		expect(success).not.toMatch(/Players_RefreshAll\(\)/u);
 		expect(body("Players_RefreshAllSpread")).toContain(
 			"GetRandomInt(0, spread)"
 		);
@@ -330,9 +330,9 @@ describe("titan-api r4 fixes (source pins)", () => {
 		const handle = body("Sync_HandleBatch");
 		const tail = handle.slice(handle.lastIndexOf("Sync_ApplyTuning(config)"));
 		expect(tail).toMatch(
-			/if \(g_bLastBatchFull\)\s*\{\s*g_bFlushRequested = true;/
+			/if \(g_bLastBatchFull\)\s*\{\s*g_bFlushRequested = true;/u
 		);
-		expect(tail.match(/g_bFlushRequested = true/g)).toHaveLength(1);
+		expect(tail.match(/g_bFlushRequested = true/gu)).toHaveLength(1);
 	});
 
 	test("hangs open the breaker fast and stalled lanes fail FailIfOffline emits (soak-breaker-slow-open-hang)", () => {
@@ -406,7 +406,7 @@ describe("long-poll reads instead of repeat timers (hype live)", () => {
 		expect(answer).toContain('data.HasKey("wait")');
 		expect(answer).toContain("g_iNextRevPoll = wall + g_iRevPollSec");
 		expect(answer).toMatch(
-			/if \(s_bLive && \(moved \|\| wall - s_iSentAt >= REVS_HELD_SECONDS\)\)\s*\{\s*g_iNextRevPoll = wall;/
+			/if \(s_bLive && \(moved \|\| wall - s_iSentAt >= REVS_HELD_SECONDS\)\)\s*\{\s*g_iNextRevPoll = wall;/u
 		);
 		expect(body("Sync_Tick")).toContain("Revs_Tick(wall)");
 		expect(body("Sync_HandleBatch")).toContain("Revs_ApplyObject(revs)");

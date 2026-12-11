@@ -92,7 +92,7 @@ export function planVariantLinks(rows: VariantRow[]): VariantPlan {
 /* ------------------------------ paragraphs ------------------------------- */
 
 /** Legacy descriptions use real or escaped (`\n`) line breaks. */
-const LINE_BREAK = /\\r\\n|\\n|\r\n|\n/g;
+const LINE_BREAK = /\\r\\n|\\n|\r\n|\n/gu;
 
 /** Comparison form of a paragraph: one line, single spaces, lower case. */
 export const paragraphKey = (text: string): string =>

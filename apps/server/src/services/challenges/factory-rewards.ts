@@ -25,7 +25,7 @@ export const REWARD_ITEM_TYPES = [
 	"Name Dye",
 	"Chat Dye",
 ] as const;
-const NAME_TAG = /Name Tag/;
+const NAME_TAG = /Name Tag/u;
 const MAX_QUANTITY = 1_000_000;
 
 /**
@@ -33,7 +33,7 @@ const MAX_QUANTITY = 1_000_000;
  * credit, Titan+ passes, EXP packs). Root only: a mod-authored pack goes live
  * at once on a code the mod picks, so these would mint value.
  */
-export const VALUE_ITEM_FUNCTION_RE = /^Item_(Gift|EXPPack)/i;
+export const VALUE_ITEM_FUNCTION_RE = /^Item_(Gift|EXPPack)/iu;
 
 /** Non-root staff: at most this many of one reward item per pack/challenge. */
 export const NON_ROOT_MAX_REWARD_QUANTITY = 5;
@@ -60,7 +60,7 @@ export interface RewardInput {
 	quantity: number;
 }
 
-const ESCAPE_REGEX = /[.*+?^${}()|[\]\\]/g;
+const ESCAPE_REGEX = /[.*+?^${}()|[\]\\]/gu;
 
 /** Reward item search for the picker (legacy select2, min 3 characters). */
 export async function searchRewardItems(

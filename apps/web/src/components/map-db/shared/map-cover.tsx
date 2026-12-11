@@ -7,7 +7,7 @@ import { useState } from "react";
 
 import { ModeChip } from "./mode-chip";
 
-const HEX_COLOUR = /^#[0-9a-f]{6}$/i;
+const HEX_COLOUR = /^#[0-9a-f]{6}$/iu;
 
 /** The shot's average colour when it is a valid `#rrggbb`, else null. */
 export function safeTint(tint: string | null | undefined): string | null {

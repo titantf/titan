@@ -111,7 +111,7 @@ export function sampleNameTags(state: SampleState): NameSample {
 	}
 }
 
-const SLOT_NUMBER = / \d$/;
+const SLOT_NUMBER = / \d$/u;
 
 const view = (
 	group: string,

@@ -87,7 +87,7 @@ import { forumStaffRoutes } from "./forum/staff";
 
 /* --------------------------------- helpers -------------------------------- */
 
-const TRAILING_SLASH = /\/$/;
+const TRAILING_SLASH = /\/$/u;
 
 const categoryParam = z
 	.union([z.literal("all"), z.string().regex(PUBLIC_ID_RE, "Invalid category")])

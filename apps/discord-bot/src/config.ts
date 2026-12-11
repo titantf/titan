@@ -13,8 +13,8 @@ import { z } from "zod";
  * token would travel there in cleartext.
  */
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1"]);
-const HEX64 = /^[0-9a-f]{64}$/i;
-const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const HEX64 = /^[0-9a-f]{64}$/iu;
+const HEX_COLOR = /^#[0-9a-f]{6}$/iu;
 
 /** https anywhere, http only to localhost or 127.0.0.1; never credentials, a path or a query in the URL. */
 export function isSafeOrigin(raw: string): boolean {

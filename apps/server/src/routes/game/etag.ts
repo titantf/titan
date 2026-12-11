@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 
 import type { Context } from "hono";
 
-const WEAK_PREFIX_RE = /^W\//;
+const WEAK_PREFIX_RE = /^W\//u;
 
 /** Weak ETag of a body (first 128 bits of its SHA-256). */
 export const weakEtagOf = (body: string): string =>

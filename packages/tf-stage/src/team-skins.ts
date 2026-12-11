@@ -38,9 +38,9 @@ export const skinIndexSchema = z.object({
 	version: z.literal(SKIN_INDEX_VERSION),
 });
 
-const BACKSLASHES = /\\/g;
-const MATERIALS_PREFIX = /^\/?materials\//;
-const VMT_EXTENSION = /\.vmt$/;
+const BACKSLASHES = /\\/gu;
+const MATERIALS_PREFIX = /^\/?materials\//u;
+const VMT_EXTENSION = /\.vmt$/u;
 
 /** A material's path as the skin index keys it: the TF2 material path the
  * converter names it by, lower case, forward slashes, no materials/ or

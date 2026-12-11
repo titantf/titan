@@ -31,8 +31,8 @@ import { toastError } from "../use-api-error";
 import { SendItems } from "./send-items";
 import type { GiftSetting } from "./types";
 
-const SECRET_ONLY = /^[0-9a-zA-Z]{6,64}$/;
-const DIGITS = /^\d+$/;
+const SECRET_ONLY = /^[0-9a-zA-Z]{6,64}$/u;
+const DIGITS = /^\d+$/u;
 
 /** The secret of a pasted Titan trade link (or the bare secret itself). */
 export function tradeSecretOf(input: string): string {

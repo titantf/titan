@@ -8,7 +8,7 @@ import { RENOWN_PROMO_COPY } from "./renown-promo";
 import { RenownPromoCard } from "./renown-promo-card";
 
 const LINK =
-	/<a href="https:\/\/renown\.tf\/\?utm_source=titan&amp;utm_medium=banner&amp;utm_campaign=sister-community" rel="noopener" target="_blank">/;
+	/<a href="https:\/\/renown\.tf\/\?utm_source=titan&amp;utm_medium=banner&amp;utm_campaign=sister-community" rel="noopener" target="_blank">/u;
 
 describe("RenownPromoCard", () => {
 	test("renders the copy and opens Renown in a new tab", () => {

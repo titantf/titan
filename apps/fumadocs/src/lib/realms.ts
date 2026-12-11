@@ -96,7 +96,7 @@ export type RealmSlug = (typeof realms)[number]["slug"];
 const realmSlugs: ReadonlySet<string> = new Set(realms.map(({ slug }) => slug));
 
 /** Where the query string or the fragment of a path starts. */
-const queryOrFragment = /[?#]/;
+const queryOrFragment = /[?#]/u;
 
 export function isRealmSlug(value: string | undefined): value is RealmSlug {
 	return value !== undefined && realmSlugs.has(value);

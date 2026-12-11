@@ -29,8 +29,8 @@ import {
 } from "./flair-catalog";
 import { ITEM_QUALITIES } from "./items";
 
-const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
-const FLAIR_FILE_RE = /^\.\/flair-[a-z-]+$/;
+const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gmu;
+const FLAIR_FILE_RE = /^\.\/flair-[a-z-]+$/u;
 
 /** Items on sale or earned by a goal: not a season item, a medal or a birthday hat. */
 const regular = (i: FlairItem) =>

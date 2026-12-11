@@ -6,7 +6,7 @@ import { namedAssets } from "./asset-names";
 
 const files = new Set(served.files);
 /** A stock class model file: models__player__<class>.glb. */
-const LOBBY_MODEL = /^models__player__[a-z]+\.glb$/;
+const LOBBY_MODEL = /^models__player__[a-z]+\.glb$/u;
 
 describe("asset names", () => {
 	const named = namedAssets();

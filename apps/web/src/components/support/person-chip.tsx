@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { smallAvatar } from "@/lib/avatar";
 
-const COLOR = /^[0-9a-f]{3,8}$/i;
+const COLOR = /^[0-9a-f]{3,8}$/iu;
 
 export function PersonAvatar({
 	person,

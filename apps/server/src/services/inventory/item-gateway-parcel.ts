@@ -30,7 +30,7 @@ export interface WrappedCopy {
 	serial?: number | null;
 }
 
-const PARCEL_SUFFIX = /Parcel$/;
+const PARCEL_SUFFIX = /Parcel$/u;
 
 /** `secretsanta` from `SecretSantaParcel`… */
 const viaOf = (ref: ItemRef): string =>

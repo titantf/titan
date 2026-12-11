@@ -19,8 +19,8 @@ export const DOCS_SEARCH_LIMIT = 20;
 /** Longest query the search endpoint accepts; longer ones are cut. */
 export const DOCS_SEARCH_MAX_QUERY = 100;
 
-const QUERY_OR_FRAGMENT = /[?#]/;
-const WHITESPACE = /\s+/g;
+const QUERY_OR_FRAGMENT = /[?#]/u;
+const WHITESPACE = /\s+/gu;
 
 /** The path of a URL or href without its query string and fragment. */
 function pathOnly(href: string): string {
@@ -75,7 +75,7 @@ export function searchLimit(raw: string | null | undefined): number {
 	return Math.min(value, DOCS_SEARCH_LIMIT);
 }
 
-const MARKDOWN_MARKS = /[*_`~]+|\[([^\]]*)\]\([^)]*\)|<\/?[a-zA-Z][^>]*>/g;
+const MARKDOWN_MARKS = /[*_`~]+|\[([^\]]*)\]\([^)]*\)|<\/?[a-zA-Z][^>]*>/gu;
 
 /**
  * A search hit as plain text: the index stores Markdown-ish text (bold

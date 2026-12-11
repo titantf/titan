@@ -7,7 +7,7 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 export const metadata: Metadata = { title: "Player orders" };
 
-const OBJECT_ID = /^[a-f0-9]{24}$/i;
+const OBJECT_ID = /^[a-f0-9]{24}$/iu;
 
 /** orders.php?id=: all exchange orders of one player. */
 export default async function CommerceUserOrdersPage({

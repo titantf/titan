@@ -24,9 +24,9 @@ export const MvmWavePlayer = z.object({
 });
 
 /** `sessionKey`: one MvM game on this install (the plugin's UUID; Novus `session` code). */
-const SessionKey = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/, "Invalid key");
-const MapName = z.string().regex(/^[A-Za-z0-9_.-]{1,128}$/, "Invalid map");
-const Popfile = z.string().regex(/^[A-Za-z0-9_.-]{0,128}$/, "Invalid popfile");
+const SessionKey = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/u, "Invalid key");
+const MapName = z.string().regex(/^[A-Za-z0-9_.-]{1,128}$/u, "Invalid map");
+const Popfile = z.string().regex(/^[A-Za-z0-9_.-]{0,128}$/u, "Invalid popfile");
 
 export const mvmWave = defineEvent({
 	class: "progress",

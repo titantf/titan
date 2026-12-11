@@ -10,21 +10,21 @@
 // (webperf-fonts-and-env-runtime); server bundles keep it. Unit test:
 // src/lib/varlock-browser-loader.test.ts.
 const GUARD_RE =
-	/if\(!globalThis\.__varlockBuildInit\)\{globalThis\.__varlockBuildInit=true;require\('varlock\/env'\)\.initVarlockEnv\(\);const __varlock\$pc=require\('varlock\/patch-console'\);__varlock\$pc\.patchGlobalConsole\(\);__varlock\$pc\.patchProcessStreams\?\.\(\);require\('@varlock\/nextjs-integration\/dynamic-access'\)\.initVarlockNextDynamicAccess\(\);\}/;
+	/if\(!globalThis\.__varlockBuildInit\)\{globalThis\.__varlockBuildInit=true;require\('varlock\/env'\)\.initVarlockEnv\(\);const __varlock\$pc=require\('varlock\/patch-console'\);__varlock\$pc\.patchGlobalConsole\(\);__varlock\$pc\.patchProcessStreams\?\.\(\);require\('@varlock\/nextjs-integration\/dynamic-access'\)\.initVarlockNextDynamicAccess\(\);\}/u;
 
 // `import { ENV } from "@/env"` whose every `ENV.KEY` varlock already inlined
 // (public build-time values): the import would still evaluate src/env.ts and
 // with it varlock's runtime, for nothing.
 const ENV_IMPORT_RE =
-	/^import\s*\{\s*ENV\s*\}\s*from\s*["']@\/env["'];?[ \t]*$/m;
-const ENV_USE_RE = /\bENV\b/;
+	/^import\s*\{\s*ENV\s*\}\s*from\s*["']@\/env["'];?[ \t]*$/mu;
+const ENV_USE_RE = /\bENV\b/u;
 
 function stripVarlockForBrowser(source) {
 	let result = source.replace(GUARD_RE, "");
 	if (ENV_IMPORT_RE.test(result)) {
 		const withoutImport = result.replace(ENV_IMPORT_RE, "");
 		if (
-			!ENV_USE_RE.test(withoutImport.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ""))
+			!ENV_USE_RE.test(withoutImport.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gmu, ""))
 		) {
 			result = withoutImport;
 		}

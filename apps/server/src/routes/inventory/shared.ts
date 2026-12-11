@@ -21,7 +21,7 @@ export const ownerOf = (profile: ProfileDoc): Owner => ({
 /** The signed-in user as an inventory owner. */
 export const me = (c: AppContext): Owner => ownerOf(currentProfile(c));
 
-const LEGACY_USER_ID_RE = /^\d{1,9}$/;
+const LEGACY_USER_ID_RE = /^\d{1,9}$/u;
 
 /** Resolve "me", any SteamID format, a legacy numeric user id or a username / custom URL. */
 export async function findProfile(

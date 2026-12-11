@@ -1,6 +1,6 @@
 import type { ServerView } from "./types";
 
-const ISO2_RE = /^[A-Z]{2}$/;
+const ISO2_RE = /^[A-Z]{2}$/u;
 
 /** Two-letter code → flag emoji ("uk" → 🇬🇧, unknown → 🌐). */
 export function flagEmoji(code: string | null | undefined): string {

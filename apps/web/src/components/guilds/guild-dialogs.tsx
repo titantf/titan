@@ -27,7 +27,7 @@ import { api } from "@/lib/api-client";
 import { ColorPicker, EmblemPicker, JoinModePicker } from "./pickers";
 import { useGuildAction } from "./use-guild-action";
 
-const STEAMID64_RE = /^\d{17}$/;
+const STEAMID64_RE = /^\d{17}$/u;
 
 type Detail = GuildDetail;
 

@@ -158,7 +158,7 @@ export function flippedVisible(
 }
 
 /** Backgrounds and glows a part's name marks as lying under the rest. */
-const UNDER = /bg$|background|bonus|border/i;
+const UNDER = /bg$|background|bonus|border/iu;
 const PAINT_LAYER: Readonly<Record<Paint, number>> = {
 	fill: 0,
 	image: 1,

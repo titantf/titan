@@ -70,7 +70,7 @@ export function tfClassName(index: number): TfClassName | null {
  */
 export const MapName = z
 	.string()
-	.regex(/^[A-Za-z0-9_.-]{1,128}$/, "Invalid map name");
+	.regex(/^[A-Za-z0-9_.-]{1,128}$/u, "Invalid map name");
 
 /** TF2 team index of a player who plays: 2 RED, 3 BLU. */
 export const MapTeam = z.union([z.literal(2), z.literal(3)]);
@@ -132,7 +132,7 @@ export const mapsLoaded = defineEvent({
 	payload: z.object({
 		bspCrc: z
 			.string()
-			.regex(/^[0-9a-f]{8}$/, "Invalid CRC")
+			.regex(/^[0-9a-f]{8}$/u, "Invalid CRC")
 			.nullable()
 			.default(null),
 		/** BSP file size in bytes, 0 when unknown. */

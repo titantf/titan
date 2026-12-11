@@ -14,25 +14,25 @@ import { join } from "node:path";
 
 const SRC = join(import.meta.dir, "..");
 const USE_CLIENT =
-	/^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*["']use client["']/;
-const IMPORT = /import\s+(type\s+)?\{([^}]*)\}\s+from\s+["']@\/([^"']+)["']/g;
-const TS_FILE = /\.tsx?$/;
-const TEST_FILE = /\.test\.tsx?$/;
-const AS_ALIAS = /\s+as\s+/;
-const LOWERCASE_START = /^[a-z]/;
-const TIME_AGO_CALL = /\btimeAgo\(/;
-const RELATIVE_TIME_DEF = /export function RelativeTime\b/;
+	/^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*["']use client["']/u;
+const IMPORT = /import\s+(type\s+)?\{([^}]*)\}\s+from\s+["']@\/([^"']+)["']/gu;
+const TS_FILE = /\.tsx?$/u;
+const TEST_FILE = /\.test\.tsx?$/u;
+const AS_ALIAS = /\s+as\s+/u;
+const LOWERCASE_START = /^[a-z]/u;
+const TIME_AGO_CALL = /\btimeAgo\(/u;
+const RELATIVE_TIME_DEF = /export function RelativeTime\b/u;
 /** `new Date(x).toLocaleString()` / `toLocaleDateString()` with no locale. */
-const BARE_DATE_LOCALE = /\.toLocale(?:Date)?String\(\)/;
-const DATE_EXPR = /new Date\(/;
+const BARE_DATE_LOCALE = /\.toLocale(?:Date)?String\(\)/u;
+const DATE_EXPR = /new Date\(/u;
 /** Hand-built money: `$${(cents / 100).toFixed(2)}`, "SG$…". */
-const HAND_MONEY = /\$\$\{[^}]*toFixed\(|`SG\$/;
-const SCROLLING_TABS_LIST = /<TabsList\b[^>]*overflow-x-auto/;
+const HAND_MONEY = /\$\$\{[^}]*toFixed\(|`SG\$/u;
+const SCROLLING_TABS_LIST = /<TabsList\b[^>]*overflow-x-auto/u;
 const WRAPPER_TRIGGER =
-	/(?:Dialog|Popover|Menu)Trigger\s+render=\{\s*<(?:span|div)\b/;
-const RENDERS_LINK = /render=\{\s*<(?:Link|a)\b/;
+	/(?:Dialog|Popover|Menu)Trigger\s+render=\{\s*<(?:span|div)\b/u;
+const RENDERS_LINK = /render=\{\s*<(?:Link|a)\b/u;
 /** The globe's country shapes are fetched from /maps, never bundled. */
-const IMPORTS_COUNTRY_SHAPES = /from\s+["'][^"']*countries-110m(?:\.json)?["']/;
+const IMPORTS_COUNTRY_SHAPES = /from\s+["'][^"']*countries-110m(?:\.json)?["']/u;
 
 const walk = (dir: string, out: string[] = []): string[] => {
 	for (const name of readdirSync(dir)) {
@@ -145,7 +145,7 @@ describe("accessible triggers", () => {
 		"workshop",
 	];
 	const files = AREAS.flatMap((area) => walk(join(SRC, "components", area)));
-	const BUTTON = /<Button\b((?:[^<>]|<[^<>]*>|<[^<>]*<[^<>]*>[^<>]*>)*?)>/g;
+	const BUTTON = /<Button\b((?:[^<>]|<[^<>]*>|<[^<>]*<[^<>]*>[^<>]*>)*?)>/gu;
 
 	test("popup triggers render as a button, not a span/div wrapper", () => {
 		const offenders = files.filter((file) =>

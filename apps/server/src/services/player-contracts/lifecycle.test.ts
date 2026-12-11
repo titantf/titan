@@ -69,8 +69,8 @@ beforeEach(async () => {
 });
 
 const START = 100_000;
-const REJECTED_LOG = /rejected player contract/;
-const TAKEDOWN_LOG = /took down player contract/;
+const REJECTED_LOG = /rejected player contract/u;
+const TAKEDOWN_LOG = /took down player contract/u;
 
 async function pending(over: Parameters<typeof design>[0] = {}) {
 	const author = await makeProfile({ credits: START });

@@ -26,9 +26,9 @@ const STEPS = allSteps({}, [
 	{ dir: "apps/web", name: "web" },
 ]);
 const quiet = () => undefined;
-const LINT_ROW = /lint\s+pass\s+1\.2s\s+0/;
-const TYPES_ROW = /types\s+fail\s+1m01s\s+1/;
-const HYGIENE_ROW = /hygiene\s+skipped\s+-\s+-/;
+const LINT_ROW = /lint\s+pass\s+1\.2s\s+0/u;
+const TYPES_ROW = /types\s+fail\s+1m01s\s+1/u;
+const HYGIENE_ROW = /hygiene\s+skipped\s+-\s+-/u;
 
 describe("runSteps, summary and exit code", () => {
 	const fake = (codes: Record<string, number>) => (step: Step) =>

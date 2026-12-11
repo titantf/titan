@@ -81,7 +81,7 @@ export interface ScanResult {
 const DEFAULT_CONCURRENCY = 8;
 const MAX_CONCURRENCY = 32;
 
-const CONCURRENCY_RE = /^\d+$/;
+const CONCURRENCY_RE = /^\d+$/u;
 
 /** CLI `--concurrency`: an integer in 1..32, else an error (never NaN). */
 export function parseConcurrency(raw: string | undefined): number {
