@@ -105,13 +105,13 @@
     "steam-appticket": "2.0.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.15",
+    "@biomejs/biome": "2.6.9",
     "@hype/config": "workspace:*",
     "@types/bun": "catalog:",
     "husky": "9.1.7",
     "turbo": "^2.11.13",
     "typescript": "^7.0.2",
-    "ultracite": "8.0.0",
+    "ultracite": "8.3.1",
     "varlock": "catalog:"
   },
   "packageManager": "bun@1.4.5",
