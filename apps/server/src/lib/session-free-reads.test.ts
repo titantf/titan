@@ -208,6 +208,7 @@ describe("the session middleware skips viewer-independent public reads", () => {
 		];
 		for (const [method, path] of probes) {
 			// biome-ignore lint/performance/noAwaitInLoops: one spy at a time
+			// biome-ignore lint/suspicious/noLoopFunc: the callback runs and is awaited inside this iteration; rootCookie is set once in beforeAll
 			const lookups = await sessionLookups(() =>
 				app.request(path, {
 					headers: { cookie: rootCookie, origin: ORIGIN },
@@ -349,6 +350,7 @@ describe("every session-free read ignores the viewer", () => {
 			const reads: string[] = [];
 			const answeredBy: string[] = [];
 			// biome-ignore lint/performance/noAwaitInLoops: one spy at a time
+			// biome-ignore lint/suspicious/noLoopFunc: the callback runs and is awaited inside this iteration; rootCookie is set once in beforeAll
 			const lookups = await sessionLookups(async () => {
 				const res = await spiedRoutes(reads, answeredBy).request(path, {
 					headers: { cookie: rootCookie },

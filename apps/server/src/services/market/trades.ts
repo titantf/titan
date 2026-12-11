@@ -287,6 +287,7 @@ export const expireOffersEffect = Effect.fn("market.expireOffers")(function* (
 		}
 		for (const { _id } of due) {
 			// One small transaction per offer keeps the sweep idempotent.
+			// biome-ignore lint/suspicious/noLoopFunc: the transaction is yielded inside this iteration, so the counter is never read stale
 			yield* transaction((session) =>
 				Effect.gen(function* () {
 					const offer = yield* fromPromise(() =>

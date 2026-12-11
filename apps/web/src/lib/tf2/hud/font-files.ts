@@ -102,8 +102,9 @@ export async function readFontFile(
 
 /** A layout id for a new upload that no font of the layout has. */
 export function newUploadId(layout: HudLayout): string {
+	const taken = new Set(layout.fonts.map((font) => font.id));
 	let index = 1;
-	while (layout.fonts.some((font) => font.id === `upload${index}`)) {
+	while (taken.has(`upload${index}`)) {
 		index += 1;
 	}
 	return `upload${index}`;

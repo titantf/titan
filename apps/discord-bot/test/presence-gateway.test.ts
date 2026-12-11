@@ -382,6 +382,7 @@ describe("backoff", () => {
 
 describe("fatal close codes", () => {
 	for (const [code, meaning] of FATAL_CLOSE_CODES) {
+		// biome-ignore lint/suspicious/noLoopFunc: test bodies run after the beforeEach hook sets h; they must read its current value
 		test(`${code} stops with a clear line and does not reconnect`, () => {
 			h.goOnline();
 			h.socket.serverClose(code, "nope");

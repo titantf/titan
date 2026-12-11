@@ -49,12 +49,14 @@ export function everythingLayout(): HudLayoutInput {
 		for (const element of screen.elements) {
 			index += 1;
 			const placement = placementFor(index);
-			const parts = Object.fromEntries(
-				element.parts.map((part) => {
-					index += 1;
-					return [part.id, { placement: placementFor(index) }];
-				})
-			);
+			const parts: Record<
+				string,
+				{ placement: ReturnType<typeof placementFor> }
+			> = {};
+			for (const part of element.parts) {
+				index += 1;
+				parts[part.id] = { placement: placementFor(index) };
+			}
 			const settings = Object.fromEntries(
 				element.settings.map((setting) => [
 					setting.id,

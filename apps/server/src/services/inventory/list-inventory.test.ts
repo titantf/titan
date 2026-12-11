@@ -167,7 +167,7 @@ beforeAll(async () => {
 	const rows: Record<string, unknown>[] = [];
 	// Interleave grants so copies of one item are not contiguous by _id.
 	for (let round = 0; round < 10; round += 1) {
-		items.forEach((item, i) => {
+		for (const [i, item] of items.entries()) {
 			if (round < (COPIES[i] ?? 0)) {
 				n += 1;
 				rows.push({
@@ -177,7 +177,7 @@ beforeAll(async () => {
 					userId: owner,
 				});
 			}
-		});
+		}
 	}
 	// A copy whose definition is gone, and another owner's copies.
 	rows.push({ itemId: new mongoose.Types.ObjectId(), userId: owner });

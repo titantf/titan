@@ -110,11 +110,13 @@ function pump() {
 			break;
 		}
 		active += 1;
-		measure(target).finally(() => {
-			active -= 1;
-			pump();
-		});
+		measure(target).finally(release);
 	}
+}
+
+function release() {
+	active -= 1;
+	pump();
 }
 
 function request(target: string, force = false) {

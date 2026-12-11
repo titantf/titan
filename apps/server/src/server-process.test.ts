@@ -98,6 +98,7 @@ async function openKeepAlive() {
 		const until = Date.now() + 5000;
 		while (!(closed || buffer.includes("\r\n\r\n")) && Date.now() < until) {
 			// biome-ignore lint/performance/noAwaitInLoops: wait for the next chunk
+			// biome-ignore lint/suspicious/noLoopFunc: the data handler must wake the current wait; each wait is awaited before the next
 			await new Promise<void>((resolve) => {
 				waiter = resolve;
 				setTimeout(resolve, 100);

@@ -130,6 +130,7 @@ async function setUp(setting: Setting) {
 }
 
 for (const setting of ["privateInventory", "privateProfile"] as const) {
+	// biome-ignore lint/suspicious/noLoopFunc: the tests read the users and serials the beforeAll hook creates
 	describe(`a player with ${setting}`, () => {
 		beforeEach(() => setUp(setting), 60_000);
 
@@ -184,6 +185,7 @@ for (const setting of ["privateInventory", "privateProfile"] as const) {
 					viewer
 				);
 				expect(status).toBe(200);
+				// biome-ignore lint/suspicious/noLoopFunc: find runs synchronously; tradedSerial is set once in beforeAll
 				const traded = body.items.find((m) => m.serial === tradedSerial);
 				masked(traded?.from);
 				named(traded?.to, pub);

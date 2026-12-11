@@ -105,6 +105,7 @@ describe("getMe", () => {
 	});
 
 	for (const name of ["hype.session_token", "__Secure-hype.session_token"]) {
+		// biome-ignore lint/suspicious/noLoopFunc: each test sets viewer and beforeEach resets it; the fake fetch must read its current value
 		test(`${name}: asks /api/core/viewer and returns its answer`, async () => {
 			jar.set(name, "token.signature");
 			viewer = ME;
@@ -124,6 +125,7 @@ describe("getMe", () => {
 			expect(viewerCalls).toEqual(["/api/core/viewer"]);
 		});
 
+		// biome-ignore lint/suspicious/noLoopFunc: each test sets viewerError and beforeEach resets it; the fake fetch must read its current value
 		test(`${name}: an API failure still throws, as before`, async () => {
 			jar.set(name, "token.signature");
 			viewerError = new Error("API down");

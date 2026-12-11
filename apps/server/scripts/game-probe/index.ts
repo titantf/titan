@@ -891,6 +891,7 @@ const envelope: Prop = async () => {
 			continue;
 		}
 		const secondResults = second.body.results;
+		// biome-ignore lint/suspicious/noLoopFunc: forEach runs synchronously inside this iteration
 		first.body.results.forEach((r, i) => {
 			const again = secondResults[i];
 			const stored =

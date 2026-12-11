@@ -115,6 +115,7 @@ afterAll(async () => {
 
 describe("root-only server admin routes", () => {
 	for (const role of ["user", "mod", "admin"]) {
+		// biome-ignore lint/suspicious/noLoopFunc: test bodies run after the beforeAll hook sets serverId; they must read its current value
 		test(`${role} → 403 on every root route; nothing deleted`, async () => {
 			const app = buildApp(role);
 			for (const [method, path, body] of ROOT_ROUTES()) {

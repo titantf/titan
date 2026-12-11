@@ -1673,6 +1673,7 @@ function buildReport(v: Verdict, proxyStats: unknown) {
 }
 
 for (const sig of ["SIGINT", "SIGTERM"] as const) {
+	// biome-ignore lint/suspicious/noLoopFunc: the signal handler must kill whichever api and proxy processes are running at the time
 	process.on(sig, async () => {
 		log(`${sig}: cleaning up`);
 		api?.kill("SIGKILL");

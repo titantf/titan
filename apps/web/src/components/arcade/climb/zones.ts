@@ -176,13 +176,11 @@ export function createZones(
 				placements.delete(key);
 			}
 		}
+		const placeZone = (zone: number) => () =>
+			planned === course.seed && !gone ? placementOf(course, zone) : null;
 		let chain: Promise<unknown> = Promise.resolve();
 		for (let zone = 1; zone < ZONES.length; zone += 1) {
-			chain = chain
-				.then(() =>
-					planned === course.seed && !gone ? placementOf(course, zone) : null
-				)
-				.catch(() => null);
+			chain = chain.then(placeZone(zone)).catch(() => null);
 		}
 	}
 

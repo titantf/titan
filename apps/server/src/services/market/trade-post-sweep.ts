@@ -34,6 +34,7 @@ export async function expirePosts(now = new Date(), batch = 200) {
 		}
 		for (const { _id } of due) {
 			// biome-ignore lint/performance/noAwaitInLoops: one small transaction per post keeps the sweep idempotent
+			// biome-ignore lint/suspicious/noLoopFunc: the transaction is awaited inside this iteration, so the counter is never read stale
 			await withTransaction(async (session) => {
 				const post = await TradePostModel.findOneAndUpdate(
 					{ _id, expiresAt: { $lte: now }, status: "open" },

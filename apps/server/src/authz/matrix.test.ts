@@ -320,6 +320,7 @@ async function probe(route: Route, url: string, p: PersonaName) {
 
 describe("gate matrix", () => {
 	for (const pkg of PACKAGES) {
+		// biome-ignore lint/suspicious/noLoopFunc: test bodies run after the beforeAll hook sets routes and personas; they must read its current value
 		test(`every /api/${pkg} route × persona matches its middleware`, async () => {
 			const mismatches: string[] = [];
 			for (const route of routes.filter((r) => packageOf(r.path) === pkg)) {
