@@ -47,7 +47,8 @@ const SEP = "////";
  * Steam2, Steam3 (with or without brackets, as steamid.ts reads it) or a
  * 17-digit SteamID64: the shapes legacy stored a player in.
  */
-const STEAM_ID_RE = /^(?:[Ss][Tt][Ee][Aa][Mm]_[0-5]:[01]:\d+|\[?[Uu]:1:\d+\]?|\d{17})$/u;
+const STEAM_ID_RE =
+	/^(?:[Ss][Tt][Ee][Aa][Mm]_[0-5]:[01]:\d+|\[?[Uu]:1:\d+\]?|\d{17})$/u;
 const INT_RE = /^\d+$/u;
 const DECIMAL_RE = /^\d+(?:\.\d+)?$/u;
 

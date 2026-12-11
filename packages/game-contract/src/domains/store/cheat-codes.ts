@@ -103,7 +103,8 @@ export type CheatCodeKey = (typeof CHEAT_CODES)[number]["key"];
 
 /** Item function of a cheat code: `Item_CheatCode_<key>`. */
 export const CHEAT_CODE_FUNCTION_PREFIX = "Item_CheatCode_";
-const CHEAT_CODE_FUNCTION_RE = /^[Ii][Tt][Ee][Mm]_[Cc][Hh][Ee][Aa][Tt][Cc][Oo][Dd][Ee]_(?<code>[A-Za-z0-9]{1,32})$/u;
+const CHEAT_CODE_FUNCTION_RE =
+	/^[Ii][Tt][Ee][Mm]_[Cc][Hh][Ee][Aa][Tt][Cc][Oo][Dd][Ee]_(?<code>[A-Za-z0-9]{1,32})$/u;
 
 /** Item type every cheat code item must have. */
 export const CHEAT_CODE_ITEM_TYPE = "Miscellaneous";
