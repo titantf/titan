@@ -301,6 +301,7 @@ export function VoteForm({
 					</div>
 				) : null}
 				<div className="grid gap-2">
+					{/* biome-ignore lint/a11y/noLabelWithoutControl: caption for TagsInput, a chip list whose text input carries its own aria-label */}
 					<Label>Tags</Label>
 					<TagsInput onChange={setTags} value={tags} />
 				</div>

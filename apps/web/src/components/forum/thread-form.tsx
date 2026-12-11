@@ -275,6 +275,7 @@ export function ThreadForm({
 				{form.error("thread-content")}
 			</div>
 			<div className="space-y-1.5">
+				{/* biome-ignore lint/a11y/noLabelWithoutControl: caption for a group of tag toggle buttons, which has no labelable control */}
 				<Label>
 					Tags{" "}
 					<span className="text-muted-foreground font-normal">

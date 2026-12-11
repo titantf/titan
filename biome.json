@@ -73,6 +73,22 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "a11y": {
+        "noLabelWithoutControl": {
+          "level": "error",
+          "options": {
+            "inputComponents": [
+              "Checkbox",
+              "Input",
+              "Radio",
+              "RadioGroupItem",
+              "Select",
+              "Textarea"
+            ],
+            "labelComponents": ["Label"]
+          }
+        }
+      },
       "correctness": {
         "useExhaustiveDependencies": "info"
       },
@@ -176,6 +192,9 @@
       "includes": ["apps/native/**"],
       "linter": {
         "rules": {
+          "a11y": {
+            "noLabelWithoutControl": "off"
+          },
           "correctness": {
             "noReactNativeRawText": {
               "level": "error",

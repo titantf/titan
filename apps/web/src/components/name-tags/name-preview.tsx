@@ -70,6 +70,7 @@ export function NamePreview({
 			>
 				<div className="min-w-0 space-y-1.5">
 					<div className="flex items-center justify-between gap-2">
+						{/* biome-ignore lint/a11y/noLabelWithoutControl: caption for a read-only preview, not a form field */}
 						<Label>In game chat</Label>
 						{/* biome-ignore lint/a11y/useSemanticElements: two toggle buttons, not a form field */}
 						<div
@@ -119,6 +120,7 @@ export function NamePreview({
 				</div>
 				<div className="min-w-0 space-y-1.5">
 					<div className="flex h-6 items-center">
+						{/* biome-ignore lint/a11y/noLabelWithoutControl: caption for a read-only preview, not a form field */}
 						<Label>On the site</Label>
 					</div>
 					<div className="space-y-1">
