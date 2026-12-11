@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { BRAND_NEW, REBUILD, THEN_NOW } from "./legends-then-now-data";
 
 const PUBLIC = join(import.meta.dir, "../../../public/legends/then-now");
-const FUTURE_PROMISE = /\b(soon|coming|not yet|later|comes next)\b/iu;
+const FUTURE_PROMISE = /\b(?:soon|coming|not yet|later|comes next)\b/iu;
 const copy = JSON.stringify([THEN_NOW, BRAND_NEW, REBUILD]);
 
 describe("Titan 2 to Titan 3 band", () => {

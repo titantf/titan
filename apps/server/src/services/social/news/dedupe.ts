@@ -10,7 +10,7 @@ import type { ParsedItem } from "./parse-feed";
 
 const TRAILING_SLASHES_RE = /\/+$/u;
 
-const TRACKING = /^(utm_[a-z]+|fbclid|gclid|mc_cid|mc_eid|ref|ref_src)$/iu;
+const TRACKING = /^(?:utm_[a-z]+|fbclid|gclid|mc_cid|mc_eid|ref|ref_src)$/iu;
 
 /**
  * One spelling per address: lower-case scheme and host, no default port, no

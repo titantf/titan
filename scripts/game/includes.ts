@@ -32,7 +32,7 @@ export interface IncludesManifest {
 }
 
 const INCLUDE_RE = /^\s*#\s*(?:try)?include\s*([<"])([^>"]+)[>"]/u;
-const INC_EXT = /\.(inc|sp)$/u;
+const INC_EXT = /\.(?:inc|sp)$/u;
 
 export function readManifest(): IncludesManifest {
 	return JSON.parse(readFileSync(MANIFEST, "utf8")) as IncludesManifest;

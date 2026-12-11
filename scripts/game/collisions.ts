@@ -153,7 +153,7 @@ const BYTECODE_NATIVES: Record<string, Kind> = {
 	AutoExecConfig: "autoexec",
 };
 const VENDOR_PREFIX_RE = /^vendor:/u;
-const EXT_SUFFIX_RE = /\.ext(\..*)?$/u;
+const EXT_SUFFIX_RE = /\.ext(?:\..*)?$/u;
 const CMD_NAME_RE = /^[A-Za-z0-9_+\-.]+$/u;
 const PRINTABLE_RE = /^[\x20-\x7e\t\n]+$/u;
 const OLD_STRING_RE = /^sm_[a-z0-9_]+$/u;

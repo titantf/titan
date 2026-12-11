@@ -44,7 +44,7 @@ const REPLY_TOKEN_RE = /(^|[^a-z0-9_])!reply ([0-9a-f]{1,24})\s?/iu;
 const NUMERIC_RE = /^\d{1,10}$/u;
 const STEAMID64_RE = /^\d{17}$/u;
 const MD_SPECIAL = /[\\`*_{}[\]()#+\-.!|<>]/gu;
-const SAFE_IMAGE_RE = /^(https?:\/\/|\/)/iu;
+const SAFE_IMAGE_RE = /^(?:https?:\/\/|\/)/iu;
 const COLORS = ["red", "green", "orange", "blue", "dark", "light"] as const;
 const COLOR_OPEN = new RegExp(
 	`\\[color:\\s*(${COLORS.join("|")})\\s*\\]`,

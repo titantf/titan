@@ -24,7 +24,7 @@ const DETAIL = /^(.*) \((.*)\)$/u;
 const NEWLINE = /\r?\n/u;
 const LOG_LINE = /^L \d\d\/\d\d\/\d{4} - \d\d:\d\d:\d\d: (.*)$/u;
 const SESSION_LINE =
-	/(Error log file|SourceMod error) session (started|closed)/u;
+	/(?:Error log file|SourceMod error) session (?:started|closed)/u;
 const MAP_INFO_LINE = /^Info \(map ".*"\) \(file ".*"\)$/u;
 const FAILED_EXTENSION = /<FAILED>|<NO FILE>/u;
 

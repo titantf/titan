@@ -53,7 +53,7 @@ const { sample, withIds } = await import("./sample");
 const app = createApp();
 const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
 const env = { auth, origin: ORIGIN, secret: ENV.BETTER_AUTH_SECRET };
-const SKIP_COLLECTIONS = /^(system\.|idempotency|rate|session|seed_)/u;
+const SKIP_COLLECTIONS = /^(?:system\.|idempotency|rate|session|seed_)/u;
 const ID_PARAMS = new Set(["id", "commentId", "contractId", "number", "round"]);
 
 /**

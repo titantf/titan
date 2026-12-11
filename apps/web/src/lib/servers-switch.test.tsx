@@ -46,8 +46,8 @@ const { StartServerPanel } = await import(
 
 const OFF = allSwitches(false);
 const ON = allSwitches(true);
-const SERVERS_HREF = /href="\/servers(\/|")/u;
-const SERVERS_PATH = /^\/servers(\/|$)/u;
+const SERVERS_HREF = /href="\/servers(?:\/|")/u;
+const SERVERS_PATH = /^\/servers(?:\/|$)/u;
 const APP = join(import.meta.dir, "..", "app");
 const SERVERS_DIR = join(APP, "(site)", "servers");
 

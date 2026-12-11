@@ -31,7 +31,7 @@ import { switchesAnswer } from "./testing/switches-answer";
 
 const OFF = allSwitches(false);
 const ON = allSwitches(true);
-const SERVERS_HREF = /href="\/servers(\/[^"]*)?"/u;
+const SERVERS_HREF = /href="\/servers(?:\/[^"]*)?"/u;
 
 const STATE: ServerState = {
 	bots: 0,

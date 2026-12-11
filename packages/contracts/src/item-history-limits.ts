@@ -11,7 +11,7 @@ import type { ItemQuality } from "./items";
 
 const SERIAL_INPUT_RE = /^#?\d{1,3}(?:[,\s]?\d{3})*$|^#?\d{1,15}$/u;
 const SERIAL_NOISE_RE = /[#,\s]/gu;
-const THOUSANDS_RE = /\B(?=(\d{3})+(?!\d))/gu;
+const THOUSANDS_RE = /\B(?=(?:\d{3})+(?!\d))/gu;
 
 /** Highest serial a client may ask for (keeps route params safe integers). */
 export const SERIAL_MAX = 999_999_999_999;

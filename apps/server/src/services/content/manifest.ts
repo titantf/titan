@@ -19,9 +19,9 @@ const MAX_PATH_LENGTH = 240;
 const SHA256_RE = /^[a-f0-9]{64}$/u;
 const SAFE_SEGMENT_RE = /^[\w .+()[\]-]+$/u;
 /** DOS device names, reserved in any folder and with any extension. */
-const RESERVED_NAME_RE = /^(con|prn|aux|nul|com\d|lpt\d) *(\..*)?$/iu;
+const RESERVED_NAME_RE = /^(?:con|prn|aux|nul|com\d|lpt\d) *(?:\..*)?$/iu;
 /** The installer's own temp suffixes (`<file>.part`, `<state>.tmp`). */
-const RESERVED_SUFFIX_RE = /\.(part|tmp)$/iu;
+const RESERVED_SUFFIX_RE = /\.(?:part|tmp)$/iu;
 const IPV4_RE = /^\d+\.\d+\.\d+\.\d+$/u;
 const BACKSLASH_RE = /\\/gu;
 const WEAK_ETAG_RE = /^W\//u;

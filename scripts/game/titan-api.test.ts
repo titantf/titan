@@ -124,7 +124,7 @@ describe("titan-api local SQLite (runtime)", () => {
 		expect(statements.length).toBeGreaterThan(60);
 		const broken: string[] = [];
 		for (const sql of statements) {
-			if (/^(BEGIN|COMMIT|ROLLBACK)/u.test(sql)) {
+			if (/^(?:BEGIN|COMMIT|ROLLBACK)/u.test(sql)) {
 				continue;
 			}
 			try {

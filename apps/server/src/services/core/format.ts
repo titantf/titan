@@ -22,7 +22,7 @@ import {
 import { SITE_ORIGIN } from "../../lib/site";
 import { SPOILER_ATTRIBUTES, spoilerBlock, spoilerTag } from "./spoiler-markup";
 
-const HOST_PREFIX_RE = /^(www\.|m\.)/u;
+const HOST_PREFIX_RE = /^(?:www\.|m\.)/u;
 const ID_RE = /^[\w-]{1,64}$/u;
 const YT_PATH_RE = /^\/(?:embed|shorts|live)\/([\w-]+)/u;
 const VIMEO_RE = /^\/(\d+)/u;
@@ -277,7 +277,7 @@ const HAS_EMOTE_RE = /:[A-Za-z0-9_]{1,32}:/u;
 const EMOTE_ALT_RE = /^:[A-Za-z0-9_]{1,32}:$/u;
 const THREAD_EMBED_RE = /(^|[^\w])!thread ([A-Za-z0-9]{1,24})/gu;
 const ITEM_EMBED_RE = /(^|[^\w])!item ([A-Za-z0-9]{1,24})/gu;
-const SAFE_IMAGE_RE = /^(https:\/\/|\/(?!\/))[^\s()<>]+$/iu;
+const SAFE_IMAGE_RE = /^(?:https:\/\/|\/(?!\/))[^\s()<>]+$/iu;
 const MAX_EMOTES = 100;
 
 /** Apply `fn` to the parts of `md` outside inline / fenced code. */

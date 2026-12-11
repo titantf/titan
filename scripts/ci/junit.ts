@@ -6,7 +6,7 @@ import { ROOT } from "./step";
 export const SLOWEST = 20;
 /** A leading "./" of a relative path. */
 export const LEADING_DOT_SLASH = /^\.\//u;
-const FAILURE_TAG = /<(failure|error)\b/u;
+const FAILURE_TAG = /<(?:failure|error)\b/u;
 
 export interface TestCase {
 	failed: boolean;

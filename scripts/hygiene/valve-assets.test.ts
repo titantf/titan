@@ -21,14 +21,14 @@ const MANIFEST = await loadManifest();
 
 /** Source engine formats: models, textures and materials, packs, maps, particles, sounds. */
 const GAME_FORMAT =
-	/\.(mdl|vvd|vtx|phy|ani|vtf|vmt|vpk|bsp|pcf|wav|mp3|ogg)$/iu;
+	/\.(?:mdl|vvd|vtx|phy|ani|vtf|vmt|vpk|bsp|pcf|wav|mp3|ogg)$/iu;
 /** Our own spray (a QR code), the one Source texture we made ourselves. */
 const OWN_GAME_FILES = new Set([
 	"apps/web/public/downloads/sprays/titan-qr.vtf",
 	"apps/web/public/downloads/sprays/titan-qr.vmt",
 ]);
 const TF2_FONT =
-	/(^|\/)tf2[-_]?(build|secondary|professor)[^/]*\.(ttf|otf|woff2?)$/iu;
+	/(?:^|\/)tf2[-_]?(?:build|secondary|professor)[^/]*\.(?:ttf|otf|woff2?)$/iu;
 
 describe("Valve game files are not committed", () => {
 	test("no model, texture, material, map, pack, particle or sound file", () => {

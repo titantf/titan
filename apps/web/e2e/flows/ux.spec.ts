@@ -153,7 +153,7 @@ test("home activity never shows internal type keys", async ({ page }) => {
 	await settle(page);
 	const text = await page.locator("main").innerText();
 	expect(text).not.toMatch(
-		/Events daily raid|Challenges community (started|completed)|Casino (safe|lottery|giveaway) /u
+		/Events daily raid|Challenges community (?:started|completed)|Casino (?:safe|lottery|giveaway) /u
 	);
 });
 

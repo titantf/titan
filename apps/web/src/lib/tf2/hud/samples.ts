@@ -106,7 +106,7 @@ const TEXT: Readonly<Record<string, Sample>> = {
 	"winpanel:winPanel.winner": "BLU wins!",
 };
 
-const WORD_ENDINGS = / (button|heading|label|notice|count)$/iu;
+const WORD_ENDINGS = / (?:button|heading|label|notice|count)$/iu;
 const NUMBERED = /(\d)(Name|Class|Score)$/u;
 const COUNT = /Count$/u;
 

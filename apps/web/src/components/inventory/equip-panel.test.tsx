@@ -17,8 +17,8 @@ const EMOTES = [
 	{ category: "Emote", group: "Emotes", label: "Emote 1", slot: 2 },
 	{ category: "Emote", group: "Emotes", label: "Emote 2", slot: 18 },
 ];
-const RAW_VALUE = />\s*(0|16)\s*</u;
-const RAW_EMOTE_VALUE = />\s*(2|18)\s*</u;
+const RAW_VALUE = />\s*(?:0|16)\s*</u;
+const RAW_EMOTE_VALUE = />\s*(?:2|18)\s*</u;
 
 const render = (preset: string, slot: string | null, slots = [TRAIL]) =>
 	renderToStaticMarkup(

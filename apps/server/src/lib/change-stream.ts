@@ -37,7 +37,7 @@ export type WatchFn = (
 	options: Record<string, unknown>
 ) => ChangeStreamLike;
 
-const RESUME_LOST_MESSAGE = /resume (point|token).*(no longer|not found)/iu;
+const RESUME_LOST_MESSAGE = /resume (?:point|token).*(?:no longer|not found)/iu;
 
 /** Error codes after which the saved resume token can never be used again. */
 const HISTORY_LOST_CODES = new Set([

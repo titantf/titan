@@ -21,7 +21,7 @@ const LOCAL_IMAGE = /^hype-[a-z-]+:/u;
 // dependabot-core, docker_compose file fetcher (FILENAME_REGEX): at most one
 // dotted part after "compose".
 const DEPENDABOT_COMPOSE_NAME =
-	/(docker-)?compose(-[\w]+)?(?:\.[\w-]+)?\.ya?ml/iu;
+	/(?:docker-)?compose(?:-[\w]+)?(?:\.[\w-]+)?\.ya?ml/iu;
 const DAY = 86_400;
 
 interface Step {

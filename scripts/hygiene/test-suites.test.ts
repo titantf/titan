@@ -41,7 +41,7 @@ const TIMEOUT_FLAG = /--timeout[ =](\d+)/u;
 const FIXED_TEST_DB = /mongodb:\/\/[^"'`\s]*\/hype_test_[A-Za-z0-9_-]*/u;
 const DROP = /\.dropDatabase\(\)/u;
 const OWN_DB = /testDatabaseUrl\(|testDatabaseName\(/u;
-const TS_SOURCE = /\.(ts|tsx)$/u;
+const TS_SOURCE = /\.(?:ts|tsx)$/u;
 /** Test files and their shared setup (helpers, game test bootstrap). */
 const TEST_SOURCE = /\.test\.tsx?$|test-helpers\.ts$|\/testing\/[^/]+\.ts$/u;
 

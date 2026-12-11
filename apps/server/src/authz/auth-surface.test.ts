@@ -51,12 +51,12 @@ function authEndpoints() {
 			.filter((m) => m === "GET" || m === "POST")
 			.map((method) => ({
 				method,
-				path: `/api/auth${e.path?.replace(/:(\w+)/gu, "x")}`,
+				path: `/api/auth${e.path?.replace(/:(?:\w+)/gu, "x")}`,
 			}));
 	});
 }
 
-const EXTERNAL_RE = /^(https?:)?\/\//iu;
+const EXTERNAL_RE = /^(?:https?:)?\/\//iu;
 
 const external = (location: string | null) =>
 	Boolean(

@@ -85,8 +85,8 @@ const VMRSS_RE = /VmRSS:\s+(\d+)/u;
 const QUERY_RE = /\?.*$/u;
 const TRAILING_STAR_RE = /\*$/u;
 /** Relative paths in docs/game that are not /api/game/v1 routes. */
-const ELSEWHERE_RE = /^GET \/(healthz|rank)$/u;
-const NON_SERVER_RE = /\/(admin|public)\//u;
+const ELSEWHERE_RE = /^GET \/(?:healthz|rank)$/u;
+const NON_SERVER_RE = /\/(?:admin|public)\//u;
 
 const rng = makeRng(SEED);
 const rec = new Recorder();

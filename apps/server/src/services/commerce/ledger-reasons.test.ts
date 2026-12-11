@@ -23,7 +23,7 @@ import { ADMIN_LEDGER_REASON } from "../admin/balance";
 
 const SRC = join(import.meta.dir, "..", "..");
 const TS_FILE = /\.ts$/u;
-const TEST_FILE = /(\.test\.ts|test-helpers\.ts|-test-app\.ts)$/u;
+const TEST_FILE = /(?:\.test\.ts|test-helpers\.ts|-test-app\.ts)$/u;
 /** A namespaced reason: "shop.purchase", "game:store.purchase", "loot:faucet". */
 const NAMESPACED = /^[a-z][\w-]*(?:[.:][\w-]+)+$/u;
 /** The fixed start of a templated reason: "progression.daily.", "game:", "weekly-". */

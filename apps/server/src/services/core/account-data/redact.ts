@@ -13,7 +13,7 @@ export const OTHER_PLAYER = "another player";
 
 const STEAM_ID64 = /^7656119\d{10}$/u;
 const USER_ID_LEAF =
-	/^(author|buyer|challenger|claimedBy|completer|creator|followee|follower|giver|host|issuer|killer|looter|member|opponent|owner|participant|partner|placer|player|recipient|referred|referrer|reporter|santa|seller|sender|source|target|user|victim|voter|winner)Id$/u;
+	/^(?:author|buyer|challenger|claimedBy|completer|creator|followee|follower|giver|host|issuer|killer|looter|member|opponent|owner|participant|partner|placer|player|recipient|referred|referrer|reporter|santa|seller|sender|source|target|user|victim|voter|winner)Id$/u;
 
 export interface RedactContext {
 	/** The player's own SteamID64. */

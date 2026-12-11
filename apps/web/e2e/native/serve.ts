@@ -64,7 +64,7 @@ serve({
 	fetch(req) {
 		const { pathname } = new URL(req.url);
 		const rel = normalize(decodeURIComponent(pathname)).replace(
-			/^(\.\.[/\\])+/u,
+			/^(?:\.\.[/\\])+/u,
 			""
 		);
 		const file = join(dist, rel);

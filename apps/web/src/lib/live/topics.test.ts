@@ -90,7 +90,7 @@ const OWN_KEYS = new Set([
 const SOURCE_FILE = /\.tsx?$/u;
 const POLL_LINE = /^\s*refetchInterval:/u;
 /** `livePoll(` or `livePoll<Data>(`. */
-const LIVE_POLL_CALL = /livePoll(<[^>]*>)?\(/u;
+const LIVE_POLL_CALL = /livePoll(?:<[^>]*>)?\(/u;
 
 const read = (file: string) => readFileSync(new URL(file, SRC), "utf8");
 

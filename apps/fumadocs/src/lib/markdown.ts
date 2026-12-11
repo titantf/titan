@@ -17,7 +17,7 @@ const CALLOUT_CLOSE = /^\s*<\/Callout>\s*$/u;
 const TITLED_OPEN = /^\s*<(Accordion|Card)\s+([^>]*)>\s*$/u;
 const TAB_OPEN = /^\s*<Tab\s+([^>]*)>\s*$/u;
 const DROPPED_LINE =
-	/^\s*<\/?(Steps|Step|Tabs|Accordions|Cards)(\s[^>]*)?>\s*$|^\s*<\/(Tab|Accordion|Card)>\s*$/u;
+	/^\s*<\/?(?:Steps|Step|Tabs|Accordions|Cards)(?:\s[^>]*)?>\s*$|^\s*<\/(?:Tab|Accordion|Card)>\s*$/u;
 const BLANK_RUNS = /\n{3,}/gu;
 const LEADING_INDENT = /^\s*/u;
 

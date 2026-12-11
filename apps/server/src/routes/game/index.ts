@@ -44,7 +44,7 @@ const otherLimit = bodyLimit({
 	onError: tooLarge,
 });
 
-const BATCH_PATH_RE = /\/events(:|\/)batch$/u;
+const BATCH_PATH_RE = /\/events(?::|\/)batch$/u;
 
 /** 256 KB for the batch endpoint, 64 KB for everything else — enforced before parsing. */
 const gameBodyLimit = createMiddleware<AppEnv>((c, next) =>

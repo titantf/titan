@@ -17,8 +17,8 @@ const SITE_URL = (
 ).replace(/\/+$/u, "");
 
 const COMPONENT_TAG =
-	/<\/?(SiteLink|Tabs|Tab|Callout|Steps|Step|Accordions|Accordion|Cards|Card)\b/u;
-const FENCE = /^\s*(```|~~~)/u;
+	/<\/?(?:SiteLink|Tabs|Tab|Callout|Steps|Step|Accordions|Accordion|Cards|Card)\b/u;
+const FENCE = /^\s*(?:```|~~~)/u;
 const LOC = /<loc>([^<]+)<\/loc>/gu;
 const DOCS_HREF = /href="(\/docs[^"#?]*)(?:#([^"]*))?"/gu;
 const ID_ATTR = /\bid="([^"]+)"/gu;

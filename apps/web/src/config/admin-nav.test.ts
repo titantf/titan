@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 import { adminNavGroups } from "./admin-nav";
 
-const IN_PAGE_DENIAL_RE = /<EmptyTitle>\s*(Forbidden|Staff only)\s*</u;
+const IN_PAGE_DENIAL_RE = /<EmptyTitle>\s*(?:Forbidden|Staff only)\s*</u;
 
 const items = adminNavGroups.flatMap((g) => g.items);
 const byHref = (href: string) => items.find((i) => i.href === href);

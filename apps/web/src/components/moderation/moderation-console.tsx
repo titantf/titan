@@ -79,7 +79,7 @@ function EmptyList({ clear }: { clear: boolean }) {
 	);
 }
 
-const TYPING_TAGS = /^(INPUT|TEXTAREA|SELECT)$/u;
+const TYPING_TAGS = /^(?:INPUT|TEXTAREA|SELECT)$/u;
 const isTyping = (el: EventTarget | null) =>
 	el instanceof HTMLElement &&
 	(el.isContentEditable || TYPING_TAGS.test(el.tagName));

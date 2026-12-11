@@ -62,7 +62,7 @@ export interface PackageNotice {
 	version: string;
 }
 
-const LICENSE_FILE = /^(licen[cs]e|copying|notice)(\b|[-_.])/iu;
+const LICENSE_FILE = /^(?:licen[cs]e|copying|notice)(?:\b|[-_.])/iu;
 const SPDX_SPLIT = /\s+(?:OR|AND)\s+|[()]/u;
 const NODE_MODULES = `${sep}node_modules${sep}`;
 const NUL_PREFIX = /^\0/u;

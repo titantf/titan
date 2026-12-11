@@ -81,8 +81,8 @@ export function clearBoostCache(): void {
 	cache.clear();
 }
 
-const REGION_PREFIX_RE = /^\s*(\[[^\]]*\]|\([^)]*\)|[A-Z]{2,4}\s*[|-])\s*/u;
-const XP_BOOST_RE = /\b(xp|exp|experience)\b/iu;
+const REGION_PREFIX_RE = /^\s*(?:\[[^\]]*\]|\([^)]*\)|[A-Z]{2,4}\s*[|-])\s*/u;
+const XP_BOOST_RE = /\b(?:xp|exp|experience)\b/iu;
 const GEM_BOOST_RE = /\bgems?\b/iu;
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");

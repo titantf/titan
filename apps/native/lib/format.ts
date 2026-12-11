@@ -51,7 +51,7 @@ const ENTITIES: Record<string, string> = {
 	nbsp: " ",
 	quot: '"',
 };
-const BLOCK_END_RE = /<\/(p|div|li|h[1-6]|blockquote|pre|tr)>/giu;
+const BLOCK_END_RE = /<\/(?:p|div|li|h[1-6]|blockquote|pre|tr)>/giu;
 const BR_RE = /<br\s*\/?>/giu;
 const TAG_RE = /<[^>]*>/gu;
 const ENTITY_RE = /&(#x?[0-9a-f]+|[a-z]+);/giu;

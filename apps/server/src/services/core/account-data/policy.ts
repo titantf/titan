@@ -150,8 +150,8 @@ export const EXTRA_OWNER: Record<string, string[]> = {
 
 const OWNER_ID_PATHS = new Set(["authorId", "userId"]);
 const USER_ID_NAME =
-	/^(author|buyer|challenger|claimedBy|completer|creator|followee|follower|giver|host|issuer|killer|looter|member|opponent|owner|participant|partner|placer|player|recipient|referred|referrer|reporter|santa|seller|sender|source|target|user|victim|voter|winner)Id$/u;
-const NAME_FIELD = /^(author|creator|host|owner|seller|user)Name$/u;
+	/^(?:author|buyer|challenger|claimedBy|completer|creator|followee|follower|giver|host|issuer|killer|looter|member|opponent|owner|participant|partner|placer|player|recipient|referred|referrer|reporter|santa|seller|sender|source|target|user|victim|voter|winner)Id$/u;
+const NAME_FIELD = /^(?:author|creator|host|owner|seller|user)Name$/u;
 const NESTED_STEAM = /^steamId$|SteamId$/u;
 
 const isObjectId = (type: SchemaType) => type.instance === "ObjectId";

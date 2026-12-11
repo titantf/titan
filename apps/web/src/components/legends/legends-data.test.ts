@@ -12,7 +12,7 @@ import {
 	raiseAll,
 } from "./legends-data";
 
-const FUTURE_PROMISE = /\b(soon|coming|not yet|later|comes next)\b/iu;
+const FUTURE_PROMISE = /\b(?:soon|coming|not yet|later|comes next)\b/iu;
 
 const FESTIVE = /festive|santa hat/iu;
 

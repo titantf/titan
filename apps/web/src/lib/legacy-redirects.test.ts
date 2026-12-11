@@ -16,7 +16,7 @@ const APP = join(WEB, "src/app");
 const DOCS_CONTENT = join(WEB, "../fumadocs/content/docs");
 
 const GROUP = /^\(.+\)$/u;
-const SOURCE_FILE = /\.(tsx?|mdx?)$/u;
+const SOURCE_FILE = /\.(?:tsx?|mdx?)$/u;
 const TITAN_LINK = /https?:\/\/(?:www\.)?titan\.tf(\/[\w./-]*)?/gu;
 const PARAM = /^:(\w+)(?:\((.+)\))?([*+])?$/u;
 const CATCH_ALL = /^\[\.\.\.\w+\]$/u;

@@ -31,9 +31,9 @@ const TF_BY_INDEX = [
 	/^maps\/(sky|light)\//u,
 ];
 /** The tools' own run reports, which the site never asks for. */
-const TF_TOOL_FILES = /(^|\/)manifest\.json$/u;
+const TF_TOOL_FILES = /(?:^|\/)manifest\.json$/u;
 /** /assets/tf2: each conversion's models and manifest, and its effect files. */
-const TF2_NAMED = /^[\w-]+\/([\w.-]+\.glb|manifest\.json|fx\/\d+\.json)$/u;
+const TF2_NAMED = /^[\w-]+\/(?:[\w.-]+\.glb|manifest\.json|fx\/\d+\.json)$/u;
 
 function walk(root: string, dir = root): string[] {
 	const files: string[] = [];
