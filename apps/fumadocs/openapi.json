@@ -28020,7 +28020,7 @@
 								"properties": {
 									"itemId": {
 										"type": "string",
-										"pattern": "^([a-f0-9]{24}|\\d{1,9})$"
+										"pattern": "^(?:[a-f0-9]{24}|\\d{1,9})$"
 									}
 								},
 								"required": [
@@ -28093,7 +28093,7 @@
 						"required": true,
 						"schema": {
 							"type": "string",
-							"pattern": "^([a-f0-9]{24}|\\d{1,9})$"
+							"pattern": "^(?:[a-f0-9]{24}|\\d{1,9})$"
 						}
 					},
 					{
@@ -28169,7 +28169,7 @@
 						"required": true,
 						"schema": {
 							"type": "string",
-							"pattern": "^([a-f0-9]{24}|\\d{1,9})$"
+							"pattern": "^(?:[a-f0-9]{24}|\\d{1,9})$"
 						}
 					},
 					{
@@ -28342,7 +28342,7 @@
 								"properties": {
 									"itemId": {
 										"type": "string",
-										"pattern": "^([a-f0-9]{24}|\\d{1,9})$"
+										"pattern": "^(?:[a-f0-9]{24}|\\d{1,9})$"
 									}
 								},
 								"required": [
@@ -29748,7 +29748,7 @@
 								"properties": {
 									"itemId": {
 										"type": "string",
-										"pattern": "^([a-f0-9]{24}|\\d{1,9})$"
+										"pattern": "^(?:[a-f0-9]{24}|\\d{1,9})$"
 									}
 								},
 								"required": [
@@ -30207,7 +30207,7 @@
 								"properties": {
 									"itemId": {
 										"type": "string",
-										"pattern": "^([a-f0-9]{24}|\\d{1,9})$"
+										"pattern": "^(?:[a-f0-9]{24}|\\d{1,9})$"
 									},
 									"recipientId": {
 										"type": "string",
@@ -30382,7 +30382,7 @@
 								"properties": {
 									"itemId": {
 										"type": "string",
-										"pattern": "^([a-f0-9]{24}|\\d{1,9})$"
+										"pattern": "^(?:[a-f0-9]{24}|\\d{1,9})$"
 									},
 									"recipientId": {
 										"type": "string",
@@ -31369,7 +31369,7 @@
 								"properties": {
 									"itemId": {
 										"type": "string",
-										"pattern": "^([a-f0-9]{24}|\\d{1,9})$"
+										"pattern": "^(?:[a-f0-9]{24}|\\d{1,9})$"
 									}
 								},
 								"required": [
@@ -31655,7 +31655,7 @@
 						"required": true,
 						"schema": {
 							"type": "string",
-							"pattern": "^([a-f0-9]{24}|\\d{1,9})$"
+							"pattern": "^(?:[a-f0-9]{24}|\\d{1,9})$"
 						}
 					}
 				],
@@ -31735,7 +31735,7 @@
 						"required": true,
 						"schema": {
 							"type": "string",
-							"pattern": "^([a-f0-9]{24}|\\d{1,9})$"
+							"pattern": "^(?:[a-f0-9]{24}|\\d{1,9})$"
 						}
 					}
 				],
@@ -31941,7 +31941,7 @@
 						"required": true,
 						"schema": {
 							"type": "string",
-							"pattern": "^([a-f0-9]{24}|\\d{1,9})$"
+							"pattern": "^(?:[a-f0-9]{24}|\\d{1,9})$"
 						}
 					}
 				]
@@ -56211,7 +56211,7 @@
 						"schema": {
 							"type": "string",
 							"maxLength": 49,
-							"pattern": "^([0-9a-f]{24})(?:\\.([0-9a-f]{8}\\.\\d{1,15}))?$"
+							"pattern": "^(?<lastId>[0-9a-f]{24})(?:\\.(?<hubCursor>[0-9a-f]{8}\\.\\d{1,15}))?$"
 						}
 					},
 					{
@@ -57583,7 +57583,7 @@
 						"required": true,
 						"schema": {
 							"type": "string",
-							"pattern": "^(\\d{1,12}|[a-f0-9]{24})$"
+							"pattern": "^(?:\\d{1,12}|[a-f0-9]{24})$"
 						}
 					}
 				],
@@ -58731,7 +58731,7 @@
 						"required": false,
 						"schema": {
 							"type": "string",
-							"pattern": "^(\\d{1,12}|[a-f0-9]{24})$"
+							"pattern": "^(?:\\d{1,12}|[a-f0-9]{24})$"
 						}
 					},
 					{
@@ -70778,7 +70778,7 @@
 										"type": "array",
 										"items": {
 											"type": "string",
-											"pattern": "^([a-f\\d]{24}|derived:(item|flair):[\\w:-]{1,64})$"
+											"pattern": "^(?:[a-f\\d]{24}|derived:(?:item|flair):[\\w:-]{1,64})$"
 										}
 									}
 								},
@@ -75932,7 +75932,7 @@
 						"schema": {
 							"type": "string",
 							"maxLength": 1500,
-							"pattern": "^[a-f0-9]{24}(,[a-f0-9]{24})*$"
+							"pattern": "^[a-f0-9]{24}(?:,[a-f0-9]{24})*$"
 						}
 					},
 					{
@@ -137015,7 +137015,7 @@
 											"tradeOfferUrl": {
 												"type": "string",
 												"maxLength": 200,
-												"pattern": "^https:\\/\\/steamcommunity\\.com\\/tradeoffer\\/new\\/\\?partner=(\\d{1,10})&token=([A-Za-z0-9_-]{8})$"
+												"pattern": "^https:\\/\\/steamcommunity\\.com\\/tradeoffer\\/new\\/\\?partner=(?<partner>\\d{1,10})&token=(?<token>[A-Za-z0-9_-]{8})$"
 											}
 										},
 										"required": [
@@ -137064,7 +137064,7 @@
 											"tradeOfferUrl": {
 												"type": "string",
 												"maxLength": 200,
-												"pattern": "^https:\\/\\/steamcommunity\\.com\\/tradeoffer\\/new\\/\\?partner=(\\d{1,10})&token=([A-Za-z0-9_-]{8})$"
+												"pattern": "^https:\\/\\/steamcommunity\\.com\\/tradeoffer\\/new\\/\\?partner=(?<partner>\\d{1,10})&token=(?<token>[A-Za-z0-9_-]{8})$"
 											}
 										},
 										"required": [
@@ -137975,7 +137975,7 @@
 									"tradeOfferUrl": {
 										"type": "string",
 										"maxLength": 200,
-										"pattern": "^https:\\/\\/steamcommunity\\.com\\/tradeoffer\\/new\\/\\?partner=(\\d{1,10})&token=([A-Za-z0-9_-]{8})$"
+										"pattern": "^https:\\/\\/steamcommunity\\.com\\/tradeoffer\\/new\\/\\?partner=(?<partner>\\d{1,10})&token=(?<token>[A-Za-z0-9_-]{8})$"
 									}
 								},
 								"additionalProperties": false
@@ -143060,7 +143060,7 @@
 									"tradeOfferUrl": {
 										"type": "string",
 										"maxLength": 200,
-										"pattern": "^https:\\/\\/steamcommunity\\.com\\/tradeoffer\\/new\\/\\?partner=(\\d{1,10})&token=([A-Za-z0-9_-]{8})$"
+										"pattern": "^https:\\/\\/steamcommunity\\.com\\/tradeoffer\\/new\\/\\?partner=(?<partner>\\d{1,10})&token=(?<token>[A-Za-z0-9_-]{8})$"
 									},
 									"wants": {
 										"minItems": 1,
@@ -144393,7 +144393,7 @@
 									"tradeOfferUrl": {
 										"type": "string",
 										"maxLength": 200,
-										"pattern": "^https:\\/\\/steamcommunity\\.com\\/tradeoffer\\/new\\/\\?partner=(\\d{1,10})&token=([A-Za-z0-9_-]{8})$"
+										"pattern": "^https:\\/\\/steamcommunity\\.com\\/tradeoffer\\/new\\/\\?partner=(?<partner>\\d{1,10})&token=(?<token>[A-Za-z0-9_-]{8})$"
 									},
 									"wants": {
 										"minItems": 1,
