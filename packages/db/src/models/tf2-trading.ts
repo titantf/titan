@@ -35,9 +35,8 @@ import {
 import type { PostKind, PostStatus } from "@hype/contracts/tf2-trading/posts";
 import { POST_KINDS, POST_STATUSES } from "@hype/contracts/tf2-trading/posts";
 import type { Price } from "@hype/contracts/tf2-trading/price";
-import type mongoose from "mongoose";
 import type { Types } from "mongoose";
-import { Schema } from "mongoose";
+import mongoose, { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 
