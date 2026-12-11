@@ -44,10 +44,10 @@ function fakeFulfilment(fail?: Error) {
 
 const renewal = (userId: ObjectId, fields: Record<string, unknown> = {}) =>
 	polarOrder(userId, {
-		billingReason: "subscription_cycle",
-		netAmount: 499,
-		productId: IDS.titanPlus,
-		subscriptionId: `sub_${String(userId)}`,
+		billing_reason: "subscription_cycle",
+		net_amount: 499,
+		product_id: IDS.titanPlus,
+		subscription_id: `sub_${String(userId)}`,
 		...fields,
 	});
 
@@ -56,11 +56,11 @@ function subscription(
 	fields: Record<string, unknown> = {}
 ): PolarSubscription {
 	return {
-		cancelAtPeriodEnd: false,
-		currentPeriodEnd: new Date(Date.now() + 20 * DAY),
-		customer: { externalId: String(userId) },
+		cancel_at_period_end: false,
+		current_period_end: new Date(Date.now() + 20 * DAY).toISOString(),
+		customer: { external_id: String(userId) },
 		id: `sub_${String(userId)}`,
-		productId: IDS.titanPlus,
+		product_id: IDS.titanPlus,
 		status: "active",
 		...fields,
 	} as unknown as PolarSubscription;
@@ -135,7 +135,7 @@ describe("order.paid", () => {
 		const banEnds = new Date(Date.now() + 3 * DAY);
 		const { userId } = await banned({ banExpires: banEnds });
 		const { hooks } = fakeFulfilment();
-		await hooks.orderPaid(polarOrder(userId, { productId: IDS.giftcard }));
+		await hooks.orderPaid(polarOrder(userId, { product_id: IDS.giftcard }));
 		const rows = await rowsOf(userId);
 		expect(rows).toHaveLength(1);
 		expect(rows[0]?.actions).toEqual(["refund"]);
@@ -156,7 +156,7 @@ describe("order.paid", () => {
 	test("a $0 order charged nothing, so nothing is flagged", async () => {
 		const { userId } = await banned();
 		const { hooks } = fakeFulfilment();
-		await hooks.orderPaid(renewal(userId, { netAmount: 0, totalAmount: 0 }));
+		await hooks.orderPaid(renewal(userId, { net_amount: 0, total_amount: 0 }));
 		expect(await rowsOf(userId)).toHaveLength(0);
 	});
 
@@ -197,8 +197,8 @@ describe("subscription events", () => {
 	test("already set to end, another product, a non-active event or no ban: nothing is flagged", async () => {
 		const { userId } = await banned();
 		const clean = await makeBanTarget();
-		await deliver(subscription(userId, { cancelAtPeriodEnd: true }));
-		await deliver(subscription(userId, { productId: "prod_other" }));
+		await deliver(subscription(userId, { cancel_at_period_end: true }));
+		await deliver(subscription(userId, { product_id: "prod_other" }));
 		await deliver(subscription(userId), "canceled");
 		await deliver(subscription(userId), "revoked");
 		await deliver(subscription(clean.userId));

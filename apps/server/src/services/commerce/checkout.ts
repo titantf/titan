@@ -12,7 +12,7 @@ import { getProfileByUserId, getRecipient } from "./users";
 
 type IntentSlug = CheckoutSlug | "exchange";
 
-/** What the Polar API is asked for (a subset of its CheckoutCreate). */
+/** What the Polar API is asked for (a subset of its CheckoutCreate, sent as snake_case by routes/commerce/integrations). */
 export interface PolarCheckoutParams {
 	allowDiscountCodes: false;
 	allowTrial: false;

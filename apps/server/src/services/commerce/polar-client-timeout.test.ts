@@ -32,8 +32,8 @@ setupTestDb("polar_client_timeout");
 
 /** Short enough for a test; production uses POLAR_CALL_TIMEOUT_MS. */
 const TIMEOUT_MS = 300;
-/** How the SDK's RequestTimeoutError reads in the row's lastError (name: message). */
-const TIMED_OUT = /^RequestTimeoutError: /;
+/** How the SDK's timeout (a network error) reads in the row's lastError (name: message). */
+const TIMED_OUT = /^PolarNetworkError: Polar API network error: .*timed out/;
 
 let hanging: ReturnType<typeof serve>;
 let api: PolarSubscriptionsApi;
@@ -45,17 +45,11 @@ beforeAll(() => {
 		hostname: "127.0.0.1",
 		port: 0,
 	});
-	const serverURL = `http://127.0.0.1:${hanging.port}`;
-	const sdk = createPolarClient({
-		POLAR_ACCESS_TOKEN: "test-only",
-		POLAR_SERVER: "sandbox",
-	}).subscriptions;
-	// The real SDK calls, sent to the hanging server with the gateway's options.
-	api = {
-		list: (request, options) => sdk.list(request, { ...options, serverURL }),
-		update: (request, options) =>
-			sdk.update(request, { ...options, serverURL }),
-	};
+	// The real SDK client, sent to the hanging server.
+	api = createPolarClient(
+		{ POLAR_ACCESS_TOKEN: "test-only", POLAR_SERVER: "sandbox" },
+		{ baseUrl: `http://127.0.0.1:${hanging.port}` }
+	).subscriptions;
 });
 
 afterAll(() => {
@@ -70,7 +64,7 @@ describe("a hanging Polar", () => {
 	test("both calls give up at the timeout with an error, not an outcome", async () => {
 		const gateway = polarRenewalGateway(api, TIMEOUT_MS);
 		const started = Date.now();
-		const timedOut = { name: "RequestTimeoutError" };
+		const timedOut = { name: "PolarNetworkError" };
 		await expect(gateway.activeSubscriptions("user_1")).rejects.toMatchObject(
 			timedOut
 		);

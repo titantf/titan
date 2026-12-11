@@ -217,12 +217,12 @@ async function recordPartialRefund(order: PolarOrder): Promise<void> {
 				polarOrderId: order.id,
 				// Only ever raise it: a late redelivery of an earlier, smaller
 				// partial refund must not lower the amount or alert staff again.
-				refundedCents: { $lt: order.refundedAmount },
+				refundedCents: { $lt: order.refunded_amount },
 				status: { $in: ["fulfilled", "partially_refunded"] },
 			},
 			{
 				$set: {
-					refundedCents: order.refundedAmount,
+					refundedCents: order.refunded_amount,
 					status: "partially_refunded",
 				},
 			},
@@ -231,7 +231,7 @@ async function recordPartialRefund(order: PolarOrder): Promise<void> {
 		if (payment) {
 			await notifyStaff(
 				payment,
-				`Polar order ${order.id} was partially refunded ($${(order.refundedAmount / 100).toFixed(2)} of $${(order.totalAmount / 100).toFixed(2)}). Nothing was reverted automatically.`,
+				`Polar order ${order.id} was partially refunded ($${(order.refunded_amount / 100).toFixed(2)} of $${(order.total_amount / 100).toFixed(2)}). Nothing was reverted automatically.`,
 				session
 			);
 		}
@@ -250,7 +250,7 @@ async function tombstoneUnfulfilled(
 ): Promise<void> {
 	await PaymentOrderModel.updateOne(
 		{ polarOrderId: order.id, status: "processing" },
-		{ $set: { refundedCents: order.refundedAmount, status: "refunded" } },
+		{ $set: { refundedCents: order.refunded_amount, status: "refunded" } },
 		{ session }
 	);
 	const userId = userIdOf(order);
@@ -258,15 +258,15 @@ async function tombstoneUnfulfilled(
 		{ polarOrderId: order.id },
 		{
 			$setOnInsert: {
-				amountCents: order.totalAmount,
-				billingReason: order.billingReason,
+				amountCents: order.total_amount,
+				billingReason: order.billing_reason,
 				currency: order.currency,
 				fulfilment: { reason: "refunded before fulfilment" },
-				polarCustomerId: order.customerId,
+				polarCustomerId: order.customer_id,
 				polarOrderId: order.id,
-				polarProductId: order.productId ?? "",
+				polarProductId: order.product_id ?? "",
 				productName: order.product?.name ?? order.description,
-				refundedCents: order.refundedAmount,
+				refundedCents: order.refunded_amount,
 				status: "refunded",
 				...(userId ? { userId } : {}),
 			},
@@ -277,7 +277,7 @@ async function tombstoneUnfulfilled(
 
 /** order.refunded → full refunds revert the grant once; partial ones are recorded. */
 export async function handleOrderRefunded(order: PolarOrder): Promise<void> {
-	if (order.refundedAmount < order.totalAmount) {
+	if (order.refunded_amount < order.total_amount) {
 		await recordPartialRefund(order);
 		return;
 	}
@@ -287,7 +287,7 @@ export async function handleOrderRefunded(order: PolarOrder): Promise<void> {
 				polarOrderId: order.id,
 				status: { $in: ["fulfilled", "partially_refunded"] },
 			},
-			{ $set: { refundedCents: order.refundedAmount, status: "refunded" } },
+			{ $set: { refundedCents: order.refunded_amount, status: "refunded" } },
 			{ session }
 		).lean<RefundedPayment>();
 		if (!payment) {

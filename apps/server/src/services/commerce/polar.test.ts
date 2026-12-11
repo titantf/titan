@@ -120,11 +120,14 @@ describe("fulfilment", () => {
 	test("Titan+ fulfils once (first-time bonus month) and a full refund reverts once", async () => {
 		const u = await makeUser();
 		const order = polarOrder(u, {
-			billingReason: "subscription_create",
-			netAmount: 239,
-			productId: "prod_plus",
-			subscription: { recurringInterval: "month", recurringIntervalCount: 1 },
-			subscriptionId: "sub_1",
+			billing_reason: "subscription_create",
+			net_amount: 239,
+			product_id: "prod_plus",
+			subscription: {
+				recurring_interval: "month",
+				recurring_interval_count: 1,
+			},
+			subscription_id: "sub_1",
 		});
 		const before = Date.now();
 		await Promise.allSettled([
@@ -137,7 +140,7 @@ describe("fulfilment", () => {
 		expect(until - before).toBeLessThanOrEqual(2 * PLUS_MONTH_MS + 5000);
 		expect(await DonationModel.countDocuments({ userId: u })).toBe(1);
 
-		const refunded = { ...order, refundedAmount: 239 };
+		const refunded = { ...order, refunded_amount: 239 };
 		await handleOrderRefunded(refunded);
 		await handleOrderRefunded(refunded);
 		expect((await profileOf(u))?.plusUntil?.getTime() ?? 0).toBeLessThanOrEqual(
@@ -150,9 +153,9 @@ describe("fulfilment", () => {
 	test("$0 (trial / 100% code) and discounted orders are recorded as failed and grant nothing", async () => {
 		const u = await makeUser();
 		const free = polarOrder(u, {
-			billingReason: "subscription_create",
-			netAmount: 0,
-			productId: "prod_plus",
+			billing_reason: "subscription_create",
+			net_amount: 0,
+			product_id: "prod_plus",
 		});
 		await handleOrderPaid(free, IDS);
 		expect(await paymentOf(free.id)).toMatchObject({
@@ -160,11 +163,11 @@ describe("fulfilment", () => {
 			status: "failed",
 		});
 		const discounted = polarOrder(u, {
-			discountAmount: 100,
-			discountId: "disc_1",
-			netAmount: 400,
-			productId: "prod_gc",
-			subtotalAmount: 500,
+			discount_amount: 100,
+			discount_id: "disc_1",
+			net_amount: 400,
+			product_id: "prod_gc",
+			subtotal_amount: 500,
 		});
 		await handleOrderPaid(discounted, IDS);
 		expect((await paymentOf(discounted.id))?.status).toBe("failed");
@@ -184,10 +187,10 @@ describe("fulfilment", () => {
 		);
 		const intent = await CheckoutIntentModel.findOne({ userId: u }).lean();
 		const order = polarOrder(u, {
-			checkoutId: intent?.polarCheckoutId,
+			checkout_id: intent?.polarCheckoutId,
 			metadata: { recipientId: String(stranger) },
 			product: { metadata: { credits: 1000 }, name: "Gift card" },
-			productId: "prod_gc",
+			product_id: "prod_gc",
 		});
 		await handleOrderPaid(order, IDS);
 		await handleOrderPaid(order, IDS);
@@ -207,7 +210,7 @@ describe("fulfilment", () => {
 
 	test("gift card without credits metadata is valued from the net amount", async () => {
 		const u = await makeUser();
-		const order = polarOrder(u, { netAmount: 300, productId: "prod_gc" });
+		const order = polarOrder(u, { net_amount: 300, product_id: "prod_gc" });
 		await handleOrderPaid(order, IDS);
 		const coupon = await CouponModel.findOne({ purchasedById: u }).lean();
 		expect(coupon?.rewardAmount).toBe(30_000);
@@ -225,9 +228,9 @@ describe("fulfilment", () => {
 		});
 		const intent = await CheckoutIntentModel.findOne({ userId: u }).lean();
 		const paid = polarOrder(u, {
-			checkoutId: intent?.polarCheckoutId,
-			netAmount: 500,
-			productId: "prod_ex",
+			checkout_id: intent?.polarCheckoutId,
+			net_amount: 500,
+			product_id: "prod_ex",
 		});
 		await handleOrderPaid(paid, IDS);
 		await handleOrderPaid(paid, IDS);
@@ -241,8 +244,8 @@ describe("fulfilment", () => {
 		const second = await createTf2Order(u, "key", 1);
 		const under = polarOrder(u, {
 			metadata: { exchangeOrderId: second.id },
-			netAmount: 100,
-			productId: "prod_ex",
+			net_amount: 100,
+			product_id: "prod_ex",
 		});
 		await handleOrderPaid(under, IDS);
 		expect((await paymentOf(under.id))?.status).toBe("failed");
@@ -254,8 +257,8 @@ describe("fulfilment", () => {
 		const foreign = await createTf2Order(other, "key", 1);
 		const stolen = polarOrder(u, {
 			metadata: { exchangeOrderId: foreign.id },
-			netAmount: 250,
-			productId: "prod_ex",
+			net_amount: 250,
+			product_id: "prod_ex",
 		});
 		await handleOrderPaid(stolen, IDS);
 		expect((await ExchangeOrderModel.findById(foreign.id).lean())?.status).toBe(
@@ -269,7 +272,7 @@ describe("refunds", () => {
 		const u = await makeUser();
 		const order = polarOrder(u, {
 			product: { metadata: { credits: 10 }, name: "Gift card" },
-			productId: "prod_gc",
+			product_id: "prod_gc",
 		});
 		await handleOrderPaid(order, IDS);
 		const coupon = await CouponModel.findOne({ purchasedById: u }).lean();
@@ -278,7 +281,7 @@ describe("refunds", () => {
 		expect((await profileOf(friend))?.credits).toBe(1000);
 		const alertsBefore = await staffAlerts();
 
-		await handleOrderRefunded({ ...order, refundedAmount: 500 });
+		await handleOrderRefunded({ ...order, refunded_amount: 500 });
 		expect((await profileOf(friend))?.credits).toBe(0);
 		expect((await paymentOf(order.id))?.unrecovered).toMatchObject({
 			clawedBack: true,
@@ -292,7 +295,7 @@ describe("refunds", () => {
 		const u = await makeUser();
 		const order = polarOrder(u, {
 			product: { metadata: { credits: 10 }, name: "Gift card" },
-			productId: "prod_gc",
+			product_id: "prod_gc",
 		});
 		await handleOrderPaid(order, IDS);
 		const coupon = await CouponModel.findOne({ purchasedById: u }).lean();
@@ -301,7 +304,7 @@ describe("refunds", () => {
 		await mongoose.connection
 			.collection("profiles")
 			.updateOne({ userId: friend }, { $set: { credits: 200 } });
-		await handleOrderRefunded({ ...order, refundedAmount: 500 });
+		await handleOrderRefunded({ ...order, refunded_amount: 500 });
 		expect((await profileOf(friend))?.credits).toBe(200);
 		expect((await paymentOf(order.id))?.unrecovered).toMatchObject({
 			clawedBack: false,
@@ -311,10 +314,10 @@ describe("refunds", () => {
 
 	test("unused gift card code is voided without an alert", async () => {
 		const u = await makeUser();
-		const order = polarOrder(u, { productId: "prod_gc" });
+		const order = polarOrder(u, { product_id: "prod_gc" });
 		await handleOrderPaid(order, IDS);
 		const alertsBefore = await staffAlerts();
-		await handleOrderRefunded({ ...order, refundedAmount: 500 });
+		await handleOrderRefunded({ ...order, refunded_amount: 500 });
 		const coupon = await CouponModel.findOne({ purchasedById: u }).lean();
 		expect(coupon?.usesRemaining).toBe(0);
 		expect((await paymentOf(order.id))?.unrecovered ?? null).toBeNull();
@@ -326,13 +329,13 @@ describe("refunds", () => {
 		const pack = await makeItem({ function: "Item_ExpPack1", price: 300 });
 		const order = polarOrder(u, {
 			product: { metadata: { itemId: pack, quantity: 3 }, name: "EXP" },
-			productId: "prod_exp",
+			product_id: "prod_exp",
 		});
 		await handleOrderPaid(order, IDS);
 		const copies = await InventoryItemModel.find({ userId: u }).lean();
 		expect(copies).toHaveLength(3);
 		await InventoryItemModel.deleteOne({ _id: copies[0]?._id }); // used
-		await handleOrderRefunded({ ...order, refundedAmount: 500 });
+		await handleOrderRefunded({ ...order, refunded_amount: 500 });
 		expect(await InventoryItemModel.countDocuments({ userId: u })).toBe(0);
 		expect((await paymentOf(order.id))?.unrecovered).toMatchObject({
 			missingInventoryIds: [String(copies[0]?._id)],
@@ -347,9 +350,9 @@ describe("refunds", () => {
 			const o = await createTf2Order(u, "key", qty);
 			const po = polarOrder(u, {
 				metadata: { exchangeOrderId: o.id },
-				netAmount: o.priceCents,
-				productId: "prod_ex",
-				totalAmount: o.priceCents,
+				net_amount: o.priceCents,
+				product_id: "prod_ex",
+				total_amount: o.priceCents,
 			});
 			await handleOrderPaid(po, IDS);
 			return { o, po };
@@ -368,7 +371,7 @@ describe("refunds", () => {
 			}
 		);
 
-		await handleOrderRefunded({ ...open.po, refundedAmount: 500 });
+		await handleOrderRefunded({ ...open.po, refunded_amount: 500 });
 		expect((await ExchangeOrderModel.findById(open.o.id).lean())?.status).toBe(
 			"refunded"
 		);
@@ -376,7 +379,7 @@ describe("refunds", () => {
 			4
 		);
 
-		await handleOrderRefunded({ ...delivered.po, refundedAmount: 250 });
+		await handleOrderRefunded({ ...delivered.po, refunded_amount: 250 });
 		expect((await paymentOf(delivered.po.id))?.unrecovered).toMatchObject({
 			exchangeOrderId: delivered.o.id,
 			type: "exchange.delivered",
@@ -385,11 +388,11 @@ describe("refunds", () => {
 
 	test("partial refund is recorded with its amount, then a full refund reverts", async () => {
 		const u = await makeUser();
-		const order = polarOrder(u, { netAmount: 1000, productId: "prod_gc" });
+		const order = polarOrder(u, { net_amount: 1000, product_id: "prod_gc" });
 		await handleOrderPaid(order, IDS);
 		const alertsBefore = await staffAlerts();
-		await handleOrderRefunded({ ...order, refundedAmount: 300 });
-		await handleOrderRefunded({ ...order, refundedAmount: 300 }); // redelivery
+		await handleOrderRefunded({ ...order, refunded_amount: 300 });
+		await handleOrderRefunded({ ...order, refunded_amount: 300 }); // redelivery
 		expect(await paymentOf(order.id)).toMatchObject({
 			refundedCents: 300,
 			status: "partially_refunded",
@@ -399,7 +402,7 @@ describe("refunds", () => {
 			(await CouponModel.findOne({ purchasedById: u }).lean())?.usesRemaining
 		).toBe(1);
 
-		await handleOrderRefunded({ ...order, refundedAmount: 1000 });
+		await handleOrderRefunded({ ...order, refunded_amount: 1000 });
 		expect(await paymentOf(order.id)).toMatchObject({
 			refundedCents: 1000,
 			status: "refunded",
@@ -411,9 +414,9 @@ describe("refunds", () => {
 
 	test("a full refund before a retried order.paid: the retry grants nothing", async () => {
 		const u = await makeUser();
-		const order = polarOrder(u, { netAmount: 1000, productId: "prod_gc" });
+		const order = polarOrder(u, { net_amount: 1000, product_id: "prod_gc" });
 		// order.paid failed (rolled back, no row) → staff refund → Polar retries.
-		await handleOrderRefunded({ ...order, refundedAmount: 1000 });
+		await handleOrderRefunded({ ...order, refunded_amount: 1000 });
 		expect(await paymentOf(order.id)).toMatchObject({
 			refundedCents: 1000,
 			status: "refunded",
@@ -426,11 +429,11 @@ describe("refunds", () => {
 
 	test("a late, smaller partial refund does not lower refundedCents or alert again", async () => {
 		const u = await makeUser();
-		const order = polarOrder(u, { netAmount: 1000, productId: "prod_gc" });
+		const order = polarOrder(u, { net_amount: 1000, product_id: "prod_gc" });
 		await handleOrderPaid(order, IDS);
 		const alertsBefore = await staffAlerts();
-		await handleOrderRefunded({ ...order, refundedAmount: 500 });
-		await handleOrderRefunded({ ...order, refundedAmount: 200 }); // stale
+		await handleOrderRefunded({ ...order, refunded_amount: 500 });
+		await handleOrderRefunded({ ...order, refunded_amount: 200 }); // stale
 		expect(await paymentOf(order.id)).toMatchObject({
 			refundedCents: 500,
 			status: "partially_refunded",
@@ -448,7 +451,7 @@ describe("transient errors during fulfilment (chaos-03)", () => {
 			IDS,
 			fakePolar().create
 		);
-		const order = polarOrder(u, { netAmount: 500, productId: "prod_gc" });
+		const order = polarOrder(u, { net_amount: 500, product_id: "prod_gc" });
 		const shutdown = Object.assign(
 			new Error("Failing command via failCommand"),
 			{
@@ -477,7 +480,7 @@ describe("transient errors during fulfilment (chaos-03)", () => {
 	});
 
 	test("a customer without a profile is still a permanent failure", async () => {
-		const order = polarOrder(new ObjectId(), { productId: "prod_gc" });
+		const order = polarOrder(new ObjectId(), { product_id: "prod_gc" });
 		await handleOrderPaid(order, IDS);
 		const payment = await paymentOf(order.id);
 		expect(payment?.status).toBe("failed");

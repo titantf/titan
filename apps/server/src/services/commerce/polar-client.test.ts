@@ -13,16 +13,32 @@ import {
 const END = new Date("2027-01-07T00:00:00.000Z");
 
 const sub = (id: string, fields: Record<string, unknown> = {}) => ({
-	cancelAtPeriodEnd: false,
-	currentPeriodEnd: END,
+	cancel_at_period_end: false,
+	current_period_end: END.toISOString(),
 	id,
 	status: "active",
 	...fields,
 });
 
-/** An error the way the Polar SDK names it (its classes set `name`). */
-const polarError = (name: string, message = name) =>
-	Object.assign(new Error(message), { name });
+/** An error the way the Polar SDK throws it: a class name and, for a 4xx, the body. */
+const polarError = (
+	name: string,
+	message = name,
+	body?: { detail: string; error: string }
+) => Object.assign(new Error(message), { name }, body ? { error: body } : {});
+
+/** Polar's 403 / 404 answers to a subscription update (SDK 1.x classes). */
+const alreadyCanceled = () =>
+	polarError("SubscriptionsUpdate403Error", "403", {
+		detail:
+			"This subscription is already canceled or will be at the end of the period.",
+		error: "AlreadyCanceledSubscription",
+	});
+const notFound = () =>
+	polarError("ResourceNotFound", "404", {
+		detail: "Not found",
+		error: "ResourceNotFound",
+	});
 
 function fakeApi(options: {
 	pages?: ReturnType<typeof sub>[][];
@@ -32,37 +48,35 @@ function fakeApi(options: {
 	const updated: unknown[] = [];
 	const callOptions: unknown[] = [];
 	const api: PolarSubscriptionsApi = {
-		list: (request, callOption) => {
-			listed.push(request);
+		iterList: (query, callOption) => {
+			listed.push(query);
 			callOptions.push(callOption);
-			const pages = (options.pages ?? [[]]).map((items) => ({
-				result: { items },
-			}));
-			// The SDK's page iterator: one page per step, fetched lazily.
-			return Promise.resolve({
+			// The SDK's iterator yields items, fetching a page when it runs out.
+			const items = (options.pages ?? [[]]).flat();
+			return {
 				[Symbol.asyncIterator]: () => {
 					let next = 0;
 					return {
 						next: () => {
-							const page = pages[next];
+							const item = items[next];
 							next += 1;
 							return Promise.resolve(
-								page
-									? { done: false as const, value: page }
+								item
+									? { done: false as const, value: item }
 									: { done: true as const, value: undefined }
 							);
 						},
 					};
 				},
-			});
+			};
 		},
-		update: (request, callOption) => {
-			updated.push(request);
+		update: (id, body, callOption) => {
+			updated.push({ body, id });
 			callOptions.push(callOption);
 			if (options.updateError) {
 				return Promise.reject(options.updateError);
 			}
-			return Promise.resolve(sub(request.id, { cancelAtPeriodEnd: true }));
+			return Promise.resolve(sub(id, { cancel_at_period_end: true }));
 		},
 	};
 	return { api, callOptions, listed, updated };
@@ -72,13 +86,13 @@ describe("polarRenewalGateway", () => {
 	test("lists the customer's active subscriptions by external id, every page", async () => {
 		const { api, listed } = fakeApi({
 			pages: [
-				[sub("sub_1"), sub("sub_2", { cancelAtPeriodEnd: true })],
+				[sub("sub_1"), sub("sub_2", { cancel_at_period_end: true })],
 				[sub("sub_3")],
 			],
 		});
 		const found = await polarRenewalGateway(api).activeSubscriptions("user_1");
 		expect(listed).toEqual([
-			{ active: true, externalCustomerId: "user_1", limit: 100 },
+			{ active: true, external_customer_id: "user_1", limit: 100 },
 		]);
 		expect(found.map((s) => [s.id, s.cancelAtPeriodEnd])).toEqual([
 			["sub_1", false],
@@ -91,14 +105,14 @@ describe("polarRenewalGateway", () => {
 		const { api, updated } = fakeApi({});
 		const result = await polarRenewalGateway(api).endAtPeriodEnd("sub_1");
 		expect(updated).toEqual([
-			{ id: "sub_1", subscriptionUpdate: { cancelAtPeriodEnd: true } },
+			{ body: { cancel_at_period_end: true }, id: "sub_1" },
 		]);
 		expect(result).toEqual({ currentPeriodEnd: END, outcome: "set_to_end" });
 	});
 
 	test("Polar says already cancelled: an outcome, not a failure", async () => {
 		const { api } = fakeApi({
-			updateError: polarError("AlreadyCanceledSubscription"),
+			updateError: alreadyCanceled(),
 		});
 		expect(await polarRenewalGateway(api).endAtPeriodEnd("sub_1")).toEqual({
 			currentPeriodEnd: null,
@@ -107,32 +121,49 @@ describe("polarRenewalGateway", () => {
 	});
 
 	test("Polar does not know the subscription: recorded as gone", async () => {
-		const { api } = fakeApi({ updateError: polarError("ResourceNotFound") });
+		const { api } = fakeApi({ updateError: notFound() });
 		expect(await polarRenewalGateway(api).endAtPeriodEnd("sub_1")).toEqual({
 			currentPeriodEnd: null,
 			outcome: "gone",
 		});
 	});
 
-	test("both calls carry the 20 s timeout", async () => {
+	test("both calls carry the 20 s timeout (the SDK counts seconds)", async () => {
 		expect(POLAR_CALL_TIMEOUT_MS).toBe(20_000);
 		const { api, callOptions } = fakeApi({ pages: [[sub("sub_1")]] });
 		const gateway = polarRenewalGateway(api);
 		await gateway.activeSubscriptions("user_1");
 		await gateway.endAtPeriodEnd("sub_1");
-		expect(callOptions).toEqual([{ timeoutMs: 20_000 }, { timeoutMs: 20_000 }]);
+		expect(callOptions).toEqual([{ timeout: 20 }, { timeout: 20 }]);
 	});
 
 	test("Polar down, locked or refusing: thrown, so the stop is retried", async () => {
-		for (const name of ["ConnectionError", "SubscriptionLocked", "SDKError"]) {
-			const { api } = fakeApi({ updateError: polarError(name, "Polar 503") });
+		const refusals = [
+			polarError("PolarNetworkError", "Polar 503"),
+			polarError("PolarServerError", "Polar 503"),
+			polarError("SubscriptionsUpdate409Error", "Polar 503", {
+				detail: "Locked",
+				error: "SubscriptionLocked",
+			}),
+			polarError("SubscriptionsUpdate403Error", "Polar 503", {
+				detail: "Inactive",
+				error: "InactiveSubscription",
+			}),
+		];
+		for (const refusal of refusals) {
+			const { api } = fakeApi({ updateError: refusal });
 			// biome-ignore lint/performance/noAwaitInLoops: one case at a time
 			await expect(
 				polarRenewalGateway(api).endAtPeriodEnd("sub_1")
 			).rejects.toThrow("Polar 503");
 		}
 		const down: PolarSubscriptionsApi = {
-			list: () => Promise.reject(polarError("ConnectionError", "offline")),
+			iterList: () => ({
+				[Symbol.asyncIterator]: () => ({
+					next: () =>
+						Promise.reject(polarError("PolarNetworkError", "offline")),
+				}),
+			}),
 			update: () => Promise.reject(new Error("unused")),
 		};
 		await expect(

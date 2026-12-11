@@ -166,15 +166,15 @@ export async function flagBannedCharge(
 /** order.paid: any paid order of a banned player is refunded; a renewal is also cancelled. */
 export function checkOrder(order: PolarOrder, now = new Date()) {
 	const userId = userIdOf(order);
-	if (!userId || order.totalAmount <= 0) {
+	if (!userId || order.total_amount <= 0) {
 		return Promise.resolve(false);
 	}
-	const subscriptionId = order.subscriptionId ?? undefined;
+	const subscriptionId = order.subscription_id ?? undefined;
 	return flagBannedCharge(
 		{
 			actions: subscriptionId ? ["refund", "cancel"] : ["refund"],
-			amountCents: order.totalAmount,
-			billingReason: order.billingReason ?? "",
+			amountCents: order.total_amount,
+			billingReason: order.billing_reason ?? "",
 			currency: order.currency ?? "",
 			key: `order:${order.id}`,
 			polarOrderId: order.id,
@@ -195,13 +195,13 @@ export function checkSubscription(
 	const userId = userIdOf(sub);
 	if (
 		!userId ||
-		sub.cancelAtPeriodEnd ||
-		slugFor(sub.productId, ids) !== "titan-plus"
+		sub.cancel_at_period_end ||
+		slugFor(sub.product_id, ids) !== "titan-plus"
 	) {
 		return Promise.resolve(false);
 	}
-	const periodEnd = sub.currentPeriodEnd
-		? new Date(sub.currentPeriodEnd).toISOString()
+	const periodEnd = sub.current_period_end
+		? new Date(sub.current_period_end).toISOString()
 		: "none";
 	return flagBannedCharge(
 		{

@@ -110,26 +110,26 @@ export function polarOrder(
 	userId: Oid,
 	fields: Record<string, unknown> = {}
 ): PolarOrder {
-	const amount = (fields.netAmount as number | undefined) ?? 500;
+	const amount = (fields.net_amount as number | undefined) ?? 500;
 	return {
-		billingReason: "purchase",
-		checkoutId: null,
+		billing_reason: "purchase",
+		checkout_id: null,
 		currency: "usd",
-		customer: { externalId: String(userId) },
-		customerId: "cus_test",
+		customer: { external_id: String(userId) },
+		customer_id: "cus_test",
 		description: "Test order",
-		discountAmount: 0,
-		discountId: null,
+		discount_amount: 0,
+		discount_id: null,
 		id: `ord_${new ObjectId().toHexString()}`,
 		metadata: {},
-		netAmount: amount,
+		net_amount: amount,
 		product: { metadata: {}, name: "Test product" },
-		productId: "prod_test",
-		refundedAmount: 0,
+		product_id: "prod_test",
+		refunded_amount: 0,
 		subscription: null,
-		subscriptionId: null,
-		subtotalAmount: amount,
-		totalAmount: amount,
+		subscription_id: null,
+		subtotal_amount: amount,
+		total_amount: amount,
 		...fields,
 	} as unknown as PolarOrder;
 }

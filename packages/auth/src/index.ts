@@ -6,7 +6,7 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin } from "better-auth/plugins/admin";
 import { getTrustedOrigins, isProductionEnv } from "./lib/origins";
-import { createPolarClient } from "./lib/payments";
+import { createPolarCoreClient } from "./lib/payments";
 import {
 	onCustomerStateChanged,
 	onOrderPaid,
@@ -195,7 +195,7 @@ export function createAuth(
 				roles,
 			}),
 			polar({
-				client: createPolarClient(env),
+				client: createPolarCoreClient(env),
 				// Steam users have no real email; billing creates customers at checkout.
 				createCustomerOnSignUp: false,
 				// No `checkout()`: it forwards client-chosen products, discounts,

@@ -26,11 +26,11 @@ function subscription(
 	fields: Record<string, unknown> = {}
 ): PolarSubscription {
 	return {
-		cancelAtPeriodEnd: false,
-		currentPeriodEnd: new Date(Date.now() + 10 * DAY),
-		customer: { externalId: userId ? String(userId) : null },
+		cancel_at_period_end: false,
+		current_period_end: new Date(Date.now() + 10 * DAY).toISOString(),
+		customer: { external_id: userId ? String(userId) : null },
 		id: `sub_${new mongoose.Types.ObjectId().toHexString()}`,
-		productId: IDS.titanPlus,
+		product_id: IDS.titanPlus,
 		status: "active",
 		...fields,
 	} as unknown as PolarSubscription;
@@ -104,7 +104,9 @@ describe("handleSubscription", () => {
 		const userId = await plusUser(30);
 		const before = await plusUntilMs(userId);
 		await handleSubscription(
-			subscription(userId, { currentPeriodEnd: new Date(Date.now() - DAY) }),
+			subscription(userId, {
+				current_period_end: new Date(Date.now() - DAY).toISOString(),
+			}),
 			"revoked",
 			IDS
 		);
@@ -122,12 +124,12 @@ describe("handleSubscription", () => {
 	test("another product or no user id is a no-op", async () => {
 		const userId = await plusUser(30);
 		const before = await plusUntilMs(userId);
-		const other = subscription(userId, { productId: IDS.giftcard });
+		const other = subscription(userId, { product_id: IDS.giftcard });
 		await handleSubscription(other, "revoked", IDS);
 		const anonymous = subscription(null);
 		await handleSubscription(anonymous, "revoked", IDS);
 		const invalid = subscription(null, {
-			customer: { externalId: "not-an-object-id" },
+			customer: { external_id: "not-an-object-id" },
 		});
 		await handleSubscription(invalid, "revoked", IDS);
 		expect(await plusUntilMs(userId)).toBe(before);

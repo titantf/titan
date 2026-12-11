@@ -377,8 +377,8 @@ describe.skipIf(!ctx)("chaos: fault injection", () => {
 			() => Promise.resolve({ id: `co_${randomUUID()}`, url: "https://x" })
 		);
 		const order = polarOrder(new mongoose.Types.ObjectId(buyer.id), {
-			netAmount: 500,
-			productId: "prod_gc",
+			net_amount: 500,
+			product_id: "prod_gc",
 		});
 		await failPoint(
 			{

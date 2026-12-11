@@ -14,16 +14,18 @@ export const polarClient = () => {
 	return polar;
 };
 
+/** The subscription fields the gateway reads (Polar's JSON: ISO dates). */
 interface PolarSubscriptionFields {
-	cancelAtPeriodEnd: boolean;
-	currentPeriodEnd: Date | null;
+	cancel_at_period_end: boolean;
+	current_period_end: string | null;
 	id: string;
 	status: string;
 }
 
 /** Per-call options the gateway passes (the SDK's RequestOptions). */
 export interface PolarCallOptions {
-	timeoutMs: number;
+	/** Seconds (the SDK's unit). */
+	timeout: number;
 }
 
 /**
@@ -31,42 +33,55 @@ export interface PolarCallOptions {
  * gateway uses them. The SDK's `polar.subscriptions` satisfies it.
  */
 export interface PolarSubscriptionsApi {
-	list: (
-		request: {
+	/** Every matching subscription, one page (request) at a time. */
+	iterList: (
+		query: {
 			active: boolean;
-			externalCustomerId: string;
+			external_customer_id: string;
 			limit: number;
 		},
 		options: PolarCallOptions
-	) => Promise<AsyncIterable<{ result: { items: PolarSubscriptionFields[] } }>>;
+	) => AsyncIterable<PolarSubscriptionFields>;
 	update: (
-		request: {
-			id: string;
-			subscriptionUpdate: { cancelAtPeriodEnd: true };
-		},
+		id: string,
+		body: { cancel_at_period_end: true },
 		options: PolarCallOptions
 	) => Promise<PolarSubscriptionFields>;
 }
 
 /**
  * Longest wait for one Polar request (each page of a list counts as one).
- * The SDK has no timeout of its own, and the job keeps its lock while a run
- * waits, so a hang ends as a failed attempt that is retried like any other.
+ * The client has no timeout of its own (see @hype/auth/lib/payments), and
+ * the job keeps its lock while a run waits, so a hang ends as a failed
+ * attempt that is retried like any other.
  */
 export const POLAR_CALL_TIMEOUT_MS = 20_000;
 
 /** Polar's page size limit for list endpoints. */
 const PAGE_SIZE = 100;
 
-/** Polar error names (SDK error classes set `name`) that are outcomes, not failures. */
+/** Polar error codes (the `error` field of a 4xx body) that are outcomes, not failures. */
 const OUTCOME_BY_ERROR: Record<string, "already_ending" | "gone"> = {
 	AlreadyCanceledSubscription: "already_ending",
 	ResourceNotFound: "gone",
 };
 
+/** The error code of a Polar 4xx answer (the SDK keeps the body on `error`). */
+function polarErrorCode(error: unknown): string | undefined {
+	if (!(error instanceof Error && "error" in error)) {
+		return;
+	}
+	const body = error.error;
+	return body && typeof body === "object" && "error" in body
+		? String(body.error)
+		: undefined;
+}
+
+const dateOrNull = (iso: string | null) => (iso ? new Date(iso) : null);
+
 const toRenewal = (sub: PolarSubscriptionFields): PolarRenewal => ({
-	cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
-	currentPeriodEnd: sub.currentPeriodEnd ?? null,
+	cancelAtPeriodEnd: sub.cancel_at_period_end,
+	currentPeriodEnd: dateOrNull(sub.current_period_end),
 	id: sub.id,
 	status: sub.status,
 });
@@ -76,39 +91,36 @@ export function polarRenewalGateway(
 	api: PolarSubscriptionsApi = polarClient().subscriptions,
 	timeoutMs = POLAR_CALL_TIMEOUT_MS
 ): RenewalGateway {
-	const options: PolarCallOptions = { timeoutMs };
+	const options: PolarCallOptions = { timeout: timeoutMs / 1000 };
 	return {
 		activeSubscriptions: async (userId) => {
-			const pages = await api.list(
+			const found: PolarRenewal[] = [];
+			for await (const sub of api.iterList(
 				{
 					active: true,
-					externalCustomerId: userId,
+					external_customer_id: userId,
 					limit: PAGE_SIZE,
 				},
 				options
-			);
-			const found: PolarRenewal[] = [];
-			for await (const page of pages) {
-				found.push(...page.result.items.map(toRenewal));
+			)) {
+				found.push(toRenewal(sub));
 			}
 			return found;
 		},
 		endAtPeriodEnd: async (subscriptionId) => {
 			try {
 				const sub = await api.update(
-					{
-						id: subscriptionId,
-						subscriptionUpdate: { cancelAtPeriodEnd: true },
-					},
+					subscriptionId,
+					{ cancel_at_period_end: true },
 					options
 				);
 				return {
-					currentPeriodEnd: sub.currentPeriodEnd ?? null,
+					currentPeriodEnd: dateOrNull(sub.current_period_end),
 					outcome: "set_to_end",
 				};
 			} catch (error) {
-				const outcome =
-					error instanceof Error ? OUTCOME_BY_ERROR[error.name] : undefined;
+				const code = polarErrorCode(error);
+				const outcome = code ? OUTCOME_BY_ERROR[code] : undefined;
 				if (outcome) {
 					return { currentPeriodEnd: null, outcome };
 				}
