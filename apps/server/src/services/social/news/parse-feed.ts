@@ -135,6 +135,7 @@ function atomLink(el: XmlElement, base: string): string | null {
 	const links = childrenNamed(el, "link");
 	const alternate =
 		links.find(
+			// biome-ignore lint/suspicious/noUnnecessaryConditions: attrs is a string record, but an absent rel attribute reads undefined at run time
 			(l) => (l.attrs.rel ?? "alternate") === "alternate" && l.attrs.href
 		) ?? links.find((l) => l.attrs.href);
 	return alternate ? httpUrl(alternate.attrs.href ?? "", base) : null;

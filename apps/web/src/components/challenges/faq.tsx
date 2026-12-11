@@ -39,6 +39,7 @@ export function ChallengesFaq() {
 					<AccordionTrigger className="px-4">{item.q}</AccordionTrigger>
 					<AccordionContent className="text-muted-foreground space-y-2 px-4">
 						<p>{item.a}</p>
+						{/* biome-ignore lint/suspicious/noUnnecessaryConditions: only some FAQ entries carry report */}
 						{item.report ? (
 							<Link className="underline" href={"/support" as Route}>
 								Open the reporting tool

@@ -70,6 +70,7 @@ export function viewLockerMatch(
 		open = null;
 	}
 	const visible = (index: number) =>
+		// biome-ignore lint/suspicious/noUnnecessaryConditions: the loop above can leave miss set; Biome loses that reassignment
 		matched[index] || open === index || miss?.includes(index);
 	return {
 		board: {

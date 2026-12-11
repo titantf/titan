@@ -69,6 +69,7 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 			{/* Only imported accounts have a legacy numeric ID; never label the
 			    SteamID64 as one. */}
 			{data.identity.legacyId === null ||
+			// biome-ignore lint/suspicious/noUnnecessaryConditions: guards an absent field in the API reply, which the number | null type cannot show
 			data.identity.legacyId === undefined ? null : (
 				<SettingRow
 					description="Accounts imported from titan.tf keep their public numeric ID (random before 2017, sequential after)."

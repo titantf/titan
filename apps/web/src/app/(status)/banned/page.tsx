@@ -69,7 +69,7 @@ export default async function BannedPage({
 						.
 					</p>
 					{token ? (
-						<BanAppealForm appeal={status?.appeal ?? null} token={token} />
+						<BanAppealForm appeal={status.appeal ?? null} token={token} />
 					) : (
 						<p>
 							To appeal, sign in with Steam: the refused sign-in brings you back

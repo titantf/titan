@@ -303,7 +303,7 @@ export function openLiveConnection(
 	if (resumed) {
 		// Replayed hints are the viewer's own past: they go out right after
 		// `ready`, filtered by who the viewer is NOW.
-		for (const entry of missed ?? []) {
+		for (const entry of missed) {
 			take(entry, Number.NEGATIVE_INFINITY);
 		}
 	}

@@ -86,7 +86,7 @@ export function parseJunit(xml: string, cwd = "."): TestCase[] {
 		const file = test.file || stack[0]?.file || stack[0]?.name || "";
 		const describes = stack
 			.slice(1)
-			.map((suite) => suite.name ?? "")
+			.map((suite) => suite.name)
 			.filter(Boolean);
 		const name = test.name || "";
 		cases.push({
