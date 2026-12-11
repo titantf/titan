@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveClassesPerFile: the private byte Reader is a helper of ReplyAssembler in the same protocol parser
 // Pure parts of the Source A2S query protocol (Valve Developer Wiki "Server
 // queries"): request packets, reply parsers and split-packet reassembly.
 // The UDP transport is ./a2s.ts.

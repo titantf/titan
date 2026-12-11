@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveClassesPerFile: the shared test fakes for the backend and Steam ports
 // Offer fixtures + fakes (no Steam login anywhere in the tests).
 import { Writable } from "node:stream";
 

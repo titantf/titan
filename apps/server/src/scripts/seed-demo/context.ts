@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveClassesPerFile: the seed runtime and the error it throws for failed API calls
 // Seed runtime: drives the real API in-process (`createApp().request`) as
 // seeded users, so every row is written by the same routes/services the web
 // and mobile clients use (validation, idempotency, ledger, notifications,

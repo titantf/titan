@@ -1,3 +1,5 @@
+// biome-ignore-all lint/style/noExcessiveClassesPerFile: the wallet's two error classes live beside the ledger code that throws them
+
 import type { ClientSession, Types } from "mongoose";
 import type { Currency } from "../models/core";
 import {

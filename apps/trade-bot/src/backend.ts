@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveClassesPerFile: the backend client and the error it throws
 // Signed client for the backend bot API (/api/tradebot/bot/*).
 import { signedHeaders } from "./signing";
 

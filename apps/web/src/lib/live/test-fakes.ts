@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveClassesPerFile: the shared live-test fakes; FakeChannel is local to its factory
 /**
  * Fakes of the browser objects the live layer uses (EventSource, Web Locks,
  * BroadcastChannel, timers), for its bun tests only. Nothing in the app

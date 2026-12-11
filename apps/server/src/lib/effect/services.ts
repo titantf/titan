@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveClassesPerFile: the server's Effect service tags (Context.Service classes) live in one module
 /**
  * The services service code depends on, as Effect services. They wrap the
  * existing modules (nothing is reimplemented): `ENV`, evlog through

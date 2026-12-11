@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveClassesPerFile: one script's shared plumbing; every probe step uses the install session and the check recorder together
 // Shared plumbing of the Game API v1 protocol probe (see ./index.ts):
 // a seeded PRNG + generators, an HTTP client that records every call, a
 // plugin-like install (installId, per-install seq, per-player chains,

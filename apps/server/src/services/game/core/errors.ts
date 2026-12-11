@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveClassesPerFile: the game API's single error adapter defines both of its DomainError subclasses
 // Single error adapter of the game API (ARCHITECTURE.md §5.3 step 4):
 // every error thrown while applying an event becomes exactly one outcome,
 // `rejected <code>` (permanent, stored) or `retry <code>` (transient, not

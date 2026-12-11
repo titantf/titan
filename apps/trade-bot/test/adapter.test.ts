@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveClassesPerFile: the fake client and fake manager are one test fixture for the Steam adapter
 // Steam adapter: mapping from fake steam-tradeoffer-manager objects, and the
 // SteamBot event wiring driven by fake steam-user / steamcommunity /
 // TradeOfferManager emitters (no Steam login anywhere).

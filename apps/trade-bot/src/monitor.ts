@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveClassesPerFile: the monitor and the error it throws when another process holds the lease
 // Liveness + safety loop, every HEARTBEAT_INTERVAL:
 //  - inventory watchdog: count the bot's keys; above the soft cap → alert
 //    (sweep to cold storage), above the hard cap → pause intake (health 503,

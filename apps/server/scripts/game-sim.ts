@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveClassesPerFile: one self-contained simulation script; its error, plugin box and API host are private to it
 // End-to-end simulation of the Game API v1 (docs/game/ARCHITECTURE.md §14).
 //
 // Boots the real Hono app against a throw-away TEST database, serves it over

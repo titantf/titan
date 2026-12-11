@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveClassesPerFile: the batch endpoint's two DomainError subclasses live beside the validation that throws them
 // `POST /events:batch` (ARCHITECTURE.md §5.3): shell validation, install
 // binding, per-player groups (sequential inside a group, 4 groups at a time),
 // per-event outcomes in request order, plus hot values, revs and notices.

@@ -1,3 +1,4 @@
+// biome-ignore-all lint/style/noExcessiveClassesPerFile: the HTTP client's two error classes live beside the client that throws them
 /**
  * The client half of the API's error contract, shared by web, native and the
  * extension (each keeps only its own fetch, cookie and bearer wiring).

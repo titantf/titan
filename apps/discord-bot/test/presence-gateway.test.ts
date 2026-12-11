@@ -1,3 +1,5 @@
+// biome-ignore-all lint/style/noExcessiveClassesPerFile: the fake socket and the harness that drives it are one test fixture
+
 import { beforeEach, describe, expect, test } from "bun:test";
 import type {
 	GatewayDeps,
