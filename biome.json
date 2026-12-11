@@ -89,6 +89,9 @@
           }
         }
       },
+      "complexity": {
+        "useWhile": "off"
+      },
       "correctness": {
         "useExhaustiveDependencies": "info"
       },
