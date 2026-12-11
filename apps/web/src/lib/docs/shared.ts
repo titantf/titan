@@ -75,7 +75,8 @@ export function searchLimit(raw: string | null | undefined): number {
 	return Math.min(value, DOCS_SEARCH_LIMIT);
 }
 
-const MARKDOWN_MARKS = /[*_`~]+|\[(?<linkText>[^\]]*)\]\([^)]*\)|<\/?[a-zA-Z][^>]*>/gu;
+const MARKDOWN_MARKS =
+	/[*_`~]+|\[(?<linkText>[^\]]*)\]\([^)]*\)|<\/?[a-zA-Z][^>]*>/gu;
 
 /**
  * A search hit as plain text: the index stores Markdown-ish text (bold

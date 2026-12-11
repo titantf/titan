@@ -33,7 +33,8 @@ const TWITCH_CHANNEL_RE = /^\/(?<channel>[\w]+)$/u;
 const CENTER_START_RE = /\[center\]/iu;
 const CENTER_RE = /^\[center\](?<content>[\s\S]+?)\[\/center\]\s*(?:\n|$)/iu;
 const VIDEO_START_RE = /\[video/iu;
-const VIDEO_RE = /^\[video(?:=[\w.-]*)?\](?<url>[\s\S]+?)\[\/video\]\s*(?:\n|$)/iu;
+const VIDEO_RE =
+	/^\[video(?:=[\w.-]*)?\](?<url>[\s\S]+?)\[\/video\]\s*(?:\n|$)/iu;
 const SPOILER_START_RE = /\[spoiler\]/iu;
 const SPOILER_RE = /^\[spoiler\](?<content>[\s\S]+?)\[\/spoiler\]/iu;
 const COLOR_START_RE = /\[color/iu;

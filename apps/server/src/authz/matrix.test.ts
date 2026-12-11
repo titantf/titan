@@ -96,30 +96,33 @@ const nextIp = () => {
 
 function fill(path: string): string {
 	const b = personas.userB;
-	return path.replace(/:(?<param>\w+)(?<constraint>\{[^}]*\})?\??/gu, (_m, name: string, re) => {
-		if (re?.includes("0-9") || re?.includes("\\d")) {
-			return "1";
-		}
-		switch (name) {
-			case "steamId":
-			case "steamId64":
-			case "user":
-				return b.steamId ?? "76561198000000000";
-			case "userId":
-				return b.id ?? OBJECT_ID;
-			case "number":
-			case "round":
-			case "legacyId":
-			case "week":
-			case "slot":
-			case "preset":
+	return path.replace(
+		/:(?<param>\w+)(?<constraint>\{[^}]*\})?\??/gu,
+		(_m, name: string, re) => {
+			if (re?.includes("0-9") || re?.includes("\\d")) {
 				return "1";
-			case "installId":
-				return "00000000-0000-4000-8000-000000000000";
-			default:
-				return OBJECT_ID;
+			}
+			switch (name) {
+				case "steamId":
+				case "steamId64":
+				case "user":
+					return b.steamId ?? "76561198000000000";
+				case "userId":
+					return b.id ?? OBJECT_ID;
+				case "number":
+				case "round":
+				case "legacyId":
+				case "week":
+				case "slot":
+				case "preset":
+					return "1";
+				case "installId":
+					return "00000000-0000-4000-8000-000000000000";
+				default:
+					return OBJECT_ID;
+			}
 		}
-	});
+	);
 }
 
 async function call(

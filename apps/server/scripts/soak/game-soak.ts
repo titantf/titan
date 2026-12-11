@@ -267,7 +267,8 @@ function procStat(pid: number): { cpu: number; rss: number } | null {
 		const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
 		const cpu = (Number(fields[11]) + Number(fields[12])) / CLK_TCK;
 		const status = readFileSync(`/proc/${pid}/status`, "utf8");
-		const rss = Number(/VmRSS:\s+(?<rssKb>\d+)/u.exec(status)?.[1] ?? "0") * 1024;
+		const rss =
+			Number(/VmRSS:\s+(?<rssKb>\d+)/u.exec(status)?.[1] ?? "0") * 1024;
 		return { cpu, rss };
 	} catch {
 		return null;

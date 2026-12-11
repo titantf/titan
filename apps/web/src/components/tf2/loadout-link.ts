@@ -23,7 +23,8 @@ export const MAX_LOADOUT_NAME = 60;
 /** The class the builder opens on when the address names none. */
 export const DEFAULT_CLASS: TfClass = "soldier";
 
-const PICK = /^(?<defindex>\d{1,7})(?:-p(?<paint>[0-9a-f]{6}))?(?:-s(?<style>\d{1,2}))?$/u;
+const PICK =
+	/^(?<defindex>\d{1,7})(?:-p(?<paint>[0-9a-f]{6}))?(?:-s(?<style>\d{1,2}))?$/u;
 /** Every key a loadout writes; anything else in the address is not ours. */
 const KEYS = ["c", ...SLOT_IDS, "bare", "held", "effect", "name"] as const;
 

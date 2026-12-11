@@ -31,7 +31,8 @@ export interface IncludesManifest {
 	thirdParty: IncludeEntry[];
 }
 
-const INCLUDE_RE = /^\s*#\s*(?:try)?include\s*(?<bracket>[<"])(?<name>[^>"]+)[>"]/u;
+const INCLUDE_RE =
+	/^\s*#\s*(?:try)?include\s*(?<bracket>[<"])(?<name>[^>"]+)[>"]/u;
 const INC_EXT = /\.(?:inc|sp)$/u;
 
 export function readManifest(): IncludesManifest {

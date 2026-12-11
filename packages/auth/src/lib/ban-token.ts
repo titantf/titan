@@ -9,7 +9,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export const BAN_TOKEN_TTL_SECONDS = 60 * 60;
 
 const STEAM_ID_RE = /^\d{17}$/u;
-const TOKEN_RE = /^(?<steamId>\d{17})\.(?<expires>\d{1,12})\.(?<mac>[A-Za-z0-9_-]{43})$/u;
+const TOKEN_RE =
+	/^(?<steamId>\d{17})\.(?<expires>\d{1,12})\.(?<mac>[A-Za-z0-9_-]{43})$/u;
 
 const mac = (secret: string, body: string) =>
 	createHmac("sha256", secret).update(`ban-token:${body}`).digest("base64url");

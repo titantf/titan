@@ -109,7 +109,9 @@ describe("no route writes medal ownership", () => {
 		expect(users).toEqual(["services/flair/legacy.ts"]);
 		const legacy = readFileSync(join(SRC, "services/flair/legacy.ts"), "utf8");
 		expect(
-			[...legacy.matchAll(/LegacyVeteranModel\.(?<field>\w+)/gu)].map((m) => m[1])
+			[...legacy.matchAll(/LegacyVeteranModel\.(?<field>\w+)/gu)].map(
+				(m) => m[1]
+			)
 		).toEqual(["findOne"]);
 	});
 

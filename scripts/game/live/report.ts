@@ -18,8 +18,10 @@ export interface SuiteResult {
 	passed: string[];
 }
 
-const LINE = /\[TITAN TEST\] (?<verdict>PASS|FAIL) (?<name>[\w.-]+): (?<rest>.*)$/u;
-const DONE = /\[TITAN TEST\] DONE (?<suite>[\w.-]+) checks=(?<checks>\d+) failed=(?<failed>\d+)/u;
+const LINE =
+	/\[TITAN TEST\] (?<verdict>PASS|FAIL) (?<name>[\w.-]+): (?<rest>.*)$/u;
+const DONE =
+	/\[TITAN TEST\] DONE (?<suite>[\w.-]+) checks=(?<checks>\d+) failed=(?<failed>\d+)/u;
 const DETAIL = /^(?<text>.*) \((?<detail>.*)\)$/u;
 const NEWLINE = /\r?\n/u;
 const LOG_LINE = /^L \d\d\/\d\d\/\d{4} - \d\d:\d\d:\d\d: (?<body>.*)$/u;

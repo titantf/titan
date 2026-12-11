@@ -13,7 +13,8 @@ const contentDir = join(app, "content/docs");
 const SVG_TAG = /<svg\b[^>]*>/u;
 const WIDTH = /\swidth="(?<width>[\d.]+)"/u;
 const HEIGHT = /\sheight="(?<height>[\d.]+)"/u;
-const VIEW_BOX = /\sviewBox="[-\d.]+ [-\d.]+ (?<width>[\d.]+) (?<height>[\d.]+)"/u;
+const VIEW_BOX =
+	/\sviewBox="[-\d.]+ [-\d.]+ (?<width>[\d.]+) (?<height>[\d.]+)"/u;
 // A reference that leaves the file: an http(s) or protocol-relative URL in
 // href, src or CSS url(). Namespace declarations (xmlns) are not loads.
 const EXTERNAL_LOAD =

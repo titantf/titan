@@ -40,7 +40,8 @@ const MENTION_RE = /(?<lead>^|[^A-Za-z0-9_])@(?<handle>[A-Za-z0-9_]{1,32})/gu;
 const EMOTE_RE = /:(?<name>[A-Za-z0-9_]{1,32}):/gu;
 const THREAD_EMBED_RE = /!thread (?<id>[A-Za-z0-9]{1,24})/gu;
 const ITEM_EMBED_RE = /!item (?<id>[A-Za-z0-9]{1,24})/gu;
-const REPLY_TOKEN_RE = /(?<lead>^|[^a-z0-9_])!reply (?<replyTo>[0-9a-f]{1,24})\s?/iu;
+const REPLY_TOKEN_RE =
+	/(?<lead>^|[^a-z0-9_])!reply (?<replyTo>[0-9a-f]{1,24})\s?/iu;
 const NUMERIC_RE = /^\d{1,10}$/u;
 const STEAMID64_RE = /^\d{17}$/u;
 const MD_SPECIAL = /[\\`*_{}[\]()#+\-.!|<>]/gu;
@@ -57,7 +58,8 @@ const YOUTUBE_RE =
 const CUSTOM_TAG_RE = /\[\/?(?:color(?::\s*[a-z]+)?|center|spoiler|video)\]/giu;
 const URL_RE = /https?:\/\/\S+/gu;
 /** `[video]url[/video]`: GFM autolinking would swallow the closing tag into the URL. */
-const VIDEO_SOURCE_RE = /\[video\]\s*(?<url>https?:\/\/[^\s<>[\]]+)\s*\[\/video\]/giu;
+const VIDEO_SOURCE_RE =
+	/\[video\]\s*(?<url>https?:\/\/[^\s<>[\]]+)\s*\[\/video\]/giu;
 
 const escapeMd = (text: string) => text.replace(MD_SPECIAL, "\\$&");
 

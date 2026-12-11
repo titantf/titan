@@ -177,7 +177,9 @@ beforeAll(async () => {
 		paths: Record<string, Record<string, Record<string, unknown>>>;
 	};
 	for (const [path, methods] of Object.entries(spec.paths)) {
-		const params = [...path.matchAll(/\{(?<param>\w+)\}/gu)].map((m) => m[1] ?? "");
+		const params = [...path.matchAll(/\{(?<param>\w+)\}/gu)].map(
+			(m) => m[1] ?? ""
+		);
 		if (!params.some((p) => ID_PARAMS.has(p))) {
 			continue;
 		}

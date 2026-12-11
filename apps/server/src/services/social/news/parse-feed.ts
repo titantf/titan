@@ -20,7 +20,8 @@ import {
 	XmlError,
 } from "./xml";
 
-const PROLOG_ENCODING_RE = /<\?xml[^>]*encoding\s*=\s*["'](?<encoding>[\w-]+)["']/iu;
+const PROLOG_ENCODING_RE =
+	/<\?xml[^>]*encoding\s*=\s*["'](?<encoding>[\w-]+)["']/iu;
 
 const CHARSET_RE = /charset\s*=\s*"?(?<charset>[\w-]+)/iu;
 

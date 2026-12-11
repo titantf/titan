@@ -35,7 +35,9 @@ const HEX_REF = "65a1f0c2b3d4e5f601234567";
 function defines(files: string[]): Map<string, number> {
 	const out = new Map<string, number>();
 	for (const file of files) {
-		for (const m of read(file).matchAll(/^#define\s+(?<name>\w+)\s+(?<value>\d+)\b/gmu)) {
+		for (const m of read(file).matchAll(
+			/^#define\s+(?<name>\w+)\s+(?<value>\d+)\b/gmu
+		)) {
 			out.set(m[1] as string, Number(m[2]));
 		}
 	}
@@ -96,7 +98,10 @@ describe("item refs in the game plugins", () => {
 	});
 
 	test("titan-consumables keeps slot refs whole", () => {
-		const buffers = refBuffers("titan-consumables", /^(?:itemRef|g_sSlotRef)$/u);
+		const buffers = refBuffers(
+			"titan-consumables",
+			/^(?:itemRef|g_sSlotRef)$/u
+		);
 		expect(buffers.length).toBeGreaterThanOrEqual(2);
 		for (const b of buffers) {
 			expect({ ...b, ok: b.size >= MIN_REF_BUFFER }).toMatchObject({

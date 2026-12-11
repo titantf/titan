@@ -187,7 +187,9 @@ describe("container images", () => {
 		for (const path of dockerfiles) {
 			const text = read(path);
 			const stages = new Set(
-				[...text.matchAll(/^FROM\s+\S+\s+AS\s+(?<stage>\S+)/gimu)].map((m) => m[1])
+				[...text.matchAll(/^FROM\s+\S+\s+AS\s+(?<stage>\S+)/gimu)].map(
+					(m) => m[1]
+				)
 			);
 			const refs = [
 				...[...text.matchAll(FROM_LINE)].map((m) => m[1] ?? ""),
@@ -255,7 +257,9 @@ describe("container images", () => {
 		for (const path of dockerfiles) {
 			expect(text, path).toContain(`-f ${path}`);
 		}
-		const tags = [...text.matchAll(/-t (?<image>hype-[a-z-]+):ci/gu)].map((m) => m[1]);
+		const tags = [...text.matchAll(/-t (?<image>hype-[a-z-]+):ci/gu)].map(
+			(m) => m[1]
+		);
 		const sboms = (job?.steps ?? [])
 			.filter((s) => usesAction(s, "anchore/sbom-action"))
 			.map((s) => s.with?.image);

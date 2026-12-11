@@ -76,7 +76,8 @@ const NATIVE_RE = /\bCreateNative\s*\(/gu;
 const LIBRARY_RE = /\bRegPluginLibrary\s*\(/gu;
 const AUTOEXEC_RE = /\bAutoExecConfig\s*\(/gu;
 const SP_EXT_RE = /\.sp$/u;
-const DEFINE_STRING_RE = /^\s*#define\s+(?<name>\w+)\s+(?<value>"(?:[^"\\]|\\.)*")/gmu;
+const DEFINE_STRING_RE =
+	/^\s*#define\s+(?<name>\w+)\s+(?<value>"(?:[^"\\]|\\.)*")/gmu;
 
 const lineOf = (code: string, index: number) =>
 	code.slice(0, index).split("\n").length;

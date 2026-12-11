@@ -6,9 +6,11 @@
 import { figures, isFigureName } from "./figures";
 
 const FENCE = /^\s*(?<marker>```|~~~)/u;
-const ATTRIBUTE = /(?<name>\w+)=(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|\{(?<expression>[^}]*)\})/gu;
+const ATTRIBUTE =
+	/(?<name>\w+)=(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|\{(?<expression>[^}]*)\})/gu;
 
-const SITE_LINK = /<SiteLink\s+(?<attrs>[^>]*?)(?:\/>|>(?<text>[\s\S]*?)<\/SiteLink>)/gu;
+const SITE_LINK =
+	/<SiteLink\s+(?<attrs>[^>]*?)(?:\/>|>(?<text>[\s\S]*?)<\/SiteLink>)/gu;
 const CARD_SELF_CLOSING = /^(?<indent>\s*)<Card\s+(?<attrs>[^>]*?)\/>\s*$/u;
 const FIGURE = /^\s*<Figure\s+(?<attrs>[^>]*?)\/>\s*$/u;
 const ALT_BRACKET = /[[\]]/gu;

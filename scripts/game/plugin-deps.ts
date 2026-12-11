@@ -103,7 +103,8 @@ export interface PluginDeps {
 	plugin: string;
 }
 
-const INCLUDE_RE = /^\s*#\s*(?:try)?include\s*(?<bracket>[<"])(?<name>[^>"]+)[>"]/u;
+const INCLUDE_RE =
+	/^\s*#\s*(?:try)?include\s*(?<bracket>[<"])(?<name>[^>"]+)[>"]/u;
 const DEFINE_RE =
 	/^\s*#\s*(?<directive>define|undef)\s+(?<name>REQUIRE_EXTENSIONS|REQUIRE_PLUGIN)\b/u;
 const EXT_RE =

@@ -100,9 +100,10 @@ function migrations(): string[] {
 function localDb(): Database {
 	const db = new Database(":memory:");
 	// Store_CurrentVersion creates the version table before the migrations.
-	const version = /"(?<sql>CREATE TABLE IF NOT EXISTS schema_version[^"]*)"/u.exec(
-		body("Store_CurrentVersion")
-	)?.[1];
+	const version =
+		/"(?<sql>CREATE TABLE IF NOT EXISTS schema_version[^"]*)"/u.exec(
+			body("Store_CurrentVersion")
+		)?.[1];
 	if (!version) {
 		throw new Error("schema_version DDL not found");
 	}
@@ -157,7 +158,9 @@ describe("titan-api local SQLite (runtime)", () => {
 					.get() as { seq: number }
 			).seq;
 		// The guard, as written in the plugin: `if (floor <= current) return;`.
-		const guard = /if \(floor (?<operator><=|<) current\)\s*\{\s*return;/u.exec(raise);
+		const guard = /if \(floor (?<operator><=|<) current\)\s*\{\s*return;/u.exec(
+			raise
+		);
 		expect(guard?.[1]).toBe("<=");
 		const margin = define("SEQ_FLOOR_MARGIN");
 		const apply = (floor: number) => {

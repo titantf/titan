@@ -21,10 +21,9 @@ describe("qrPath", () => {
 
 	test("the path covers exactly the dark modules of the sample", () => {
 		const dark = SAMPLE_SETUP.qr.rows.join("").split("1").length - 1;
-		const covered = [...qrPath(SAMPLE_SETUP.qr).matchAll(/h(?<run>\d+)v1/gu)].reduce(
-			(sum, match) => sum + Number(match[1]),
-			0
-		);
+		const covered = [
+			...qrPath(SAMPLE_SETUP.qr).matchAll(/h(?<run>\d+)v1/gu),
+		].reduce((sum, match) => sum + Number(match[1]), 0);
 		expect(covered).toBe(dark);
 	});
 });

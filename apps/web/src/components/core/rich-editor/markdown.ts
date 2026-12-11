@@ -112,7 +112,8 @@ const MENTION_BRACKET_RE = /@\\\[/gu;
 /** `\[word]` with no link after it is just `[word]`. */
 const PLAIN_BRACKET_RE = /\\\[(?<label>[^[\]\n]*\])(?![([:])/gu;
 /** `@name\_`, `:emote\_:` and `https://a/b\_`: the underscore is part of the token. */
-const MENTION_RE = /(?<lead>^|[^A-Za-z0-9_\\])@(?<name>(?:[A-Za-z0-9_]|\\_)+)/gmu;
+const MENTION_RE =
+	/(?<lead>^|[^A-Za-z0-9_\\])@(?<name>(?:[A-Za-z0-9_]|\\_)+)/gmu;
 const EMOTE_RE = /:(?:[A-Za-z0-9_]|\\_)+:/gu;
 const URL_RE = /https?:\/\/\S+/giu;
 const ESCAPED_UNDERSCORE_RE = /\\_/gu;

@@ -40,10 +40,12 @@ const walk = (dir: string, out: string[] = []): string[] => {
 
 /** Source with comments blanked (same length, so offsets stay valid). */
 export function stripComments(src: string): string {
-	return src.replace(/\/\*[\s\S]*?\*\/|(?<lead>^|[^:"'`\\])\/\/[^\n]*/gu, (m, lead) =>
-		typeof lead === "string"
-			? lead + " ".repeat(m.length - lead.length)
-			: " ".repeat(m.length)
+	return src.replace(
+		/\/\*[\s\S]*?\*\/|(?<lead>^|[^:"'`\\])\/\/[^\n]*/gu,
+		(m, lead) =>
+			typeof lead === "string"
+				? lead + " ".repeat(m.length - lead.length)
+				: " ".repeat(m.length)
 	);
 }
 

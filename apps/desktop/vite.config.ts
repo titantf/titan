@@ -39,7 +39,10 @@ export default defineConfig({
 				find: /^@hype\/ui\/hooks\/(?<subpath>.*)$/u,
 				replacement: `${uiSrc}/hooks/$1.ts`,
 			},
-			{ find: /^@hype\/ui\/lib\/(?<subpath>.*)$/u, replacement: `${uiSrc}/lib/$1.ts` },
+			{
+				find: /^@hype\/ui\/lib\/(?<subpath>.*)$/u,
+				replacement: `${uiSrc}/lib/$1.ts`,
+			},
 			// Shared, dependency-free client modules (live stream); source only.
 			{
 				find: /^@hype\/contracts\/(?<subpath>.*)$/u,
