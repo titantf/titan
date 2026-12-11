@@ -254,6 +254,7 @@ html[data-quiet] {
 	border-radius: 0;
 	box-shadow: none;
 	-webkit-backdrop-filter: blur(20px) saturate(1.5);
+	/* biome-ignore lint/suspicious/useBaseline: the -webkit- spelling above covers Safari */
 	backdrop-filter: blur(20px) saturate(1.5);
 }
 [data-quiet] [data-quiet-bar] [aria-label="Servers"] {

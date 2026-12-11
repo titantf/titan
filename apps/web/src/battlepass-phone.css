@@ -33,6 +33,7 @@
 			max-height: min(72vh, 38rem);
 			overflow-x: hidden;
 			overflow-y: auto;
+			/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): scrolling chains to the page where unsupported */
 			overscroll-behavior: contain;
 		}
 		.bp-tiers {

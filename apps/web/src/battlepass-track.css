@@ -69,6 +69,7 @@
 		position: relative;
 		overflow-x: auto;
 		overflow-y: hidden;
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): scrolling chains to the page where unsupported */
 		overscroll-behavior-x: contain;
 	}
 	.bp-scroll:focus-visible {

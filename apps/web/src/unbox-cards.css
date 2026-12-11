@@ -17,6 +17,7 @@
 		padding: 3rem 0.5rem 1rem;
 		margin: auto 0;
 		overflow-y: auto;
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): scrolling chains to the page where unsupported */
 		overscroll-behavior: contain;
 		outline: none;
 		list-style: none;

@@ -117,6 +117,7 @@
 		font-weight: 800;
 		line-height: 1.06;
 		letter-spacing: -0.01em;
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): lines wrap normally where unsupported */
 		text-wrap: balance;
 	}
 	/* The whole banner is this link. */
@@ -210,6 +211,7 @@
 		padding: 0.7rem 0.85rem;
 	}
 	.ann[data-tier="strip"] .ann-label {
+		/* biome-ignore lint/suspicious/useBaseline: a plain div/p wrapper; the known display: contents bugs are on interactive and table elements */
 		display: contents;
 	}
 	.ann[data-tier="strip"] .ann-label-text {
@@ -237,6 +239,7 @@
 		font-weight: 700;
 		line-height: 1.25;
 		letter-spacing: 0;
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): lines wrap normally where unsupported */
 		text-wrap: pretty;
 	}
 	.ann[data-tier="strip"] .ann-sub {

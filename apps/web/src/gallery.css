@@ -66,6 +66,7 @@
 			linear-gradient(var(--gallery-wash), var(--gallery-wash)), var(--montage);
 		background-repeat: repeat;
 		-webkit-background-clip: text;
+		/* biome-ignore lint/suspicious/useBaseline: the -webkit- spelling above covers the rest */
 		background-clip: text;
 		background-size:
 			auto,

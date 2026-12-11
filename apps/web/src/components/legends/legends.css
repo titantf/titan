@@ -101,6 +101,7 @@
 		gap: 0.25rem;
 		min-width: 0;
 		overflow-x: auto;
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): the default scrollbar shows where unsupported */
 		scrollbar-width: none;
 	}
 	.rotl-nav-link {
@@ -231,6 +232,7 @@
 		padding: 0.75rem 1rem 1.25rem;
 		margin-inline: auto;
 		overflow-x: auto;
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): the default scrollbar shows where unsupported */
 		scrollbar-width: none;
 	}
 	.rotl-hero-index a {

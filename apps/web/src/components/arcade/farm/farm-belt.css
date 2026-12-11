@@ -300,6 +300,7 @@
 		max-width: 26rem;
 	}
 	.tf-belt-side {
+		/* biome-ignore lint/suspicious/useBaseline: a plain div/p wrapper; the known display: contents bugs are on interactive and table elements */
 		display: contents;
 	}
 	.tf-belt-main {

@@ -216,6 +216,7 @@
 	font-weight: 700;
 	line-height: 1.2;
 	text-align: center;
+	/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): lines wrap normally where unsupported */
 	text-wrap: balance;
 }
 .ff-line[data-win] {

@@ -465,6 +465,7 @@
 		position: relative;
 		overflow: hidden;
 		touch-action: none;
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): text stays selectable where unsupported */
 		user-select: none;
 		-webkit-touch-callout: none;
 	}

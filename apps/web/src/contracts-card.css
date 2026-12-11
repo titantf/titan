@@ -163,6 +163,7 @@
 		font-size: 1.25rem;
 		font-weight: 800;
 		line-height: 1.15;
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): lines wrap normally where unsupported */
 		text-wrap: balance;
 		overflow-wrap: anywhere;
 	}

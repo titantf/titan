@@ -432,6 +432,7 @@
 	body {
 		@apply bg-background font-sans text-foreground antialiased;
 	}
+	/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): default selection colours where unsupported */
 	::selection {
 		@apply bg-brand text-brand-foreground;
 	}

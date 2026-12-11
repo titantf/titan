@@ -71,6 +71,7 @@
 .t2-range {
 	width: 100%;
 	height: 28px;
+	/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): the default control colour shows where unsupported */
 	accent-color: var(--t2-red);
 	cursor: pointer;
 }

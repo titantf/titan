@@ -20,6 +20,7 @@
 	.mv-backdrop[data-open] {
 		opacity: calc(1 - var(--lightbox-pull-progress, 0) * 0.6);
 	}
+	/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): no entry transition where unsupported */
 	@starting-style {
 		.mv-backdrop[data-open] {
 			opacity: 0;
@@ -39,6 +40,7 @@
 		z-index: 100;
 		display: flex;
 		flex-direction: column;
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): scrolling chains to the page where unsupported */
 		overscroll-behavior: contain;
 		font-family: var(--font-sans);
 		color: white;
@@ -49,6 +51,7 @@
 	.mv-content[data-open] {
 		opacity: 1;
 	}
+	/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): no entry transition where unsupported */
 	@starting-style {
 		.mv-content[data-open] {
 			opacity: 0;
@@ -67,6 +70,7 @@
 
 	.mv-slides {
 		flex: 1;
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): the default scrollbar shows where unsupported */
 		scrollbar-width: none;
 	}
 	.mv-slides::-webkit-scrollbar {
@@ -87,6 +91,7 @@
 	}
 	.mv-media img {
 		-webkit-user-select: none;
+		/* biome-ignore lint/suspicious/useBaseline: the -webkit- spelling above covers Safari */
 		user-select: none;
 		/* A wrong stored size can only letterbox the picture, never distort it. */
 		object-fit: contain;
@@ -98,6 +103,7 @@
 			opacity 200ms,
 			visibility 0s linear 0s;
 	}
+	/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): no entry transition where unsupported */
 	@starting-style {
 		.mv-chrome {
 			opacity: 0;

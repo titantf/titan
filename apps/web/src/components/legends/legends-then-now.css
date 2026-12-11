@@ -73,6 +73,7 @@
 		position: relative;
 		aspect-ratio: 16 / 10;
 		overflow: hidden;
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): text stays selectable where unsupported */
 		user-select: none;
 		background: var(--tf2-ink);
 		border-radius: 0.75rem;
@@ -308,6 +309,7 @@
 			padding-inline: 1rem;
 			margin-inline: -1rem;
 			overflow-x: auto;
+			/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): the default scrollbar shows where unsupported */
 			scrollbar-width: none;
 		}
 		.rotl-tn-tab {

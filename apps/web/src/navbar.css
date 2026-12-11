@@ -43,6 +43,7 @@
 	--background: var(--navbar-pill);
 	--muted: var(--navbar-bg);
 	-webkit-backdrop-filter: none;
+	/* biome-ignore lint/suspicious/useBaseline: the -webkit- spelling above covers Safari */
 	backdrop-filter: none;
 }
 

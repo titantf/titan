@@ -117,15 +117,18 @@
 	   while the rail is open. The closed icon column has no room for it, so
 	   there the edge fades below say there is more, and the icons stay put. */
 	.rail-scroll {
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): the default scrollbar shows where unsupported */
 		scrollbar-width: none;
 	}
 	.rail:has(:focus-visible) .rail-scroll,
 	.rail:has([data-popup-open]) .rail-scroll,
 	.rail[data-pinned="true"] .rail-scroll {
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): the default scrollbar shows where unsupported */
 		scrollbar-width: revert-layer;
 	}
 	@media (hover: hover) {
 		.rail:hover .rail-scroll {
+			/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): the default scrollbar shows where unsupported */
 			scrollbar-width: revert-layer;
 		}
 	}
@@ -166,11 +169,13 @@
 /* Edge fades of `.rail-scroll`: bottom only at the top of the list, both in
    the middle, top only at the end. Scroll position, not time, so it is not
    motion and stays on under reduced motion. */
+/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): unregistered, the property still applies and only its animation steps */
 @property --rail-fade-top {
 	syntax: "<length>";
 	inherits: false;
 	initial-value: 0px;
 }
+/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): unregistered, the property still applies and only its animation steps */
 @property --rail-fade-bottom {
 	syntax: "<length>";
 	inherits: false;

@@ -58,6 +58,7 @@
 }
 
 html {
+	/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): no reserved gutter where unsupported */
 	scrollbar-gutter: stable;
 	font-feature-settings: "ss01", "cv11";
 }
@@ -147,6 +148,7 @@ kbd {
 	font-family: inherit;
 }
 
+/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): default selection colours where unsupported */
 ::selection {
 	color: var(--color-fd-background);
 	background: var(--color-fd-foreground);

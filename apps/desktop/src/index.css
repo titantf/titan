@@ -44,6 +44,7 @@ body,
 	height: 100%;
 	overflow: hidden;
 	-webkit-user-select: none;
+	/* biome-ignore lint/suspicious/useBaseline: the -webkit- spelling above covers Safari */
 	user-select: none;
 }
 
@@ -51,6 +52,7 @@ input,
 textarea,
 .selectable {
 	-webkit-user-select: text;
+	/* biome-ignore lint/suspicious/useBaseline: the -webkit- spelling above covers Safari */
 	user-select: text;
 }
 

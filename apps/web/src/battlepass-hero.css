@@ -109,8 +109,10 @@
 		color: transparent;
 		-webkit-text-fill-color: transparent;
 		-webkit-background-clip: text;
+		/* biome-ignore lint/suspicious/useBaseline: the -webkit- spelling above covers the rest */
 		background-clip: text;
 		-webkit-box-decoration-break: clone;
+		/* biome-ignore lint/suspicious/useBaseline: the -webkit- spelling above covers the rest */
 		box-decoration-break: clone;
 	}
 	.bp-hero-meta {

@@ -1,5 +1,6 @@
 /* The item frame and its quality fade. Imported by index.css. */
 
+/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): unregistered, the property still applies and only its animation steps */
 @property --item-fade {
 	syntax: "<percentage>";
 	inherits: false;

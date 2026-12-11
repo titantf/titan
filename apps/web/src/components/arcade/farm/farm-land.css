@@ -28,6 +28,7 @@
 	inset: 0;
 	width: 100%;
 	height: 100%;
+	/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): text stays selectable where unsupported */
 	user-select: none;
 	object-fit: cover;
 	/* Keeps the farmhouse gable and door in a phone's narrow slice. */
@@ -52,6 +53,7 @@
 	width: 30%;
 	min-width: 9rem;
 	height: auto;
+	/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): text stays selectable where unsupported */
 	user-select: none;
 	opacity: 0.62;
 	filter: sepia(0.75) saturate(1.5) hue-rotate(-8deg) brightness(1.04);
@@ -177,6 +179,7 @@
 .tf-prop {
 	position: absolute;
 	height: auto;
+	/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): text stays selectable where unsupported */
 	user-select: none;
 	filter: sepia(0.18) saturate(1.08)
 		drop-shadow(0 0.35rem 0.3rem rgb(30 14 6 / 0.45));

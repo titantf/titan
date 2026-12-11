@@ -338,6 +338,7 @@
 	.flair-name--spectrum {
 		-webkit-text-fill-color: transparent;
 		-webkit-background-clip: text;
+		/* biome-ignore lint/suspicious/useBaseline: the -webkit- spelling above covers the rest */
 		background-clip: text;
 	}
 	.flair-name--sunrise {
@@ -376,6 +377,7 @@
 		/* Still (reduced motion): the glint rests in the middle. */
 		background-position: 50% 0;
 		-webkit-background-clip: text;
+		/* biome-ignore lint/suspicious/useBaseline: the -webkit- spelling above covers the rest */
 		background-clip: text;
 		background-size: 300% 100%;
 	}

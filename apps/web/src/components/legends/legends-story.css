@@ -28,6 +28,7 @@
 		line-height: 0.95;
 		color: var(--tf2-tan);
 		text-transform: uppercase;
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): lines wrap normally where unsupported */
 		text-wrap: balance;
 	}
 
@@ -230,6 +231,7 @@
 		line-height: 0.8;
 		color: rgb(235 226 202 / 0.05);
 		pointer-events: none;
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): text stays selectable where unsupported */
 		user-select: none;
 	}
 	.rotl-band[data-flip] .rotl-band-numeral {

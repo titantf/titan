@@ -31,6 +31,7 @@
 			-webkit-touch-callout: none;
 		}
 		[data-comment] [data-comment-actions] {
+			/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): text stays selectable where unsupported */
 			user-select: none;
 		}
 	}

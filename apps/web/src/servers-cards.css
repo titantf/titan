@@ -11,8 +11,10 @@
 		gap: 0.875rem;
 		padding-block: 0.5rem 0.75rem;
 		overflow-x: auto;
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): scrolling chains to the page where unsupported */
 		overscroll-behavior-x: contain;
 		scroll-snap-type: x mandatory;
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): the default scrollbar shows where unsupported */
 		scrollbar-width: none;
 	}
 	.server-shelf-row::-webkit-scrollbar {

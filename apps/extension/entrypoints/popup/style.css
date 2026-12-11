@@ -5,6 +5,7 @@
 	--border: #e5e5e5;
 	--surface: #fafafa;
 	font-family:
+		/* biome-ignore lint/suspicious/useBaseline: the font stack falls back to the next family where unsupported */
 		"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 	font-size: 13px;
 	-webkit-font-smoothing: antialiased;
@@ -119,6 +120,7 @@ button:hover {
 }
 
 .mono {
+	/* biome-ignore lint/suspicious/useBaseline: the font stack falls back to the next family where unsupported */
 	font-family: "Geist Mono", ui-monospace, monospace;
 	font-variant-numeric: tabular-nums;
 }

@@ -8,6 +8,7 @@
 	 * The page keeps its gutter, so it does not jump sideways when a page
 	 * grows a scrollbar or a dialog locks scrolling. */
 	html {
+		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): no reserved gutter where unsupported */
 		scrollbar-gutter: stable;
 	}
 	/* Chrome, Edge, Safari and the desktop app. Chrome drops these rules for a

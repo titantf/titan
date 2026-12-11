@@ -83,6 +83,7 @@
 		margin-top: 0.35rem;
 		overflow: hidden;
 		-webkit-line-clamp: 2;
+		/* biome-ignore lint/suspicious/useBaseline: standard spelling beside -webkit-line-clamp, which does the clamping */
 		line-clamp: 2;
 		font-size: 0.72rem;
 		font-weight: 700;
