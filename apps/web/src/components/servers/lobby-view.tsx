@@ -111,7 +111,9 @@ export function LobbyView(props: LobbyViewProps) {
 		const first = document.querySelector<HTMLElement>(
 			`#${PICKER_ID} .server-card-pick, #${PICKER_ID} input`
 		);
-		document.getElementById(PICKER_ID)?.scrollIntoView({ block: "start" });
+		document
+			.querySelector<HTMLElement>(`#${PICKER_ID}`)
+			?.scrollIntoView({ block: "start" });
 		first?.focus({ preventScroll: true });
 	};
 

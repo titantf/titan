@@ -51,7 +51,7 @@ export function moveFocus(
 			el = target;
 		}
 		if (!el?.isConnected) {
-			el = document.getElementById(MAIN_CONTENT_ID);
+			el = document.querySelector<HTMLElement>(`#${MAIN_CONTENT_ID}`);
 		}
 		el?.focus({ preventScroll: false });
 	});
@@ -74,7 +74,7 @@ export function announce(message: string): void {
 	if (typeof document === "undefined" || !message) {
 		return;
 	}
-	let region = document.getElementById(ANNOUNCER_ID);
+	let region = document.querySelector<HTMLElement>(`#${ANNOUNCER_ID}`);
 	if (!region) {
 		region = document.createElement("div");
 		region.id = ANNOUNCER_ID;

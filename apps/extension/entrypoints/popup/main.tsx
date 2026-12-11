@@ -11,7 +11,7 @@ window.addEventListener("unhandledrejection", (event) =>
 	reportPopupError(event.reason)
 );
 
-const root = document.getElementById("root");
+const root = document.querySelector<HTMLElement>("#root");
 if (root) {
 	createRoot(root).render(
 		<StrictMode>

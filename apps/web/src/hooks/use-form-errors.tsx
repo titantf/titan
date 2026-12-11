@@ -112,6 +112,7 @@ export function useFormErrors(): FormErrors {
 		for (const [id, message] of Object.entries(extra)) {
 			if (message && !next[id]) {
 				next[id] = message;
+				// biome-ignore lint/style/useDomQuerySelector: the id is data, and getElementById needs no CSS escaping for it
 				const el = form.ownerDocument.getElementById(id);
 				names[id] = el && isControl(el) ? fieldName(el) : id;
 				first ??= el;

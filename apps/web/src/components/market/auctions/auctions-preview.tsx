@@ -164,7 +164,9 @@ export function AuctionsPreview({
 						}}
 						onManageStall={() => {
 							setSellOpen(false);
-							document.getElementById("my-stall")?.scrollIntoView();
+							document
+								.querySelector<HTMLElement>("#my-stall")
+								?.scrollIntoView();
 						}}
 						onModeChange={setMode}
 						onOpenChange={setSellOpen}

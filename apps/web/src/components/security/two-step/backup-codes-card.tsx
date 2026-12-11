@@ -144,7 +144,9 @@ export function BackupCodesCard({
 							onDone();
 						} else {
 							setMissing(true);
-							document.getElementById("backup-codes-saved")?.focus();
+							document
+								.querySelector<HTMLElement>("#backup-codes-saved")
+								?.focus();
 						}
 					}}
 				>

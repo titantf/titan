@@ -68,7 +68,12 @@ export function useRefocusOnChange(
 			// dialog may hand focus back to its removed trigger after its exit
 			// transition: retry for a few seconds; only the last attempt falls
 			// back to the page's <main>.
-			(el ?? (last ? document.getElementById(MAIN_CONTENT_ID) : null))?.focus();
+			(
+				el ??
+				(last
+					? document.querySelector<HTMLElement>(`#${MAIN_CONTENT_ID}`)
+					: null)
+			)?.focus();
 		};
 		const timers = delays.map((ms, i) =>
 			window.setTimeout(() => attempt(i === delays.length - 1), ms)

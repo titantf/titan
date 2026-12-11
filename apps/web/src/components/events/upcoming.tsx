@@ -72,6 +72,7 @@ function groupEvents(id: RangeId, from: Date, events: EventItem[]): Group[] {
 
 const scrollToDay = (key: string) =>
 	document
+		// biome-ignore lint/style/useDomQuerySelector: the id is data, and getElementById needs no CSS escaping for it
 		.getElementById(`day-${key}`)
 		?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
 

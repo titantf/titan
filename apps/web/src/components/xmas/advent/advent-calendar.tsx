@@ -134,7 +134,7 @@ function AdventView({
 	const showToday = () => {
 		setPicked(today);
 		document
-			.getElementById("advent-door")
+			.querySelector<HTMLElement>("#advent-door")
 			?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
 	};
 	const revealDoor = revealed ? placedDoor(calendar.year, revealed.day) : null;

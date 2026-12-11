@@ -20,8 +20,9 @@ export function LegendsNav({ stops }: { stops: readonly NavStop[] }) {
 	const list = useRef<HTMLOListElement>(null);
 
 	useEffect(() => {
-		const hero = document.getElementById("rotl-top");
+		const hero = document.querySelector<HTMLElement>("#rotl-top");
 		const sections = stops
+			// biome-ignore lint/style/useDomQuerySelector: the id is data, and getElementById needs no CSS escaping for it
 			.map((s) => document.getElementById(s.id))
 			.filter((el): el is HTMLElement => el !== null);
 		const heroWatch = new IntersectionObserver(
