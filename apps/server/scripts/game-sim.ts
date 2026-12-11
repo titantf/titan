@@ -160,6 +160,15 @@ interface BoxStats {
 
 class NetworkError extends Error {}
 
+function backoffRows(rows: readonly Row[]) {
+	for (const r of rows) {
+		r.attempts += 1;
+		// Full jitter, capped low so the simulation stays fast.
+		r.notBefore =
+			Date.now() + Math.floor(rand() * Math.min(400, 25 * 2 ** r.attempts));
+	}
+}
+
 /** One titan-api instance (one TF2 server box) talking HTTP to the API. */
 class PluginBox {
 	bootId = randomUUID();
@@ -347,15 +356,6 @@ class PluginBox {
 		};
 	}
 
-	private backoff(rows: readonly Row[]) {
-		for (const r of rows) {
-			r.attempts += 1;
-			// Full jitter, capped low so the simulation stays fast.
-			r.notBefore =
-				Date.now() + Math.floor(rand() * Math.min(400, 25 * 2 ** r.attempts));
-		}
-	}
-
 	private ack(response: BatchResponse) {
 		for (const r of response.results) {
 			this.stats.statuses[r.status] = (this.stats.statuses[r.status] ?? 0) + 1;
@@ -393,7 +393,7 @@ class PluginBox {
 				throw error;
 			}
 			this.stats.networkErrors += 1;
-			this.backoff(rows);
+			backoffRows(rows);
 			return null;
 		}
 		if (res.status !== 200) {
@@ -402,7 +402,7 @@ class PluginBox {
 			if (res.status === 401 || res.status === 403) {
 				throw new Error(`${this.name}: auth failed (${res.status})`);
 			}
-			this.backoff(rows);
+			backoffRows(rows);
 			return null;
 		}
 		const json = (await res.json()) as BatchResponse;

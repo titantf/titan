@@ -30,6 +30,7 @@ export class EventRing<E, T extends RingEntry<E> = RingEntry<E>> {
 	}
 
 	/** The stored form of an event (subclasses add per-event state). */
+	// biome-ignore lint/style/useThisInClassMethods: a hook that subclasses override
 	protected entryOf(event: E, seq: number): T {
 		return { event, seq } as T;
 	}

@@ -128,6 +128,7 @@ export class FakeBackend implements Backend {
 	fulfilled: FulfilPayload[] = [];
 	declines: DeclinePayload[] = [];
 	payments = new Map<string, { reversed: boolean; tradeStatus: number }>();
+	// biome-ignore lint/style/useThisInClassMethods: a replaceable clock: tests assign their own now
 	now = () => Date.now();
 
 	addOrder(o: Partial<FakeOrder> = {}): FakeOrder {

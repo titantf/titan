@@ -41,6 +41,7 @@ export class PopupErrorBoundary extends Component<
 		return { error };
 	}
 
+	// biome-ignore lint/style/useThisInClassMethods: React calls this lifecycle method on the instance
 	override componentDidCatch(error: Error, _info: ErrorInfo): void {
 		reportPopupError(error);
 	}

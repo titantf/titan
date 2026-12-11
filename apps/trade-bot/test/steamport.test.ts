@@ -63,9 +63,11 @@ class FakeManager extends EventEmitter {
 			cb(new Error("NoMatch"));
 		}
 	}
+	// biome-ignore lint/style/useThisInClassMethods: the fake must have every method of the client it stands in for
 	setCookies(_c: string[], cb: (err: Error | null) => void) {
 		cb(null);
 	}
+	// biome-ignore lint/style/useThisInClassMethods: the fake must have every method of the client it stands in for
 	shutdown() {
 		// no-op
 	}

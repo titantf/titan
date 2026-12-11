@@ -42,6 +42,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 		return { error };
 	}
 
+	// biome-ignore lint/style/useThisInClassMethods: React calls this lifecycle method on the instance
 	override componentDidCatch(error: Error, _info: ErrorInfo): void {
 		reportClientError(error);
 	}

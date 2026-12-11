@@ -45,6 +45,17 @@ const fail = (status: number, code: number, message: string) =>
 		{ status }
 	);
 
+function pageOf<T>(items: T[], url: URL): Response {
+	const perPage = Number(url.searchParams.get("per_page") ?? 20);
+	const page = Number(url.searchParams.get("page") ?? 1);
+	return ok(items.slice((page - 1) * perPage, page * perPage), {
+		count: Math.min(perPage, Math.max(0, items.length - (page - 1) * perPage)),
+		page,
+		per_page: perPage,
+		total_count: items.length,
+	});
+}
+
 /** A fake Cloudflare: its rules and addresses are plain arrays tests can seed and read. */
 export class FakeCloudflare {
 	addresses: CfAddress[] = [];
@@ -131,20 +142,6 @@ export class FakeCloudflare {
 		return fail(404, 7003, "Could not route");
 	}
 
-	private page<T>(items: T[], url: URL): Response {
-		const perPage = Number(url.searchParams.get("per_page") ?? 20);
-		const page = Number(url.searchParams.get("page") ?? 1);
-		return ok(items.slice((page - 1) * perPage, page * perPage), {
-			count: Math.min(
-				perPage,
-				Math.max(0, items.length - (page - 1) * perPage)
-			),
-			page,
-			per_page: perPage,
-			total_count: items.length,
-		});
-	}
-
 	private handleRules(
 		method: string,
 		id: string | undefined,
@@ -152,7 +149,7 @@ export class FakeCloudflare {
 		url: URL
 	): Response {
 		if (method === "GET" && !id) {
-			return this.page(this.rules, url);
+			return pageOf(this.rules, url);
 		}
 		if (method === "POST" && !id && body) {
 			const forward = body.actions[0]?.value?.[0];
@@ -201,7 +198,7 @@ export class FakeCloudflare {
 		url: URL
 	): Response {
 		if (method === "GET" && !id) {
-			return this.page(this.addresses, url);
+			return pageOf(this.addresses, url);
 		}
 		if (method === "POST" && !id && body?.email) {
 			if (this.addresses.some((a) => a.email === body.email)) {

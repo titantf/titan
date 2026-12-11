@@ -135,6 +135,7 @@ export class Seeder {
 		return [...this.users.values()];
 	}
 
+	// biome-ignore lint/style/useThisInClassMethods: part of the context API the seed steps call as ctx.log
 	log(...args: unknown[]) {
 		console.log("  ", ...args);
 	}

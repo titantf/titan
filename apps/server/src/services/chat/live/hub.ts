@@ -51,6 +51,7 @@ export class ChatHub extends EventRing<ChatLiveEvent, ChatLiveEntry> {
 		super(size);
 	}
 
+	// biome-ignore lint/style/useThisInClassMethods: overrides the EventRing hook
 	protected override entryOf(event: ChatLiveEvent, seq: number): ChatLiveEntry {
 		return { event, memo: new Map(), seq };
 	}

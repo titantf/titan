@@ -108,6 +108,25 @@ const tradeStatusName = nameOf(TradeStatus);
 const describeItem = (i: OfferItem): string =>
 	`${i.appid}/${i.contextid} ${i.market_hash_name ?? "?"}`;
 
+function offerPayload(
+	offer: OfferSnapshot,
+	reason: string,
+	orderId: string | undefined,
+	code: string | undefined,
+	state: "declined" | "held"
+): DeclinePayload {
+	return {
+		itemsToGive: offer.itemsToGive.length,
+		itemsToReceive: offer.itemsToReceive.length,
+		partner: offer.partner,
+		reason,
+		state,
+		tradeOfferId: offer.id,
+		...(orderId ? { orderId } : {}),
+		...(code && !orderId ? { code } : {}),
+	};
+}
+
 export class OfferProcessor {
 	private readonly backend: Backend;
 	private readonly steam: SteamPort;
@@ -406,7 +425,7 @@ export class OfferProcessor {
 			result = await retry(
 				() =>
 					this.backend.declined(
-						this.payload(offer, decision.reason, orderId, code, "held")
+						offerPayload(offer, decision.reason, orderId, code, "held")
 					),
 				{
 					attempts: 3,
@@ -439,25 +458,6 @@ export class OfferProcessor {
 		return "held";
 	}
 
-	private payload(
-		offer: OfferSnapshot,
-		reason: string,
-		orderId: string | undefined,
-		code: string | undefined,
-		state: "declined" | "held"
-	): DeclinePayload {
-		return {
-			itemsToGive: offer.itemsToGive.length,
-			itemsToReceive: offer.itemsToReceive.length,
-			partner: offer.partner,
-			reason,
-			state,
-			tradeOfferId: offer.id,
-			...(orderId ? { orderId } : {}),
-			...(code && !orderId ? { code } : {}),
-		};
-	}
-
 	private async report(
 		offer: OfferSnapshot,
 		reason: string,
@@ -468,7 +468,7 @@ export class OfferProcessor {
 			await retry(
 				() =>
 					this.backend.declined(
-						this.payload(offer, reason, orderId, code, "declined")
+						offerPayload(offer, reason, orderId, code, "declined")
 					),
 				{
 					attempts: 3,
