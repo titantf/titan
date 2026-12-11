@@ -13,7 +13,7 @@ export const objectIdSchema = z
  * STEAMID64_BASE in @hype/db/lib/steamid (contracts cannot import the db
  * package, which depends on them).
  */
-// BigInt() calls, not literals: apps/web compiles for ES2017.
+// BigInt() calls, not literals: apps/web compiles for ES2018 (BigInt literals need ES2020).
 const STEAM_ID64_BASE = BigInt("76561197960265728");
 const MAX_ACCOUNT_ID = BigInt(0xff_ff_ff_ff);
 

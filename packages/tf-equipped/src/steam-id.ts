@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 
-// BigInt() calls, not 123n literals: the web app type checks for ES2017.
+// BigInt() calls, not 123n literals: the web app type checks for ES2018 (BigInt literals need ES2020).
 /** SteamID64 of the first individual account: universe 1, type 1, instance 1. */
 const INDIVIDUAL_BASE = BigInt("76561197960265728");
 /** Account numbers are 32 bits; 0 is no account. */
