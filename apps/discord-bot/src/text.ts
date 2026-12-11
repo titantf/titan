@@ -9,7 +9,7 @@
 const INVISIBLE_RE =
 	/[\u061C\u200B\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/gu;
 export const NAME_MAX = 32;
-const COUNTRY_CODE = /^[a-z]{2}$/iu;
+const COUNTRY_CODE = /^[A-Za-z]{2}$/u;
 
 /** A player name on one line: no direction overrides or fillers, at most NAME_MAX characters. */
 export function cleanName(name: string): string {

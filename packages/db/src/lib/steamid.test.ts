@@ -61,6 +61,12 @@ describe("conversions", () => {
 		);
 	});
 
+	test("STEAM_ ids in any ASCII case, never with a long s look-alike", () => {
+		expect(tryToSteamId64("steam_0:0:123")).toBe(ID64);
+		expect(tryToSteamId64("Steam_1:0:123")).toBe(ID64);
+		expect(tryToSteamId64("ſTEAM_0:0:123")).toBeNull();
+	});
+
 	test("isSteamId64 only accepts canonical individual ids", () => {
 		expect(isSteamId64(ID64)).toBe(true);
 		expect(isSteamId64("246")).toBe(false);

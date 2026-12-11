@@ -55,7 +55,7 @@ export const SERVER_GAMEMODES = [
 ] as const;
 
 const TTL_MS = 60_000;
-const MAP_NAME = /^[a-z0-9_]{3,64}$/iu;
+const MAP_NAME = /^[A-Za-z0-9_]{3,64}$/u;
 
 interface Cached {
 	at: number;

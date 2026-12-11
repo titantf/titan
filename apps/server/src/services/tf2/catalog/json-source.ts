@@ -23,7 +23,7 @@ export const TF2_JSON_MAX_BYTES = 16 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 10_000;
 
 /** A plain file name: letters, digits, dot, dash and underscore, ending in .json. */
-const FILE_NAME = /^[a-z0-9][a-z0-9._-]{0,80}\.json$/iu;
+const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.[Jj][Ss][Oo][Nn]$/u;
 const TRAILING_SLASHES = /\/+$/u;
 
 /** The item data cannot be read just now; the caller may try again shortly. */

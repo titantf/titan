@@ -17,9 +17,9 @@ export interface CouponReward {
 	type: CouponRewardType;
 }
 
-const GEMS_REWARD = /^\s*(?<amount>[\d,]+)\s+Gems\s*$/iu;
+const GEMS_REWARD = /^\s*(?<amount>[\d,]+)\s+[Gg][Ee][Mm][Ss]\s*$/u;
 const CREDITS_REWARD = /^\s*\$\s*(?<amount>[\d,]+(?:\.\d{1,2})?)\s*$/u;
-const PLUS_REWARD = /^\s*(?<months>\d+)\s+Month\(s\)\s+Titan Plus\s*$/iu;
+const PLUS_REWARD = /^\s*(?<months>\d+)\s+[Mm][Oo][Nn][Tt][Hh]\([Ss]\)\s+[Tt][Ii][Tt][Aa][Nn] [Pp][Ll][Uu][Ss]\s*$/u;
 
 /**
  * Parse the legacy free-text reward: "<n> Gems", "$<n>", "<n> Month(s) Titan Plus".

@@ -13,7 +13,7 @@ const slugSchema = z.object({
 		.string()
 		.min(1)
 		.max(64)
-		.regex(/^[a-z0-9-_]+$/iu, "Invalid campaign"),
+		.regex(/^[A-Za-z0-9-_]+$/u, "Invalid campaign"),
 });
 
 export const battlepassRoutes = new Hono<AppEnv>()

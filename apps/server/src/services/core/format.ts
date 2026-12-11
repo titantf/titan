@@ -278,7 +278,7 @@ const HAS_EMOTE_RE = /:[A-Za-z0-9_]{1,32}:/u;
 const EMOTE_ALT_RE = /^:[A-Za-z0-9_]{1,32}:$/u;
 const THREAD_EMBED_RE = /(?<lead>^|[^\w])!thread (?<id>[A-Za-z0-9]{1,24})/gu;
 const ITEM_EMBED_RE = /(?<lead>^|[^\w])!item (?<id>[A-Za-z0-9]{1,24})/gu;
-const SAFE_IMAGE_RE = /^(?:https:\/\/|\/(?!\/))[^\s()<>]+$/iu;
+const SAFE_IMAGE_RE = /^(?:[Hh][Tt][Tt][Pp][Ss]:\/\/|\/(?!\/))[^\s()<>]+$/u;
 const MAX_EMOTES = 100;
 
 /** Apply `fn` to the parts of `md` outside inline / fenced code. */

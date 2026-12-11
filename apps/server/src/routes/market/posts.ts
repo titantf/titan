@@ -100,7 +100,7 @@ const refParam = z.object({
 	ref: z
 		.string()
 		.trim()
-		.regex(/^[a-z0-9]{7,24}$/iu, "Invalid post reference"),
+		.regex(/^[A-Za-z0-9]{7,24}$/u, "Invalid post reference"),
 });
 
 /**

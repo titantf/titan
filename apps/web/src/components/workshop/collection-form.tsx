@@ -44,7 +44,7 @@ const VISIBILITY: {
 	},
 ];
 
-const HTTP_URL = /^https?:\/\/\S+$/iu;
+const HTTP_URL = /^[Hh][Tt][Tt][Pp][Ss]?:\/\/\S+$/u;
 
 /**
  * Create or edit a collection: title, Markdown description, an optional

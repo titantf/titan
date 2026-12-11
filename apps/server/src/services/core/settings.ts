@@ -12,7 +12,7 @@ export const usernameSchema = z
 	.string()
 	.trim()
 	.max(32)
-	.regex(/^[a-z0-9]*$/iu, "Letters and numbers only");
+	.regex(/^[A-Za-z0-9]*$/u, "Letters and numbers only");
 
 let timezones: Set<string> | null = null;
 export function isTimezone(value: string): boolean {
@@ -205,7 +205,7 @@ export const plusSettingsSchema = z
 			.string()
 			.trim()
 			.max(32)
-			.regex(/^[a-z0-9]*$/iu, "Letters and numbers only"),
+			.regex(/^[A-Za-z0-9]*$/u, "Letters and numbers only"),
 		nameColor: hexColor,
 		targetHudColor: hexColor,
 		trailColor: hexColor,
