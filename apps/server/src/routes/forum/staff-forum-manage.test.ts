@@ -79,7 +79,8 @@ describe("PATCH /threads/:id: lock, pin and categories by a moderator", () => {
 		expect(doc?.pinned).toBe(true);
 		expect(String(doc?.moderatedById)).toBe(mod.id);
 		const changedLog = new RegExp(
-			`updated forum thread ${threadId} .*pinned: false -> true, locked: false -> true`
+			`updated forum thread ${threadId} .*pinned: false -> true, locked: false -> true`,
+			"u"
 		);
 		expect(await logged(mod, changedLog)).toBe(1);
 
@@ -105,7 +106,8 @@ describe("PATCH /threads/:id: lock, pin and categories by a moderator", () => {
 		// Sending the same values again changes nothing and says so in the log.
 		expect((await patch(mod, threadId, { locked: false })).status).toBe(200);
 		const sameLog = new RegExp(
-			`updated forum thread ${threadId} .*\\(no change\\)`
+			`updated forum thread ${threadId} .*\\(no change\\)`,
+			"u"
 		);
 		expect(await logged(mod, sameLog)).toBe(1);
 	});
@@ -134,7 +136,8 @@ describe("PATCH /threads/:id: lock, pin and categories by a moderator", () => {
 		const cached = (await threadOf(threadId))?.tagIds?.map(String).sort();
 		expect(cached).toEqual([...wanted].sort());
 		const log = new RegExp(
-			`updated forum thread ${threadId} .*categories: Help -> Trading, Off topic`
+			`updated forum thread ${threadId} .*categories: Help -> Trading, Off topic`,
+			"u"
 		);
 		expect(await logged(mod, log)).toBe(1);
 
@@ -347,7 +350,8 @@ describe("categories", () => {
 		expect(created.status).toBe(201);
 		const { id } = (await created.json()) as { id: string };
 		const createdLog = new RegExp(
-			`created forum category "Events" \\(${id}\\)`
+			`created forum category "Events" \\(${id}\\)`,
+			"u"
 		);
 		expect(await logged(admin, createdLog)).toBe(1);
 
@@ -358,14 +362,16 @@ describe("categories", () => {
 		});
 		expect(edited.status).toBe(200);
 		const editedLog = new RegExp(
-			`edited forum category "Events" \\(${id}\\) \\(name: "Events" -> "Community events"\\)`
+			`edited forum category "Events" \\(${id}\\) \\(name: "Events" -> "Community events"\\)`,
+			"u"
 		);
 		expect(await logged(admin, editedLog)).toBe(1);
 
 		const deleted = await call("DELETE", path, admin);
 		expect(deleted.status).toBe(200);
 		const deletedLog = new RegExp(
-			`deleted forum category "Community events" \\(${id}\\), taken off 1 threads`
+			`deleted forum category "Community events" \\(${id}\\), taken off 1 threads`,
+			"u"
 		);
 		expect(await logged(admin, deletedLog)).toBe(1);
 		expect((await threadOf(threadId))?.tagIds).toEqual([]);

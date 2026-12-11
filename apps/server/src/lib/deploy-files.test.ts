@@ -53,7 +53,7 @@ function patternRegex(pattern: string): RegExp {
 			out += ch.replace(REGEX_SPECIALS, "\\$&");
 		}
 	}
-	return new RegExp(`^${out}$`);
+	return new RegExp(`^${out}$`, "u");
 }
 
 /** Is `path` excluded from the build context? Last matching rule wins. */

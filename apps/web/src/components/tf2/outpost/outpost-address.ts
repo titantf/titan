@@ -24,7 +24,7 @@ export interface OutpostAddress {
 }
 
 const KEYS = ["show", "item", "side", "trade"] as const;
-const TRADE_ID = /^[a-f\d]{24}$/i;
+const TRADE_ID = /^[a-f\d]{24}$/iu;
 /** The longest item search the board takes. */
 export const MAX_ITEM_SEARCH = 60;
 

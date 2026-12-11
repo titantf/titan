@@ -16,7 +16,7 @@ import { tradeError } from "./trade-errors";
 import { OUTPOST_KEY } from "./use-trades";
 
 const KEY = "titan:tf2-bookmarks";
-const TRADE_ID = /^[a-f\d]{24}$/i;
+const TRADE_ID = /^[a-f\d]{24}$/iu;
 const NONE: readonly string[] = [];
 
 export const BOOKMARK_IDS_KEY = [...OUTPOST_KEY, "bookmark-ids"] as const;

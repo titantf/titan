@@ -104,7 +104,7 @@ test("wallet: labelled balances on desktop, in the account sheet at phone width"
 	const wallet = desktop.page.getByTestId("balances");
 	for (const label of ["Credits", "Gems", "Lucky coins"]) {
 		const button = wallet.getByRole("button", {
-			name: new RegExp(`^${label}: `),
+			name: new RegExp(`^${label}: `, "u"),
 		});
 		await expect(button).toHaveCount(1);
 	}

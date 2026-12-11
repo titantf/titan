@@ -82,7 +82,9 @@ const tradeOfferId = z.string().regex(/^\d{1,20}$/u, "Invalid trade offer id");
 const reasonCode = z.string().regex(/^[A-Z_]{2,40}$/u, "Invalid reason");
 const idParam = z.object({ id: objectId });
 const assetId = z.string().regex(/^\d{1,20}$/u, "Invalid asset id");
-const instanceId = z.string().regex(/^[a-f0-9]{16,64}$/u, "Invalid instance id");
+const instanceId = z
+	.string()
+	.regex(/^[a-f0-9]{16,64}$/u, "Invalid instance id");
 
 /* --------------------------------- router --------------------------------- */
 

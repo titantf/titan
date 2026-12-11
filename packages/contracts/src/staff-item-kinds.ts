@@ -250,16 +250,16 @@ const SAFE_NAME = "[A-Za-z0-9_-]{1,64}";
  */
 export const ITEM_FUNCTION_FORMATS: Record<ItemKindInput, RegExp | null> = {
 	chest: null,
-	color: new RegExp(`^${HEX}$`),
+	color: new RegExp(`^${HEX}$`, "u"),
 	consumable: null,
 	expPack: /^Item_EXPPack([1-9]\d{0,6})$/u,
 	giftCard: /^Item_Gift([1-9]\d{0,3})$/u,
 	material: /^(?!.*\.\.)[A-Za-z0-9_\-/.]{1,120}\.vmt$/u,
-	sound: new RegExp(`^${SAFE_NAME}$`),
-	soundSeconds: new RegExp(`^(${SAFE_NAME}),(\\d{1,4}(?:\\.\\d{1,3})?)$`),
+	sound: new RegExp(`^${SAFE_NAME}$`, "u"),
+	soundSeconds: new RegExp(`^(${SAFE_NAME}),(\\d{1,4}(?:\\.\\d{1,3})?)$`, "u"),
 	special: null,
-	sprite: new RegExp(`^${SAFE_NAME}$`),
-	twoColors: new RegExp(`^(${HEX}),(${HEX})$`),
+	sprite: new RegExp(`^${SAFE_NAME}$`, "u"),
+	twoColors: new RegExp(`^(${HEX}),(${HEX})$`, "u"),
 };
 
 const GIFT_OR_EXP = /^Item_(Gift|EXPPack)/iu;

@@ -77,7 +77,8 @@ const gatedParamLists = (code: string, file: string): number[] => {
 		return [];
 	}
 	const named = new RegExp(
-		`(?:async\\s+)?function\\s+${name.replace(/\$/gu, "\\$")}\\s*\\(`
+		`(?:async\\s+)?function\\s+${name.replace(/\$/gu, "\\$")}\\s*\\(`,
+		"u"
 	).exec(code);
 	return named ? [named.index + named[0].length - 1] : [];
 };

@@ -97,7 +97,7 @@ async function load(now: number): Promise<Cached> {
 		.sort((a, b) => a.localeCompare(b));
 	const hostnames = latest.map((p) => p.hostname ?? "");
 	const gamemodes = SERVER_GAMEMODES.filter((g) =>
-		hostnames.some((h) => new RegExp(`\\b${escapeRegExp(g)}\\b`, "i").test(h))
+		hostnames.some((h) => new RegExp(`\\b${escapeRegExp(g)}\\b`, "iu").test(h))
 	);
 	return { at: now, gamemodes: [...gamemodes], maps };
 }

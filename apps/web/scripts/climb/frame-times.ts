@@ -174,7 +174,8 @@ const frames = await page.evaluate(
 	() => (window as unknown as { __frames: [number, number, number][] }).__frames
 );
 const floorShown = await page.evaluate(
-	(pattern) => document.body.innerText.match(new RegExp(pattern))?.[1] ?? null,
+	(pattern) =>
+		document.body.innerText.match(new RegExp(pattern, "u"))?.[1] ?? null,
 	FLOOR_SHOWN.source
 );
 await browser.close();

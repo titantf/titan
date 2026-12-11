@@ -81,7 +81,8 @@ describe("allow-list", () => {
 		expect(others.length).toBeGreaterThan(50);
 		for (const name of others) {
 			const message = new RegExp(
-				`^retention: ${name} is (${NOT_ALLOWED}|protected and never swept)$`
+				`^retention: ${name} is (${NOT_ALLOWED}|protected and never swept)$`,
+				"u"
 			);
 			expect(() => assertRuleSafe(ruleOn(name))).toThrow(message);
 			expect(() => assertRuleSafe(ruleDeletingFrom(name))).toThrow(message);

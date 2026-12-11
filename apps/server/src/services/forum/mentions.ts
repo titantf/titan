@@ -13,7 +13,7 @@ export async function searchMentions(q: string): Promise<MentionSuggestion[]> {
 	if (term.length < MENTION_MIN_LENGTH) {
 		return [];
 	}
-	const re = new RegExp(`^${escapeRegex(term)}`, "i");
+	const re = new RegExp(`^${escapeRegex(term)}`, "iu");
 	const profiles = await ProfileModel.find({
 		$or: [{ name: re }, { username: re }],
 	})

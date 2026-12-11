@@ -8,9 +8,9 @@ const GROUP = `[${CODE_ALPHABET}]{4}`;
 /** Matches a code anywhere in free text (case-insensitive; dashes/spaces optional). */
 export const CODE_IN_TEXT = new RegExp(
 	`HYPE[\\s-]?(${GROUP})[\\s-]?(${GROUP})`,
-	"gi"
+	"giu"
 );
-const CANONICAL = new RegExp(`^HYPE-${GROUP}-${GROUP}$`);
+const CANONICAL = new RegExp(`^HYPE-${GROUP}-${GROUP}$`, "u");
 
 export function generateOrderCode(): string {
 	let out = "";

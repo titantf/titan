@@ -71,7 +71,7 @@ describe("the session cookie names match the auth package", () => {
 
 	test("createAuth sets one cookie prefix and no per-cookie name", () => {
 		expect(prefix).not.toBe("");
-		expect(AUTH_SOURCE.match(new RegExp(COOKIE_PREFIX_RE, "g"))).toHaveLength(
+		expect(AUTH_SOURCE.match(new RegExp(COOKIE_PREFIX_RE, "gu"))).toHaveLength(
 			1
 		);
 		expect(COOKIE_OVERRIDE_RE.test(AUTH_SOURCE)).toBe(false);

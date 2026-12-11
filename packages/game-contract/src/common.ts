@@ -61,7 +61,9 @@ export type UnixSeconds = z.infer<typeof UnixSeconds>;
 export const Seq = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 
 /** 24-hex Mongo ObjectId string. */
-export const ObjectIdString = z.string().regex(/^[a-f0-9]{24}$/iu, "Invalid id");
+export const ObjectIdString = z
+	.string()
+	.regex(/^[a-f0-9]{24}$/iu, "Invalid id");
 
 /** Integer credit cents (credits are stored in cents). */
 export const Cents = z.number().int().min(0).max(1_000_000_000_000);

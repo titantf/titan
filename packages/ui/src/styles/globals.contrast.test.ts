@@ -10,7 +10,7 @@ const light = css.slice(css.indexOf(":root"), css.indexOf(".dark {"));
 
 function token(name: string): [number, number, number] {
 	const match = light.match(
-		new RegExp(`--${name}:\\s*oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\)`)
+		new RegExp(`--${name}:\\s*oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\)`, "u")
 	);
 	if (!match) {
 		throw new Error(`--${name} not found`);
@@ -71,7 +71,7 @@ const dark = css.slice(css.indexOf(".dark {"), css.indexOf("@theme inline"));
 
 function tokenIn(block: string, name: string): [number, number, number] {
 	const match = block.match(
-		new RegExp(`--${name}:\\s*oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\)`)
+		new RegExp(`--${name}:\\s*oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\)`, "u")
 	);
 	if (!match) {
 		throw new Error(`--${name} not found`);

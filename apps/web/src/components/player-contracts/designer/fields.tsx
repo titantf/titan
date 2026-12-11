@@ -144,7 +144,9 @@ export function DesignerFields({
 						aria-label="Reward per completion in dollars"
 						className={`${PICKER} w-20 text-right`}
 						inputMode="numeric"
-						onChange={(e) => set({ reward: e.target.value.replace(/\D/gu, "") })}
+						onChange={(e) =>
+							set({ reward: e.target.value.replace(/\D/gu, "") })
+						}
 						value={draft.reward}
 					/>
 					<span className="text-muted-foreground">to each of</span>

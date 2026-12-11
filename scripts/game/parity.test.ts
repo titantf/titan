@@ -238,7 +238,7 @@ describe("r5 parity pins", () => {
 			"teamplay_teambalanced_player",
 		]) {
 			expect(init).toMatch(
-				new RegExp(`HookEvent\\("${event}", \\w+, EventHookMode_Pre\\)`)
+				new RegExp(`HookEvent\\("${event}", \\w+, EventHookMode_Pre\\)`, "u")
 			);
 		}
 		expect(body(server, "public Action Event_BuybackBroadcast(")).toContain(

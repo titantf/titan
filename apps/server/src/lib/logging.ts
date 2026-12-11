@@ -22,7 +22,7 @@ const IPV6 =
 const QUERY_SECRET =
 	/([?&](?:access_token|api_?key|code|key|password|secret|sig|signature|state|token)=)[^&\s"'#]+/giu;
 
-const QUERY_SECRET_ONE = new RegExp(QUERY_SECRET.source, "i");
+const QUERY_SECRET_ONE = new RegExp(QUERY_SECRET.source, "iu");
 
 const IPV4_ADDRESS = /^(?:::ffff:)?(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.\d{1,3}$/iu;
 

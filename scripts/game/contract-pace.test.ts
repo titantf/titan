@@ -18,7 +18,7 @@ const format = readFileSync(join(DIR, "format.sp"), "utf8");
 const offers = readFileSync(join(DIR, "offers.sp"), "utf8");
 
 const define = (name: string) =>
-	Number(new RegExp(`#define ${name} ([\\d.]+)`).exec(format)?.[1]);
+	Number(new RegExp(`#define ${name} ([\\d.]+)`, "u").exec(format)?.[1]);
 
 describe("in-game contract estimate", () => {
 	test("uses the website's thresholds", () => {

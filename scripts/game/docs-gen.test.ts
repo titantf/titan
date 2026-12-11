@@ -258,7 +258,7 @@ describe("sync timings quoted by the docs", () => {
 		"game/tf/addons/sourcemod/scripting/titan-api/globals.sp"
 	);
 	const define = (name: string) =>
-		Number(new RegExp(`#define ${name} (\\d+)`).exec(globals)?.[1]);
+		Number(new RegExp(`#define ${name} (\\d+)`, "u").exec(globals)?.[1]);
 
 	test("servers → website within about 15 s, website → servers about 20 s", () => {
 		expect(define("FLUSH_OLDEST_SECONDS")).toBeLessThanOrEqual(15);

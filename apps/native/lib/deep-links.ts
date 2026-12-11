@@ -22,7 +22,7 @@ type Rule = [
 const rule = (
 	pattern: string,
 	to: (match: RegExpMatchArray, query: URLSearchParams) => string
-): Rule => [new RegExp(`^${pattern}/?$`, "i"), to];
+): Rule => [new RegExp(`^${pattern}/?$`, "iu"), to];
 const fixed = (pattern: string, to: string): Rule => rule(pattern, () => to);
 
 /** Ordered: first match wins. Paths are matched without query/hash. */

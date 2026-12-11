@@ -21,7 +21,7 @@ const TLDS =
 	"com|net|org|gg|tf|io|me|ru|co|cc|xyz|tv|ly|to|shop|store|trade|win|bet|market|link|site|online|app|dev|info|biz|us|uk|de|fr|eu|cn|pl|br|gl|vip|top|club|fun|pro|live";
 const HOST_RE = new RegExp(
 	`\\b((?:[a-z0-9-]+\\.)+(?:${TLDS}))\\b(?:[/:?#]\\S*)?`,
-	"gi"
+	"giu"
 );
 const IP_RE = /\b\d{1,3}(?:\.\d{1,3}){3}(?::\d{2,5})?\b/gu;
 const SPELLED_DOT_RE =

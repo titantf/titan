@@ -17,7 +17,7 @@ import {
 
 export * from "./player-contract-rules";
 
-const objectIdString = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
+const objectIdString = z.string().regex(/^[a-f\d]{24}$/iu, "Invalid id");
 
 /* --------------------------------- inputs ---------------------------------- */
 

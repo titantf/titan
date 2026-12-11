@@ -31,7 +31,7 @@ function decodeXml(text: string): string {
 }
 
 function tag(xml: string, name: string): string | undefined {
-	const m = new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(xml);
+	const m = new RegExp(`<${name}>([\\s\\S]*?)</${name}>`, "u").exec(xml);
 	return m?.[1] === undefined ? undefined : decodeXml(m[1]);
 }
 

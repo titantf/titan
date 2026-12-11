@@ -56,7 +56,7 @@ export interface OpeningTag {
 /** JSX opening tags named `names`, with their raw attribute text. */
 export function openingTags(src: string, names: string[]): OpeningTag[] {
 	const out: OpeningTag[] = [];
-	const re = new RegExp(`<(${names.join("|")})(?=[\\s/>])`, "g");
+	const re = new RegExp(`<(${names.join("|")})(?=[\\s/>])`, "gu");
 	for (const m of src.matchAll(re)) {
 		const start = (m.index ?? 0) + m[0].length;
 		let i = start;

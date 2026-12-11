@@ -49,7 +49,7 @@ const ALL = [...SOURCES.values()].join("\n");
 function body(name: string, source = ALL): string {
 	const head = new RegExp(
 		`^(?:public |static |stock )*[A-Za-z_][\\w:]* ${name}\\([^;{]*?\\)\\s*\\{`,
-		"m"
+		"mu"
 	);
 	const m = head.exec(source);
 	if (!m) {
@@ -70,7 +70,7 @@ function body(name: string, source = ALL): string {
 }
 
 function define(name: string): number {
-	const m = new RegExp(`#define ${name} (\\d+)`).exec(ALL);
+	const m = new RegExp(`#define ${name} (\\d+)`, "u").exec(ALL);
 	if (!m) {
 		throw new Error(`#define ${name} not found`);
 	}
@@ -84,7 +84,7 @@ function migrations(): string[] {
 	const store = SOURCES.get("titan-api/store.sp") ?? "";
 	const out: string[] = [];
 	for (const name of ["g_Migration1", "g_Migration2"]) {
-		const m = new RegExp(`${name}\\[\\]\\[\\] = \\{([\\s\\S]*?)\\};`).exec(
+		const m = new RegExp(`${name}\\[\\]\\[\\] = \\{([\\s\\S]*?)\\};`, "u").exec(
 			store
 		);
 		if (!m?.[1]) {
@@ -372,7 +372,7 @@ describe("titan-api r4 fixes (source pins)", () => {
 
 /** Numeric #define (int or float) of any plugin source. */
 function defineIn(source: string, name: string): number {
-	const m = new RegExp(`#define ${name} (\\d+(?:\\.\\d+)?)`).exec(source);
+	const m = new RegExp(`#define ${name} (\\d+(?:\\.\\d+)?)`, "u").exec(source);
 	if (!m) {
 		throw new Error(`#define ${name} not found`);
 	}

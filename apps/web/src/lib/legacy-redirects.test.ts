@@ -67,7 +67,7 @@ function servedRoutes(
 	out: { pattern: RegExp; route: string }[] = []
 ): { pattern: RegExp; route: string }[] {
 	if (existsSync(join(dir, "page.tsx")) || existsSync(join(dir, "route.ts"))) {
-		out.push({ pattern: new RegExp(`^${prefix || "/"}$`), route: prefix });
+		out.push({ pattern: new RegExp(`^${prefix || "/"}$`, "u"), route: prefix });
 	}
 	for (const name of readdirSync(dir)) {
 		const path = join(dir, name);
@@ -106,7 +106,7 @@ function sourcePattern(source: string): RegExp {
 			re += `/(?:${param[2] ?? "[^/]+"})`;
 		}
 	}
-	return new RegExp(`^${re || "/"}$`);
+	return new RegExp(`^${re || "/"}$`, "u");
 }
 
 /** A concrete URL for a path pattern (`:name` replaced by a sample). */

@@ -206,7 +206,7 @@ function braceGroups(body: string): string[] {
 
 /** Initializer body of `ident[]…[] = { … }` declared in the file. */
 function arrayInitializer(code: string, ident: string): string | null {
-	const decl = new RegExp(`\\b${ident}\\s*(?:\\[[^\\]]*\\]\\s*)+=\\s*\\{`);
+	const decl = new RegExp(`\\b${ident}\\s*(?:\\[[^\\]]*\\]\\s*)+=\\s*\\{`, "u");
 	const m = decl.exec(code);
 	if (!m) {
 		return null;

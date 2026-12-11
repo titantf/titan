@@ -32,7 +32,8 @@ const WRAPPER_TRIGGER =
 	/(?:Dialog|Popover|Menu)Trigger\s+render=\{\s*<(?:span|div)\b/u;
 const RENDERS_LINK = /render=\{\s*<(?:Link|a)\b/u;
 /** The globe's country shapes are fetched from /maps, never bundled. */
-const IMPORTS_COUNTRY_SHAPES = /from\s+["'][^"']*countries-110m(?:\.json)?["']/u;
+const IMPORTS_COUNTRY_SHAPES =
+	/from\s+["'][^"']*countries-110m(?:\.json)?["']/u;
 
 const walk = (dir: string, out: string[] = []): string[] => {
 	for (const name of readdirSync(dir)) {

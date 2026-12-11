@@ -25,7 +25,8 @@ import { mapKeyExpression, mapSubjectFilter } from "./ticket-maps";
 
 type Filter = Record<string, unknown>;
 
-const prefixPattern = (prefix: string) => new RegExp(`^${escapeRegex(prefix)}`);
+const prefixPattern = (prefix: string) =>
+	new RegExp(`^${escapeRegex(prefix)}`, "u");
 const patterns = (m: GroupMembers) => [
 	...m.names,
 	...m.prefixes.map(prefixPattern),

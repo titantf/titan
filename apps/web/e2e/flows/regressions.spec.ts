@@ -201,7 +201,7 @@ test("forum comments page by cursor; the thread page shows the first page", asyn
 
 	await page.goto(`/forum/thread/${threadId}`);
 	await expect(
-		page.getByRole("heading", { name: new RegExp(`^${all.total} Repl`) })
+		page.getByRole("heading", { name: new RegExp(`^${all.total} Repl`, "u") })
 	).toBeVisible();
 	// Fewer than one page (50): everything is shown, no "Load more".
 	await expect(page.getByTestId("comments-load-more")).toHaveCount(0);

@@ -8,10 +8,12 @@ export const TEST_ZONE = "b".repeat(32);
 export const TEST_DOMAIN = "titan.tf";
 
 const RULES = new RegExp(
-	`^/zones/${TEST_ZONE}/email/routing/rules(?:/(\\w+))?$`
+	`^/zones/${TEST_ZONE}/email/routing/rules(?:/(\\w+))?$`,
+	"u"
 );
 const ADDRESSES = new RegExp(
-	`^/accounts/${TEST_ACCOUNT}/email/routing/addresses(?:/(\\w+))?$`
+	`^/accounts/${TEST_ACCOUNT}/email/routing/addresses(?:/(\\w+))?$`,
+	"u"
 );
 
 export interface FakeCall {

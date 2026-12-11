@@ -48,7 +48,7 @@ export const LongPollHeld = z
 export const LongPollCursor = z
 	.string()
 	.regex(
-		new RegExp(`^[A-Za-z0-9._-]{1,${LONG_POLL.maxCursorLength}}$`),
+		new RegExp(`^[A-Za-z0-9._-]{1,${LONG_POLL.maxCursorLength}}$`, "u"),
 		"Invalid cursor"
 	);
 

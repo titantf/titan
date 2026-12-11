@@ -39,7 +39,7 @@ const foundListSchema: z.ZodType<FoundList> = z.object({
 /** An entry id, or the virtual id of a derived award not recorded yet. */
 const foundIdSchema = z
 	.string()
-	.regex(/^([a-f\d]{24}|derived:(item|flair):[\w:-]{1,64})$/i, "Invalid id");
+	.regex(/^([a-f\d]{24}|derived:(item|flair):[\w:-]{1,64})$/iu, "Invalid id");
 
 const foundSeenSchema: z.ZodType<FoundSeenRequest> = z.object({
 	ids: z.array(foundIdSchema).min(1).max(FOUND_SEEN_MAX_IDS),

@@ -37,7 +37,7 @@ interface CrawlMeta {
 
 const manifest = buildManifest(loadSeedIds());
 const filter = process.env.E2E_ROUTES
-	? new RegExp(process.env.E2E_ROUTES)
+	? new RegExp(process.env.E2E_ROUTES, "u")
 	: null;
 const routes = manifest.filter((r) => !filter || filter.test(r.pattern));
 

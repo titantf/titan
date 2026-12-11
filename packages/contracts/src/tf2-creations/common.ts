@@ -43,7 +43,7 @@ export const SLUG_LENGTH = 10;
 /** A share slug: random, unguessable, URL safe. */
 export const slugSchema = z
 	.string()
-	.regex(new RegExp(`^[0-9A-Za-z]{${SLUG_LENGTH}}$`), "Not a share slug");
+	.regex(new RegExp(`^[0-9A-Za-z]{${SLUG_LENGTH}}$`, "u"), "Not a share slug");
 
 export const NAME_MAX_LENGTH = 80;
 

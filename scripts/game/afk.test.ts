@@ -55,7 +55,9 @@ describe("AFK rules in the plugins", () => {
 		// The early return no longer swallows AFK victims.
 		expect(death).not.toContain("Gamemode_IsIdle(victim))\n");
 		for (const reason of ["kill", "assist", "zombieKill", "zombieAssist"]) {
-			expect(death).toMatch(new RegExp(`"${reason}", "[^"]+", afkVictim\\);`));
+			expect(death).toMatch(
+				new RegExp(`"${reason}", "[^"]+", afkVictim\\);`, "u")
+			);
 		}
 		expect(death).toContain("if (!botVictim && !afkVictim)");
 		expect(death).toContain(

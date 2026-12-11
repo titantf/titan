@@ -54,7 +54,8 @@ describe("staff deletes on the site's own routes are logged too", () => {
 		const post = await call("DELETE", `/api/social/posts/${postId}`, mod2);
 		expect(await post.json()).toEqual({ deleted: DELETED.admin });
 		const postLog = new RegExp(
-			`deleted feed post ${postId} by "${alice.steamId}"`
+			`deleted feed post ${postId} by "${alice.steamId}"`,
+			"u"
 		);
 		expect(await logged(mod2, postLog)).toBe(1);
 
@@ -65,7 +66,7 @@ describe("staff deletes on the site's own routes are logged too", () => {
 			mod2
 		);
 		expect(await deleted.json()).toEqual({ deleted: DELETED.admin });
-		const commentLog = new RegExp(`feed comment ${comment.id}`);
+		const commentLog = new RegExp(`feed comment ${comment.id}`, "u");
 		expect(await logged(mod2, commentLog)).toBe(1);
 		const parent = await PostModel.findById(comment.postId).lean();
 		expect(parent?.commentCount).toBe(0);
@@ -79,7 +80,7 @@ describe("staff deletes on the site's own routes are logged too", () => {
 		expect(wall.status).toBe(200);
 		const wallDoc = await ProfileCommentModel.findById(wallId).lean();
 		expect(wallDoc?.deleted).toBe(DELETED.admin);
-		const wallLog = new RegExp(`deleted profile comment ${wallId}`);
+		const wallLog = new RegExp(`deleted profile comment ${wallId}`, "u");
 		expect(await logged(mod2, wallLog)).toBe(1);
 
 		// The list shows them as staff removals without a reason, and they are restorable.

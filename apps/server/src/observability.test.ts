@@ -406,7 +406,7 @@ describe("staff audit trail", () => {
 		expect(
 			await ServerLogModel.exists({
 				actorId: admin.id,
-				message: new RegExp(`moderated forum thread ${thread._id}`),
+				message: new RegExp(`moderated forum thread ${thread._id}`, "u"),
 			})
 		).toBeTruthy();
 	});

@@ -350,7 +350,9 @@ test("admin: ban a user from the console", async ({ browser }) => {
 	await dialog.getByRole("button", { name: "Ban", exact: true }).click();
 	expect((await banned).status()).toBe(200);
 	await expect(dialog).toBeHidden();
-	await expect(admin.page.getByRole("button", { name: /Unban/u })).toBeVisible();
+	await expect(
+		admin.page.getByRole("button", { name: /Unban/u })
+	).toBeVisible();
 	const detail = await admin.api.get<{
 		user?: { banned?: boolean };
 		banned?: boolean;

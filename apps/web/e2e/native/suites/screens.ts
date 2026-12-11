@@ -67,7 +67,12 @@ export function detailScreens() {
 		["/giveaways", /Weekend trail drop/u, /\/giveaways\/\w+/u, /entries/iu],
 		["/trades", /#[0-9A-F]+\b/iu, /\/trades\/\w+/u, /You give/iu],
 		["/inventory", /Fire Trail/u, /\/inventory\/\w+/u, /Fire Trail/u],
-		["/market", /Skull Charm/u, /\/market\/item\/\w+/u, /Skull Charm|listing/iu],
+		[
+			"/market",
+			/Skull Charm/u,
+			/\/market\/item\/\w+/u,
+			/Skull Charm|listing/iu,
+		],
 	];
 	for (const [list, row, url, text] of details) {
 		test(`detail from ${list} renders`, async ({ page }) => {

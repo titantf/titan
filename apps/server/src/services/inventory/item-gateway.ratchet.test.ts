@@ -43,9 +43,9 @@ const MODELS = [
 
 const CALL_RE = new RegExp(
 	`\\b(${MODELS.join("|")})\\s*\\.\\s*(${WRITE_METHODS.join("|")})\\b`,
-	"g"
+	"gu"
 );
-const NEW_RE = new RegExp(`\\bnew\\s+(${MODELS.join("|")})\\s*\\(`, "g");
+const NEW_RE = new RegExp(`\\bnew\\s+(${MODELS.join("|")})\\s*\\(`, "gu");
 
 export interface DirectWrite {
 	method: string;

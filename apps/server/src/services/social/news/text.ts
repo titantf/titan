@@ -62,7 +62,11 @@ const INVISIBLE =
 	/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/gu;
 const SPACES = /\s+/gu;
 const TRAILING = /[\s,;:.!?\-(]+$/u;
-const HIGH_SURROGATE = /[\uD800-\uDBFF]$/;
+/** Drops a high surrogate left at the end by a cut inside a surrogate pair. */
+const dropTrailingHighSurrogate = (s: string): string => {
+	const last = s.charCodeAt(s.length - 1);
+	return last >= 0xd8_00 && last <= 0xdb_ff ? s.slice(0, -1) : s;
+};
 
 export interface CleanText {
 	/** The text was longer than `max` and was cut. */
@@ -80,7 +84,7 @@ export function capText(
 	if (text.length <= max) {
 		return { cut: false, text };
 	}
-	const hard = text.slice(0, max - 1).replace(HIGH_SURROGATE, "");
+	const hard = dropTrailingHighSurrogate(text.slice(0, max - 1));
 	const lastSpace = hard.lastIndexOf(" ");
 	const body = lastSpace > max / 2 ? hard.slice(0, lastSpace) : hard;
 	return { cut: true, text: `${body.replace(TRAILING, "")}…` };

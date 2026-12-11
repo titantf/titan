@@ -30,7 +30,7 @@ export const contractTaskInput = z.object({
 	/** Legacy `law_gamemode` (comma list), "" = any. */
 	gamemode: lawText(200),
 	goal: z.number().int().min(1).max(1_000_000_000),
-	lawModuleId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid LAW module id"),
+	lawModuleId: z.string().regex(/^[a-f\d]{24}$/iu, "Invalid LAW module id"),
 	/** Legacy `law_map` (comma list of map prefixes), "" = any. */
 	map: lawText(500),
 	/** Legacy `law_parameters` (`weapon=…,class=…`), "" = none. */
@@ -46,7 +46,7 @@ export const contractRewardsInput = z.object({
 	rewards: z
 		.array(
 			z.object({
-				itemId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid item id"),
+				itemId: z.string().regex(/^[a-f\d]{24}$/iu, "Invalid item id"),
 				// Up to a million: XP rewards of the top contract ranks are counted in
 				// hundreds of thousands (credits and XP display items pay `quantity`).
 				quantity: z.number().int().min(1).max(1_000_000),

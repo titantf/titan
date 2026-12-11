@@ -95,7 +95,7 @@ export function raidMatches(gamemode: string, hostname: string): boolean {
 	const host = hostname.replace(REGION_PREFIX_RE, "");
 	return (
 		host === gamemode ||
-		new RegExp(`\\b${escapeRe(gamemode)}\\b`, "i").test(host)
+		new RegExp(`\\b${escapeRe(gamemode)}\\b`, "iu").test(host)
 	);
 }
 

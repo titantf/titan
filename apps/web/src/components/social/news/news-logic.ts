@@ -50,7 +50,11 @@ export function groupNewsRuns<T>(
 
 const SPACES = /\s+/gu;
 const TRAILING = /[\s,;:.!?\-–—(]+$/u;
-const HIGH_SURROGATE = /[\uD800-\uDBFF]$/;
+/** Drops a high surrogate left at the end by a cut inside a surrogate pair. */
+const dropTrailingHighSurrogate = (s: string): string => {
+	const last = s.charCodeAt(s.length - 1);
+	return last >= 0xd8_00 && last <= 0xdb_ff ? s.slice(0, -1) : s;
+};
 
 /**
  * Cuts plain text to `max` characters at a word boundary and ends it with an
@@ -62,7 +66,7 @@ export function trimExcerpt(text: string, max = EXCERPT_MAX): string {
 	if (clean.length <= max) {
 		return clean;
 	}
-	const hard = clean.slice(0, max).replace(HIGH_SURROGATE, "");
+	const hard = dropTrailingHighSurrogate(clean.slice(0, max));
 	// The cut is clean when the next character starts a new word.
 	const atBoundary = clean.charAt(max) === " ";
 	const lastSpace = hard.lastIndexOf(" ");

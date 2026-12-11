@@ -48,7 +48,7 @@ const SAFE_IMAGE_RE = /^(https?:\/\/|\/)/iu;
 const COLORS = ["red", "green", "orange", "blue", "dark", "light"] as const;
 const COLOR_OPEN = new RegExp(
 	`\\[color:\\s*(${COLORS.join("|")})\\s*\\]`,
-	"gi"
+	"giu"
 );
 const VIDEO_RE =
 	/\[video\]\s*(?:<a[^>]*href="([^"]+)"[^>]*>[\s\S]*?<\/a>|([^\s<[]+))\s*\[\/video\]/giu;
@@ -77,7 +77,7 @@ export function extractReplyToken(content: string): {
 	content: string;
 	replyTo: string | null;
 } {
-	const all = content.match(new RegExp(REPLY_TOKEN_RE.source, "gi"));
+	const all = content.match(new RegExp(REPLY_TOKEN_RE.source, "giu"));
 	if (all?.length !== 1) {
 		return { content, replyTo: null };
 	}

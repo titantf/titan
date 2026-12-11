@@ -55,7 +55,7 @@ async function pluginSuite(
 ) {
 	const from = readConsole(ctx.cfg).length;
 	const reply = await ctx.rcon.exec(command);
-	const doneLine = new RegExp(`\\[TITAN TEST\\] DONE ${suite} `);
+	const doneLine = new RegExp(`\\[TITAN TEST\\] DONE ${suite} `, "u");
 	if (!doneLine.test(reply)) {
 		await waitForConsole(ctx.cfg, doneLine, from, timeoutMs);
 	}

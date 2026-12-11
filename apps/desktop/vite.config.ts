@@ -35,7 +35,10 @@ export default defineConfig({
 				find: /^@hype\/ui\/components\/(.*)$/u,
 				replacement: `${uiSrc}/components/$1.tsx`,
 			},
-			{ find: /^@hype\/ui\/hooks\/(.*)$/u, replacement: `${uiSrc}/hooks/$1.ts` },
+			{
+				find: /^@hype\/ui\/hooks\/(.*)$/u,
+				replacement: `${uiSrc}/hooks/$1.ts`,
+			},
 			{ find: /^@hype\/ui\/lib\/(.*)$/u, replacement: `${uiSrc}/lib/$1.ts` },
 			// Shared, dependency-free client modules (live stream); source only.
 			{

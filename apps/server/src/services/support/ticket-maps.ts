@@ -19,7 +19,8 @@ const inGame = (map: string) =>
 
 /** Capture 1: in-game map, capture 2: bare map name. */
 export const MAP_SUBJECT = new RegExp(
-	`^(?:${inGame(MAP_TOKEN)}|(${BARE_MAP.source.slice(1, -1)}))$`
+	`^(?:${inGame(MAP_TOKEN)}|(${BARE_MAP.source.slice(1, -1)}))$`,
+	"u"
 );
 
 /** Map named by a ticket subject (lower case), `null` when it names none. */
@@ -43,7 +44,7 @@ export function mapSubjectFilter(map: string): Record<string, unknown> {
 	}
 	const name = escapeRegex(map);
 	const bare = BARE_MAP.test(map) ? `|${name}` : "";
-	return { subject: new RegExp(`^(?:${inGame(name)}${bare})$`, "i") };
+	return { subject: new RegExp(`^(?:${inGame(name)}${bare})$`, "iu") };
 }
 
 /** Aggregation expression: the ticket's map key (same rule as `ticketMapKey`). */

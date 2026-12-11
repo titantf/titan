@@ -44,7 +44,10 @@ export const PII_PATTERNS: [name: string, re: RegExp][] = [
 		/"(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}"|"(?:[0-9a-f]{0,4}:){1,6}:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,5}"/iu,
 	],
 	["raw-email", /"[\w.+-]{2,}@(?!\*\*\*)[\w-]+\.[a-z]{2,}"/iu],
-	["query-key", /[?&](?:key|token|access_token)=(?!\[REDACTED\])[^&"*\s]{6,}/iu],
+	[
+		"query-key",
+		/[?&](?:key|token|access_token)=(?!\[REDACTED\])[^&"*\s]{6,}/iu,
+	],
 	["gs-token", /gs_[A-Za-z0-9_-]{20,}/u],
 	["cookie", /hype\.session_token=|better-auth\.session/u],
 	["bearer", /Bearer (?!\*\*\*)[A-Za-z0-9._~+/-]{12,}/u],

@@ -114,7 +114,7 @@ const DIR_PREFIX = /^.*\//u;
 const SP_EXT = /\.sp$/u;
 const SMX_EXT = /\.smx$/u;
 const FIELD = (block: string, field: string) =>
-	block.match(new RegExp(`${field}\\s*=\\s*"([^"]+)"`))?.[1] ?? "";
+	block.match(new RegExp(`${field}\\s*=\\s*"([^"]+)"`, "u"))?.[1] ?? "";
 
 export function resolveInclude(
 	from: string,

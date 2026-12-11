@@ -20,7 +20,8 @@ const TRACKED = (() => {
 const MANIFEST = await loadManifest();
 
 /** Source engine formats: models, textures and materials, packs, maps, particles, sounds. */
-const GAME_FORMAT = /\.(mdl|vvd|vtx|phy|ani|vtf|vmt|vpk|bsp|pcf|wav|mp3|ogg)$/iu;
+const GAME_FORMAT =
+	/\.(mdl|vvd|vtx|phy|ani|vtf|vmt|vpk|bsp|pcf|wav|mp3|ogg)$/iu;
 /** Our own spray (a QR code), the one Source texture we made ourselves. */
 const OWN_GAME_FILES = new Set([
 	"apps/web/public/downloads/sprays/titan-qr.vtf",

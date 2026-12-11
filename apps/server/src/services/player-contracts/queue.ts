@@ -15,7 +15,7 @@ import type { PlayerContractDoc } from "./dto";
 import { toLedger, toSummaries } from "./dto";
 
 const PAGE = 25;
-const OBJECT_ID = /^[a-f\d]{24}$/i;
+const OBJECT_ID = /^[a-f\d]{24}$/iu;
 const ENDED = ["ended", "cancelled", "rejected", "taken_down"] as const;
 
 /** Open report tickets per player contract id. */

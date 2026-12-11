@@ -128,7 +128,7 @@ export type Precheck =
 
 const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 const GROUP = `[${CODE_ALPHABET}]{4}`;
-const CODE_IN_TEXT = new RegExp(`HYPE[\\s-]?(${GROUP})[\\s-]?(${GROUP})`, "g");
+const CODE_IN_TEXT = new RegExp(`HYPE[\\s-]?(${GROUP})[\\s-]?(${GROUP})`, "gu");
 
 /** Order codes in a message, canonical "HYPE-XXXX-XXXX" (same grammar as the backend). */
 export function extractOrderCodes(text: string): string[] {

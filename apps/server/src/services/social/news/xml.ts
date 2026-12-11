@@ -61,7 +61,7 @@ export function decodeXmlEntities(text: string): string {
 }
 
 const NAME = /^[A-Za-z_][\w.:-]*/u;
-const ATTR = /\s*([A-Za-z_][\w.:-]*)\s*=\s*("([^"]*)"|'([^']*)')/yu;
+const ATTR = /\s*([A-Za-z_][\w.:-]*)\s*=\s*("([^"]*)"|'([^']*)')/uy;
 
 function splitName(qname: string): { name: string; prefix: string } {
 	const lower = qname.toLowerCase();

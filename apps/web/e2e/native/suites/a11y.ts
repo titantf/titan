@@ -62,7 +62,9 @@ export function controlNames() {
 				.first()
 		).toBeVisible();
 		await expect(
-			page.getByRole("button", { name: /Switch to (dark|light) theme/u }).first()
+			page
+				.getByRole("button", { name: /Switch to (dark|light) theme/u })
+				.first()
 		).toBeVisible();
 		await visit(page, "/me");
 		await expect(
