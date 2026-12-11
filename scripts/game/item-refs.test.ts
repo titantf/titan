@@ -35,7 +35,7 @@ const HEX_REF = "65a1f0c2b3d4e5f601234567";
 function defines(files: string[]): Map<string, number> {
 	const out = new Map<string, number>();
 	for (const file of files) {
-		for (const m of read(file).matchAll(/^#define\s+(\w+)\s+(\d+)\b/gmu)) {
+		for (const m of read(file).matchAll(/^#define\s+(?<name>\w+)\s+(?<value>\d+)\b/gmu)) {
 			out.set(m[1] as string, Number(m[2]));
 		}
 	}
@@ -51,13 +51,13 @@ function refBuffers(dir: string, names: RegExp) {
 	const consts = defines(files);
 	const found: { file: string; name: string; size: number }[] = [];
 	for (const file of files) {
-		const decl = /\bchar\s+(\w+)((?:\s*\[[^\]]*\])+)/gu;
+		const decl = /\bchar\s+(?<name>\w+)(?<dims>(?:\s*\[[^\]]*\])+)/gu;
 		for (const m of read(file).matchAll(decl)) {
 			const name = m[1] as string;
 			if (!names.test(name)) {
 				continue;
 			}
-			const dims = [...(m[2] as string).matchAll(/\[([^\]]*)\]/gu)];
+			const dims = [...(m[2] as string).matchAll(/\[(?<size>[^\]]*)\]/gu)];
 			const last = (dims.at(-1)?.[1] ?? "").trim();
 			const size = /^\d+$/u.test(last) ? Number(last) : consts.get(last);
 			found.push({ file, name, size: size ?? Number.NaN });
@@ -86,7 +86,7 @@ describe("item refs in the game plugins", () => {
 	});
 
 	test("titan-store keeps catalog ids whole", () => {
-		const buffers = refBuffers("titan-store", /^(id|g_sSelected)$/u);
+		const buffers = refBuffers("titan-store", /^(?:id|g_sSelected)$/u);
 		expect(buffers.length).toBeGreaterThanOrEqual(5);
 		for (const b of buffers) {
 			expect({ ...b, ok: b.size >= MIN_REF_BUFFER }).toMatchObject({
@@ -96,7 +96,7 @@ describe("item refs in the game plugins", () => {
 	});
 
 	test("titan-consumables keeps slot refs whole", () => {
-		const buffers = refBuffers("titan-consumables", /^(itemRef|g_sSlotRef)$/u);
+		const buffers = refBuffers("titan-consumables", /^(?:itemRef|g_sSlotRef)$/u);
 		expect(buffers.length).toBeGreaterThanOrEqual(2);
 		for (const b of buffers) {
 			expect({ ...b, ok: b.size >= MIN_REF_BUFFER }).toMatchObject({

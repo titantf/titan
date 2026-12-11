@@ -89,7 +89,7 @@ type SpStocks = Partial<Record<string, (...args: bigint[]) => bigint>>;
 function loadSpStocks(include: string): SpStocks {
 	const defines = new Map<string, string>();
 	for (const [, name = "", value = ""] of include.matchAll(
-		/^#define (TITAN_MISSION_SCALE_\w+) (\d+)$/gmu
+		/^#define (?<name>TITAN_MISSION_SCALE_\w+) (?<value>\d+)$/gmu
 	)) {
 		defines.set(name, value);
 	}
@@ -100,18 +100,18 @@ function loadSpStocks(include: string): SpStocks {
 		.slice(start)
 		.replace(/\/\*\*[\s\S]*?\*\//gu, "")
 		.replace(
-			/stock int (\w+)\(([^)]*)\)/gu,
+			/stock int (?<name>\w+)\((?<params>[^)]*)\)/gu,
 			(_, name: string, params: string) => {
 				names.push(name);
 				return `function ${name}(${params.replaceAll("int ", "")})`;
 			}
 		)
-		.replace(/\bint (\w+) =/gu, "let $1 =")
+		.replace(/\bint (?<name>\w+) =/gu, "let $1 =")
 		.replace(
 			/\bTITAN_MISSION_SCALE_\w+\b/gu,
 			(name) => defines.get(name) ?? name
 		)
-		.replace(/\b(\d+)\b/gu, "$1n");
+		.replace(/\b(?<number>\d+)\b/gu, "$1n");
 	return new Function(`${code}\nreturn { ${names.join(", ")} };`)() as SpStocks;
 }
 

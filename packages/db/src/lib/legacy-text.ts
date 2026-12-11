@@ -8,7 +8,7 @@
  * A slash escape of legacy PHP text (group 1 = the escaped text), or a real
  * CR LF line break (no group).
  */
-const LEGACY_TEXT_RE = /\\(r\\n|n|r|'|"|\\)|\r\n/gu;
+const LEGACY_TEXT_RE = /\\(?<escaped>r\\n|n|r|'|"|\\)|\r\n/gu;
 
 /**
  * Legacy PHP stored slash-escaped text ("\\n", "\\'", "\\\""); unescape it.

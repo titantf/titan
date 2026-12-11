@@ -21,7 +21,7 @@ const ALLOWED: Record<string, string> = {
 };
 
 const CALL_RE =
-	/\b(apiGet|apiGetOrNull|apiGetForPage)\s*(?:<[\s\S]*?>)?\(\s*(["`])([^"`]*)\2/gu;
+	/\b(?<fn>apiGet|apiGetOrNull|apiGetForPage)\s*(?:<[\s\S]*?>)?\(\s*(?<quote>["`])(?<path>[^"`]*)\2/gu;
 const TEMPLATE_PART_RE = /\$\{[^}]*\}/gu;
 const SOURCE_FILE_RE = /\.tsx?$/u;
 

@@ -19,7 +19,7 @@ const SHELL_FILES = [
 
 const SOURCE_RE = /\.tsx?$/u;
 const SHEET_IMPORT_RE = /^import[^;]*from\s+"@hype\/ui\/components\/sheet";/mu;
-const STATIC_IMPORT_RE = /^import\s[^;]*?from\s+"([^"]+)";/gmu;
+const STATIC_IMPORT_RE = /^import\s[^;]*?from\s+"(?<spec>[^"]+)";/gmu;
 
 function staticImports(file: string): string[] {
 	const source = readFileSync(new URL(file, import.meta.url), "utf8");

@@ -24,21 +24,21 @@ import { SPOILER_ATTRIBUTES, spoilerBlock, spoilerTag } from "./spoiler-markup";
 
 const HOST_PREFIX_RE = /^(?:www\.|m\.)/u;
 const ID_RE = /^[\w-]{1,64}$/u;
-const YT_PATH_RE = /^\/(?:embed|shorts|live)\/([\w-]+)/u;
-const VIMEO_RE = /^\/(\d+)/u;
-const DAILYMOTION_RE = /(?:\/video\/|^\/)([\w]+)/u;
-const TWITCH_CLIP_RE = /^\/[\w]+\/clip\/([\w-]+)/u;
-const TWITCH_VIDEO_RE = /^\/videos\/(\d+)/u;
-const TWITCH_CHANNEL_RE = /^\/([\w]+)$/u;
+const YT_PATH_RE = /^\/(?:embed|shorts|live)\/(?<id>[\w-]+)/u;
+const VIMEO_RE = /^\/(?<id>\d+)/u;
+const DAILYMOTION_RE = /(?:\/video\/|^\/)(?<id>[\w]+)/u;
+const TWITCH_CLIP_RE = /^\/[\w]+\/clip\/(?<slug>[\w-]+)/u;
+const TWITCH_VIDEO_RE = /^\/videos\/(?<id>\d+)/u;
+const TWITCH_CHANNEL_RE = /^\/(?<channel>[\w]+)$/u;
 const CENTER_START_RE = /\[center\]/iu;
-const CENTER_RE = /^\[center\]([\s\S]+?)\[\/center\]\s*(?:\n|$)/iu;
+const CENTER_RE = /^\[center\](?<content>[\s\S]+?)\[\/center\]\s*(?:\n|$)/iu;
 const VIDEO_START_RE = /\[video/iu;
-const VIDEO_RE = /^\[video(?:=[\w.-]*)?\]([\s\S]+?)\[\/video\]\s*(?:\n|$)/iu;
+const VIDEO_RE = /^\[video(?:=[\w.-]*)?\](?<url>[\s\S]+?)\[\/video\]\s*(?:\n|$)/iu;
 const SPOILER_START_RE = /\[spoiler\]/iu;
-const SPOILER_RE = /^\[spoiler\]([\s\S]+?)\[\/spoiler\]/iu;
+const SPOILER_RE = /^\[spoiler\](?<content>[\s\S]+?)\[\/spoiler\]/iu;
 const COLOR_START_RE = /\[color/iu;
 const COLOR_RE =
-	/^\[color:\s*(red|green|orange|blue|dark|light)\]([\s\S]+?)\[\/color\]/iu;
+	/^\[color:\s*(?<color>red|green|orange|blue|dark|light)\](?<content>[\s\S]+?)\[\/color\]/iu;
 const LEGACY_ID_RE = /^\d{1,10}$/u;
 const DIGITS_RE = /^\d+$/u;
 
@@ -270,13 +270,13 @@ const SANITIZE: sanitizeHtml.IOptions = {
 	},
 };
 
-const MENTION_RE = /(^|[^a-z0-9_/[`])@([a-z0-9_]{1,32})/giu;
-const CODE_SPLIT_RE = /(```[\s\S]*?```|`[^`\n]*`)/gu;
-const EMOTE_RE = /:([A-Za-z0-9_]{1,32}):/gu;
+const MENTION_RE = /(?<lead>^|[^a-z0-9_/[`])@(?<handle>[a-z0-9_]{1,32})/giu;
+const CODE_SPLIT_RE = /(?<code>```[\s\S]*?```|`[^`\n]*`)/gu;
+const EMOTE_RE = /:(?<name>[A-Za-z0-9_]{1,32}):/gu;
 const HAS_EMOTE_RE = /:[A-Za-z0-9_]{1,32}:/u;
 const EMOTE_ALT_RE = /^:[A-Za-z0-9_]{1,32}:$/u;
-const THREAD_EMBED_RE = /(^|[^\w])!thread ([A-Za-z0-9]{1,24})/gu;
-const ITEM_EMBED_RE = /(^|[^\w])!item ([A-Za-z0-9]{1,24})/gu;
+const THREAD_EMBED_RE = /(?<lead>^|[^\w])!thread (?<id>[A-Za-z0-9]{1,24})/gu;
+const ITEM_EMBED_RE = /(?<lead>^|[^\w])!item (?<id>[A-Za-z0-9]{1,24})/gu;
 const SAFE_IMAGE_RE = /^(?:https:\/\/|\/(?!\/))[^\s()<>]+$/iu;
 const MAX_EMOTES = 100;
 

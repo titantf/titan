@@ -159,7 +159,7 @@ export function buildManifest(ids: SeedIds): RouteEntry[] {
 		let unresolved = false;
 		// Resolve each `[param]` by the longest pattern prefix that has an id.
 		let path = pattern;
-		const dynamic = [...pattern.matchAll(/\[([^\]]+)\]/gu)];
+		const dynamic = [...pattern.matchAll(/\[(?<param>[^\]]+)\]/gu)];
 		for (const match of dynamic) {
 			const upTo = pattern.slice(1, (match.index ?? 0) + match[0].length);
 			const value = ids.routes[upTo];

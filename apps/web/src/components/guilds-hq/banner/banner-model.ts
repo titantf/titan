@@ -22,7 +22,7 @@ export const bannerPattern = (
 	"plain";
 
 type Rgb = [number, number, number];
-const HEX_RE = /^#?([0-9a-f]{6})$/iu;
+const HEX_RE = /^#?(?<hex>[0-9a-f]{6})$/iu;
 const FALLBACK: Rgb = [100, 116, 139];
 
 export function parseHex(hex: string): Rgb {

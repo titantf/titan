@@ -7,7 +7,7 @@ import { isTfClass } from "@/lib/class-avatar";
 import { reportClientError } from "@/lib/client-errors";
 
 const reported = new Set<string>();
-const PLAYER_MODEL = /models__player__([a-z]+)\.glb(?:$|[?#])/u;
+const PLAYER_MODEL = /models__player__(?<class>[a-z]+)\.glb(?:$|[?#])/u;
 
 /**
  * The TF2 class of a converted player model URL

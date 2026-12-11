@@ -17,7 +17,7 @@ const QUERY_RE = /\?.*$/u;
 const TRAILING_STAR_RE = /\*$/u;
 const OPENAPI_PARAM_RE = /\{\w+\}/gu;
 const HONO_PARAM_RE = /:[A-Za-z0-9]+/gu;
-const DOC_ROUTE_RE = /`(GET|POST|PUT|PATCH|DELETE) (\/[^`\s]*)`/gu;
+const DOC_ROUTE_RE = /`(?<method>GET|POST|PUT|PATCH|DELETE) (?<path>\/[^`\s]*)`/gu;
 const ELSEWHERE_RE = /^(?:GET|POST) \/(?:public\/|healthz$|rank$)/u;
 
 let spec: { paths: Record<string, Record<string, Record<string, unknown>>> };

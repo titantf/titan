@@ -20,11 +20,11 @@ const IPV6 =
 
 /** Credentials in query strings: Steam trade URL tokens, API keys, OAuth codes. */
 const QUERY_SECRET =
-	/([?&](?:access_token|api_?key|code|key|password|secret|sig|signature|state|token)=)[^&\s"'#]+/giu;
+	/(?<param>[?&](?:access_token|api_?key|code|key|password|secret|sig|signature|state|token)=)[^&\s"'#]+/giu;
 
 const QUERY_SECRET_ONE = new RegExp(QUERY_SECRET.source, "iu");
 
-const IPV4_ADDRESS = /^(?:::ffff:)?(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.\d{1,3}$/iu;
+const IPV4_ADDRESS = /^(?:::ffff:)?(?<first>\d{1,3})\.(?<second>\d{1,3})\.(?<third>\d{1,3})\.\d{1,3}$/iu;
 
 /** `2001:db8:85a3::8a2e:370:7334` → `2001:db8:85a3::/48`. */
 export function truncateIp(ip: string): string {

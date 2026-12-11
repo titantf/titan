@@ -35,8 +35,8 @@ const GAME_PROCESSES = ["tf_win64", "tf", "hl2"];
 const VIDEO_KEY = "HKCU\\Software\\Valve\\Source\\tf\\Settings";
 const STEAM_KEY = "HKCU\\Software\\Valve\\Steam";
 const TGA_EXT = /\.tga$/iu;
-const REG_HEX = /0x([0-9a-f]+)/iu;
-const REG_SZ = /REG_SZ\s+(.+)$/mu;
+const REG_HEX = /0x(?<hex>[0-9a-f]+)/iu;
+const REG_SZ = /REG_SZ\s+(?<value>.+)$/mu;
 
 /** View settings for every shot: no HUD, no viewmodel, no chat, no overlays, no sound. */
 export const VIEW_SETTINGS = [

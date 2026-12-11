@@ -53,9 +53,9 @@ const EXTERNAL_COMMANDS: Record<string, string> = {
 };
 
 const SHARED_SM_X = /sm_x \(titan-a\/x\.sp:1, titan-b\/x\.sp:1\)/u;
-const SECTION_RE = /^\/\/ ---- (\S+) -+$/u;
-const CHAT_COMMAND_RE = /`[!/](\w+)/gu;
-const SM_COMMAND_RE = /`(sm_\w+)/gu;
+const SECTION_RE = /^\/\/ ---- (?<header>\S+) -+$/u;
+const CHAT_COMMAND_RE = /`[!/](?<command>\w+)/gu;
+const SM_COMMAND_RE = /`(?<command>sm_\w+)/gu;
 
 /** Chat / sm_ commands named in a page (inline code only). */
 function namedCommands(text: string): string[] {

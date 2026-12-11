@@ -17,7 +17,7 @@ const AUTH_SOURCE = readFileSync(
 	join(import.meta.dir, "../../../../packages/auth/src/index.ts"),
 	"utf8"
 );
-const COOKIE_PREFIX_RE = /cookiePrefix:\s*"([^"]+)"/u;
+const COOKIE_PREFIX_RE = /cookiePrefix:\s*"(?<prefix>[^"]+)"/u;
 const COOKIE_OVERRIDE_RE = /\bcookies\s*:/u;
 
 const jar = new Map<string, string>();

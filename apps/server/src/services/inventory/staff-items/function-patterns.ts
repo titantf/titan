@@ -144,7 +144,7 @@ export function unknownFunctionReason(
 	return null;
 }
 
-const GIFT_OR_EXP = /^Item_(Gift|EXPPack)/iu;
+const GIFT_OR_EXP = /^Item_(?:Gift|EXPPack)/iu;
 const CHEST = /chest/iu;
 const FRAGMENT = /fragment/iu;
 const NAME_TAG = /Name Tag/u;

@@ -24,8 +24,8 @@ const WEB = join(import.meta.dir, "../../..");
 const ROUTES = join(WEB, "../../server/src/routes/inventory");
 const read = (path: string) => readFileSync(path, "utf8");
 // A route starts a line with its method and opens with its path.
-const ROUTE_START = /\n\t+\.(get|post|patch|put|delete)\(\s*"/u;
-const ROUTE_ROLE = /requireRole\("(\w+)"\)/u;
+const ROUTE_START = /\n\t+\.(?<method>get|post|patch|put|delete)\(\s*"/u;
+const ROUTE_ROLE = /requireRole\("(?<role>\w+)"\)/u;
 
 /**
  * "METHOD /path" of every route in the two staff items route files, to the

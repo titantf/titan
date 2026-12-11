@@ -18,11 +18,11 @@ export interface SuiteResult {
 	passed: string[];
 }
 
-const LINE = /\[TITAN TEST\] (PASS|FAIL) ([\w.-]+): (.*)$/u;
-const DONE = /\[TITAN TEST\] DONE ([\w.-]+) checks=(\d+) failed=(\d+)/u;
-const DETAIL = /^(.*) \((.*)\)$/u;
+const LINE = /\[TITAN TEST\] (?<verdict>PASS|FAIL) (?<name>[\w.-]+): (?<rest>.*)$/u;
+const DONE = /\[TITAN TEST\] DONE (?<suite>[\w.-]+) checks=(?<checks>\d+) failed=(?<failed>\d+)/u;
+const DETAIL = /^(?<text>.*) \((?<detail>.*)\)$/u;
 const NEWLINE = /\r?\n/u;
-const LOG_LINE = /^L \d\d\/\d\d\/\d{4} - \d\d:\d\d:\d\d: (.*)$/u;
+const LOG_LINE = /^L \d\d\/\d\d\/\d{4} - \d\d:\d\d:\d\d: (?<body>.*)$/u;
 const SESSION_LINE =
 	/(?:Error log file|SourceMod error) session (?:started|closed)/u;
 const MAP_INFO_LINE = /^Info \(map ".*"\) \(file ".*"\)$/u;

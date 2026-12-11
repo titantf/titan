@@ -5,7 +5,7 @@
  * correctly, while keeping the same labels.
  */
 const BROWSERS: [RegExp, string][] = [
-	[/edg(e|a|ios)?\//iu, "Edge"],
+	[/edg(?:e|a|ios)?\//iu, "Edge"],
 	[/opr\/|opera/iu, "Opera"],
 	[/firefox|fxios/iu, "Firefox"],
 	[/chrome|crios/iu, "Chrome"],

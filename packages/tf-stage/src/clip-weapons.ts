@@ -61,18 +61,18 @@ const ALLCLASS_MELEE = [
 export const CLIP_WEAPONS: readonly ClipWeaponRule[] = [
 	// Poses.
 	{
-		clips: /^(loser|idle)$/u,
+		clips: /^(?:loser|idle)$/u,
 		hold: null,
 		source: `competitive_loserstate_idle (the class model's own idle is this sequence): ${LOSER_HIDES}`,
 	},
 	{
 		classes: ["spy"],
-		clips: /^(winner|proud)$/u,
+		clips: /^(?:winner|proud)$/u,
 		hold: "melee",
 		source: `competitive_winnerstate_idle (the class model's own proud is this sequence): ${WINNER_FROM}`,
 	},
 	{
-		clips: /^(winner|proud)$/u,
+		clips: /^(?:winner|proud)$/u,
 		hold: "primary",
 		source: `competitive_winnerstate_idle (the class model's own proud is this sequence): ${WINNER_FROM}`,
 	},
@@ -145,12 +145,12 @@ export const CLIP_WEAPONS: readonly ClipWeaponRule[] = [
 	},
 	// Taunt items: the weapon is away, or a prop stands in for it.
 	{
-		clips: /^(conga|kazotsky_kick|crypt_creeper)$/u,
+		clips: /^(?:conga|kazotsky_kick|crypt_creeper)$/u,
 		hold: null,
 		source: `${MDL} taunt_conga, taunt_russian, taunt_the_crypt_creeper_A1: AE_WPN_HIDE at 0 and no AE_WPN_UNHIDE`,
 	},
 	{
-		clips: /^mannrobics(_b)?$/u,
+		clips: /^mannrobics(?:_b)?$/u,
 		hold: null,
 		source: `${MDL} taunt_aerobic_A and taunt_aerobic_B: AE_WPN_HIDE at 0 and again later, no AE_WPN_UNHIDE`,
 	},
@@ -166,13 +166,13 @@ export const CLIP_WEAPONS: readonly ClipWeaponRule[] = [
 	},
 	{
 		clips:
-			/^(box_trot|tailored_terminal|tuefort_tango|buffoons_bivouac|scotsmans_stagger)$/u,
+			/^(?:box_trot|tailored_terminal|tuefort_tango|buffoons_bivouac|scotsmans_stagger)$/u,
 		hold: null,
 		source: `items_game.txt: each taunt item has a custom_taunt_prop_per_class and no prop intro scene: ${PROP_TAUNT}`,
 	},
 	// Partner taunts: the wait loop hides the weapon and the rest keeps it away.
 	{
-		clips: /^(high_five_wait|high_five|flippin_wait|rps_start)$/u,
+		clips: /^(?:high_five_wait|high_five|flippin_wait|rps_start)$/u,
 		hold: null,
 		source: `${MDL} taunt_highFiveStart(_idle), taunt_highFiveSuccessFull, taunt_flip_start, taunt_rps_start: AE_WPN_HIDE in the first frame; an AE_WPN_UNHIDE only at 1.00, where the wait loop hides it again`,
 	},

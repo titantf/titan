@@ -34,7 +34,7 @@ export function pagedLists() {
 		page,
 	}) => {
 		const cursors: string[] = [];
-		await page.route(/\/api\/forum\/threads(\?|$)/u, async (route) => {
+		await page.route(/\/api\/forum\/threads(?:\?|$)/u, async (route) => {
 			const url = new URL(route.request().url());
 			const cursor = url.searchParams.get("cursor");
 			// The API answers a cursor it did not issue with 400 INVALID_CURSOR:
@@ -70,7 +70,7 @@ export function pagedLists() {
 		expect(cache, "page 2 is in the persisted query cache").toContain(
 			"Thread from page two"
 		);
-		await page.unroute(/\/api\/forum\/threads(\?|$)/u);
+		await page.unroute(/\/api\/forum\/threads(?:\?|$)/u);
 
 		// Comments: the second page (cursor) is requested and rendered.
 		await page.route(

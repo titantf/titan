@@ -44,7 +44,7 @@ const DESCRIPTIONS: Record<string, string> = {
 	core: "Materials, models and sounds used on every Titan server.",
 	maps: "Custom maps played on Titan servers.",
 };
-const PACK_SPEC_RE = /^([a-z0-9][a-z0-9-]*)(?::([^=]+))?=(.+)$/u;
+const PACK_SPEC_RE = /^(?<key>[a-z0-9][a-z0-9-]*)(?::(?<name>[^=]+))?=(?<dirs>.+)$/u;
 
 async function isDirectory(path: string): Promise<boolean> {
 	try {

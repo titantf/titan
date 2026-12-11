@@ -20,13 +20,13 @@ const css = readFileSync(
 
 function readBlock(selector: ":root" | ".dark"): Map<string, string> {
 	const values = new Map<string, string>();
-	const blockPattern = /([^{}]+)\{([^{}]*)\}/gu;
+	const blockPattern = /(?<selectors>[^{}]+)\{(?<body>[^{}]*)\}/gu;
 	for (const [, selectors = "", body = ""] of css.matchAll(blockPattern)) {
 		if (!selectors.split(",").some((s) => s.trim() === selector)) {
 			continue;
 		}
 		for (const [, name = "", value = ""] of body.matchAll(
-			/--([a-z0-9-]+)-color\s*:\s*([^;]+);/gu
+			/--(?<name>[a-z0-9-]+)-color\s*:\s*(?<value>[^;]+);/gu
 		)) {
 			values.set(name, value.trim());
 		}
@@ -39,7 +39,7 @@ function channel(hex: string): number {
 	return c <= 0.040_45 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
-const hexColour = /^#([0-9a-f]{3}|[0-9a-f]{6})$/iu;
+const hexColour = /^#(?<hex>[0-9a-f]{3}|[0-9a-f]{6})$/iu;
 
 /** WCAG 2 relative luminance of a #rgb or #rrggbb colour. */
 function luminance(color: string): number {

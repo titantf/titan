@@ -51,7 +51,7 @@ export function winRate(wins: number, rounds: number): string {
 	return `${Math.round((Math.min(wins, rounds) / rounds) * 100)}%`;
 }
 
-const LETTER_DIGIT = /([a-z])(\d)/giu;
+const LETTER_DIGIT = /(?<letter>[a-z])(?<digit>\d)/giu;
 const WORD_BREAK = /[\s_\-.]+/u;
 const DIGITS = /^\d+$/u;
 // Camera entity class names a mapper left in the name (info_observer_point,

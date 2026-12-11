@@ -35,12 +35,12 @@ export const EMPTY_RENDER_CONTEXT: RenderContext = {
 	mentions: new Map(),
 };
 
-const CODE_SPLIT = /(```[\s\S]*?```|`[^`\n]*`)/gu;
-const MENTION_RE = /(^|[^A-Za-z0-9_])@([A-Za-z0-9_]{1,32})/gu;
-const EMOTE_RE = /:([A-Za-z0-9_]{1,32}):/gu;
-const THREAD_EMBED_RE = /!thread ([A-Za-z0-9]{1,24})/gu;
-const ITEM_EMBED_RE = /!item ([A-Za-z0-9]{1,24})/gu;
-const REPLY_TOKEN_RE = /(^|[^a-z0-9_])!reply ([0-9a-f]{1,24})\s?/iu;
+const CODE_SPLIT = /(?<code>```[\s\S]*?```|`[^`\n]*`)/gu;
+const MENTION_RE = /(?<lead>^|[^A-Za-z0-9_])@(?<handle>[A-Za-z0-9_]{1,32})/gu;
+const EMOTE_RE = /:(?<name>[A-Za-z0-9_]{1,32}):/gu;
+const THREAD_EMBED_RE = /!thread (?<id>[A-Za-z0-9]{1,24})/gu;
+const ITEM_EMBED_RE = /!item (?<id>[A-Za-z0-9]{1,24})/gu;
+const REPLY_TOKEN_RE = /(?<lead>^|[^a-z0-9_])!reply (?<replyTo>[0-9a-f]{1,24})\s?/iu;
 const NUMERIC_RE = /^\d{1,10}$/u;
 const STEAMID64_RE = /^\d{17}$/u;
 const MD_SPECIAL = /[\\`*_{}[\]()#+\-.!|<>]/gu;
@@ -51,13 +51,13 @@ const COLOR_OPEN = new RegExp(
 	"giu"
 );
 const VIDEO_RE =
-	/\[video\]\s*(?:<a[^>]*href="([^"]+)"[^>]*>[\s\S]*?<\/a>|([^\s<[]+))\s*\[\/video\]/giu;
+	/\[video\]\s*(?:<a[^>]*href="(?<href>[^"]+)"[^>]*>[\s\S]*?<\/a>|(?<url>[^\s<[]+))\s*\[\/video\]/giu;
 const YOUTUBE_RE =
-	/(?:youtube\.com\/(?:watch\?(?:[^"\s]*?&(?:amp;)?)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/iu;
+	/(?:youtube\.com\/(?:watch\?(?:[^"\s]*?&(?:amp;)?)?v=|embed\/|shorts\/)|youtu\.be\/)(?<id>[\w-]{11})/iu;
 const CUSTOM_TAG_RE = /\[\/?(?:color(?::\s*[a-z]+)?|center|spoiler|video)\]/giu;
 const URL_RE = /https?:\/\/\S+/gu;
 /** `[video]url[/video]`: GFM autolinking would swallow the closing tag into the URL. */
-const VIDEO_SOURCE_RE = /\[video\]\s*(https?:\/\/[^\s<>[\]]+)\s*\[\/video\]/giu;
+const VIDEO_SOURCE_RE = /\[video\]\s*(?<url>https?:\/\/[^\s<>[\]]+)\s*\[\/video\]/giu;
 
 const escapeMd = (text: string) => text.replace(MD_SPECIAL, "\\$&");
 
@@ -230,7 +230,7 @@ function postprocess(html: string): string {
 		.replace(/\[\/spoiler\]/giu, "</span>")
 		.replace(VIDEO_RE, videoEmbed)
 		.replace(
-			/<img ([^>]*?)alt="(:[A-Za-z0-9_]+:)"/gu,
+			/<img (?<attrs>[^>]*?)alt="(?<alt>:[A-Za-z0-9_]+:)"/gu,
 			'<img class="fm-emote" $1alt="$2"'
 		);
 }

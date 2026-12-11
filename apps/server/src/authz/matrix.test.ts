@@ -96,7 +96,7 @@ const nextIp = () => {
 
 function fill(path: string): string {
 	const b = personas.userB;
-	return path.replace(/:(\w+)(\{[^}]*\})?\??/gu, (_m, name: string, re) => {
+	return path.replace(/:(?<param>\w+)(?<constraint>\{[^}]*\})?\??/gu, (_m, name: string, re) => {
 		if (re?.includes("0-9") || re?.includes("\\d")) {
 			return "1";
 		}
@@ -211,7 +211,7 @@ beforeAll(async () => {
 	// off by default: their gates count too.
 	const spec = fullSpec(app);
 	const toOpenApi = (p: string) =>
-		p.replace(/\/:(\w+)(\{[^}]*\})?\??/gu, "/{$1}");
+		p.replace(/\/:(?<param>\w+)(?<constraint>\{[^}]*\})?\??/gu, "/{$1}");
 	const seen = new Set<string>();
 	for (const r of app.routes) {
 		if (

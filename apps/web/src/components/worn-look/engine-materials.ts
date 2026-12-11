@@ -37,7 +37,7 @@ export interface ModelExtras {
 	skins?: number[][];
 }
 
-const TRIPLE = /([\d.]+)\s+([\d.]+)\s+([\d.]+)/u;
+const TRIPLE = /(?<red>[\d.]+)\s+(?<green>[\d.]+)\s+(?<blue>[\d.]+)/u;
 const HEX6 = /^[0-9a-f]{6}$/iu;
 
 /** "{r g b}" is 0 to 255, "[r g b]" is 0 to 1. */

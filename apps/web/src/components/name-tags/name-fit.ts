@@ -31,7 +31,7 @@ export {
 	tagFromItem,
 } from "@hype/contracts/name-tags";
 
-const HEX = /^#?([0-9a-f]{6})$/iu;
+const HEX = /^#?(?<hex>[0-9a-f]{6})$/iu;
 
 const partsOf = (tags: NameTags, name: string): NameParts => ({
 	back: tags.back?.text,

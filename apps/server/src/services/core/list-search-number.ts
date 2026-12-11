@@ -5,7 +5,7 @@
 // of a word counts everywhere else too). `rowWordsFilter` of list-search.ts
 // uses these for its `numberField`.
 
-const NUMBER_WORD = /^#?(\d{1,18})$/u;
+const NUMBER_WORD = /^#?(?<number>\d{1,18})$/u;
 
 /** The digits of a word that can be part of a number ("#12" or "12"), else null. */
 export function numberWord(word: string): string | null {

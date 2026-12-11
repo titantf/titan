@@ -138,7 +138,7 @@ const WORD_SPLIT_RE = /[^a-z]+/u;
 const NOT_LETTER_RE = /[^a-z]+/gu;
 /** "example.com", "foo.tf": a web address in any form. */
 const DOMAIN_RE =
-	/\b[a-z0-9-]{2,}\s*[.,]\s*(com|net|org|tf|gg|io|xyz|ru|me|co|uk|de)\b/u;
+	/\b[a-z0-9-]{2,}\s*[.,]\s*(?:com|net|org|tf|gg|io|xyz|ru|me|co|uk|de)\b/u;
 
 /** The first blocked word or fragment the text contains, or null. */
 export function blockedTerm(text: string): string | null {

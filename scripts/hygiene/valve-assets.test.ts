@@ -87,7 +87,7 @@ describe("scripts/valve-assets/manifest.json", () => {
 			"utf8"
 		);
 		const models = [
-			...pets.matchAll(/"(models\/props_selbyen\/[^"]+\.mdl)"/gu),
+			...pets.matchAll(/"(?<path>models\/props_selbyen\/[^"]+\.mdl)"/gu),
 		].map((m) => `game/tf/${m[1]}`);
 		expect(models.length).toBeGreaterThan(0);
 		for (const model of new Set(models)) {

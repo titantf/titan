@@ -29,9 +29,9 @@ export const LAUNCHER_RELEASES_PATH = "/launcher/releases/";
 export const LAUNCHER_FEED_MAX_BUILDS = 32;
 
 const SEMVER =
-	/^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u;
+	/^v?(?<major>0|[1-9]\d*)\.(?<minor>0|[1-9]\d*)\.(?<patch>0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u;
 /** Tauri v2 updater keys: `<os>-<arch>` or `<os>-<arch>-<bundle>`. */
-const PLATFORM_KEY = /^([a-z]+)-([a-z0-9_]+)(?:-[a-z]+)?$/u;
+const PLATFORM_KEY = /^(?<os>[a-z]+)-(?<arch>[a-z0-9_]+)(?:-[a-z]+)?$/u;
 const LEADING_V = /^v/u;
 const SHA256_HEX = /^[0-9a-f]{64}$/iu;
 /**

@@ -47,7 +47,7 @@ export function channelState(channel: ChatChannel): ChannelState {
 }
 
 const ISO2_RE = /^[A-Za-z]{2}$/u;
-const MODE_RE = /^([a-z]+)_/iu;
+const MODE_RE = /^(?<prefix>[a-z]+)_/iu;
 
 /** What a channel's round avatar shows. */
 export type ChannelMark =

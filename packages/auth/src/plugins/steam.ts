@@ -62,7 +62,7 @@ import { findOrCreateSteamUser } from "./steam-user";
 export const STEAM_OPENID_ENDPOINT = "https://steamcommunity.com/openid/login";
 const OPENID_NS = "http://specs.openid.net/auth/2.0";
 const IDENTIFIER_SELECT = "http://specs.openid.net/auth/2.0/identifier_select";
-const CLAIMED_ID_RE = /^https:\/\/steamcommunity\.com\/openid\/id\/(\d{17})$/u;
+const CLAIMED_ID_RE = /^https:\/\/steamcommunity\.com\/openid\/id\/(?<steamId>\d{17})$/u;
 const STATE_RE = /^[A-Za-z0-9]{32}$/u;
 const STATE_TTL_SECONDS = 600;
 const STATE_PREFIX = "steam-openid:";

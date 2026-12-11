@@ -13,7 +13,7 @@ import { BIRTHDAY_HAT_SHAPES } from "./hats-birthday";
 const read = (file: string) =>
 	readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
 const css = read("flair-birthday.css");
-const KEYFRAMES_RE = /@keyframes\s+([\w-]+)/gu;
+const KEYFRAMES_RE = /@keyframes\s+(?<name>[\w-]+)/gu;
 
 describe("birthday hats", () => {
 	test("keyframe names are their own (a shared name would restyle other flair)", () => {

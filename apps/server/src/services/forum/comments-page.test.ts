@@ -18,7 +18,7 @@ const DB_URL =
 	process.env.FORUM_PAGE_TEST_DATABASE_URL ?? testDatabaseUrl("forum_comments");
 
 const TOP = 230;
-const TOP_RE = /top (\d+)/u;
+const TOP_RE = /top (?<count>\d+)/u;
 const authorId = new mongoose.Types.ObjectId();
 let threadId = "";
 

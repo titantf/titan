@@ -27,12 +27,12 @@ function trackedFiles(): string[] {
 const TRACKED = trackedFiles();
 const SHA256_HEX = /^[0-9a-f]{64}$/u;
 const BINARY_EXT = /\.(?:mmdb|so|dll|exe)$/iu;
-const RE2_FLAGS = /^\(\?([a-z]+)\)/u;
+const RE2_FLAGS = /^\(\?(?<flags>[a-z]+)\)/u;
 const RE2_FLAGS_PREFIX = /^\(\?[a-z]+\)/u;
 const GITLEAKS_VERSION = /GITLEAKS_VERSION: \d+\.\d+\.\d+/u;
 const GITLEAKS_SHA = /GITLEAKS_SHA256: [0-9a-f]{64}/u;
 const CURL_PIPE_TAR = /curl[^\n]*\|\s*tar/u;
-const USES_LINE = /uses:\s*([^\s#]+)(.*)$/gmu;
+const USES_LINE = /uses:\s*(?<ref>[^\s#]+)(?<rest>.*)$/gmu;
 const SHA_REF = /@[0-9a-f]{40}$/u;
 const TAG_COMMENT = /#\s*\S+/u;
 const WORKSPACE_MANIFEST = /^(?:apps|packages)\/[^/]+\/package\.json$/u;

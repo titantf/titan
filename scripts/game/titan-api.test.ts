@@ -100,7 +100,7 @@ function migrations(): string[] {
 function localDb(): Database {
 	const db = new Database(":memory:");
 	// Store_CurrentVersion creates the version table before the migrations.
-	const version = /"(CREATE TABLE IF NOT EXISTS schema_version[^"]*)"/u.exec(
+	const version = /"(?<sql>CREATE TABLE IF NOT EXISTS schema_version[^"]*)"/u.exec(
 		body("Store_CurrentVersion")
 	)?.[1];
 	if (!version) {
@@ -117,7 +117,7 @@ describe("titan-api local SQLite (runtime)", () => {
 	test("every literal SQL statement prepares against the migrated schema", () => {
 		const db = localDb();
 		const literal =
-			/\b(?:Store_Prepare|Store_Fast|Store_QueryInt|SQL_FastQuery\(g_DB,|SQL_Query\(g_DB,)\s*\(?\s*("(?:[^"\\]|\\.)*")/gu;
+			/\b(?:Store_Prepare|Store_Fast|Store_QueryInt|SQL_FastQuery\(g_DB,|SQL_Query\(g_DB,)\s*\(?\s*(?<sql>"(?:[^"\\]|\\.)*")/gu;
 		const statements = [...ALL.matchAll(literal)]
 			.map((m) => unquote(m[1] as string))
 			.filter((sql) => !(sql.startsWith("PRAGMA") || sql.includes("%")));
@@ -157,7 +157,7 @@ describe("titan-api local SQLite (runtime)", () => {
 					.get() as { seq: number }
 			).seq;
 		// The guard, as written in the plugin: `if (floor <= current) return;`.
-		const guard = /if \(floor (<=|<) current\)\s*\{\s*return;/u.exec(raise);
+		const guard = /if \(floor (?<operator><=|<) current\)\s*\{\s*return;/u.exec(raise);
 		expect(guard?.[1]).toBe("<=");
 		const margin = define("SEQ_FLOOR_MARGIN");
 		const apply = (floor: number) => {
@@ -184,7 +184,7 @@ describe("titan-api local SQLite (runtime)", () => {
 	test("recovered counters without a session are dead-lettered with local seqs", () => {
 		const db = localDb();
 		const sql =
-			/Store_Prepare\("(INSERT INTO dead_letter[^"]*NO_SESSION[^"]*)"\)/u.exec(
+			/Store_Prepare\("(?<sql>INSERT INTO dead_letter[^"]*NO_SESSION[^"]*)"\)/u.exec(
 				body("Counters_EmitRecovered")
 			)?.[1];
 		expect(sql).toBeTruthy();
@@ -201,7 +201,7 @@ describe("titan-api local SQLite (runtime)", () => {
 			.all() as { seq: number }[];
 		expect(seqs.map((r) => r.seq)).toEqual([-2, -1]);
 		// Outbox_Stats counts local drops only (not server answers).
-		const statsSql = /"(SELECT COUNT\(\*\) FROM dead_letter[^"]*)"/u.exec(
+		const statsSql = /"(?<sql>SELECT COUNT\(\*\) FROM dead_letter[^"]*)"/u.exec(
 			body("Outbox_Stats")
 		)?.[1];
 		expect(
@@ -214,7 +214,7 @@ describe("titan-api local SQLite (runtime)", () => {
 	test("a benign retry defers the chain without escalating its backoff", () => {
 		const db = localDb();
 		const sql =
-			/"(INSERT INTO player_chain[^"]*MAX\(player_chain\.next_try_at[^"]*)"/u.exec(
+			/"(?<sql>INSERT INTO player_chain[^"]*MAX\(player_chain\.next_try_at[^"]*)"/u.exec(
 				body("Sync_DeferChain")
 			)?.[1];
 		expect(sql).toBeTruthy();

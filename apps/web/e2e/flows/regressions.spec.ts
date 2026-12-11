@@ -34,7 +34,7 @@ test("event moderation triggers are real buttons (no span with aria-expanded)", 
 	const { page } = await openSession(browser, "admin");
 	await page.goto(`/events/${ids()["events/[id]"]}`);
 	const trigger = page
-		.getByRole("button", { name: /^(Delete|Reject)$/u })
+		.getByRole("button", { name: /^(?:Delete|Reject)$/u })
 		.first();
 	await expect(trigger).toBeVisible();
 	await expect(

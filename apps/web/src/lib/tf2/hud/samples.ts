@@ -107,7 +107,7 @@ const TEXT: Readonly<Record<string, Sample>> = {
 };
 
 const WORD_ENDINGS = / (?:button|heading|label|notice|count)$/iu;
-const NUMBERED = /(\d)(Name|Class|Score)$/u;
+const NUMBERED = /(?<slot>\d)(?<field>Name|Class|Score)$/u;
 const COUNT = /Count$/u;
 
 /** A row of a table ("player2Name"): a name, a class or a score. */

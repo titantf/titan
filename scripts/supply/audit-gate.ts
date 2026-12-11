@@ -36,7 +36,7 @@ export interface Advisory {
 
 const GHSA = /^GHSA(?:-[a-z0-9]{4}){3}$/u;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
-const GHSA_IN_URL = /GHSA(-[a-z0-9]{4}){3}/u;
+const GHSA_IN_URL = /GHSA(?:-[a-z0-9]{4}){3}/u;
 const DAY_MS = 86_400_000;
 const WHITESPACE = /\s+/u;
 const COMMA = /\s*,\s*/gu;

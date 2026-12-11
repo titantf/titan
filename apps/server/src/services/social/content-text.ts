@@ -28,7 +28,7 @@ import {
 const BREAK_RE = /<br\s*\/?>|<\/(?:p|h[1-6]|li|div|blockquote|pre)>/giu;
 
 /** The whole output is one heading element (group 1 = its inner HTML). */
-const LONE_HEADING_RE = /^<h([1-6])[^>]*>([\s\S]*)<\/h\1>$/u;
+const LONE_HEADING_RE = /^<h(?<level>[1-6])[^>]*>(?<content>[\s\S]*)<\/h\1>$/u;
 
 /** A legacy post that is only a heading: bold body text, not a banner. */
 export function demoteLoneHeading(html: string): string {

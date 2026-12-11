@@ -42,7 +42,7 @@ const TITAN_NAME_MAX = 64;
 /** What Steam allows in a custom profile URL. */
 const VANITY_NAME = /^[\w-]{2,32}$/u;
 const PROFILE_LINK =
-	/^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/(id|profiles)\/([^/?#]+)(?:[/?#].*)?$/iu;
+	/^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/(?<kind>id|profiles)\/(?<value>[^/?#]+)(?:[/?#].*)?$/iu;
 
 export const resolvePlayerQuerySchema = z.strictObject({
 	q: z.string().trim().min(1).max(PLAYER_QUERY_MAX),

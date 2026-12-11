@@ -13,7 +13,7 @@ const HEADER =
 /** `players.discordInvited` → `PLAYERS_DISCORD_INVITED`. */
 export function spConstName(value: string): string {
 	return value
-		.replace(/([a-z0-9])([A-Z])/gu, "$1_$2")
+		.replace(/(?<before>[a-z0-9])(?<upper>[A-Z])/gu, "$1_$2")
 		.replace(/[^A-Za-z0-9]+/gu, "_")
 		.toUpperCase();
 }

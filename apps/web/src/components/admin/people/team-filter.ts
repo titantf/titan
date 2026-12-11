@@ -21,8 +21,8 @@ const ROLE_WORDS: Record<string, string> = {
 
 // BigInt() calls, not literals: the web app compiles to ES2017.
 const STEAM_ID64_BASE = BigInt("76561197960265728");
-const STEAM3_RE = /^\[?U:1:(\d{1,10})\]?$/iu;
-const STEAM2_RE = /^STEAM_[0-5]:([01]):(\d{1,10})$/iu;
+const STEAM3_RE = /^\[?U:1:(?<accountId>\d{1,10})\]?$/iu;
+const STEAM2_RE = /^STEAM_[0-5]:(?<y>[01]):(?<z>\d{1,10})$/iu;
 const SPACES_RE = /\s+/u;
 
 /** "[U:1:39738593]" or "STEAM_0:1:19869296" → SteamID64; anything else → null. */

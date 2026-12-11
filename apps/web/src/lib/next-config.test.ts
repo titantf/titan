@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { MUTATION_TIMEOUT_MS } from "@hype/contracts/http-client";
 
-const PROXY_TIMEOUT = /proxyTimeout:\s*([\d_]+)/u;
+const PROXY_TIMEOUT = /proxyTimeout:\s*(?<proxyTimeout>[\d_]+)/u;
 
 const source = readFileSync(
 	new URL("../../next.config.ts", import.meta.url),

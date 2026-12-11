@@ -15,7 +15,7 @@ export { contrastRatio, MIN_CONTRAST } from "./contrast";
 const LIGHT_SURFACE: Rgb = [245, 245, 245];
 const DARK_SURFACE: Rgb = [31, 31, 31];
 
-const HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/iu;
+const HEX_RE = /^#?(?<hex>[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/iu;
 
 /** `"22C55E"`, `"#22c55e"`, `"#2c5"`, `"22c55eff"` → `"#22c55e"`; anything else → null. */
 export function normalizeHex(raw: string | null | undefined): string | null {

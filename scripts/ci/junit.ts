@@ -28,7 +28,7 @@ const XML_ENTITIES: Record<string, string> = {
 
 function decodeXml(text: string): string {
 	return text.replace(
-		/&(#x[0-9a-f]+|#\d+|[a-z]+);/giu,
+		/&(?<entity>#x[0-9a-f]+|#\d+|[a-z]+);/giu,
 		(whole, code: string) => {
 			if (code.startsWith("#x") || code.startsWith("#X")) {
 				return String.fromCodePoint(Number.parseInt(code.slice(2), 16));
@@ -43,7 +43,7 @@ function decodeXml(text: string): string {
 
 function attrs(text: string): Record<string, string> {
 	const out: Record<string, string> = {};
-	for (const match of text.matchAll(/([\w:-]+)="([^"]*)"/gu)) {
+	for (const match of text.matchAll(/(?<key>[\w:-]+)="(?<value>[^"]*)"/gu)) {
 		out[match[1] ?? ""] = decodeXml(match[2] ?? "");
 	}
 	return out;
@@ -58,7 +58,7 @@ export function normalizeFile(file: string, cwd: string, root = ROOT): string {
 }
 
 const JUNIT_TOKEN =
-	/<testsuite\b([^>]*?)(\/?)>|<\/testsuite>|<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/gu;
+	/<testsuite\b(?<suiteAttrs>[^>]*?)(?<selfClosing>\/?)>|<\/testsuite>|<testcase\b(?<caseAttrs>[^>]*?)(?:\/>|>(?<body>[\s\S]*?)<\/testcase>)/gu;
 
 /**
  * The test cases of a `bun test --reporter=junit` file. Nested <testsuite>

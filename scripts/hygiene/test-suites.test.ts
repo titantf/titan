@@ -37,7 +37,7 @@ const TEST_FILE = /\.test\.tsx?$/u;
 const USES_MONGO =
 	/createDb\(|mongoose\.connect\(|testDatabaseUrl\(|setupGameTests\(/u;
 const BUN_TEST = /\bbun test\b/u;
-const TIMEOUT_FLAG = /--timeout[ =](\d+)/u;
+const TIMEOUT_FLAG = /--timeout[ =](?<timeout>\d+)/u;
 const FIXED_TEST_DB = /mongodb:\/\/[^"'`\s]*\/hype_test_[A-Za-z0-9_-]*/u;
 const DROP = /\.dropDatabase\(\)/u;
 const OWN_DB = /testDatabaseUrl\(|testDatabaseName\(/u;

@@ -44,7 +44,7 @@ interface Operation {
 const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 // A Hono param starts a path segment (`/:id`, `/:id{[0-9]+}`, `/:id?`); a colon
 // inside a segment is literal (`/events:batch`, Google-style custom methods).
-const PARAM_RE = /(?<=\/):(\w+)(\{[^}]*\})?\??/gu;
+const PARAM_RE = /(?<=\/):(?<param>\w+)(?<constraint>\{[^}]*\})?\??/gu;
 
 const ERROR_SCHEMA: JsonSchema = {
 	properties: {

@@ -34,7 +34,7 @@ async function planStages(
 		.find(filter, options)
 		.explain("queryPlanner")) as { queryPlanner: { winningPlan: unknown } };
 	const plan = JSON.stringify(explained.queryPlanner.winningPlan);
-	return [...plan.matchAll(/"stage":"([A-Z_]+)"/gu)]
+	return [...plan.matchAll(/"stage":"(?<stage>[A-Z_]+)"/gu)]
 		.map((match) => match[1])
 		.join(",");
 }

@@ -81,7 +81,7 @@ if (!/test/iu.test(new URL(DB_URL).pathname)) {
 	throw new Error("PROBE_DATABASE_URL must name a *test* database");
 }
 
-const VMRSS_RE = /VmRSS:\s+(\d+)/u;
+const VMRSS_RE = /VmRSS:\s+(?<rssKb>\d+)/u;
 const QUERY_RE = /\?.*$/u;
 const TRAILING_STAR_RE = /\*$/u;
 /** Relative paths in docs/game that are not /api/game/v1 routes. */
@@ -269,7 +269,7 @@ const docs: Prop = async () => {
 		}
 		for (const m of Object.keys(ops)) {
 			live.add(
-				`${m.toUpperCase()} ${path.slice(BASE.length).replace(/\{(\w+)\}/gu, ":$1")}`
+				`${m.toUpperCase()} ${path.slice(BASE.length).replace(/\{(?<param>\w+)\}/gu, ":$1")}`
 			);
 		}
 	}
@@ -290,7 +290,7 @@ const docs: Prop = async () => {
 	for (const f of docFiles) {
 		const text = readFileSync(f, "utf8");
 		for (const m of text.matchAll(
-			/`(GET|POST|PUT|PATCH|DELETE) (\/[^`\s]*)`/gu
+			/`(?<method>GET|POST|PUT|PATCH|DELETE) (?<path>\/[^`\s]*)`/gu
 		)) {
 			let path = m[2] as string;
 			if (path.startsWith(BASE)) {

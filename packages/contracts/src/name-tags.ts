@@ -53,7 +53,7 @@ export interface NameTags {
 	front?: NameTag | null;
 }
 
-const HEX = /^#?([0-9a-f]{6})$/iu;
+const HEX = /^#?(?<hex>[0-9a-f]{6})$/iu;
 
 /** Legacy: a "*" in the item name meant "print after the name". */
 export const isBackMade = (itemName: string): boolean => itemName.includes("*");

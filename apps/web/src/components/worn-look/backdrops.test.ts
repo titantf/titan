@@ -13,7 +13,7 @@ import {
 const css = readStylesheet(join(import.meta.dir, "..", "..", "backdrops.css"));
 
 const ID = /^backdrop-[a-z]+$/u;
-const ART_RULE = /\.flair-backdrop--([a-z]+)/gu;
+const ART_RULE = /\.flair-backdrop--(?<slug>[a-z]+)/gu;
 
 describe("avatar backdrops", () => {
 	test("ids are unique and in Flair's shape", () => {

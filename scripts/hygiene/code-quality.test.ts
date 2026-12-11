@@ -47,10 +47,10 @@ function walk(dir: string, ext: RegExp): string[] {
 // POSIX separators so the allow-lists also match on Windows.
 const rel = (path: string) => relative(ROOT, path).replaceAll("\\", "/");
 
-const HANDLER_RE = /generate_handler!\[([\s\S]*?)\]/u;
-const COMMANDS_RE = /const COMMANDS: &\[&str\] = &\[([\s\S]*?)\];/u;
-const QUOTED_RE = /"([a-z0-9_]+)"/gu;
-const SOURCE_EXT = /\.(ts|tsx|js|mjs|cjs|jsx|json|css|mdx|toml|ya?ml)$/u;
+const HANDLER_RE = /generate_handler!\[(?<body>[\s\S]*?)\]/u;
+const COMMANDS_RE = /const COMMANDS: &\[&str\] = &\[(?<body>[\s\S]*?)\];/u;
+const QUOTED_RE = /"(?<name>[a-z0-9_]+)"/gu;
+const SOURCE_EXT = /\.(?:ts|tsx|js|mjs|cjs|jsx|json|css|mdx|toml|ya?ml)$/u;
 const TS_EXT = /\.ts$/u;
 const DUPLICATE_KEY_DEF_RE = /const isDuplicateKey\w* = \(/u;
 const ESCAPE_REGEX_DEF_RE = /const escapeRegex = \(/u;

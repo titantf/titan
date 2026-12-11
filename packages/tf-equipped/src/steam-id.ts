@@ -13,7 +13,7 @@ const STEAM_ID64 = /^\d{17}$/u;
 /** What Steam allows in a custom profile URL. */
 const VANITY_NAME = /^[\w-]{2,32}$/u;
 const PROFILE_LINK =
-	/^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/(id|profiles)\/([^/?#]+)(?:[/?#].*)?$/iu;
+	/^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/(?<kind>id|profiles)\/(?<value>[^/?#]+)(?:[/?#].*)?$/iu;
 
 /** Longest profile input read; a profile link with a long path still fits. */
 export const PROFILE_INPUT_MAX = 200;

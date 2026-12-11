@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 
 /** The width in the first line of Mermaid's SVG, `viewBox="x y width height"`. */
-const VIEW_BOX = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) /u;
+const VIEW_BOX = /viewBox="[-\d.]+ [-\d.]+ (?<width>[\d.]+) /u;
 
 /** A flowchart, after its optional frontmatter: it takes the two node kinds. */
 const FLOWCHART = /^(?:---[\s\S]*?---\s*)?(?:flowchart|graph)\b/u;

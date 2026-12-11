@@ -26,7 +26,7 @@ const REASON_RULES: readonly [RegExp, Origin, string][] = [
 	[/^challenges\./u, "reward", "challenge"],
 	[/^levelUp$/u, "reward", "level-up"],
 	[/^weekly-/u, "reward", "weekly-playtime"],
-	[/^(playtime|timePlayed)$/u, "drop", "playtime"],
+	[/^(?:playtime|timePlayed)$/u, "drop", "playtime"],
 	[/^chest$/u, "reward", "reward-chest"],
 	[/boss|seasonal/iu, "event", "boss"],
 ];

@@ -17,8 +17,8 @@ const DOCS_CONTENT = join(WEB, "../fumadocs/content/docs");
 
 const GROUP = /^\(.+\)$/u;
 const SOURCE_FILE = /\.(?:tsx?|mdx?)$/u;
-const TITAN_LINK = /https?:\/\/(?:www\.)?titan\.tf(\/[\w./-]*)?/gu;
-const PARAM = /^:(\w+)(?:\((.+)\))?([*+])?$/u;
+const TITAN_LINK = /https?:\/\/(?:www\.)?titan\.tf(?<path>\/[\w./-]*)?/gu;
+const PARAM = /^:(?<name>\w+)(?:\((?<pattern>.+)\))?(?<modifier>[*+])?$/u;
 const CATCH_ALL = /^\[\.\.\.\w+\]$/u;
 const OPTIONAL_CATCH_ALL = /^\[\[\.\.\.\w+\]\]$/u;
 const DYNAMIC = /^\[\w+\]$/u;

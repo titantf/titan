@@ -16,7 +16,7 @@ export { dollarsToCents } from "./money";
 export const itemRefSchema = z
 	.string()
 	.trim()
-	.regex(/^([a-f0-9]{24}|\d{1,9})$/iu, "Invalid item id");
+	.regex(/^(?:[a-f0-9]{24}|\d{1,9})$/iu, "Invalid item id");
 export const userRefSchema = z
 	.string()
 	.regex(/^[a-f0-9]{24}$/iu, "Invalid user id");

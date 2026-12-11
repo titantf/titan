@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { GET } from "../app/.well-known/security.txt/route";
 import { SECURITY_CONTACT, securityTxt } from "./security-txt";
 
-const EXPIRES_LINE = /^Expires: (.+)$/mu;
+const EXPIRES_LINE = /^Expires: (?<expires>.+)$/mu;
 const CANONICAL_LINE = /^Canonical: .+\/\.well-known\/security\.txt$/mu;
 
 describe("securityTxt", () => {

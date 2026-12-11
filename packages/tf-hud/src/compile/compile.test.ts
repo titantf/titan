@@ -14,7 +14,7 @@ import { readZip } from "../zip/zip";
 import { compileHud, hudFolderName, PRISTINE_ROOT } from "./compile";
 import { packHud } from "./package";
 
-const BASE_LINE = /^#base "(.+)"$/mu;
+const BASE_LINE = /^#base "(?<base>.+)"$/mu;
 
 function expectPlaced(
 	hud: ReturnType<typeof compileHud>,

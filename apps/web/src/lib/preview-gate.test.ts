@@ -25,7 +25,7 @@ const LINE_COMMENT = /^\s*\/\/.*$/gmu;
 const GATE =
 	/^\s*if\s*\(\s*process\.env\.NODE_ENV\s*===\s*["']production["']\s*\)\s*\{\s*notFound\(\);?\s*\}/u;
 const DEFAULT_FUNCTION = /export\s+default\s+(?:async\s+)?function\b[^(]*\(/u;
-const DEFAULT_NAME = /export\s+default\s+([A-Za-z_$][\w$]*)\s*;/u;
+const DEFAULT_NAME = /export\s+default\s+(?<name>[A-Za-z_$][\w$]*)\s*;/u;
 const HTTP_HANDLER =
 	/export\s+(?:async\s+)?function\s+(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)\s*\(/gu;
 /** The smallest walk that still covers the dev-only pages known today. */

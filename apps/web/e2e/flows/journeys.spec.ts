@@ -274,7 +274,7 @@ test("coinflip: create, another player joins and the flip settles", async ({
 	await join.getByRole("button", { name: /Deposit & flip/u }).click();
 	expect((await joined).status()).toBe(200);
 	await expect(
-		joiner.page.getByRole("status").filter({ hasText: /(Red|Blue) wins/u })
+		joiner.page.getByRole("status").filter({ hasText: /(?:Red|Blue) wins/u })
 	).toBeVisible({
 		timeout: 15_000,
 	});

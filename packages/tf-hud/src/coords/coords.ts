@@ -46,9 +46,9 @@ export function formatPos(pos: AxisPos): string {
 }
 
 const POS_PATTERN =
-	/^\s*([rRcC]?)([sS]?)\s*(-?\d*\.?\d+)?((?:\s*[+-]\s*\d*\.?\d+)*)\s*$/u;
-const TERM_PATTERN = /([+-])\s*(\d*\.?\d+)/gu;
-const PLAIN_POS_PATTERN = /^\s*([rRcC]?)(-?\d+)\s*$/u;
+	/^\s*(?<edge>[rRcC]?)(?<scaled>[sS]?)\s*(?<number>-?\d*\.?\d+)?(?<terms>(?:\s*[+-]\s*\d*\.?\d+)*)\s*$/u;
+const TERM_PATTERN = /(?<sign>[+-])\s*(?<number>\d*\.?\d+)/gu;
+const PLAIN_POS_PATTERN = /^\s*(?<edge>[rRcC]?)(?<number>-?\d+)\s*$/u;
 
 /** The sum of trailing "+12-3" terms, as in "c-34+273" or "rs1-18". */
 function sumTerms(text: string): number {
@@ -97,7 +97,7 @@ export function parsePos(text: string): AxisPos | undefined {
 	};
 }
 
-const SIZE_PATTERN = /^\s*([fFpPoO]?)\s*(-?\d*\.?\d+)\s*$/u;
+const SIZE_PATTERN = /^\s*(?<kind>[fFpPoO]?)\s*(?<number>-?\d*\.?\d+)\s*$/u;
 
 /**
  * Reads a wide or tall value: a number, "f<n>" (the full extent less n),

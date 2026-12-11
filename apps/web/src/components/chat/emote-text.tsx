@@ -2,7 +2,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { Fragment } from "react";
 
 /** Same token regex as legacy (`/:[^:\s]*(?:::[^:\s]*)*:/`). */
-const EMOTE_TOKEN_RE = /(:[^:\s]*(?:::[^:\s]*)*:)/gu;
+const EMOTE_TOKEN_RE = /(?<emote>:[^:\s]*(?:::[^:\s]*)*:)/gu;
 
 /** Emote image (user-supplied https URL; next/image can't allow-list arbitrary hosts). */
 export function EmoteImage({

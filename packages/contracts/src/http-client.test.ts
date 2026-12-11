@@ -42,7 +42,7 @@ describe("one ApiError for every client", () => {
 			"utf8"
 		);
 		const specs = [
-			...source.matchAll(/^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gmu),
+			...source.matchAll(/^(?:import|export)\s[^;]*?from\s+"(?<spec>[^"]+)";/gmu),
 		].map((m) => m[1]);
 		expect(specs.sort()).toEqual(["./errors", "./request-id"]);
 	});

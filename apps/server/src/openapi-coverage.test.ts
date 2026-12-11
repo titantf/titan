@@ -112,7 +112,7 @@ function routeFiles(dir: string): string[] {
 }
 
 const ROUTE_RE =
-	/(?:\n[ \t]*|\b\w*Routes)\.(get|post|put|patch|delete|all)\(\s*"([^"]*)"/gu;
+	/(?:\n[ \t]*|\b\w*Routes)\.(?<method>get|post|put|patch|delete|all)\(\s*"(?<path>[^"]*)"/gu;
 const RETURNS_201_RE = /[,?:]\s*201\s*[):]/u;
 const DOCUMENTS_201_RE = /status:\s*201/u;
 const GENERIC_CONFLICT_RE = /\bconflict\(\s*"/u;

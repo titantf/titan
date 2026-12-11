@@ -54,7 +54,7 @@ export const spoilerTag: sanitizeHtml.Transformer = (tagName, attribs) => {
  * `[/spoiler]` at the end of a line (group 1 = the content).
  */
 const BLOCK_RE =
-	/^\[spoiler\]((?:(?!\[\/?spoiler\])[\s\S])+?)\[\/spoiler\][ \t]*(?:\n|$)/iu;
+	/^\[spoiler\](?<content>(?:(?!\[\/?spoiler\])[\s\S])+?)\[\/spoiler\][ \t]*(?:\n|$)/iu;
 const LINE_START_RE = /(?:^|\n)\[spoiler\]/giu;
 
 /** Content of a block spoiler at the start of `src` (it must span lines). */

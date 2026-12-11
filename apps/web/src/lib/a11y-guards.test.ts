@@ -16,7 +16,7 @@ const TSX = /\.tsx$/u;
 const TEST_FILE = /\.test\.tsx?$/u;
 
 const EXEMPT_TAG = /^(?:input|textarea|Input|Textarea|main|section|p|span)$/u;
-const CLASS_ATTR = /className=(?:"([^"]*)"|\{[\s\S]*?\}\s)/u;
+const CLASS_ATTR = /className=(?:"(?<value>[^"]*)"|\{[\s\S]*?\}\s)/u;
 const OUTLINE_NONE = /\boutline-none\b/u;
 const FOCUS_STYLE = /focus|has-focus/u;
 const SCRIPT_FOCUS_ONLY = /tabIndex=\{-1\}/u;
@@ -40,7 +40,7 @@ const walk = (dir: string, out: string[] = []): string[] => {
 
 /** Source with comments blanked (same length, so offsets stay valid). */
 export function stripComments(src: string): string {
-	return src.replace(/\/\*[\s\S]*?\*\/|(^|[^:"'`\\])\/\/[^\n]*/gu, (m, lead) =>
+	return src.replace(/\/\*[\s\S]*?\*\/|(?<lead>^|[^:"'`\\])\/\/[^\n]*/gu, (m, lead) =>
 		typeof lead === "string"
 			? lead + " ".repeat(m.length - lead.length)
 			: " ".repeat(m.length)

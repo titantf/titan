@@ -34,7 +34,7 @@ export type FetchLike = (
 const API = "https://api.github.com";
 const SHA = /^[0-9a-f]{40}$/u;
 const REPO = /^[\w.-]+\/[\w.-]+$/u;
-const REMOTE = /github\.com[:/]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/u;
+const REMOTE = /github\.com[:/](?<owner>[\w.-]+)\/(?<repo>[\w.-]+?)(?:\.git)?\/?$/u;
 /** GitHub rejects longer descriptions. */
 export const MAX_DESCRIPTION = 140;
 

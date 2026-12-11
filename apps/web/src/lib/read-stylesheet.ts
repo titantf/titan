@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
-const LOCAL_IMPORT_RE = /^@import\s+"(\.{1,2}\/[^"]+\.css)";\s*$/gmu;
+const LOCAL_IMPORT_RE = /^@import\s+"(?<path>\.{1,2}\/[^"]+\.css)";\s*$/gmu;
 
 export function readStylesheet(file: string): string {
 	const text = readFileSync(file, "utf8");

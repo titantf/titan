@@ -70,7 +70,7 @@ export const parseProxyHops = (value: unknown): number => {
 	return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 1;
 };
 
-const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/u;
+const IPV4_RE = /^(?<first>\d{1,3})\.(?<second>\d{1,3})\.(?<third>\d{1,3})\.(?<fourth>\d{1,3})$/u;
 const HEX_GROUP_RE = /^[0-9a-f]{1,4}$/u;
 
 const isIpv4 = (value: string): boolean => {

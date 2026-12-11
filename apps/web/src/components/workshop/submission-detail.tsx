@@ -25,7 +25,7 @@ import { SubmissionSocialPanel } from "./submission-social";
 import type { WorkshopDetail } from "./types";
 import { useWorkshopDetail } from "./use-workshop-detail";
 
-const STAT_COLOR = /color:\s*(\w+)/iu;
+const STAT_COLOR = /color:\s*(?<color>\w+)/iu;
 
 function statClass(type: string): string {
 	const color = STAT_COLOR.exec(type)?.[1]?.toLowerCase();

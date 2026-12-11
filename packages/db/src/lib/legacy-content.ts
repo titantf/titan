@@ -10,7 +10,7 @@ import { unescapeLegacy } from "./legacy-text";
 const VIDEO_HINT_RE = /\[video=[\w.-]*\]/giu;
 
 /** `[spoiler]…[/spoiler]`, shortest match (same pairing as the renderer). */
-const SPOILER_RE = /\[spoiler\]([\s\S]+?)\[\/spoiler\]/giu;
+const SPOILER_RE = /\[spoiler\](?<content>[\s\S]+?)\[\/spoiler\]/giu;
 
 /** A document whose `message` may hold raw legacy text. */
 export interface LegacyTextDoc {

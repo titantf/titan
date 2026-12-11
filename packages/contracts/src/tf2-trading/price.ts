@@ -28,7 +28,7 @@ export const priceSchema = z
 	});
 export type Price = z.infer<typeof priceSchema>;
 
-const REFINED_PATTERN = /^(\d{1,6})(?:\.(\d{2}))?$/u;
+const REFINED_PATTERN = /^(?<whole>\d{1,6})(?:\.(?<decimals>\d{2}))?$/u;
 
 /**
  * Parses metal written in refined ("2", "1.33", "0.11") into scrap.

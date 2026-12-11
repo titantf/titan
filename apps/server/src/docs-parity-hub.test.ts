@@ -27,7 +27,7 @@ const DOCS = join(import.meta.dir, "../../fumadocs/content/docs");
 const doc = (path: string) => readFileSync(join(DOCS, path), "utf8");
 const n = (value: number) => value.toLocaleString("en-US");
 const EM_DASH = "—";
-const CSV_MAX_ROWS_RE = /CSV_MAX_ROWS = (\d+)/u;
+const CSV_MAX_ROWS_RE = /CSV_MAX_ROWS = (?<maxRows>\d+)/u;
 
 describe("economy/referrals.mdx", () => {
 	const page = doc("economy/referrals.mdx");

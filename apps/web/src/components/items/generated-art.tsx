@@ -73,8 +73,8 @@ function hash(text: string): number {
 	return h;
 }
 
-const HEX = /^#?([0-9a-f]{6})$/iu;
-const RGB = /^rgb\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*\)$/iu;
+const HEX = /^#?(?<hex>[0-9a-f]{6})$/iu;
+const RGB = /^rgb\(\s*(?<red>\d+)[\s,]+(?<green>\d+)[\s,]+(?<blue>\d+)\s*\)$/iu;
 
 /** "#aabbcc", "aabbcc" or "rgb(r g b)" to "#aabbcc"; anything else to null. */
 function parseHex(value: string | undefined): string | null {

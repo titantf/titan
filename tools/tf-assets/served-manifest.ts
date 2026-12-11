@@ -27,8 +27,8 @@ const out = join(import.meta.dir, "served-manifest.json");
 const TF_BY_INDEX = [
 	/^icons\//u,
 	/^skins\/models\//u,
-	/^models\/(player|weapons|workshop|workshop_partner)\//u,
-	/^maps\/(sky|light)\//u,
+	/^models\/(?:player|weapons|workshop|workshop_partner)\//u,
+	/^maps\/(?:sky|light)\//u,
 ];
 /** The tools' own run reports, which the site never asks for. */
 const TF_TOOL_FILES = /(?:^|\/)manifest\.json$/u;

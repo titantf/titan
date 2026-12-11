@@ -70,7 +70,7 @@ const ACTION_NAMES: [RegExp, string][] = [
 	[/^\/api\/market\/listings\/[^/]+\/buy$/u, "Marketplace purchase"],
 	[/^\/api\/market\/listings/u, "Marketplace listing"],
 	[/^\/api\/market\/mysteryboxes/u, "mystery box action"],
-	[/^\/api\/market\/trades\/[^/]+\/(accept|decline|cancel)$/u, "trade $1"],
+	[/^\/api\/market\/trades\/[^/]+\/(?<action>accept|decline|cancel)$/u, "trade $1"],
 	[/^\/api\/market\/trades/u, "trade offer"],
 	[/^\/api\/commerce\//u, "shop purchase"],
 	[/^\/api\/forum\//u, "forum action"],

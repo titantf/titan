@@ -15,7 +15,7 @@ const SCRIPTING = join(
 	"..",
 	"game/tf/addons/sourcemod/scripting"
 );
-const DEFINE = /^#define (LAW_[A-Z0-9_]+) "([a-z0-9_]+)"/gmu;
+const DEFINE = /^#define (?<name>LAW_[A-Z0-9_]+) "(?<value>[a-z0-9_]+)"/gmu;
 // Any use counts, not just `Law_Fire(..., LAW_X)`: some handlers pick the code
 // into a variable first (destroy_building in objective.sp).
 const CONSTANT = /\bLAW_[A-Z0-9_]+\b/gu;

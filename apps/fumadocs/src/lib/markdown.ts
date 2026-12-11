@@ -5,17 +5,17 @@
 
 import { figures, isFigureName } from "./figures";
 
-const FENCE = /^\s*(```|~~~)/u;
-const ATTRIBUTE = /(\w+)=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/gu;
+const FENCE = /^\s*(?<marker>```|~~~)/u;
+const ATTRIBUTE = /(?<name>\w+)=(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|\{(?<expression>[^}]*)\})/gu;
 
-const SITE_LINK = /<SiteLink\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/SiteLink>)/gu;
-const CARD_SELF_CLOSING = /^(\s*)<Card\s+([^>]*?)\/>\s*$/u;
-const FIGURE = /^\s*<Figure\s+([^>]*?)\/>\s*$/u;
+const SITE_LINK = /<SiteLink\s+(?<attrs>[^>]*?)(?:\/>|>(?<text>[\s\S]*?)<\/SiteLink>)/gu;
+const CARD_SELF_CLOSING = /^(?<indent>\s*)<Card\s+(?<attrs>[^>]*?)\/>\s*$/u;
+const FIGURE = /^\s*<Figure\s+(?<attrs>[^>]*?)\/>\s*$/u;
 const ALT_BRACKET = /[[\]]/gu;
-const CALLOUT_OPEN = /^\s*<Callout(\s[^>]*)?>\s*$/u;
+const CALLOUT_OPEN = /^\s*<Callout(?<attrs>\s[^>]*)?>\s*$/u;
 const CALLOUT_CLOSE = /^\s*<\/Callout>\s*$/u;
-const TITLED_OPEN = /^\s*<(Accordion|Card)\s+([^>]*)>\s*$/u;
-const TAB_OPEN = /^\s*<Tab\s+([^>]*)>\s*$/u;
+const TITLED_OPEN = /^\s*<(?<tag>Accordion|Card)\s+(?<attrs>[^>]*)>\s*$/u;
+const TAB_OPEN = /^\s*<Tab\s+(?<attrs>[^>]*)>\s*$/u;
 const DROPPED_LINE =
 	/^\s*<\/?(?:Steps|Step|Tabs|Accordions|Cards)(?:\s[^>]*)?>\s*$|^\s*<\/(?:Tab|Accordion|Card)>\s*$/u;
 const BLANK_RUNS = /\n{3,}/gu;

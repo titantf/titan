@@ -25,8 +25,8 @@ import type { ClientSession, Id, Owner, StoreItemDoc } from "./items";
 import { consume, grantItems, loadOwned } from "./items";
 import { pruneLoadout } from "./loadout";
 
-const GIFT_RE = /^Item_Gift(\d+)$/u;
-const EXP_RE = /Item_EXPPack(\d+)/u;
+const GIFT_RE = /^Item_Gift(?<amount>\d+)$/u;
+const EXP_RE = /Item_EXPPack(?<amount>\d+)/u;
 
 const notUsable = () =>
 	new InventoryError(400, "NOT_USABLE", "This item cannot be used.");

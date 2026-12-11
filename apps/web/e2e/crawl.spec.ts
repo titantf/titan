@@ -86,7 +86,7 @@ function expectedReason(
 }
 
 const RESOURCE_STATUS_RE =
-	/Failed to load resource: the server responded with a status of (\d+)/u;
+	/Failed to load resource: the server responded with a status of (?<status>\d+)/u;
 
 for (const route of routes) {
 	test(`${route.pattern}`, async ({ page, monitor }, testInfo) => {

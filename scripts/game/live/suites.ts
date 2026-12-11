@@ -72,8 +72,8 @@ async function pluginSuite(
 
 const NEWLINE = /\r?\n/u;
 const BOT_LINE = /\bBOT\b/u;
-const OUTBOX = /outbox=(\d+)/u;
-const DEAD_LETTERS = /dead_letters=(\d+)/u;
+const OUTBOX = /outbox=(?<outbox>\d+)/u;
+const DEAD_LETTERS = /dead_letters=(?<deadLetters>\d+)/u;
 
 const CLASSES = [
 	"scout",

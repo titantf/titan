@@ -29,7 +29,7 @@ const NAMESPACED = /^[a-z][\w-]*(?:[.:][\w-]+)+$/u;
 /** The fixed start of a templated reason: "progression.daily.", "game:", "weekly-". */
 const PREFIX_HEAD = /^[a-z][\w-]*(?:[.:][\w-]*)*$/u;
 const REASON_KEY = /\breason:\s*/gu;
-const STRING = /"([^"\\\n]*)"|'([^'\\\n]*)'|`([^`$\\]*)(\$\{)?/gu;
+const STRING = /"(?<double>[^"\\\n]*)"|'(?<single>[^'\\\n]*)'|`(?<template>[^`$\\]*)(?<interpolation>\$\{)?/gu;
 /** Sentences end without a full stop, and never use an em dash. */
 const BAD_SENTENCE = /[.—]$|—/u;
 

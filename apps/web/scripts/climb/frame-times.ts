@@ -42,7 +42,7 @@ const { values } = parseArgs({
 	},
 });
 
-const FLOOR_SHOWN = /FLOOR\s+(\d+)/u;
+const FLOOR_SHOWN = /FLOOR\s+(?<floor>\d+)/u;
 
 const floors = Number(values.floors);
 const course = makeCourse(dailySeed(dailyNumber()));
@@ -73,7 +73,7 @@ const page = await browser.newPage({
 	isMobile: width <= 500,
 	viewport: { height: Number(values.height), width },
 });
-const ASSET_PATH = /\/assets\/tf\/(.+)$/u;
+const ASSET_PATH = /\/assets\/tf\/(?<path>.+)$/u;
 const ASSET_TYPES: Record<string, string> = {
 	".glb": "model/gltf-binary",
 	".json": "application/json",

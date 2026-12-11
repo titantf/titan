@@ -36,7 +36,7 @@ export async function notify(
 }
 
 /** Legacy mention regex: /(^|[^a-z0-9_])@([a-z0-9_]+)/i. */
-const MENTION_RE = /(^|[^a-z0-9_])@([a-z0-9_]+)/giu;
+const MENTION_RE = /(?<lead>^|[^a-z0-9_])@(?<handle>[a-z0-9_]+)/giu;
 const STEAMID64_RE = /^7656\d{13}$/u;
 const DIGITS_RE = /^\d+$/u;
 /** Bound the fan-out (legacy had none). */

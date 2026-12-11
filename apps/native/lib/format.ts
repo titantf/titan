@@ -54,7 +54,7 @@ const ENTITIES: Record<string, string> = {
 const BLOCK_END_RE = /<\/(?:p|div|li|h[1-6]|blockquote|pre|tr)>/giu;
 const BR_RE = /<br\s*\/?>/giu;
 const TAG_RE = /<[^>]*>/gu;
-const ENTITY_RE = /&(#x?[0-9a-f]+|[a-z]+);/giu;
+const ENTITY_RE = /&(?<entity>#x?[0-9a-f]+|[a-z]+);/giu;
 const BLANK_LINES_RE = /\n{3,}/gu;
 
 /** Sanitized server HTML → readable plain text (React Native has no HTML view). */

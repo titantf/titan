@@ -38,8 +38,8 @@ const LAW_INC = join(
 	"../../../../../game/tf/addons/sourcemod/scripting/include/titan/law/codes.inc"
 );
 
-const DEFINE_RE = /#define LAW_\w+ "([a-z0-9_]+)"/gu;
-const DEAD_RE = /\/\/ law-(?:dead|dynamic): (.*)/gu;
+const DEFINE_RE = /#define LAW_\w+ "(?<law>[a-z0-9_]+)"/gu;
+const DEAD_RE = /\/\/ law-(?:dead|dynamic): (?<reason>.*)/gu;
 const SPACES = /\s+/u;
 /** Contract, quest, mission, bounty and idle codes: never allowlisted. */
 const META_RE =

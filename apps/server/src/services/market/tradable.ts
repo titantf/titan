@@ -19,7 +19,7 @@ export interface TradableDef {
 	type?: string | null;
 }
 
-const FLAIR_FUNCTION_RE = /^flair:(.+)$/iu;
+const FLAIR_FUNCTION_RE = /^flair:(?<name>.+)$/iu;
 const FLAIR_TYPE_RE = /^flair$/iu;
 /** Gift cards are credits and EXP packs are XP. */
 const CURRENCY_LIKE_RE = /gift|exppack/iu;

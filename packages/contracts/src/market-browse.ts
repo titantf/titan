@@ -41,7 +41,7 @@ const flag = z
 	.transform((v) => v === "1");
 const cents = z.coerce.number().int().min(0).max(BROWSE_MAX_PRICE);
 /** 1 to BROWSE_MAX_LIMIT catalogue item ids, separated by commas. */
-const ITEM_IDS_RE = /^[a-f0-9]{24}(,[a-f0-9]{24})*$/iu;
+const ITEM_IDS_RE = /^[a-f0-9]{24}(?:,[a-f0-9]{24})*$/iu;
 const ITEM_IDS_MAX_LENGTH = BROWSE_MAX_LIMIT * 25;
 
 export const browseQuerySchema = z

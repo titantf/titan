@@ -33,7 +33,7 @@ const MAX_QUANTITY = 1_000_000;
  * credit, Titan+ passes, EXP packs). Root only: a mod-authored pack goes live
  * at once on a code the mod picks, so these would mint value.
  */
-export const VALUE_ITEM_FUNCTION_RE = /^Item_(Gift|EXPPack)/iu;
+export const VALUE_ITEM_FUNCTION_RE = /^Item_(?:Gift|EXPPack)/iu;
 
 /** Non-root staff: at most this many of one reward item per pack/challenge. */
 export const NON_ROOT_MAX_REWARD_QUANTITY = 5;

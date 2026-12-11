@@ -5,9 +5,9 @@
  * replaced by "(spoiler)" so link previews never leak it.
  */
 
-const TOKEN_RE = /<(\/?)([a-zA-Z][\w-]*)([^>]*)>|([^<]+)/gu;
+const TOKEN_RE = /<(?<closing>\/?)(?<tag>[a-zA-Z][\w-]*)(?<attrs>[^>]*)>|(?<text>[^<]+)/gu;
 const SPOILER_ATTR_RE = /\bclass="spoiler"/u;
-const ENTITY_RE = /&(#\d+|#x[\da-f]+|amp|lt|gt|quot|apos|nbsp);/giu;
+const ENTITY_RE = /&(?<entity>#\d+|#x[\da-f]+|amp|lt|gt|quot|apos|nbsp);/giu;
 const SPACE_RE = /\s+/gu;
 
 const NAMED: Record<string, string> = {

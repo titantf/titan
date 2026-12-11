@@ -10,11 +10,11 @@ const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//gu;
 const LINE_COMMENT = /^\s*\/\/.*$/gmu;
 /** `import x from "a"`, `import type { X } from "a"`, `export * from "a"`. */
 const FROM_SPEC =
-	/(?:^|[\s;])(?:import|export)\s[^"'`;]*?\bfrom\s*["']([^"']+)["']/gu;
+	/(?:^|[\s;])(?:import|export)\s[^"'`;]*?\bfrom\s*["'](?<spec>[^"']+)["']/gu;
 /** `import "a"` (side effects only). */
-const BARE_SPEC = /(?:^|[\s;])import\s*["']([^"']+)["']/gu;
+const BARE_SPEC = /(?:^|[\s;])import\s*["'](?<spec>[^"']+)["']/gu;
 /** `import("a")`. */
-const DYNAMIC_SPEC = /\bimport\s*\(\s*["']([^"']+)["']\s*\)/gu;
+const DYNAMIC_SPEC = /\bimport\s*\(\s*["'](?<spec>[^"']+)["']\s*\)/gu;
 const SOURCE_FILE = /\.tsx?$/u;
 const TEST_FILE = /\.test\.tsx?$/u;
 

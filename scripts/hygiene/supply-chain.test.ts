@@ -11,12 +11,12 @@ import { TOML, YAML } from "bun";
 const ROOT = join(import.meta.dir, "..", "..");
 const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 const DIGEST = /@sha256:[0-9a-f]{64}$/u;
-const STORE_ENTRY = /^(@[^+@]+\+[^@]+|[^@]+)@/u;
+const STORE_ENTRY = /^(?<name>@[^+@]+\+[^@]+|[^@]+)@/u;
 const LIFECYCLE = ["preinstall", "install", "postinstall"] as const;
-const FROM_LINE = /^FROM\s+(\S+)/gmu;
-const COPY_FROM = /^COPY\s+--from=(\S+)/gmu;
-const SYNTAX_LINE = /^# syntax=(\S+)/mu;
-const IMAGE_LINE = /^\s*image:\s*(\S+)/gmu;
+const FROM_LINE = /^FROM\s+(?<image>\S+)/gmu;
+const COPY_FROM = /^COPY\s+--from=(?<stage>\S+)/gmu;
+const SYNTAX_LINE = /^# syntax=(?<syntax>\S+)/mu;
+const IMAGE_LINE = /^\s*image:\s*(?<image>\S+)/gmu;
 const LOCAL_IMAGE = /^hype-[a-z-]+:/u;
 // dependabot-core, docker_compose file fetcher (FILENAME_REGEX): at most one
 // dotted part after "compose".
@@ -187,7 +187,7 @@ describe("container images", () => {
 		for (const path of dockerfiles) {
 			const text = read(path);
 			const stages = new Set(
-				[...text.matchAll(/^FROM\s+\S+\s+AS\s+(\S+)/gimu)].map((m) => m[1])
+				[...text.matchAll(/^FROM\s+\S+\s+AS\s+(?<stage>\S+)/gimu)].map((m) => m[1])
 			);
 			const refs = [
 				...[...text.matchAll(FROM_LINE)].map((m) => m[1] ?? ""),
@@ -206,7 +206,7 @@ describe("container images", () => {
 		for (const path of dockerfiles) {
 			const text = read(path);
 			for (const [, ref = ""] of text.matchAll(
-				/(?:FROM|--from=)\s*(node:\S+|oven\/bun:\S+)/gu
+				/(?:FROM|--from=)\s*(?<ref>node:\S+|oven\/bun:\S+)/gu
 			)) {
 				const tag = ref.split("@")[0] ?? "";
 				if (tag.startsWith("node:")) {
@@ -255,7 +255,7 @@ describe("container images", () => {
 		for (const path of dockerfiles) {
 			expect(text, path).toContain(`-f ${path}`);
 		}
-		const tags = [...text.matchAll(/-t (hype-[a-z-]+):ci/gu)].map((m) => m[1]);
+		const tags = [...text.matchAll(/-t (?<image>hype-[a-z-]+):ci/gu)].map((m) => m[1]);
 		const sboms = (job?.steps ?? [])
 			.filter((s) => usesAction(s, "anchore/sbom-action"))
 			.map((s) => s.with?.image);

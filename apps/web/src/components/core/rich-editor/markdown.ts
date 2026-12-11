@@ -71,7 +71,7 @@ export const emptyValue = (): Value => [
 	{ children: [{ text: "" }], type: KEYS.p },
 ];
 
-const CODE_SPLIT_RE = /(```[\s\S]*?```|`[^`\n]*`)/gu;
+const CODE_SPLIT_RE = /(?<code>```[\s\S]*?```|`[^`\n]*`)/gu;
 
 /** Applies `fn` to the parts of `markdown` that are not code. */
 function outsideCode(markdown: string, fn: (text: string) => string): string {
@@ -110,9 +110,9 @@ const TAG_ESCAPE_RE =
 	/\\\[(?=\/?(?:color(?::[^\]\n]*)?|center|spoiler|video)\])/giu;
 const MENTION_BRACKET_RE = /@\\\[/gu;
 /** `\[word]` with no link after it is just `[word]`. */
-const PLAIN_BRACKET_RE = /\\\[([^[\]\n]*\])(?![([:])/gu;
+const PLAIN_BRACKET_RE = /\\\[(?<label>[^[\]\n]*\])(?![([:])/gu;
 /** `@name\_`, `:emote\_:` and `https://a/b\_`: the underscore is part of the token. */
-const MENTION_RE = /(^|[^A-Za-z0-9_\\])@((?:[A-Za-z0-9_]|\\_)+)/gmu;
+const MENTION_RE = /(?<lead>^|[^A-Za-z0-9_\\])@(?<name>(?:[A-Za-z0-9_]|\\_)+)/gmu;
 const EMOTE_RE = /:(?:[A-Za-z0-9_]|\\_)+:/gu;
 const URL_RE = /https?:\/\/\S+/giu;
 const ESCAPED_UNDERSCORE_RE = /\\_/gu;
@@ -124,14 +124,14 @@ const TRAILING_SPACE_RE = /[ \t]+$/gmu;
 const END_SPACE_RE = /\s+$/u;
 const BLANK_LINES_RE = /\n{3,}/gu;
 /** `www.titan.tf` and `me@titan.tf` link themselves: no need to spell it out. */
-const WWW_LINK_RE = /\[(www\.[^\]\s]+)\]\(http:\/\/\1\)/giu;
-const EMAIL_LINK_RE = /<([^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)>/gu;
+const WWW_LINK_RE = /\[(?<url>www\.[^\]\s]+)\]\(http:\/\/\1\)/giu;
+const EMAIL_LINK_RE = /<(?<address>[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)>/gu;
 /** `5 \* 3`: a star with a space on both sides, after a word, starts nothing. */
 const SPACED_STAR_RE = /(?<=[\p{L}\p{N}][ \t])\\\*(?=[ \t])/gu;
 /** `\#1 server`: a `#` with no space after it is not a heading. */
 const PLAIN_HASH_RE = /^\\#(?=[^\s#])/gmu;
 /** `\~10 players`: one tilde alone in a paragraph cannot strike anything out. */
-const PARAGRAPH_SPLIT_RE = /(\n{2,})/u;
+const PARAGRAPH_SPLIT_RE = /(?<breaks>\n{2,})/u;
 const TILDE_RE = /~/gu;
 const ESCAPED_TILDE_RE = /\\~/gu;
 /**
@@ -139,10 +139,10 @@ const ESCAPED_TILDE_RE = /\\~/gu;
  * spells the neighbours as `&#x32;_3_&#x34;`. Stars say the same in plain text.
  */
 const INTRAWORD_ITALIC_RE =
-	/(?<!\\)(?:&#x([0-9A-F]+);)?_([^_\n]+)_(?:&#x([0-9A-F]+);)?/giu;
+	/(?<!\\)(?:&#x(?<before>[0-9A-F]+);)?_(?<inner>[^_\n]+)_(?:&#x(?<after>[0-9A-F]+);)?/giu;
 
 /** The first or last letter of those italics is spelled out the same way. */
-const EDGE_ENTITY_RE = /^&#x([0-9A-F]+);|&#x([0-9A-F]+);$/giu;
+const EDGE_ENTITY_RE = /^&#x(?<first>[0-9A-F]+);|&#x(?<last>[0-9A-F]+);$/giu;
 
 const fromEntity = (hex: string | undefined) =>
 	hex ? String.fromCodePoint(Number.parseInt(hex, 16)) : "";

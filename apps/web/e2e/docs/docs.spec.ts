@@ -19,9 +19,9 @@ const SITE_URL = (
 const COMPONENT_TAG =
 	/<\/?(?:SiteLink|Tabs|Tab|Callout|Steps|Step|Accordions|Accordion|Cards|Card)\b/u;
 const FENCE = /^\s*(?:```|~~~)/u;
-const LOC = /<loc>([^<]+)<\/loc>/gu;
-const DOCS_HREF = /href="(\/docs[^"#?]*)(?:#([^"]*))?"/gu;
-const ID_ATTR = /\bid="([^"]+)"/gu;
+const LOC = /<loc>(?<loc>[^<]+)<\/loc>/gu;
+const DOCS_HREF = /href="(?<path>\/docs[^"#?]*)(?:#(?<hash>[^"]*))?"/gu;
+const ID_ATTR = /\bid="(?<id>[^"]+)"/gu;
 
 async function docsPaths(page: Page): Promise<string[]> {
 	const res = await page.request.get("/sitemap.xml");

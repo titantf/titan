@@ -74,13 +74,13 @@ export function tileShape(image: GalleryImage, varied: boolean): TileShape {
 }
 
 const STEAM_NAME =
-	/(?:^|_)(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})_\d+\.\w+$/u;
+	/(?:^|_)(?<year>\d{4})(?<month>\d{2})(?<day>\d{2})(?<hour>\d{2})(?<minute>\d{2})(?<second>\d{2})_\d+\.\w+$/u;
 const EXTENSION = /\.\w+$/u;
 const NUMBER_PREFIX = /^(?:\d+(?:\.\d+)?_)+/u;
 const COPY_MARK = /\s*\(\d+\)$/u;
 const FRAME_MARK = /0{4,}$/u;
 const SEPARATORS = /[_-]+/gu;
-const CAMEL = /([a-z])([A-Z])/gu;
+const CAMEL = /(?<lower>[a-z])(?<upper>[A-Z])/gu;
 const SPACES = /\s+/gu;
 const WORD = /[A-Za-z]{2,}/gu;
 /** Upload ids: 22 letters and digits in mixed case, or a long hex string. */

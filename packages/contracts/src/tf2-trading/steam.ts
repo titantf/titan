@@ -8,7 +8,7 @@ import { z } from "zod";
 export { steamId64Schema } from "../tf2-shared/ids";
 
 const TRADE_OFFER_URL =
-	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=(\d{1,10})&token=([A-Za-z0-9_-]{8})$/u;
+	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=(?<partner>\d{1,10})&token=(?<token>[A-Za-z0-9_-]{8})$/u;
 
 /**
  * A Steam trade offer link exactly as Steam writes it:

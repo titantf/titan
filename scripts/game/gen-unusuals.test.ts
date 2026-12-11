@@ -27,7 +27,7 @@ import { parseKeyValues } from "./keyvalues";
 
 const TRAILING_COMMA = /,$/u;
 const TAUNT_FROM_TABLE =
-	/int g_iLostTauntFrom\[\] =\r?\n\{\r?\n\t(\d+)\r?\n\};/u;
+	/int g_iLostTauntFrom\[\] =\r?\n\{\r?\n\t(?<from>\d+)\r?\n\};/u;
 
 const ITEMS_GAME = `
 "items_game"

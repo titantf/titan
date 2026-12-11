@@ -30,7 +30,7 @@ import { PLUGIN_SECTIONS } from "./plugin-sections";
 
 /* --------------------------------- sources -------------------------------- */
 
-const INCLUDE_RE = /^\s*#\s*(?:try)?include\s*([<"])([^>"]+)[>"]/u;
+const INCLUDE_RE = /^\s*#\s*(?:try)?include\s*(?<bracket>[<"])(?<name>[^>"]+)[>"]/u;
 const VENDOR_INCLUDE = join(SCRIPTING, "include");
 const TITAN_INCLUDE = join(VENDOR_INCLUDE, "titan");
 
@@ -150,10 +150,10 @@ export function readArgs(
 	throw new Error("unterminated argument list");
 }
 
-const LITERAL_RE = /"((?:[^"\\]|\\.)*)"/gu;
+const LITERAL_RE = /"(?<body>(?:[^"\\]|\\.)*)"/gu;
 const ONLY_LITERALS_RE = /^(?:\s*"(?:[^"\\]|\\.)*"\s*)+$/u;
 
-const ESCAPE_RE = /\\(.)/gu;
+const ESCAPE_RE = /\\(?<char>.)/gu;
 const SP_EXT_RE = /\.sp$/u;
 const LAST_ALIAS_RE = /,[^,]*$/u;
 
@@ -275,8 +275,8 @@ interface Registration {
 	subkey: string;
 }
 
-const REG_RE = /\b(RegConsoleCmd|RegAdminCmd)\s*\(/gu;
-const INDEXED_RE = /^(\w+)\s*\[\s*\w+\s*\](\s*\[\s*0\s*\])?$/u;
+const REG_RE = /\b(?<fn>RegConsoleCmd|RegAdminCmd)\s*\(/gu;
+const INDEXED_RE = /^(?<name>\w+)\s*\[\s*\w+\s*\](?<zeroSubscript>\s*\[\s*0\s*\])?$/u;
 const WEB_REGISTER_RE = /\bWeb_Register\s*\(/gu;
 
 /**
@@ -412,8 +412,8 @@ export interface Convar {
 }
 
 const CONVAR_RE = /\bCreateConVar\s*\(/gu;
-const DEFINE_STRING_RE = /^\s*#define\s+(\w+)\s+("(?:[^"\\]|\\.)*")/gmu;
-const AUTOEXEC_RE = /\bAutoExecConfig\s*\(\s*true\s*,\s*"([^"]+)"/u;
+const DEFINE_STRING_RE = /^\s*#define\s+(?<name>\w+)\s+(?<value>"(?:[^"\\]|\\.)*")/gmu;
+const AUTOEXEC_RE = /\bAutoExecConfig\s*\(\s*true\s*,\s*"(?<config>[^"]+)"/u;
 const FLOAT_TRAILING_RE = /\.0$/u;
 
 const bound = (has: string | undefined, value: string | undefined) =>

@@ -31,9 +31,9 @@ import {
 } from "./services/coinflip/fair";
 import { doc } from "./testing/docs";
 
-const JS_BLOCK = /```js\n([\s\S]*?)```/gu;
-const PY_BLOCK = /```python\n([\s\S]*?)```/gu;
-const FUNCTION_NAME = /function (\w+)\(/u;
+const JS_BLOCK = /```js\n(?<code>[\s\S]*?)```/gu;
+const PY_BLOCK = /```python\n(?<code>[\s\S]*?)```/gu;
+const FUNCTION_NAME = /function (?<name>\w+)\(/u;
 
 type Fn = (...args: never[]) => unknown;
 

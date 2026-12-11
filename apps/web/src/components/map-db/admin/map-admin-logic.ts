@@ -34,9 +34,9 @@ type Parsed =
 	| { error: string; value?: undefined }
 	| { error?: undefined; value: string | null };
 
-const PROFILES_URL = /steamcommunity\.com\/profiles\/(\d+)/iu;
+const PROFILES_URL = /steamcommunity\.com\/profiles\/(?<steamId>\d+)/iu;
 const VANITY_URL = /steamcommunity\.com\/id\//iu;
-const WORKSHOP_URL = /[?&]id=(\d+)/u;
+const WORKSHOP_URL = /[?&]id=(?<id>\d+)/u;
 const CAMERA_SEPARATORS = /[_-]+/gu;
 
 /** A SteamID64, or a steamcommunity.com/profiles/ link; empty is none. */

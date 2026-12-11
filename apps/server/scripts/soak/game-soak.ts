@@ -267,7 +267,7 @@ function procStat(pid: number): { cpu: number; rss: number } | null {
 		const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
 		const cpu = (Number(fields[11]) + Number(fields[12])) / CLK_TCK;
 		const status = readFileSync(`/proc/${pid}/status`, "utf8");
-		const rss = Number(/VmRSS:\s+(\d+)/u.exec(status)?.[1] ?? "0") * 1024;
+		const rss = Number(/VmRSS:\s+(?<rssKb>\d+)/u.exec(status)?.[1] ?? "0") * 1024;
 		return { cpu, rss };
 	} catch {
 		return null;
@@ -1505,7 +1505,7 @@ function apiLogStats() {
 			continue;
 		}
 		for (const m of text.matchAll(
-			/\{"method":"(\w+)","path":"([^"]+)"[^\n]*?"status":(\d+),"durationMs":(\d+)/gu
+			/\{"method":"(?<method>\w+)","path":"(?<path>[^"]+)"[^\n]*?"status":(?<status>\d+),"durationMs":(?<durationMs>\d+)/gu
 		)) {
 			const path = String(m[2])
 				.replace(/players\/\d+\/snapshot/u, "players/:id/snapshot")
@@ -1517,7 +1517,7 @@ function apiLogStats() {
 			r.status[String(m[3])] = (r.status[String(m[3])] ?? 0) + 1;
 			byRoute[k] = r;
 		}
-		for (const m of text.matchAll(/"message":"([^"]{0,120})/gu)) {
+		for (const m of text.matchAll(/"message":"(?<message>[^"]{0,120})/gu)) {
 			const k = String(m[1]);
 			errors[k] = (errors[k] ?? 0) + 1;
 		}

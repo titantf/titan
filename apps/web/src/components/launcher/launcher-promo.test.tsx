@@ -56,8 +56,8 @@ const DISABLED = /\sdisabled(?:=|\s|>)|aria-disabled="true"/u;
 
 /** The list is named by its "Other platforms" label. */
 const LABELLED_LIST =
-	/<span[^>]* id="([^"]+)"[^>]*>Other platforms<\/span><ul aria-labelledby="\1"/u;
-const HREF = /<a [^>]*href="([^"]+)"/gu;
+	/<span[^>]* id="(?<id>[^"]+)"[^>]*>Other platforms<\/span><ul aria-labelledby="\1"/u;
+const HREF = /<a [^>]*href="(?<href>[^"]+)"/gu;
 /** The main slot with nothing inside. */
 const EMPTY_MAIN = /^<div [^>]*data-launcher-main="none"[^>]*><\/div>$/u;
 const UNSIGNED = LAUNCHER_COPY.unsignedWindows.replace("'", "&#x27;");

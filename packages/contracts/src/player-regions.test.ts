@@ -14,7 +14,7 @@ import {
 } from "./player-regions";
 
 const ISO2 = /^[A-Z]{2}$/u;
-const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gmu;
+const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"(?<spec>[^"]+)";/gmu;
 /** Country codes the site knows (the server's COUNTRY_NAMES; pinned there too). */
 const KNOWN_CODES = 243;
 

@@ -34,7 +34,7 @@ export interface ClientId {
 	version: string;
 }
 
-const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:[-+][0-9A-Za-z.+-]*)?$/u;
+const SEMVER_RE = /^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)(?:[-+][0-9A-Za-z.+-]*)?$/u;
 
 const isClientApp = (value: string): value is ClientApp =>
 	(CLIENT_APPS as readonly string[]).includes(value);

@@ -15,7 +15,7 @@ import { join } from "node:path";
 const SRC = join(import.meta.dir, "..");
 const USE_CLIENT =
 	/^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*["']use client["']/u;
-const IMPORT = /import\s+(type\s+)?\{([^}]*)\}\s+from\s+["']@\/([^"']+)["']/gu;
+const IMPORT = /import\s+(?<typeOnly>type\s+)?\{(?<names>[^}]*)\}\s+from\s+["']@\/(?<spec>[^"']+)["']/gu;
 const TS_FILE = /\.tsx?$/u;
 const TEST_FILE = /\.test\.tsx?$/u;
 const AS_ALIAS = /\s+as\s+/u;
@@ -146,7 +146,7 @@ describe("accessible triggers", () => {
 		"workshop",
 	];
 	const files = AREAS.flatMap((area) => walk(join(SRC, "components", area)));
-	const BUTTON = /<Button\b((?:[^<>]|<[^<>]*>|<[^<>]*<[^<>]*>[^<>]*>)*?)>/gu;
+	const BUTTON = /<Button\b(?<attrs>(?:[^<>]|<[^<>]*>|<[^<>]*<[^<>]*>[^<>]*>)*?)>/gu;
 
 	test("popup triggers render as a button, not a span/div wrapper", () => {
 		const offenders = files.filter((file) =>

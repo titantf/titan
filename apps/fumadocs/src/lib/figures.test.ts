@@ -11,16 +11,16 @@ const figuresDir = join(app, "public/figures");
 const contentDir = join(app, "content/docs");
 
 const SVG_TAG = /<svg\b[^>]*>/u;
-const WIDTH = /\swidth="([\d.]+)"/u;
-const HEIGHT = /\sheight="([\d.]+)"/u;
-const VIEW_BOX = /\sviewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/u;
+const WIDTH = /\swidth="(?<width>[\d.]+)"/u;
+const HEIGHT = /\sheight="(?<height>[\d.]+)"/u;
+const VIEW_BOX = /\sviewBox="[-\d.]+ [-\d.]+ (?<width>[\d.]+) (?<height>[\d.]+)"/u;
 // A reference that leaves the file: an http(s) or protocol-relative URL in
 // href, src or CSS url(). Namespace declarations (xmlns) are not loads.
 const EXTERNAL_LOAD =
 	/(?:href|src)\s*=\s*["'](?:https?:)?\/\/|url\(\s*["']?(?:https?:)?\/\//iu;
-const FIGURE_TAG = /<Figure\b([^>]*)>/gu;
-const NAME_ATTRIBUTE = /\bname="([^"]*)"/u;
-const FENCE = /^\s*(```|~~~)/u;
+const FIGURE_TAG = /<Figure\b(?<attrs>[^>]*)>/gu;
+const NAME_ATTRIBUTE = /\bname="(?<name>[^"]*)"/u;
+const FENCE = /^\s*(?<marker>```|~~~)/u;
 
 /** The picture's own size: width and height, or the viewBox without them. */
 function svgSize(svg: string): { height: number; width: number } {

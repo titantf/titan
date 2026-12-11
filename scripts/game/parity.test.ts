@@ -68,9 +68,9 @@ function body(source: string, signature: string): string {
 describe("settings offered in game are read by a plugin", () => {
 	const settings = read("titan-players/settings.sp");
 	const keysBlock = settings.match(
-		/g_sDefKeys\[\]\[\]\s*=\s*\{([\s\S]*?)\};/u
+		/g_sDefKeys\[\]\[\]\s*=\s*\{(?<body>[\s\S]*?)\};/u
 	)?.[1];
-	const keys = [...(keysBlock ?? "").matchAll(/"([A-Za-z]+)"/gu)].map(
+	const keys = [...(keysBlock ?? "").matchAll(/"(?<key>[A-Za-z]+)"/gu)].map(
 		(m) => m[1] as string
 	);
 	/** Inert on purpose (with the reason); anything else must have a reader. */

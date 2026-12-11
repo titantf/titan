@@ -14,12 +14,12 @@ const SCRIPTING = join(
 );
 
 const TABLE_LINE = [
-	/^\s*(\/\/.*)?$/u,
-	/^(static |const |public |stock )*(char|int|float|bool) \w+(\[[\w +]*\])+ =\s*$/u,
+	/^\s*(?:\/\/.*)?$/u,
+	/^(?:static |const |public |stock )*(?:char|int|float|bool) \w+(?:\[[\w +]*\])+ =\s*$/u,
 	/^\s*[{}];?\s*$/u,
-	/^\s*"[^"]*",?\s*(\/\/.*)?$/u,
+	/^\s*"[^"]*",?\s*(?:\/\/.*)?$/u,
 	// One number, or a row of them (generated tables such as taunt_data.sp).
-	/^\s*(-?[\d.]+,\s*)*-?[\d.]+,?\s*(\/\/.*)?$/u,
+	/^\s*(?:-?[\d.]+,\s*)*-?[\d.]+,?\s*(?:\/\/.*)?$/u,
 ];
 
 const LINE_BREAK = /\r?\n/u;

@@ -15,7 +15,7 @@ import { withTicketStatus } from "./shared";
 
 const YOUTUBE_ID = /^[\w-]{11}$/u;
 const YOUTUBE_HOST_PREFIX = /^(?:www\.|m\.|music\.)/u;
-const YOUTUBE_PATH_ID = /^\/(?:shorts|live|embed)\/([\w-]{11})/u;
+const YOUTUBE_PATH_ID = /^\/(?:shorts|live|embed)\/(?<id>[\w-]{11})/u;
 
 /** Canonical YouTube watch URL, or null if `link` is not a YouTube video link. */
 export function normalizeYoutubeLink(link: string): string | null {

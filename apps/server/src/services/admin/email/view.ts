@@ -43,7 +43,7 @@ export interface Viewer {
 }
 
 const RULE_PREFIX = "hype staff email: ";
-const RULE_MARKER = /\(user ([a-f0-9]{24})\)$/u;
+const RULE_MARKER = /\(user (?<userId>[a-f0-9]{24})\)$/u;
 
 /** Name of a rule hype creates; names the user so a lost row can be found again. */
 export const hypeRuleName = (address: string, userId: string): string =>

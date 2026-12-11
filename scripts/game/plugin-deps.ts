@@ -103,13 +103,13 @@ export interface PluginDeps {
 	plugin: string;
 }
 
-const INCLUDE_RE = /^\s*#\s*(?:try)?include\s*([<"])([^>"]+)[>"]/u;
+const INCLUDE_RE = /^\s*#\s*(?:try)?include\s*(?<bracket>[<"])(?<name>[^>"]+)[>"]/u;
 const DEFINE_RE =
-	/^\s*#\s*(define|undef)\s+(REQUIRE_EXTENSIONS|REQUIRE_PLUGIN)\b/u;
+	/^\s*#\s*(?<directive>define|undef)\s+(?<name>REQUIRE_EXTENSIONS|REQUIRE_PLUGIN)\b/u;
 const EXT_RE =
-	/public\s+Extension(?::|\s+)__ext_\w+\s*=\s*\{([\s\S]*?)\}\s*;?/gu;
+	/public\s+Extension(?::|\s+)__ext_\w+\s*=\s*\{(?<body>[\s\S]*?)\}\s*;?/gu;
 const PL_RE =
-	/public\s+SharedPlugin(?::|\s+)__pl_\w+\s*=\s*\{([\s\S]*?)\}\s*;?/gu;
+	/public\s+SharedPlugin(?::|\s+)__pl_\w+\s*=\s*\{(?<body>[\s\S]*?)\}\s*;?/gu;
 const DIR_PREFIX = /^.*\//u;
 const SP_EXT = /\.sp$/u;
 const SMX_EXT = /\.smx$/u;

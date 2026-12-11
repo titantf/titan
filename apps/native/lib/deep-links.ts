@@ -70,7 +70,7 @@ const RULES: Rule[] = [
 	fixed("/leaderboards(?:/overall)?", "/leaderboards"),
 ];
 
-const SCHEME_RE = /^([a-z][a-z0-9+.-]*):/iu;
+const SCHEME_RE = /^(?<scheme>[a-z][a-z0-9+.-]*):/iu;
 const SAFE_PATH_RE = /^\/(?!\/)[\w\-./~%]*$/u;
 const LEADING_SLASHES_RE = /^\/+/u;
 const TRAILING_SLASHES_RE = /\/+$/u;

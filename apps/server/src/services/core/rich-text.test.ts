@@ -22,7 +22,7 @@ const { buildRenderContext, renderForumMarkdown } = await import(
 	"../forum/format"
 );
 
-const LINK_RE = /<a [^>]*href="([^"]*)"/gu;
+const LINK_RE = /<a [^>]*href="(?<href>[^"]*)"/gu;
 const SCRIPT_URL_RE = /(?:href|src)="\s*javascript:/iu;
 const IMG_ONERROR_RE = /<img[^>]*onerror/iu;
 const EVENT_ATTR_RE = /<[a-z]+[^>]*\son[a-z]+=/iu;

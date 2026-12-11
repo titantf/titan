@@ -15,7 +15,7 @@ import {
 	rankTimeLimitSeconds,
 } from "./contract-ranks";
 
-const FROM_RE = /from\s+"([^"]+)"/gu;
+const FROM_RE = /from\s+"(?<spec>[^"]+)"/gu;
 
 describe("rank ladder", () => {
 	test("every rank has a name and a default inside the admin limits", () => {

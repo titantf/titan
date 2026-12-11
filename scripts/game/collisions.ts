@@ -76,7 +76,7 @@ const NATIVE_RE = /\bCreateNative\s*\(/gu;
 const LIBRARY_RE = /\bRegPluginLibrary\s*\(/gu;
 const AUTOEXEC_RE = /\bAutoExecConfig\s*\(/gu;
 const SP_EXT_RE = /\.sp$/u;
-const DEFINE_STRING_RE = /^\s*#define\s+(\w+)\s+("(?:[^"\\]|\\.)*")/gmu;
+const DEFINE_STRING_RE = /^\s*#define\s+(?<name>\w+)\s+(?<value>"(?:[^"\\]|\\.)*")/gmu;
 
 const lineOf = (code: string, index: number) =>
 	code.slice(0, index).split("\n").length;
@@ -338,7 +338,7 @@ function vendored(all: boolean): VendorEntry[] {
 /* ------------------------------ stock sources ----------------------------- */
 
 const STOCK_RE =
-	/\b(RegConsoleCmd|RegAdminCmd|RegServerCmd|CreateConVar|CreateNative|RegPluginLibrary)\s*\(\s*"([^"]+)"/gu;
+	/\b(?<kind>RegConsoleCmd|RegAdminCmd|RegServerCmd|CreateConVar|CreateNative|RegPluginLibrary)\s*\(\s*"(?<name>[^"]+)"/gu;
 const STOCK_KIND: Record<string, Kind> = {
 	RegConsoleCmd: "command",
 	RegAdminCmd: "command",

@@ -149,7 +149,7 @@ export interface SubtitleParts {
 	text: string;
 }
 
-const COUNT = /\(?\s*(\d[\d,]*)\s*\/\s*(\d[\d,]*)\s*\)?/u;
+const COUNT = /\(?\s*(?<done>\d[\d,]*)\s*\/\s*(?<total>\d[\d,]*)\s*\)?/u;
 const DASH = /\s+[–—]\s+/u;
 const COMMA = /,/gu;
 const TRAILING = /[\s–—-]+$/u;

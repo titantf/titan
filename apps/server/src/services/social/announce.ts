@@ -68,7 +68,7 @@ export async function announcePublished(
 }
 
 const DISCORD_MARKDOWN = /[\\*_~|>#[\]()`<]/gu;
-const URL_SCHEME = /([a-z][a-z0-9+.-]*):(?=\/\/)/giu;
+const URL_SCHEME = /(?<scheme>[a-z][a-z0-9+.-]*):(?=\/\/)/giu;
 const LINE_BREAKS = /\s*[\r\n]+\s*/gu;
 const TRAILING_BACKSLASHES = /\\+$/u;
 

@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 	title: "Avatar backdrops preview",
 };
 
-const SYMBOL_OPEN = /^<svg[^>]*><symbol id="s" (viewBox="[^"]+")>/u;
+const SYMBOL_OPEN = /^<svg[^>]*><symbol id="s" (?<viewBox>viewBox="[^"]+")>/u;
 
 /**
  * A class silhouette as a see-through picture, like a saved look. The files

@@ -12,8 +12,8 @@
 export const STEAMID64_BASE = 76_561_197_960_265_728n;
 const MAX_ACCOUNT_ID = 0xff_ff_ff_ffn;
 
-const STEAM2_RE = /^STEAM_[0-5]:([01]):(\d+)$/iu;
-const STEAM3_RE = /^\[?U:1:(\d+)\]?$/iu;
+const STEAM2_RE = /^STEAM_[0-5]:(?<y>[01]):(?<z>\d+)$/iu;
+const STEAM3_RE = /^\[?U:1:(?<accountId>\d+)\]?$/iu;
 const DIGITS_RE = /^\d+$/u;
 const STEAMID64_RE = /^\d{17}$/u;
 

@@ -37,7 +37,7 @@ const NAMED: Record<string, string> = {
 	yen: "¥",
 };
 
-const ENTITY = /&(#x[0-9a-fA-F]{1,6}|#\d{1,7}|[a-zA-Z][a-zA-Z0-9]{0,31});/gu;
+const ENTITY = /&(?<entity>#x[0-9a-fA-F]{1,6}|#\d{1,7}|[a-zA-Z][a-zA-Z0-9]{0,31});/gu;
 
 /** Decodes HTML entities once (an encoded `&amp;lt;` becomes `&lt;`, not `<`). */
 export function decodeHtmlEntities(text: string): string {

@@ -23,7 +23,7 @@ const page = readFileSync(PAGE, "utf8");
 const section = page.slice(page.indexOf("## Team missions"));
 
 const ROW =
-	/^\| (\d+)(?: to (\d+)| or more)? \| ([\d.]+)× \| (\d+) \| (\d+) \|\r?$/gmu;
+	/^\| (?<from>\d+)(?: to (?<to>\d+)| or more)? \| (?<factor>[\d.]+)× \| (?<goal>\d+) \| (?<playingTo>\d+) \|\r?$/gmu;
 const TABLE_POINTS = 50;
 
 describe("team missions docs (progression/quests.mdx)", () => {

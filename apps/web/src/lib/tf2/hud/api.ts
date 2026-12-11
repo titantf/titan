@@ -77,7 +77,7 @@ export interface CompiledZip {
 	name: string;
 }
 
-const ZIP_NAME = /filename="([^"]+)"/u;
+const ZIP_NAME = /filename="(?<filename>[^"]+)"/u;
 const FALLBACK_ZIP = "titan-hud.zip";
 
 /** Posts the layout to the compiler; a refusal throws the API's own error. */

@@ -118,7 +118,7 @@ export function startOfMonth(now = new Date()): Date {
 }
 
 /** `host[:port]` — what `steam://connect/` accepts (GameServer.alias / address). */
-export const CONNECT_TARGET_RE = /^[\w.-]+(:\d{1,5})?$/u;
+export const CONNECT_TARGET_RE = /^[\w.-]+(?::\d{1,5})?$/u;
 
 /** Admin form field: the connect alias is a `host[:port]` or empty (→ address). */
 export const connectAliasSchema = z

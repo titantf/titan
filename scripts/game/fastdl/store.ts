@@ -19,10 +19,10 @@ export interface Config {
 
 function decodeXml(text: string): string {
 	return text
-		.replace(/&#x([0-9a-f]+);/giu, (_, h) =>
+		.replace(/&#x(?<hex>[0-9a-f]+);/giu, (_, h) =>
 			String.fromCodePoint(Number.parseInt(h, 16))
 		)
-		.replace(/&#(\d+);/gu, (_, d) => String.fromCodePoint(Number(d)))
+		.replace(/&#(?<code>\d+);/gu, (_, d) => String.fromCodePoint(Number(d)))
 		.replace(/&lt;/gu, "<")
 		.replace(/&gt;/gu, ">")
 		.replace(/&quot;/gu, '"')
@@ -41,7 +41,7 @@ export function parseList(xml: string): {
 	objects: Array<RemoteObject & { key: string }>;
 } {
 	const objects: Array<RemoteObject & { key: string }> = [];
-	for (const m of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/gu)) {
+	for (const m of xml.matchAll(/<Contents>(?<body>[\s\S]*?)<\/Contents>/gu)) {
 		const body = m[1] ?? "";
 		const key = tag(body, "Key");
 		if (key === undefined) {
