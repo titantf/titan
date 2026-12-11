@@ -6,8 +6,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import { profileHref, UserAvatar } from "@/components/core/user-chip";
 import { nameColorStyle } from "@/lib/name-color";
+import type { Birthday } from "./birthday";
 import {
-	type Birthday,
 	birthdayGiftHref,
 	formatBirthday,
 	untilText,

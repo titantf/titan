@@ -1,10 +1,9 @@
 "use client";
 
-import { lazy, type ReactNode } from "react";
-import {
-	preloadChunk,
-	type TriggerElement,
-} from "@/components/core/lazy-dialog";
+import type { ReactNode } from "react";
+import { lazy } from "react";
+import type { TriggerElement } from "@/components/core/lazy-dialog";
+import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import type { EmoteLite } from "./types";
 

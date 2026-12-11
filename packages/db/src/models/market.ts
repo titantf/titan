@@ -4,7 +4,8 @@
 // Legacy tables: store_market, mysterybox, mysterybox_item, trade_offer,
 // trade_item. Credits are integer cents (legacy DECIMAL dollars × 100).
 // Item references point at the shared item models in ./items.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { exemptLegacy, legacyField, legacyPlugin } from "../lib/legacy";
 import type { LegacyTableEntry } from "../lib/legacy-table-map";

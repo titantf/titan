@@ -6,18 +6,15 @@
 import { searchParamsSchema } from "@hype/contracts/tf2-trading/query";
 import { steamId64Schema } from "@hype/contracts/tf2-trading/steam";
 import { z } from "zod";
-
-import {
-	type AppContext,
-	objectId,
-	type RateLimitOptions,
-	rateLimit,
-} from "../../lib/http";
+import type { AppContext, RateLimitOptions } from "../../lib/http";
+import { objectId, rateLimit } from "../../lib/http";
+import type {
+	SteamActor,
+	TradingActor,
+} from "../../services/tf2/trading/access";
 import {
 	requireSignedIn,
 	requireSteamActor,
-	type SteamActor,
-	type TradingActor,
 } from "../../services/tf2/trading/access";
 
 /** The reader of a public route: the signed-in user, or null. */

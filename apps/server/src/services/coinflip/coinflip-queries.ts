@@ -9,12 +9,8 @@ import type {
 	ItemView,
 } from "@hype/contracts/coinflip";
 import type { CursorPage } from "@hype/contracts/pagination";
-import {
-	CoinflipItemModel,
-	CoinflipModel,
-	type CoinflipSide,
-	type mongoose,
-} from "@hype/db";
+import type { CoinflipSide, mongoose } from "@hype/db";
+import { CoinflipItemModel, CoinflipModel } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { joinRange, SIDE_NAMES } from "./coinflips";

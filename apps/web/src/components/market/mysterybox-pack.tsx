@@ -2,7 +2,8 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import type { RefObject } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { playSfx } from "@/lib/sfx";

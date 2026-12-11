@@ -1,13 +1,13 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
-import {
-	SUBSCRIBER_STATUSES,
-	type SubscriberPage,
-	type SubscriberRow,
-	type SubscriberSort,
-	type SubscriberStatus,
+import type {
+	SubscriberPage,
+	SubscriberRow,
+	SubscriberSort,
+	SubscriberStatus,
 } from "@hype/contracts/staff-people";
+import { SUBSCRIBER_STATUSES } from "@hype/contracts/staff-people";
 import { Button } from "@hype/ui/components/button";
 import {
 	keepPreviousData,
@@ -20,11 +20,10 @@ import { useEffect, useState } from "react";
 
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
-
+import type { FilterOption } from "./kit/controls";
 import {
 	FilterBar,
 	FilterChips,
-	type FilterOption,
 	Pager,
 	SearchField,
 	SortSelect,
@@ -32,13 +31,12 @@ import {
 import { EmptyState, Panel, StaffPage } from "./kit/surface";
 import { pageOf, useUrlFilters } from "./kit/use-url-filters";
 import { LoadError, RowsSkeleton } from "./people/list-states";
+import type { RenewsFilter, SourceFilter } from "./people/subscriber-filters";
 import {
 	EMPTY_STATE,
 	RENEWS_OPTIONS,
-	type RenewsFilter,
 	renewsOf,
 	SOURCE_OPTIONS,
-	type SourceFilter,
 	STATUS_LABEL,
 	SUBSCRIBER_DEFAULTS,
 	sortOf,

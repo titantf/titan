@@ -3,8 +3,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { OpenSection } from "@/components/core/open-section";
-
-import { type Chapter, type ChapterStatus, STATUS_LABEL } from "./legends-data";
+import type { Chapter, ChapterStatus } from "./legends-data";
+import { STATUS_LABEL } from "./legends-data";
 
 /** The status chip and the line next to it: whether it is live, and where. */
 function StatusLine({

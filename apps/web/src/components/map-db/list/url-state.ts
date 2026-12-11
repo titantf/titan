@@ -1,10 +1,9 @@
+import type { MapMode, MapSort } from "@hype/contracts/maps-limits";
 import {
 	isMapMode,
 	MAP_DEFAULT_SORT,
 	MAP_SEARCH_MAX,
 	MAP_SORTS,
-	type MapMode,
-	type MapSort,
 } from "@hype/contracts/maps-limits";
 
 /** What the map list shows, kept in the URL as `?sort=&mode=&q=`. */

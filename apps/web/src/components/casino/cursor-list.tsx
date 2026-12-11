@@ -8,7 +8,8 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { type QueryKey, useInfiniteQuery } from "@tanstack/react-query";
+import type { QueryKey } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { QueryView } from "@/components/site/query-state";

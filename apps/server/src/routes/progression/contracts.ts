@@ -11,8 +11,8 @@ import {
 	STAFF_CONTRACT_FILTER,
 } from "@hype/db";
 import { Hono } from "hono";
-
-import { type AppEnv, currentUser, requireUser } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { currentUser, requireUser } from "../../lib/http";
 
 interface TaskLean {
 	_id: mongoose.Types.ObjectId;

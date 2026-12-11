@@ -10,9 +10,9 @@ import { z } from "zod";
 
 import type { CursorPage } from "../pagination";
 import { objectIdSchema, steamId64Schema } from "../tf2-shared/ids";
+import type { CreationKind } from "./common";
 import {
 	browseSortSchema,
-	type CreationKind,
 	creationNameSchema,
 	slugSchema,
 	visibilitySchema,

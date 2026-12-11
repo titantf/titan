@@ -1,12 +1,8 @@
 // Public player card shared by every leaderboard.
 import type { PlayerRef } from "@hype/contracts/stats";
 import { mongoose, ProfileModel } from "@hype/db";
-
-import {
-	BIRTHDAY_PROJECTION,
-	isBirthdayToday,
-	type StoredBirthday,
-} from "../core/birthday";
+import type { StoredBirthday } from "../core/birthday";
+import { BIRTHDAY_PROJECTION, isBirthdayToday } from "../core/birthday";
 import { FLAIR_PROFILE_FIELD, flairRefOf } from "../flair/ref";
 import {
 	activeLoadoutPreset,

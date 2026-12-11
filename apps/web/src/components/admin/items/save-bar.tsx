@@ -1,9 +1,7 @@
 "use client";
 
-import {
-	STAFF_ITEM_FIELD_BY_KEY,
-	type StaffItemFieldChange,
-} from "@hype/contracts/staff-item-registry";
+import type { StaffItemFieldChange } from "@hype/contracts/staff-item-registry";
+import { STAFF_ITEM_FIELD_BY_KEY } from "@hype/contracts/staff-item-registry";
 import { Button } from "@hype/ui/components/button";
 import { Spinner } from "@hype/ui/components/spinner";
 import { RotateCcwIcon, SaveIcon } from "lucide-react";

@@ -6,7 +6,8 @@ import {
 } from "@hype/contracts/chemistry-rules";
 import { isCraftedQuality } from "@hype/contracts/items";
 import { LISTING_PRICE_MULTIPLIER } from "@hype/contracts/market-limits";
-import { type mongoose, StoreItemModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { StoreItemModel } from "@hype/db";
 
 import { dollars, MarketError } from "./common";
 

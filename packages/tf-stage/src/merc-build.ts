@@ -4,24 +4,14 @@
 
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-
-import {
-	type Dressed,
-	ITEM_MARK,
-	noteRestPose,
-	putOn,
-	type StageItem,
-} from "./dress";
-import { type GazeRig, measureGazeRig } from "./head-turn";
+import type { Dressed, StageItem } from "./dress";
+import { ITEM_MARK, noteRestPose, putOn } from "./dress";
+import type { GazeRig } from "./head-turn";
+import { measureGazeRig } from "./head-turn";
 import type { StageKit } from "./kit";
 import { tameMetal } from "./materials";
-import {
-	applyStance,
-	type Breath,
-	breathing,
-	type Stances,
-	stanceFor,
-} from "./stance";
+import type { Breath, Stances } from "./stance";
+import { applyStance, breathing, stanceFor } from "./stance";
 import type { TeamSkin } from "./team-skins";
 import { drawnBounds, eachBone, eachMesh } from "./tree";
 

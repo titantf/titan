@@ -3,7 +3,8 @@
 // ServerNews — legacy `news` (the in-game news feed). Re-exported by
 // ./servers, where the rest of the package's models live; kept in its own file
 // because that file is at its length limit.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

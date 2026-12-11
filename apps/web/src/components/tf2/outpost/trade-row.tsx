@@ -6,7 +6,8 @@
 // comments, closed until the count is pressed. When the row is too long the
 // arrow and the wanted items move to the next line together.
 
-import { type Listing, tradeOfferPartner } from "@hype/contracts/tf2-trading";
+import type { Listing } from "@hype/contracts/tf2-trading";
+import { tradeOfferPartner } from "@hype/contracts/tf2-trading";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {

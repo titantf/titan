@@ -2,10 +2,8 @@
 // that carries just the attributes it sets (an attribute left out means
 // "any" in a requirement, so a stored null must not leave as a value).
 
-import {
-	type ItemSpec,
-	SPEC_ATTRIBUTES,
-} from "@hype/contracts/tf2-trading/item-spec";
+import type { ItemSpec } from "@hype/contracts/tf2-trading/item-spec";
+import { SPEC_ATTRIBUTES } from "@hype/contracts/tf2-trading/item-spec";
 import type {
 	DescribedItem,
 	OwnedItem,

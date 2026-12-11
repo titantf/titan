@@ -29,7 +29,8 @@ import {
 	makeUser,
 	setupTestDb,
 } from "../services/casino/test-helpers";
-import { type LiveJobs, startLiveJobs } from "./live";
+import type { LiveJobs } from "./live";
+import { startLiveJobs } from "./live";
 import { QUEUE_SAFETY_WAKE_MS } from "./queue/dispatcher";
 import { DUE_MARGIN_MS } from "./stream/arming";
 import { seedingTransitions, TRIGGER_KEY } from "./stream/triggers";

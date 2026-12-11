@@ -1,4 +1,5 @@
-import { hasRole, type Role } from "@hype/auth/role-rank";
+import type { Role } from "@hype/auth/role-rank";
+import { hasRole } from "@hype/auth/role-rank";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 

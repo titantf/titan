@@ -8,17 +8,13 @@
  * frames, a slow link), the map is hidden rather than clipped into.
  */
 
-import {
-	type Course,
-	ZONES,
-	type Zone,
-	zoneIndex,
-} from "@hype/contracts/climb-engine";
+import type { Course, Zone } from "@hype/contracts/climb-engine";
+import { ZONES, zoneIndex } from "@hype/contracts/climb-engine";
 import type { PlayPlace, PlayStage } from "@hype/tf-stage";
-import { type Clearance, fetchClearance, type Vec3, wayHit } from "./clearance";
+import type { Clearance, Vec3 } from "./clearance";
+import { fetchClearance, wayHit } from "./clearance";
+import type { Placement, PlacementFrame } from "./placement";
 import {
-	type Placement,
-	type PlacementFrame,
 	placementFrame,
 	placeNow,
 	searchPlacement,

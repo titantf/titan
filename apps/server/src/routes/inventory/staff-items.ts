@@ -4,8 +4,8 @@
 // decided per field by the services (services/inventory/staff-items).
 import { pageResult } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
-
-import { type AppEnv, rateLimit, requireRole, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { rateLimit, requireRole, validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import {
 	getStaffItem,

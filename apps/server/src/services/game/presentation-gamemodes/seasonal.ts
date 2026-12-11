@@ -5,11 +5,11 @@
 // SF2 page/escape and Rick May tribute XP arrive as `xp:<reason>` counters
 // (reasons declared in the contract, applied by economy's `xp` prefix).
 import { GameSeasonalDailyModel, ProfileModel } from "@hype/db";
+import type { SeasonalServerSection } from "@hype/game-contract";
 import {
 	activeHolidays,
 	SEASONAL_BOSS_REWARDS_PER_DAY,
 	SEASONAL_BOSS_XP,
-	type SeasonalServerSection,
 } from "@hype/game-contract";
 
 import type { EventCtx } from "../core/registry";

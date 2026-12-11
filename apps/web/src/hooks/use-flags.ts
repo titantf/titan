@@ -1,10 +1,8 @@
 "use client";
 
 import type { FeatureSwitches } from "@hype/contracts/feature-switches";
-import {
-	defaultFeatureFlags,
-	type FeatureFlags,
-} from "@hype/contracts/flag-registry";
+import type { FeatureFlags } from "@hype/contracts/flag-registry";
+import { defaultFeatureFlags } from "@hype/contracts/flag-registry";
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";

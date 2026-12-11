@@ -28,8 +28,8 @@ import {
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
-
-import { ORDER_VIEWS, type OrdersView } from "./views";
+import type { OrdersView } from "./views";
+import { ORDER_VIEWS } from "./views";
 
 const KEY = [...MARKET_KEY, "my-orders"] as const;
 

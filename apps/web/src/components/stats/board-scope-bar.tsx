@@ -14,13 +14,8 @@ import type { ReactNode } from "react";
 import { docsUrl } from "@/components/core/docs-link";
 import { apiGetPublic } from "@/lib/api";
 import { countLabel } from "@/lib/format";
-
-import {
-	boardHref,
-	type CountryOption,
-	REGION_RULE,
-	scopeName,
-} from "./board-scope";
+import type { CountryOption } from "./board-scope";
+import { boardHref, REGION_RULE, scopeName } from "./board-scope";
 import { CountryPicker } from "./country-picker";
 
 /** Regions that always have a chip (where the game servers are busiest). */

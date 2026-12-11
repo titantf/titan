@@ -5,31 +5,34 @@
 // Eligible players back up to SUPPORT_RULES.maxActiveSupports open candidates
 // with an optional public note, or raise a private concern that only staff
 // read. Staff still decide; support is a signal, not a vote count that wins.
+import type {
+	CandidateBoard,
+	CandidateDetail,
+	CandidatePerson,
+	CandidateSummary,
+	StaffPosition,
+} from "@hype/contracts/staff-applications";
 import {
-	type CandidateBoard,
-	type CandidateDetail,
-	type CandidatePerson,
-	type CandidateSummary,
 	CONCERN_MAX,
 	isStaffPosition,
-	type StaffPosition,
 	SUPPORT_NOTE_MAX,
 	SUPPORT_RULES,
 } from "@hype/contracts/staff-applications";
+import type { mongoose, StaffApplicationVoteKind } from "@hype/db";
 import {
-	type mongoose,
 	ProfileModel,
 	ServerPlaytimeModel,
 	StaffApplicationModel,
-	type StaffApplicationVoteKind,
 	StaffApplicationVoteModel,
 	SupportTicketModel,
 	TICKET_STATUS,
 } from "@hype/db";
 
 import { supportConflict, supportForbidden, supportNotFound } from "../errors";
-import { loadPeople, type PersonSummary, personOrUnknown } from "../people";
-import { type Actor, isStaffRole } from "../tickets";
+import type { PersonSummary } from "../people";
+import { loadPeople, personOrUnknown } from "../people";
+import type { Actor } from "../tickets";
+import { isStaffRole } from "../tickets";
 
 const DAY = 86_400_000;
 const BOARD_LIMIT = 100;

@@ -1,11 +1,11 @@
 // Test-only helpers of the renewal-stop suites (never imported by the app):
 // an in-memory Polar that can be taken down, and the database fixtures a
 // ban needs (a user with a renewing Titan+ subscription).
+import type { RenewalStop } from "@hype/db";
 import {
 	BanModel,
 	mongoose,
 	PlusSubscriptionModel,
-	type RenewalStop,
 	RenewalStopModel,
 	UserModel,
 } from "@hype/db";

@@ -13,12 +13,14 @@ import { Input } from "@hype/ui/components/input";
 import { PencilIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 
 import { useMe } from "@/hooks/use-me";
 
 import { Choice } from "../choice";
-import { type LoadoutLink, readPastedLoadout } from "../loadout-link";
+import type { LoadoutLink } from "../loadout-link";
+import { readPastedLoadout } from "../loadout-link";
 import {
 	forgetLoadout,
 	sameLoadout,

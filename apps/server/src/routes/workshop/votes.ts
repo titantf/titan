@@ -17,14 +17,8 @@ import { IDEMPOTENCY_HEADER } from "@hype/contracts/idempotency";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
-
-import {
-	type AppEnv,
-	rateLimit,
-	requireRole,
-	requireUser,
-	validate,
-} from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { rateLimit, requireRole, requireUser, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {

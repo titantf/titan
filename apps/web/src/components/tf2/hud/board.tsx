@@ -8,17 +8,17 @@
 import type { ScreenDef } from "@hype/tf-hud";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, PointerEvent, RefObject } from "react";
-
+import type { BoardElement, BoardPanel } from "@/lib/tf2/hud/frames";
 import {
-	type BoardElement,
-	type BoardPanel,
 	drawOrder,
 	findPanel,
 	isContainer,
 	partOrder,
 } from "@/lib/tf2/hud/frames";
-import { type Extent, screenExtent } from "@/lib/tf2/hud/geometry";
-import { sameTarget, type Target } from "@/lib/tf2/hud/layout";
+import type { Extent } from "@/lib/tf2/hud/geometry";
+import { screenExtent } from "@/lib/tf2/hud/geometry";
+import type { Target } from "@/lib/tf2/hud/layout";
+import { sameTarget } from "@/lib/tf2/hud/layout";
 import { inMoment } from "@/lib/tf2/hud/moment";
 import { HANDLES } from "@/lib/tf2/hud/placing";
 

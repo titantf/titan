@@ -8,7 +8,8 @@ import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 
 import { MapCard } from "./map-card";
-import { apiQuery, type MapListState } from "./url-state";
+import type { MapListState } from "./url-state";
+import { apiQuery } from "./url-state";
 
 /** Cards on the first row load at once; the rest when scrolled near. */
 const EAGER_CARDS = 4;

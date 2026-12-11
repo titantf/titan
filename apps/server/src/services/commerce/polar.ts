@@ -46,7 +46,8 @@ import {
 } from "./plus";
 import { handleOrderRefunded } from "./polar-refund";
 import type { ClientSession, ObjectId } from "./types";
-import { type CommerceProfile, getProfileByUserId, notify } from "./users";
+import type { CommerceProfile } from "./users";
+import { getProfileByUserId, notify } from "./users";
 
 export interface PolarProductIds {
 	exchange?: string | undefined;

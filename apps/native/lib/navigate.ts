@@ -1,10 +1,12 @@
 // Navigate to a resolved link: an app screen via expo-router, or the website
 // in the in-app browser for pages the app has no screen for.
-import { type Href, router } from "expo-router";
+import type { Href } from "expo-router";
+import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 
 import { siteUrl } from "@/lib/api";
-import { type LinkTarget, resolveLink } from "@/lib/deep-links";
+import type { LinkTarget } from "@/lib/deep-links";
+import { resolveLink } from "@/lib/deep-links";
 import { ENV } from "@/src/env";
 
 export function openTarget(target: LinkTarget): void {

@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import type { LiveHint } from "./live";
+import type { LiveTransportHandlers } from "./live-connection";
 import {
 	createLiveConnection,
 	LIVE_FAILURES_BEFORE_FALLBACK,
 	LIVE_IDLE_TIMEOUT_MS,
 	LIVE_NO_STREAM_RETRY_MS,
 	LIVE_RETRY_MAX_MS,
-	type LiveTransportHandlers,
 	livePoll,
 	liveRetryDelay,
 	readHints,

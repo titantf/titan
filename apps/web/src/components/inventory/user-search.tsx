@@ -5,7 +5,8 @@ import { Input } from "@hype/ui/components/input";
 import { SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 
 import { api } from "@/lib/api-client";
 

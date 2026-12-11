@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from "react";
 
 import { useLook } from "@/hooks/use-look";
-import { isSeason, type Season, SNOW_STORAGE_KEY } from "@/lib/seasonal-theme";
+import type { Season } from "@/lib/seasonal-theme";
+import { isSeason, SNOW_STORAGE_KEY } from "@/lib/seasonal-theme";
 
 /* The season: `data-season` on <html> is the source of truth. */
 

@@ -2,14 +2,16 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { XIcon } from "lucide-react";
-import { type ReactNode, useRef } from "react";
+import type { ReactNode } from "react";
+import { useRef } from "react";
 
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { formatCredits } from "@/lib/format";
 
 import { ItemImage, ItemTooltip, UserChip } from "../item-tile";
 import type { InventoryEntry, MarketUser } from "../types";
-import { hasAmount, type SideDraft } from "./offer-draft";
+import type { SideDraft } from "./offer-draft";
+import { hasAmount } from "./offer-draft";
 
 /** Credits or gems on a side of the offer; a click takes the amount out. */
 function CurrencyChip({

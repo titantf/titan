@@ -8,10 +8,8 @@ import { join } from "node:path";
 
 import { SUPPORT_SENDER } from "../lib/site";
 import { quote } from "./forum/notify";
-import {
-	type PlayerContractEvent,
-	playerContractCopy,
-} from "./player-contracts/notify";
+import type { PlayerContractEvent } from "./player-contracts/notify";
+import { playerContractCopy } from "./player-contracts/notify";
 import { workshopLabel } from "./workshop/submissions";
 
 const OBJECT_ID = /[0-9a-f]{24}/;

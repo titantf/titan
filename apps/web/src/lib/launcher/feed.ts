@@ -1,12 +1,8 @@
 import { z } from "zod";
-
-import { type Failure, failure } from "./downloads-fetch";
-import {
-	installerKindOf,
-	isLauncherArch,
-	isLauncherOs,
-	type LauncherBuild,
-} from "./platforms";
+import type { Failure } from "./downloads-fetch";
+import { failure } from "./downloads-fetch";
+import type { LauncherBuild } from "./platforms";
+import { installerKindOf, isLauncherArch, isLauncherOs } from "./platforms";
 
 /**
  * The Titan Desktop release feed: the Tauri updater's static `latest.json`,

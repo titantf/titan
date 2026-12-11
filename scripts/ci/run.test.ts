@@ -3,6 +3,7 @@
 // here: every executor is a fake.
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
+import type { QuarantineEntry, Step, StepResult, TestCase } from "./check";
 import {
 	allSteps,
 	checkQuarantine,
@@ -10,17 +11,13 @@ import {
 	judgeTestStep,
 	parseJunit,
 	QUARANTINE_FILE,
-	type QuarantineEntry,
 	quarantineEntries,
 	readQuarantine,
 	runSteps,
-	type Step,
-	type StepResult,
 	selectSteps,
 	slowest,
 	statusOf,
 	summary,
-	type TestCase,
 } from "./check";
 
 const ROOT = join(import.meta.dir, "..", "..");

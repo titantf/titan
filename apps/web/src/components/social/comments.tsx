@@ -11,9 +11,10 @@ import { scrollBehavior } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { CommentBox, CommentBoxActions, CommentSendArrow } from "./comment-box";
-import { CommentItem, type CommentsLayout } from "./comment-item";
+import type { CommentsLayout } from "./comment-item";
+import { CommentItem } from "./comment-item";
+import type { CommentThread } from "./comment-threads";
 import {
-	type CommentThread,
 	groupThreads,
 	mentionOf,
 	pendingComment,

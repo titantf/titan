@@ -10,18 +10,10 @@ import type { ReactNode } from "react";
 import { useMe } from "@/hooks/use-me";
 
 import { LoadoutCard } from "./loadout-card";
-import {
-	LoadoutGrid,
-	type LoadoutListQuery,
-	LoadoutWall,
-	NoLoadouts,
-} from "./loadout-grid";
-import {
-	type LoadoutSummary,
-	pageItems,
-	useMyLoadouts,
-	useSavedLoadouts,
-} from "./loadout-queries";
+import type { LoadoutListQuery } from "./loadout-grid";
+import { LoadoutGrid, LoadoutWall, NoLoadouts } from "./loadout-grid";
+import type { LoadoutSummary } from "./loadout-queries";
+import { pageItems, useMyLoadouts, useSavedLoadouts } from "./loadout-queries";
 import { MINE_HREF } from "./loadout-views";
 import { MyLoadoutCard } from "./my-loadout-card";
 

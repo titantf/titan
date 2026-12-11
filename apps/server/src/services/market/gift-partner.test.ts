@@ -27,12 +27,8 @@ import {
 	setGiftSetting,
 } from "./gift-partner";
 import { getOrCreateSecret } from "./trade-partner";
-import {
-	acceptOffer,
-	declineOffer,
-	type SendOfferInput,
-	sendOffer,
-} from "./trades";
+import type { SendOfferInput } from "./trades";
+import { acceptOffer, declineOffer, sendOffer } from "./trades";
 
 let steamCounter = 76_561_198_500_000_000n;
 

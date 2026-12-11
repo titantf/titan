@@ -9,12 +9,12 @@ import type {
 	InfiniteData,
 	UseInfiniteQueryResult,
 } from "@tanstack/react-query";
+import type { LucideIcon } from "lucide-react";
 import {
 	BellOffIcon,
 	CheckCheckIcon,
 	CheckIcon,
 	InboxIcon,
-	type LucideIcon,
 	SearchXIcon,
 } from "lucide-react";
 import type { Route } from "next";
@@ -24,7 +24,8 @@ import { RelativeTime } from "@/components/site/relative-time";
 import type { CursorPage } from "@/lib/types";
 
 import { categoryOf, TILE, tileStyle } from "./notification-categories";
-import { groupByDay, type NotificationView } from "./notification-view";
+import type { NotificationView } from "./notification-view";
+import { groupByDay } from "./notification-view";
 import type { CoreNotification } from "./types";
 
 export function NotificationList({

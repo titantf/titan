@@ -5,14 +5,10 @@
  * narrowed to the picked place and region.
  */
 import { countLabel } from "@/lib/format";
-
-import {
-	NO_FILTERS,
-	type Row,
-	type SortKey,
-	visibleRows,
-} from "./browser-model";
-import { MODES, type ModeKey } from "./modes";
+import type { Row, SortKey } from "./browser-model";
+import { NO_FILTERS, visibleRows } from "./browser-model";
+import type { ModeKey } from "./modes";
+import { MODES } from "./modes";
 import {
 	isAlmostFull,
 	isOnline,

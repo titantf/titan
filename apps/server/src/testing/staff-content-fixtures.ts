@@ -2,8 +2,8 @@
 // comments, forum threads and replies written straight to the database (the
 // public create routes are rate limited), counted the way the API counts them.
 import { randomUUID } from "node:crypto";
-
-import { call, db, oid, type TestUser } from "./staff-content-harness";
+import type { TestUser } from "./staff-content-harness";
+import { call, db, oid } from "./staff-content-harness";
 
 const {
 	CommentModel,

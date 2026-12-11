@@ -15,8 +15,8 @@ import {
 } from "@hype/contracts/tf2-trading/items";
 import { Hono } from "hono";
 import { z } from "zod";
-
-import { type AppEnv, cacheFor, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { cacheFor, validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { notFound } from "../../services/tf2/trading/errors";
 import { tradingDeps } from "../../services/tf2/trading/live-deps";

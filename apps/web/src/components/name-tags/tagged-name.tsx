@@ -3,7 +3,8 @@ import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { ColouredRuns } from "./coloured-text";
-import { siteListFit, type TagShow } from "./name-fit";
+import type { TagShow } from "./name-fit";
+import { siteListFit } from "./name-fit";
 import type { NameTag, NameTags } from "./types";
 
 /**

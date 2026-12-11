@@ -6,8 +6,8 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 
 import { steamSignInUrl } from "@/lib/steam-sign-in";
-
-import { isFiltered, type MarketFilters } from "./filters";
+import type { MarketFilters } from "./filters";
+import { isFiltered } from "./filters";
 import { MarketCard } from "./market-card";
 import { errorText, MarketNotice } from "./market-notice";
 

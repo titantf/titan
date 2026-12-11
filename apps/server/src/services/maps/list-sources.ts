@@ -3,14 +3,16 @@
 // map database (title and mode overrides, creators, rating totals, cover
 // picture) and the live servers.
 import type { MapCreator, MapShot } from "@hype/contracts/maps";
-import { isMapMode, type MapMode } from "@hype/contracts/maps-limits";
+import type { MapMode } from "@hype/contracts/maps-limits";
+import { isMapMode } from "@hype/contracts/maps-limits";
 import { MapEntryModel, MapShotModel, NewMapModel } from "@hype/db";
 import type { Types } from "mongoose";
 
 import { loadProfileCards } from "../core/user-cards";
 import type { ServerView } from "../servers/live";
 import { mapKey } from "./keys";
-import { type RatingTotals, ratingTotals } from "./rating";
+import type { RatingTotals } from "./rating";
+import { ratingTotals } from "./rating";
 
 /** One map of the library. */
 export interface LibraryMap {

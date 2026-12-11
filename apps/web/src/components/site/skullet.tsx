@@ -7,7 +7,8 @@
 // the sample is never shown, and a part inside it asks useIsSample() to skip
 // its fetches, renders and pictures.
 
-import { createContext, type ReactNode, useContext } from "react";
+import type { ReactNode } from "react";
+import { createContext, useContext } from "react";
 import { Skeleton, SkulletProvider } from "skullet/react";
 
 /**

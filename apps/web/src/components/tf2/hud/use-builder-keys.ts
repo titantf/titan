@@ -5,8 +5,8 @@
 // stay with the field.
 
 import { useEffect, useRef } from "react";
-
-import { type BuilderKeys, handleBuilderKey } from "@/lib/tf2/hud/keys";
+import type { BuilderKeys } from "@/lib/tf2/hud/keys";
+import { handleBuilderKey } from "@/lib/tf2/hud/keys";
 
 /** Fields keep every key typed into them. */
 const FIELDS =

@@ -9,13 +9,8 @@ import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
-import {
-	type CSSProperties,
-	type PointerEvent,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import type { CSSProperties, PointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { useRefocusOnChange } from "@/hooks/use-refocus";

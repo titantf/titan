@@ -5,7 +5,8 @@ import { Button } from "@hype/ui/components/button";
 import { NativeSelect } from "@hype/ui/components/native-select";
 import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
+import { useId } from "react";
 
 import { useListUrl } from "./list-url";
 

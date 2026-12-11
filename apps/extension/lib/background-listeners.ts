@@ -1,4 +1,5 @@
-import { type AlarmsApi, ensureUnreadAlarm, UNREAD_ALARM } from "./alarm";
+import type { AlarmsApi } from "./alarm";
+import { ensureUnreadAlarm, UNREAD_ALARM } from "./alarm";
 
 /** Name of the alarm that polls the unread notification count. */
 export const BADGE_ALARM = UNREAD_ALARM;

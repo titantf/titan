@@ -2,8 +2,8 @@
 
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
+import type { InfiniteData } from "@tanstack/react-query";
 import {
-	type InfiniteData,
 	useInfiniteQuery,
 	useMutation,
 	useQueryClient,
@@ -28,12 +28,8 @@ import { toast } from "@/lib/toast";
 import { AuthorChip } from "./author-chip";
 import { ForumMarkdown } from "./forum-markdown";
 import { MarkdownEditor } from "./markdown-editor";
-import {
-	COMMENTS_PAGE_SIZE,
-	type CommentItem,
-	type CreateCommentResponse,
-	rewardMessage,
-} from "./types";
+import type { CommentItem, CreateCommentResponse } from "./types";
+import { COMMENTS_PAGE_SIZE, rewardMessage } from "./types";
 
 export const commentsKey = (threadId: string) =>
 	["forum", "thread", threadId, "comments"] as const;

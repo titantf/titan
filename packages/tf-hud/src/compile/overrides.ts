@@ -2,7 +2,8 @@
 // KeyValues document holding only those keys, laid over the default with #base.
 
 import { normalisePath } from "../paths";
-import { isBlock, type KvPair, sameKey } from "../vdf/model";
+import type { KvPair } from "../vdf/model";
+import { isBlock, sameKey } from "../vdf/model";
 
 /** The block at this path, made on the way when missing. */
 function blockAt(pairs: KvPair[], path: readonly string[]): KvPair[] {

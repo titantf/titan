@@ -12,7 +12,8 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 
 import { ItemImage } from "../item-tile";
 import { ItemSearch } from "./item-search";
-import { type PostDraft, wantCount } from "./post-draft";
+import type { PostDraft } from "./post-draft";
+import { wantCount } from "./post-draft";
 
 const NON_DIGITS = /\D/g;
 

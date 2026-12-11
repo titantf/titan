@@ -1,9 +1,7 @@
 // Where one player stands: overall, in their region and in their country.
 // Used by the profile view (social) and by GET /stats/leaderboards/me.
-import {
-	type PlayerRegion,
-	regionOfCountry,
-} from "@hype/contracts/player-regions";
+import type { PlayerRegion } from "@hype/contracts/player-regions";
+import { regionOfCountry } from "@hype/contracts/player-regions";
 import type {
 	PlayerStanding,
 	RankOf,

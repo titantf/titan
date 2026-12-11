@@ -16,10 +16,10 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { sellPrice } from "../../inventory/catalog";
+import type { Oid } from "../test-helpers";
 import {
 	makeItem,
 	makeUser,
-	type Oid,
 	profileOf,
 	race,
 	setupTestDb,

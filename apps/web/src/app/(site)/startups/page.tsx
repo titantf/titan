@@ -5,9 +5,9 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
+import type { LucideIcon } from "lucide-react";
 import {
 	GiftIcon,
-	type LucideIcon,
 	PlusIcon,
 	ReceiptIcon,
 	ServerIcon,

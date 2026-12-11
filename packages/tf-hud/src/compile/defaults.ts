@@ -12,7 +12,8 @@ import type {
 } from "../catalogue/types";
 import { findValue } from "../vdf/model";
 import { BaseView } from "./base-view";
-import { type SchemeFontDefaults, SchemeLookup } from "./scheme-defaults";
+import type { SchemeFontDefaults } from "./scheme-defaults";
+import { SchemeLookup } from "./scheme-defaults";
 
 const KEYS = [
 	"xpos",

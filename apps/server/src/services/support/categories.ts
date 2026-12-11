@@ -8,11 +8,11 @@ import {
 	STAFF_POSITIONS,
 } from "@hype/contracts/staff-applications";
 import type { TicketCategoryGroup } from "@hype/contracts/support";
-import {
-	TICKET_GROUP_IDS,
-	type TicketGroupId,
-	type TicketQueue,
+import type {
+	TicketGroupId,
+	TicketQueue,
 } from "@hype/contracts/support-queues";
+import { TICKET_GROUP_IDS } from "@hype/contracts/support-queues";
 
 interface GroupDef {
 	label: string;

@@ -2,12 +2,8 @@
 // A wanted price is a plate of keys and metal, wanted offers a plate of the
 // trader's own words.
 
-import {
-	type DescribedItem,
-	type Price,
-	scrapToRefined,
-	type Want,
-} from "@hype/contracts/tf2-trading";
+import type { DescribedItem, Price, Want } from "@hype/contracts/tf2-trading";
+import { scrapToRefined } from "@hype/contracts/tf2-trading";
 import {
 	Tooltip,
 	TooltipContent,

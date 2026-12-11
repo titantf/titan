@@ -3,13 +3,15 @@
 // screen reads and writes through these calls and nothing else; the bodies
 // and answers are the shared contract's, so the server checks them again.
 
+import type {
+	BrowseSort,
+	Loadout,
+	SaveState,
+	TfClass,
+} from "@hype/contracts/tf2-creations/index";
 import {
-	type BrowseSort,
-	type Loadout,
 	loadoutContract,
-	type SaveState,
 	TF2_CREATIONS_API_PATH,
-	type TfClass,
 } from "@hype/contracts/tf2-creations/index";
 
 import { api } from "@/lib/api-client";

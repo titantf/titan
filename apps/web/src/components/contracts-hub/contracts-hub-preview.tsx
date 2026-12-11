@@ -8,7 +8,8 @@ import { toast } from "@/lib/toast";
 import { ContractsHubView } from "./contracts-hub-view";
 import { rewardsLine } from "./hub-words";
 import { claim, drop, pin, play, report } from "./sample-actions";
-import { type SampleState, sampleHub } from "./sample-hub";
+import type { SampleState } from "./sample-hub";
+import { sampleHub } from "./sample-hub";
 import type { ContractsHub, HubActions, HubFilter } from "./types";
 
 const STATES: { id: SampleState; label: string }[] = [

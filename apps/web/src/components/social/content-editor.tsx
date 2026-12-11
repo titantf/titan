@@ -12,7 +12,8 @@ import { Switch } from "@hype/ui/components/switch";
 import { useMutation } from "@tanstack/react-query";
 
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 

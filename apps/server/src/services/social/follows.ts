@@ -3,13 +3,10 @@
 // follow you. Two follows in opposite directions make friends (Titan Farm
 // friend watering checks `friendsSince`). Following again keeps the first
 // follow's date; unfollowing deletes it, so the friendship age starts over.
-import { FOLLOW_MAX, type FollowStatus } from "@hype/contracts/follows";
-import {
-	FollowModel,
-	type mongoose,
-	NotificationModel,
-	ProfileModel,
-} from "@hype/db";
+import type { FollowStatus } from "@hype/contracts/follows";
+import { FOLLOW_MAX } from "@hype/contracts/follows";
+import type { mongoose } from "@hype/db";
+import { FollowModel, NotificationModel, ProfileModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { logEvent } from "../../lib/request-log";

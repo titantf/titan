@@ -2,18 +2,17 @@
 // ratios, the CSS stacks of the built in fonts, the names of the font roles,
 // theme colours and switches, the swatches, and the groups of the element list.
 
-import {
-	BUILTIN_FONTS,
-	type BuiltinFontId,
-	type ElementKind,
-	FONT_ROLES,
-	type FontRole,
-	type FontSource,
-	type HudLayout,
-	type RATIO_IDS,
-	type ScreenId,
-	type ThemeColour,
+import type {
+	BuiltinFontId,
+	ElementKind,
+	FontRole,
+	FontSource,
+	HudLayout,
+	RATIO_IDS,
+	ScreenId,
+	ThemeColour,
 } from "@hype/tf-hud";
+import { BUILTIN_FONTS, FONT_ROLES } from "@hype/tf-hud";
 
 export type RatioId = (typeof RATIO_IDS)[number];
 

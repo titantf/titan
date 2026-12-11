@@ -6,7 +6,8 @@
 // classes, round state and waves come from small game-plugin events, with a
 // full plugin snapshot every 5 minutes as a reconcile. Each part records the
 // source that last set it (`stamps`). docs/game/ARCHITECTURE.md §13.3.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

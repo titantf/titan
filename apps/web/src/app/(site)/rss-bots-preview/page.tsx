@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { NewsPreview } from "@/components/social/news/news-preview";
-import {
-	PREVIEW_STATES,
-	type PreviewView,
-} from "@/components/social/news/preview-nav";
+import type { PreviewView } from "@/components/social/news/preview-nav";
+import { PREVIEW_STATES } from "@/components/social/news/preview-nav";
 import { SAMPLE_BOTS, TF2_BOT } from "@/components/social/news/sample-news";
 
 export const metadata: Metadata = {

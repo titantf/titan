@@ -2,7 +2,8 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowRightIcon, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { ItemImage } from "@/components/market/item-tile";

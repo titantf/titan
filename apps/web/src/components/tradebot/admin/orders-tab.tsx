@@ -12,8 +12,10 @@ import { livePoll } from "@/lib/query-policy";
 
 import type { AdminKeyOrder, Paged } from "../types";
 import { OrderActions, OrderStatus, PlayerCell } from "./admin-cells";
-import { type OrderFilter, ordersQuery } from "./admin-rules";
-import { type AdminColumn, AdminTable } from "./admin-table";
+import type { OrderFilter } from "./admin-rules";
+import { ordersQuery } from "./admin-rules";
+import type { AdminColumn } from "./admin-table";
+import { AdminTable } from "./admin-table";
 import { CloseOrderDialog, FulfilOrderDialog } from "./order-dialogs";
 import { OrderFilters } from "./order-filters";
 import { useOrderActions } from "./use-admin-actions";

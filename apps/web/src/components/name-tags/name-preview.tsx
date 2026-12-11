@@ -2,13 +2,15 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { SmartphoneIcon, TriangleAlertIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { UserAvatar } from "@/components/core/user-chip";
 import { PlayerName } from "@/components/flair/player-name";
 
 import { gameChatFit, leftOutNotes, NAME_ROOM } from "./name-fit";
-import { KillFeedLine, type Team, Tf2Chat } from "./tf2-chat";
+import type { Team } from "./tf2-chat";
+import { KillFeedLine, Tf2Chat } from "./tf2-chat";
 import type { ChatPrefix, NameDyes, NameSelf, NameTags } from "./types";
 
 const TEAMS: { dot: string; id: Team; label: string }[] = [

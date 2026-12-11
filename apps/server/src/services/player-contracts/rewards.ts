@@ -3,7 +3,8 @@
 // the reward kernel, which mints): the view is built from the escrowed
 // per-completion reward, in the same shape as the legacy credits display item
 // (2301), so titan-contracts prints it like any other credits reward.
-import { type mongoose, PlayerContractModel, StoreItemModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { PlayerContractModel, StoreItemModel } from "@hype/db";
 import type { RewardView } from "@hype/game-contract";
 
 import { rewardLabel } from "../challenges/rules";

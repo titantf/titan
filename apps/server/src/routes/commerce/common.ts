@@ -1,8 +1,8 @@
 // Shared bits of the commerce routers.
 import { IDEMPOTENCY_HEADER } from "@hype/contracts/idempotency";
 import type { Context } from "hono";
-
-import { type AppEnv, HttpError, rateLimit } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { HttpError, rateLimit } from "../../lib/http";
 
 /** Spend actions (purchases, exchange orders, checkouts): 30 / minute. */
 export const purchaseLimit = rateLimit({

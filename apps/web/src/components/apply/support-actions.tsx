@@ -1,11 +1,13 @@
 "use client";
 
+import type {
+	CandidateBoard,
+	VoteResult,
+} from "@hype/contracts/staff-applications";
 import {
-	type CandidateBoard,
 	CONCERN_MAX,
 	SUPPORT_NOTE_MAX,
 	SUPPORT_RULES,
-	type VoteResult,
 } from "@hype/contracts/staff-applications";
 import { Button } from "@hype/ui/components/button";
 import {

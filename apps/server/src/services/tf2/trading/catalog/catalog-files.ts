@@ -3,22 +3,17 @@
 // effects.json: unusual effects) through the shared TF2 file source, and
 // checks each against its shape.
 
-import {
-	TF2_CLASSES,
-	type Tf2Class,
-} from "@hype/contracts/tf2-trading/item-spec";
+import type { Tf2Class } from "@hype/contracts/tf2-trading/item-spec";
+import { TF2_CLASSES } from "@hype/contracts/tf2-trading/item-spec";
+import type { CatalogItem } from "@hype/contracts/tf2-trading/items";
 import {
 	CATALOG_ICON_BASE,
 	CATALOG_SLOTS,
-	type CatalogItem,
 	TRADE_GOOD_KINDS,
 } from "@hype/contracts/tf2-trading/items";
 import { z } from "zod";
-
-import {
-	Tf2CatalogUnavailable,
-	type Tf2JsonSource,
-} from "../../catalog/json-source";
+import type { Tf2JsonSource } from "../../catalog/json-source";
+import { Tf2CatalogUnavailable } from "../../catalog/json-source";
 
 const classFileSchema = z.object({
 	items: z.record(

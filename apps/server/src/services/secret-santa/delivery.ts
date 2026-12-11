@@ -6,15 +6,14 @@ import { SecretSantaEventModel, SecretSantaParcelModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { loadProfileCards } from "../core/user-cards";
-import {
-	type EventDoc,
-	type ObjectId,
-	type ParcelDoc,
-	type SantaActor,
-	SantaError,
-	type Session,
-	santaNotify,
+import type {
+	EventDoc,
+	ObjectId,
+	ParcelDoc,
+	SantaActor,
+	Session,
 } from "./common";
+import { SantaError, santaNotify } from "./common";
 import { putRows } from "./parcels";
 import { requireEvent } from "./schedule";
 

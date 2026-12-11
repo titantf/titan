@@ -15,13 +15,8 @@ import { BaseIndentPlugin } from "@platejs/indent";
 import { BaseLinkPlugin } from "@platejs/link";
 import { BaseListPlugin } from "@platejs/list";
 import { deserializeMd, MarkdownPlugin, serializeMd } from "@platejs/markdown";
-import {
-	createSlateEditor,
-	createSlatePlugin,
-	KEYS,
-	type SlateEditor,
-	type Value,
-} from "platejs";
+import type { SlateEditor, Value } from "platejs";
+import { createSlateEditor, createSlatePlugin, KEYS } from "platejs";
 import remarkGfm from "remark-gfm";
 
 /** Blocks a list item can be: lists are indented blocks in Plate. */

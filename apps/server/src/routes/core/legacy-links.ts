@@ -1,8 +1,8 @@
 // Legacy numeric ids from old titan.tf links → current ObjectId (for redirects).
 import { Hono } from "hono";
 import { z } from "zod";
-
-import { type AppEnv, cacheFor, notFound, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { cacheFor, notFound, validate } from "../../lib/http";
 import {
 	LEGACY_LINK_KINDS,
 	resolveLegacyLink,

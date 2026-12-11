@@ -1,6 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
-import { type SeasonLook, seasonAt, seasonMonth } from "./season-look";
+import type { SeasonLook } from "./season-look";
+import { seasonAt, seasonMonth } from "./season-look";
 import { seasonTheme } from "./season-theme";
 import { HollySprig, WaxSeal } from "./xmas-motif";
 

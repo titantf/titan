@@ -2,7 +2,8 @@
 // picture: a console warning and one client error report per view and page
 // load, so a missing or renamed model file shows up in the logs without a
 // figure that retries filling them.
-import { isTfClass, type TfClass } from "@/lib/class-avatar";
+import type { TfClass } from "@/lib/class-avatar";
+import { isTfClass } from "@/lib/class-avatar";
 import { reportClientError } from "@/lib/client-errors";
 
 const reported = new Set<string>();

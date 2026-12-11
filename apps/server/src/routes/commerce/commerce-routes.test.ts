@@ -8,10 +8,10 @@ import { InventoryItemModel, StockModel } from "@hype/db";
 import { Hono } from "hono";
 
 import type { AppEnv } from "../../lib/http";
+import type { Oid } from "../../services/commerce/test-helpers";
 import {
 	makeItem,
 	makeUser,
-	type Oid,
 	profileOf,
 	setupTestDb,
 	testDbUrl,

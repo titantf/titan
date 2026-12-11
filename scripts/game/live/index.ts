@@ -17,20 +17,22 @@ import { join } from "node:path";
 import { sleep } from "bun";
 
 import { API_LOG, prepareDatabase, startApi } from "./api";
-import { BUILD, type LiveConfig, loadConfig } from "./config";
+import type { LiveConfig } from "./config";
+import { BUILD, loadConfig } from "./config";
 import { compile, install } from "./install";
 import type { Rcon } from "./rcon";
 import { parseErrorLog } from "./report";
 import { fetchRuntime } from "./runtime";
+import type { ServerProcess } from "./server";
 import {
 	consolePath,
 	readErrorLogs,
-	type ServerProcess,
 	startServer,
 	stopServer,
 	waitForRcon,
 } from "./server";
-import { SUITES, type SuiteContext } from "./suites";
+import type { SuiteContext } from "./suites";
+import { SUITES } from "./suites";
 
 function selectSuites(cfg: LiveConfig) {
 	const unknown = cfg.suites.filter((s) => !SUITES.some((x) => x.name === s));

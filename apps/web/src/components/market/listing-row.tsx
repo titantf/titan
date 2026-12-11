@@ -9,12 +9,14 @@ import { PlayerCell } from "@/components/stats/player-cell";
 import { formatCredits } from "@/lib/format";
 
 import { comparePrice, stackLabel, wantedProgress } from "./browse/price-words";
+import type {
+	ListingHandler,
+	ListingRowData,
+	ListingViewer,
+} from "./listing-row-parts";
 import {
 	blockedReason,
 	DealAction,
-	type ListingHandler,
-	type ListingRowData,
-	type ListingViewer,
 	OwnActions,
 	priceOnTop,
 	RowAttributes,

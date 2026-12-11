@@ -2,15 +2,17 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import type { PageResult } from "@hype/contracts/pagination";
+import type {
+	SantaEventView,
+	SantaGiftableItem,
+	SantaOutgoingView,
+	SantaPaper,
+} from "@hype/contracts/secret-santa";
 import {
 	SANTA_CARD_MAX,
 	SANTA_GIFT_MAX_ITEMS,
 	SANTA_PAPER_LABELS,
 	SANTA_PAPERS,
-	type SantaEventView,
-	type SantaGiftableItem,
-	type SantaOutgoingView,
-	type SantaPaper,
 } from "@hype/contracts/secret-santa";
 import { Button } from "@hype/ui/components/button";
 import { Label } from "@hype/ui/components/label";
@@ -32,7 +34,8 @@ import { toast } from "@/lib/toast";
 import { utcStamp } from "./format";
 import { PaperSwatch, ParcelArt } from "./parcel-art";
 import { SAMPLE_GIFTABLE } from "./santa-sample";
-import { SANTA_KEY, type SantaActions } from "./use-santa";
+import type { SantaActions } from "./use-santa";
+import { SANTA_KEY } from "./use-santa";
 
 const PAGE_SIZE = 24;
 

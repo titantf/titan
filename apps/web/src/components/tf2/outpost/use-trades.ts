@@ -9,12 +9,8 @@ import type {
 	ListingSide,
 	PostState,
 } from "@hype/contracts/tf2-trading";
-import {
-	type InfiniteData,
-	type QueryClient,
-	useInfiniteQuery,
-	useQuery,
-} from "@tanstack/react-query";
+import type { InfiniteData, QueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { getTrade, listTrades, myTrades } from "@/lib/tf2/trading";
 

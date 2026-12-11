@@ -1,7 +1,8 @@
 // use_chest.php and craft_set.php: open a chest (one random drop, 3% chance of
 // the next rarity) and craft a full trading-card series into supply crates.
 import type { ChestResult, CraftReward } from "@hype/contracts/inventory";
-import { type StoreItem, StoreItemModel } from "@hype/db";
+import type { StoreItem } from "@hype/db";
+import { StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import { maybeDropSet } from "../chemistry/sources";
@@ -19,12 +20,11 @@ import {
 import { InventoryError } from "./errors";
 import { itemRefs, recordUnboxed } from "./found";
 import { endCopy } from "./item-gateway";
+import type { Id, Owner } from "./items";
 import {
 	consumeAndRelease,
 	grantItems,
-	type Id,
 	loadOwned,
-	type Owner,
 	pickRandomItem,
 } from "./items";
 import { pruneLoadout } from "./loadout";

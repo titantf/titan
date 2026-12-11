@@ -15,16 +15,18 @@ import {
 	LoadoutSlotModel,
 	ProfileModel,
 } from "@hype/db";
+import type {
+	GrantedItem,
+	StoreConsumePayload,
+	StoreConsumeResult,
+	StoreConsumeUndeliveredPayload,
+	StoreItemRef,
+} from "@hype/game-contract";
 import {
 	CONSUMABLE_FUNCTIONS,
 	CONSUMABLE_SLOT_IDS,
-	type GrantedItem,
 	parseEventId,
 	SERVER_SIDE_CONSUMABLES,
-	type StoreConsumePayload,
-	type StoreConsumeResult,
-	type StoreConsumeUndeliveredPayload,
-	type StoreItemRef,
 	UNDELIVERED_WINDOW_SECONDS,
 } from "@hype/game-contract";
 

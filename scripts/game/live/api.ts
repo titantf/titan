@@ -4,12 +4,13 @@
  * database), like the Game API probe runs it. The database side (reset,
  * server registration, inspection) is apps/server/scripts/game-live.ts.
  */
-import { type ChildProcess, spawn, spawnSync } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createWriteStream, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { sleep } from "bun";
-
-import { BUILD, type LiveConfig, ROOT } from "./config";
+import type { LiveConfig } from "./config";
+import { BUILD, ROOT } from "./config";
 
 const SERVER_DIR = join(ROOT, "apps/server");
 const NEWLINE = /\r?\n/;

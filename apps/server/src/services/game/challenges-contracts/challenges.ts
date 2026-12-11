@@ -4,6 +4,7 @@
 // - `challenge:<userChallengeId>` counters: progress capped at the goal,
 //   completion + rewards + set bonus in the event transaction;
 // - `GET /challenges/catalog` (enabled categories and sets).
+import type { mongoose } from "@hype/db";
 import {
 	ChallengeCategoryModel,
 	ChallengeModel,
@@ -11,15 +12,14 @@ import {
 	ChallengeSetModel,
 	ChallengeSetRewardModel,
 	ChallengeUserStateModel,
-	type mongoose,
 	UserChallengeModel,
 } from "@hype/db";
-import {
-	type ChallengeCatalog,
-	type ChallengesSection,
-	type challengesPin,
-	MAX_GAME_CHALLENGES,
+import type {
+	ChallengeCatalog,
+	ChallengesSection,
+	challengesPin,
 } from "@hype/game-contract";
+import { MAX_GAME_CHALLENGES } from "@hype/game-contract";
 import type { z } from "zod";
 
 import { isLive } from "../../challenges/rules";

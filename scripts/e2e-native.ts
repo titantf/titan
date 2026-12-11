@@ -15,7 +15,8 @@
  * (3300), NATIVE_E2E_WEB_PORT (3302), NATIVE_E2E_DIST (export dir; default
  * <tmp>/hype-native-web), E2E_CHROMIUM.
  */
-import { type ChildProcess, spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
+import { spawn } from "node:child_process";
 import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";

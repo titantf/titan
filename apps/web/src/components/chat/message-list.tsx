@@ -1,14 +1,14 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-
+import type { BubbleSize } from "./message-bubbles";
 import {
-	type BubbleSize,
 	MessageGroup,
 	NewMessagesMarker,
 	PresenceLine,
 } from "./message-bubbles";
-import { type Entry, groupEntries } from "./message-groups";
+import type { Entry } from "./message-groups";
+import { groupEntries } from "./message-groups";
 
 // The feed (use-channel-feed.ts) reads these from here.
 export {

@@ -4,10 +4,10 @@ import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 
 // biome-ignore lint/performance/noNamespaceImport: spyOn needs the module object to watch isReleaseFile
 import * as feedModule from "./feed";
+import type { FetchCall } from "./feed-fixtures";
 import {
 	APPIMAGE,
 	DEB,
-	type FetchCall,
 	fakeFetch,
 	feed,
 	json,
@@ -19,7 +19,8 @@ import {
 	WINDOWS,
 	withoutSha256,
 } from "./feed-fixtures";
-import { type LauncherLoad, loadLauncherRelease } from "./load";
+import type { LauncherLoad } from "./load";
+import { loadLauncherRelease } from "./load";
 import { SIDECAR_MAX_BYTES } from "./sidecar";
 
 /** The sidecar path of the loader: a feed whose AppImage entry has no hash. */

@@ -19,8 +19,10 @@ import { smallAvatar } from "@/lib/avatar";
 import { countLabel, formatCredits } from "@/lib/format";
 
 import { OfferAmounts, OfferRows, OfferTiles } from "./table-items";
-import { formatClock, joinedText, type SideMarks } from "./table-view";
-import { graceLeft, type Presence, type TradeState } from "./trade-machine";
+import type { SideMarks } from "./table-view";
+import { formatClock, joinedText } from "./table-view";
+import type { Presence, TradeState } from "./trade-machine";
+import { graceLeft } from "./trade-machine";
 import { estimateOffer } from "./trade-safety";
 import type { LiveTradeSession, Seat } from "./types";
 

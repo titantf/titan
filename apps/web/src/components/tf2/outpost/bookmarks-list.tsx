@@ -16,7 +16,8 @@ import { getTrade, listBookmarks } from "@/lib/tf2/trading";
 
 import { SAMPLE_TRADES } from "./outpost-sample";
 import { TradeRow } from "./trade-row";
-import { BOOKMARKS_KEY, type Bookmarks } from "./use-bookmarks";
+import type { Bookmarks } from "./use-bookmarks";
+import { BOOKMARKS_KEY } from "./use-bookmarks";
 import { rowsOf, tradeKey } from "./use-trades";
 
 /** One bookmark as the list draws it: the trade, or null when it is gone. */

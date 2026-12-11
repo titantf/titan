@@ -9,11 +9,8 @@ import type {
 	ClimbLeaderboard,
 	ClimbRunView,
 } from "@hype/contracts/climb";
-import {
-	dailyNumber,
-	makeCourse,
-	type Side,
-} from "@hype/contracts/climb-engine";
+import type { Side } from "@hype/contracts/climb-engine";
+import { dailyNumber, makeCourse } from "@hype/contracts/climb-engine";
 import {
 	ClimbBestModel,
 	ClimbLookModel,
@@ -23,9 +20,9 @@ import {
 import { Hono } from "hono";
 
 import type { AppEnv } from "../lib/http";
+import type { Oid } from "../services/commerce/test-helpers";
 import {
 	makeUser,
-	type Oid,
 	setupTestDb,
 	testDbUrl,
 } from "../services/commerce/test-helpers";

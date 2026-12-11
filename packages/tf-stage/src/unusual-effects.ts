@@ -6,13 +6,13 @@
 // head; a flat avatar can draw them directly, stepped by ticker.ts.
 
 import type { UnusualEffectId } from "./unusual-ids";
+import type { Particle } from "./unusual-paint";
 import {
 	blob,
 	drawBlob,
 	emitter,
 	glowing,
 	logoSprite,
-	type Particle,
 	seededBetween,
 	TAU,
 } from "./unusual-paint";

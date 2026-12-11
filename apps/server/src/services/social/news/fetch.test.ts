@@ -9,7 +9,8 @@ import type { AddressInfo } from "node:net";
 import { gzipSync } from "node:zlib";
 
 import { FeedFetchError } from "./errors";
-import { type FetchDeps, guardedFetch } from "./fetch";
+import type { FetchDeps } from "./fetch";
+import { guardedFetch } from "./fetch";
 import { parseHttpAddress } from "./net-guard";
 
 const HOSTS: Record<string, string[]> = {

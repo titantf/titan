@@ -13,8 +13,8 @@
 // kept as a sequential `number` (legacy rows keep their legacy id as number;
 // new rows draw from `SupportCounter`, see `nextSupportNumber`).
 import { CONTENT_REPORT_TYPES } from "@hype/contracts/support";
-import type { Model } from "mongoose";
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType, Model } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

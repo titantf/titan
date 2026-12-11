@@ -11,7 +11,8 @@ import { SkeletonOf } from "@/components/site/skullet";
 
 import { Choice } from "../choice";
 import { SAMPLE_MAPS } from "./sfm-sample-maps";
-import { mapStands, STUDIO, type Stand } from "./sfm-sets";
+import type { Stand } from "./sfm-sets";
+import { mapStands, STUDIO } from "./sfm-sets";
 
 /** The CSS background of a stand's tile: its drawn frame, else its swatch. */
 export function standTile(

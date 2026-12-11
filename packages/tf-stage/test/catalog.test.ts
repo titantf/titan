@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-
-import { type ClassCatalog, outfitFor } from "../src/catalog";
+import type { ClassCatalog } from "../src/catalog";
+import { outfitFor } from "../src/catalog";
 
 const demoman: ClassCatalog = {
 	class: "demoman",

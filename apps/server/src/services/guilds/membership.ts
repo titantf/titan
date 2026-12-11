@@ -24,14 +24,13 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { clearCache } from "../stats/cache";
 import type { GuildLean, PendingLean } from "./dto";
 import { alreadyInGuild, GuildError, guildChanged } from "./errors";
+import type { GuildActor, ObjectId, Session } from "./guards";
 import {
 	addMember,
-	type GuildActor,
 	loadGuildByTag,
 	mapDuplicate,
 	nameTaken,
 	notifyAll,
-	type ObjectId,
 	officerIds,
 	oid,
 	openPending,
@@ -39,7 +38,6 @@ import {
 	PENDING_MS,
 	requireFreeSeat,
 	requireRank,
-	type Session,
 	tagTaken,
 } from "./guards";
 import { afterMembershipChange, GUILD_LIST_CACHE } from "./stats";

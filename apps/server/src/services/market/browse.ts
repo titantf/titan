@@ -22,18 +22,15 @@ import type {
 import { BROWSE_SPARK_DAYS } from "@hype/contracts/market-browse-limits";
 import { MarketListingModel, MarketSaleModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
-
-import { type BrowseEntry, browseIndex } from "./browse-index";
+import type { BrowseEntry } from "./browse-index";
+import { browseIndex } from "./browse-index";
 import { topOrderByItem } from "./buy-order-views";
-import { type Id, matchesSearch, type ObjectId, toObjectId } from "./common";
-import { type ListingLean, toListingViews } from "./listing-views";
-import {
-	bucketize,
-	DAY_MS,
-	median,
-	type SalePoint,
-	startOfUtcDay,
-} from "./price-math";
+import type { Id, ObjectId } from "./common";
+import { matchesSearch, toObjectId } from "./common";
+import type { ListingLean } from "./listing-views";
+import { toListingViews } from "./listing-views";
+import type { SalePoint } from "./price-math";
+import { bucketize, DAY_MS, median, startOfUtcDay } from "./price-math";
 
 /** Newest listings that ask for items checked for "I can trade for it". */
 export const TRADE_SCAN = 300;

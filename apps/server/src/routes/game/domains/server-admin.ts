@@ -26,7 +26,8 @@ import {
 	serverContent,
 	welcomeText,
 } from "../../../services/game/server-admin/reads";
-import { type GameEnv, perServerLimit } from "../auth";
+import type { GameEnv } from "../auth";
+import { perServerLimit } from "../auth";
 import { serverHopGameRoutes } from "./server-hop";
 
 export const serverAdminGameRoutes = new Hono<GameEnv>()

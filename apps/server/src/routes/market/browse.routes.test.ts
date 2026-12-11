@@ -4,10 +4,9 @@
 // looks at is ./browse-fixture.ts.
 import { describe, expect, test } from "bun:test";
 import type { BrowsePage } from "@hype/contracts/market-browse";
-
+import type { ErrorBody } from "./browse-fixture";
 import {
 	browse,
-	type ErrorBody,
 	get,
 	MINUTE,
 	names,

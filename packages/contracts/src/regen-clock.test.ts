@@ -1,12 +1,10 @@
 // The shared regen tank: units per interval up to the cap, bonus units above
 // it, and a clock that never trusts the future.
 import { describe, expect, test } from "bun:test";
-
+import type { RegenClock, RegenRules } from "./regen-clock";
 import {
 	addRegenBonus,
 	nextRegenInSeconds,
-	type RegenClock,
-	type RegenRules,
 	regenAt,
 	regenFullInSeconds,
 	regenSecondsToFull,

@@ -1,10 +1,8 @@
 // Item levels (TF2 style): an item definition carries a level range
 // (StoreItem.minLevel..maxLevel) and every copy gets its own level, rolled
 // once by the server when the copy is granted. Clients never send a level.
-import {
-	type ItemLevelRange,
-	itemLevelRange,
-} from "@hype/contracts/item-schema";
+import type { ItemLevelRange } from "@hype/contracts/item-schema";
+import { itemLevelRange } from "@hype/contracts/item-schema";
 import { StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 

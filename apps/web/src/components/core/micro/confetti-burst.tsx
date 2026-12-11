@@ -2,7 +2,8 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
-import { type CSSProperties, useState } from "react";
+import type { CSSProperties } from "react";
+import { useState } from "react";
 
 /** The 2026 accent hues, one per piece in turn. */
 const HUES = [

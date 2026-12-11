@@ -23,8 +23,8 @@ import {
 } from "../../testing/db";
 import { SITE_AUTHOR_ID } from "./people";
 import { submitContentReport } from "./submissions";
+import type { Actor } from "./tickets";
 import {
-	type Actor,
 	closeTicket,
 	createUserTicket,
 	getTicketThread,

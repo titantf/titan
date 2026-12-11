@@ -5,7 +5,8 @@ import { ChevronDownIcon } from "lucide-react";
 import { lazy } from "react";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
-import { CHANNEL_FILTERS, type ChannelFilter } from "./channel-filters";
+import type { ChannelFilter } from "./channel-filters";
+import { CHANNEL_FILTERS } from "./channel-filters";
 
 const labelOf = (filter: ChannelFilter) =>
 	CHANNEL_FILTERS.find((f) => f.id === filter)?.label ?? "All";

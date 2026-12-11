@@ -3,7 +3,8 @@
  * onto a canvas. One function, no state: the component calls it whenever
  * something it shows has changed.
  */
-import { type Peaks, peakColumns } from "@/lib/audio/peaks";
+import type { Peaks } from "@/lib/audio/peaks";
+import { peakColumns } from "@/lib/audio/peaks";
 import type { Selection, View } from "@/lib/audio/selection";
 
 export interface WaveformColors {

@@ -15,12 +15,12 @@ import {
 } from "@hype/contracts/guilds-week";
 import type { FullGuildHq, GuildRank, Trophy, WeekMember } from "../types";
 import { sampleActivity } from "./sample-activity";
+import type { TemplateKey } from "./sample-contracts";
 import {
 	buildContract,
 	GOLD_RAWS,
 	SAMPLE_RAWS,
 	sampleOptions,
-	type TemplateKey,
 	terms,
 } from "./sample-contracts";
 import {

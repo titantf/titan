@@ -5,13 +5,13 @@
 // TanLight, then TF2's own. Font: the panel's own style, or TF2's scheme
 // font with the theme's role font swapped in.
 
-import {
-	type FontSource,
-	type FontStyle,
-	type HudLayout,
-	STATE_PANELS,
-	type StateColour,
+import type {
+	FontSource,
+	FontStyle,
+	HudLayout,
+	StateColour,
 } from "@hype/tf-hud";
+import { STATE_PANELS } from "@hype/tf-hud";
 import type { SchemeFontDefaults } from "@hype/tf-hud/server";
 import type { CSSProperties } from "react";
 

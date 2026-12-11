@@ -1,8 +1,8 @@
 // `GameEvent` is the audit log (ARCHITECTURE.md §9.7): compaction of old
 // payloads and the admin read views.
+import type { GameEvent } from "@hype/db";
 import {
 	GameAlertModel,
-	type GameEvent,
 	GameEventModel,
 	GameInstallModel,
 	GamePresenceModel,

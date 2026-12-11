@@ -3,7 +3,8 @@
 // What a trader does with their own trade: bump it back to the top (once
 // per cooldown) and close it.
 
-import { BUMP_COOLDOWN_MS, type Listing } from "@hype/contracts/tf2-trading";
+import type { Listing } from "@hype/contracts/tf2-trading";
+import { BUMP_COOLDOWN_MS } from "@hype/contracts/tf2-trading";
 import {
 	AlertDialog,
 	AlertDialogAction,

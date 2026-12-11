@@ -10,16 +10,15 @@ import { nameColorStyle } from "@/lib/name-color";
 
 import { isTagItem, tagFromItem, tagsOfSlots } from "./name-fit";
 import { NamePreview } from "./name-preview";
-import {
-	type ChatPrefix,
-	type NameDyes,
-	type NameSelf,
-	type NameSlot,
-	type NameSlots,
-	type SlotValue,
-	slotLabel,
-	slotShortLabel,
+import type {
+	ChatPrefix,
+	NameDyes,
+	NameSelf,
+	NameSlot,
+	NameSlots,
+	SlotValue,
 } from "./types";
+import { slotLabel, slotShortLabel } from "./types";
 
 /** The picture of what a slot holds: the tag in its own colour, or a mark. */
 export function TagPicture({ value }: { value: SlotValue }) {

@@ -1,11 +1,10 @@
 // Break the Safe game logic (legacy try_key.php, increment_breakthesafe.php,
 // safe_report.php). Read models live in safe-reads.ts.
 import { createHash } from "node:crypto";
-
+import type { Safe } from "@hype/db";
 import {
 	ProfileModel,
 	SAFE_RULES,
-	type Safe,
 	SafeAttemptModel,
 	SafeModel,
 } from "@hype/db";

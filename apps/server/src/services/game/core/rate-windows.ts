@@ -2,7 +2,8 @@
 // per-server event meter, the per-event rate limits and the per-day casino
 // caps all count here. A window document expires on its own (TTL). The time
 // units below size the windows and the game API's other row lifetimes.
-import { GameRateWindowModel, type mongoose } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { GameRateWindowModel } from "@hype/db";
 
 export const MINUTE_MS = 60_000;
 export const HOUR_MS = 3_600_000;

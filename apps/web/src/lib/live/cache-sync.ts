@@ -6,7 +6,8 @@
  * tab only marks queries stale and refetches them when it is shown again,
  * as polling did (TanStack does not poll hidden tabs).
  */
-import { hashKey, type Query, type QueryClient } from "@tanstack/react-query";
+import type { Query, QueryClient } from "@tanstack/react-query";
+import { hashKey } from "@tanstack/react-query";
 
 import type { LiveStreamSink } from "./connection";
 import type { LiveState } from "./status-store";

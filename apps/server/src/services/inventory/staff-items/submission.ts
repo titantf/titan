@@ -8,11 +8,11 @@ import {
 	ITEM_KIND_BY_ID,
 	itemKindOf,
 } from "@hype/contracts/staff-item-kinds";
+import type { StaffItemValues } from "@hype/contracts/staff-item-registry";
 import {
 	STAFF_ITEM_DEFAULTS,
 	STAFF_ITEM_FIELD_BY_KEY,
 	STAFF_ITEM_PRICE_MAX,
-	type StaffItemValues,
 } from "@hype/contracts/staff-item-registry";
 import type {
 	StaffItemDraft,
@@ -20,8 +20,8 @@ import type {
 	StaffItemSaveResult,
 	StaffSubmissionPick,
 } from "@hype/contracts/staff-items";
+import type { mongoose } from "@hype/db";
 import {
-	type mongoose,
 	ProfileModel,
 	StoreItemChangeModel,
 	WorkshopSubmissionModel,

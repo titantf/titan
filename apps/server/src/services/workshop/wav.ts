@@ -6,9 +6,9 @@
 // 16 bit, 44.1 or 22.05 kHz, and nothing after the samples. The header is
 // read here byte by byte; no audio library touches a player's file.
 import { WAV_BYTES_PER_SAMPLE, WAV_HEADER_BYTES } from "@hype/contracts/wav";
+import type { DesignerKind } from "@hype/contracts/workshop-designer";
 import {
 	AUDIO_UPLOAD_MAX_BYTES,
-	type DesignerKind,
 	SOUND_MAX_SECONDS,
 	SOUND_MIN_SECONDS,
 	SOUND_RATE_SHORT,

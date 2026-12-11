@@ -4,7 +4,8 @@
 // for each answer of the feed. The feed module is replaced, so no ENV and no
 // network are needed.
 import { describe, expect, mock, test } from "bun:test";
-import { isValidElement, type ReactElement, Suspense } from "react";
+import type { ReactElement } from "react";
+import { isValidElement, Suspense } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { LauncherRelease } from "@/lib/launcher/platforms";

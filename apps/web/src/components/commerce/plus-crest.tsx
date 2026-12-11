@@ -2,8 +2,8 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useId, useState } from "react";
-
-import { type PlusTierId, tierById } from "./plus-loyalty-model";
+import type { PlusTierId } from "./plus-loyalty-model";
+import { tierById } from "./plus-loyalty-model";
 
 /**
  * The Titan+ loyalty crest: the Plus heart struck as a medal. Lower tiers are

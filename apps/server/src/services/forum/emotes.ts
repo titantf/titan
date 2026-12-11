@@ -2,8 +2,8 @@
 // `emote_favourite`) for reactions, the emote picker and `:name:` rendering.
 import type { EmoteLite } from "@hype/contracts/forum";
 import { EmoteFavouriteModel, EmoteModel } from "@hype/db";
-
-import { type ObjectId, Types } from "./mongo";
+import type { ObjectId } from "./mongo";
+import { Types } from "./mongo";
 
 export type { EmoteLite } from "@hype/contracts/forum";
 

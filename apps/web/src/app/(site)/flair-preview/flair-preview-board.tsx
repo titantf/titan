@@ -1,17 +1,20 @@
 "use client";
 
+import type {
+	FlairItem,
+	FlairKind,
+	FlairLoadout,
+} from "@hype/contracts/flair-catalog";
 import {
 	FLAIR_KIND_PLURAL,
 	FLAIR_KINDS,
-	type FlairItem,
-	type FlairKind,
-	type FlairLoadout,
 	flairOfKind,
 	flairSourceShort,
 } from "@hype/contracts/flair-catalog";
 import { qualityColor } from "@hype/contracts/items";
 import { Avatar } from "@hype/ui/components/avatar";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import {
 	AuthorAvatar as ChatAvatar,
@@ -33,7 +36,7 @@ import {
 } from "@/components/social/author";
 import { PlayerCell } from "@/components/stats/player-cell";
 import { useLook } from "@/hooks/use-look";
-
+import type { Sample } from "./flair-preview-samples";
 import {
 	asAuthor,
 	asChat,
@@ -44,7 +47,6 @@ import {
 	PLAYERS,
 	pick,
 	SAMPLE_OWNED,
-	type Sample,
 	SELF,
 	steam,
 } from "./flair-preview-samples";

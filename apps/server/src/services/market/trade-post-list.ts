@@ -13,14 +13,15 @@ import { InventoryItemModel, TradePostModel } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { storeCatalog } from "../inventory/catalog-cache";
-import { displayName, type Id, MarketError, toObjectId } from "./common";
+import type { Id } from "./common";
+import { displayName, MarketError, toObjectId } from "./common";
 import { offerStateOf, offersOfPost } from "./trade-post-offers";
 import { hasSummary, wantsSummary } from "./trade-post-text";
+import type { PostLean } from "./trade-post-views";
 import {
 	everyItemGone,
 	findPostByRef,
 	goneItems,
-	type PostLean,
 	toPostView,
 	toPostViews,
 } from "./trade-post-views";

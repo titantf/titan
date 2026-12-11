@@ -2,10 +2,8 @@
 
 // Staff queue of player jobs: Pending, Live, Reported and Ended tabs with
 // Approve, Reject and Take down (each asks for a reason, kept in the staff log).
-import {
-	PLAYER_CONTRACT_QUEUES,
-	type PlayerContractQueue,
-} from "@hype/contracts/player-contract-rules";
+import type { PlayerContractQueue } from "@hype/contracts/player-contract-rules";
+import { PLAYER_CONTRACT_QUEUES } from "@hype/contracts/player-contract-rules";
 import type {
 	PlayerContractQueueItem,
 	PlayerContractQueuePage,

@@ -5,8 +5,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 
 import { ChannelAvatar } from "./channel-avatar";
+import type { ChannelState } from "./channel-identity";
 import {
-	type ChannelState,
 	channelName,
 	channelState,
 	channelSubline,

@@ -1,26 +1,19 @@
 // User views: own servers (servers.php, server.php), cancellation, billing + invoices.
-import {
-	StartupInvoiceModel,
-	StartupOrderModel,
-	type StartupOrderStatus,
-} from "@hype/db";
-import {
-	type CursorQuery,
-	cursorFilter,
-	cursorPage,
-} from "@hype/db/lib/pagination";
+import type { StartupOrderStatus } from "@hype/db";
+import { StartupInvoiceModel, StartupOrderModel } from "@hype/db";
+import type { CursorQuery } from "@hype/db/lib/pagination";
+import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { payOptions } from "../constants";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { SupportError, supportNotFound } from "../errors";
 import { loadPeople, personOrUnknown } from "../people";
 import type { Actor } from "../tickets";
+import type { InvoiceDoc, OrderDoc } from "./shared";
 import {
 	billingInfo,
-	type InvoiceDoc,
 	isMaster,
 	liveStatusFor,
-	type OrderDoc,
 	toInvoiceRow,
 	toServer,
 } from "./shared";

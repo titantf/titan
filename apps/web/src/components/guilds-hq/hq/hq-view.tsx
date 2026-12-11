@@ -1,8 +1,10 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 import { PageContainer } from "@/components/site/page-header";
-import { type GuildLinks, GuildsNav } from "../guilds-nav";
+import type { GuildLinks } from "../guilds-nav";
+import { GuildsNav } from "../guilds-nav";
 import { guildVars } from "../parts";
 import { RuleTiles } from "../rules-drawn/rule-tiles";
 import type { GuildHq, HqActions } from "../types";

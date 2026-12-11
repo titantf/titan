@@ -7,14 +7,12 @@ import { useId } from "react";
 
 import { DownloadChip } from "@/components/core/download-chip";
 import { formatBytes } from "@/lib/format";
-import {
-	buildLabel,
-	type LauncherBuild,
-	type LauncherRelease,
-	otherBuilds,
-	pickBuild,
-	type Visitor,
+import type {
+	LauncherBuild,
+	LauncherRelease,
+	Visitor,
 } from "@/lib/launcher/platforms";
+import { buildLabel, otherBuilds, pickBuild } from "@/lib/launcher/platforms";
 
 import { BuildChecks } from "./build-checks";
 import { LAUNCHER_COPY } from "./launcher-copy";

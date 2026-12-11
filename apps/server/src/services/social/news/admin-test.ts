@@ -11,7 +11,8 @@ import { isSeen, seenKeys } from "./dedupe";
 import { FeedFetchError } from "./errors";
 import { logFeedAction } from "./feed-log";
 import { checkAddress } from "./feed-rules";
-import { defaultFetchDeps, type FetchDeps } from "./fetch";
+import type { FetchDeps } from "./fetch";
+import { defaultFetchDeps } from "./fetch";
 import { copyFeedPicture } from "./media";
 
 /** Items a test shows (the newest). */

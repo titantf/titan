@@ -2,10 +2,8 @@
 // the way the root layout does it (createQueryClient, components/providers.tsx),
 // signed out. `null` renders as if no answer came: every switched section is
 // held off.
-import {
-	FEATURE_SWITCH_KEYS,
-	type FeatureSwitches,
-} from "@hype/contracts/feature-switches";
+import type { FeatureSwitches } from "@hype/contracts/feature-switches";
+import { FEATURE_SWITCH_KEYS } from "@hype/contracts/feature-switches";
 import { QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

@@ -12,10 +12,8 @@
 import { z } from "zod";
 
 import { TF_CLASSES } from "./tf2-creations/common";
-import {
-	type LoadoutItem,
-	loadoutItemSchema,
-} from "./tf2-creations/loadout-item";
+import type { LoadoutItem } from "./tf2-creations/loadout-item";
+import { loadoutItemSchema } from "./tf2-creations/loadout-item";
 import { steamId64Schema } from "./tf2-shared/ids";
 import { plainTextSchema } from "./tf2-shared/plain-text";
 

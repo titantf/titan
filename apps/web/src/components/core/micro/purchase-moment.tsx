@@ -1,19 +1,12 @@
 "use client";
 
-import {
-	type CSSProperties,
-	type ReactNode,
-	useCallback,
-	useRef,
-	useState,
-	useSyncExternalStore,
-} from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 import { playSfx } from "@/lib/sfx";
-
+import type { CoinFlight } from "./purchase-coins";
 import {
-	type CoinFlight,
 	clampCenterX,
 	coinCount,
 	placeChipY,

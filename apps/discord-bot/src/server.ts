@@ -6,13 +6,10 @@
 // A request is trusted only after its Ed25519 signature verifies against the
 // application's public key; nothing of the body is used before that. Each
 // interaction id is then accepted once (replay.ts).
-import {
-	type InteractionHandler,
-	type InteractionResponse,
-	interactionSchema,
-	toWire,
-} from "./commands";
-import { createReplayGuard, type ReplayGuard } from "./replay";
+import type { InteractionHandler, InteractionResponse } from "./commands";
+import { interactionSchema, toWire } from "./commands";
+import type { ReplayGuard } from "./replay";
+import { createReplayGuard } from "./replay";
 import { verifyDiscordSignature } from "./verify";
 
 /** Discord interactions are a few KB; anything bigger is not from Discord. */

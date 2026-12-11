@@ -1,16 +1,16 @@
 // Coinflip game logic (legacy new_coinflip.php, join_coinflip.php) plus the
 // host cancel (new). Read models live in coinflip-queries.ts.
-import {
-	type CancelCoinflipResult,
-	COINFLIP_MAX_ITEMS,
-	type CreateCoinflipResult,
-	type JoinResult,
+import type {
+	CancelCoinflipResult,
+	CreateCoinflipResult,
+	JoinResult,
 } from "@hype/contracts/coinflip";
+import { COINFLIP_MAX_ITEMS } from "@hype/contracts/coinflip";
+import type { CoinflipSide } from "@hype/db";
 import {
 	ActivityModel,
 	CoinflipItemModel,
 	CoinflipModel,
-	type CoinflipSide,
 	mongoose,
 	NotificationModel,
 } from "@hype/db";
@@ -18,12 +18,12 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { formatCredits } from "@hype/db/lib/wallet";
 
 import { CoinflipError } from "./errors";
+import type { StakeItem } from "./escrow";
 import {
 	awardStake,
 	holdStakeItems,
 	moveHouseCutToLottery,
 	returnStake,
-	type StakeItem,
 } from "./escrow";
 import { newCoinflipRoll } from "./fair";
 import { invalidateCoinflipReads } from "./read-cache";

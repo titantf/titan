@@ -3,12 +3,8 @@
 // /id/ link or a Steam profile name asks Steam (ResolveVanityURL, through the
 // fake Steam); ids, /profiles/ links and titan.tf names need no Steam call.
 import { describe, test } from "bun:test";
-
-import {
-	PLAYER_QUERY_MAX,
-	type ResolvedPlayer,
-	type SteamStatus,
-} from "@hype/contracts/tf2-steam";
+import type { ResolvedPlayer, SteamStatus } from "@hype/contracts/tf2-steam";
+import { PLAYER_QUERY_MAX } from "@hype/contracts/tf2-steam";
 
 import { TEST_STEAM_KEY } from "../../services/tf2/steam/testing/fake-steam";
 import {

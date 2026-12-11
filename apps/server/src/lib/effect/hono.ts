@@ -27,12 +27,12 @@ import type { Context } from "hono";
 
 import { HttpError } from "../errors";
 import type { AppEnv } from "../http";
+import type { WriteGuardState } from "./context";
 import {
 	AsyncScope,
 	CurrentRequest,
 	captureAsyncScope,
 	WriteGuard,
-	type WriteGuardState,
 } from "./context";
 import { appRuntime, thrownBy } from "./runtime";
 import type { AppServices } from "./services";

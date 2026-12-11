@@ -28,21 +28,19 @@ import {
 	factionChanged,
 	factionFull,
 } from "./errors";
+import type { FactionActor, ObjectId, Session } from "./guards";
 import {
 	addMember,
-	type FactionActor,
 	loadFactionByTag,
 	mapDuplicate,
 	nameTaken,
 	notifyAll,
-	type ObjectId,
 	officerIds,
 	oid,
 	openPending,
 	opts,
 	PENDING_MS,
 	requireRank,
-	type Session,
 	tagTaken,
 } from "./guards";
 import { afterMembershipChange, FACTION_LIST_CACHE } from "./stats";

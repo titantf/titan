@@ -24,12 +24,8 @@ import { SAMPLE_SANTA_STATE } from "./santa-sample";
 import { ConfirmPanel, NotEligible, Panel, SignupForm } from "./signup-desk";
 import { StaffPanel } from "./staff-panel";
 import { DeskCountdown, StageStrip } from "./stage-strip";
-import {
-	type SantaActions,
-	useSantaActions,
-	useSantaState,
-	useServerNow,
-} from "./use-santa";
+import type { SantaActions } from "./use-santa";
+import { useSantaActions, useSantaState, useServerNow } from "./use-santa";
 
 const PATH = "/secret-santa";
 

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 
 import { MyMarketOrders } from "@/components/market/orders/my-market-orders";
-import { ORDER_VIEWS, type OrdersView } from "@/components/market/orders/views";
+import type { OrdersView } from "@/components/market/orders/views";
+import { ORDER_VIEWS } from "@/components/market/orders/views";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { getMe } from "@/lib/session";

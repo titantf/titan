@@ -18,7 +18,8 @@ import {
 
 import { cached } from "../stats/cache";
 import { browseIndex } from "./browse-index";
-import { type ItemView, loadItemViews, type ObjectId } from "./common";
+import type { ItemView, ObjectId } from "./common";
+import { loadItemViews } from "./common";
 import { DAY_MS, median } from "./price-math";
 
 /** Starts with "market:overview": listing and order writes clear that prefix. */

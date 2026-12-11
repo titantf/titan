@@ -9,8 +9,8 @@ import {
 import type { StaffItemPage } from "@hype/contracts/staff-items";
 
 import { clearStaffItemFactCaches } from "../../services/inventory/staff-items/facts";
+import type { Cast } from "../../testing/staff-items-harness";
 import {
-	type Cast,
 	call,
 	db,
 	detailOf,

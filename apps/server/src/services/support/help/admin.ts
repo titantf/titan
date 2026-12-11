@@ -2,13 +2,14 @@
 
 import { HelpArticleModel, HelpCategoryModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import { logStaffAction, type StaffActor } from "../../admin/logs";
+import type { StaffActor } from "../../admin/logs";
+import { logStaffAction } from "../../admin/logs";
 import { renderContentMarkdown } from "../../core/format";
 import { supportNotFound } from "../errors";
 import type { ObjectIdType } from "../mongo";
 import { loadPeople, personOrUnknown } from "../people";
+import type { ArticleListDoc } from "./shared";
 import {
-	type ArticleListDoc,
 	categoryNames,
 	ARTICLE_LIST_FIELDS as LIST_FIELDS,
 	toCard,

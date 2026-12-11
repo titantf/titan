@@ -7,11 +7,13 @@
 // backdrop instead. While the still or the icons come, Skullet draws their
 // skeleton; a skeleton's sample card asks for neither.
 
-import { type ClassCatalog, catalogItem, type MercSpec } from "@hype/tf-stage";
+import type { ClassCatalog, MercSpec } from "@hype/tf-stage";
+import { catalogItem } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
 	LoadingPart,
@@ -23,7 +25,8 @@ import { classTitle } from "../classes";
 import { Tf2ItemTile } from "../item-tile";
 import { BACKDROP } from "../merc-poster";
 import { useCatalog } from "../use-catalog";
-import { type LoadoutPayload, openHref, payloadMerc } from "./loadout-payload";
+import type { LoadoutPayload } from "./loadout-payload";
+import { openHref, payloadMerc } from "./loadout-payload";
 import { PORTRAIT_HEIGHT, PORTRAIT_WIDTH, portraitOf } from "./portraits";
 
 /** Cards a little below the fold are shot before they scroll in. */

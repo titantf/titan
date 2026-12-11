@@ -7,7 +7,8 @@
 // 4. ended and no run can still be paid: the unpaid escrow goes back to the
 //    author, who is notified.
 import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contracts";
-import { type mongoose, PlayerContractModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { PlayerContractModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { settleContract } from "./money";

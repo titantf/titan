@@ -5,7 +5,8 @@
 // which stay in the inventory and are checked again on every read. Credits
 // are integer cents. Value moves only through a TradeOffer tagged with
 // `postId` (./market.ts).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

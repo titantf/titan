@@ -12,7 +12,8 @@ import {
 } from "../../../services/progression/seasons/clock";
 import { runSeasonRollover } from "../../../services/progression/seasons/freeze";
 import { addSeasonXp } from "../../../services/progression/seasons/xp";
-import { rng, type Seeder } from "../context";
+import type { Seeder } from "../context";
+import { rng } from "../context";
 
 /** Past seasons to fake before the current one. */
 const PAST = 2;

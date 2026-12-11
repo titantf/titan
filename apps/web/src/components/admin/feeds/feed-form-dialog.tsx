@@ -37,7 +37,8 @@ import {
 	sameFeedUrl,
 } from "./feed-health";
 import { FeedPictureField } from "./feed-picture-field";
-import { FeedTestPanel, type TestState } from "./feed-test-panel";
+import type { TestState } from "./feed-test-panel";
+import { FeedTestPanel } from "./feed-test-panel";
 import { FeedUrlField } from "./feed-url-field";
 import type { FeedsSource } from "./feeds-source";
 import type { AdminFeed, FeedDraft } from "./types";

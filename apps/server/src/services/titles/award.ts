@@ -9,13 +9,11 @@
 // never changed by a later run, also when the title rests because nobody
 // reached the minimum. A missed period is backfilled by calling them with its
 // key; the winner is only notified while the period is still running.
-import {
-	PLAYER_REGIONS,
-	type PlayerRegion,
-} from "@hype/contracts/player-regions";
+import type { PlayerRegion } from "@hype/contracts/player-regions";
+import { PLAYER_REGIONS } from "@hype/contracts/player-regions";
+import type { DailyTitleId } from "@hype/contracts/titles-catalog";
 import {
 	DAILY_TITLE_IDS,
-	type DailyTitleId,
 	REGION_OWNER_XP_BOOST_PCT,
 	regionOwnerId,
 	titleDef,
@@ -29,10 +27,10 @@ import { notify } from "../core/notifications";
 
 import { refreshGameTitles } from "./game-tag";
 import { clearTitleHolders } from "./holders";
+import type { Period } from "./periods";
 import {
 	addDays,
 	dayPeriod,
-	type Period,
 	utcDayKey,
 	weekPeriod,
 	weekStartKey,

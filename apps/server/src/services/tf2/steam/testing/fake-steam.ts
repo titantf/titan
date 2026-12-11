@@ -5,7 +5,8 @@
 // fail the next calls the ways Steam fails. Never imported by the app.
 
 import { createMemoryBudget } from "../budget";
-import { createSteamReader, type SteamReader } from "../reader";
+import type { SteamReader } from "../reader";
+import { createSteamReader } from "../reader";
 import {
 	createSteamWebApi,
 	PLAYER_ITEMS_PATH,

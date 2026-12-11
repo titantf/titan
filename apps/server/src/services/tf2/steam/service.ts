@@ -12,11 +12,8 @@ import type {
 import { createClassItems } from "../catalog/class-items";
 import { tf2JsonSource } from "../catalog/source";
 import { defaultSteamReader } from "./default-reader";
-import {
-	createEquippedReader,
-	type EquippedReader,
-	nothingEquipped,
-} from "./equipped";
+import type { EquippedReader } from "./equipped";
+import { createEquippedReader, nothingEquipped } from "./equipped";
 import { hiddenOnTitan, resolvePlayer } from "./players";
 import type { SteamReader } from "./reader";
 

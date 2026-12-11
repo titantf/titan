@@ -2,15 +2,12 @@
 // function string (`#RRGGBB|<text>`) and the function the game receives. The
 // server runs these on every equip, every player text and every loadout
 // snapshot; the web runs the same checks before it sends a text.
-import {
-	DIVIDER_SYMBOLS,
-	type ItemEffectSpec,
-	itemEffectOf,
-} from "./item-effects";
+import type { ItemEffectSpec } from "./item-effects";
+import { DIVIDER_SYMBOLS, itemEffectOf } from "./item-effects";
+import type { PlainTextProblem } from "./item-text-rules";
 import {
 	normalizeItemText,
 	PLAIN_TEXT_MESSAGES,
-	type PlainTextProblem,
 	paletteColor,
 	plainTextProblem,
 } from "./item-text-rules";

@@ -38,11 +38,11 @@ import {
 	updateFactionSchema,
 } from "@hype/contracts/factions";
 import { pageQuerySchema, parsePage } from "@hype/db/lib/pagination";
-import { type Context, Hono } from "hono";
+import type { Context } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
-
+import type { AppEnv } from "../lib/http";
 import {
-	type AppEnv,
 	cacheFor,
 	currentProfile,
 	currentUser,

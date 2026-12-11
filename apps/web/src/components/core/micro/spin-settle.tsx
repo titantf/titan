@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useRef } from "react";
 
 const TURN_MS = 700;
 /** At least one full turn, so a refresh that answers at once still reads. */

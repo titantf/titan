@@ -1,4 +1,5 @@
-import { MAP_RATING_MIN_MINUTES, type MapRating } from "@hype/contracts/maps";
+import type { MapRating } from "@hype/contracts/maps";
+import { MAP_RATING_MIN_MINUTES } from "@hype/contracts/maps";
 import { StarIcon } from "lucide-react";
 
 import { countLabel, percentShares } from "@/lib/format";

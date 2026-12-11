@@ -8,9 +8,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { UserCheckIcon, UserPlusIcon } from "lucide-react";
 
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-
+import type { FollowLink } from "./follow-queries";
 import {
-	type FollowLink,
 	useFollowLink,
 	useSetFollow,
 	useViewerSteamId,

@@ -7,16 +7,15 @@
 // editor toolbar, sortable tables, headings, reflow at 320 px, nested
 // controls, alert roles and the chat log.
 import AxeBuilder from "@axe-core/playwright";
-import {
-	type Browser,
-	type BrowserContextOptions,
-	expect,
-	type Locator,
-	type Page,
-	test,
+import type {
+	Browser,
+	BrowserContextOptions,
+	Locator,
+	Page,
 } from "@playwright/test";
-
-import { BASE_URL, type SessionRole, storageStateFor } from "../env";
+import { expect, test } from "@playwright/test";
+import type { SessionRole } from "../env";
+import { BASE_URL, storageStateFor } from "../env";
 import { forceTheme, routeDemoCdn } from "../fixtures";
 import { loadSeedIds } from "../routes";
 

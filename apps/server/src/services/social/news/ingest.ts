@@ -16,13 +16,10 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { isSeen, itemKeys, markSeen, seenKeys } from "./dedupe";
 import { asFetchError, FeedFetchError } from "./errors";
-import { defaultFetchDeps, type FetchDeps, guardedFetch } from "./fetch";
-import {
-	decodeBody,
-	type ParsedFeed,
-	type ParsedItem,
-	parseFeed,
-} from "./parse-feed";
+import type { FetchDeps } from "./fetch";
+import { defaultFetchDeps, guardedFetch } from "./fetch";
+import type { ParsedFeed, ParsedItem } from "./parse-feed";
+import { decodeBody, parseFeed } from "./parse-feed";
 import {
 	FEED_MAX_BYTES,
 	FEED_TIMEOUT_MS,

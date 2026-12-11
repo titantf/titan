@@ -1,5 +1,6 @@
 // Reaching and reading a screen of the app, and the runtime errors it raised.
-import { expect, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { API } from "./session";
 

@@ -1,20 +1,24 @@
 "use client";
 
+import type {
+	ItemFunctionParts,
+	ItemKindId,
+} from "@hype/contracts/staff-item-kinds";
 import {
 	composeItemFunction,
 	ITEM_KIND_BY_ID,
-	type ItemFunctionParts,
-	type ItemKindId,
 	itemKindFitsType,
 	itemKindOf,
 	parseItemFunction,
 } from "@hype/contracts/staff-item-kinds";
+import type {
+	StaffItemFieldChange,
+	StaffItemValues,
+} from "@hype/contracts/staff-item-registry";
 import {
 	diffStaffItem,
 	STAFF_ITEM_DEFAULTS,
 	STAFF_ITEM_FIELD_BY_KEY,
-	type StaffItemFieldChange,
-	type StaffItemValues,
 	staffItemSalePrice,
 } from "@hype/contracts/staff-item-registry";
 import type {

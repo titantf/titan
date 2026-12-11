@@ -1,11 +1,7 @@
-import {
-	type FeatureSwitches,
-	isHeldOffHref,
-} from "@hype/contracts/feature-switches";
-import {
-	defaultFeatureFlags,
-	type FeatureFlags,
-} from "@hype/contracts/flag-registry";
+import type { FeatureSwitches } from "@hype/contracts/feature-switches";
+import { isHeldOffHref } from "@hype/contracts/feature-switches";
+import type { FeatureFlags } from "@hype/contracts/flag-registry";
+import { defaultFeatureFlags } from "@hype/contracts/flag-registry";
 
 import { internalItems, navGroups } from "./nav";
 

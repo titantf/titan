@@ -3,7 +3,8 @@
 // What a player wears lives on the Profile (`flair`, see ./core.ts, with the
 // schema below). What a player owns lives here: bought and season items in
 // FlairUnlock, the legacy medals in the LegacyVeteran roster.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

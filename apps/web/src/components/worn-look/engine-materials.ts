@@ -2,19 +2,21 @@
 // converter leaves on each material, preps its textures and builds the game's
 // shading, then applies team skin and bodygroups to a loaded model.
 
+import type {
+	Material,
+	Mesh,
+	MeshStandardMaterial,
+	Object3D,
+	Texture,
+	WebGLRenderTarget,
+} from "three";
 import {
 	ClampToEdgeWrapping,
 	Color,
-	type Material,
-	type Mesh,
-	type MeshStandardMaterial,
 	NoColorSpace,
-	type Object3D,
 	ShaderMaterial,
 	SRGBColorSpace,
-	type Texture,
 	Vector3,
-	type WebGLRenderTarget,
 } from "three";
 import type { GLTF, GLTFParser } from "three/addons/loaders/GLTFLoader.js";
 import { FRAG, RIG, VERT } from "./engine-shaders";

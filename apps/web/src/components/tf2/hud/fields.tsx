@@ -7,9 +7,10 @@
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { RotateCcwIcon } from "lucide-react";
-import { type ReactNode, useEffect, useId, useState } from "react";
-
-import { isSubmitEnter, type KeyDownLike } from "@/lib/keys";
+import type { ReactNode } from "react";
+import { useEffect, useId, useState } from "react";
+import type { KeyDownLike } from "@/lib/keys";
+import { isSubmitEnter } from "@/lib/keys";
 import { SWATCHES } from "@/lib/tf2/hud/look";
 
 export function Field({

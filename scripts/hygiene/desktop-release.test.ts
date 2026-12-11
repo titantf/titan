@@ -4,9 +4,9 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { LatestEntry } from "../release/desktop-assets";
 import {
 	buildLatestJson,
-	type LatestEntry,
 	manifest,
 	releaseAssetName,
 	sha256sums,

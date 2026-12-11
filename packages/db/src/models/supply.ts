@@ -6,7 +6,8 @@
 // unit and its per-player allowance. Refunds are ledger credits with the
 // order as their ref. An order leaves `queued` exactly once: every transition
 // is a conditional update on the status.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

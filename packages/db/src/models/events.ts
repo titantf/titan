@@ -3,7 +3,8 @@
 // Community events (calendar of live/upcoming events with RSVPs, comments,
 // bonuses and recurring series), the "Townhall" calendar posts, the daily raid
 // rotation and the Discord event-report bookkeeping.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

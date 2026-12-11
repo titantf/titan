@@ -8,8 +8,8 @@ import type {
 import { fortuneMapState } from "@hype/contracts/fortune-board";
 import { FORTUNE_RULES, fortuneMap } from "@hype/contracts/fortune-catalog";
 import { FortuneBoardModel } from "@hype/db";
-
-import { type Board, coreOf, toObjectId } from "./board";
+import type { Board } from "./board";
+import { coreOf, toObjectId } from "./board";
 import { fortuneError } from "./errors";
 import { cardFor, playerCard, playerCards } from "./players";
 

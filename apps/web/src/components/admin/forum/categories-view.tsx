@@ -26,12 +26,8 @@ import { toast } from "@/lib/toast";
 import { fail, ListError } from "../content/parts";
 import { EmptyState, Panel } from "../kit/surface";
 import { CategoryDialog } from "./category-dialog";
-import {
-	type CategoryDraft,
-	moved,
-	nextPriority,
-	toBody,
-} from "./category-form";
+import type { CategoryDraft } from "./category-form";
+import { moved, nextPriority, toBody } from "./category-form";
 import { SAMPLE_CATEGORIES } from "./category-sample";
 import { FORUM_KEY, FORUM_STAFF_API } from "./forum-shared";
 import {

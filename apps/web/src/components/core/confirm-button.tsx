@@ -5,9 +5,9 @@ import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 
 import type { ConfirmDialogText } from "./confirm-dialog-view";
+import type { TriggerElement } from "./lazy-dialog";
 import {
 	preloadChunk,
-	type TriggerElement,
 	useLazyDialogState,
 	useLazyDialogTrigger,
 } from "./lazy-dialog";

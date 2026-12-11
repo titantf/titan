@@ -1,11 +1,11 @@
 // A schedule that puts an event in a chosen stage right now. Used by the demo
 // seed (`SEED_SANTA_STAGE`, so every stage view can be opened in the real
 // app) and by the HTTP tests, which run on the real clock.
-import {
-	SANTA_SCHEDULE_KEYS,
-	type SantaScheduleKey,
-	type SantaStage,
+import type {
+	SantaScheduleKey,
+	SantaStage,
 } from "@hype/contracts/secret-santa";
+import { SANTA_SCHEDULE_KEYS } from "@hype/contracts/secret-santa";
 
 import type { ScheduleDates } from "./schedule";
 

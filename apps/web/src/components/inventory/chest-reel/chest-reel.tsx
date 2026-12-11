@@ -2,18 +2,13 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	type CSSProperties,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import type { CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { qualityColor } from "@/lib/items";
-
+import type { ReelItem } from "./reel-model";
 import {
 	buildStrip,
 	jitterOf,
@@ -23,7 +18,6 @@ import {
 	REEL_GAP,
 	REEL_LAND_INDEX,
 	REEL_TILE,
-	type ReelItem,
 } from "./reel-model";
 
 type Phase = "ready" | "rolling" | "landed";

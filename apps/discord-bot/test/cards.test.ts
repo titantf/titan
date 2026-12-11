@@ -6,15 +6,13 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { CARD_WIDTH, type CardSpec, SCALE } from "../src/cards/frame";
+import type { CardSpec } from "../src/cards/frame";
+import { CARD_WIDTH, SCALE } from "../src/cards/frame";
 import { leaderboardHeight } from "../src/cards/leaderboard-card";
 import { RANK_CARD_HEIGHT } from "../src/cards/rank-card";
 import { createCardRenderer, isSteamAvatar } from "../src/cards/render";
-import {
-	createCommands,
-	type Interaction,
-	interactionSchema,
-} from "../src/commands";
+import type { Interaction } from "../src/commands";
+import { createCommands, interactionSchema } from "../src/commands";
 import {
 	AVATAR_URL,
 	fixturePlayer,

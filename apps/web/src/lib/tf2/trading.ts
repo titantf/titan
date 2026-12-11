@@ -24,10 +24,10 @@ import type {
 	ReportInput,
 	TradeComment,
 } from "@hype/contracts/tf2-trading";
+import type { TradingStatus } from "@hype/contracts/tf2-trading/status";
 import {
 	TF2_TRADING_API_PATH,
 	TF2_TRADING_STATUS_PATH,
-	type TradingStatus,
 } from "@hype/contracts/tf2-trading/status";
 
 import { api } from "@/lib/api-client";

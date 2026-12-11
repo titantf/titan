@@ -11,7 +11,8 @@ import {
 } from "@hype/ui/components/card";
 import { Input } from "@hype/ui/components/input";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { LabeledField } from "@/components/core/labeled-field";
 import { api } from "@/lib/api-client";

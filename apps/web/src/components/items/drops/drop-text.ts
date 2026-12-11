@@ -2,16 +2,13 @@
 // state as it sits in the URL. Pure: the row component turns the parts into
 // chips (see ../history/event-text.ts for `Part`).
 import type { DropRow } from "@hype/contracts/item-history";
+import type { DropHow } from "@hype/contracts/item-history-limits";
 import {
 	DROP_HOWS,
 	DROPS_PAGE_SIZE,
-	type DropHow,
 } from "@hype/contracts/item-history-limits";
-import {
-	ITEM_QUALITIES,
-	type ItemQuality,
-	normalizeQuality,
-} from "@hype/contracts/items";
+import type { ItemQuality } from "@hype/contracts/items";
+import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 
 import type { Part } from "../history/event-text";
 

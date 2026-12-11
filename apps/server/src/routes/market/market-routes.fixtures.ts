@@ -11,10 +11,8 @@ import {
 	makeItem,
 } from "../../services/market/market.fixtures";
 import { clearTestDatabase, resetTestDatabase } from "../../testing/db";
-import {
-	type SessionUser,
-	sessionUserFactory,
-} from "../../testing/session-users";
+import type { SessionUser } from "../../testing/session-users";
+import { sessionUserFactory } from "../../testing/session-users";
 import { loadTestApp } from "../../testing/test-app";
 import { createTestClient } from "../../testing/test-client";
 

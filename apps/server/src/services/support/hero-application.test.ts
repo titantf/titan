@@ -28,12 +28,12 @@ import {
 } from "../../testing/db";
 import { categoryGroup } from "./categories";
 import { SupportError } from "./errors";
+import type { StaffApplicationInput } from "./submissions";
 import {
 	applicationOverview,
 	getCandidate,
 	listCandidates,
 	raiseConcern,
-	type StaffApplicationInput,
 	staffApplicationMarkdown,
 	submitStaffApplication,
 	supportCandidate,

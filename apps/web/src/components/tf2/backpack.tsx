@@ -12,13 +12,8 @@ import { CircleSlashIcon, SearchIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Tf2EmptyTile, Tf2ItemTile } from "./item-tile";
-import {
-	isWeaponSlot,
-	poolFor,
-	SLOTS,
-	type SlotId,
-	searchPool,
-} from "./loadout-kit";
+import type { SlotId } from "./loadout-kit";
+import { isWeaponSlot, poolFor, SLOTS, searchPool } from "./loadout-kit";
 
 /** Tiles shown before "Show more": enough to fill the panel twice. */
 const PAGE = 96;

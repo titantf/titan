@@ -9,20 +9,20 @@ import {
 	mongoose,
 	StoreItemModel,
 } from "@hype/db";
-import {
-	type InventorySection,
-	LOADOUT_SLOT_KEYS,
-	type LoadoutSection,
-	type LoadoutSlotView,
+import type {
+	InventorySection,
+	LoadoutSection,
+	LoadoutSlotView,
 } from "@hype/game-contract";
+import { LOADOUT_SLOT_KEYS } from "@hype/game-contract";
 
 import { withEffectFunctions } from "../../inventory";
 import type { SectionLoadCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
+import type { ItemDefLike } from "./common";
 import {
 	activePreset,
 	EMPTY_ITEM_FIELDS,
-	type ItemDefLike,
 	itemFields,
 	itemRefOf,
 	rollSlotId,

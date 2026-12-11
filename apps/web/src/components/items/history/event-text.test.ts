@@ -1,21 +1,13 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-
+import type { HistoryEvent, HistoryPlayer } from "@hype/contracts/item-history";
 import {
-	type HistoryEvent,
-	type HistoryPlayer,
 	ITEM_EVENTS,
 	ITEM_ORIGINS,
 	PRIVATE_PLAYER_NAME,
 } from "@hype/contracts/item-history";
-
-import {
-	EVENT_KINDS,
-	type EventFacts,
-	eventKind,
-	eventParts,
-	partsToText,
-} from "./event-text";
+import type { EventFacts } from "./event-text";
+import { EVENT_KINDS, eventKind, eventParts, partsToText } from "./event-text";
 
 const player = (name: string): HistoryPlayer => ({
 	avatar: "",

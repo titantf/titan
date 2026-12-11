@@ -1,11 +1,10 @@
 import type { BrowsePage, MarketPulse } from "@hype/contracts/market-browse";
 import type { SupplyPage } from "@hype/contracts/supply";
 import type { Metadata } from "next";
-
+import type { MarketFilters } from "@/components/market/browse/filters";
 import {
 	browseApiQuery,
 	isPersonal,
-	type MarketFilters,
 	parseMarketView,
 } from "@/components/market/browse/filters";
 import { MarketBrowser } from "@/components/market/market-browser";

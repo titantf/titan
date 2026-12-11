@@ -4,7 +4,8 @@ import "./advent.css";
 
 import type { AdventCalendarView, AdventDoor } from "@hype/contracts/advent";
 import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, type RefObject, useMemo } from "react";
+import type { ReactNode, RefObject } from "react";
+import { useMemo } from "react";
 
 import { round1, seededRandom, XMAS } from "../shared/season";
 import {
@@ -15,7 +16,8 @@ import {
 } from "../shared/winter-backdrop";
 import { doorLabel, glyphOf } from "./copy";
 import { DoorArt, PlainWindow } from "./door-art";
-import { buildScene, type PlacedDoor, SCENE } from "./layout";
+import type { PlacedDoor } from "./layout";
+import { buildScene, SCENE } from "./layout";
 import { BuildingArt } from "./scene-parts";
 import { BackRow, LampArt, TreeArt } from "./scene-props";
 

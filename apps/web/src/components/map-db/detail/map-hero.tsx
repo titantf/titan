@@ -2,13 +2,8 @@
 
 import type { MapCreator, MapMode, MapShot } from "@hype/contracts/maps";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	type KeyboardEvent,
-	useCallback,
-	useEffect,
-	useState,
-	useSyncExternalStore,
-} from "react";
+import type { KeyboardEvent } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import {
 	MediaViewer,

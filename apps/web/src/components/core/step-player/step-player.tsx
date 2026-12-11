@@ -2,20 +2,18 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
+import type { Dot, StepSize, Wave } from "./motion";
 import {
 	clamp,
 	clampSteps,
-	type Dot,
 	FRAME_MS,
 	inkWidth,
 	METRICS,
 	makeDots,
 	nextStep,
-	type StepSize,
 	settleFrame,
 	startMove,
 	trackWidth,
-	type Wave,
 	wakeOf,
 	waveAlive,
 	waveScale,

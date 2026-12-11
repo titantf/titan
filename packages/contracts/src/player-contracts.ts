@@ -4,7 +4,7 @@
  * actions). The limits live zod free in ./player-contract-rules.
  */
 import { z } from "zod";
-
+import type { PlayerContractLawCode } from "./player-contract-rules";
 import {
 	PLAYER_CONTRACT_LIMITS as L,
 	PLAYER_CONTRACT_CLASSES,
@@ -13,7 +13,6 @@ import {
 	PLAYER_CONTRACT_SORTS,
 	PLAYER_CONTRACT_STATUSES,
 	PLAYER_CONTRACT_TEAMS,
-	type PlayerContractLawCode,
 } from "./player-contract-rules";
 
 export * from "./player-contract-rules";

@@ -9,8 +9,8 @@ import type {
 } from "@hype/contracts/follows";
 import { FollowModel, mongoose } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
-
-import { type AuthorSummary, loadAuthors } from "./authors";
+import type { AuthorSummary } from "./authors";
+import { loadAuthors } from "./authors";
 import { socialForbidden } from "./errors";
 import { followeeIds, userBySteamId } from "./follows";
 import { canViewProfile, loadProfileDoc } from "./profiles";

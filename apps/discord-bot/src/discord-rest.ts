@@ -3,8 +3,8 @@
 // bearer token (client credentials, scope applications.commands.update).
 // Waits out a 429 up to three times. Credentials never appear in errors.
 import { setTimeout as wait } from "node:timers/promises";
-
-import { type DiscordApi, DiscordApiError } from "./register-sync";
+import type { DiscordApi } from "./register-sync";
+import { DiscordApiError } from "./register-sync";
 import type { RegisterAuth } from "./register-target";
 
 const DISCORD_API = "https://discord.com/api/v10";

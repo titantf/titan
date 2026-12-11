@@ -14,8 +14,8 @@ import {
 	setHidden,
 } from "./testing/kit";
 import { UNKNOWN_ID } from "./testing/moderation";
+import type { AnyPage } from "./testing/posts";
 import {
-	type AnyPage,
 	BAD_ID,
 	expectPost,
 	expectPostPage,

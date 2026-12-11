@@ -14,35 +14,36 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ClassIcon } from "@/components/servers/player-faces";
 import { classTitle } from "../classes";
 import { starterKit } from "../loadout-kit";
-import { type LoadoutLink, readLoadout, writeLoadout } from "../loadout-link";
+import type { LoadoutLink } from "../loadout-link";
+import { readLoadout, writeLoadout } from "../loadout-link";
 import { rememberLoadout } from "../recent-loadouts";
 import { useCatalog } from "../use-catalog";
 import { SfmColumnGuide } from "./sfm-background";
 import { SfmBlocking, SfmStageTools } from "./sfm-blocking";
 import { SfmCamera } from "./sfm-camera";
 import { lookStart, SfmGaze } from "./sfm-gaze";
-import { type Mark, type Marks, markOf } from "./sfm-mark";
+import type { Mark, Marks } from "./sfm-mark";
+import { markOf } from "./sfm-mark";
 import { SfmReel } from "./sfm-reel";
-import { type OutputId, SfmRender } from "./sfm-render";
+import type { OutputId } from "./sfm-render";
+import { SfmRender } from "./sfm-render";
 import { filmSeconds, sheetScene, shotStart } from "./sfm-scene";
-import { findStand, OPENING_STAND, type Stand } from "./sfm-sets";
+import type { Stand } from "./sfm-sets";
+import { findStand, OPENING_STAND } from "./sfm-sets";
 import { SfmSheet } from "./sfm-sheet";
 import { shotSide } from "./sfm-shots";
-import { type SfmStageState, SfmStageView } from "./sfm-stage-view";
+import type { SfmStageState } from "./sfm-stage-view";
+import { SfmStageView } from "./sfm-stage-view";
 import { SfmStands, standTile } from "./sfm-stands";
 import { SfmStep } from "./sfm-step";
-import { SfmTransport, type TimeListener } from "./sfm-transport";
+import type { TimeListener } from "./sfm-transport";
+import { SfmTransport } from "./sfm-transport";
 import { SfmStageWait } from "./sfm-waiting";
 import { SfmWardrobe } from "./sfm-wardrobe";
 import { useBlocking } from "./use-sfm-blocking";
 import { useReel } from "./use-sfm-reel";
-import {
-	type ScriptState,
-	useClips,
-	useLasting,
-	useMaps,
-	useSpotFrames,
-} from "./use-sfm-stage";
+import type { ScriptState } from "./use-sfm-stage";
+import { useClips, useLasting, useMaps, useSpotFrames } from "./use-sfm-stage";
 
 /** The clip a class opens on, when it has it. */
 const OPENING_CLIP = "proud";

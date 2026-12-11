@@ -16,11 +16,8 @@ import {
 	SelectValue,
 } from "@hype/ui/components/select";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	keepPreviousData,
-	type UseQueryResult,
-	useQuery,
-} from "@tanstack/react-query";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { SearchIcon, ShoppingCartIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -40,10 +37,10 @@ import { useAddToCart, useCart } from "./hooks";
 import { ItemCard } from "./item-card";
 import { ItemDialog } from "./item-dialog";
 import { ShopChips, shopSummary } from "./shop-chips";
+import type { ShopFilters } from "./shop-filters";
 import {
 	DEFAULT_SHOP_FILTERS,
 	SHOP_ORDERS,
-	type ShopFilters,
 	shopFiltersQuery,
 	shopItemsQuery,
 } from "./shop-filters";

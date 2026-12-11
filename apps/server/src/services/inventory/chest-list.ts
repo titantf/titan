@@ -3,15 +3,11 @@
 // inventory rows (id, item, favourite) and only the asked page is turned into
 // full item views.
 import type { ChestList } from "@hype/contracts/inventory";
-import { InventoryItemModel, type mongoose, StoreItemModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { InventoryItemModel, StoreItemModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
-
-import {
-	type ItemDefView,
-	isChestFunction,
-	type StoreItemLike,
-	toItemDefView,
-} from "./catalog";
+import type { ItemDefView, StoreItemLike } from "./catalog";
+import { isChestFunction, toItemDefView } from "./catalog";
 
 type Id = string | mongoose.Types.ObjectId;
 

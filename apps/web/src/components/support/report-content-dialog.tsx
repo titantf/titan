@@ -5,10 +5,9 @@ import { Button } from "@hype/ui/components/button";
 import { FlagIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
-
+import type { TriggerElement } from "@/components/core/lazy-dialog";
 import {
 	preloadChunk,
-	type TriggerElement,
 	useLazyDialogState,
 	useLazyDialogTrigger,
 } from "@/components/core/lazy-dialog";

@@ -4,7 +4,8 @@
 // it replaced. The first hint of a quiet topic goes out after the coalesce
 // window; after that the topic waits at least its gap, and what changes in
 // between is sent as one hint when the gap ends.
-import { LIVE_COALESCE_MS, type LiveTopic } from "@hype/contracts/live";
+import type { LiveTopic } from "@hype/contracts/live";
+import { LIVE_COALESCE_MS } from "@hype/contracts/live";
 
 const SECOND = 1000;
 

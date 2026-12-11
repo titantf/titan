@@ -8,11 +8,8 @@ import { Input } from "@hype/ui/components/input";
 import { useId, useState } from "react";
 
 import type { BoardPanel } from "@/lib/tf2/hud/frames";
-import {
-	type PlacementKey,
-	parsePlacement,
-	placementText,
-} from "@/lib/tf2/hud/geometry";
+import type { PlacementKey } from "@/lib/tf2/hud/geometry";
+import { parsePlacement, placementText } from "@/lib/tf2/hud/geometry";
 import { setPlacement } from "@/lib/tf2/hud/layout";
 
 import { useDraft } from "./fields";

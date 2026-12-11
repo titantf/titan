@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { type ReactNode, Suspense } from "react";
+import type { ReactNode } from "react";
+import { Suspense } from "react";
 
 import { ProfileLook } from "@/components/flair/profile-look";
 import { LoadoutManager } from "@/components/inventory/loadout-manager";
@@ -10,8 +11,8 @@ import {
 	LoadoutBrowseTab,
 	MyLoadoutsTab,
 } from "@/components/tf2/loadouts/loadout-tabs";
+import type { LoadoutView } from "@/components/tf2/loadouts/loadout-views";
 import {
-	type LoadoutView,
 	LoadoutViews,
 	MINE_HREF,
 	parseLoadoutView,

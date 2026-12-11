@@ -19,8 +19,8 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { PLUS_GAME_FLAGS } from "@hype/game-contract";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
 import { isPlusActive } from "../core/badges";
 import { isGrantActive, roleFromFlags } from "../core/roles";
 import { CommerceError } from "./errors";

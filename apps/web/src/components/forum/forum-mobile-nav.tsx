@@ -12,10 +12,11 @@ import { PlusIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
-import { FEED_ITEMS, feedHref, type NavFeed } from "./forum-nav";
+import type { NavFeed } from "./forum-nav";
+import { FEED_ITEMS, feedHref } from "./forum-nav";
 import { categoryHref } from "./tag-pill";
-import { type Category, FEED_LABELS } from "./types";
+import type { Category } from "./types";
+import { FEED_LABELS } from "./types";
 
 const ALL = "all";
 

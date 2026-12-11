@@ -10,15 +10,13 @@
 //   PATCH /minimum             root   change the per-item minimum { minItemValueCents, reason }
 //   POST  /cancel              root   cancel; every wrapped parcel returns { reason }
 import { staffReasonSchema } from "@hype/contracts/admin";
-import {
-	SANTA_SCHEDULE_KEYS,
-	type SantaScheduleKey,
-} from "@hype/contracts/secret-santa";
+import type { SantaScheduleKey } from "@hype/contracts/secret-santa";
+import { SANTA_SCHEDULE_KEYS } from "@hype/contracts/secret-santa";
 import type { SantaStaffOverview } from "@hype/contracts/secret-santa-staff";
 import { pageQuerySchema, parsePage } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
-
-import { type AppEnv, requireRole, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { requireRole, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffThread } from "../../services/secret-santa/chat";

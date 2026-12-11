@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-
-import {
-	ServerDetail,
-	type ServerDetailResponse,
-} from "@/components/servers/server-detail";
+import type { ServerDetailResponse } from "@/components/servers/server-detail";
+import { ServerDetail } from "@/components/servers/server-detail";
 import { ServersPage } from "@/components/servers/servers-page";
 import { REGION_SLUGS } from "@/components/servers/utils";
 import { PageContainer } from "@/components/site/page-header";

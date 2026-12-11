@@ -1,7 +1,7 @@
 // The Polar webhook handlers must fail (so Polar redelivers) until the API
 // server registered its fulfilment, then delegate each event unchanged.
 import { describe, expect, test } from "bun:test";
-
+import type { PolarFulfilment } from "./polar-hooks";
 import {
 	onCustomerStateChanged,
 	onOrderPaid,
@@ -9,7 +9,6 @@ import {
 	onSubscriptionActive,
 	onSubscriptionCanceled,
 	onSubscriptionRevoked,
-	type PolarFulfilment,
 	registerPolarFulfilment,
 } from "./polar-hooks";
 

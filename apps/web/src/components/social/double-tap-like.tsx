@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { haptic } from "@/lib/haptics";
 

@@ -5,9 +5,8 @@
  */
 import { encodeWavPcm16 } from "@hype/contracts/wav";
 import { outputSampleRate } from "@hype/contracts/workshop-designer";
-
+import type { CutSettings } from "./process";
 import {
-	type CutSettings,
 	cutSelection,
 	normalizePeak,
 	resampledLength,

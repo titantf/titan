@@ -13,13 +13,14 @@ import type {
 	PlayMercSpec,
 	PlayStage,
 } from "@hype/tf-stage";
-
-import { type ClimbClips, climbClips } from "./class-clips";
+import type { ClimbClips } from "./class-clips";
+import { climbClips } from "./class-clips";
 import type { Vec3 } from "./clearance";
 import { hullFit } from "./hull-fit";
 import { feetOn, hopFeet } from "./layout";
 import { fallRest } from "./placement";
-import { climberAt, type Game, hopProgress, type Team } from "./scene";
+import type { Game, Team } from "./scene";
+import { climberAt, hopProgress } from "./scene";
 import type { LiveZone } from "./zones";
 
 /** Metres a second a fall picks up each second. */

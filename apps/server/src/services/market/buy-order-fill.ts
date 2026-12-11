@@ -10,17 +10,15 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { handOver, pruneLoadout } from "../inventory";
-import { bestOrderFor, type OrderLean } from "./buy-order-views";
+import type { OrderLean } from "./buy-order-views";
+import { bestOrderFor } from "./buy-order-views";
+import type { Actor, Id, ObjectId, Session } from "./common";
 import {
-	type Actor,
 	dollars,
-	type Id,
 	itemLabel,
 	loadItemViews,
 	MarketError,
 	notify,
-	type ObjectId,
-	type Session,
 	toObjectId,
 } from "./common";
 import { afterItemWrite, paySeller, recordSale } from "./settlement";

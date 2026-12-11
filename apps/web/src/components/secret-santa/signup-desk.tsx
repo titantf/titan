@@ -1,17 +1,20 @@
 "use client";
 
+import type {
+	SantaEventView,
+	SantaLike,
+	SantaViewer,
+} from "@hype/contracts/secret-santa";
 import {
 	SANTA_BAN_YEARS,
 	SANTA_GIFT_MAX_ITEMS,
 	SANTA_WISH_MAX,
-	type SantaEventView,
-	type SantaLike,
-	type SantaViewer,
 } from "@hype/contracts/secret-santa";
 import { Button } from "@hype/ui/components/button";
 import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
-import { type FormEvent, type ReactNode, useId, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
+import { useId, useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";

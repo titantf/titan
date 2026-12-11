@@ -1,13 +1,12 @@
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 import { GuildName } from "../parts";
+import type { BannerPattern, GuildFlag } from "../types";
 import {
 	BANNER_PATTERNS,
 	BANNER_PATTERNS_EARNED,
-	type BannerPattern,
 	GUILD_COLORS,
 	GUILD_EMBLEMS,
-	type GuildFlag,
 } from "../types";
 import { EMBLEM_LABELS } from "./emblems";
 import { GuildBanner } from "./guild-banner";

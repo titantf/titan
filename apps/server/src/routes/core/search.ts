@@ -1,8 +1,8 @@
 // Search (legacy search.php navbar search, search_mentions.php, search_recipients.php).
 import { Hono } from "hono";
 import { z } from "zod";
-
-import { type AppEnv, rateLimit, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { rateLimit, validate } from "../../lib/http";
 import { globalSearch, searchUsers } from "../../services/core/search";
 import { withSearchSlot } from "../../services/core/text-search";
 // Registers the Servers / Items / Activity / Forum sections.

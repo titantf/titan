@@ -7,28 +7,25 @@ import type {
 	FavouriteSubmissionList,
 	SetFavouriteResult,
 } from "@hype/contracts/workshop-social";
+import type { WorkshopFavouriteKind } from "@hype/db";
 import {
 	mongoose,
 	WorkshopCollectionModel,
-	type WorkshopFavouriteKind,
 	WorkshopFavouriteModel,
 	WorkshopSubmissionModel,
 } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
-
+import type { CollectionDoc } from "./collection-queries";
 import {
 	COLLECTION_CARD_FIELDS,
-	type CollectionDoc,
 	collectionCards,
 	findCollection,
 } from "./collection-queries";
+import type { Actor, ClientSession, ObjectId } from "./common";
 import {
-	type Actor,
-	type ClientSession,
 	deletedFilter,
 	notFoundError,
-	type ObjectId,
 	toObjectId,
 	WorkshopError,
 } from "./common";

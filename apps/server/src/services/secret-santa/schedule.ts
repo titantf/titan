@@ -1,24 +1,20 @@
 // The event's schedule is data (SecretSantaEvent), never a constant: this
 // file reads it, says which stage `now` is in, and checks staff edits.
+import type {
+	SantaSchedule,
+	SantaScheduleKey,
+	SantaStage,
+} from "@hype/contracts/secret-santa";
 import {
 	defaultSantaSchedule,
 	SANTA_SCHEDULE_KEYS,
 	SANTA_SCHEDULE_LABELS,
-	type SantaSchedule,
-	type SantaScheduleKey,
-	type SantaStage,
 	santaStageAt,
 } from "@hype/contracts/secret-santa";
 import { SecretSantaEventModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
-
-import {
-	type EventDoc,
-	SANTA_MIN_ITEM_VALUE_CENTS,
-	SantaError,
-	type Session,
-	utcLabel,
-} from "./common";
+import type { EventDoc, Session } from "./common";
+import { SANTA_MIN_ITEM_VALUE_CENTS, SantaError, utcLabel } from "./common";
 
 /** Two neighbouring stage times must be at least this far apart. */
 export const SANTA_MIN_STAGE_GAP_MS = 3_600_000;

@@ -4,20 +4,10 @@
 //
 //   /loadout?tab=tf2&c=soldier&primary=18&cosmetic1=378-pb8383b
 
-import {
-	type ItemPick,
-	isTfClass,
-	type TfClass,
-	UNUSUAL_EFFECT_IDS,
-	type UnusualEffectId,
-} from "@hype/tf-stage";
-
-import {
-	isWeaponSlot,
-	type Kit,
-	SLOT_IDS,
-	type WeaponSlot,
-} from "./loadout-kit";
+import type { ItemPick, TfClass, UnusualEffectId } from "@hype/tf-stage";
+import { isTfClass, UNUSUAL_EFFECT_IDS } from "@hype/tf-stage";
+import type { Kit, WeaponSlot } from "./loadout-kit";
+import { isWeaponSlot, SLOT_IDS } from "./loadout-kit";
 
 export interface LoadoutLink {
 	cls: TfClass;

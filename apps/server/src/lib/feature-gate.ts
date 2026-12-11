@@ -5,7 +5,8 @@ import type { FeatureSwitchKey } from "@hype/contracts/feature-switches";
 import { createMiddleware } from "hono/factory";
 
 import { ENV } from "../env.server";
-import { type AppEnv, HttpError } from "./http";
+import type { AppEnv } from "./http";
+import { HttpError } from "./http";
 
 /** The env flags that hold a restored feature off (see apps/server/.env.schema). */
 export type FeatureFlag =

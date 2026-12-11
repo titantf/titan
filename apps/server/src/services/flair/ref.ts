@@ -3,11 +3,8 @@
 // (core/user-cards.ts, social/authors.ts, stats/player-ref.ts) get them with
 // the same query: add `FLAIR_PROFILE_FIELD` to the projection and map the row
 // through `flairRefOf`. No extra query per row.
-import {
-	cleanLoadout,
-	type FlairLoadout,
-	isEmptyLoadout,
-} from "@hype/contracts/flair-catalog";
+import type { FlairLoadout } from "@hype/contracts/flair-catalog";
+import { cleanLoadout, isEmptyLoadout } from "@hype/contracts/flair-catalog";
 
 /** Profile field holding the equipped ids (add it to player projections). */
 export const FLAIR_PROFILE_FIELD = "flair";

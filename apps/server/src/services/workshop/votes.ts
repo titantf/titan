@@ -2,25 +2,23 @@
 // create (costs a voting ticket), edit, delete, close/accept and ballots
 // (normal ballots pay a random credit reward; ticket ballots cost tickets).
 // Reads live in ./vote-queries, pure rules in ./vote-rules.
+import type { ReviewResult } from "@hype/db";
 import {
 	mongoose,
-	type ReviewResult,
 	VoteModel,
 	VoteOptionModel,
 	VoteResultModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
-
+import type { Actor, ObjectId } from "./common";
 import {
-	type Actor,
 	forbiddenError,
 	isDuplicateKey,
 	isMaster,
 	isModerator,
 	normalizeTags,
 	notifyUser,
-	type ObjectId,
 	postDiscord,
 	siteUrl,
 	toObjectId,

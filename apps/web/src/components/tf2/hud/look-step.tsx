@@ -4,12 +4,8 @@
 // the state colours TF2 lights), the font for each role (numbers, text,
 // small print), your own fonts, and TF2's HUD switches.
 
-import {
-	BUILTIN_FONTS,
-	FONT_ROLES,
-	type FontRole,
-	THEME_COLOURS,
-} from "@hype/tf-hud";
+import type { FontRole } from "@hype/tf-hud";
+import { BUILTIN_FONTS, FONT_ROLES, THEME_COLOURS } from "@hype/tf-hud";
 import { Switch } from "@hype/ui/components/switch";
 import { useId } from "react";
 

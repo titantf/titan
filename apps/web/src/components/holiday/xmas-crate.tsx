@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
+import { useId } from "react";
 
 import { useHolidayThemeOn } from "@/components/seasons/xmas-motif";
 import { crateArt } from "./crate-art";

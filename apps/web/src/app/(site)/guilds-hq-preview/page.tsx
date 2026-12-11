@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-
-import {
-	GuildsHqPreview,
-	type PreviewState,
-	type PreviewView,
+import type {
+	PreviewState,
+	PreviewView,
 } from "@/components/guilds-hq/guilds-hq-preview";
+import { GuildsHqPreview } from "@/components/guilds-hq/guilds-hq-preview";
 
 export const metadata: Metadata = {
 	robots: { follow: false, index: false },

@@ -14,7 +14,8 @@ import {
 	renderLayout,
 	statTable,
 } from "./layout";
-import { EmailDataError, type Template } from "./registry";
+import type { Template } from "./registry";
+import { EmailDataError } from "./registry";
 
 const isoDate = z.string().refine((s) => !Number.isNaN(Date.parse(s)), {
 	message: "expected an ISO date",

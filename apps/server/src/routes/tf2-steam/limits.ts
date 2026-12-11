@@ -7,8 +7,8 @@
 
 import type { MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
-
-import { type AppEnv, rateLimit } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { rateLimit } from "../../lib/http";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;

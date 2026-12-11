@@ -6,7 +6,8 @@ import { FortuneBoardModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import type { Board, ObjectId, Session } from "./board";
-import { FAIR_RNG, type FortuneOptions } from "./context";
+import type { FortuneOptions } from "./context";
+import { FAIR_RNG } from "./context";
 import { FortuneError } from "./errors";
 import { expirePending } from "./pending";
 

@@ -1,13 +1,10 @@
 import type { OfferTransition, TradeOffer } from "@hype/contracts/market";
 import { useQueryClient } from "@tanstack/react-query";
-
-import {
-	type InfiniteData,
-	type ItemsPage,
-	mapInfiniteItems,
-} from "@/lib/cache";
+import type { InfiniteData, ItemsPage } from "@/lib/cache";
+import { mapInfiniteItems } from "@/lib/cache";
 import { keys, paths } from "@/lib/query-keys";
-import { STATUS_AFTER, type TradeAction } from "@/lib/trades";
+import type { TradeAction } from "@/lib/trades";
+import { STATUS_AFTER } from "@/lib/trades";
 
 import { rollback, snapshot } from "./optimistic";
 import { useApiMutation } from "./use-api-mutation";

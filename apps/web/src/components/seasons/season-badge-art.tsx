@@ -1,7 +1,8 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 import { LevelBadge } from "./level-badge";
-import { type SeasonLook, seasonAt } from "./season-look";
+import type { SeasonLook } from "./season-look";
+import { seasonAt } from "./season-look";
 import { seasonTheme } from "./season-theme";
 import { HollySprig } from "./xmas-motif";
 

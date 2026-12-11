@@ -4,10 +4,10 @@
 
 import { hasRole } from "@hype/auth";
 import { CRAFTED_ONLY_QUALITIES } from "@hype/contracts/items";
+import type { mongoose } from "@hype/db";
 import {
 	InventoryItemModel,
 	LoadoutSlotModel,
-	type mongoose,
 	ProfileModel,
 	StoreItemModel,
 	UserModel,
@@ -22,18 +22,18 @@ import { itemImageUrl } from "../inventory/catalog";
 import { loadNameTags } from "../inventory/name-tags";
 import { cached, clearCache } from "../stats/cache";
 import { countryCode, countryName } from "../stats/countries";
-import { type StandingRanks, standingRanks } from "../stats/player-standing";
-import {
-	type ActivityCounts,
-	activityCounts,
-	activityScore,
-} from "./activity-score";
-import { type AuthorSummary, toAuthorSummary } from "./authors";
+import type { StandingRanks } from "../stats/player-standing";
+import { standingRanks } from "../stats/player-standing";
+import type { ActivityCounts } from "./activity-score";
+import { activityCounts, activityScore } from "./activity-score";
+import type { AuthorSummary } from "./authors";
+import { toAuthorSummary } from "./authors";
 import { ONLINE_WINDOW_MS } from "./directory";
 import { socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
 import { playtimeOf } from "./profile-analysis";
-import { type CasinoStats, casinoStats } from "./profile-extras";
+import type { CasinoStats } from "./profile-extras";
+import { casinoStats } from "./profile-extras";
 import type { Viewer } from "./viewer";
 
 type ObjectIdT = mongoose.Types.ObjectId;

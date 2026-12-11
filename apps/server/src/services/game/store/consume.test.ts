@@ -18,10 +18,8 @@ import {
 	LoadoutSlotModel,
 	ProfileModel,
 } from "@hype/db";
-import {
-	STACK_OF_CHESTS_TABLE,
-	type StoreConsumeResult,
-} from "@hype/game-contract";
+import type { StoreConsumeResult } from "@hype/game-contract";
+import { STACK_OF_CHESTS_TABLE } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { setupGameTests } from "../testing/setup";

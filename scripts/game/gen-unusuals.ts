@@ -19,7 +19,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { englishTokens, readGameText } from "./gen-taunts";
-import { type KeyValues, kvBlock, kvString, parseKeyValues } from "./keyvalues";
+import type { KeyValues } from "./keyvalues";
+import { kvBlock, kvString, parseKeyValues } from "./keyvalues";
 
 export const LOST_DATA_PATH =
 	"game/tf/addons/sourcemod/scripting/titan-plus/lost_data.sp";

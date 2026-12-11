@@ -3,14 +3,13 @@
 // off (404 FEATURE_OFF): the website asks here before it shows the Outpost.
 // Limited per account (per address signed out) on a bucket of its own.
 
-import {
-	type TradingStatus,
-	tradingStatusSchema,
-} from "@hype/contracts/tf2-trading/status";
+import type { TradingStatus } from "@hype/contracts/tf2-trading/status";
+import { tradingStatusSchema } from "@hype/contracts/tf2-trading/status";
 import { Hono } from "hono";
 
 import { featureOn } from "../../lib/feature-gate";
-import { type AppEnv, cacheFor, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { cacheFor, validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { noQuery, statusLimit } from "./shared";
 

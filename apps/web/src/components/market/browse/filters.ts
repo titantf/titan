@@ -1,6 +1,10 @@
 // Marketplace filters <-> the page link (shared by the server page and the
 // client view, so a filtered view can be shared and survives Back) and the
 // query of GET /api/market/browse. Pure.
+import type {
+	BrowseMode,
+	BrowseSort,
+} from "@hype/contracts/market-browse-limits";
 import {
 	BROWSE_DEFAULT_SORT,
 	BROWSE_MAX_PRICE,
@@ -8,8 +12,6 @@ import {
 	BROWSE_PAGE_SIZE,
 	BROWSE_SEARCH_MAX,
 	BROWSE_SORTS,
-	type BrowseMode,
-	type BrowseSort,
 } from "@hype/contracts/market-browse-limits";
 import { dollarInputToCents } from "@hype/contracts/money";
 import { MAX_PAGE } from "@hype/contracts/pagination";

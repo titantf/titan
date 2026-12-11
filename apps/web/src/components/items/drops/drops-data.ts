@@ -9,13 +9,8 @@ import type { DropsPage, DropsSummary } from "@hype/contracts/item-history";
 import type { Metadata } from "next";
 
 import type { Query } from "@/lib/api-client";
-
-import {
-	DROPS_PATH,
-	DROPS_SUMMARY_PATH,
-	type DropFilters,
-	dropsApiQuery,
-} from "./drop-text";
+import type { DropFilters } from "./drop-text";
+import { DROPS_PATH, DROPS_SUMMARY_PATH, dropsApiQuery } from "./drop-text";
 
 export interface DropsReads {
 	/** A public GET for page data: a 401, 403 or 404 answer is notFound(). */

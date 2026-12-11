@@ -1,8 +1,5 @@
-import {
-	type ContractRewardLine,
-	NO_ACTION,
-	type UnifiedContract,
-} from "../unified";
+import type { ContractRewardLine, UnifiedContract } from "../unified";
+import { NO_ACTION } from "../unified";
 
 type Needed = Pick<
 	UnifiedContract,

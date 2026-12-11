@@ -4,9 +4,8 @@
 // their own.
 import { expect } from "bun:test";
 import { randomUUID } from "node:crypto";
-
+import type { Cast, TestUser } from "./staff-people-harness";
 import {
-	type Cast,
 	call,
 	db,
 	inDays,
@@ -14,7 +13,6 @@ import {
 	makeUser,
 	setPlus,
 	subscriber,
-	type TestUser,
 } from "./staff-people-harness";
 
 export interface Subscribers {

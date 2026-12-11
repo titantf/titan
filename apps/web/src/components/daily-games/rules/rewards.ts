@@ -4,7 +4,8 @@
 import { plainText } from "@hype/contracts/colour-codes";
 
 import type { GameId, Reward, RewardItem } from "../types";
-import { oneIn, type Rng, randInt } from "./rng";
+import type { Rng } from "./rng";
+import { oneIn, randInt } from "./rng";
 
 export interface RewardTier {
 	/** Smallest and largest gem payout, both included. */

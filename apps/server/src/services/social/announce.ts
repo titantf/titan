@@ -3,7 +3,8 @@
 // announcements webhook). Sent once per document: the first publish claims
 // `announcedAt`, so later edits never repost; a failed post releases the
 // claim so the next publish (edit to visible) tries again.
-import { BlogPostModel, type mongoose, PatchModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { BlogPostModel, PatchModel } from "@hype/db";
 
 import { ENV } from "../../env.server";
 import { absoluteSiteUrl } from "../../lib/site";

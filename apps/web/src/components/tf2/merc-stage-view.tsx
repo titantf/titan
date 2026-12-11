@@ -5,12 +5,8 @@
 // canvas stays empty until the merc is in, or without WebGL; `onState` says
 // which, and a merc that cannot be drawn is logged once (model-failure.ts).
 
-import {
-	createMercStage,
-	hasWebGL,
-	type MercSpec,
-	type MercStage,
-} from "@hype/tf-stage";
+import type { MercSpec, MercStage } from "@hype/tf-stage";
+import { createMercStage, hasWebGL } from "@hype/tf-stage";
 import { useEffect, useRef } from "react";
 
 import { reportModelFailure } from "@/lib/model-failure";

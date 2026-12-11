@@ -12,7 +12,8 @@ import {
 import { PendingOrder } from "./pending-order";
 import { PlanPicker } from "./plan-picker";
 import { useKeyOrder } from "./use-key-order";
-import { type IntakeState, OPEN_STATUSES } from "./view";
+import type { IntakeState } from "./view";
+import { OPEN_STATUSES } from "./view";
 
 /** A signed-in player's Keys tab: the open order's state, or the plan picker. */
 export function KeyOrderPanel({

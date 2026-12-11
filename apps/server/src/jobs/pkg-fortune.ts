@@ -1,6 +1,7 @@
 // Work package: Fort Fortune (arcade). Scheduled jobs owned by this package (append here).
 import { expireFortunePending } from "../services/fortune/expire";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 /**
  * Plays out pending attacks and raids past their time for players who left:

@@ -1,12 +1,14 @@
 // Content-creator sponsorships (sponsorship.php).
 import { SponsorshipRequestModel } from "@hype/db";
-import { type CursorQuery, cursorFilter } from "@hype/db/lib/pagination";
+import type { CursorQuery } from "@hype/db/lib/pagination";
+import { cursorFilter } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { parseCreatorHandle } from "../../game/players-chat/creator";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { SupportError, supportConflict } from "../errors";
-import { type Actor, openTicket } from "../tickets";
+import type { Actor } from "../tickets";
+import { openTicket } from "../tickets";
 import { withTicketStatus } from "./shared";
 
 /* ----------------------------- sponsorships ------------------------------- */

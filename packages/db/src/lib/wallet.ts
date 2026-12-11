@@ -1,8 +1,7 @@
 import type { ClientSession, Types } from "mongoose";
-
+import type { Currency } from "../models/core";
 import {
 	CURRENCY_FIELDS,
-	type Currency,
 	LedgerEntryModel,
 	ProfileModel,
 } from "../models/core";

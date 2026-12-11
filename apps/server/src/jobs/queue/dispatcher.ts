@@ -12,16 +12,11 @@ import { log } from "evlog";
 import { incCounter } from "../../lib/metrics";
 import { sendJobAlert } from "../alert";
 import { findJob } from "../registry";
-import {
-	DEFAULT_TIMEOUT_MS,
-	INSTANCE_ID,
-	isDraining,
-	type JobRunResult,
-	runJob,
-} from "../runner";
+import type { JobRunResult } from "../runner";
+import { DEFAULT_TIMEOUT_MS, INSTANCE_ID, isDraining, runJob } from "../runner";
 import type { Job } from "../types";
+import type { ClaimedRow } from "./store";
 import {
-	type ClaimedRow,
 	claimDue,
 	completeClaim,
 	dropClaim,

@@ -2,19 +2,18 @@
 // Steam sign-in with the desktop PKCE code exchange, end to end against an
 // in-memory Better Auth instance (Steam's check_authentication is faked).
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
-
-import { type BetterAuthPlugin, betterAuth } from "better-auth";
+import type { BetterAuthPlugin } from "better-auth";
+import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 
 import { BAN_TOKEN_TTL_SECONDS, verifyBanToken } from "../lib/ban-token";
-
+import type { SteamCodeExchangeResult } from "./steam";
 import {
 	isCustomScheme,
 	nativeRedirectGuard,
 	pkceChallenge,
 	STEAM_OPENID_ENDPOINT,
-	type SteamCodeExchangeResult,
 	steam,
 	verifyPkce,
 } from "./steam";

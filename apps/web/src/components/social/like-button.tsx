@@ -3,7 +3,8 @@
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
-import { type Ref, useImperativeHandle, useState } from "react";
+import type { Ref } from "react";
+import { useImperativeHandle, useState } from "react";
 
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { useInvalidateMe } from "@/hooks/use-me";

@@ -1,11 +1,11 @@
 // The in-game news form without its markup: starting values, the checks the
 // fields show, and the request body. Staff type From and To in UTC; the
 // values are `datetime-local` strings read as UTC (`@/lib/utc`). Unit-tested.
-import {
-	IN_GAME_NEWS_BODY_MAX,
-	type StaffNewsInput,
-	type StaffNewsRow,
+import type {
+	StaffNewsInput,
+	StaffNewsRow,
 } from "@hype/contracts/staff-events-news";
+import { IN_GAME_NEWS_BODY_MAX } from "@hype/contracts/staff-events-news";
 
 import { fromUtcInputValue, toUtcInputValue } from "@/lib/utc";
 

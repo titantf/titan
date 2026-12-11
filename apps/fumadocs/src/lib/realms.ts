@@ -1,10 +1,10 @@
+import type { LucideIcon } from "lucide-react";
 import {
 	Braces,
 	Coins,
 	Dices,
 	Gavel,
 	LifeBuoy,
-	type LucideIcon,
 	Rocket,
 	Scale,
 	Server,

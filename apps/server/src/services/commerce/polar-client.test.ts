@@ -3,12 +3,8 @@
 // cancelled" and "not found" answers into outcomes while anything else
 // (Polar down) is thrown for a retry. No network: a fake subscriptions API.
 import { describe, expect, test } from "bun:test";
-
-import {
-	POLAR_CALL_TIMEOUT_MS,
-	type PolarSubscriptionsApi,
-	polarRenewalGateway,
-} from "./polar-client";
+import type { PolarSubscriptionsApi } from "./polar-client";
+import { POLAR_CALL_TIMEOUT_MS, polarRenewalGateway } from "./polar-client";
 
 const END = new Date("2027-01-07T00:00:00.000Z");
 

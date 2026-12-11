@@ -1,10 +1,6 @@
 import { DomainError } from "@hype/contracts/errors";
-import {
-	type mongoose,
-	ProfileModel,
-	REFERRAL_REWARD_GEMS,
-	ReferralModel,
-} from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { ProfileModel, REFERRAL_REWARD_GEMS, ReferralModel } from "@hype/db";
 import { isSteamId64 } from "@hype/db/lib/steamid";
 import { withTransaction } from "@hype/db/lib/tx";
 

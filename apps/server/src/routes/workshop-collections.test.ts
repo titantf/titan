@@ -4,22 +4,17 @@
 // the list (sorts, search, by maker) and the per-player limit.
 // Items, order and hidden submissions: ./workshop-collection-items.test.ts.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import {
-	type CollectionDetail,
-	type CollectionList,
-	type FeaturedCollections,
-	type SetFavouriteResult,
-	WORKSHOP_COLLECTIONS_MAX,
+import type {
+	CollectionDetail,
+	CollectionList,
+	FeaturedCollections,
+	SetFavouriteResult,
 } from "@hype/contracts/workshop-social";
+import { WORKSHOP_COLLECTIONS_MAX } from "@hype/contracts/workshop-social";
 
 import { clearTestDatabase } from "../testing/db";
-import {
-	call,
-	db,
-	makeUser,
-	oid,
-	type TestUser,
-} from "../testing/workshop-social";
+import type { TestUser } from "../testing/workshop-social";
+import { call, db, makeUser, oid } from "../testing/workshop-social";
 
 const { mongoose, NotificationModel, ServerLogModel, WorkshopCollectionModel } =
 	db;

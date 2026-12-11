@@ -7,12 +7,14 @@
 // season 2 `srDodgeballS2` / `shDodgeballS2` / `speedDodgeballS2`, season 1
 // `srDodgeball` / `speedDodgeball` (read-only history).
 import { ProfileModel } from "@hype/db";
+import type {
+	DodgeballKillResult,
+	DodgeballLeaderboardResponse,
+	DodgeballRecordsResponse,
+	DodgeballSection,
+} from "@hype/game-contract";
 import {
 	DODGEBALL_RULES,
-	type DodgeballKillResult,
-	type DodgeballLeaderboardResponse,
-	type DodgeballRecordsResponse,
-	type DodgeballSection,
 	DodgeballSectionSchema,
 	dodgeballElo,
 } from "@hype/game-contract";

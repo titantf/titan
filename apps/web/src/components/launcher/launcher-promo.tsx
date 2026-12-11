@@ -2,11 +2,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { getLauncherRelease } from "@/lib/launcher/release";
-
-import {
-	type LauncherPromoVariant,
-	LauncherPromoView,
-} from "./launcher-promo-view";
+import type { LauncherPromoVariant } from "./launcher-promo-view";
+import { LauncherPromoView } from "./launcher-promo-view";
 import { isLauncherStripClosed } from "./launcher-strip-server";
 
 interface LauncherPromoProps {

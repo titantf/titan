@@ -12,11 +12,10 @@
 // (media-viewer.tsx) swipes, pinches and double-taps to zoom; closed on
 // another photo, the ring turns to it.
 import { useMemo, useState } from "react";
-
+import type { ViewerItem } from "@/components/media-viewer/media-viewer";
 import {
 	MediaViewer,
 	VIEWER_THUMB,
-	type ViewerItem,
 	ViewerTrigger,
 } from "@/components/media-viewer/media-viewer";
 

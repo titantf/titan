@@ -5,10 +5,12 @@
 // raced: it debits the pool (escrow) and the fee (burned), writes the
 // Contract, its game meta and task templates, and the PlayerContract, then
 // publishes it at once for a trusted author or queues it for review.
+import type {
+	PlayerContractCreateInput,
+	PlayerContractCreateResult,
+} from "@hype/contracts/player-contracts";
 import {
 	PLAYER_CONTRACT_LIMITS as L,
-	type PlayerContractCreateInput,
-	type PlayerContractCreateResult,
 	playerContractCost,
 } from "@hype/contracts/player-contracts";
 import {

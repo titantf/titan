@@ -2,15 +2,17 @@
 
 import { guildNameProblem } from "@hype/contracts/guild-names";
 import type { GuildSummary } from "@hype/contracts/guilds";
+import type {
+	GuildColor,
+	GuildEmblem,
+	GuildJoinMode,
+} from "@hype/contracts/guilds-limits";
 import {
 	GUILD_COLORS,
 	GUILD_DESCRIPTION_MAX,
 	GUILD_NAME_MAX,
 	GUILD_RESERVED_TAGS,
 	GUILD_TAG_RE,
-	type GuildColor,
-	type GuildEmblem,
-	type GuildJoinMode,
 	normalizeGuildTag,
 } from "@hype/contracts/guilds-limits";
 import { Button } from "@hype/ui/components/button";

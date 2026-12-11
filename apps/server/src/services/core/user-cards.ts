@@ -2,7 +2,8 @@
 // colour, level, badge). Packages map a UserCard onto their own wire DTO
 // (forum ForumAuthor, chat ChatAuthor, social AuthorSummary, workshop
 // AuthorView) instead of each re-querying and re-deriving badge/level rules.
-import { highestRole, type Role } from "@hype/auth";
+import type { Role } from "@hype/auth";
+import { highestRole } from "@hype/auth";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { NameTags } from "@hype/contracts/name-tags";
 import type { TitleRef } from "@hype/contracts/titles-catalog";
@@ -15,12 +16,10 @@ import {
 	NAME_TAG_PROFILE_FIELD,
 } from "../inventory/name-tags";
 import { currentRows, titleRefOf } from "../titles/holders";
-import { isPlusActive, type UserBadge, userBadge } from "./badges";
-import {
-	BIRTHDAY_PROFILE_FIELDS,
-	isBirthdayToday,
-	type StoredBirthday,
-} from "./birthday";
+import type { UserBadge } from "./badges";
+import { isPlusActive, userBadge } from "./badges";
+import type { StoredBirthday } from "./birthday";
+import { BIRTHDAY_PROFILE_FIELDS, isBirthdayToday } from "./birthday";
 import { calculateLevel } from "./level";
 
 export {

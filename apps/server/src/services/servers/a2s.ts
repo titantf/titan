@@ -4,10 +4,8 @@
 // Read-only: it only sends the three public query packets.
 import { createSocket } from "node:dgram";
 import { lookup } from "node:dns/promises";
-
+import type { A2SInfo, A2SPlayer } from "./a2s-parse";
 import {
-	type A2SInfo,
-	type A2SPlayer,
 	challengeOf,
 	infoRequest,
 	parseInfo,

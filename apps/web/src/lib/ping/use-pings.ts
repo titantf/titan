@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
-
-import { type PingSummary, summarisePing } from "./grade";
+import type { PingSummary } from "./grade";
+import { summarisePing } from "./grade";
 import { probe } from "./probe";
 
 export type PingReading =

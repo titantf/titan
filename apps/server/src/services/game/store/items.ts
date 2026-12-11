@@ -1,11 +1,7 @@
 // Shared helpers of the store game domain: item lookup inside the event
 // transaction and the `StoreItemRef` shape returned to the plugin.
-import {
-	InventoryItemModel,
-	type mongoose,
-	type StoreItem,
-	StoreItemModel,
-} from "@hype/db";
+import type { mongoose, StoreItem } from "@hype/db";
+import { InventoryItemModel, StoreItemModel } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
 import type { GrantedItem, StoreItemRef } from "@hype/game-contract";
 import { cleanItemName } from "../../commerce/items";

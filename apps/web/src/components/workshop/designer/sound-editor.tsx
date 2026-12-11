@@ -12,34 +12,26 @@ import {
 	ZoomInIcon,
 	ZoomOutIcon,
 } from "lucide-react";
-import {
-	type RefObject,
-	useCallback,
-	useEffect,
-	useId,
-	useMemo,
-	useState,
-} from "react";
+import type { RefObject } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 
 import { announce } from "@/lib/a11y";
 import { pickWindow } from "@/lib/audio/energy";
 import type { CutSettings } from "@/lib/audio/process";
-import { cutFacts, type RenderedCut, renderCut } from "@/lib/audio/render";
+import type { RenderedCut } from "@/lib/audio/render";
+import { cutFacts, renderCut } from "@/lib/audio/render";
+import type { Selection, SelectionLimits, View } from "@/lib/audio/selection";
 import {
 	clampSelection,
 	formatClock,
 	panView,
 	revealSelection,
-	type Selection,
-	type SelectionLimits,
 	setSelectionLength,
-	type View,
 	zoomView,
 } from "@/lib/audio/selection";
-
+import type { CutShape } from "./cut-controls";
 import {
 	CutOutput,
-	type CutShape,
 	downloadWav,
 	EvenVolume,
 	fileSlug,
@@ -47,7 +39,8 @@ import {
 	ShapeSliders,
 } from "./cut-controls";
 import { SoundFilePicker } from "./sound-file";
-import { type AudioSource, useAudioSource, useClipPlayer } from "./use-audio";
+import type { AudioSource } from "./use-audio";
+import { useAudioSource, useClipPlayer } from "./use-audio";
 import { Waveform } from "./waveform";
 
 /** What the designer page asks of the sound editor. */

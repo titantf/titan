@@ -1,14 +1,9 @@
 // The /rank card: who the player is, where they stand and their numbers.
 import { cleanName, countryCode, num } from "../text";
-import {
-	type CardAssets,
-	type CardSpec,
-	flagImage,
-	header,
-	label,
-	page,
-} from "./frame";
-import { type CardNode, h, img } from "./h";
+import type { CardAssets, CardSpec } from "./frame";
+import { flagImage, header, label, page } from "./frame";
+import type { CardNode } from "./h";
+import { h, img } from "./h";
 import { COLORS, FONT } from "./theme";
 
 export const RANK_CARD_HEIGHT = 400;

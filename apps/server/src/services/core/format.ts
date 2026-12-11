@@ -10,7 +10,8 @@
  * and fenced blocks are left untouched.
  */
 import { EmoteModel, ProfileModel } from "@hype/db";
-import { Marked, type MarkedExtension, type Tokens } from "marked";
+import type { MarkedExtension, Tokens } from "marked";
+import { Marked } from "marked";
 import sanitizeHtml from "sanitize-html";
 import {
 	BASE_ALLOWED_TAGS,

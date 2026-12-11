@@ -14,7 +14,8 @@ import {
 	noticeWrapReminder,
 } from "../services/secret-santa/notices";
 import { currentEvent, ensureEvent } from "../services/secret-santa/schedule";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 const EVERY_MINUTE = "* * * * *";
 

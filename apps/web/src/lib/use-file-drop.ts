@@ -1,6 +1,7 @@
 "use client";
 
-import { type RefCallback, useCallback } from "react";
+import type { RefCallback } from "react";
+import { useCallback } from "react";
 
 /**
  * Makes an element a drop target for one file. Dropping is a mouse extra: the

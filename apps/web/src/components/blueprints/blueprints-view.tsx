@@ -16,8 +16,8 @@ import { useId, useMemo, useState } from "react";
 import { PageContainer } from "@/components/site/page-header";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { ITEM_QUALITIES } from "@/lib/items";
-
-import { BlueprintCard, type BlueprintStatus } from "./blueprint-card";
+import type { BlueprintStatus } from "./blueprint-card";
+import { BlueprintCard } from "./blueprint-card";
 import { CraftHistory } from "./craft-history";
 import { CraftingRules } from "./crafting-rules";
 import { craftableTimes, needsOf } from "./fill";

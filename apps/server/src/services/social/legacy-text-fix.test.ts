@@ -11,11 +11,11 @@ import {
 
 import { clearTestDatabase } from "../../testing/db";
 import { setupTestDb } from "../commerce/test-helpers";
+import type { LegacyTextBackup } from "./legacy-text-fix";
 import {
 	BACKUP_COLLECTION,
 	countBackups,
 	fixLegacyPostText,
-	type LegacyTextBackup,
 } from "./legacy-text-fix";
 
 setupTestDb("legacy-text-fix");

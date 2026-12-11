@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-
+import type { LegalDocSection } from "@/components/core/legal-document";
 import {
-	type LegalDocSection,
 	LegalDocument,
 	LegalEntityLine,
 	LegalTable,

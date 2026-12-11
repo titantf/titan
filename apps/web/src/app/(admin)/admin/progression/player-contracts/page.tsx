@@ -1,8 +1,6 @@
 // Staff review of player jobs (paid contracts designed by players).
-import {
-	PLAYER_CONTRACT_QUEUES,
-	type PlayerContractQueue,
-} from "@hype/contracts/player-contract-rules";
+import type { PlayerContractQueue } from "@hype/contracts/player-contract-rules";
+import { PLAYER_CONTRACT_QUEUES } from "@hype/contracts/player-contract-rules";
 import type { PlayerContractQueuePage } from "@hype/contracts/player-contracts";
 import type { Metadata } from "next";
 

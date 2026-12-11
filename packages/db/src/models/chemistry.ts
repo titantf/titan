@@ -6,7 +6,8 @@
 // takes copies of the target until it is full and then completes once,
 // granting one copy of the target in the set's rarity (a rarity variant of
 // the target, `StoreItem.parentId`).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

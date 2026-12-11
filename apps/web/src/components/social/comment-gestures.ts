@@ -1,12 +1,7 @@
 "use client";
 
-import {
-	type MouseEvent,
-	type PointerEvent,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import type { MouseEvent, PointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { haptic } from "@/lib/haptics";
 
 /** A press held this long (ms) on a touch screen opens the comment's menu. */

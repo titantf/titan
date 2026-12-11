@@ -13,12 +13,8 @@ import { ReportContentDialog } from "@/components/support/report-content-dialog"
 import { api } from "@/lib/api-client";
 
 import { useMarketAction } from "../use-market-action";
-import {
-	postHref,
-	postOfferHref,
-	type TradePost,
-	type TradePostOfferState,
-} from "./types";
+import type { TradePost, TradePostOfferState } from "./types";
+import { postHref, postOfferHref } from "./types";
 
 /**
  * Whole minutes until `iso`, refreshed every 15 s. Null until mounted, so the

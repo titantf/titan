@@ -2,9 +2,10 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, CopyIcon, DownloadIcon, XIcon } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
-
-import { type Asset, COLOURS, type ColourKey, rgb } from "./data";
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
+import type { Asset, ColourKey } from "./data";
+import { COLOURS, rgb } from "./data";
 
 /* -------------------------------------------------------------------------- */
 

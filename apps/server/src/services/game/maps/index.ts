@@ -28,7 +28,8 @@ import {
 } from "../../maps/ingest";
 import { clampSlices, creditWindow } from "../../maps/playtime";
 import { rateMap, ratingStatus, setRatePrompt } from "../../maps/rating";
-import { type EventCtx, registerEvent } from "../core/registry";
+import type { EventCtx } from "../core/registry";
+import { registerEvent } from "../core/registry";
 
 let registered = false;
 

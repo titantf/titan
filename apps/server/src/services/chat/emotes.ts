@@ -12,8 +12,8 @@ import {
 	EmoteModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { type ChatAuthor, loadAuthors } from "./authors";
+import type { ChatAuthor } from "./authors";
+import { loadAuthors } from "./authors";
 import { ObjectId } from "./db";
 import { ChatError, isDuplicateKeyError } from "./errors";
 import {

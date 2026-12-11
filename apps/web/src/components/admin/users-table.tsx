@@ -1,10 +1,8 @@
 "use client";
 
 import type { AdminUserPage } from "@hype/contracts/admin";
-import {
-	ADMIN_USER_SORTS,
-	type AdminUserSort,
-} from "@hype/contracts/staff-people";
+import type { AdminUserSort } from "@hype/contracts/staff-people";
+import { ADMIN_USER_SORTS } from "@hype/contracts/staff-people";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { UsersIcon } from "lucide-react";
 import type { Route } from "next";
@@ -12,11 +10,10 @@ import { useEffect, useState } from "react";
 
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
-
+import type { FilterOption } from "./kit/controls";
 import {
 	FilterBar,
 	FilterChips,
-	type FilterOption,
 	Pager,
 	SearchField,
 	SortSelect,

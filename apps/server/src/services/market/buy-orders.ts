@@ -9,11 +9,11 @@
 //
 // Matching is explicit, never in the background: a seller chooses to sell
 // into the best open order and is paid that order's price.
+import type { BuyOrder } from "@hype/contracts/market-exchange";
 import {
 	BUY_ORDER_MAX_OPEN,
 	BUY_ORDER_MAX_QUANTITY,
 	BUY_ORDER_TTL_DAYS,
-	type BuyOrder,
 } from "@hype/contracts/market-exchange";
 import {
 	MarketBuyOrderModel,
@@ -24,18 +24,15 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit, debit } from "@hype/db/lib/wallet";
-
-import { heldBy, type OrderLean, toOrderView } from "./buy-order-views";
+import type { OrderLean } from "./buy-order-views";
+import { heldBy, toOrderView } from "./buy-order-views";
+import type { Actor, Id, ObjectId, Session } from "./common";
 import {
-	type Actor,
 	dollars,
-	type Id,
 	itemLabel,
 	loadItemViews,
 	MarketError,
 	notify,
-	type ObjectId,
-	type Session,
 	toItemView,
 	toObjectId,
 } from "./common";

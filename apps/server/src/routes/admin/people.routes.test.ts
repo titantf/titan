@@ -5,9 +5,8 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import type { AdminUserDetail, AdminUserPage } from "@hype/contracts/admin";
 import type { StaffList } from "@hype/contracts/staff-people";
-
+import type { Cast, TestUser } from "../../testing/staff-people-harness";
 import {
-	type Cast,
 	call,
 	db,
 	inDays,
@@ -15,7 +14,6 @@ import {
 	makeUser,
 	setPlus,
 	setUpCast,
-	type TestUser,
 	tearDown,
 } from "../../testing/staff-people-harness";
 

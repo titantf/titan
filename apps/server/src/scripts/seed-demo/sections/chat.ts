@@ -1,7 +1,7 @@
 // Cross-server chat, emotes (+ favourites), LFG parties and couples.
 import { MarriageModel, MarriageProposalModel } from "@hype/db";
-
-import { daysAgo, rng, type Seeder } from "../context";
+import type { Seeder } from "../context";
+import { daysAgo, rng } from "../context";
 import { CHAT_LINES, demoCdn } from "../data";
 
 const EMOTES: [string, string, number][] = [

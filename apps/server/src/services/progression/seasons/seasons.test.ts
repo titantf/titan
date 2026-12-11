@@ -2,9 +2,9 @@
 // rollover/freeze job. Leaderboards and the profile card are in
 // season-boards.test.ts; shared setup in seasons.fixtures.ts.
 import { describe, expect, test } from "bun:test";
+import type { mongoose } from "@hype/db";
 import {
 	LedgerEntryModel,
-	type mongoose,
 	ProfileModel,
 	SeasonBadgeModel,
 	SeasonModel,

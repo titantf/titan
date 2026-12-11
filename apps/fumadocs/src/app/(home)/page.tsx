@@ -1,10 +1,10 @@
+import type { LucideIcon } from "lucide-react";
 import {
 	BookOpen,
 	Coins,
 	Dices,
 	Gavel,
 	LifeBuoy,
-	type LucideIcon,
 	Terminal,
 	Trophy,
 	Users,

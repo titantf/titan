@@ -2,10 +2,10 @@
 // door, players who opened at least 10 doors are told when it opens. There is
 // no daily reminder on purpose.
 import { ADVENT_REMINDER_MIN_DOORS } from "@hype/contracts/advent-rules";
+import type { mongoose } from "@hype/db";
 import {
 	AdventCalendarModel,
 	AdventClaimModel,
-	type mongoose,
 	NotificationModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";

@@ -9,14 +9,8 @@
 import type { TagSegment } from "@hype/contracts/workshop-tags";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
-
-import {
-	type ChatTeam,
-	cssHex,
-	TF2_DEFAULT,
-	TF2_WHITE,
-	teamColor,
-} from "./chat-colors";
+import type { ChatTeam } from "./chat-colors";
+import { cssHex, TF2_DEFAULT, TF2_WHITE, teamColor } from "./chat-colors";
 
 /** A chat line keeps its spaces (the plugin prints two after "(TEAM)"). */
 const LINE = "whitespace-pre-wrap break-words";

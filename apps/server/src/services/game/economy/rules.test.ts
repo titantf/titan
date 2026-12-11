@@ -2,16 +2,16 @@
 import { describe, expect, test } from "bun:test";
 
 import { FAUCET_TIERS } from "@hype/game-contract";
-
+import type { ServerBoostState } from "./boosts";
 import {
 	gemsPerDrop,
 	luckyPerCoin,
 	raidMatches,
-	type ServerBoostState,
 	superchargePct,
 	xpBonusPct,
 } from "./boosts";
-import { hasNameTag, isTwilight, type LocalTime, localTime } from "./clock";
+import type { LocalTime } from "./clock";
+import { hasNameTag, isTwilight, localTime } from "./clock";
 import { chestRarity } from "./levelup";
 
 const state = (over: Partial<ServerBoostState> = {}): ServerBoostState => ({

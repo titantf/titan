@@ -18,11 +18,10 @@ import { FileTextIcon, SearchXIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { api } from "@/lib/api-client";
-
+import type { FilterOption } from "../kit/controls";
 import {
 	FilterBar,
 	FilterChips,
-	type FilterOption,
 	Pager,
 	SearchField,
 	SortSelect,
@@ -30,12 +29,8 @@ import {
 import { EmptyState, Panel } from "../kit/surface";
 import { pageOf } from "../kit/use-url-filters";
 import { ListError, ListSkeleton } from "./list-state";
-import {
-	type NewsFilters,
-	postSortOf,
-	postSortOptions,
-	type SetNewsFilters,
-} from "./news-filters";
+import type { NewsFilters, SetNewsFilters } from "./news-filters";
+import { postSortOf, postSortOptions } from "./news-filters";
 import { PostRow } from "./post-row";
 import { postNoun, postsKey } from "./post-words";
 import { ToggleChip } from "./toggle-chip";

@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
-
+import type { Decision } from "../src/validator";
 import {
 	checkEscrow,
-	type Decision,
 	evaluateOffer,
 	extractOrderCodes,
 	OfferState,

@@ -2,7 +2,8 @@
 //
 // New collections, no legacy tables: the old site deleted a listing when it
 // sold and kept no record of sales. Credits are integer cents.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

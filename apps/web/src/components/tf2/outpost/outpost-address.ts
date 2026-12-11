@@ -6,7 +6,8 @@
 //   /market?tab=tf2&item=team+captain&side=want
 //   /market?tab=tf2&trade=<id>
 
-import { LISTING_SIDES, type ListingSide } from "@hype/contracts/tf2-trading";
+import type { ListingSide } from "@hype/contracts/tf2-trading";
+import { LISTING_SIDES } from "@hype/contracts/tf2-trading";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export const OUTPOST_SHOWS = ["open", "bookmarks", "mine", "post"] as const;

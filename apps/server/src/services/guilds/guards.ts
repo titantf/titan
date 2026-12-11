@@ -14,12 +14,8 @@
 // - the member cap is a guarded `$inc` on Guild.memberCount against
 //   Guild.seats in the same transaction as the member insert; one guild per
 //   player is the unique index on GuildMember.userId.
-import {
-	GUILD_PENDING_DAYS,
-	type GuildAction,
-	type GuildRank,
-	guildCan,
-} from "@hype/contracts/guilds-limits";
+import type { GuildAction, GuildRank } from "@hype/contracts/guilds-limits";
+import { GUILD_PENDING_DAYS, guildCan } from "@hype/contracts/guilds-limits";
 import {
 	GUILD_BASE_SEATS,
 	GUILD_MAX_SEATS,

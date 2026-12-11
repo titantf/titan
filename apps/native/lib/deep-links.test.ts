@@ -1,10 +1,9 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-
+import type { LinkTarget } from "./deep-links";
 import {
 	createLinkQueue,
 	FALLBACK_PATH,
-	type LinkTarget,
 	notificationIdOf,
 	resolveLink,
 	routeForPush,

@@ -13,14 +13,10 @@ import {
 	outputQuality,
 	sheetNumber,
 } from "./labels";
-import { OutputDrawing, type SheetPhase } from "./output-drawing";
-import {
-	type Picks,
-	resultTradable,
-	type Slot,
-	type SlotIssue,
-	slotsOf,
-} from "./rules";
+import type { SheetPhase } from "./output-drawing";
+import { OutputDrawing } from "./output-drawing";
+import type { Picks, Slot, SlotIssue } from "./rules";
+import { resultTradable, slotsOf } from "./rules";
 import { Dimension, SheetArrow, SlotButton } from "./sheet-parts";
 import type { Blueprint, CraftRecord, GoneReason } from "./types";
 

@@ -2,12 +2,12 @@
 
 // Sort and filters of the Player Jobs board, kept in the URL (the page is a
 // server component that reads them back).
+import type { PlayerContractSort } from "@hype/contracts/player-contract-rules";
 import {
 	PLAYER_CONTRACT_CLASSES,
 	PLAYER_CONTRACT_LAW,
 	PLAYER_CONTRACT_LAW_CODES,
 	PLAYER_CONTRACT_SORTS,
-	type PlayerContractSort,
 } from "@hype/contracts/player-contract-rules";
 import { NativeSelect } from "@hype/ui/components/native-select";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";

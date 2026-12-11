@@ -2,8 +2,8 @@
 // Unit tests for the crawl classifiers (bun test; not a Playwright spec).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-
-import { type Browser, chromium } from "@playwright/test";
+import type { Browser } from "@playwright/test";
+import { chromium } from "@playwright/test";
 
 import {
 	classifyOutcome,

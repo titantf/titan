@@ -3,11 +3,11 @@
 // heartbeat_seed) or poll (rcon, news, updates). Authenticated per server
 // with a random Bearer token whose sha256 is stored on GameServer.apiKeyHash
 // (./tokens.ts).
+import type { mongoose } from "@hype/db";
 import {
 	GAME_VERSION_KEY,
 	GameVersionModel,
 	HeartbeatSeedModel,
-	type mongoose,
 	ProfileModel,
 	RconCommandModel,
 	ServerConnectModel,

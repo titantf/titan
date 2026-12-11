@@ -4,15 +4,13 @@
 // who is not staff. Each application opens a support ticket and, when the
 // applicant opts in, a public candidacy that players can support
 // (./candidates.ts).
-import {
-	APPLICATION_QUESTIONS,
-	type Question,
-} from "@hype/contracts/staff-application-questions";
+import type { Question } from "@hype/contracts/staff-application-questions";
+import { APPLICATION_QUESTIONS } from "@hype/contracts/staff-application-questions";
+import type { StaffPosition } from "@hype/contracts/staff-applications";
 import {
 	applicationCategory,
 	STAFF_POSITION_TITLES,
 	STAFF_POSITIONS,
-	type StaffPosition,
 	SUPPORT_RULES,
 } from "@hype/contracts/staff-applications";
 import {
@@ -25,7 +23,8 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { supportConflict, supportForbidden } from "../errors";
-import { type Actor, isStaffRole, openTicket } from "../tickets";
+import type { Actor } from "../tickets";
+import { isStaffRole, openTicket } from "../tickets";
 import { withTicketStatus } from "./shared";
 
 /* ---------------------------------- input --------------------------------- */

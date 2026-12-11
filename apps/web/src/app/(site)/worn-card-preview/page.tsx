@@ -6,10 +6,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageContainer } from "@/components/site/page-header";
 import { sampleLook } from "@/components/worn-look/sample-looks";
-import {
-	type WornCardLook,
-	WornInGameCard,
-} from "@/components/worn-look/worn-in-game-card";
+import type { WornCardLook } from "@/components/worn-look/worn-in-game-card";
+import { WornInGameCard } from "@/components/worn-look/worn-in-game-card";
 
 export const metadata: Metadata = {
 	robots: { follow: false, index: false },

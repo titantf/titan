@@ -2,7 +2,8 @@
 // the random pick, the `?g=<slug>` lookup and the CSS a visitor copies.
 // Unit-tested in gradients.test.ts.
 
-import { GRADIENT_LIST, type GradientEntry } from "./gradient-list";
+import type { GradientEntry } from "./gradient-list";
+import { GRADIENT_LIST } from "./gradient-list";
 
 /** A named gradient with its place in the list and its `?g=` slug. */
 export interface Gradient extends GradientEntry {

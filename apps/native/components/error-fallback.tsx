@@ -1,4 +1,5 @@
-import { type ErrorBoundaryProps, router, usePathname } from "expo-router";
+import type { ErrorBoundaryProps } from "expo-router";
+import { router, usePathname } from "expo-router";
 import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useUniwind } from "uniwind";

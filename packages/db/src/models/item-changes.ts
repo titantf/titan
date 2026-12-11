@@ -9,7 +9,8 @@
 //
 // Append only: rows are inserted and never changed. The hooks below refuse
 // every Mongoose update and delete. New collection, no legacy table.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

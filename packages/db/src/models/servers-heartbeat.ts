@@ -4,7 +4,8 @@
 // report (legacy `heartbeat_ping`) and the players present at it (legacy
 // `heartbeat_players`). Pings expire after HEARTBEAT_RETENTION_SECONDS,
 // players after HEARTBEAT_PLAYER_RETENTION_SECONDS.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

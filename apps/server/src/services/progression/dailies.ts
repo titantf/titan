@@ -18,7 +18,8 @@
 //   package calls `awardDailyTask` server-side when the action succeeds, or the
 //   REST claim finds a matching `Activity` by the user since the last claim.
 import { DomainError } from "@hype/contracts/errors";
-import { ActivityModel, type mongoose, ProfileModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { ActivityModel, ProfileModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 

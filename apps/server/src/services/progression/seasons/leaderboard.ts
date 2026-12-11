@@ -28,16 +28,16 @@ import { canViewProfile } from "../../social/profiles";
 import type { Viewer } from "../../social/viewer";
 import { cached } from "../../stats/cache";
 import { countryName } from "../../stats/countries";
+import type { ProfileLean } from "../../stats/player-ref";
 import {
 	addNameTags,
 	PLAYER_PROJECTION,
-	type ProfileLean,
 	playerRef,
 } from "../../stats/player-ref";
+import type { SeasonLean } from "./seasons";
 import {
 	latestSeason,
 	listSeasons,
-	type SeasonLean,
 	seasonByNumber,
 	toSeasonDto,
 } from "./seasons";

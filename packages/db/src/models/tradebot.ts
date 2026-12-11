@@ -6,7 +6,8 @@
 //   key_payments        — ledger of received keys (one per fulfilled trade offer)
 //   key_trade_offers    — every offer the bot decided on (processed ids, audit)
 //   tradebot_nonces     — HMAC request nonces (replay protection, TTL)
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

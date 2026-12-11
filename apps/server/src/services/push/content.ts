@@ -3,7 +3,8 @@
 // money amounts; a push is shown on the lock screen and travels through
 // Expo/APNs/FCM, so it never reuses them. Each type maps to a fixed,
 // content-free template; the full text stays in the app's inbox.
-import { PUSH_CATEGORIES, type PushCategory } from "@hype/contracts/push";
+import type { PushCategory } from "@hype/contracts/push";
+import { PUSH_CATEGORIES } from "@hype/contracts/push";
 
 export interface PushText {
 	body: string;

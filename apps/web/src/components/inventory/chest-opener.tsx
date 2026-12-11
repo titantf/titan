@@ -13,19 +13,19 @@ import {
 import { Input } from "@hype/ui/components/input";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { PackageOpenIcon } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 import { QueryState } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
-import {
-	OpeningDialog,
-	type OpeningSession,
-} from "./chest-reel/opening-dialog";
+import type { OpeningSession } from "./chest-reel/opening-dialog";
+import { OpeningDialog } from "./chest-reel/opening-dialog";
 import { readSkipRoll, writeSkipRoll } from "./chest-reel/skip-roll";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
-import { type ChestPick, openChests } from "./open-chests";
+import type { ChestPick } from "./open-chests";
+import { openChests } from "./open-chests";
 import type { ChestList, InventoryRow } from "./types";
 
 /** chests.php + load_chests.php + use_chest.php, with the rolling reel. */

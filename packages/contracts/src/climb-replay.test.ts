@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-
-import { dailyNumber, dailySeed, makeCourse, type Side } from "./climb-engine";
+import type { Side } from "./climb-engine";
+import { dailyNumber, dailySeed, makeCourse } from "./climb-engine";
+import type { ClimbStep } from "./climb-replay";
 import {
 	acceptDailyDay,
 	CLIMB_LIMITS,
-	type ClimbStep,
 	checkStepTimes,
 	replayClimb,
 	runSeed,

@@ -14,9 +14,8 @@ import { decodeTagText } from "@hype/contracts/workshop-tags";
 import type { ReactNode } from "react";
 
 import { readableColor } from "@/lib/name-color";
-
+import type { ChatTeam } from "./chat-colors";
 import {
-	type ChatTeam,
 	cssHex,
 	TEAM_LABEL,
 	TF2_BLU,
@@ -25,8 +24,8 @@ import {
 	TF2_WHITE,
 } from "./chat-colors";
 import { DeathCard, TargetHud } from "./game-scenes";
+import type { ChatLook } from "./tf2-chat";
 import {
-	type ChatLook,
 	Ink,
 	StripNote,
 	Tf2ChatLine,

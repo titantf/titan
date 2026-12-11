@@ -4,10 +4,8 @@
 // numbers; the website route and the game event share `rateMap`.
 import { MapEntryModel, MapRatingModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import {
-	MAP_RATING_MIN_SECONDS,
-	type MapPromptChoice,
-} from "@hype/game-contract";
+import type { MapPromptChoice } from "@hype/game-contract";
+import { MAP_RATING_MIN_SECONDS } from "@hype/game-contract";
 import type { ClientSession } from "mongoose";
 
 import { playerSecondsOn } from "./ingest";

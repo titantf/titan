@@ -6,19 +6,15 @@
 // The legacy purchase (5 000 gems, dead code: never registered and never
 // charged) is not ported; progress documents are created lazily on the first
 // battle-pass XP grant, so every player progresses the active campaign.
+import type { mongoose } from "@hype/db";
 import {
 	BattlepassProgressModel,
 	BattlepassRewardModel,
 	CampaignModel,
-	type mongoose,
 	StoreItemModel,
 } from "@hype/db";
-import {
-	BATTLEPASS,
-	type BattlepassSection,
-	BattlepassSectionSchema,
-	type BattlepassTrack,
-} from "@hype/game-contract";
+import type { BattlepassSection, BattlepassTrack } from "@hype/game-contract";
+import { BATTLEPASS, BattlepassSectionSchema } from "@hype/game-contract";
 
 import { getBattlepass } from "../../progression/battlepass";
 import { GameRejection } from "../core/errors";

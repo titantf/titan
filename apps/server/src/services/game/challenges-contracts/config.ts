@@ -4,14 +4,15 @@
 
 import { DAY } from "@hype/contracts/contract-time";
 import type { ContractsSettings } from "@hype/contracts/contracts-hub";
+import type { mongoose } from "@hype/db";
 import {
 	CONTRACTS_CONFIG_KEY,
 	ContractRunModel,
 	ContractsConfigModel,
-	type mongoose,
 } from "@hype/db";
 import { DEFAULT_SIDE_CONTRACTS_PER_DAY } from "@hype/game-contract";
-import { logStaffAction, type StaffActor } from "../../admin/logs";
+import type { StaffActor } from "../../admin/logs";
+import { logStaffAction } from "../../admin/logs";
 import { opt } from "./contract-info";
 
 type Session = mongoose.ClientSession;

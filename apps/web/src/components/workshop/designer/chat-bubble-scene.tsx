@@ -10,8 +10,8 @@
  * game. No hooks: it renders on the server too.
  */
 import { cn } from "@hype/ui/lib/utils";
-
-import { type ChatTeam, teamColor } from "./chat-colors";
+import type { ChatTeam } from "./chat-colors";
+import { teamColor } from "./chat-colors";
 import {
 	GAME_BACKDROP,
 	GAME_CAPTION,

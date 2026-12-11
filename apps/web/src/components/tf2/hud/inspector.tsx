@@ -8,19 +8,15 @@ import type { HudLayout } from "@hype/tf-hud";
 import { Button } from "@hype/ui/components/button";
 import { Switch } from "@hype/ui/components/switch";
 import { ArrowLeftIcon } from "lucide-react";
-
-import {
-	type BoardElement,
-	type BoardPanel,
-	flippedVisible,
-} from "@/lib/tf2/hud/frames";
+import type { BoardElement, BoardPanel } from "@/lib/tf2/hud/frames";
+import { flippedVisible } from "@/lib/tf2/hud/frames";
+import type { Target } from "@/lib/tf2/hud/layout";
 import {
 	resetElement,
 	resetPart,
 	setColour,
 	setFontStyle,
 	setVisible,
-	type Target,
 } from "@/lib/tf2/hud/layout";
 import { START_STATE } from "@/lib/tf2/hud/moment";
 import { panelColour } from "@/lib/tf2/hud/paint";

@@ -1,13 +1,11 @@
 // Per-server privilege model (ARCHITECTURE.md §9.2): trust tier, capability
 // classes and value-flow budgets, resolved once per request.
+import type { EventClass, ServerBudgets, Trust } from "@hype/game-contract";
 import {
 	DEFAULT_BUDGETS,
 	DEFAULT_CAPABILITIES,
 	EVENT_CLASSES,
-	type EventClass,
-	type ServerBudgets,
 	TRUST_TIERS,
-	type Trust,
 } from "@hype/game-contract";
 
 import type { GameServerCtx, ObjectId } from "./types";

@@ -9,13 +9,10 @@ import { sleep } from "bun";
 
 import type { Rcon } from "../live/rcon";
 import { bspCrc, bspPakfile } from "./bsp";
-import {
-	OVERVIEW_OFF,
-	OVERVIEW_ON,
-	type RenderClient,
-	VIEW_SETTINGS,
-} from "./client";
+import type { RenderClient } from "./client";
+import { OVERVIEW_OFF, OVERVIEW_ON, VIEW_SETTINGS } from "./client";
 import type { MapshotConfig } from "./config";
+import type { Rgba } from "./image";
 import {
 	averageColour,
 	blank,
@@ -24,27 +21,19 @@ import {
 	crop,
 	decodeTga,
 	paste,
-	type Rgba,
 	visibleShare,
 } from "./image";
-import {
-	type CaptureManifest,
-	cameraCaption,
-	MANIFEST_VERSION,
-	type ManifestShot,
-	shotFile,
-	shotId,
-} from "./manifest";
+import type { CaptureManifest, ManifestShot } from "./manifest";
+import { cameraCaption, MANIFEST_VERSION, shotFile, shotId } from "./manifest";
 import { OVERVIEW_PX, planOverview } from "./overview";
 import { findMapOverview, gameFiles } from "./overview-file";
+import type { MapView, Vec3 } from "./protocol";
 import {
 	isAt,
-	type MapView,
 	parseArea,
 	parseClient,
 	parseViews,
 	parseWhere,
-	type Vec3,
 } from "./protocol";
 import type { CapturePicture } from "./publish";
 import { encodeWebp } from "./webp";

@@ -2,22 +2,15 @@
 
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	type KeyboardEvent,
-	type PointerEvent,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { ProfileActivity } from "../types";
+import type { Level, Metric } from "./graph-model";
 import {
 	buildGraph,
 	cellLabel,
 	hasXp,
-	type Level,
-	type Metric,
 	moveCell,
 	summaryLabel,
 	WEEKS,

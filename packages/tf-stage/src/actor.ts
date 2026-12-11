@@ -9,23 +9,30 @@ import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import type { Vec3 } from "./camera";
-import { type ClassCatalog, fetchCatalog, outfitFor } from "./catalog";
-import { type ClipHold, clipHold, weaponShownAt } from "./clip-weapons";
+import type { ClassCatalog } from "./catalog";
+import { fetchCatalog, outfitFor } from "./catalog";
+import type { ClipHold } from "./clip-weapons";
+import { clipHold, weaponShownAt } from "./clip-weapons";
 import type { ClipLibrary, LoadedClip } from "./clips";
-import { HELD_MARK, type StageItem } from "./dress";
+import type { StageItem } from "./dress";
+import { HELD_MARK } from "./dress";
 import { headAim } from "./gaze";
 import { createHeadTurn } from "./head-turn";
 import type { StageKit } from "./kit";
 import { noInk } from "./look";
-import { type BuiltMerc, buildMerc } from "./merc-build";
+import type { BuiltMerc } from "./merc-build";
+import { buildMerc } from "./merc-build";
 import { createPoser } from "./poser";
 import { blobShadow } from "./room";
 import type { SceneGaze, SceneMerc } from "./scene-schema";
-import { fetchStances, type Stances } from "./stance";
+import type { Stances } from "./stance";
+import { fetchStances } from "./stance";
 import type { TeamSkins } from "./team-skins";
-import { type ClipTiming, clipAt } from "./timeline";
+import type { ClipTiming } from "./timeline";
+import { clipAt } from "./timeline";
 import { unusualId } from "./unusual-ids";
-import { type UnusualHalo, unusualHalo } from "./unusual-sprite";
+import type { UnusualHalo } from "./unusual-sprite";
+import { unusualHalo } from "./unusual-sprite";
 
 export interface Actor {
 	built: BuiltMerc;

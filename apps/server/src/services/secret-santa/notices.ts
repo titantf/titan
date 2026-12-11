@@ -8,16 +8,14 @@ import {
 	SecretSantaParcelModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import {
-	type EntryDoc,
-	type EventDoc,
-	type ParcelDoc,
-	type SantaNotice,
-	type Session,
-	santaNotify,
-	utcLabel,
+import type {
+	EntryDoc,
+	EventDoc,
+	ParcelDoc,
+	SantaNotice,
+	Session,
 } from "./common";
+import { santaNotify, utcLabel } from "./common";
 
 const HOUR_MS = 3_600_000;
 /** "2 days left to wrap your gift". */

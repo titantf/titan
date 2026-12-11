@@ -12,13 +12,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { useMe } from "@/hooks/use-me";
-
-import {
-	SORT_OPTIONS,
-	STATUS_OPTIONS,
-	WORKSHOP_TYPES,
-	type WorkshopFilters,
-} from "./types";
+import type { WorkshopFilters } from "./types";
+import { SORT_OPTIONS, STATUS_OPTIONS, WORKSHOP_TYPES } from "./types";
 
 type ListKey = "types" | "statuses" | "scope" | "items" | "maps";
 

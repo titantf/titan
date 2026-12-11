@@ -1,20 +1,14 @@
 // load_collection.php / load_available_items_for_collection.php: the
 // collection book (slotted items) and checklist (owned items) views.
+import type { mongoose } from "@hype/db";
 import {
 	CollectionSlotModel,
 	InventoryItemModel,
 	ITEM_QUALITIES,
-	type mongoose,
 	StoreItemModel,
 } from "@hype/db";
-
-import {
-	type ItemDefView,
-	inLegacySet,
-	type StoreItemLike,
-	SUPPLY_EXCLUSIVE_RANGE,
-	toItemDefView,
-} from "./catalog";
+import type { ItemDefView, StoreItemLike } from "./catalog";
+import { inLegacySet, SUPPLY_EXCLUSIVE_RANGE, toItemDefView } from "./catalog";
 import {
 	COLLECTION_CATEGORIES,
 	COLLECTION_CATEGORY_EXCLUDE,

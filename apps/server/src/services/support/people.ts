@@ -1,6 +1,7 @@
 import { SUPPORT_SENDER } from "../../lib/site";
 import { loadUserCards } from "../core/user-cards";
-import { ObjectId, type ObjectIdType } from "./mongo";
+import type { ObjectIdType } from "./mongo";
+import { ObjectId } from "./mongo";
 
 export interface PersonSummary {
 	avatar: string;

@@ -34,13 +34,13 @@ import {
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
+import type { LucideIcon } from "lucide-react";
 import {
 	BotIcon,
 	CircleDashedIcon,
 	EyeIcon,
 	FlameIcon,
 	LockIcon,
-	type LucideIcon,
 	MapPinIcon,
 	ShieldIcon,
 	SparklesIcon,

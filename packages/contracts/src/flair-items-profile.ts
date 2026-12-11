@@ -1,7 +1,8 @@
 // Flair items worn on the profile and name: nameplates, effects, banners,
 // name styles and the legacy medals, in catalogue order. Art is drawn by the
 // web app.
-import { type FlairItem, flairItem } from "./flair-item";
+import type { FlairItem } from "./flair-item";
+import { flairItem } from "./flair-item";
 import { LEGACY_BADGE_TITAN1, LEGACY_BADGE_TITAN2 } from "./flair-legacy";
 
 export const PROFILE_FLAIR: readonly FlairItem[] = [

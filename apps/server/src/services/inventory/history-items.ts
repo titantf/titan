@@ -2,8 +2,8 @@
 // image). Shared by ./history-views.ts and ./drops-views.ts.
 import type { HistoryItem } from "@hype/contracts/item-history";
 import { StoreItemModel } from "@hype/db";
-
-import { type StoreItemLike, toItemDefView } from "./catalog";
+import type { StoreItemLike } from "./catalog";
+import { toItemDefView } from "./catalog";
 
 export const UNKNOWN_ITEM = (id: unknown): HistoryItem => ({
 	id: String(id),

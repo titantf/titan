@@ -16,10 +16,9 @@ import {
 } from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
-
+import type { DatedCard } from "./content-order";
 import {
 	contentSorts,
-	type DatedCard,
 	defaultContentSort,
 	orderCards,
 	readContentParams,

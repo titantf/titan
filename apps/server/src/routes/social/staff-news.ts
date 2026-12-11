@@ -6,8 +6,8 @@ import { STAFF_POST_SORTS } from "@hype/contracts/staff-events-news";
 import { pageQuerySchema, parsePage } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
-
-import { type AppEnv, objectId, requireRole, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { objectId, requireRole, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";

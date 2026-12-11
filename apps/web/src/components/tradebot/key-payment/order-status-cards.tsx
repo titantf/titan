@@ -10,7 +10,8 @@ import { countLabel, formatClock } from "@/lib/format";
 
 import type { KeyOrder } from "../types";
 import { KeyCard } from "./key-card";
-import { type IntakeState, processingState } from "./view";
+import type { IntakeState } from "./view";
+import { processingState } from "./view";
 
 const UNAVAILABLE: Record<
 	Exclude<IntakeState, "open">,

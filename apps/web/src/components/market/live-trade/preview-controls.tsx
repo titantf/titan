@@ -6,8 +6,8 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { PageContainer } from "@/components/site/page-header";
-
-import { SAMPLE_STATES, type SampleState } from "./sample-trade";
+import type { SampleState } from "./sample-trade";
+import { SAMPLE_STATES } from "./sample-trade";
 import type { PartnerMove } from "./use-trade-sim";
 
 const MOVES: [PartnerMove, string][] = [

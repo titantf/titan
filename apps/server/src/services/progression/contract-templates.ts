@@ -13,10 +13,11 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import { type LawFilter, parseLegacyLawParameters } from "@hype/game-contract";
+import type { LawFilter } from "@hype/game-contract";
+import { parseLegacyLawParameters } from "@hype/game-contract";
 import { z } from "zod";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
 
 /** Most tasks / reward lines a contract may have (legacy ConTracker shows 4 tasks). */
 export const CONTRACT_MAX_TASKS = 10;

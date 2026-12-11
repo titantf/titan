@@ -29,8 +29,10 @@ import { formatUtcDateTime } from "@/lib/utc";
 
 import { Person } from "../kit/person";
 import { StaffTime } from "../kit/staff-time";
-import { StatusPill, type Tone } from "../kit/status-pill";
-import { GAME_NEWS_KEY, type NewsEditor } from "./in-game-news-dialog";
+import type { Tone } from "../kit/status-pill";
+import { StatusPill } from "../kit/status-pill";
+import type { NewsEditor } from "./in-game-news-dialog";
+import { GAME_NEWS_KEY } from "./in-game-news-dialog";
 
 const STATE: Record<StaffNewsState, { label: string; tone: Tone }> = {
 	ended: { label: "Ended", tone: "neutral" },

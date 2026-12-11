@@ -3,8 +3,8 @@
 // time it was made), so the friendships are dated back through the model:
 // friends can water each other after 3 days.
 import { FollowModel, mongoose } from "@hype/db";
-
-import { daysAgo, type Seeder } from "../context";
+import type { Seeder } from "../context";
+import { daysAgo } from "../context";
 
 /** Who befriends whom (both ways), by seed key. */
 const FRIENDS: [string, string][] = [

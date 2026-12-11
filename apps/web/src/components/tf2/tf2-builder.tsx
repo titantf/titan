@@ -17,14 +17,10 @@ import { toast } from "@/lib/toast";
 import { Backpack } from "./backpack";
 import { SAMPLE_CATALOG } from "./backpack-sample";
 import { ClassPicker } from "./class-picker";
-import {
-	isWeaponSlot,
-	mercSpec,
-	type SlotId,
-	slotPick,
-	starterKit,
-} from "./loadout-kit";
-import { filmHref, type LoadoutLink, MAX_LOADOUT_NAME } from "./loadout-link";
+import type { SlotId } from "./loadout-kit";
+import { isWeaponSlot, mercSpec, slotPick, starterKit } from "./loadout-kit";
+import type { LoadoutLink } from "./loadout-link";
+import { filmHref, MAX_LOADOUT_NAME } from "./loadout-link";
 import { LoadoutSlots } from "./loadout-slots";
 import { OpenedBy, SaveLoadout } from "./loadouts/save-loadout";
 import { useOpenedLoadout } from "./loadouts/use-opened-loadout";

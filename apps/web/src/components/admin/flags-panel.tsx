@@ -1,7 +1,7 @@
 "use client";
 
+import type { AdminFeatureFlag } from "@hype/contracts/flag-registry";
 import {
-	type AdminFeatureFlag,
 	FEATURE_FLAG_KEYS,
 	FEATURE_FLAGS,
 } from "@hype/contracts/flag-registry";

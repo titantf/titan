@@ -1,18 +1,13 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-
+import type { LiveTransportEnd } from "@hype/contracts/live-connection";
 import {
 	createLiveConnection,
-	type LiveTransportEnd,
 	liveRetryDelay,
 } from "@hype/contracts/live-connection";
 import { createFakeTimers } from "@hype/contracts/live-fake-timers";
-
-import {
-	createXhrTransport,
-	LIVE_XHR_MAX_TEXT,
-	type XhrLike,
-} from "./live-xhr";
+import type { XhrLike } from "./live-xhr";
+import { createXhrTransport, LIVE_XHR_MAX_TEXT } from "./live-xhr";
 
 /** A scripted XMLHttpRequest: the test plays the server. */
 class FakeXhr implements XhrLike {

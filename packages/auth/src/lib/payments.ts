@@ -1,8 +1,5 @@
-import {
-	createPolar,
-	createPolarCore,
-	type PolarOptions,
-} from "@polar-sh/sdk/2026-10";
+import type { PolarOptions } from "@polar-sh/sdk/2026-10";
+import { createPolar, createPolarCore } from "@polar-sh/sdk/2026-10";
 
 export interface PolarConfig {
 	POLAR_ACCESS_TOKEN?: string | undefined;

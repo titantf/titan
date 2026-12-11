@@ -2,12 +2,11 @@
 
 import type { ChatStreamEvents } from "@hype/contracts/chat";
 import { useEffect, useRef, useState } from "react";
-
+import type { StreamStatus } from "./chat-stream";
 import {
 	afterFailure,
 	parseData,
 	STREAM_RETRY_AFTER_FALLBACK_MS,
-	type StreamStatus,
 	streamUrl,
 } from "./chat-stream";
 

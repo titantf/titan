@@ -2,12 +2,8 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import type { FlairKind, FlairLoadout } from "@hype/contracts/flair-catalog";
-import {
-	formatPlay,
-	HOURS,
-	WARDROBE,
-	type WardrobeItem,
-} from "@hype/contracts/wardrobe-catalog";
+import type { WardrobeItem } from "@hype/contracts/wardrobe-catalog";
+import { formatPlay, HOURS, WARDROBE } from "@hype/contracts/wardrobe-catalog";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -18,19 +14,20 @@ import {
 } from "@hype/ui/components/dialog";
 import { CircleSlashIcon } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { tryOn } from "./flair-model";
+import type { FlairSelf, SeasonProgressMap } from "./flair-preview";
 import {
 	FlairPicture,
 	FlairPreview,
-	type FlairSelf,
 	listedFlairOfKind,
 	lockedLabel,
 	lockedReason,
-	type SeasonProgressMap,
 } from "./flair-preview";
-import { type LookSlot, slotLabel } from "./look-slots";
+import type { LookSlot } from "./look-slots";
+import { slotLabel } from "./look-slots";
 import { ChoiceTile } from "./look-tiles";
 
 function WardrobePicture({ item }: { item: WardrobeItem }) {

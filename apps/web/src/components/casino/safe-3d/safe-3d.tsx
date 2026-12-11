@@ -2,13 +2,8 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { LockKeyholeIcon } from "lucide-react";
-import {
-	type Ref,
-	useEffect,
-	useImperativeHandle,
-	useRef,
-	useState,
-} from "react";
+import type { Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { SafeOutcome, SafeStage } from "./stage";
 
 export type { SafeOutcome } from "./stage";

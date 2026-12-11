@@ -1,14 +1,16 @@
 // Taking part: who may join, signing up with a wish note and likes, leaving,
 // and the 24 hour confirmation.
+import type {
+	SantaEligibility,
+	SantaEntryInput,
+	SantaLikeInput,
+	SantaMissing,
+} from "@hype/contracts/secret-santa";
 import {
 	SANTA_LIKES_MAX,
 	SANTA_MIN_LEVEL,
 	SANTA_MIN_PLAY_HOURS,
 	SANTA_WISH_MAX,
-	type SantaEligibility,
-	type SantaEntryInput,
-	type SantaLikeInput,
-	type SantaMissing,
 } from "@hype/contracts/secret-santa";
 import {
 	SecretSantaBanModel,
@@ -23,14 +25,8 @@ import { cleanText } from "../../lib/sanitize";
 import { SHOP_CATEGORIES } from "../commerce/constants";
 import { getActiveBan } from "../core/bans";
 import { calculateLevel } from "../core/level";
-import {
-	type EntryDoc,
-	type Id,
-	type LikeDoc,
-	SANTA_BLOCKED_FUNCTION_RE,
-	type SantaActor,
-	SantaError,
-} from "./common";
+import type { EntryDoc, Id, LikeDoc, SantaActor } from "./common";
+import { SANTA_BLOCKED_FUNCTION_RE, SantaError } from "./common";
 import { requireEvent, stageOf } from "./schedule";
 
 const BLANK_LINES_RE = /\s*\n\s*/g;

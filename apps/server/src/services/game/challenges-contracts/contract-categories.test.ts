@@ -17,6 +17,7 @@ import {
 	CONTRACT_CATEGORIES,
 	CONTRACT_GRACE_SECONDS,
 } from "@hype/contracts/contract-time";
+import type { mongoose } from "@hype/db";
 import {
 	CONTRACTS_CONFIG_KEY,
 	ContractModel,
@@ -27,20 +28,20 @@ import {
 	GameContractMetaModel,
 	LawModuleModel,
 	LedgerEntryModel,
-	type mongoose,
 	NotificationModel,
 	ProfileModel,
 } from "@hype/db";
+import type { EventResult } from "@hype/game-contract";
 import {
 	CLASS_CONTRACT_TIERS,
 	CONTRACT_FEES,
 	contractOverdueFeeCents,
-	type EventResult,
 	CONTRACT_CATEGORIES as GAME_CATEGORIES,
 } from "@hype/game-contract";
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import { createSimServer, type SimServer } from "../testing/sim";
+import type { SimServer } from "../testing/sim";
+import { createSimServer } from "../testing/sim";
 import { sweepOverdueContracts } from "./contract-sweep";
 
 const ABANDON_REASON_RE = /contracts.abandon/;

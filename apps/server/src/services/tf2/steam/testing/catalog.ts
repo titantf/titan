@@ -7,15 +7,13 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-import { TF_CLASSES, type TfClass } from "@hype/contracts/tf2-creations/common";
+import type { TfClass } from "@hype/contracts/tf2-creations/common";
+import { TF_CLASSES } from "@hype/contracts/tf2-creations/common";
 import type { LoadoutSlot } from "@hype/contracts/tf2-creations/loadout-item";
-
-import { type ClassItems, createClassItems } from "../../catalog/class-items";
-import {
-	Tf2CatalogUnavailable,
-	type Tf2JsonSource,
-} from "../../catalog/json-source";
+import type { ClassItems } from "../../catalog/class-items";
+import { createClassItems } from "../../catalog/class-items";
+import type { Tf2JsonSource } from "../../catalog/json-source";
+import { Tf2CatalogUnavailable } from "../../catalog/json-source";
 
 /** Definition indexes the fixtures use. */
 export const DEFINDEX = {

@@ -1,16 +1,13 @@
 // Author summaries (name, avatar, colour, level, badge) for feed/blog/profile
 // rendering. Replaces the legacy per-row `role` + `user` lookups (N+1).
-import { highestRole, type Role } from "@hype/auth";
+import type { Role } from "@hype/auth";
+import { highestRole } from "@hype/auth";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { NameTags } from "@hype/contracts/name-tags";
 import type { TitleRef } from "@hype/contracts/titles-catalog";
 import type { mongoose } from "@hype/db";
-
-import {
-	BIRTHDAY_PROFILE_FIELDS,
-	isBirthdayToday,
-	type StoredBirthday,
-} from "../core/birthday";
+import type { StoredBirthday } from "../core/birthday";
+import { BIRTHDAY_PROFILE_FIELDS, isBirthdayToday } from "../core/birthday";
 import { calculateLevel } from "../core/level";
 import {
 	isPlusActive,

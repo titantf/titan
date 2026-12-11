@@ -1,12 +1,8 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import {
-	FLAIR,
-	FLAIR_KIND_LABEL,
-	type FlairKind,
-	type FlairLoadout,
-} from "@hype/contracts/flair-catalog";
+import type { FlairKind, FlairLoadout } from "@hype/contracts/flair-catalog";
+import { FLAIR, FLAIR_KIND_LABEL } from "@hype/contracts/flair-catalog";
 import { qualityColor } from "@hype/contracts/items";
 import { Button } from "@hype/ui/components/button";
 import {

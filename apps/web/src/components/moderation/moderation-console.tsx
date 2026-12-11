@@ -9,15 +9,16 @@ import {
 import { CheckIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
-import { type DialogKind, ModerationDetail } from "./moderation-detail";
+import type { DialogKind } from "./moderation-detail";
+import { ModerationDetail } from "./moderation-detail";
 import { BanDialog, RemoveDialog, WarnDialog } from "./moderation-dialogs";
 import { ModerationList } from "./moderation-list";
 import { ModerationLog } from "./moderation-log";
+import type { KeyCommand } from "./moderation-logic";
 import {
 	applyAction,
 	countItems,
 	KEYS,
-	type KeyCommand,
 	nextAfter,
 	reasonCounts,
 	undoOf,

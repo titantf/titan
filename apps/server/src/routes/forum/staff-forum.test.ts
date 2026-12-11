@@ -4,7 +4,10 @@
 // staff log rows. Lock, pin, categories and the lists are in
 // ./staff-forum-manage.test.ts.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-
+import type {
+	ThreadPage,
+	ThreadRow,
+} from "../../testing/staff-content-fixtures";
 import {
 	act,
 	FORUM_STAFF as BASE,
@@ -12,10 +15,9 @@ import {
 	makeThread,
 	patchThread as patch,
 	THREAD_BODY,
-	type ThreadPage,
-	type ThreadRow,
 	threadOf,
 } from "../../testing/staff-content-fixtures";
+import type { TestUser } from "../../testing/staff-content-harness";
 import {
 	call,
 	codeOf,
@@ -24,7 +26,6 @@ import {
 	logged,
 	newId,
 	setUpCast,
-	type TestUser,
 	tearDown,
 } from "../../testing/staff-content-harness";
 

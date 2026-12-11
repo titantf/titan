@@ -7,9 +7,8 @@
 // tapped; "+N" opens the photos past the ring in the viewer.
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import type { KeyboardEvent, PointerEvent } from "react";
 import {
-	type KeyboardEvent,
-	type PointerEvent,
 	useCallback,
 	useEffect,
 	useLayoutEffect,

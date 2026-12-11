@@ -2,14 +2,8 @@
 
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	type ComponentProps,
-	type CSSProperties,
-	type ReactNode,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const HOLD_MS = 900;
 

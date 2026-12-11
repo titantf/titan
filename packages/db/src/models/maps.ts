@@ -3,7 +3,8 @@
 // One record per map (BSP name), its pictures and capture runs, and the
 // player ratings. Play statistics live in ./maps-stats.ts. Shapes served to
 // the web: @hype/contracts/maps and maps-admin.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

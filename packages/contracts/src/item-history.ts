@@ -2,12 +2,8 @@
 // The server validates and documents its responses with these schemas; web
 // and native import the inferred types.
 import { z } from "zod";
-
-import {
-	DROP_HOWS,
-	type DropHow,
-	NOTABLE_MIN_QUALITY,
-} from "./item-history-limits";
+import type { DropHow } from "./item-history-limits";
+import { DROP_HOWS, NOTABLE_MIN_QUALITY } from "./item-history-limits";
 import { ITEM_QUALITIES, normalizeQuality } from "./items";
 
 // Serials, page sizes and the drop kinds live in ./item-history-limits

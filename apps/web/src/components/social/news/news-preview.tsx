@@ -2,7 +2,8 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { type ReactNode, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { useMemo, useState } from "react";
 
 import type { SampleFeedsState } from "@/components/admin/feeds/sample-feeds-source";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -10,13 +11,12 @@ import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 
 import { ActivityFeed } from "../feed";
 import type { FeedPage } from "../types";
-import { type NewsLinks, NewsLinksProvider } from "./news-links";
-import { PreviewNav, type PreviewView, previewHref } from "./preview-nav";
-import {
-	createSampleApi,
-	type SampleApi,
-	type SampleOptions,
-} from "./sample-api";
+import type { NewsLinks } from "./news-links";
+import { NewsLinksProvider } from "./news-links";
+import type { PreviewView } from "./preview-nav";
+import { PreviewNav, previewHref } from "./preview-nav";
+import type { SampleApi, SampleOptions } from "./sample-api";
+import { createSampleApi } from "./sample-api";
 import { SAMPLE_VIEWER, TF2_BOT } from "./sample-news";
 import type { BotProfile } from "./types";
 import { useSampleApi } from "./use-sample-api";

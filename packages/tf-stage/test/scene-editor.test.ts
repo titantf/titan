@@ -3,16 +3,10 @@ import { describe, expect, test } from "bun:test";
 import type { Shot } from "../src/camera";
 import { GAZE_PITCH } from "../src/gaze";
 import { placeMerc, setMercGaze } from "../src/scene-edit";
-import {
-	createSceneEditor,
-	type SceneEditorOptions,
-} from "../src/scene-editor";
-import {
-	parseScene,
-	SCENE_SCHEMA_VERSION,
-	type SceneDoc,
-	type SceneGaze,
-} from "../src/scene-schema";
+import type { SceneEditorOptions } from "../src/scene-editor";
+import { createSceneEditor } from "../src/scene-editor";
+import type { SceneDoc, SceneGaze } from "../src/scene-schema";
+import { parseScene, SCENE_SCHEMA_VERSION } from "../src/scene-schema";
 import type { SfmStage } from "../src/sfm-stage";
 
 /** A canvas that only hears events: 100 pixels are a metre of floor, and

@@ -2,20 +2,20 @@
 // what the user changed, so every edit prunes what it leaves empty: an
 // element back at TF2's default disappears from the layout again.
 
-import {
-	type BuiltinFontId,
-	type ElementStyle,
-	type FontRole,
-	type FontSource,
-	type FontStyle,
-	HUD_LAYOUT_VERSION,
-	type HudLayout,
-	type PanelStyle,
-	type PlacementChange,
-	type ScreenId,
-	type SettingValue,
-	type ThemeColour,
+import type {
+	BuiltinFontId,
+	ElementStyle,
+	FontRole,
+	FontSource,
+	FontStyle,
+	HudLayout,
+	PanelStyle,
+	PlacementChange,
+	ScreenId,
+	SettingValue,
+	ThemeColour,
 } from "@hype/tf-hud";
+import { HUD_LAYOUT_VERSION } from "@hype/tf-hud";
 
 /** One panel of a screen: an element, or one of its parts. */
 export interface Target {

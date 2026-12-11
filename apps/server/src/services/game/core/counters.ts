@@ -13,14 +13,8 @@
 // already credited`), so many tiny events never multiply the burst.
 import { GamePlayerStateModel, GamePresenceModel } from "@hype/db";
 import { catalogue, countersDelta, LIMITS } from "@hype/game-contract";
-
-import {
-	type CounterEntryInput,
-	type CounterWindow,
-	type EventCtx,
-	getCounterPrefixHandler,
-	registerEvent,
-} from "./registry";
+import type { CounterEntryInput, CounterWindow, EventCtx } from "./registry";
+import { getCounterPrefixHandler, registerEvent } from "./registry";
 
 interface Cap {
 	burst: number;

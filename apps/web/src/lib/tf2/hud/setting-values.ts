@@ -6,7 +6,8 @@ import type { FontStyle, HudLayout, SettingValue } from "@hype/tf-hud";
 import type { SchemeFontDefaults } from "@hype/tf-hud/server";
 
 import type { BoardElement } from "./frames";
-import { faceFont, type PanelFont, styleFont } from "./paint";
+import type { PanelFont } from "./paint";
+import { faceFont, styleFont } from "./paint";
 import { rgbaColour } from "./scheme";
 
 /** The layout's value of a setting, if the layout sets it. */

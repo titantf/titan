@@ -2,11 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import { HUD_PRESETS } from "../presets/presets";
 import { toVdfColour } from "./colour";
-import {
-	HUD_LAYOUT_VERSION,
-	type HudLayoutInput,
-	hudLayoutSchema,
-} from "./layout";
+import type { HudLayoutInput } from "./layout";
+import { HUD_LAYOUT_VERSION, hudLayoutSchema } from "./layout";
 
 const MINIMAL: HudLayoutInput = {
 	name: "Mine",

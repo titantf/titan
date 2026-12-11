@@ -19,7 +19,8 @@ import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheckIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import {
 	CreatorHandle,

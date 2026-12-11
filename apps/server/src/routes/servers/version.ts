@@ -3,13 +3,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import { ENV } from "../../env.server";
-import {
-	type AppEnv,
-	badRequest,
-	safeEqual,
-	unauthorized,
-	validate,
-} from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { badRequest, safeEqual, unauthorized, validate } from "../../lib/http";
 import { describe, documentAuth } from "../../lib/route-meta";
 import {
 	getServersConfig,

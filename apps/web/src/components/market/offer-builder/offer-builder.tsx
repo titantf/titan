@@ -9,17 +9,13 @@ import { useState } from "react";
 
 import { useMe } from "@/hooks/use-me";
 import { useAttemptKey } from "@/lib/attempt-keys";
-
-import { type OfferPost, sendOfferRequest } from "../offer-source";
+import type { OfferPost } from "../offer-source";
+import { sendOfferRequest } from "../offer-source";
 import type { MarketUser } from "../types";
 import { useMarketAction } from "../use-market-action";
 import { OfferCurrencyInputs } from "./offer-currency-inputs";
-import {
-	lockedAmounts,
-	offerBlocker,
-	type Side,
-	sendOfferBody,
-} from "./offer-draft";
+import type { Side } from "./offer-draft";
+import { lockedAmounts, offerBlocker, sendOfferBody } from "./offer-draft";
 import { OfferInventoryPicker } from "./offer-inventory-picker";
 import { OfferSidePanel } from "./offer-side-panel";
 import { SendOfferButton } from "./send-offer-button";

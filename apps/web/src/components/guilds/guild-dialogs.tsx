@@ -1,12 +1,12 @@
 "use client";
 
 import type { GuildDetail } from "@hype/contracts/guilds";
-import {
-	GUILD_DESCRIPTION_MAX,
-	type GuildColor,
-	type GuildEmblem,
-	type GuildJoinMode,
+import type {
+	GuildColor,
+	GuildEmblem,
+	GuildJoinMode,
 } from "@hype/contracts/guilds-limits";
+import { GUILD_DESCRIPTION_MAX } from "@hype/contracts/guilds-limits";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,

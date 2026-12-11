@@ -7,16 +7,15 @@ import {
 	guildLevel,
 	weekScore,
 } from "@hype/contracts/guilds-rules";
-import {
-	type BoardPeriod,
-	type BoardRow,
-	GUILD_COLORS,
-	GUILD_EMBLEMS,
-	type GuildFlag,
-	type GuildJoinMode,
-	type GuildsBoard,
-	type HqPlayer,
+import type {
+	BoardPeriod,
+	BoardRow,
+	GuildFlag,
+	GuildJoinMode,
+	GuildsBoard,
+	HqPlayer,
 } from "../types";
+import { GUILD_COLORS, GUILD_EMBLEMS } from "../types";
 
 /** The sample guilds were "created" about five weeks apart, the first one first. */
 export const sampleCreatedAt = (index: number): string =>

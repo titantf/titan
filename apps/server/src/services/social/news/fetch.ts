@@ -12,11 +12,13 @@
 //   decompressed body (gzip, deflate, br);
 // - conditional GET: `If-None-Match` / `If-Modified-Since`, 304 is "nothing new".
 import { lookup as dnsLookup } from "node:dns/promises";
-import http, { type IncomingMessage } from "node:http";
+import type { IncomingMessage } from "node:http";
+import http from "node:http";
 import https from "node:https";
 import type { LookupFunction } from "node:net";
 import { isIP } from "node:net";
-import { type Readable, Transform } from "node:stream";
+import type { Readable } from "node:stream";
+import { Transform } from "node:stream";
 import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 
 import { NEWS_MAX_REDIRECTS } from "@hype/contracts/news-limits";

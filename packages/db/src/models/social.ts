@@ -10,7 +10,8 @@
 // Legacy unix timestamps become `Date`s. Like/comment counters are
 // denormalised on the parent and maintained transactionally by the social
 // services (legacy computed them with COUNT(*) subqueries).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

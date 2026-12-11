@@ -40,10 +40,8 @@ import { join } from "node:path";
 import { createDb, GameEventModel, GameServerModel, mongoose } from "@hype/db";
 
 import { rotateServerToken } from "../../src/services/servers/game";
+import type { BatchResponse, Envelope, EventResult, Probe, Rng } from "./lib";
 import {
-	type BatchResponse,
-	type Envelope,
-	type EventResult,
 	freshSteamId,
 	http,
 	Install,
@@ -53,9 +51,7 @@ import {
 	nestedJsonText,
 	nestedObject,
 	nextIp,
-	type Probe,
 	Recorder,
-	type Rng,
 	randomJson,
 	sleep,
 	TERMINAL,

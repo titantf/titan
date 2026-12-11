@@ -4,23 +4,20 @@
 // that exists is left as staff left it. A contract whose objective module or
 // reward item is missing from this database is skipped and reported, never
 // half written.
+import type { mongoose } from "@hype/db";
 import {
 	ContractModel,
 	ContractTaskModel,
 	GameContractMetaModel,
 	GameContractRewardModel,
 	LawModuleModel,
-	type mongoose,
 	StoreItemModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { taskFilter } from "../../progression/contract-templates";
-import {
-	RANK_CONTRACT_AUTHOR,
-	RANK_CONTRACTS,
-	type RankContractSeed,
-} from "./rank-contracts-data";
+import type { RankContractSeed } from "./rank-contracts-data";
+import { RANK_CONTRACT_AUTHOR, RANK_CONTRACTS } from "./rank-contracts-data";
 import { LEGACY_REWARD_IDS } from "./rewards";
 
 type Id = mongoose.Types.ObjectId;

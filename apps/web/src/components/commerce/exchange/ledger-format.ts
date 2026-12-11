@@ -1,11 +1,7 @@
 // How wallet amounts are written on the exchange pages. Credits are integer
 // cents ("$12.34"); gems, lucky coins and tokens are whole numbers.
-import {
-	LEDGER_GROUPS,
-	type LedgerGroup,
-	WALLET_CURRENCIES,
-	type WalletCurrency,
-} from "@hype/contracts/ledger";
+import type { LedgerGroup, WalletCurrency } from "@hype/contracts/ledger";
+import { LEDGER_GROUPS, WALLET_CURRENCIES } from "@hype/contracts/ledger";
 
 import { formatCredits, formatNumber } from "@/lib/format";
 

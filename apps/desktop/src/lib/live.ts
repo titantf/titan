@@ -4,15 +4,18 @@
 // client (`@hype/contracts/live-connection`) parses it, resumes and backs
 // off. Hints refresh the queries of live-topics.ts, so the server list polls
 // only as a fallback. Outside Tauri (browser mock) the stream stays paused.
+import type {
+	LiveStatus,
+	LiveTransport,
+	LiveTransportEnd,
+} from "@hype/contracts/live-connection";
 import {
 	createLiveConnection,
-	type LiveStatus,
-	type LiveTransport,
-	type LiveTransportEnd,
 	livePoll,
 } from "@hype/contracts/live-connection";
 import { createHintDispatcher } from "@hype/contracts/live-hints";
-import { type QueryKey, useQueryClient } from "@tanstack/react-query";
+import type { QueryKey } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { useEffect, useSyncExternalStore } from "react";
 

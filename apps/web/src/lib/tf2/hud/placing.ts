@@ -6,10 +6,10 @@
 import type { PlacementChange, ScreenRect } from "@hype/tf-hud";
 
 import type { BoardPanel } from "./frames";
+import type { Edges } from "./geometry";
 import {
 	clampStart,
 	currentAnchors,
-	type Edges,
 	movedRect,
 	placeAt,
 	resizedRect,

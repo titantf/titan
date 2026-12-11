@@ -12,12 +12,8 @@ import {
 
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { smallAvatar } from "@/lib/avatar";
-
-import {
-	REASON_LABEL,
-	REASON_SEVERITY,
-	type Severity,
-} from "./moderation-logic";
+import type { Severity } from "./moderation-logic";
+import { REASON_LABEL, REASON_SEVERITY } from "./moderation-logic";
 import type { ModKind, ModPerson, ReportReason } from "./types";
 
 const KIND_ICON: Record<ModKind, typeof NewspaperIcon> = {

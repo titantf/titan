@@ -3,14 +3,8 @@ import type { CSSProperties } from "react";
 import { itemFrame } from "@/components/items/item-image";
 
 import { AUCTION_RULES } from "./auction-rules";
-import {
-	bidTower,
-	type TowerBlock,
-	type TowerRung,
-	towerBlocks,
-	towerLabel,
-	towerSummary,
-} from "./bid-tower";
+import type { TowerBlock, TowerRung } from "./bid-tower";
+import { bidTower, towerBlocks, towerLabel, towerSummary } from "./bid-tower";
 
 /** Rivals in the TF2 team colours of the site (RED, YLW, GRN). */
 const RIVAL_FILLS = ["fill-chart-2", "fill-chart-3", "fill-chart-4"];

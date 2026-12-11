@@ -20,10 +20,10 @@ import type {
 	FortuneMapState,
 	FortuneState,
 } from "@hype/contracts/fortune";
+import type { FortuneReels } from "@hype/contracts/fortune-catalog";
 import {
 	FORTUNE_NAME,
 	FORTUNE_RULES,
-	type FortuneReels,
 	fortuneMap,
 	fortuneMapById,
 } from "@hype/contracts/fortune-catalog";
@@ -31,14 +31,12 @@ import { useState } from "react";
 
 import { PAGE_TOP_DESKTOP } from "@/components/site/page-header";
 import { fortuneSymbolSrc } from "./fortune-art";
-import {
-	FortuneBoard,
-	type FortuneBoardMark,
-	FortunePic,
-} from "./fortune-board";
+import type { FortuneBoardMark } from "./fortune-board";
+import { FortuneBoard, FortunePic } from "./fortune-board";
 import { useReducedMotion } from "./fortune-hooks";
 import { FortuneHud } from "./fortune-hud";
-import { FortuneMachine, type FortuneMachineResult } from "./fortune-machine";
+import type { FortuneMachineResult } from "./fortune-machine";
+import { FortuneMachine } from "./fortune-machine";
 import { FortuneAttack, FortuneMapDone } from "./fortune-moments";
 import { FortuneHomePin } from "./fortune-pin";
 import { FortuneRaid } from "./fortune-raid";

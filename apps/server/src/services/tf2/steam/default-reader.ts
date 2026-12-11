@@ -7,7 +7,8 @@
 import { ENV } from "../../../env.server";
 import { hitMongo } from "../../../lib/rate-limit";
 import { createSteamBudget } from "./budget";
-import { createSteamReader, type SteamReader } from "./reader";
+import type { SteamReader } from "./reader";
+import { createSteamReader } from "./reader";
 import { createSteamWebApi } from "./web-api";
 
 let reader: SteamReader | null = null;

@@ -2,7 +2,7 @@
 // and the rules the services assert again after the request schema: allowed
 // text, plain text, size caps and the poster's own trade offer link.
 import { describe, expect, test } from "bun:test";
-
+import type { TradingActor } from "./access";
 import {
 	assertCommentAuthor,
 	assertNotOwnContent,
@@ -15,7 +15,6 @@ import {
 	requireModerator,
 	requireSignedIn,
 	requireSteamActor,
-	type TradingActor,
 } from "./access";
 import {
 	assertAllowedText,

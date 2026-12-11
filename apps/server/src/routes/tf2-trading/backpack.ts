@@ -14,8 +14,8 @@ import {
 	inventorySchema,
 } from "@hype/contracts/tf2-trading/items";
 import { Hono } from "hono";
-
-import { type AppEnv, requireUser, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { requireUser, validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { tradingDeps } from "../../services/tf2/trading/live-deps";
 import { refreshLimit, steamReadLimit } from "../tf2-steam/limits";

@@ -8,7 +8,8 @@
 // ItemCounter hands out serials (a running number, one numbering for the
 // site). ItemDrop is the public feed of items players received by luck or
 // play: a 90 day window (TTL index), not a record of ownership.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

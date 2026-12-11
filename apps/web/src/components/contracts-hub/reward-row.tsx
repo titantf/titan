@@ -1,8 +1,8 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-
-import { type Currency, CurrencyIcon } from "@/components/core/currency-icon";
+import type { Currency } from "@/components/core/currency-icon";
+import { CurrencyIcon } from "@/components/core/currency-icon";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 
 import { rewardText } from "./hub-words";

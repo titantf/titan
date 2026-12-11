@@ -7,7 +7,8 @@
 // parallel requests cannot spend the same spins or coins or resolve one
 // pending action twice. A resolved action inserts a FortuneHit row unique on
 // the pending action's id: an action resolves once.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

@@ -4,21 +4,17 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import type { SubscriberPage } from "@hype/contracts/staff-people";
-
+import type { Cast, TestUser } from "../../testing/staff-people-harness";
 import {
-	type Cast,
 	call,
 	DAY_MS,
 	errorCode,
 	inDays,
 	setUpCast,
-	type TestUser,
 	tearDown,
 } from "../../testing/staff-people-harness";
-import {
-	type Subscribers,
-	seedSubscribers,
-} from "../../testing/subscriber-fixtures";
+import type { Subscribers } from "../../testing/subscriber-fixtures";
+import { seedSubscribers } from "../../testing/subscriber-fixtures";
 
 const LIST = "/api/commerce/admin/subscribers";
 const STEAM_ID64_BASE = 76_561_197_960_265_728n;

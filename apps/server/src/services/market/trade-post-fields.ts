@@ -5,24 +5,19 @@ import {
 	CREDITS_FOR_GEMS_MESSAGE,
 	tradesCreditsForGems,
 } from "@hype/contracts/market-limits";
+import type { TradePostWantKind } from "@hype/contracts/trade-post-limits";
 import {
 	TRADE_POST_MAX_CREDITS,
 	TRADE_POST_MAX_GEMS,
 	TRADE_POST_MAX_HAS,
 	TRADE_POST_MAX_WANTS,
-	type TradePostWantKind,
 } from "@hype/contracts/trade-post-limits";
 import { InventoryItemModel } from "@hype/db";
 import { getBalances } from "@hype/db/lib/wallet";
 
 import { storeCatalog } from "../inventory/catalog-cache";
-import {
-	type Actor,
-	MarketError,
-	type ObjectId,
-	type Session,
-	toObjectId,
-} from "./common";
+import type { Actor, ObjectId, Session } from "./common";
+import { MarketError, toObjectId } from "./common";
 import { cleanPostNotes } from "./trade-post-text";
 
 export type PostWantInput =

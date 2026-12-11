@@ -3,9 +3,9 @@
 // load_new_giveaways.php, view_giveaway.php, get_giveaway_status.php).
 
 import type { GiveawayDetail, GiveawayRow } from "@hype/contracts/casino";
+import type { Giveaway } from "@hype/db";
 import {
 	GIVEAWAY_RULES,
-	type Giveaway,
 	GiveawayEntryModel,
 	GiveawayItemModel,
 	GiveawayModel,

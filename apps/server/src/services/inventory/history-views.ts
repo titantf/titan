@@ -1,31 +1,26 @@
 // Read side of the item ownership history: one copy's page, and the latest
 // movements of any copy of a store item. Reads only; the log is written by
 // ./item-history.ts.
+import type {
+	HistoryEvent,
+	ItemHistory,
+	ItemState,
+	RecentHistory,
+} from "@hype/contracts/item-history";
 import {
-	type HistoryEvent,
-	type ItemHistory,
-	type ItemState,
 	MOVE_EVENTS,
 	OWNER_EVENTS,
 	RECENT_MOVES_LIMIT,
-	type RecentHistory,
 	STAFF_ONLY_EVENTS,
 } from "@hype/contracts/item-history";
-import {
-	ItemDropModel,
-	type ItemHistoryEntry,
-	ItemHistoryModel,
-	mongoose,
-} from "@hype/db";
+import type { ItemHistoryEntry } from "@hype/db";
+import { ItemDropModel, ItemHistoryModel, mongoose } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { bannedUserIds } from "./drops-views";
 import { loadHistoryItems, UNKNOWN_ITEM } from "./history-items";
-import {
-	type HistoryViewer,
-	isHistoryStaff,
-	loadHistoryPlayers,
-} from "./history-players";
+import type { HistoryViewer } from "./history-players";
+import { isHistoryStaff, loadHistoryPlayers } from "./history-players";
 import { sortSpec } from "./sort";
 
 type ObjectId = mongoose.Types.ObjectId;

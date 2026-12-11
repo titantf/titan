@@ -3,7 +3,8 @@
 // once; this catches up with XP and play time earned in game.
 
 import { refreshStaleFactions } from "../services/factions/stats";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 /** Factions re-summed per run (each reads at most 50 profiles and playtimes). */
 const BATCH = 500;

@@ -9,10 +9,10 @@
 //
 // Every slot change first bumps `PlayerContract.rev`, so two transactions that
 // recount the same contract conflict and run one after the other.
+import type { mongoose } from "@hype/db";
 import {
 	ContractOfferModel,
 	ContractRunModel,
-	type mongoose,
 	PlayerContractModel,
 } from "@hype/db";
 

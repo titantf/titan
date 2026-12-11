@@ -19,10 +19,8 @@
 import { InventoryItemModel, ITEM_COPY_FIELDS, mongoose } from "@hype/db";
 
 import { recordDrops } from "./item-drops";
+import type { ItemCause, ItemEnd, ItemRef } from "./item-history";
 import {
-	type ItemCause,
-	type ItemEnd,
-	type ItemRef,
 	recordCreated,
 	recordItemEvents,
 	reserveSerials,

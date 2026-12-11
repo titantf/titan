@@ -8,14 +8,8 @@ import type { CameraMove, CameraPreset, SfmStage, Shot } from "@hype/tf-stage";
 import { useCallback, useRef, useState } from "react";
 
 import type { Mark } from "./sfm-mark";
-import {
-	clampZoom,
-	freshShot,
-	keptShot,
-	type LensId,
-	nextShot,
-	type ReelShot,
-} from "./sfm-shots";
+import type { LensId, ReelShot } from "./sfm-shots";
+import { clampZoom, freshShot, keptShot, nextShot } from "./sfm-shots";
 
 export interface Reel {
 	add: () => void;

@@ -25,10 +25,10 @@ import { Person } from "../kit/person";
 import { StaffTime } from "../kit/staff-time";
 import { RolePill } from "../kit/status-pill";
 import { FORUM_KEY, FORUM_STAFF_API, noActionReason } from "./forum-shared";
+import type { ThreadAction } from "./thread-row";
 import {
 	ACTION_LABEL,
 	CategoryChips,
-	type ThreadAction,
 	ThreadActionIcon,
 	ThreadPills,
 	threadActions,

@@ -7,10 +7,10 @@ import type {
 	ChemistryPurchaseResult,
 	ChemistrySetView,
 } from "@hype/contracts/chemistry";
+import type { ChemistryRarity } from "@hype/contracts/chemistry-rules";
 import {
 	CHEMISTRY_RARITIES,
 	CHEMISTRY_RULES,
-	type ChemistryRarity,
 } from "@hype/contracts/chemistry-rules";
 import type { ItemDef } from "@hype/contracts/inventory";
 import { cleanItemName, NotificationModel } from "@hype/db";

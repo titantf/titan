@@ -7,7 +7,8 @@ import { IDEMPOTENCY_HEADER, IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts";
 import { CLIENT_HEADER, parseClientHeader } from "@hype/contracts/client";
 import { acceptRequestId, REQUEST_ID_HEADER } from "@hype/contracts/request-id";
 import type { RedactConfig } from "evlog";
-import { type EvlogHonoOptions, evlog } from "evlog/hono";
+import type { EvlogHonoOptions } from "evlog/hono";
+import { evlog } from "evlog/hono";
 import type { Context, MiddlewareHandler } from "hono";
 
 import { routePattern } from "./request-context";

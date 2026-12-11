@@ -17,28 +17,24 @@
 
 import { steamId64Schema } from "@hype/contracts/tf2-shared/ids";
 import { noQuerySchema } from "@hype/contracts/tf2-shared/query";
+import type {
+	PlayerEquipped,
+	ResolvedPlayer,
+	SteamStatus,
+} from "@hype/contracts/tf2-steam";
 import {
 	equippedParamSchema,
 	ownEquippedQuerySchema,
-	type PlayerEquipped,
 	playerEquippedSchema,
-	type ResolvedPlayer,
 	resolvedPlayerSchema,
 	resolvePlayerQuerySchema,
-	type SteamStatus,
 	steamStatusSchema,
 } from "@hype/contracts/tf2-steam";
 import { Hono } from "hono";
-
-import {
-	type AppContext,
-	type AppEnv,
-	cacheFor,
-	currentUser,
-	requireUser,
-	validate,
-} from "../../lib/http";
-import { describe, type RouteError } from "../../lib/route-meta";
+import type { AppContext, AppEnv } from "../../lib/http";
+import { cacheFor, currentUser, requireUser, validate } from "../../lib/http";
+import type { RouteError } from "../../lib/route-meta";
+import { describe } from "../../lib/route-meta";
 import { steamAccountRequired } from "../../services/tf2/steam/errors";
 import {
 	equippedOf,

@@ -7,8 +7,8 @@
 // accept before anything moves.
 import type { GiftSetting } from "@hype/contracts/exchange-hub";
 import { ProfileModel } from "@hype/db";
-
-import { type Id, isObjectIdString, MarketError } from "./common";
+import type { Id } from "./common";
+import { isObjectIdString, MarketError } from "./common";
 import { checkPartner, requireTradablePartner } from "./trade-partner";
 
 /** The parts of an offer that decide whether it is a gift. */

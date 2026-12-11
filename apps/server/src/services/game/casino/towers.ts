@@ -5,16 +5,18 @@
 // replay, and every step is one exactly-once event.
 import { GameTowerRunModel, ProfileModel } from "@hype/db";
 import { rollInt } from "@hype/db/lib/fair";
+import type {
+	TowersCashoutPayload,
+	TowersCashoutResult,
+	TowersDifficulty,
+	TowersStartPayload,
+	TowersStartResult,
+	TowersStepPayload,
+	TowersStepResult,
+} from "@hype/game-contract";
 import {
 	TOWERS_LUCKY_COINS,
 	TOWERS_RULES,
-	type TowersCashoutPayload,
-	type TowersCashoutResult,
-	type TowersDifficulty,
-	type TowersStartPayload,
-	type TowersStartResult,
-	type TowersStepPayload,
-	type TowersStepResult,
 	towersMultiplier,
 	towersPayout,
 	towersRows,

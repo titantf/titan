@@ -1,8 +1,10 @@
 // Shared wording of the Player Jobs pages: task sentences, statuses, run
 // limits and the ConTracker text block as titan-contracts prints it.
+import type {
+	PlayerContractStatus,
+	PlayerContractTaskShape,
+} from "@hype/contracts/player-contract-rules";
 import {
-	type PlayerContractStatus,
-	type PlayerContractTaskShape,
 	playerContractLawLabel,
 	playerContractTaskName,
 } from "@hype/contracts/player-contract-rules";

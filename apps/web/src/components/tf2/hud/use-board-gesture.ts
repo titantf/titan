@@ -7,16 +7,13 @@
 // previewed while the pointer moves and kept when it lets go.
 
 import type { HudLayout, PlacementChange } from "@hype/tf-hud";
-import {
-	type PointerEvent,
-	type RefObject,
-	useLayoutEffect,
-	useRef,
-} from "react";
-
-import { type BoardElement, findPanel } from "@/lib/tf2/hud/frames";
+import type { PointerEvent, RefObject } from "react";
+import { useLayoutEffect, useRef } from "react";
+import type { BoardElement } from "@/lib/tf2/hud/frames";
+import { findPanel } from "@/lib/tf2/hud/frames";
 import type { Extent } from "@/lib/tf2/hud/geometry";
-import { sameTarget, setPlacement, type Target } from "@/lib/tf2/hud/layout";
+import type { Target } from "@/lib/tf2/hud/layout";
+import { sameTarget, setPlacement } from "@/lib/tf2/hud/layout";
 import {
 	edgesOf,
 	GRID_STEP,

@@ -4,11 +4,12 @@
 // public, on the board's read limit. A bid meets an ask only when it covers
 // it in keys and in metal: the board never converts one into the other.
 import { describe, expect, test } from "bun:test";
-
+import type {
+	Classified,
+	OrderBook,
+} from "@hype/contracts/tf2-trading/classified";
 import {
-	type Classified,
 	classifiedSchema,
-	type OrderBook,
 	orderBookSchema,
 } from "@hype/contracts/tf2-trading/classified";
 import { z } from "zod";

@@ -10,7 +10,8 @@
 //
 // Naming: legacy `job*` tables become `Contract*` models so they never clash
 // with the scheduler's core `JobRun` model / `job_runs` collection.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { exemptLegacy, legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

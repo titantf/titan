@@ -7,7 +7,8 @@
 import { ENV } from "../env.server";
 import { runRetention } from "../services/retention/sweep";
 import { parseRetentionMode } from "../services/retention/switch";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 export const retentionSweep = defineJob({
 	name: "retention-sweep",

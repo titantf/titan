@@ -10,14 +10,8 @@ import {
 	ZoomInIcon,
 	ZoomOutIcon,
 } from "lucide-react";
-import {
-	type ComponentPropsWithoutRef,
-	type ReactNode,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react";
+import type { ComponentPropsWithoutRef, ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { formatNumber } from "@/lib/format";
 

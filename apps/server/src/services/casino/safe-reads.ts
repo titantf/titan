@@ -12,7 +12,8 @@ import {
 import { historyOrder, historySearchFilter } from "../core/list-search-history";
 import { searchedRows } from "../core/list-search-total";
 import { summaryOf, userSummaries } from "./common";
-import { ensureActiveSafe, type SafeDoc, safeHash } from "./safe";
+import type { SafeDoc } from "./safe";
+import { ensureActiveSafe, safeHash } from "./safe";
 
 const durationOf = (s: SafeDoc): number | null =>
 	s.endedAt

@@ -30,12 +30,8 @@ import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
-import {
-	listHref,
-	type PageSearchParams,
-	paramOf,
-	searchQueryOf,
-} from "@/lib/search-query";
+import type { PageSearchParams } from "@/lib/search-query";
+import { listHref, paramOf, searchQueryOf } from "@/lib/search-query";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {

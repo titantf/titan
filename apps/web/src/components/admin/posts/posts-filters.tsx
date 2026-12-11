@@ -1,12 +1,14 @@
 "use client";
 
+import type {
+	StaffContentKind,
+	StaffContentPage,
+	StaffContentSort,
+	StaffContentStateFilter,
+} from "@hype/contracts/staff-content";
 import {
 	STAFF_CONTENT_KINDS,
 	STAFF_CONTENT_STATES,
-	type StaffContentKind,
-	type StaffContentPage,
-	type StaffContentSort,
-	type StaffContentStateFilter,
 	staffContentSorts,
 } from "@hype/contracts/staff-content";
 import { Button } from "@hype/ui/components/button";
@@ -14,10 +16,10 @@ import { Input } from "@hype/ui/components/input";
 import { useId } from "react";
 
 import { AuthorFilterChip } from "../content/parts";
+import type { FilterOption } from "../kit/controls";
 import {
 	FilterBar,
 	FilterChips,
-	type FilterOption,
 	SearchField,
 	SortSelect,
 } from "../kit/controls";

@@ -2,10 +2,9 @@
 // (POST /:kind/:id/report), for listings and classifieds alike: one report per
 // reporter and post, plain-text details, never one's own post.
 import { describe, expect, test } from "bun:test";
-
+import type { Report } from "@hype/contracts/tf2-trading/moderation";
 import {
 	MAX_REPORT_DETAILS,
-	type Report,
 	reportSchema,
 } from "@hype/contracts/tf2-trading/moderation";
 import type { SessionUser } from "./testing/kit";
@@ -19,14 +18,8 @@ import {
 	setHidden,
 } from "./testing/kit";
 import { reportsBy, UNKNOWN_ID } from "./testing/moderation";
-import {
-	BAD_ID,
-	KINDS,
-	type KindPath,
-	newPost,
-	onPost,
-	targetKindOf,
-} from "./testing/posts";
+import type { KindPath } from "./testing/posts";
+import { BAD_ID, KINDS, newPost, onPost, targetKindOf } from "./testing/posts";
 
 registerOutpostSuite();
 

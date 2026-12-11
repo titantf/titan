@@ -2,10 +2,9 @@
 // Tallies are computed in MongoDB ($group per option/ticket flag) — result
 // rows are never loaded wholesale.
 
+import type { ReviewResult, Vote } from "@hype/db";
 import {
 	mongoose,
-	type ReviewResult,
-	type Vote,
 	VoteCommentModel,
 	VoteModel,
 	VoteOptionModel,
@@ -14,29 +13,25 @@ import {
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { renderContentMarkdown } from "../core/format";
 import { phraseSearch, SEARCH_MAX_TIME_MS } from "../core/text-search";
-
+import type { Actor, AuthorView, ObjectId } from "./common";
 import {
-	type Actor,
-	type AuthorView,
 	authorOf,
 	deletedFilter,
 	inSearchSlot,
 	isModerator,
 	loadAuthors,
 	notFoundError,
-	type ObjectId,
 	toObjectId,
 } from "./common";
 import { countVotingTickets } from "./tickets";
+import type { OptionRef, TallyRow } from "./vote-rules";
 import {
 	isExpired,
 	isResolved,
 	isVotingOpen,
-	type OptionRef,
 	percentOf,
 	STATUS_LABEL,
 	summarizeTally,
-	type TallyRow,
 } from "./vote-rules";
 
 /** The Voting Board shows at most this many votes (most viewed first). */

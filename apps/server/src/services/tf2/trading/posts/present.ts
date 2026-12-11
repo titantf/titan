@@ -3,9 +3,10 @@
 // loaded once for a whole batch of posts.
 
 import type { Post, Trader } from "@hype/contracts/tf2-trading/posts";
-import { ProfileModel, type Tf2PostDoc } from "@hype/db";
-
-import { isModerator, ownsPost, type TradingActor } from "../access";
+import type { Tf2PostDoc } from "@hype/db";
+import { ProfileModel } from "@hype/db";
+import type { TradingActor } from "../access";
+import { isModerator, ownsPost } from "../access";
 
 /** Shown for posts whose site profile no longer exists. */
 const FORMER_TRADER_NAME = "Former trader";

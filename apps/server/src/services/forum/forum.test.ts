@@ -30,11 +30,8 @@ import {
 } from "./comments";
 import { getThreadDetail } from "./detail";
 import { listThreads } from "./feeds";
-import {
-	EMPTY_RENDER_CONTEXT,
-	type RenderContext,
-	renderForumMarkdown,
-} from "./format";
+import type { RenderContext } from "./format";
+import { EMPTY_RENDER_CONTEXT, renderForumMarkdown } from "./format";
 import { reindexForum } from "./maintenance";
 import { votePoll } from "./polls";
 import { toggleReaction } from "./reactions";

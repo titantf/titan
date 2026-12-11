@@ -1,11 +1,8 @@
 // The caller's own backpack over HTTP (GET /api/tf2/trading/backpack): the
 // session's linked Steam account only, signed in, with a Steam account.
 import { describe, expect, test } from "bun:test";
-
-import {
-	type Inventory,
-	inventorySchema,
-} from "@hype/contracts/tf2-trading/items";
+import type { Inventory } from "@hype/contracts/tf2-trading/items";
+import { inventorySchema } from "@hype/contracts/tf2-trading/items";
 
 import {
 	board,

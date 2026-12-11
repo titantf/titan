@@ -20,14 +20,14 @@ import {
 	WINDOWS,
 	withoutSha256,
 } from "./feed-fixtures";
+import type { LauncherLoad } from "./load";
 import {
 	LAUNCHER_FEED_MAX_BYTES,
-	type LauncherLoad,
 	launcherReleaseReader,
 	loadLauncherRelease,
 } from "./load";
+import type { BodyWatch } from "./next-fetch-harness";
 import {
-	type BodyWatch,
 	downloadsServer,
 	endlessBody,
 	inRequestRender,

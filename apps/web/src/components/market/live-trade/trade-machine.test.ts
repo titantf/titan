@@ -2,13 +2,12 @@
 import { describe, expect, test } from "bun:test";
 
 import { dealt, must, open, refused, T0 } from "./trade-fixtures";
+import type { TradeAction, TradeState } from "./trade-machine";
 import {
 	allowed,
 	createTrade,
 	INVITE_TTL_MS,
 	LIVE_TRADE_MAX_ITEMS,
-	type TradeAction,
-	type TradeState,
 } from "./trade-machine";
 
 describe("invite", () => {

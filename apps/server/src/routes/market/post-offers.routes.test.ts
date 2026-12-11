@@ -3,16 +3,14 @@
 // money and the item conserved), the ordinary trade route keeping its secret
 // check, reporting a post, and the bump cooldown with its Retry-After.
 import { describe, expect, test } from "bun:test";
-
+import type { PostBody, TestUser } from "./testing/posts-http";
 import {
 	call,
 	codeOf,
 	makePost,
 	makeUser,
-	type PostBody,
 	SECRET,
 	setupAppDatabase,
-	type TestUser,
 } from "./testing/posts-http";
 
 const {

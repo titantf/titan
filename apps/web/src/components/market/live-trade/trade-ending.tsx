@@ -2,12 +2,12 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { Button, buttonVariants } from "@hype/ui/components/button";
+import type { LucideIcon } from "lucide-react";
 import {
 	BanIcon,
 	CheckIcon,
 	ClockIcon,
 	LogOutIcon,
-	type LucideIcon,
 	PackageXIcon,
 	XIcon,
 } from "lucide-react";
@@ -16,15 +16,11 @@ import Link from "next/link";
 import { describeSide } from "@/components/market/offer-summary";
 
 import { OfferRows } from "./table-items";
-import {
-	type EndReason,
-	GONE_GRACE_MS,
-	IDLE_TIMEOUT_MS,
-	INVITE_TTL_MS,
-	type TradeState,
-} from "./trade-machine";
+import type { EndReason, TradeState } from "./trade-machine";
+import { GONE_GRACE_MS, IDLE_TIMEOUT_MS, INVITE_TTL_MS } from "./trade-machine";
 import { TEAM_NAME } from "./trade-side";
-import { type LiveTradeSession, otherSeat, type Seat } from "./types";
+import type { LiveTradeSession, Seat } from "./types";
+import { otherSeat } from "./types";
 
 const minutes = (ms: number) => {
 	const n = Math.round(ms / 60_000);

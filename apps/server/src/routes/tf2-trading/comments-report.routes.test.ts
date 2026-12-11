@@ -2,13 +2,12 @@
 // (POST /comments/:id/report), under listings and classifieds alike: one
 // report per reporter and comment, plain-text details, never one's own.
 import { describe, expect, test } from "bun:test";
-
+import type { Report } from "@hype/contracts/tf2-trading/moderation";
 import {
 	MAX_REPORT_DETAILS,
-	type Report,
 	reportSchema,
 } from "@hype/contracts/tf2-trading/moderation";
-
+import type { SessionUser } from "./testing/kit";
 import {
 	call,
 	exhaustLimit,
@@ -17,7 +16,6 @@ import {
 	makeUser,
 	ok,
 	registerOutpostSuite,
-	type SessionUser,
 	setHidden,
 } from "./testing/kit";
 import { reportsBy, UNKNOWN_ID } from "./testing/moderation";

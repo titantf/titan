@@ -20,12 +20,8 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
-import {
-	type EntryDoc,
-	type EventDoc,
-	type SantaActor,
-	SantaError,
-} from "./common";
+import type { EntryDoc, EventDoc, SantaActor } from "./common";
+import { SantaError } from "./common";
 import { confirmEntry, saveEntry } from "./entries";
 import { runMatch } from "./matching";
 import { wrapGift } from "./parcels";

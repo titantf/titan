@@ -2,16 +2,18 @@
 // sorts), one job's detail (what the viewer may see: money and review notes
 // only for the author and staff), the author's own jobs with their stats, and
 // the designer's options.
+import type {
+	PlayerContractBoard,
+	PlayerContractBoardQuery,
+	PlayerContractDetail,
+	PlayerContractMine,
+	PlayerContractOptions,
+	PlayerContractSummary,
+} from "@hype/contracts/player-contracts";
 import {
 	PLAYER_CONTRACT_LIMITS as L,
 	PLAYER_CONTRACT_CLASSES,
 	PLAYER_CONTRACT_TEAMS,
-	type PlayerContractBoard,
-	type PlayerContractBoardQuery,
-	type PlayerContractDetail,
-	type PlayerContractMine,
-	type PlayerContractOptions,
-	type PlayerContractSummary,
 } from "@hype/contracts/player-contracts";
 import {
 	ContractRunModel,
@@ -25,7 +27,8 @@ import { getBalances } from "@hype/db/lib/wallet";
 
 import { knownGamemodes, knownMaps } from "./catalog";
 import { fundedToday } from "./create";
-import { type PlayerContractDoc, toLedger, toSummaries } from "./dto";
+import type { PlayerContractDoc } from "./dto";
+import { toLedger, toSummaries } from "./dto";
 import { contractNotFound } from "./errors";
 import { takeBlockers } from "./game";
 import { authorReasons, standingOf } from "./gates";

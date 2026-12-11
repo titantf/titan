@@ -6,9 +6,9 @@
 //   through the reward kernel, which mints), once per run and per player,
 //   counted against the server's p2p budget and the p2p pair meter.
 import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contracts";
+import type { mongoose } from "@hype/db";
 import {
 	ContractRunModel,
-	type mongoose,
 	PlayerContractModel,
 	PlayerContractPayoutModel,
 	ProfileModel,

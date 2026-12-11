@@ -18,8 +18,8 @@ import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import type { LoadoutLink } from "../loadout-link";
 import { payloadLoadout } from "../loadouts/loadout-payload";
+import type { LoadoutSummary } from "../loadouts/loadout-queries";
 import {
-	type LoadoutSummary,
 	pageItems,
 	useMyLoadouts,
 	useSavedLoadouts,
@@ -27,7 +27,8 @@ import {
 import { BROWSE_HREF, BUILD_HREF } from "../loadouts/loadout-views";
 import { sameLoadout } from "../recent-loadouts";
 import { itemCount, LoadoutChoice } from "./sfm-loadout-choice";
-import { SAMPLE_SAVED, type SavedLists } from "./sfm-saved-sample";
+import type { SavedLists } from "./sfm-saved-sample";
+import { SAMPLE_SAVED } from "./sfm-saved-sample";
 
 const NOTE = "rounded-lg bg-card p-3 text-sm";
 

@@ -51,13 +51,8 @@ import {
 } from "@hype/db";
 
 import type { LiveHintSpec } from "./hub";
-import {
-	ADDED_OR_REMOVED,
-	ANY_CHANGE,
-	idOf,
-	keyOf,
-	type LiveRoute,
-} from "./mapper";
+import type { LiveRoute } from "./mapper";
+import { ADDED_OR_REMOVED, ANY_CHANGE, idOf, keyOf } from "./mapper";
 
 const nameOf = (model: { collection: { collectionName: string } }): string =>
 	model.collection.collectionName;

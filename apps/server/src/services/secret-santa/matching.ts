@@ -13,14 +13,8 @@ import {
 } from "@hype/db";
 import { generateServerSeed, rollInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import {
-	type EntryDoc,
-	type EventDoc,
-	type ObjectId,
-	santaNotify,
-	utcLabel,
-} from "./common";
+import type { EntryDoc, EventDoc, ObjectId } from "./common";
+import { santaNotify, utcLabel } from "./common";
 
 /**
  * Fisher-Yates over the ids in ascending order; swap `i` uses

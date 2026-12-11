@@ -11,13 +11,15 @@
 // This file holds no permission check: the admin routes that call `setFlag`
 // and `listFlags` own the role guard and the staff audit entry.
 import { DomainError } from "@hype/contracts/errors";
+import type {
+	AdminFeatureFlag,
+	FeatureFlagKey,
+	FeatureFlags,
+} from "@hype/contracts/flag-registry";
 import {
-	type AdminFeatureFlag,
 	defaultFeatureFlags,
 	FEATURE_FLAG_KEYS,
 	FEATURE_FLAGS,
-	type FeatureFlagKey,
-	type FeatureFlags,
 	isFeatureFlagKey,
 } from "@hype/contracts/flag-registry";
 import { FeatureFlagModel, mongoose } from "@hype/db";

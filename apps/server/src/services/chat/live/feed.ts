@@ -24,10 +24,12 @@ import {
 } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
 import { log } from "evlog";
-
-import { type ChatPresenceSource, chatServerDirectory } from "../servers";
-import { type ChatHub, type ChatLiveRow, chatHub } from "./hub";
-import { quietDeleteTracker, type TransactionFields } from "./quiet-delete";
+import type { ChatPresenceSource } from "../servers";
+import { chatServerDirectory } from "../servers";
+import type { ChatHub, ChatLiveRow } from "./hub";
+import { chatHub } from "./hub";
+import type { TransactionFields } from "./quiet-delete";
+import { quietDeleteTracker } from "./quiet-delete";
 
 export type ChatFeedState = "live" | "polling" | "starting" | "stopped";
 

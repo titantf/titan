@@ -1,5 +1,6 @@
 // FavoriteServer: new. A user's favourite game servers (+ seeding alerts).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../../lib/model";
 

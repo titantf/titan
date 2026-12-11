@@ -2,12 +2,8 @@
 
 // The TF2 item catalog of one class, fetched once a page by the stage.
 
-import {
-	type ClassCatalog,
-	DEFAULT_ASSET_BASE,
-	fetchCatalog,
-	type TfClass,
-} from "@hype/tf-stage";
+import type { ClassCatalog, TfClass } from "@hype/tf-stage";
+import { DEFAULT_ASSET_BASE, fetchCatalog } from "@hype/tf-stage";
 import { useEffect, useState } from "react";
 
 export type CatalogState =

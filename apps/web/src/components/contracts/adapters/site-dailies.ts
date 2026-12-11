@@ -1,6 +1,6 @@
 import type { DailiesState, DailyTask } from "@hype/contracts/progression";
-
-import { NO_ACTION, type UnifiedContract, unifiedId } from "../unified";
+import type { UnifiedContract } from "../unified";
+import { NO_ACTION, unifiedId } from "../unified";
 import { contract } from "./shared";
 
 const DAY_MS = 86_400_000;

@@ -1,8 +1,8 @@
 // Help center writes: player/staff articles, moderation, votes (help.php, update_article.php,
 // review.php, upvote/downvote_article.php, _help_article_vote.php).
+import type { HelpArticleStatus } from "@hype/db";
 import {
 	HelpArticleModel,
-	type HelpArticleStatus,
 	HelpCategoryModel,
 	HelpFeedbackModel,
 	nextSupportNumber,
@@ -13,7 +13,8 @@ import { logStaffAction } from "../../admin/logs";
 import { SupportError, supportForbidden, supportNotFound } from "../errors";
 import { ObjectId } from "../mongo";
 import { notifyUser } from "../notify";
-import { type Actor, isStaffRole } from "../tickets";
+import type { Actor } from "../tickets";
+import { isStaffRole } from "../tickets";
 import { articleHref, voteTallies } from "./shared";
 
 export interface ArticleInput {

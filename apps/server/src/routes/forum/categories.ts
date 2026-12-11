@@ -6,8 +6,8 @@
 // Legacy → API: forum.php categories → GET /, GET /:id (+ admin CRUD).
 import { Hono } from "hono";
 import { z } from "zod";
-
-import { type AppEnv, cacheFor, requireRole, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { cacheFor, requireRole, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";

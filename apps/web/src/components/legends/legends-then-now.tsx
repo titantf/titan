@@ -4,7 +4,8 @@ import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { type CSSProperties, useState } from "react";
+import type { CSSProperties } from "react";
+import { useState } from "react";
 import { OpenSection } from "@/components/core/open-section";
 
 import { BRAND_NEW, REBUILD, THEN_NOW } from "./legends-then-now-data";

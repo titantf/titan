@@ -9,13 +9,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { GAME_PERKS } from "../../apps/web/src/components/commerce/plus-perks";
+import type { Command } from "./docs-gen";
 import {
 	allCommands,
 	allConvars,
 	assertOneOwnerPerName,
 	COMMANDS_END,
 	COMMANDS_START,
-	type Command,
 	commandArgs,
 	literal,
 	OUTPUTS,

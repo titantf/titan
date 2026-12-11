@@ -5,7 +5,8 @@
 // transaction as the reward (apps/server/src/services/advent/open.ts), and
 // `{ year, userId, day }` is unique, so a door pays a player once whatever the
 // number of clicks, tabs or retries. Day 0 is the streak keepsake.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

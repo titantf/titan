@@ -7,7 +7,8 @@
  * Pure (no React, no DOM), so it is unit tested and safe on the server.
  */
 
-import { type SeasonLook, seasonColor, seasonTitle } from "./season-look";
+import type { SeasonLook } from "./season-look";
+import { seasonColor, seasonTitle } from "./season-look";
 
 export type SeasonMotif = "xmas";
 

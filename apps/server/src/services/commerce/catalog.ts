@@ -5,13 +5,13 @@ import { pageResult } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
 import { cached } from "../stats/cache";
 import { QUALITY_ORDER_DESC } from "./constants";
+import type { StoreItemLean } from "./items";
 import {
 	expPackFilter,
 	getStoreItem,
 	giftCardFilter,
 	isShopItem,
 	plusGiftFilter,
-	type StoreItemLean,
 	serializeItem,
 	shopCatalogFilter,
 } from "./items";

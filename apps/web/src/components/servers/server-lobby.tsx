@@ -21,8 +21,8 @@ import type { TfClass } from "@/lib/class-avatar";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 import { usePings } from "@/lib/ping/use-pings";
 import { livePoll } from "@/lib/query-policy";
-
-import { pingTargets, type Row, toRows } from "./browser-model";
+import type { Row } from "./browser-model";
+import { pingTargets, toRows } from "./browser-model";
 import type { LobbyMe } from "./lobby/you-figure";
 import type { PickerView } from "./lobby-picker";
 import { LobbyView } from "./lobby-view";

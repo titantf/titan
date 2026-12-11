@@ -3,12 +3,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LeaderboardPodium } from "./leaderboard-podium";
 import { podiumFigureMode } from "./podium-figure-slot";
-import {
-	type PodiumEntry,
-	podiumLabel,
-	podiumOrdinal,
-	toPodiumEntries,
-} from "./podium-model";
+import type { PodiumEntry } from "./podium-model";
+import { podiumLabel, podiumOrdinal, toPodiumEntries } from "./podium-model";
 
 describe("podiumFigureMode", () => {
 	const base = { has3D: true, isPhone: false, reducedMotion: false };

@@ -6,8 +6,8 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
-
-import { type Dim, usePageBackground } from "./page-background-store";
+import type { Dim } from "./page-background-store";
+import { usePageBackground } from "./page-background-store";
 
 /** How much of the page colour lies over the whole picture. */
 const VEIL: Readonly<Record<Dim, string>> = {

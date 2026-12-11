@@ -12,8 +12,8 @@ import {
 import type { ReactNode } from "react";
 
 import { formatNumber } from "@/lib/format";
-
-import { type SelectOption, SimpleSelect } from "../simple-select";
+import type { SelectOption } from "../simple-select";
+import { SimpleSelect } from "../simple-select";
 
 /** Search box with a clear button. The caller debounces. */
 export function SearchField({

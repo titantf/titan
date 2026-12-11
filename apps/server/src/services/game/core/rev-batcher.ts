@@ -2,7 +2,8 @@
 // changes are applied in batches (REV_BATCH_MAX / REV_BATCH_WINDOW_MS) and the
 // resume token is saved once per batch, so a burst of writes no longer queues
 // one lookup + bump + checkpoint per change behind a single promise chain.
-import { applyChanges, type ChangeEvent, txnKeyOf } from "./rev-changes";
+import type { ChangeEvent } from "./rev-changes";
+import { applyChanges, txnKeyOf } from "./rev-changes";
 import { saveRevCursor } from "./rev-cursor";
 import { revFromTimestamp } from "./revs";
 

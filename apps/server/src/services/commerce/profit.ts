@@ -3,15 +3,17 @@
 // Currency only: an item that changed hands has no ledger entry, so item
 // values are not counted (the page says so). Only the player themselves can
 // read it; it is never part of a public profile.
+import type {
+	LedgerGroup,
+	ProfitCurrency,
+	ProfitRange,
+	ProfitReport,
+	WalletCurrency,
+} from "@hype/contracts/ledger";
 import {
 	LEDGER_GROUPS,
-	type LedgerGroup,
 	ledgerRule,
-	type ProfitCurrency,
-	type ProfitRange,
-	type ProfitReport,
 	WALLET_CURRENCIES,
-	type WalletCurrency,
 } from "@hype/contracts/ledger";
 import { LedgerEntryModel, mongoose } from "@hype/db";
 

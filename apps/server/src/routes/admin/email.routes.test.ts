@@ -6,10 +6,8 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 
 import { clearTestDatabase, resetTestDatabase } from "../../testing/db";
-import {
-	type SessionUser,
-	sessionUserFactory,
-} from "../../testing/session-users";
+import type { SessionUser } from "../../testing/session-users";
+import { sessionUserFactory } from "../../testing/session-users";
 import { loadTestApp } from "../../testing/test-app";
 
 const { app, authEnv } = await loadTestApp({ GAME_REV_WATCHER: "false" });

@@ -1,16 +1,13 @@
 "use client";
 
+import type { Question } from "@hype/contracts/staff-application-questions";
 import {
 	APPLICATION_QUESTIONS,
 	APPLICATION_REQUIREMENTS,
 	asksAvailability,
-	type Question,
 } from "@hype/contracts/staff-application-questions";
-import {
-	PITCH_MAX,
-	type StaffPosition,
-	SUPPORT_RULES,
-} from "@hype/contracts/staff-applications";
+import type { StaffPosition } from "@hype/contracts/staff-applications";
+import { PITCH_MAX, SUPPORT_RULES } from "@hype/contracts/staff-applications";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import {

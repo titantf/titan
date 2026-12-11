@@ -4,10 +4,10 @@
 import { describe, expect, test } from "bun:test";
 import { BanModel, ChatMessageModel, mongoose } from "@hype/db";
 import { idleTicketRule } from "./idle-ticket-rule";
+import type { RetentionRule } from "./rule";
 import {
 	assertRuleSafe,
 	PROTECTED_COLLECTIONS,
-	type RetentionRule,
 	ruleCollection,
 	SWEPT_COLLECTIONS,
 } from "./rule";

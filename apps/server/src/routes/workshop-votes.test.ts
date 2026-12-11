@@ -16,6 +16,7 @@ import {
 	wilsonLowerBound,
 } from "../services/workshop/social-rules";
 import { clearTestDatabase } from "../testing/db";
+import type { TestUser } from "../testing/workshop-social";
 import {
 	call,
 	db,
@@ -23,7 +24,6 @@ import {
 	makeUsers,
 	oid,
 	seedSubmission,
-	type TestUser,
 } from "../testing/workshop-social";
 
 const {

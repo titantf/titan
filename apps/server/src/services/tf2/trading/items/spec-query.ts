@@ -3,8 +3,8 @@
 // when every attribute the requirement sets has the same value on the
 // candidate. spec-query.test.ts checks the two agree.
 
+import type { ItemFilter } from "@hype/contracts/tf2-trading/item-spec";
 import {
-	type ItemFilter,
 	itemFilterSchema,
 	SPEC_ATTRIBUTES,
 } from "@hype/contracts/tf2-trading/item-spec";

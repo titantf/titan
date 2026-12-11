@@ -1,15 +1,13 @@
 "use client";
 
-import {
-	cloneElement,
-	type HTMLAttributes,
-	type MouseEvent,
-	type ReactElement,
-	type ReactNode,
-	type RefObject,
-	useRef,
-	useState,
+import type {
+	HTMLAttributes,
+	MouseEvent,
+	ReactElement,
+	ReactNode,
+	RefObject,
 } from "react";
+import { cloneElement, useRef, useState } from "react";
 
 /** An element that opens a dialog (a button, usually). */
 export type TriggerElement = ReactElement<HTMLAttributes<HTMLElement>>;

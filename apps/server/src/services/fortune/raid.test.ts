@@ -16,6 +16,7 @@ import {
 import { setupTestDb } from "../commerce/test-helpers";
 import { getFortune, pickFortuneCrate, spinFortune } from "./fortune";
 import { fortuneLeaderboard, fortunePlayerView } from "./leaderboard";
+import type { Player } from "./test-helpers";
 import {
 	at,
 	boardOf,
@@ -24,7 +25,6 @@ import {
 	hitBy,
 	hitsOn,
 	opts,
-	type Player,
 	player,
 	resetFortune,
 	rival,

@@ -2,7 +2,8 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import type { PageResult } from "@hype/contracts/pagination";
-import { SANTA_LIKES_MAX, type SantaLike } from "@hype/contracts/secret-santa";
+import type { SantaLike } from "@hype/contracts/secret-santa";
+import { SANTA_LIKES_MAX } from "@hype/contracts/secret-santa";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { cn } from "@hype/ui/lib/utils";

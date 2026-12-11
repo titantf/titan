@@ -1,25 +1,16 @@
 import { timingSafeEqual } from "node:crypto";
 import { zValidator } from "@hono/zod-validator";
-import {
-	type AuthSession,
-	type AuthUser,
-	getTrustedOrigins,
-	hasRole,
-	highestRole,
-	type Role,
-} from "@hype/auth";
+import type { AuthSession, AuthUser, Role } from "@hype/auth";
+import { getTrustedOrigins, hasRole, highestRole } from "@hype/auth";
 import { findPublicRead, PUBLIC_READS } from "@hype/contracts/public-reads";
-import {
-	type mongoose,
-	type Profile,
-	ProfileModel,
-	SessionModel,
-} from "@hype/db";
+import type { mongoose, Profile } from "@hype/db";
+import { ProfileModel, SessionModel } from "@hype/db";
 import { identifyUser } from "evlog/better-auth";
 import type { EvlogVariables } from "evlog/hono";
 import type { Context, MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
-import { type ZodType, z } from "zod";
+import type { ZodType } from "zod";
+import { z } from "zod";
 import { ENV } from "../env.server";
 import { auth } from "../services";
 import { staffGrantExpired } from "../services/core/roles";

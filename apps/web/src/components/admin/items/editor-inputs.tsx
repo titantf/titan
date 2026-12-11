@@ -1,17 +1,20 @@
 "use client";
 
+import type {
+	StaffItemFieldGroup,
+	StaffItemFieldKey,
+} from "@hype/contracts/staff-item-registry";
 import {
 	STAFF_ITEM_FIELD_BY_KEY,
 	STAFF_ITEM_GROUPS,
-	type StaffItemFieldGroup,
-	type StaffItemFieldKey,
 } from "@hype/contracts/staff-item-registry";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 import { LockIcon } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
 
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 

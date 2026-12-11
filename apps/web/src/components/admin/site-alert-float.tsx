@@ -9,8 +9,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useCarousel } from "@/components/core/step-player/use-carousel";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { focusMainContent } from "@/lib/a11y";
+import type { Announcement } from "./site-announcements";
 import {
-	type Announcement,
 	announcementTitle,
 	dismissAnnouncement,
 	GLOBAL_KEYS,

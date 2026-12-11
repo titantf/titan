@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { type RefObject, useState } from "react";
+import type { RefObject } from "react";
+import { useState } from "react";
 
 import {
 	CODE_LENGTH,

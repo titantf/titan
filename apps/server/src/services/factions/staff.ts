@@ -9,8 +9,8 @@ import {
 	NotificationModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
 import { clearCache } from "../stats/cache";
 import type { FactionLean } from "./dto";
 import { factionNotFound } from "./errors";

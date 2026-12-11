@@ -1,10 +1,12 @@
-import { hasRole, type Role } from "@hype/auth/role-rank";
-import {
-	defaultFeatureFlags,
-	type FeatureFlagKey,
-	type FeatureFlags,
+import type { Role } from "@hype/auth/role-rank";
+import { hasRole } from "@hype/auth/role-rank";
+import type {
+	FeatureFlagKey,
+	FeatureFlags,
 } from "@hype/contracts/flag-registry";
+import { defaultFeatureFlags } from "@hype/contracts/flag-registry";
 import type { StaffQueueKey } from "@hype/contracts/staff-queues";
+import type { LucideIcon } from "lucide-react";
 import {
 	ActivityIcon,
 	BellRingIcon,
@@ -18,7 +20,6 @@ import {
 	GaugeIcon,
 	GemIcon,
 	KeyRoundIcon,
-	type LucideIcon,
 	MailIcon,
 	MapIcon,
 	MegaphoneIcon,

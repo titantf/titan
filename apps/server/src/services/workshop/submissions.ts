@@ -2,20 +2,17 @@
 // create (needs 10 gems, not charged), edit + changelog, rating, moderation.
 // Reads live in ./submission-queries, pure rules in ./submission-rules.
 import type { DesignInput } from "@hype/contracts/workshop-designs";
+import type { ReviewResult, WorkshopType } from "@hype/db";
 import {
 	ProfileModel,
-	type ReviewResult,
 	WorkshopChangelogModel,
 	WorkshopImageModel,
 	WorkshopStatModel,
 	WorkshopSubmissionModel,
-	type WorkshopType,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
+import type { Actor, ClientSession } from "./common";
 import {
-	type Actor,
-	type ClientSession,
 	forbiddenError,
 	isModerator,
 	normalizeTags,

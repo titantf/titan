@@ -4,12 +4,12 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { Crate } from "../art/crate";
 import { tierFor } from "../rules/rewards";
-import {
-	type SupplyDropBoard as Board,
-	HAULS,
-	type Haul,
-	type SupplyDropMove,
+import type {
+	SupplyDropBoard as Board,
+	Haul,
+	SupplyDropMove,
 } from "../rules/supply-drop";
+import { HAULS } from "../rules/supply-drop";
 
 const haulLabel = (haul: Haul) =>
 	tierFor("supply-drop", HAULS.indexOf(haul)).label;

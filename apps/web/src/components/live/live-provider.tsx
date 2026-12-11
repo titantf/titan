@@ -1,12 +1,14 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useRef } from "react";
 
 import { useMe } from "@/hooks/use-me";
 import { browserLiveOptions } from "@/lib/live/browser";
 import { createLiveCacheSync } from "@/lib/live/cache-sync";
-import { type LiveClient, startLiveClient } from "@/lib/live/client";
+import type { LiveClient } from "@/lib/live/client";
+import { startLiveClient } from "@/lib/live/client";
 import { INITIAL_LIVE_STATE, setLiveState } from "@/lib/live/status-store";
 
 const isHidden = () => document.visibilityState === "hidden";

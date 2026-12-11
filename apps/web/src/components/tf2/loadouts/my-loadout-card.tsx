@@ -24,11 +24,8 @@ import { toast } from "@/lib/toast";
 import { filmHref, MAX_LOADOUT_NAME } from "../loadout-link";
 import { LoadoutFace } from "./loadout-face";
 import { openHref, payloadLoadout } from "./loadout-payload";
-import {
-	type LoadoutSummary,
-	useChangeLoadout,
-	useDeleteLoadout,
-} from "./loadout-queries";
+import type { LoadoutSummary } from "./loadout-queries";
+import { useChangeLoadout, useDeleteLoadout } from "./loadout-queries";
 import { SaveCount } from "./save-toggle";
 import { VisibilitySelect } from "./visibility-select";
 

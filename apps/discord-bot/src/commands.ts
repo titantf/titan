@@ -23,13 +23,8 @@ import { z } from "zod";
 
 import type { Backend, LeaderboardRow, PlayerCard, Sharing } from "./backend";
 import type { CardSpec } from "./cards/frame";
-import {
-	BOARD_TITLES,
-	BOARDS,
-	type Board,
-	SHARING_STATES,
-	type SharingState,
-} from "./definitions";
+import type { Board, SharingState } from "./definitions";
+import { BOARD_TITLES, BOARDS, SHARING_STATES } from "./definitions";
 import { cleanName, countryCode, num } from "./text";
 
 /* ------------------------------ Discord types ----------------------------- */

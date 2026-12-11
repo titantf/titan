@@ -13,7 +13,8 @@
  * also saved to their account and follows them to every device
  * (components/site/look-sync.tsx).
  */
-import { type NavbarChoice, navbarValue, parseNavbarValue } from "./navbar";
+import type { NavbarChoice } from "./navbar";
+import { navbarValue, parseNavbarValue } from "./navbar";
 
 export const ACCENTS = [
 	{ id: "titan", name: "Titan blue", team: "BLU", swatch: "bg-accent-titan" },

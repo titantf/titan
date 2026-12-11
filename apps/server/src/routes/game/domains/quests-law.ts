@@ -15,7 +15,8 @@ import {
 	lawModules,
 	missionPool,
 } from "../../../services/game/quests-law/catalog";
-import { type GameEnv, perServerLimit } from "../auth";
+import type { GameEnv } from "../auth";
+import { perServerLimit } from "../auth";
 
 const CampaignParam = z.object({
 	campaign: z

@@ -1,8 +1,8 @@
 // Crash reports of the popup's error boundary (`POST /api/core/client-errors`).
 // Kept free of `browser.*` so it is unit-testable with bun.
+import type { ClientErrorReportBase } from "@hype/contracts/http-client";
 import {
 	CLIENT_ERRORS_PATH,
-	type ClientErrorReportBase,
 	clientErrorFields,
 } from "@hype/contracts/http-client";
 import { newRequestId, REQUEST_ID_HEADER } from "@hype/contracts/request-id";

@@ -1,8 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import {
-	type ClientVersionsResponse,
-	isClientOutdated,
-} from "@hype/contracts/client";
+import type { ClientVersionsResponse } from "@hype/contracts/client";
+import { isClientOutdated } from "@hype/contracts/client";
 import * as WebBrowser from "expo-web-browser";
 import { Button, useThemeColor } from "heroui-native";
 import { Linking, Platform, Text, View } from "react-native";

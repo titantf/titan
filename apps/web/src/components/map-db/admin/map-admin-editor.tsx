@@ -14,11 +14,8 @@ import { MapCapturePanel } from "./map-capture-panel";
 import { MapDetailsForm } from "./map-details-form";
 import { MapPictures } from "./map-pictures";
 import { MapRatingPanel } from "./map-rating-panel";
-import {
-	type MapAdminActions,
-	useMapAdminActions,
-	useMapAdminDetail,
-} from "./use-map-admin";
+import type { MapAdminActions } from "./use-map-admin";
+import { useMapAdminActions, useMapAdminDetail } from "./use-map-admin";
 
 /** Everything staff can do to one map, from GET /api/admin/maps/:name. */
 export function MapAdminEditor({ name, role }: { name: string; role: string }) {

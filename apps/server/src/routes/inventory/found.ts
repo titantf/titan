@@ -1,19 +1,21 @@
 // The found-items inbox on the website (TF2's "You have found a new item!"):
 // the unseen list and "seen here". The game claims through the
 // `items.found.claim` event instead (routes/game, services/game/items).
+import type {
+	FoundItem,
+	FoundList,
+	FoundSeenRequest,
+	FoundSeenResponse,
+} from "@hype/contracts/found";
 import {
 	FOUND_LIST_LIMIT,
 	FOUND_METHODS,
 	FOUND_SEEN_MAX_IDS,
-	type FoundItem,
-	type FoundList,
-	type FoundSeenRequest,
-	type FoundSeenResponse,
 } from "@hype/contracts/found";
 import { Hono } from "hono";
 import { z } from "zod";
-
-import { type AppEnv, rateLimit, requireUser, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { rateLimit, requireUser, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { listFound, markFoundSeen } from "../../services/inventory/found";

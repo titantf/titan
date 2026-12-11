@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { Group } from "three";
-
-import { type Actor, type ActorInput, createMark } from "../src/actor";
-import { buildCast, type CastInput } from "../src/cast";
+import type { Actor, ActorInput } from "../src/actor";
+import { createMark } from "../src/actor";
+import type { CastInput } from "../src/cast";
+import { buildCast } from "../src/cast";
 import type { LoadedClip } from "../src/clips";
 import type { BuiltMerc } from "../src/merc-build";
 import {
@@ -12,11 +13,8 @@ import {
 	setMercClip,
 	setMercGaze,
 } from "../src/scene-edit";
-import {
-	parseScene,
-	SCENE_SCHEMA_VERSION,
-	type SceneDoc,
-} from "../src/scene-schema";
+import type { SceneDoc } from "../src/scene-schema";
+import { parseScene, SCENE_SCHEMA_VERSION } from "../src/scene-schema";
 
 /** A stand-in for createActor that counts its builds: a group at his mark,
  * no model. */

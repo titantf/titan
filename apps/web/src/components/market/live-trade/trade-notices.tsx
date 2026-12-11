@@ -13,9 +13,12 @@ import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 
 import { fullName, Notice, SwapRow } from "./notice-parts";
 import { changedSinceReady, clearedNotice, formatClock } from "./table-view";
-import { graceLeft, idleLeft, type TradeState } from "./trade-machine";
-import { findSwaps, type Swap, valueGap } from "./trade-safety";
-import { type LiveTradeSession, otherSeat } from "./types";
+import type { TradeState } from "./trade-machine";
+import { graceLeft, idleLeft } from "./trade-machine";
+import type { Swap } from "./trade-safety";
+import { findSwaps, valueGap } from "./trade-safety";
+import type { LiveTradeSession } from "./types";
+import { otherSeat } from "./types";
 
 /** The words for what changed on the other side since the viewer's Ready. */
 function changeWords(

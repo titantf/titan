@@ -5,6 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Step } from "./check";
 import {
 	allSteps,
 	checkManifests,
@@ -12,7 +13,6 @@ import {
 	DB_TEST_PACKAGES,
 	EXCLUDED_TEST_PACKAGES,
 	parseArgs,
-	type Step,
 	selectSteps,
 	testWorkspaces,
 	withDefaults,

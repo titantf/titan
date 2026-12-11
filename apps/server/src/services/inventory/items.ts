@@ -5,12 +5,8 @@
 // Rows are created and removed through the item gateway (./item-gateway.ts),
 // which writes the item history in the same transaction.
 import type { SellResult } from "@hype/contracts/inventory";
-import {
-	InventoryItemModel,
-	type mongoose,
-	type StoreItem,
-	StoreItemModel,
-} from "@hype/db";
+import type { mongoose, StoreItem } from "@hype/db";
+import { InventoryItemModel, StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";

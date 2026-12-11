@@ -2,16 +2,12 @@
 // and that they agree with specSatisfies (@hype/contracts/tf2-trading/match)
 // on stored items and stored requirements.
 import { describe, expect, test } from "bun:test";
-
-import {
-	type ItemSpec,
-	SPEC_ATTRIBUTES,
-} from "@hype/contracts/tf2-trading/item-spec";
+import type { ItemSpec } from "@hype/contracts/tf2-trading/item-spec";
+import { SPEC_ATTRIBUTES } from "@hype/contracts/tf2-trading/item-spec";
 import { specSatisfies } from "@hype/contracts/tf2-trading/match";
-
+import type { FieldFilter } from "./spec-query";
 import {
 	acceptsFilter,
-	type FieldFilter,
 	isOpenSearch,
 	pickItemFilter,
 	satisfiesFilter,

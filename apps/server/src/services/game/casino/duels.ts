@@ -4,24 +4,27 @@
 // server settles from its own flip or the sealed choices in one transaction.
 import { GameDuelModel } from "@hype/db";
 import { rollInt } from "@hype/db/lib/fair";
+import type {
+	DuelAcceptPayload,
+	DuelAcceptResult,
+	DuelCancelPayload,
+	DuelCancelResult,
+	DuelChoice,
+	DuelCreatePayload,
+	DuelCreateResult,
+	RpsChoice,
+} from "@hype/game-contract";
 import {
 	COIN_SIDES,
 	DUEL_ACCEPT_GRACE_SECONDS,
 	DUEL_EXPIRE_SECONDS,
-	type DuelAcceptPayload,
-	type DuelAcceptResult,
-	type DuelCancelPayload,
-	type DuelCancelResult,
-	type DuelChoice,
-	type DuelCreatePayload,
-	type DuelCreateResult,
 	RPS_CHOICES,
-	type RpsChoice,
 	rpsOutcome,
 } from "@hype/game-contract";
 
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
+import type { Player } from "./common";
 import {
 	actor,
 	commitSeed,
@@ -29,7 +32,6 @@ import {
 	meterP2pLoss,
 	meterP2pPair,
 	newObjectId,
-	type Player,
 	payCredits,
 	playerBySteamId,
 	takeStake,

@@ -9,7 +9,8 @@ import {
 } from "@hype/ui/components/dialog";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { GavelIcon, TagIcon } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type {
 	CreateListingBody,
@@ -19,8 +20,10 @@ import type {
 import { AuctionForm } from "./auction-form";
 import { FixedPriceForm } from "./fixed-price-form";
 import { ItemPicker } from "./item-picker";
-import { type ExpanderActions, ShelfFull, ShelfLine } from "./shelf-parts";
-import { type ShelfUsage, shelfState } from "./shelves";
+import type { ExpanderActions } from "./shelf-parts";
+import { ShelfFull, ShelfLine } from "./shelf-parts";
+import type { ShelfUsage } from "./shelves";
+import { shelfState } from "./shelves";
 import type { StartAuctionBody } from "./types";
 
 export type SellMode = "auction" | "fixed";

@@ -1,17 +1,12 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import {
-	type ReactNode,
-	type RefObject,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import type { ReactNode, RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { isSubmitEnter } from "@/lib/keys";
-
-import { MediaViewer, type ViewerItem } from "./media-viewer";
+import type { ViewerItem } from "./media-viewer";
+import { MediaViewer } from "./media-viewer";
 
 /** Emotes, icons and linked pictures stay as they are: only pictures open. */
 const SKIP = "img.emote, img.fm-emote, a img";

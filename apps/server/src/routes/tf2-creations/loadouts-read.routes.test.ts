@@ -5,18 +5,16 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import { loadoutContract } from "@hype/contracts/tf2-creations/loadout";
-
+import type { Detail, Page } from "./testing/kit";
 import {
 	call,
 	clearCreations,
-	type Detail,
 	detailShape,
 	exhaustLimit,
 	expectError,
 	makeUser,
 	NO_SUCH_SLUG,
 	ok,
-	type Page,
 	registerCreationsSuite,
 	SOLDIER_PAYLOAD,
 	saveLoadout,

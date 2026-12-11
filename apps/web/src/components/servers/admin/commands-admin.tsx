@@ -9,7 +9,8 @@ import {
 	SearchXIcon,
 	TerminalIcon,
 } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { useMemo, useState } from "react";
 import {
 	FilterBar,
 	FilterChips,

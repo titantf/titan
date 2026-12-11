@@ -1,9 +1,7 @@
 // Platform-free part of the root error boundary's crash report
 // (`POST /api/core/client-errors`). Unit-tested with bun.
-import {
-	type ClientErrorReportBase,
-	clientErrorFields,
-} from "@hype/contracts/http-client";
+import type { ClientErrorReportBase } from "@hype/contracts/http-client";
+import { clientErrorFields } from "@hype/contracts/http-client";
 
 export { createReportGate } from "@hype/contracts/http-client";
 

@@ -4,19 +4,16 @@
 // Business logic lives in ../services/casino/*; this file validates input,
 // enforces auth / rate limits / idempotency and shapes responses. Domain
 // errors (CasinoError extends DomainError) are rendered by the global onError.
-import {
-	casinoStakeItemsSchema,
-	type GiveawayDetail,
-} from "@hype/contracts/casino";
+import type { GiveawayDetail } from "@hype/contracts/casino";
+import { casinoStakeItemsSchema } from "@hype/contracts/casino";
 import { SAFE_OUTCOMES, WON_WHO } from "@hype/contracts/casino-history";
 import { optionValues } from "@hype/contracts/list-options";
 import { GIVEAWAY_RULES, LOTTERY_RULES } from "@hype/db";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
+import type { AppContext, AppEnv } from "../lib/http";
 import {
-	type AppContext,
-	type AppEnv,
 	cacheFor,
 	currentUser,
 	notFound,

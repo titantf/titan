@@ -1,18 +1,11 @@
 // TF2 keys / refined bought with real money (keys.php / ref.php, replacing
 // paypal.me): an "awaiting payment" order priced from stock, a server-created
 // Polar checkout, and the webhook marking it paid.
-import {
-	ExchangeOrderModel,
-	mongoose,
-	StockModel,
-	type StockType,
-} from "@hype/db";
+import type { StockType } from "@hype/db";
+import { ExchangeOrderModel, mongoose, StockModel } from "@hype/db";
 import { CommerceError } from "./errors";
-import {
-	assertAmount,
-	type ExchangeOrderLean,
-	serializeOrder,
-} from "./exchange";
+import type { ExchangeOrderLean } from "./exchange";
+import { assertAmount, serializeOrder } from "./exchange";
 import type { ClientSession, ObjectId } from "./types";
 import { getProfileByUserId } from "./users";
 

@@ -18,7 +18,8 @@ import { NavbarPicker } from "@/components/site/navbar-picker";
 import { TeamPicker } from "@/components/site/team-picker";
 import { PageBackgroundRow } from "@/components/tf2/backdrop/page-background-row";
 import { useLook } from "@/hooks/use-look";
-import { ACCENTS, type Depth } from "@/lib/accent";
+import type { Depth } from "@/lib/accent";
+import { ACCENTS } from "@/lib/accent";
 import { playSfx, useSfxMuted } from "@/lib/sfx";
 
 /**

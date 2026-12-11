@@ -1,13 +1,12 @@
 "use client";
 
 import type { FlairSeasonProgress } from "@hype/contracts/flair";
-import {
-	FLAIR_KIND_PLURAL,
-	FLAIR_KINDS,
-	type FlairItem,
-	type FlairKind,
-	type FlairLoadout,
+import type {
+	FlairItem,
+	FlairKind,
+	FlairLoadout,
 } from "@hype/contracts/flair-catalog";
+import { FLAIR_KIND_PLURAL, FLAIR_KINDS } from "@hype/contracts/flair-catalog";
 import { qualityColor } from "@hype/contracts/items";
 import { Button } from "@hype/ui/components/button";
 import { Switch } from "@hype/ui/components/switch";
@@ -20,9 +19,9 @@ import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 import { useLook } from "@/hooks/use-look";
 
 import { tryOn } from "./flair-model";
+import type { FlairSelf } from "./flair-preview";
 import {
 	FlairPreview,
-	type FlairSelf,
 	listedFlairOfKind,
 	lockedLabel,
 	lockedReason,

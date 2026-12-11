@@ -2,7 +2,8 @@
 // font it names and the "R G B A" of its colour, read from the scheme its
 // file uses (chat has its own). The builder draws TF2's default HUD with it.
 
-import { findBlock, findValue, isBlock, type KvPair } from "../vdf/model";
+import type { KvPair } from "../vdf/model";
+import { findBlock, findValue, isBlock } from "../vdf/model";
 import type { BaseView } from "./base-view";
 import { schemeFor } from "./scheme";
 

@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
+import type { NotificationPreferences } from "@hype/contracts/push";
 import {
-	type NotificationPreferences,
 	PUSH_CATEGORIES,
 	updateNotificationPreferencesSchema,
 } from "@hype/contracts/push";

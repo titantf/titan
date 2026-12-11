@@ -1,8 +1,8 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
+import type { DesignerKind } from "@hype/contracts/workshop-designer";
 import {
-	type DesignerKind,
 	designerKind,
 	designFunction,
 	gameSoundFile,

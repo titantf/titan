@@ -18,25 +18,22 @@ import {
 import { isObjectIdString } from "@hype/db/lib/text";
 
 import { cached } from "./cache";
-import {
-	ACTIVITY_KEYS,
-	type ActivityCounts,
-	activityScore,
-	emptyActivityCounts,
-} from "./formulas";
+import type { ActivityCounts } from "./formulas";
+import { ACTIVITY_KEYS, activityScore, emptyActivityCounts } from "./formulas";
+import type { ProfileLean } from "./player-ref";
 import {
 	addNameTags,
 	assignRanks,
-	type ProfileLean,
 	playerRef,
 	profilesByUserIds,
 } from "./player-ref";
-import { GLOBAL_SCOPE, inScope, type Scope } from "./scope";
+import type { Scope } from "./scope";
+import { GLOBAL_SCOPE, inScope } from "./scope";
+import type { LinkSpec } from "./sources";
 import {
 	countByUserField,
 	countLinkedGiven,
 	countLinkedReceived,
-	type LinkSpec,
 	NOT_DELETED,
 } from "./sources";
 

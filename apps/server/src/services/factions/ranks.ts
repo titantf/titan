@@ -10,18 +10,16 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { clearCache } from "../stats/cache";
 import type { FactionLean } from "./dto";
 import { FactionError, factionChanged, rankTooLow } from "./errors";
+import type { FactionActor, ObjectId, Session } from "./guards";
 import {
-	type FactionActor,
 	KICK_TEXT,
 	loadFactionByTag,
 	notifyAll,
-	type ObjectId,
 	oid,
 	opts,
 	removeMember,
 	requireMember,
 	requireRank,
-	type Session,
 	targetMember,
 } from "./guards";
 import { afterMembershipChange, FACTION_LIST_CACHE } from "./stats";

@@ -3,25 +3,25 @@
 // layout (the engine's own rule), and the default and layout style it is
 // drawn with.
 
-import {
-	type ElementDef,
-	type ElementStyle,
-	forcedBySwitch,
-	type HudLayout,
-	type Paint,
-	type PanelDef,
-	type PanelStyle,
-	panelShown,
-	type ScreenDef,
+import type {
+	ElementDef,
+	ElementStyle,
+	HudLayout,
+	Paint,
+	PanelDef,
+	PanelStyle,
+	ScreenDef,
 } from "@hype/tf-hud";
+import { forcedBySwitch, panelShown } from "@hype/tf-hud";
 import type {
 	ElementDefaults,
 	HudDefaults,
 	PanelDefaults,
 } from "@hype/tf-hud/server";
-
-import { type Extent, elementFrame, type Frame, panelRect } from "./geometry";
-import { elementStyle, sameTarget, type Target } from "./layout";
+import type { Extent, Frame } from "./geometry";
+import { elementFrame, panelRect } from "./geometry";
+import type { Target } from "./layout";
+import { elementStyle, sameTarget } from "./layout";
 
 export interface BoardPanel {
 	def: PanelDef;

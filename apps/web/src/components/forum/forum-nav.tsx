@@ -17,7 +17,8 @@ import type { ComponentType } from "react";
 
 import { hexColor } from "./author-chip";
 import { categoryHref } from "./tag-pill";
-import { type Category, FEED_LABELS, type ThreadFeed } from "./types";
+import type { Category, ThreadFeed } from "./types";
+import { FEED_LABELS } from "./types";
 
 export type NavFeed = ThreadFeed | "overview";
 

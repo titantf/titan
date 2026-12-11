@@ -15,7 +15,8 @@ import {
 
 import type { App } from "../../../app";
 import { getServerViews } from "../../servers/live";
-import { createSimServer, type SimServer } from "../testing/sim";
+import type { SimServer } from "../testing/sim";
+import { createSimServer } from "../testing/sim";
 import {
 	allResultsOf,
 	OTHER,

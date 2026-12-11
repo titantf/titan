@@ -1,17 +1,16 @@
 // Mobile push: device registry (/api/core/push-tokens) and notification
 // preferences (/api/core/settings/notifications). Contracts: @hype/contracts/push.
+import type { NotificationPreferences } from "@hype/contracts/push";
 import {
 	expoPushTokenSchema,
-	type NotificationPreferences,
 	registerPushTokenSchema,
 	updateNotificationPreferencesSchema,
 } from "@hype/contracts/push";
 import { ProfileModel } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
-
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	currentProfile,
 	currentUser,
 	HttpError,

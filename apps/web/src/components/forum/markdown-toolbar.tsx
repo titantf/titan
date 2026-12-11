@@ -28,7 +28,8 @@ import {
 	SmileIcon,
 	VideoIcon,
 } from "lucide-react";
-import { lazy, type ReactElement, type ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
+import { lazy } from "react";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import type { RichEditorHandle } from "@/components/core/rich-editor";

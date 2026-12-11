@@ -10,7 +10,8 @@ import { ENV } from "../../../env.server";
 import { auth } from "../../../services";
 import { syncRoleGrant } from "../../../services/core/roles";
 import { mintSession } from "../../lib/test-session";
-import { daysAgo, rng, type Seeder, type SeedUser } from "../context";
+import type { Seeder, SeedUser } from "../context";
+import { daysAgo, rng } from "../context";
 import { DEMO_PEOPLE, demoAvatar, demoSteamId } from "../data";
 
 /** Sessions minted for the seed run (revoked at the end). */

@@ -1,13 +1,14 @@
 "use client";
 
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
-import { type CSSProperties, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
+import { useMemo, useState } from "react";
 import { fmtDate } from "@/components/social/content-cards";
 import type { ProfileView } from "@/components/social/types";
 import { formatNumber } from "@/lib/format";
+import type { AchievementState } from "./catalog";
 import {
 	ACHIEVEMENT_GROUPS,
-	type AchievementState,
 	achievementStates,
 	COIN_METALS,
 	COIN_TOTAL,
@@ -16,7 +17,8 @@ import {
 	taskText,
 } from "./catalog";
 import { AchievementCoin } from "./coin";
-import { daysUntil, type Service, serviceOf, serviceTitle } from "./service";
+import type { Service } from "./service";
+import { daysUntil, serviceOf, serviceTitle } from "./service";
 import { ServicePatch } from "./service-patch";
 import { useStruckToasts } from "./struck";
 

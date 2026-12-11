@@ -2,7 +2,8 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon } from "lucide-react";
-import { type CSSProperties, useEffect, useState } from "react";
+import type { CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { playSfx } from "@/lib/sfx";
 

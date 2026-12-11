@@ -9,13 +9,8 @@
  */
 
 import { DomainError } from "@hype/contracts/errors";
-import {
-	type CursorPage,
-	DEFAULT_LIMIT,
-	MAX_LIMIT,
-	MAX_PAGE,
-	type PageResult,
-} from "@hype/contracts/pagination";
+import type { CursorPage, PageResult } from "@hype/contracts/pagination";
+import { DEFAULT_LIMIT, MAX_LIMIT, MAX_PAGE } from "@hype/contracts/pagination";
 import { Types } from "mongoose";
 import { z } from "zod";
 

@@ -3,8 +3,8 @@
 // a unique index, so a repeated or concurrent claim grants nothing.
 import { Hono } from "hono";
 import { z } from "zod";
-
-import { type AppEnv, requireUser } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { requireUser } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import {
 	claimStarterBubbles,

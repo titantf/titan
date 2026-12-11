@@ -12,16 +12,8 @@ import {
 	cursorPage,
 	encodeCursor,
 } from "@hype/db/lib/pagination";
-
-import {
-	type Actor,
-	canView,
-	EventError,
-	type EventLean,
-	isStaff,
-	mustLoad,
-	profilesFor,
-} from "./access";
+import type { Actor, EventLean } from "./access";
+import { canView, EventError, isStaff, mustLoad, profilesFor } from "./access";
 import type { ObjectIdT } from "./types";
 
 const { ObjectId } = mongoose.Types;

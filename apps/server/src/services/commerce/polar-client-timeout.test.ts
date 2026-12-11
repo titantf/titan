@@ -12,11 +12,8 @@ import {
 
 import { createPolarClient } from "@hype/auth/lib/payments";
 import { serve } from "bun";
-
-import {
-	type PolarSubscriptionsApi,
-	polarRenewalGateway,
-} from "./polar-client";
+import type { PolarSubscriptionsApi } from "./polar-client";
+import { polarRenewalGateway } from "./polar-client";
 import { runRenewalStops } from "./renewal-stop-run";
 import {
 	banAt,

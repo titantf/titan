@@ -8,15 +8,17 @@
 //   PATCH  /:id          edit the caller's live order (note, price, link)
 //   + the shared post routes (post-routes.ts)
 
+import type {
+	ClassifiedCreated,
+	OrderBook,
+} from "@hype/contracts/tf2-trading/classified";
 import {
-	type ClassifiedCreated,
 	classifiedBrowseSchema,
 	classifiedCreatedSchema,
 	classifiedInputSchema,
 	classifiedPageSchema,
 	classifiedSchema,
 	classifiedUpdateSchema,
-	type OrderBook,
 	orderBookQuerySchema,
 	orderBookSchema,
 } from "@hype/contracts/tf2-trading/classified";
@@ -24,8 +26,8 @@ import { cursorWindow } from "@hype/contracts/tf2-trading/query";
 import type { Tf2ClassifiedDoc } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
-
-import { type AppEnv, requireUser, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { requireUser, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {

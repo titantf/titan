@@ -1,15 +1,12 @@
 // Shared helpers of the server-admin test suites (test-only; never imported by the app).
-import { type mongoose, UserModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { UserModel } from "@hype/db";
 import type { EventResult } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import {
-	createSimServer,
-	type FlushResult,
-	type OutboxRow,
-	type SimServer,
-} from "../testing/sim";
+import type { FlushResult, OutboxRow, SimServer } from "../testing/sim";
+import { createSimServer } from "../testing/sim";
 
 /** Non-`Game*` models whose unique indexes these suites rely on. */
 export const SERVER_ADMIN_MODELS = [

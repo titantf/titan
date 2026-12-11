@@ -18,13 +18,8 @@ import { useMemo, useState } from "react";
 import { countLabel } from "@/lib/format";
 
 import { AuctionCard } from "./auction-card";
-import {
-	AUCTION_FILTERS,
-	AUCTION_SORTS,
-	type AuctionFilter,
-	type AuctionSort,
-	browseAuctions,
-} from "./auction-list";
+import type { AuctionFilter, AuctionSort } from "./auction-list";
+import { AUCTION_FILTERS, AUCTION_SORTS, browseAuctions } from "./auction-list";
 import type { Auction } from "./types";
 
 /** Cards in the first grid row at the widest breakpoint. */

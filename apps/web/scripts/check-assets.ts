@@ -15,12 +15,11 @@
 // `--only` keeps the files whose path starts with that prefix. Exits 1 when a
 // file fails.
 import { writeFileSync } from "node:fs";
+import type { ClassCatalog, MapsIndex } from "@hype/tf-stage";
 import {
-	type ClassCatalog,
 	catalogFiles,
 	catalogUrl,
 	DEFAULT_ASSET_BASE,
-	type MapsIndex,
 	mapFiles,
 	mapsIndexUrl,
 	SKIN_TEAMS,
@@ -28,12 +27,8 @@ import {
 	skinIndexUrl,
 	TF_CLASSES,
 } from "@hype/tf-stage";
-import {
-	assetChecks,
-	type CheckResult,
-	checkFiles,
-	rateLimited,
-} from "../src/lib/asset-check";
+import type { CheckResult } from "../src/lib/asset-check";
+import { assetChecks, checkFiles, rateLimited } from "../src/lib/asset-check";
 import { namedAssets } from "../src/lib/asset-names";
 
 const args = process.argv.slice(2);

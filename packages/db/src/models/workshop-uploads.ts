@@ -7,7 +7,8 @@
 // dye colours, the attached sound): one per submission, next to its images,
 // stats and changelogs.
 import { DESIGNER_KIND_IDS } from "@hype/contracts/workshop-designer-kinds";
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

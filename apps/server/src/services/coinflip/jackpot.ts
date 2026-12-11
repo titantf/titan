@@ -1,10 +1,10 @@
 // Super Jackpot game logic (legacy deposit_items.php, draw_jackpot.php) plus
 // the lone-participant refund (new). Read models live in jackpot-queries.ts.
-import {
-	JACKPOT_MAX_DEPOSIT_ITEMS,
-	type JackpotDepositResult,
-	type JackpotDrawResult,
+import type {
+	JackpotDepositResult,
+	JackpotDrawResult,
 } from "@hype/contracts/coinflip";
+import { JACKPOT_MAX_DEPOSIT_ITEMS } from "@hype/contracts/coinflip";
 import {
 	ActivityModel,
 	JackpotItemModel,

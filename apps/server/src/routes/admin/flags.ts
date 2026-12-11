@@ -13,13 +13,8 @@ import {
 	setFeatureFlagRequestSchema,
 } from "@hype/contracts/flags";
 import { Hono } from "hono";
-
-import {
-	type AppEnv,
-	currentUser,
-	requireRole,
-	validate,
-} from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { currentUser, requireRole, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { logStaffAction } from "../../services/admin/logs";

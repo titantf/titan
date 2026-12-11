@@ -10,8 +10,8 @@ import type { StaffItemsMeta } from "@hype/contracts/staff-items";
 
 import { catalogPage } from "../../services/game/store/catalog";
 import { storeCatalog } from "../../services/inventory/catalog-cache";
+import type { Cast, TestUser } from "../../testing/staff-items-harness";
 import {
-	type Cast,
 	call,
 	changesFor,
 	createItem,
@@ -27,7 +27,6 @@ import {
 	seedItem,
 	setUpCast,
 	staffLogFor,
-	type TestUser,
 	tearDown,
 } from "../../testing/staff-items-harness";
 

@@ -26,20 +26,18 @@ import { toast } from "@/lib/toast";
 
 import { EventCodeDialog, NoEventCodeDialog } from "./event-code-dialog";
 import { ChallengesFaq } from "./faq";
+import type { OpenCategory, TabValue } from "./hub-parts";
 import {
 	ActionCard,
 	BucketGrid,
 	LeaderboardSetPanel,
-	type OpenCategory,
 	SetTabsSearch,
-	type TabValue,
 } from "./hub-parts";
 import { searchHub, setsIn } from "./hub-search";
-import {
-	LeaderboardDialog,
-	type LeaderboardTarget,
-} from "./leaderboard-dialog";
-import { type SetActions, SetPanel } from "./set-panel";
+import type { LeaderboardTarget } from "./leaderboard-dialog";
+import { LeaderboardDialog } from "./leaderboard-dialog";
+import type { SetActions } from "./set-panel";
+import { SetPanel } from "./set-panel";
 import type { ActivationResult, Hub, HubSet, SetBucket } from "./types";
 import { errorMessage } from "./utils";
 

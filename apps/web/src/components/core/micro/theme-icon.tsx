@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { type CSSProperties, useId } from "react";
+import type { CSSProperties } from "react";
+import { useId } from "react";
 
 const RAYS = [0, 45, 90, 135, 180, 225, 270, 315];
 

@@ -1,8 +1,8 @@
-import {
-	type CandidateBoard,
-	STAFF_POSITIONS,
-	type StaffPosition,
+import type {
+	CandidateBoard,
+	StaffPosition,
 } from "@hype/contracts/staff-applications";
+import { STAFF_POSITIONS } from "@hype/contracts/staff-applications";
 import type { SubmissionRow } from "@hype/contracts/support";
 import { buttonVariants } from "@hype/ui/components/button";
 import { ArrowRightIcon } from "lucide-react";

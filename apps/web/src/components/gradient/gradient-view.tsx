@@ -1,17 +1,18 @@
 "use client";
 
 import { LinkIcon, RefreshCwIcon } from "lucide-react";
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useState } from "react";
 import {
 	CopyCheckIcon,
 	useCopied,
 } from "@/components/core/micro/copy-check-icon";
 import { gradientInk } from "@/lib/gradients/gradient-ink";
+import type { Gradient } from "@/lib/gradients/gradients";
 import {
 	findGradient,
 	GRADIENT_PARAM,
 	GRADIENTS,
-	type Gradient,
 	gradientCss,
 	gradientDeclaration,
 	gradientPath,
@@ -19,8 +20,8 @@ import {
 	randomGradient,
 } from "@/lib/gradients/gradients";
 import { toast } from "@/lib/toast";
-
-import { ManualCopy, type ManualCopyText } from "./manual-copy";
+import type { ManualCopyText } from "./manual-copy";
+import { ManualCopy } from "./manual-copy";
 
 const BUTTON =
 	"inline-flex h-10 items-center gap-2 rounded-full px-4 font-medium text-sm outline-(--ink) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 [&_svg]:size-4 [&_svg]:shrink-0";

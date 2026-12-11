@@ -1,6 +1,6 @@
 import { z } from "zod";
-
-import { type AppContext, currentUser } from "../../lib/http";
+import type { AppContext } from "../../lib/http";
+import { currentUser } from "../../lib/http";
 import { cleanText } from "../../lib/sanitize";
 import type { Actor } from "../../services/support/tickets";
 

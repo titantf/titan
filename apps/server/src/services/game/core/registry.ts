@@ -11,12 +11,8 @@
 //
 // `registerGameEventHandler` and `registerSnapshotContributor` are aliases with
 // the names used in the work-package brief.
-import {
-	catalogue,
-	type GameEventDef,
-	isSectionName,
-	type SectionName,
-} from "@hype/game-contract";
+import type { GameEventDef, SectionName } from "@hype/game-contract";
+import { catalogue, isSectionName } from "@hype/game-contract";
 import type { z } from "zod";
 
 import type { RewardKernel } from "./rewards";

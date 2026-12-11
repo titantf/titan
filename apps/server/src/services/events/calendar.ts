@@ -8,8 +8,8 @@ import {
 } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { type Actor, isAdmin, profilesFor } from "./access";
+import type { Actor } from "./access";
+import { isAdmin, profilesFor } from "./access";
 import { integrations, safely } from "./integrations";
 import type { ObjectIdT, Session } from "./types";
 import type { CalendarInput } from "./validation";

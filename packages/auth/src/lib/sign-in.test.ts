@@ -8,14 +8,10 @@ import { describe, expect, test } from "bun:test";
 
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
-
-import {
-	STEAM_OPENID_ENDPOINT,
-	type SteamSignInEvent,
-	steam,
-} from "../plugins/steam";
-
-import { type FirstSignInHook, steamSignInHandler } from "./sign-in";
+import type { SteamSignInEvent } from "../plugins/steam";
+import { STEAM_OPENID_ENDPOINT, steam } from "../plugins/steam";
+import type { FirstSignInHook } from "./sign-in";
+import { steamSignInHandler } from "./sign-in";
 
 const BASE = "http://localhost:3000";
 const STEAM_ID = "76561198000000077";

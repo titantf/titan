@@ -14,8 +14,8 @@ import {
 	QuestModel,
 	StoreItemModel,
 } from "@hype/db";
-
-import { daysAgo, daysFromNow, rng, type Seeder } from "../context";
+import type { Seeder } from "../context";
+import { daysAgo, daysFromNow, rng } from "../context";
 import { demoBanner } from "../data";
 
 const QUESTS: [string, number, number][] = [

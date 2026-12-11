@@ -3,9 +3,9 @@
 // the final goals and the peak humans they are based on. The server recomputes
 // the minimum goals from the pool entries and the larger of the reported peak
 // and its own session peak during the run, and rejects a run below them.
+import type { MissionCompletePayload } from "@hype/game-contract";
 import {
 	MISSION_SCALE,
-	type MissionCompletePayload,
 	missionObjectiveGoal,
 	missionPlayingTo,
 } from "@hype/game-contract";

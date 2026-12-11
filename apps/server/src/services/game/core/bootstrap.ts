@@ -1,8 +1,8 @@
 // `GET /bootstrap` (ARCHITECTURE.md §7.3) and `GET /ping`: server identity,
 // live tuning, the event catalogue and every registered server section. The
 // ETag ignores the clock so an unchanged bootstrap answers 304.
+import type { BootstrapResponse } from "@hype/game-contract";
 import {
-	type BootstrapResponse,
 	DEFAULT_TUNING,
 	eventCatalogueForPlugin,
 	LIMITS,

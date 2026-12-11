@@ -7,11 +7,11 @@ import { MAX_STORE_FAVOURITES } from "@hype/contracts/commerce";
 import { mongoose, StoreFavouriteModel, StoreItemModel } from "@hype/db";
 
 import { CommerceError, isDuplicateKey } from "./errors";
+import type { StoreItemLean } from "./items";
 import {
 	getStoreItem,
 	isShopItem,
 	itemRefFilter,
-	type StoreItemLean,
 	serializeItem,
 	shopCatalogFilter,
 } from "./items";

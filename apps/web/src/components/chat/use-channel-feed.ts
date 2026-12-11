@@ -11,22 +11,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-
+import type { Typist } from "./chat-stream";
 import {
 	addTypist,
 	applyPresence,
 	dropTypist,
 	laterId,
 	liveTypists,
-	type Typist,
 } from "./chat-stream";
-import {
-	type Entry,
-	freshEntries,
-	messageEntry,
-	unseenMessages,
-} from "./message-list";
-import { type ChatStreamHandlers, useChatStream } from "./use-chat-stream";
+import type { Entry } from "./message-list";
+import { freshEntries, messageEntry, unseenMessages } from "./message-list";
+import type { ChatStreamHandlers } from "./use-chat-stream";
+import { useChatStream } from "./use-chat-stream";
 
 /** Poll interval while the tab is visible (only while the stream is down). */
 export const POLL_MS = 3000;

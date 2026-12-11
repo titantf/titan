@@ -17,7 +17,8 @@ import {
 } from "@hype/db";
 
 import { toPlainText } from "../../lib/sanitize";
-import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
+import type { AuthorSummary } from "./authors";
+import { loadAuthors, unknownAuthor } from "./authors";
 
 type ObjectIdT = mongoose.Types.ObjectId;
 

@@ -1,9 +1,9 @@
 "use client";
 
+import type { StaffNewsRow } from "@hype/contracts/staff-events-news";
 import {
 	IN_GAME_NEWS_BODY_MAX,
 	IN_GAME_NEWS_TITLE_MAX,
-	type StaffNewsRow,
 } from "@hype/contracts/staff-events-news";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -31,12 +31,11 @@ import { toast } from "@/lib/toast";
 import { toUtcInputValue } from "@/lib/utc";
 
 import { MenuPreview } from "./menu-preview";
+import type { NewsFormMode, NewsFormValues } from "./news-form";
 import {
 	blankNews,
 	DAY_MS,
 	NEWS_FIELD,
-	type NewsFormMode,
-	type NewsFormValues,
 	newsFormErrors,
 	newsFromRow,
 	newsInput,

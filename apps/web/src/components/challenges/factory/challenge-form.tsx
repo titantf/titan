@@ -4,13 +4,15 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { NativeSelect } from "@hype/ui/components/native-select";
 import { useMutation } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import type { FactoryOptions } from "../types";
 import { errorMessage } from "../utils";
-import { type PickedReward, RewardPicker } from "./reward-picker";
+import type { PickedReward } from "./reward-picker";
+import { RewardPicker } from "./reward-picker";
 
 import { Field, toIso, toRewards } from "./shared";
 

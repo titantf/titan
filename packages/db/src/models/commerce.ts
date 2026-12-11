@@ -5,7 +5,8 @@
 // orders, promotion_claim, stock. New collections: shop_purchases (purchase
 // log + idempotency), payment_orders (Polar fulfilment ledger),
 // plus_subscriptions (Polar subscription state).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

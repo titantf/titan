@@ -4,12 +4,11 @@
 // for the site).
 
 import { z } from "zod";
-
-import {
-	PAGE_BACKGROUND_FIELD,
-	type PageBackgroundRemoved,
-	type PageBackgroundSaved,
+import type {
+	PageBackgroundRemoved,
+	PageBackgroundSaved,
 } from "./page-background";
+import { PAGE_BACKGROUND_FIELD } from "./page-background";
 
 /** PUT body (multipart): the one picture field and nothing the server reads besides. */
 export const pageBackgroundUploadFormSchema = z.object({

@@ -47,24 +47,25 @@ import {
 	resolveToken,
 } from "./commit-status";
 import { heapEnv, SITE_URL, turbo, withDefaults } from "./env";
-import { parseJunit, slowest, type TestCase } from "./junit";
-import { type Options, parseArgs, selectSteps } from "./options";
+import type { TestCase } from "./junit";
+import { parseJunit, slowest } from "./junit";
+import type { Options } from "./options";
+import { parseArgs, selectSteps } from "./options";
+import type { QuarantineEntry } from "./quarantine";
 import {
 	checkQuarantine,
 	judgeTestStep,
 	QUARANTINE_FILE,
-	type QuarantineEntry,
 	quarantineEntries,
 	readQuarantine,
 	today,
 } from "./quarantine";
-import { type Executor, exitCodeOf, runSteps, statusOf, summary } from "./run";
-import { ROOT, type Step } from "./step";
-import {
-	codegenWorkspaces,
-	testWorkspaces,
-	type Workspace,
-} from "./workspaces";
+import type { Executor } from "./run";
+import { exitCodeOf, runSteps, statusOf, summary } from "./run";
+import type { Step } from "./step";
+import { ROOT } from "./step";
+import type { Workspace } from "./workspaces";
+import { codegenWorkspaces, testWorkspaces } from "./workspaces";
 
 // The modules of the check command, re-exported so callers and tests import
 // one place.

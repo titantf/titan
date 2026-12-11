@@ -17,24 +17,17 @@ import { mongoose } from "@hype/db";
 import { log } from "evlog";
 
 import { jobStreamPipeline, routeAccepts } from "../../jobs/stream/watcher";
-import {
-	type ChangeEvent,
-	type ChangeStreamLike,
-	isHistoryLost,
-	reopenDelayMs,
-	type WatchFn,
+import type {
+	ChangeEvent,
+	ChangeStreamLike,
+	WatchFn,
 } from "../../lib/change-stream";
+import { isHistoryLost, reopenDelayMs } from "../../lib/change-stream";
 import { errorMessage } from "../../lib/errors";
 import type { LiveFeedState } from "../../lib/health";
 import type { LiveHub } from "./hub";
-import {
-	type LiveDoc,
-	LiveDocResolver,
-	type LiveLookup,
-	type LiveRoute,
-	notifyOf,
-	specsOf,
-} from "./mapper";
+import type { LiveDoc, LiveLookup, LiveRoute } from "./mapper";
+import { LiveDocResolver, notifyOf, specsOf } from "./mapper";
 
 /** Changes collected for at most this long before they are applied. */
 export const LIVE_FEED_BATCH_MS = 50;

@@ -14,13 +14,8 @@ import {
 	isShopItem,
 	salePrice,
 } from "./items";
-import {
-	executePurchase,
-	type Id,
-	type PurchaseResult,
-	purchaseFingerprint,
-	purchaseOnce,
-} from "./purchase";
+import type { Id, PurchaseResult } from "./purchase";
+import { executePurchase, purchaseFingerprint, purchaseOnce } from "./purchase";
 import { getProfileByUserId, getRecipient } from "./users";
 
 /** buy_item.php: buy one shop item with credits at the sale price. */

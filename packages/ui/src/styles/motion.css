@@ -422,7 +422,7 @@
  * over the utilities in tabs.tsx.
  */
 [data-slot="tabs-list"]:has(> [data-slot="tabs-indicator"])
-[data-slot="tabs-trigger"] {
+	[data-slot="tabs-trigger"] {
 	--tw-shadow: 0 0 #0000;
 	background-color: transparent;
 }

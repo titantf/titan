@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-
-import { DROPS_PAGE_SIZE, type DropRow } from "@hype/contracts/item-history";
+import type { DropRow } from "@hype/contracts/item-history";
+import { DROPS_PAGE_SIZE } from "@hype/contracts/item-history";
 
 import { partsToText } from "../history/event-text";
 import {

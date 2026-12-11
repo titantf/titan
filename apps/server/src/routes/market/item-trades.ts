@@ -2,18 +2,20 @@
 // of the sell dialog, what a trade would take from the caller, and "Trade
 // for it". Mounted by ./exchange.ts at /api/market.
 import { itemsOf, marketItemSchema } from "@hype/contracts/market";
+import type {
+	TradeForListingResult,
+	TradeOptions,
+} from "@hype/contracts/market-exchange";
 import {
-	type TradeForListingResult,
-	type TradeOptions,
 	tradeForListingResultSchema,
 	tradeForListingSchema,
 	tradeOptionsSchema,
 } from "@hype/contracts/market-exchange";
-import { type Context, Hono } from "hono";
+import type { Context } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
-
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	currentProfile,
 	currentUser,
 	objectId,

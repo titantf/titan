@@ -1,13 +1,12 @@
 /// <reference types="bun" />
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-
+import type { SfxName } from "./sfx";
 import {
 	isSfxMuted,
 	playSfx,
 	rarityTier,
 	revealSfxFor,
-	type SfxName,
 	setSfxMuted,
 } from "./sfx";
 

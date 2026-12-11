@@ -1,7 +1,8 @@
 "use client";
 
 import { Label } from "@hype/ui/components/label";
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
+import { useId } from "react";
 
 /**
  * Small label above one control. `children` receives the id that links the

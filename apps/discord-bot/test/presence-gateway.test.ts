@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-
+import type {
+	GatewayDeps,
+	GatewayOptions,
+	SocketLike,
+	TimerHandle,
+} from "../src/presence-gateway";
 import {
 	BACKOFF_BASE_MS,
 	BACKOFF_MAX_MS,
@@ -7,13 +12,9 @@ import {
 	FATAL_CLOSE_CODES,
 	GATEWAY_URL,
 	GatewayClient,
-	type GatewayDeps,
-	type GatewayOptions,
 	Intent,
 	Op,
 	RESUME_CLOSE_CODE,
-	type SocketLike,
-	type TimerHandle,
 	withGatewayQuery,
 } from "../src/presence-gateway";
 

@@ -1,7 +1,8 @@
 // Work package: stats — extra scheduled jobs owned by this package (append here).
 import { saveServerStats } from "../services/stats/server-stat";
 import { refreshStatisticsSnapshot } from "../services/stats/statistics";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 /**
  * Regenerates the statistics page every night at 00:10 UTC, after the UTC

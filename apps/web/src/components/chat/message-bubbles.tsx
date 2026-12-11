@@ -14,12 +14,8 @@ import { formatDateTime } from "@/lib/format";
 
 import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
 import { EmoteText } from "./emote-text";
-import {
-	type BubblePosition,
-	type BubbleSide,
-	bubblePosition,
-	originText,
-} from "./message-groups";
+import type { BubblePosition, BubbleSide } from "./message-groups";
+import { bubblePosition, originText } from "./message-groups";
 
 /** The page's bubbles, or the mini chat's smaller ones. */
 export type BubbleSize = "default" | "compact";

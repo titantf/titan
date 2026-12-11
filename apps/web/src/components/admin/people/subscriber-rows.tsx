@@ -1,9 +1,7 @@
 "use client";
 
-import {
-	SUBSCRIBER_ENDING_DAYS,
-	type SubscriberRow,
-} from "@hype/contracts/staff-people";
+import type { SubscriberRow } from "@hype/contracts/staff-people";
+import { SUBSCRIBER_ENDING_DAYS } from "@hype/contracts/staff-people";
 import { Button } from "@hype/ui/components/button";
 import {
 	DropdownMenu,
@@ -24,7 +22,8 @@ import Link from "next/link";
 
 import { Person, staffPlayerHref } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
-import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
+import type { Tone } from "@/components/admin/kit/status-pill";
+import { StatusPill } from "@/components/admin/kit/status-pill";
 import { formatUtcDate } from "@/lib/utc";
 
 import { dayCount } from "./people-format";

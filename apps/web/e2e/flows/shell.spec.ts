@@ -2,7 +2,8 @@
 // soft 404s, a11y names, phone-width layout, presence/401 console noise, CSP
 // on legacy prefetches and Base UI inline scripts, prefetch fan-out.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { BASE_URL } from "../env";
 import { forceTheme, monitorPage, routeDemoCdn } from "../fixtures";

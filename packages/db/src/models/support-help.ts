@@ -3,7 +3,8 @@
 // Legacy `help_category`, `help_article`, `help_feedback` (mapped in
 // `supportLegacyTableMap` in ./support). Article numbers draw from
 // `SupportCounter` (`nextSupportNumber` in ./support).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

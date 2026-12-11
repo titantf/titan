@@ -6,22 +6,18 @@
 import { createHash } from "node:crypto";
 
 import { DomainError } from "@hype/contracts/errors";
+import type { DesignerKindId } from "@hype/contracts/workshop-designer";
 import {
-	type DesignerKindId,
 	designerKind,
 	isSoundKind,
 	UNATTACHED_UPLOAD_CAP,
 	UNATTACHED_UPLOAD_TTL_HOURS,
 } from "@hype/contracts/workshop-designer";
 import type { WorkshopUploadResult } from "@hype/contracts/workshop-designs";
-import { mongoose, type WorkshopUpload, WorkshopUploadModel } from "@hype/db";
-
-import {
-	type Actor,
-	type ClientSession,
-	type ObjectId,
-	toObjectId,
-} from "./common";
+import type { WorkshopUpload } from "@hype/db";
+import { mongoose, WorkshopUploadModel } from "@hype/db";
+import type { Actor, ClientSession, ObjectId } from "./common";
+import { toObjectId } from "./common";
 import { uploadKey, uploadStorage } from "./upload-storage";
 import { parseDesignerWav, WavError } from "./wav";
 

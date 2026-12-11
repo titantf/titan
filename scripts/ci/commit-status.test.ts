@@ -1,13 +1,12 @@
 // scripts/ci/commit-status.ts with a fake fetch: nothing is sent to GitHub.
 import { describe, expect, test } from "bun:test";
+import type { FetchLike, StatusRequest } from "./commit-status";
 import {
-	type FetchLike,
 	MAX_DESCRIPTION,
 	parseRemote,
 	postStatus,
 	resolveRepo,
 	resolveToken,
-	type StatusRequest,
 } from "./commit-status";
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";

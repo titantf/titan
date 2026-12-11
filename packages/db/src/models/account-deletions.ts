@@ -9,7 +9,8 @@
 //
 // AccountExport: one export download link. The file itself is never stored:
 // it is built when the link is used. The TTL index removes the link row.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

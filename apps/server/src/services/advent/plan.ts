@@ -24,7 +24,8 @@
 //   2 Epic chests, 1 Legendary chest.
 // If every item were missing the doors would pay 560.00 credits instead
 // (the test suite pins both totals).
-import { type mongoose, StoreItemModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { StoreItemModel } from "@hype/db";
 
 import type { ItemRef, PartLike } from "./rules";
 

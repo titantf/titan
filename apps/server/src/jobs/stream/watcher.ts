@@ -12,14 +12,12 @@
 import { createHash } from "node:crypto";
 import { GameRevCursorModel, mongoose } from "@hype/db";
 import { log } from "evlog";
-
-import {
-	type ChangeEvent,
-	type ChangeStreamLike,
-	isHistoryLost,
-	reopenDelayMs,
-	type WatchFn,
+import type {
+	ChangeEvent,
+	ChangeStreamLike,
+	WatchFn,
 } from "../../lib/change-stream";
+import { isHistoryLost, reopenDelayMs } from "../../lib/change-stream";
 import { incCounter, setGauge } from "../../lib/metrics";
 
 export type StreamOperation = "insert" | "update" | "replace" | "delete";

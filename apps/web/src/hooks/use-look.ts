@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-
+import type { Look } from "@/lib/accent";
 import {
 	DEFAULT_LOOK,
 	LOOK_COOKIE,
 	LOOK_COOKIE_MAX_AGE,
-	type Look,
 	lookAttributes,
 	parseAccent,
 	serializeLook,

@@ -5,7 +5,8 @@
 // arrow keys turn him a step, Home faces him into the lens.
 
 import { normalizeFacing, TURN_STEP } from "@hype/tf-stage";
-import { type KeyboardEvent, type PointerEvent, useRef } from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
+import { useRef } from "react";
 
 import { facingDegrees } from "./sfm-mark";
 

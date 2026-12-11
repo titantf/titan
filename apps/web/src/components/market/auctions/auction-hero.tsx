@@ -6,8 +6,8 @@ import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { UserChip } from "@/components/market/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { formatCredits } from "@/lib/format";
-
-import { AuctionActions, type AuctionHandlers } from "./auction-actions";
+import type { AuctionHandlers } from "./auction-actions";
+import { AuctionActions } from "./auction-actions";
 import { bidCopy } from "./auction-copy";
 import { auctionPhase, msLeft, viewerState } from "./auction-rules";
 import { ClosingStrip, Countdown } from "./countdown";

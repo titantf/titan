@@ -10,24 +10,27 @@
 // an unverified one). Until then the page shows "waiting" and a re-check
 // (`syncStaffEmail`) writes the rule.
 import { ADMIN_ROLE_PATTERN, hasRole } from "@hype/auth";
+import type {
+	StaffEmail,
+	StaffEmailInput,
+	StaffEmailMember,
+	StaffEmailOverview,
+	StaffEmailStatus,
+} from "@hype/contracts/staff-email";
 import {
 	maskEmail,
 	normalizeStaffHandle,
-	type StaffEmail,
-	type StaffEmailInput,
-	type StaffEmailMember,
-	type StaffEmailOverview,
-	type StaffEmailStatus,
 	staffHandleProblem,
 } from "@hype/contracts/staff-email";
 import { StaffEmailAliasModel, UserModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { DomainError, HttpError, isDomainError } from "../../../lib/errors";
-import { logStaffAction, type StaffActor } from "../logs";
+import type { StaffActor } from "../logs";
+import { logStaffAction } from "../logs";
 import { staffGrantsBySteamId } from "../staff";
+import type { CfRule } from "./cloudflare";
 import {
-	type CfRule,
 	createAddress,
 	createRule,
 	listAddresses,
@@ -35,24 +38,21 @@ import {
 	ruleAddress,
 	updateRule,
 } from "./cloudflare";
+import type { EmailRoutingContext } from "./config";
 import {
-	type EmailRoutingContext,
 	emailRoutingConfig,
 	emailRoutingContext,
 	notConfiguredReason,
 } from "./config";
+import type { AliasRecord, CloudflareState, StaffPerson, Viewer } from "./view";
 import {
-	type AliasRecord,
 	buildBoard,
-	type CloudflareState,
 	findAddress,
 	findRule,
 	hypeRuleName,
 	markerUserId,
 	recordView,
 	ruleMatches,
-	type StaffPerson,
-	type Viewer,
 } from "./view";
 
 export interface EmailTarget extends StaffPerson {

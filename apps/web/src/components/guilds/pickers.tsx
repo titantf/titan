@@ -1,12 +1,14 @@
 "use client";
 
+import type {
+	GuildColor,
+	GuildEmblem,
+	GuildJoinMode,
+} from "@hype/contracts/guilds-limits";
 import {
 	GUILD_COLORS,
 	GUILD_EMBLEMS,
 	GUILD_JOIN_MODES,
-	type GuildColor,
-	type GuildEmblem,
-	type GuildJoinMode,
 } from "@hype/contracts/guilds-limits";
 import { cn } from "@hype/ui/lib/utils";
 

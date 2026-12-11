@@ -10,19 +10,13 @@ import type {
 } from "@hype/contracts/tf2-trading/moderation";
 import { MAX_REPORT_DETAILS } from "@hype/contracts/tf2-trading/moderation";
 import type { PostKind } from "@hype/contracts/tf2-trading/posts";
-import {
-	type Tf2PostDoc,
-	type Tf2ReportDoc,
-	Tf2TradeReportModel,
-} from "@hype/db";
+import type { Tf2PostDoc, Tf2ReportDoc } from "@hype/db";
+import { Tf2TradeReportModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
-import {
-	type PageResult,
-	pageResult,
-	parsePage,
-} from "@hype/db/lib/pagination";
-
-import { assertNotOwnContent, type TradingActor } from "../access";
+import type { PageResult } from "@hype/db/lib/pagination";
+import { pageResult, parsePage } from "@hype/db/lib/pagination";
+import type { TradingActor } from "../access";
+import { assertNotOwnContent } from "../access";
 import { loadComment } from "../comments/comment-service";
 import { assertPlainText, POST_NAMES, Tf2TradingError } from "../errors";
 import { assertMaxLength } from "../limits";

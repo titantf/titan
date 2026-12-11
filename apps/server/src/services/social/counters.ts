@@ -1,11 +1,11 @@
 // Feed counters: rebuild the denormalised post and comment counts
 // (social-reindex job). The legacy import left social_posts.commentCount at 0
 // and the like counts out of step with the like rows.
+import type { mongoose } from "@hype/db";
 import {
 	CommentLikeModel,
 	CommentModel,
 	DELETED,
-	type mongoose,
 	PostLikeModel,
 	PostModel,
 } from "@hype/db";

@@ -6,7 +6,8 @@ import {
 	ExchangeOrderModel,
 	PaymentOrderModel,
 } from "@hype/db";
-import { type ExchangeOrderLean, serializeOrder } from "./exchange";
+import type { ExchangeOrderLean } from "./exchange";
+import { serializeOrder } from "./exchange";
 import { sortBy } from "./sort";
 import type { ObjectId } from "./types";
 

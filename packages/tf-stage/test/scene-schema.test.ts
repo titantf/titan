@@ -1,10 +1,9 @@
 import { describe, expect, test } from "bun:test";
-
+import type { SceneInput } from "../src/scene-schema";
 import {
 	isSameOriginPath,
 	parseScene,
 	SCENE_SCHEMA_VERSION,
-	type SceneInput,
 	sceneSchema,
 } from "../src/scene-schema";
 

@@ -2,8 +2,8 @@
 // opening rounds, pooling items from other games, the weekly draw and the
 // lucky-coin reset. Ticket purchases / contributions live in lottery-play.ts,
 // read models in lottery-reads.ts.
+import type { Lottery } from "@hype/db";
 import {
-	type Lottery,
 	LotteryItemModel,
 	LotteryModel,
 	LotteryTicketModel,

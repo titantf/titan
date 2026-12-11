@@ -17,11 +17,11 @@ import {
 	ripe,
 } from "../farm/test-helpers";
 import { buildFortune } from "./fortune";
+import type { Player } from "./test-helpers";
 import {
 	built,
 	onlyCodes,
 	opts,
-	type Player,
 	player,
 	race,
 	resetFortune,

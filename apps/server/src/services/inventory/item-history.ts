@@ -10,13 +10,15 @@
 // `recorded: false` ("earlier history was not recorded"), then the movement
 // itself. A row that is an old stack (quantity above 1) is followed as one
 // row; units inside it are not tracked.
+import type {
+	ItemHistoryEvent,
+	ItemHistoryLocation,
+	ItemHistoryOrigin,
+} from "@hype/db";
 import {
 	ITEM_SERIAL_COUNTER,
 	ItemCounterModel,
-	type ItemHistoryEvent,
-	type ItemHistoryLocation,
 	ItemHistoryModel,
-	type ItemHistoryOrigin,
 	mongoose,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";

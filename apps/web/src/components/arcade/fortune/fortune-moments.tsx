@@ -22,18 +22,14 @@ import type {
 } from "@hype/contracts/fortune";
 import { fortuneMapById } from "@hype/contracts/fortune-catalog";
 import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { formatCredits } from "@/lib/format";
 
 import { fortuneSceneArt, fortuneSymbolSrc } from "./fortune-art";
-import {
-	FortuneBoard,
-	type FortuneBoardMark,
-	type FortuneMarkFx,
-	FortunePic,
-	FortunePips,
-} from "./fortune-board";
+import type { FortuneBoardMark, FortuneMarkFx } from "./fortune-board";
+import { FortuneBoard, FortunePic, FortunePips } from "./fortune-board";
 import { clock, cssVars, spokenClock, useAfter } from "./fortune-hooks";
 import { FfNum, ffShort } from "./fortune-number";
 

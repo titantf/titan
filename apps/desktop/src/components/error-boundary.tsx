@@ -1,5 +1,6 @@
 import { Button } from "@hype/ui/components/button";
-import { Component, type ErrorInfo, type ReactNode } from "react";
+import type { ErrorInfo, ReactNode } from "react";
+import { Component } from "react";
 
 import { call } from "../lib/tauri";
 

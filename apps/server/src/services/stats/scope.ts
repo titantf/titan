@@ -5,9 +5,9 @@
 // `regionOfCountry`), so every scoped query is `country: { $in: values }` on
 // the {country, score, _id} index: the planner merges one index range per
 // value in score order, and a board of n rows reads about n + values keys.
+import type { PlayerRegion } from "@hype/contracts/player-regions";
 import {
 	countriesOfRegion,
-	type PlayerRegion,
 	playerRegionName,
 	regionOfCountry,
 } from "@hype/contracts/player-regions";

@@ -12,7 +12,8 @@
  * starts it when it is not, and gives up when it does not sign in by itself
  * (it never types credentials).
  */
-import { type ChildProcess, spawn, spawnSync } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
 	copyFileSync,
 	existsSync,
@@ -26,7 +27,8 @@ import { join } from "node:path";
 import { sleep } from "bun";
 
 import { Rcon } from "../live/rcon";
-import { BUILD, type MapshotConfig } from "./config";
+import type { MapshotConfig } from "./config";
+import { BUILD } from "./config";
 import { processPaths } from "./render-server";
 
 const GAME_PROCESSES = ["tf_win64", "tf", "hl2"];

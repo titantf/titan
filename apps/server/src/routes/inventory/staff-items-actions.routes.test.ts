@@ -10,8 +10,8 @@ import type {
 
 import { listCatalog } from "../../services/commerce/catalog";
 import { pickRandomItem } from "../../services/inventory";
+import type { Cast } from "../../testing/staff-items-harness";
 import {
-	type Cast,
 	call,
 	changesFor,
 	db,

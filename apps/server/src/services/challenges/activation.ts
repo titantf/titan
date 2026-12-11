@@ -2,10 +2,10 @@
 // Ports accept_challenge.php (+ the buggy duplicate disable.php),
 // disable_challenge.php and the event-code branch of challenges.php.
 import type { ActivationResult } from "@hype/contracts/challenges";
+import type { mongoose } from "@hype/db";
 import {
 	ChallengeModel,
 	ChallengeSetModel,
-	type mongoose,
 	UserChallengeModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";

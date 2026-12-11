@@ -1,14 +1,12 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-
+import type { CodeCheck, ProtectionChoices } from "./protection";
 import {
-	type CodeCheck,
 	DEFAULT_PROTECTION,
 	FRESH_FOR_MS,
 	lowersProtection,
 	needsCode,
 	PROTECTION_ROWS,
-	type ProtectionChoices,
 	protectedCount,
 	SALE_AMOUNTS,
 } from "./protection";

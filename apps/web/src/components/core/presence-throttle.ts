@@ -1,4 +1,5 @@
-import { type LiveState, liveCovers } from "@/lib/live/status-store";
+import type { LiveState } from "@/lib/live/status-store";
+import { liveCovers } from "@/lib/live/status-store";
 
 /** localStorage key holding the time of this browser's last presence beat. */
 export const LAST_BEAT_KEY = "hype.presence.lastBeat";

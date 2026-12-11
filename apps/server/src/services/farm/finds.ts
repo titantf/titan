@@ -3,14 +3,12 @@
 // counters transaction); every `playRollSeconds` of them is one roll, and at
 // most `playFindsPerDay` seeds are found per UTC day. Time played after the
 // day's last find is not banked.
-import {
-	FARM_RULES,
-	type FarmCropId,
-	farmDay,
-} from "@hype/contracts/farm-catalog";
+import type { FarmCropId } from "@hype/contracts/farm-catalog";
+import { FARM_RULES, farmDay } from "@hype/contracts/farm-catalog";
 
 import type { FarmCtx } from "./context";
-import { loadPlot, type ObjectId, savePlot } from "./plot";
+import type { ObjectId } from "./plot";
+import { loadPlot, savePlot } from "./plot";
 import { rollPlayFind } from "./rolls";
 
 export async function addPlaySeconds(

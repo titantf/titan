@@ -6,7 +6,8 @@
 // sits in `escrowCents` and only ever leaves it through a conditional `$gte`
 // decrement (a payout to a completer or a refund to the author), each inside
 // the transaction that flips the state it pays for.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

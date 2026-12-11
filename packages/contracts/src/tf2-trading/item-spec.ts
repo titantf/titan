@@ -9,12 +9,8 @@
 // paint means the item has none.
 
 import { z } from "zod";
-
-import {
-	TF_CLASSES,
-	type TfClass,
-	tfClassSchema,
-} from "../tf2-creations/common";
+import type { TfClass } from "../tf2-creations/common";
+import { TF_CLASSES, tfClassSchema } from "../tf2-creations/common";
 
 /** TF2 item qualities, keyed by the names the schema files use. */
 export const QUALITIES = [

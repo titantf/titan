@@ -10,13 +10,8 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BASELINE_PATH } from "./config";
 import { ROOT, readBaseline, stage, stagedFiles, trackedFiles } from "./git";
-import {
-	type Baseline,
-	formatBaseline,
-	judge,
-	report,
-	staleEntries,
-} from "./rule";
+import type { Baseline } from "./rule";
+import { formatBaseline, judge, report, staleEntries } from "./rule";
 
 const sameBaseline = (a: Baseline, b: Baseline) =>
 	JSON.stringify(a) === JSON.stringify(b);

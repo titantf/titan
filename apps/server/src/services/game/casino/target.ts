@@ -4,11 +4,10 @@
 // reward kernel (credits out, ledger `ref: GameEvent`).
 import { GameTargetRoundModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
+import type { TargetWinPayload, TargetWinResult } from "@hype/game-contract";
 import {
 	TARGET_COOLDOWN_SECONDS,
 	TARGET_REWARD_CENTS,
-	type TargetWinPayload,
-	type TargetWinResult,
 } from "@hype/game-contract";
 
 import type { EventCtx } from "../core/registry";

@@ -3,11 +3,8 @@
 // Staff only (hype role mod and up): signed out answers 401, any other
 // account 403. Decisions on posts and comments: moderation-decisions.routes.test.ts.
 import { describe, expect, test } from "bun:test";
-
-import {
-	type ReportPage,
-	reportPageSchema,
-} from "@hype/contracts/tf2-trading/moderation";
+import type { ReportPage } from "@hype/contracts/tf2-trading/moderation";
+import { reportPageSchema } from "@hype/contracts/tf2-trading/moderation";
 
 import {
 	call,

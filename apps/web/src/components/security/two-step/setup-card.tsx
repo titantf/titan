@@ -1,7 +1,8 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { CopyButton } from "@/components/core/copy-button";
 

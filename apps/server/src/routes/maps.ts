@@ -4,23 +4,16 @@
 // Both are public reads, the same for everybody (@hype/contracts/
 // public-reads). The cards are built in services/maps/list.ts, the page in
 // services/maps/detail.ts.
+import type { MapDetail, MapList } from "@hype/contracts/maps";
 import {
-	type MapDetail,
-	type MapList,
 	mapDetailSchema,
 	mapListQuerySchema,
 	mapListSchema,
 	mapNameParamSchema,
 } from "@hype/contracts/maps";
 import { Hono } from "hono";
-
-import {
-	type AppEnv,
-	cacheFor,
-	notFound,
-	rateLimit,
-	validate,
-} from "../lib/http";
+import type { AppEnv } from "../lib/http";
+import { cacheFor, notFound, rateLimit, validate } from "../lib/http";
 import { describe } from "../lib/route-meta";
 import { getMapDetail } from "../services/maps/detail";
 import { listMaps } from "../services/maps/list";

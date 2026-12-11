@@ -5,7 +5,8 @@
 import type { ElementDef, PanelDef, ScreenId } from "@hype/tf-hud";
 
 import { panelKey } from "./layout";
-import { type PreviewState, STATE_VALUES } from "./moment";
+import type { PreviewState } from "./moment";
+import { STATE_VALUES } from "./moment";
 
 type Sample = string | ((state: PreviewState) => string);
 

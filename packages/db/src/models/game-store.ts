@@ -6,7 +6,8 @@
 //   when two different undelivered events race).
 // - CheatCode / CheatCodeLock: cheat code activations (`store.use` kind
 //   `cheatCode`) and the per-server / per-player activation lock.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

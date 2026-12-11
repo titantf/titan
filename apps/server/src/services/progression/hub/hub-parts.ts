@@ -8,7 +8,8 @@ import type {
 	LawRule,
 } from "@hype/contracts/contracts-hub";
 import { LawModuleModel, StoreItemModel } from "@hype/db";
-import { lawModuleClass, type RewardView } from "@hype/game-contract";
+import type { RewardView } from "@hype/game-contract";
+import { lawModuleClass } from "@hype/game-contract";
 
 export const isoOf = (d: Date | null | undefined): string | null =>
 	d ? d.toISOString() : null;

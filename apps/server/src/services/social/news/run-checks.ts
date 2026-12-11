@@ -4,13 +4,8 @@
 // two replicas never fetch the same feed at once.
 import { NEWS_CHECKS_PER_RUN } from "@hype/contracts/news-limits";
 import { NewsBotModel } from "@hype/db";
-
-import {
-	type CheckOptions,
-	checkFeed,
-	claimDueFeed,
-	justStartedFailing,
-} from "./ingest";
+import type { CheckOptions } from "./ingest";
+import { checkFeed, claimDueFeed, justStartedFailing } from "./ingest";
 
 export interface RunSummary {
 	checked: number;

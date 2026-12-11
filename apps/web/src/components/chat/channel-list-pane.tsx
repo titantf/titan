@@ -5,11 +5,8 @@ import { Button } from "@hype/ui/components/button";
 import { useDeferredValue, useState } from "react";
 
 import { ChannelFilterMenu } from "./channel-filter-menu";
-import {
-	type ChannelFilter,
-	filterChannels,
-	filterCounts,
-} from "./channel-filters";
+import type { ChannelFilter } from "./channel-filters";
+import { filterChannels, filterCounts } from "./channel-filters";
 import { ChannelList } from "./channel-list";
 import { SearchPill } from "./search-pill";
 import { useChatChannels } from "./use-chat-channels";

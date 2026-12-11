@@ -2,12 +2,12 @@
 
 import type { StaffQueueKey, StaffQueues } from "@hype/contracts/staff-queues";
 import { cn } from "@hype/ui/lib/utils";
+import type { LucideIcon } from "lucide-react";
 import {
 	ArrowRightIcon,
 	BookOpenIcon,
 	CalendarIcon,
 	CircleCheckIcon,
-	type LucideIcon,
 	MapIcon,
 	TicketIcon,
 } from "lucide-react";

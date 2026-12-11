@@ -1,6 +1,7 @@
 // Pure helpers shared by the chat package (no DB / env access).
 
-import { type ChatBadge, EMOTE_NAME_RE } from "@hype/contracts/chat";
+import type { ChatBadge } from "@hype/contracts/chat";
+import { EMOTE_NAME_RE } from "@hype/contracts/chat";
 import { hasPlus, userBadge } from "../core/badges";
 
 export type { ChatBadge } from "@hype/contracts/chat";

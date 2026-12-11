@@ -8,9 +8,9 @@ import type { FontSource, HudLayout } from "@hype/tf-hud";
 import { useCallback, useEffect, useState } from "react";
 
 import type { FontUpload } from "@/lib/tf2/hud/api";
+import type { FontFile } from "@/lib/tf2/hud/font-files";
 import {
 	dropFontFile,
-	type FontFile,
 	keepFontFile,
 	keptFontFiles,
 } from "@/lib/tf2/hud/font-files";

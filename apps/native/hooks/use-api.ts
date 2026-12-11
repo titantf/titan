@@ -1,16 +1,14 @@
-import {
-	type InfiniteData,
-	type QueryKey,
-	useInfiniteQuery,
-	useQuery,
-} from "@tanstack/react-query";
+import type { InfiniteData, QueryKey } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
-import { flattenPages, type ItemsPage } from "@/lib/cache";
+import type { ItemsPage } from "@/lib/cache";
+import { flattenPages } from "@/lib/cache";
 import { isOfflineWithoutData, readError } from "@/lib/offline";
 import { apiKey, infiniteKey } from "@/lib/query-keys";
-import { nextPageParam, type QueryValue } from "@/lib/request";
+import type { QueryValue } from "@/lib/request";
+import { nextPageParam } from "@/lib/request";
 
 export interface ApiState<T> {
 	data: T | undefined;

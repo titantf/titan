@@ -6,13 +6,12 @@
 // When drawing or uploading fails, the same reply goes out as the embed the
 // command made, so the user always gets an answer. When too many cards are
 // already on their way, the embed is sent straight away instead.
-import {
-	type Interaction,
-	type InteractionHandler,
-	type InteractionResponse,
-	ResponseType,
-	toWire,
+import type {
+	Interaction,
+	InteractionHandler,
+	InteractionResponse,
 } from "../commands";
+import { ResponseType, toWire } from "../commands";
 import type { Log } from "../server";
 import type { CardRenderer } from "./render";
 

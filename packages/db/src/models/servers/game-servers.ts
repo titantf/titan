@@ -1,6 +1,7 @@
 // GameServer: legacy `heartbeat_nodes` (server registry), plus the game API v1
 // token, trust tier and value-flow budgets of each server.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../../lib/legacy";
 import { defineModel } from "../../lib/model";

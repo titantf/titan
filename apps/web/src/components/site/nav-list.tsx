@@ -13,28 +13,19 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useId, useState } from "react";
-
+import type { NavChild, NavEntry } from "@/config/nav";
 import {
 	isActivePath,
 	isNavVisible,
 	moreNavGroups,
-	type NavChild,
-	type NavEntry,
 	primaryNav,
 } from "@/config/nav";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 
 import { CommandMenu } from "./command-menu";
-import {
-	FOCUS,
-	ICON_BOX,
-	label,
-	type Mode,
-	order,
-	QuietCount,
-	RowIcon,
-} from "./nav-row";
+import type { Mode } from "./nav-row";
+import { FOCUS, ICON_BOX, label, order, QuietCount, RowIcon } from "./nav-row";
 import { NewBadge } from "./new-badge";
 import { profileHref } from "./user-chip";
 

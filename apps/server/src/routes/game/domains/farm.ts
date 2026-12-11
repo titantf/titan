@@ -13,7 +13,8 @@ import { describe } from "../../../lib/route-meta";
 import { getFarm } from "../../../services/farm/farm";
 import { toGameState } from "../../../services/game/farm/state";
 import { userBySteamId } from "../../../services/social/follows";
-import { type GameEnv, perServerLimit } from "../auth";
+import type { GameEnv } from "../auth";
+import { perServerLimit } from "../auth";
 import { assertPrivateRead } from "../private-reads";
 
 export const farmGameRoutes = new Hono<GameEnv>().get(

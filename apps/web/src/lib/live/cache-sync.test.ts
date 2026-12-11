@@ -1,10 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-import {
-	QueryClient,
-	type QueryKey,
-	QueryObserver,
-} from "@tanstack/react-query";
+import type { QueryKey } from "@tanstack/react-query";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 
 import { createLiveCacheSync } from "./cache-sync";
 import {

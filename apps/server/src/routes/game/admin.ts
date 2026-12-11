@@ -5,9 +5,8 @@ import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { EVENT_CLASSES, SteamId64, TRUST_TIERS } from "@hype/game-contract";
 import { Hono } from "hono";
 import { z } from "zod";
-
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	HttpError,
 	notFound,
 	objectId,

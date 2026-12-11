@@ -8,7 +8,8 @@ import {
 	issueRenewalInvoices,
 	sendInvoiceReminders,
 } from "../services/support/startups";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 export const supportJobs: Job[] = [
 	/** Renewal invoices for servers due within 10 days (one per billing cycle). */

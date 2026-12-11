@@ -11,9 +11,10 @@ import type {
 	PostMessageResponse,
 } from "@hype/contracts/chat";
 import { ChatMessageModel, GLOBAL_CHAT_CHANNEL } from "@hype/db";
-
-import { type ChatAuthor, loadAuthors } from "./authors";
-import { ObjectId, type QueryFilter } from "./db";
+import type { ChatAuthor } from "./authors";
+import { loadAuthors } from "./authors";
+import type { QueryFilter } from "./db";
+import { ObjectId } from "./db";
 import type { ChatActor } from "./emotes";
 import { resolveEmotes } from "./emotes";
 import { ChatError } from "./errors";
@@ -25,14 +26,11 @@ import {
 	isValidChannel,
 } from "./format";
 import { ensureChatFeed } from "./live/feed";
-import { type ChatLiveRow, chatHub } from "./live/hub";
+import type { ChatLiveRow } from "./live/hub";
+import { chatHub } from "./live/hub";
 import { lastMessages } from "./previews";
-import {
-	type ChatPresenceEvent,
-	type ChatServer,
-	chatServerDirectory,
-	hasChatServerDirectory,
-} from "./servers";
+import type { ChatPresenceEvent, ChatServer } from "./servers";
+import { chatServerDirectory, hasChatServerDirectory } from "./servers";
 
 /* ---------------------------------- types --------------------------------- */
 

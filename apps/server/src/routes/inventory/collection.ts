@@ -2,9 +2,8 @@
 // load_available_items_for_collection.php).
 import { Hono } from "hono";
 import { z } from "zod";
-
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	currentProfile,
 	notFound,
 	requireUser,

@@ -3,11 +3,13 @@
 // it or on a comment under it, stays until the moderators are done with it:
 // deleting must not be a way around a report.
 
+import type {
+	Tf2BookmarkDoc,
+	Tf2CommentDoc,
+	Tf2PostDoc,
+	Tf2ReportDoc,
+} from "@hype/db";
 import {
-	type Tf2BookmarkDoc,
-	type Tf2CommentDoc,
-	type Tf2PostDoc,
-	type Tf2ReportDoc,
 	Tf2TradeBookmarkModel,
 	Tf2TradeCommentModel,
 	Tf2TradePostModel,

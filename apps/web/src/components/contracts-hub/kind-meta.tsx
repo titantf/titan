@@ -1,7 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
+import type { LucideIcon } from "lucide-react";
 import {
 	BriefcaseIcon,
-	type LucideIcon,
 	StarIcon,
 	SwordsIcon,
 	TargetIcon,

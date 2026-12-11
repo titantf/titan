@@ -2,7 +2,8 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon } from "lucide-react";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import {

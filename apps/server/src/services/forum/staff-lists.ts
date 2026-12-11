@@ -12,16 +12,16 @@ import type {
 	StaffThreadSort,
 	StaffThreadStateFilter,
 } from "@hype/contracts/staff-content";
+import type { ForumComment } from "@hype/db";
 import {
 	FORUM_DELETED,
 	ForumCategoryModel,
-	type ForumComment,
 	ForumCommentModel,
 	ForumThreadModel,
 } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
-
+import type { StaffModerator, StateFilter } from "../staff-content/shared";
 import {
 	deletedFilter,
 	iso,
@@ -30,14 +30,14 @@ import {
 	removalFields,
 	resolveAuthorFilter,
 	STAFF_QUERY_MAX_MS,
-	type StaffModerator,
-	type StateFilter,
 	toAuthor,
 } from "../staff-content/shared";
 import { commentNotFound, threadNotFound } from "./errors";
-import { type ObjectId, Types } from "./mongo";
+import type { ObjectId } from "./mongo";
+import { Types } from "./mongo";
 import { threadHref } from "./notify";
-import { type CategoryDoc, findThread, type ThreadDoc } from "./shared";
+import type { CategoryDoc, ThreadDoc } from "./shared";
+import { findThread } from "./shared";
 
 type Filter = Record<string, unknown>;
 export type ReplyDoc = ForumComment & { _id: ObjectId };

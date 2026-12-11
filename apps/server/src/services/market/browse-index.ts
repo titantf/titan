@@ -7,7 +7,8 @@ import { BROWSE_MAX_GROUPS } from "@hype/contracts/market-browse-limits";
 import { MarketListingModel } from "@hype/db";
 
 import { cached } from "../stats/cache";
-import { type ItemView, loadItemViews, type ObjectId } from "./common";
+import type { ItemView, ObjectId } from "./common";
+import { loadItemViews } from "./common";
 
 /**
  * Starts with "market:overview": every listing write of the market package

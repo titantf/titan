@@ -16,12 +16,8 @@ import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { formatCredits } from "@hype/db/lib/wallet";
 
 import { jackpotHash, nextDrawTime, ticketRanges, winningTicket } from "./fair";
-import {
-	chanceOf,
-	ensureCurrentRound,
-	JACKPOT_MAX_ITEMS,
-	type JackpotRow,
-} from "./jackpot";
+import type { JackpotRow } from "./jackpot";
+import { chanceOf, ensureCurrentRound, JACKPOT_MAX_ITEMS } from "./jackpot";
 import { sharedRead } from "./read-cache";
 import { cardFor, playerCards } from "./users";
 

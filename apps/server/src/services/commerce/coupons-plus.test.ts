@@ -19,10 +19,10 @@ import {
 	redeemCoupon,
 } from "./coupons";
 import { claimFreeTrial, extendPlus, grantPlus, monthlyGoal } from "./plus";
+import type { Oid } from "./test-helpers";
 import {
 	ledgerOf,
 	makeUser,
-	type Oid,
 	profileOf,
 	race,
 	setupTestDb,

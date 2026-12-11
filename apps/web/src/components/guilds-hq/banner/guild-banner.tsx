@@ -2,7 +2,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { useId } from "react";
 
 import type { BannerPattern, GuildFlag } from "../types";
-import { type BannerPaints, bannerPaints, bannerPattern } from "./banner-model";
+import type { BannerPaints } from "./banner-model";
+import { bannerPaints, bannerPattern } from "./banner-model";
 import { EMBLEM_LABELS, EmblemArt, isEmblem } from "./emblems";
 
 // The cloth on its own grid: 56 wide, 84 tall, a swallowtail cut at the foot.

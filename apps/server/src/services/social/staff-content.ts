@@ -1,23 +1,23 @@
 // Staff console list of what players wrote in the activity feed: posts, their
 // comments and profile wall comments, across all players, removed ones too.
-import {
-	type StaffContentKind,
-	type StaffContentPage,
-	type StaffContentRow,
-	type StaffContentSort,
-	type StaffPersonRef,
-	staffContentSorts,
+import type {
+	StaffContentKind,
+	StaffContentPage,
+	StaffContentRow,
+	StaffContentSort,
+	StaffPersonRef,
 } from "@hype/contracts/staff-content";
-import {
-	CommentModel,
-	type mongoose,
-	type PostKind,
-	PostModel,
-	ProfileCommentModel,
-} from "@hype/db";
+import { staffContentSorts } from "@hype/contracts/staff-content";
+import type { mongoose, PostKind } from "@hype/db";
+import { CommentModel, PostModel, ProfileCommentModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 
 import { phraseSearch } from "../core/text-search";
+import type {
+	People,
+	StaffModerator,
+	StateFilter,
+} from "../staff-content/shared";
 import {
 	createdBounds,
 	deletedFilter,
@@ -25,12 +25,9 @@ import {
 	iso,
 	loadPeople,
 	messageSearch,
-	type People,
 	removalFields,
 	resolveAuthorFilter,
 	STAFF_QUERY_MAX_MS,
-	type StaffModerator,
-	type StateFilter,
 	toAuthor,
 	toPerson,
 } from "../staff-content/shared";

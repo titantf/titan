@@ -3,20 +3,22 @@
 // chosen ratio with the engine's coordinate maths. Also the other way: a
 // moved or resized box back into a placement anchored as a HUD author would.
 
+import type {
+	AxisAlign,
+	AxisPos,
+	ElementDef,
+	PlacementChange,
+	ScreenDef,
+	ScreenRect,
+} from "@hype/tf-hud";
 import {
-	type AxisAlign,
-	type AxisPos,
-	type ElementDef,
 	formatPos,
 	fromAbsolute,
 	GRID_HEIGHT,
 	nearestAlign,
-	type PlacementChange,
 	parsePos,
 	resolvePos,
 	resolveSize,
-	type ScreenDef,
-	type ScreenRect,
 	screenWidth,
 	toAbsolute,
 } from "@hype/tf-hud";

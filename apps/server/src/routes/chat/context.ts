@@ -1,8 +1,7 @@
 // Shared helpers of the chat routers.
 import { z } from "zod";
-
+import type { AppContext } from "../../lib/http";
 import {
-	type AppContext,
 	currentProfile,
 	currentUser,
 	forbidden,

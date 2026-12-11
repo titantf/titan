@@ -8,17 +8,17 @@
 // This replaces the players' bank (retired 3 Dec 2026): games take items from
 // the inventory, and winnings and returns go straight to an inventory.
 
-import { InventoryItemModel, type mongoose } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { InventoryItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { InventoryError } from "./errors";
-import { type FoundBatch, recordFound } from "./found";
+import type { FoundBatch } from "./found";
+import { recordFound } from "./found";
+import type { HeldCopy, HoldRef, HoldScope } from "./item-gateway-hold";
 import {
 	awardHeld,
 	bankedRowIds,
-	type HeldCopy,
-	type HoldRef,
-	type HoldScope,
 	holdFromInventory,
 	reholdItems as reholdInGateway,
 	returnBanked,

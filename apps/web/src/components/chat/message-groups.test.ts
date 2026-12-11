@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import { message } from "./chat-test-fixtures";
+import type { Entry } from "./message-groups";
 import {
 	bubblePosition,
-	type Entry,
 	GROUP_GAP_MS,
 	groupEntries,
 	messageEntry,

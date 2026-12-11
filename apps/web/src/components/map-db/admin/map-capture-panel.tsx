@@ -9,7 +9,8 @@ import { CameraIcon } from "lucide-react";
 import { RelativeTime } from "@/components/site/relative-time";
 
 import { Panel } from "./admin-bits";
-import { type CaptureTone, captureSummary } from "./map-admin-status";
+import type { CaptureTone } from "./map-admin-status";
+import { captureSummary } from "./map-admin-status";
 import type { MapAdminActions } from "./use-map-admin";
 
 const TONE: Record<CaptureTone, string> = {

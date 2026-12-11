@@ -1,10 +1,10 @@
 // Ticket list rows (user and staff lists) and the user's own ticket list
 // (legacy tickets.php), with list search over subject, category and number.
+import type { TicketStatus } from "@hype/db";
 import {
 	SupportTicketModel,
 	TICKET_STATUS,
 	TICKET_STATUS_LABELS,
-	type TicketStatus,
 } from "@hype/db";
 import { parsePage } from "@hype/db/lib/pagination";
 

@@ -2,16 +2,17 @@
 // point at an asset in the owner's backpack, both priced in keys and metal
 // (never money, credits or gems: the price schema has no other field).
 
-import {
-	type Classified,
-	type ClassifiedBrowse,
-	type ClassifiedInput,
-	type ClassifiedUpdate,
-	MAX_LIVE_CLASSIFIEDS,
+import type {
+	Classified,
+	ClassifiedBrowse,
+	ClassifiedInput,
+	ClassifiedUpdate,
 } from "@hype/contracts/tf2-trading/classified";
+import { MAX_LIVE_CLASSIFIEDS } from "@hype/contracts/tf2-trading/classified";
 import type { DescribedItem } from "@hype/contracts/tf2-trading/items";
 import { MAX_NOTE_LENGTH } from "@hype/contracts/tf2-trading/posts";
-import { type Tf2ClassifiedDoc, Tf2ClassifiedModel } from "@hype/db";
+import type { Tf2ClassifiedDoc } from "@hype/db";
+import { Tf2ClassifiedModel } from "@hype/db";
 
 import type { SteamActor } from "../access";
 import type { TradingDeps } from "../deps";
@@ -19,12 +20,8 @@ import { assertAllowedText, closedError, Tf2TradingError } from "../errors";
 import { describeSpec } from "../items/describe";
 import { ownedItems } from "../items/owned";
 import { presentItem } from "../items/present-item";
-import {
-	acceptsFilter,
-	type FieldFilter,
-	type ItemSearch,
-	satisfiesFilter,
-} from "../items/spec-query";
+import type { FieldFilter, ItemSearch } from "../items/spec-query";
+import { acceptsFilter, satisfiesFilter } from "../items/spec-query";
 import { assertMaxLength } from "../limits";
 import { assertOwnOfferLink } from "../posts/offer-link";
 import {
@@ -35,7 +32,8 @@ import {
 	LIVE_FILTER,
 	publicFilter,
 } from "../posts/post-store";
-import { type PostContext, presentPost } from "../posts/present";
+import type { PostContext } from "../posts/present";
+import { presentPost } from "../posts/present";
 
 export function presentClassified(
 	order: Tf2ClassifiedDoc,

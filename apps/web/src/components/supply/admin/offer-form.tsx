@@ -24,7 +24,8 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Switch } from "@hype/ui/components/switch";
 import { useMutation } from "@tanstack/react-query";
-import { type ReactNode, useId, useState } from "react";
+import type { ReactNode } from "react";
+import { useId, useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
@@ -33,12 +34,8 @@ import { toast } from "@/lib/toast";
 
 import { linesLabel } from "../format";
 import { ItemPicker } from "./item-picker";
-import {
-	draftErrors,
-	draftOf,
-	type OfferDraft,
-	offerBody,
-} from "./offer-draft";
+import type { OfferDraft } from "./offer-draft";
+import { draftErrors, draftOf, offerBody } from "./offer-draft";
 
 function Row({
 	label,

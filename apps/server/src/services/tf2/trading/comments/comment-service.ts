@@ -4,36 +4,29 @@
 // soft (the row stays for the moderators' record) and nobody reads a deleted
 // comment again.
 
+import type {
+	CommentDeleted,
+	CommentInput,
+	CommentList,
+	TradeComment,
+} from "@hype/contracts/tf2-trading/comments";
 import {
-	type CommentDeleted,
-	type CommentInput,
-	type CommentList,
 	MAX_COMMENT_LENGTH,
 	MAX_POST_COMMENTS,
-	type TradeComment,
 } from "@hype/contracts/tf2-trading/comments";
 import type { PostKind } from "@hype/contracts/tf2-trading/posts";
 import { cursorWindow } from "@hype/contracts/tf2-trading/query";
-import {
-	type Tf2CommentDoc,
-	type Tf2PostDoc,
-	Tf2TradeCommentModel,
-	Tf2TradePostModel,
-} from "@hype/db";
-import {
-	type CursorPage,
-	cursorFilter,
-	cursorPage,
-} from "@hype/db/lib/pagination";
-
+import type { Tf2CommentDoc, Tf2PostDoc } from "@hype/db";
+import { Tf2TradeCommentModel, Tf2TradePostModel } from "@hype/db";
+import type { CursorPage } from "@hype/db/lib/pagination";
+import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
+import type { SteamActor, TradingActor } from "../access";
 import {
 	assertCommentAuthor,
 	authorsComment,
 	canSeeComment,
 	canSeePost,
 	isModerator,
-	type SteamActor,
-	type TradingActor,
 } from "../access";
 import {
 	assertAllowedText,
@@ -44,7 +37,8 @@ import {
 } from "../errors";
 import { assertMaxLength } from "../limits";
 import { asFilter, isLive, loadVisiblePost } from "../posts/post-store";
-import { loadFaces, type Traders, traderSummary } from "../posts/present";
+import type { Traders } from "../posts/present";
+import { loadFaces, traderSummary } from "../posts/present";
 
 /** The post fields a comment's presentation and rules read. */
 type PostRef = Pick<

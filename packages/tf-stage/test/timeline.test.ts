@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-
-import { type ClipTiming, clipAt, clipTime, smoothstep } from "../src/timeline";
+import type { ClipTiming } from "../src/timeline";
+import { clipAt, clipTime, smoothstep } from "../src/timeline";
 
 const timing: ClipTiming = {
 	blend: 0.5,

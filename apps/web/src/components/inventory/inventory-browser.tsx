@@ -24,12 +24,11 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	type InfiniteData,
-	type UseInfiniteQueryResult,
-	useInfiniteQuery,
-	useMutation,
+import type {
+	InfiniteData,
+	UseInfiniteQueryResult,
 } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import {
 	HeartIcon,
 	LockIcon,

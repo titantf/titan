@@ -1,18 +1,18 @@
 // Supply Store staff tools for offers: create, edit, end now, restock. Every
 // change writes a staff log row with the values before and after, in the
 // same transaction as the change. Who may sell what: ./offer-items.
-import {
-	SUPPLY_MAX_STOCK,
-	type SupplyAdminOffer,
-} from "@hype/contracts/supply";
+import type { SupplyAdminOffer } from "@hype/contracts/supply";
+import { SUPPLY_MAX_STOCK } from "@hype/contracts/supply";
 import { SupplyOfferModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { logStaffAction, type StaffActor } from "../../admin/logs";
+import type { StaffActor } from "../../admin/logs";
+import { logStaffAction } from "../../admin/logs";
 import { CommerceError } from "../errors";
 import type { ClientSession } from "../types";
-import { isLimited, type OfferLean } from "./dto";
-import { assertOfferItems, type OfferLineInput, rootOnly } from "./offer-items";
+import type { OfferLean } from "./dto";
+import { isLimited } from "./dto";
+import type { OfferLineInput } from "./offer-items";
+import { assertOfferItems, rootOnly } from "./offer-items";
 import { adminOfferDto } from "./offer-list";
 import { offerNotFound } from "./offers";
 

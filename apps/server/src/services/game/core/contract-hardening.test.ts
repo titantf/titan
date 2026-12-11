@@ -16,7 +16,8 @@ import {
 import type { App } from "../../../app";
 import { registerTestEvents } from "../testing/fixtures";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import { createSimServer, type SimServer } from "../testing/sim";
+import type { SimServer } from "../testing/sim";
+import { createSimServer } from "../testing/sim";
 import { budgetMeter, wouldBreach } from "./budgets";
 import type { GameServerCtx } from "./types";
 

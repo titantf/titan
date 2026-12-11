@@ -11,7 +11,8 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
-import { MISSIONS, type MissionCompletePayload } from "@hype/game-contract";
+import type { MissionCompletePayload } from "@hype/game-contract";
+import { MISSIONS } from "@hype/game-contract";
 
 import { droppableFilter } from "../../inventory/variants";
 import { countSessionsAt } from "../core/presence";

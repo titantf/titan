@@ -3,23 +3,21 @@
 // Domain errors (CoinflipError extends DomainError) are rendered by the
 // global onError; every spend route is idempotent (Idempotency-Key header).
 
+import type { QuoteResult, StakeItemOption } from "@hype/contracts/coinflip";
 import {
 	createCoinflipSchema,
 	jackpotDepositSchema,
 	joinCoinflipSchema,
-	type QuoteResult,
 	quoteResultSchema,
 	quoteStakeItemsSchema,
-	type StakeItemOption,
 	stakeItemsSchema,
 } from "@hype/contracts/coinflip";
 import { itemImageUrl } from "@hype/contracts/items";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
+import type { AppContext, AppEnv } from "../lib/http";
 import {
-	type AppContext,
-	type AppEnv,
 	cacheFor,
 	currentProfile,
 	currentUser,
@@ -40,8 +38,8 @@ import {
 	getStatuses,
 	verifyCoinflip,
 } from "../services/coinflip/coinflip-queries";
+import type { Actor } from "../services/coinflip/coinflips";
 import {
-	type Actor,
 	cancelCoinflip,
 	createCoinflip,
 	joinCoinflip,

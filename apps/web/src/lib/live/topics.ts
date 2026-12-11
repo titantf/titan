@@ -4,13 +4,10 @@
  * `id` narrows a key to one record where the topic names one. React-free
  * (bun-tested; `lib/query-policy.ts` reads it to pick poll intervals).
  */
-import {
-	type LiveHint,
-	type LiveScope,
-	type LiveTopic,
-	liveScopeOf,
-} from "@hype/contracts/live";
-import { partialMatchKey, type QueryKey } from "@tanstack/react-query";
+import type { LiveHint, LiveScope, LiveTopic } from "@hype/contracts/live";
+import { liveScopeOf } from "@hype/contracts/live";
+import type { QueryKey } from "@tanstack/react-query";
+import { partialMatchKey } from "@tanstack/react-query";
 
 import {
 	ACTIVITIES_AFTER_KEY,
@@ -49,7 +46,8 @@ import {
 	TRADE_COUNTS_KEY,
 	TRADES_KEY,
 } from "./query-keys";
-import { type LiveState, liveCovers } from "./status-store";
+import type { LiveState } from "./status-store";
+import { liveCovers } from "./status-store";
 
 /**
  * One key a topic refreshes: `key` is a prefix (every query under it), and

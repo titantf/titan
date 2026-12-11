@@ -1,12 +1,14 @@
 // The Contract Designer's draft and its checks. The limits come from the
 // shared rules (@hype/contracts/player-contract-rules); the server checks the
 // same again and has the last word.
+import type {
+	PlayerContractClass,
+	PlayerContractLawCode,
+	PlayerContractTeam,
+} from "@hype/contracts/player-contract-rules";
 import {
 	PLAYER_CONTRACT_LIMITS as L,
 	PLAYER_CONTRACT_LAW,
-	type PlayerContractClass,
-	type PlayerContractLawCode,
-	type PlayerContractTeam,
 	playerContractCost,
 	playerContractGoalRange,
 } from "@hype/contracts/player-contract-rules";

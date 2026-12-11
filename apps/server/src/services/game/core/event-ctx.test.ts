@@ -3,8 +3,8 @@
 import { describe, expect, test } from "bun:test";
 
 import type { SectionName } from "@hype/game-contract";
-
-import { type AttemptState, attemptRecord } from "./event-ctx";
+import type { AttemptState } from "./event-ctx";
+import { attemptRecord } from "./event-ctx";
 
 const attempt = (over: Partial<AttemptState> = {}): AttemptState => ({
 	afterCommit: [],

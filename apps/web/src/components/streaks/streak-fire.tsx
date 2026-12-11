@@ -3,7 +3,8 @@
 import { cn } from "@hype/ui/lib/utils";
 import { FlameIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
 import {

@@ -1,6 +1,7 @@
 // Work package: coinflip. Extra scheduled jobs owned by this package (append here).
 import { expireOpenCoinflips } from "../services/coinflip/coinflips";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 /**
  * Cancel open coinflips nobody joined within COINFLIP_EXPIRY_MS (new; legacy

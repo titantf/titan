@@ -20,7 +20,8 @@ import {
 	GUILD_BASE_SEATS,
 	GUILD_MAX_SEATS,
 } from "@hype/contracts/guilds-rules";
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

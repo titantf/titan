@@ -12,8 +12,8 @@ import { useState } from "react";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-
-import { TRUST_TIERS, type TrustTier } from "./types";
+import type { TrustTier } from "./types";
+import { TRUST_TIERS } from "./types";
 
 /**
  * The server's trust tier. Picking a tier asks for a reason first; the tier

@@ -1,10 +1,12 @@
 import type { PageResult } from "@hype/contracts/pagination";
+import type {
+	SantaEventView,
+	SantaGiftableItem,
+	SantaState,
+} from "@hype/contracts/secret-santa";
 import {
 	defaultSantaSchedule,
 	SANTA_SCHEDULE_KEYS,
-	type SantaEventView,
-	type SantaGiftableItem,
-	type SantaState,
 } from "@hype/contracts/secret-santa";
 import type {
 	SantaGrinchRow,

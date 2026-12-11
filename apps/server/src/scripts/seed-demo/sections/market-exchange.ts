@@ -2,16 +2,17 @@
 // Sales in the past have no API (a sale happens now), so the 30 days of
 // history are written through the model; everything else goes through the
 // real routes as the acting player.
+import type { mongoose } from "@hype/db";
 import {
 	InventoryItemModel,
 	MarketListingModel,
 	MarketSaleModel,
-	type mongoose,
 	StoreItemModel,
 } from "@hype/db";
 
 import { rollupDailyBuckets } from "../../../services/market/sales-rollup";
-import { rng, type Seeder, type SeedUser } from "../context";
+import type { Seeder, SeedUser } from "../context";
+import { rng } from "../context";
 
 const GIFT_OR_EXP_PACK_RE = /gift|exppack/i;
 

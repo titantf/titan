@@ -1,14 +1,16 @@
 // Shared fixtures of the staff item rule suites (rules.test.ts,
 // function-formats.test.ts): a base item, one valid change per field and a
 // checkEdit runner that reports the error code.
+import type {
+	StaffItemFieldKey,
+	StaffItemValues,
+} from "@hype/contracts/staff-item-registry";
 import {
 	diffStaffItem,
 	STAFF_ITEM_DEFAULTS,
-	type StaffItemFieldKey,
-	type StaffItemValues,
 } from "@hype/contracts/staff-item-registry";
-
-import { checkEdit, type EditFlags, StaffItemError } from "./rules";
+import type { EditFlags } from "./rules";
+import { checkEdit, StaffItemError } from "./rules";
 
 export const BASE: StaffItemValues = {
 	...STAFF_ITEM_DEFAULTS,

@@ -14,19 +14,16 @@ import {
 	GameTowerRunModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import {
-	CASINO_ESCROW_TIMEOUT_SECONDS,
-	type MapEndPayload,
-	type MapEndResult,
-	sessionEnd,
-} from "@hype/game-contract";
-import type { EventCtx } from "../core/registry";
-import { getEventHandler, type RegisteredEvent } from "../core/registry";
+import type { MapEndPayload, MapEndResult } from "@hype/game-contract";
+import { CASINO_ESCROW_TIMEOUT_SECONDS, sessionEnd } from "@hype/game-contract";
+import type { EventCtx, RegisteredEvent } from "../core/registry";
+import { getEventHandler } from "../core/registry";
 import type { ObjectId } from "../core/types";
-import { eventSettlement, type Settlement } from "./common";
+import type { Settlement } from "./common";
+import { eventSettlement } from "./common";
+import type { RefundTotals } from "./escrow";
 import {
 	cancelDuel,
-	type RefundTotals,
 	refundAll,
 	refundJackpotRound,
 	refundTowerRun,

@@ -3,15 +3,15 @@
 // Streamer" chat prefix. Reads are mod+ like the page; edits are admin+ on
 // players below the editor's role (`assertCanModerate`), and every change is
 // written to the staff log by the creator service.
+import type { AdminCreatorTag } from "@hype/contracts/creator";
 import {
-	type AdminCreatorTag,
 	adminCreatorTagSchema,
 	creatorPlatformParamSchema,
 	creatorTagPatchSchema,
 } from "@hype/contracts/creator";
 import { Hono } from "hono";
-
-import { type AppEnv, HttpError, requireRole, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { HttpError, requireRole, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {
@@ -19,13 +19,8 @@ import {
 	getCreator,
 	setCreator,
 } from "../../services/game/players-chat/creator";
-import {
-	actorOf,
-	assertCanModerate,
-	idParam,
-	loadTarget,
-	type TargetUser,
-} from "./shared";
+import type { TargetUser } from "./shared";
+import { actorOf, assertCanModerate, idParam, loadTarget } from "./shared";
 
 const EMPTY_TAG: AdminCreatorTag["tag"] = {
 	setAt: null,

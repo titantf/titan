@@ -15,16 +15,17 @@
 // failure (Polar down, timeout, 5xx) keeps the row pending for a later
 // attempt; the ban itself was committed before and does not depend on this.
 import { PlusSubscriptionModel } from "@hype/db";
-
+import type {
+	ClaimedStop,
+	RenewalStopOutcome,
+	RenewalStopResult,
+} from "./renewal-stops";
 import {
 	banOutlasts,
-	type ClaimedStop,
 	claimRenewalStop,
 	closeRenewalStop,
 	deferRenewalStop,
 	dueRenewalStops,
-	type RenewalStopOutcome,
-	type RenewalStopResult,
 	requestMissingRenewalStops,
 } from "./renewal-stops";
 import { RENEWING_SUBSCRIPTION } from "./staff-perk";

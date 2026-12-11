@@ -11,11 +11,13 @@ import {
 	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
-import { type EventResult, LoadoutSectionSchema } from "@hype/game-contract";
+import type { EventResult } from "@hype/game-contract";
+import { LoadoutSectionSchema } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import { createSimServer, type SimServer } from "../testing/sim";
+import type { SimServer } from "../testing/sim";
+import { createSimServer } from "../testing/sim";
 
 const A = "76561198000004321";
 

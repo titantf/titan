@@ -19,8 +19,8 @@ import {
 	clearCatalogCache,
 } from "../../services/game/store/catalog";
 import { craftSet, openChest, sellItem } from "../../services/inventory";
+import type { Cast, TestUser } from "../../testing/staff-items-harness";
 import {
-	type Cast,
 	call,
 	changesFor,
 	db,
@@ -32,7 +32,6 @@ import {
 	seedItem,
 	setUpCast,
 	staffLogFor,
-	type TestUser,
 	tearDown,
 } from "../../testing/staff-items-harness";
 

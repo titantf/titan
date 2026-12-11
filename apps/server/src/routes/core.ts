@@ -3,14 +3,10 @@
 import type { Me } from "@hype/contracts/core";
 import { NotificationModel } from "@hype/db";
 import { CURRENCY_FIELDS } from "@hype/db/lib/wallet";
-import { type Context, Hono } from "hono";
-
-import {
-	type AppEnv,
-	currentUser,
-	type ProfileDoc,
-	requireUser,
-} from "../lib/http";
+import type { Context } from "hono";
+import { Hono } from "hono";
+import type { AppEnv, ProfileDoc } from "../lib/http";
+import { currentUser, requireUser } from "../lib/http";
 import { describe } from "../lib/route-meta";
 import { toMeProfileDto } from "../services/core/dto";
 import { calculateLevel } from "../services/core/level";

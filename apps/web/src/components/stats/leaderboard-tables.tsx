@@ -14,7 +14,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useMe } from "@/hooks/use-me";
 import { boardHref } from "./board-scope";
-import { type Column, DataTable } from "./data-table";
+import type { Column } from "./data-table";
+import { DataTable } from "./data-table";
 import { flagEmoji, fmt, fmt2 } from "./format";
 import { PlayerCell } from "./player-cell";
 

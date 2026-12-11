@@ -2,19 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
-
-import {
-	act,
-	advance,
-	play,
-	playSwap,
-	type Script,
-	type Sim,
-	say,
-} from "./partner-script";
-import { type SampleState, sampleTrade } from "./sample-trade";
+import type { Script, Sim } from "./partner-script";
+import { act, advance, play, playSwap, say } from "./partner-script";
+import type { SampleState } from "./sample-trade";
+import { sampleTrade } from "./sample-trade";
 import { TRADE_ERROR_TEXT } from "./table-view";
-import { applyTrade, seated, type ViewerAction } from "./trade-machine";
+import type { ViewerAction } from "./trade-machine";
+import { applyTrade, seated } from "./trade-machine";
 
 /** How often the preview clock moves. */
 const STEP_MS = 250;

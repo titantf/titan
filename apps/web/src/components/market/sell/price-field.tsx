@@ -20,7 +20,8 @@ import {
 } from "../browse/price-words";
 import { ItemImage } from "../item-tile";
 import type { InventoryEntry } from "../types";
-import { type ItemQuote, PriceChips } from "./price-panel";
+import type { ItemQuote } from "./price-panel";
+import { PriceChips } from "./price-panel";
 
 /** The typed price against the cap of the picked item. */
 export interface PriceLimit {

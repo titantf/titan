@@ -2,12 +2,14 @@
 // values under `values` (the editor works on raw text, with colour codes).
 import { itemImageUrl } from "@hype/contracts/items";
 import { itemKindGroupOf, itemKindOf } from "@hype/contracts/staff-item-kinds";
+import type {
+	StaffItemFieldKey,
+	StaffItemValues,
+} from "@hype/contracts/staff-item-registry";
 import {
 	STAFF_ITEM_DEFAULTS,
 	STAFF_ITEM_FIELD_BY_KEY,
 	STAFF_ITEM_FIELD_KEYS,
-	type StaffItemFieldKey,
-	type StaffItemValues,
 	staffItemSalePrice,
 } from "@hype/contracts/staff-item-registry";
 import type {
@@ -17,7 +19,8 @@ import type {
 	StaffItemRow,
 	StaffItemShopState,
 } from "@hype/contracts/staff-items";
-import { cleanItemName, type mongoose } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { cleanItemName } from "@hype/db";
 
 type ObjectId = mongoose.Types.ObjectId;
 

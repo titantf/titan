@@ -4,19 +4,22 @@
 // held to the offer rule.
 
 import type { OwnedItem } from "@hype/contracts/tf2-trading/items";
+import type {
+	ListingBrowse,
+	ListingInput,
+	ListingUpdate,
+	Want,
+	WantInput,
+} from "@hype/contracts/tf2-trading/listing";
 import {
-	type ListingBrowse,
-	type ListingInput,
-	type ListingUpdate,
 	MAX_LISTING_HAVES,
 	MAX_LISTING_WANTS,
 	MAX_LIVE_LISTINGS,
 	MAX_OFFERS_TEXT,
-	type Want,
-	type WantInput,
 } from "@hype/contracts/tf2-trading/listing";
 import { MAX_NOTE_LENGTH } from "@hype/contracts/tf2-trading/posts";
-import { type Tf2ListingDoc, Tf2ListingModel } from "@hype/db";
+import type { Tf2ListingDoc } from "@hype/db";
+import { Tf2ListingModel } from "@hype/db";
 
 import type { SteamActor } from "../access";
 import type { Catalog } from "../catalog/catalog";
@@ -24,10 +27,9 @@ import type { TradingDeps } from "../deps";
 import { assertAllowedText, closedError, Tf2TradingError } from "../errors";
 import { describeSpec } from "../items/describe";
 import { ownedItems } from "../items/owned";
+import type { FieldFilter, ItemSearch } from "../items/spec-query";
 import {
 	acceptsFilter,
-	type FieldFilter,
-	type ItemSearch,
 	isOpenSearch,
 	satisfiesFilter,
 } from "../items/spec-query";

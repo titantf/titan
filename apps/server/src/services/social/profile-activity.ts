@@ -3,11 +3,8 @@
 // profile-analysis.ts), XP from the XpDay rollup (services/core/xp-day.ts).
 // XP per day is only known from the day the rollup shipped: older days carry
 // no `xp`, and a player with none at all gets the hours view only.
-import {
-	ACTIVITY_GRAPH_DAYS,
-	type ActivityDay,
-	type ProfileActivity,
-} from "@hype/contracts/social";
+import type { ActivityDay, ProfileActivity } from "@hype/contracts/social";
+import { ACTIVITY_GRAPH_DAYS } from "@hype/contracts/social";
 import { ServerDisconnectModel, XpDayModel } from "@hype/db";
 
 const DAY_MS = 86_400_000;

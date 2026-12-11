@@ -5,11 +5,13 @@
 import { describe, expect, test } from "bun:test";
 
 import type { Classified } from "@hype/contracts/tf2-trading/classified";
+import type {
+	DeleteResult,
+	VisibilityResult,
+} from "@hype/contracts/tf2-trading/moderation";
 import {
-	type DeleteResult,
 	deleteResultSchema,
 	MAX_MODERATION_REASON,
-	type VisibilityResult,
 	visibilityResultSchema,
 } from "@hype/contracts/tf2-trading/moderation";
 

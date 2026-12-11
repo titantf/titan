@@ -2,11 +2,13 @@
 // queue. Mods and up accept, reject (with a note to the player), mark done
 // and reopen.
 
+import type {
+	MapRequestStatus,
+	StaffMapRequestCounts,
+} from "@hype/contracts/staff-maps-commands";
 import {
 	MAP_REQUEST_NOTE_MAX,
 	MAP_REQUEST_NOTE_MIN,
-	type MapRequestStatus,
-	type StaffMapRequestCounts,
 } from "@hype/contracts/staff-maps-commands";
 import {
 	MAP_REQUEST_STATUSES,
@@ -18,9 +20,8 @@ import { pageQuerySchema, pageResult } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
 import { Hono } from "hono";
 import { z } from "zod";
-
+import type { AppEnv } from "../../../lib/http";
 import {
-	type AppEnv,
 	currentUser,
 	notFound,
 	requireRole,
@@ -30,10 +31,8 @@ import { idempotent } from "../../../lib/idempotency";
 import { describe } from "../../../lib/route-meta";
 import { staffActorOf } from "../../../lib/staff-audit";
 import { logStaffAction } from "../../../services/admin/logs";
-import {
-	type MapRequestDoc,
-	toStaffMapRequestDto,
-} from "../../../services/servers/dto";
+import type { MapRequestDoc } from "../../../services/servers/dto";
+import { toStaffMapRequestDto } from "../../../services/servers/dto";
 import { idParam, text } from "./shared";
 import { logValue } from "./staff-content";
 

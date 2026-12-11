@@ -4,24 +4,19 @@
 // (user, Steam and Discord links, profile, sessions). Payment records, bans
 // and the other kept collections stay (CEO decision, 7 Dec 2026). Safe to run
 // again: a retry finds nothing left to delete and finishes the rest.
+import type { mongoose } from "@hype/db";
 import {
 	AccountModel,
 	ChatMessageModel,
 	DeviceSessionModel,
-	type mongoose,
 	ProfileModel,
 	SessionModel,
 	UserModel,
 } from "@hype/db";
 
 import { deleteChatLinesQuietly } from "../../chat/live/quiet-delete";
-import {
-	accountPlans,
-	type CollectionPlan,
-	clearedValue,
-	ownerFilter,
-	type Subject,
-} from "./policy";
+import type { CollectionPlan, Subject } from "./policy";
+import { accountPlans, clearedValue, ownerFilter } from "./policy";
 
 /** Chat lines newer than this are deleted with a live event, so open chats drop them. */
 export const LIVE_CHAT_DAYS = 7;

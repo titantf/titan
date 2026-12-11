@@ -2,7 +2,8 @@
 // (save_server_stat.php is implemented by the stats package: `save-server-stat`.)
 import { broadcastSeeds } from "../services/servers/jobs";
 import { pollServers } from "../services/servers/live-state/poller";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 /**
  * Legacy send_seed.php: announce pending "looking for players" requests on

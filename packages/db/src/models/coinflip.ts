@@ -3,7 +3,8 @@
 // Coinflips (1v1, provably fair) and the Super Jackpot (value-weighted pot,
 // provably fair). Wagers are BankItems (held copies, see ./items.ts); prices are
 // integer cents, snapshotted at deposit time.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

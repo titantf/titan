@@ -10,11 +10,11 @@ import type {
 	SeasonLeaderboardResponse,
 	SeasonsResponse,
 } from "@hype/contracts/progression";
-import { type Context, Hono } from "hono";
+import type { Context } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
-
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	cacheFor,
 	currentUser,
 	HttpError,

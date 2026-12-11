@@ -16,11 +16,8 @@
  * types in `./workshop-designs`.
  */
 import { composeEffectFunction } from "./item-effect-functions";
-import {
-	DESIGNER_KINDS,
-	type DesignerKind,
-	type DesignerKindId,
-} from "./workshop-designer-kinds";
+import type { DesignerKind, DesignerKindId } from "./workshop-designer-kinds";
+import { DESIGNER_KINDS } from "./workshop-designer-kinds";
 
 export {
 	DESIGNER_KIND_IDS,

@@ -3,10 +3,11 @@
 // win; the server rolls the prize (fair RNG) and pays it through the kernel.
 // One win per (server, round key); at most QUICK_CHALLENGE_MAX_PER_SERVER_HOUR
 // wins per server and rolling hour.
-import { GameQuickChallengeWinModel, type mongoose } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { GameQuickChallengeWinModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
+import type { challengesQuickWin } from "@hype/game-contract";
 import {
-	type challengesQuickWin,
 	QUICK_CHALLENGE_MAX_PER_SERVER_HOUR,
 	QUICK_CHALLENGE_PRIZE_CENTS,
 } from "@hype/game-contract";

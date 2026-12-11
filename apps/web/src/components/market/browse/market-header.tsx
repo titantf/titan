@@ -5,7 +5,8 @@ import { BROWSE_SEARCH_MAX } from "@hype/contracts/market-browse-limits";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { PlusIcon, SearchIcon, TagIcon, XIcon } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
 
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { formatNumber } from "@/lib/format";

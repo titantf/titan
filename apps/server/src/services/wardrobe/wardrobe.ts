@@ -8,16 +8,18 @@
 // `wardrobe_unlocks` row, unique on (userId, itemId). An owned item is never
 // charged again; a retry with the request's Idempotency-Key replays the
 // stored unlock instead of failing.
+import type {
+	WardrobeItem,
+	WardrobeItemDto,
+	WardrobeResponse,
+	WardrobeUnlockResult,
+} from "@hype/contracts/wardrobe";
 import {
 	CREDIT_CENTS_PER_HOUR,
 	findWardrobeItem,
 	HOURS,
 	priceCents,
 	WARDROBE,
-	type WardrobeItem,
-	type WardrobeItemDto,
-	type WardrobeResponse,
-	type WardrobeUnlockResult,
 } from "@hype/contracts/wardrobe";
 import {
 	mongoose,

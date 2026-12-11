@@ -6,13 +6,8 @@
 // `Post` exactly once (unique partial index on { refType: "Activity", refId }).
 // Runs every minute from the `social-activity-bridge` job; idempotent, so
 // overlapping windows and concurrent runs are harmless.
-import {
-	ActivityModel,
-	mongoose,
-	type PostKind,
-	PostModel,
-	ProfileModel,
-} from "@hype/db";
+import type { PostKind } from "@hype/db";
+import { ActivityModel, mongoose, PostModel, ProfileModel } from "@hype/db";
 
 import { isDuplicateKey } from "./errors";
 

@@ -1,7 +1,8 @@
 // update_avatars.php: backfill missing avatars from the Steam Web API.
 // Up to 16 batches of 250 random profiles with no avatar (or the legacy
 // placeholder) → GetPlayerSummaries → Profile.avatar + User.image = avatarfull.
-import { type mongoose, ProfileModel, UserModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { ProfileModel, UserModel } from "@hype/db";
 import { isSteamId64 } from "@hype/db/lib/steamid";
 
 export const AVATAR_BATCHES = 16;

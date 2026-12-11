@@ -3,20 +3,22 @@
 // One task as a sentence: "Get [50] [kills] as [Soldier] on [any team] in
 // [any map] ([any gamemode])". Each bracketed word is a picker; the goal's
 // limits show right under it, never as an error after sending.
+import type {
+	PlayerContractClass,
+	PlayerContractLawCode,
+	PlayerContractTeam,
+} from "@hype/contracts/player-contract-rules";
 import {
 	PLAYER_CONTRACT_CLASSES,
 	PLAYER_CONTRACT_LAW,
-	type PlayerContractClass,
-	type PlayerContractLawCode,
-	type PlayerContractTeam,
 } from "@hype/contracts/player-contract-rules";
 import type { PlayerContractOptions } from "@hype/contracts/player-contracts";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
-
-import { goalLimits, goalProblem, type TaskDraft } from "./draft";
+import type { TaskDraft } from "./draft";
+import { goalLimits, goalProblem } from "./draft";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

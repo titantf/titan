@@ -11,7 +11,8 @@ import {
 	FOUND_REF_KINDS,
 	FOUND_SURFACES,
 } from "@hype/contracts/found";
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

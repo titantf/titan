@@ -4,7 +4,8 @@
  * reports, the other tabs ask for the current state and report a changed
  * viewer (sign in or out), which makes the leader reopen the stream.
  */
-import { isLiveTopic, type LiveHint } from "@hype/contracts/live";
+import type { LiveHint } from "@hype/contracts/live";
+import { isLiveTopic } from "@hype/contracts/live";
 
 import type { LiveState, LiveStatus } from "./status-store";
 

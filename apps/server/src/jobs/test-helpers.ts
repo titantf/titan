@@ -7,7 +7,8 @@ import type { ChangeEvent } from "../lib/change-stream";
 import { startDispatcher } from "./queue/dispatcher";
 import { runJob } from "./runner";
 import { armRules } from "./stream/arm-rules";
-import { type ArmRule, armChanged } from "./stream/arming";
+import type { ArmRule } from "./stream/arming";
+import { armChanged } from "./stream/arming";
 import type { Job, JobContext } from "./types";
 
 /** Resolve once `check` holds (polled every 50 ms), or fail after `timeoutMs`. */

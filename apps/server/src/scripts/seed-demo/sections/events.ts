@@ -1,8 +1,8 @@
 // Community events (staff + user-submitted, approved and pending), RSVPs,
 // comments, calendar posts and the daily raid.
 import { EventModel } from "@hype/db";
-
-import { daysFromNow, type Seeder } from "../context";
+import type { Seeder } from "../context";
+import { daysFromNow } from "../context";
 import { demoBanner, demoCdn } from "../data";
 
 const EVENTS: [string, number, number, string, string[], boolean][] = [

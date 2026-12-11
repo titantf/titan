@@ -3,28 +3,24 @@
 // or locked cards. Every time, fee and state comes from the same helpers the
 // game handlers and the overdue sweep use (`runClock`, `dropFeeCents`).
 import type { HubContract, HubTask } from "@hype/contracts/contracts-hub";
-import {
-	CONTRACT_RUN_STATUSES,
-	ContractRunModel,
-	type mongoose,
-} from "@hype/db";
-import {
-	contractHasFees,
-	contractOverdueFeeCents,
-	type RewardView,
-} from "@hype/game-contract";
+import type { mongoose } from "@hype/db";
+import { CONTRACT_RUN_STATUSES, ContractRunModel } from "@hype/db";
+import type { RewardView } from "@hype/game-contract";
+import { contractHasFees, contractOverdueFeeCents } from "@hype/game-contract";
 
 import { moduleCodes } from "../../game/challenges-contracts/caps";
 import {
 	contractsConfig,
 	sideStartedToday,
 } from "../../game/challenges-contracts/config";
+import type {
+	ContractInfo,
+	TaskRow,
+} from "../../game/challenges-contracts/contract-info";
 import {
-	type ContractInfo,
 	contractInfos,
 	contractRewards,
 	runClock,
-	type TaskRow,
 	tasksByOwner,
 } from "../../game/challenges-contracts/contract-info";
 import { liveOfferGroups } from "../../game/challenges-contracts/contract-offers";

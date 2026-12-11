@@ -15,12 +15,12 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { cn } from "@hype/ui/lib/utils";
+import type { LucideIcon } from "lucide-react";
 import {
 	BoxIcon,
 	CoinsIcon,
 	GiftIcon,
 	LockKeyholeIcon,
-	type LucideIcon,
 	MountainIcon,
 	SproutIcon,
 	TicketIcon,

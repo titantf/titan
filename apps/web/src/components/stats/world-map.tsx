@@ -10,7 +10,8 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { Flag } from "@/components/core/flag";
-import { GlobeMap, type GlobePin } from "@/components/maps/globe-map";
+import type { GlobePin } from "@/components/maps/globe-map";
+import { GlobeMap } from "@/components/maps/globe-map";
 import { fmt } from "./format";
 
 export type WorldMapView = "24h" | "all";

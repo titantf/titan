@@ -6,11 +6,10 @@ import { describe, expect, test } from "bun:test";
 
 import { IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts/idempotency";
 import { loadoutContract } from "@hype/contracts/tf2-creations/loadout";
-
+import type { Detail } from "./testing/kit";
 import {
 	ban,
 	call,
-	type Detail,
 	db,
 	detailShape,
 	exhaustLimit,

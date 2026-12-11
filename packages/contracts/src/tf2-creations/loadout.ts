@@ -6,7 +6,8 @@
 import { z } from "zod";
 
 import { tfClassSchema } from "./common";
-import { type CreationTypes, defineCreationContract } from "./creation";
+import type { CreationTypes } from "./creation";
+import { defineCreationContract } from "./creation";
 import { loadoutItemsSchema } from "./loadout-item";
 
 /** The weapon slots a merc can hold up in the builder. */

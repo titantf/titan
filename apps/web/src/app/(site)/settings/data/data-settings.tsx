@@ -1,10 +1,12 @@
 "use client";
 
+import type {
+	AccountDataStatus,
+	AccountDeleteResult,
+	AccountExportLink,
+} from "@hype/contracts/account-data";
 import {
 	ACCOUNT_DELETE_CONFIRM,
-	type AccountDataStatus,
-	type AccountDeleteResult,
-	type AccountExportLink,
 	BLOCKER_TEXT,
 	EXPORT_LINK_MINUTES,
 	EXPORT_WINDOW_MINUTES,

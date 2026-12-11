@@ -1,9 +1,9 @@
 "use client";
 
+import type { StaffItemFieldChange } from "@hype/contracts/staff-item-registry";
 import {
 	formatStaffItemValue,
 	STAFF_ITEM_FIELD_BY_KEY,
-	type StaffItemFieldChange,
 } from "@hype/contracts/staff-item-registry";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
@@ -17,7 +17,8 @@ import {
 } from "@hype/ui/components/dialog";
 import { Field, FieldLabel } from "@hype/ui/components/field";
 import { Textarea } from "@hype/ui/components/textarea";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
 import { useFormErrors } from "@/hooks/use-form-errors";

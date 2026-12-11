@@ -23,8 +23,8 @@ import {
 	ownItem,
 	setupTradePostDatabase,
 } from "./testing/trade-posts";
+import type { BoardQuery } from "./trade-post-list";
 import {
-	type BoardQuery,
 	getPostDetail,
 	listBoard,
 	postBroadcastOf,

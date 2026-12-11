@@ -1,8 +1,8 @@
 import { cn } from "@hype/ui/lib/utils";
+import type { LucideIcon } from "lucide-react";
 import {
 	AlertTriangleIcon,
 	CheckCircle2Icon,
-	type LucideIcon,
 	PauseCircleIcon,
 	XCircleIcon,
 } from "lucide-react";

@@ -9,13 +9,11 @@
  * The mute setting is in sfx-mute.ts, the audio graph and voices in
  * sfx-synth.ts, the sounds themselves in sfx-sounds.ts.
  */
-import {
-	ITEM_QUALITIES,
-	type ItemQuality,
-	normalizeQuality,
-} from "@hype/contracts/items";
+import type { ItemQuality } from "@hype/contracts/items";
+import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 import { isSfxMuted } from "./sfx-mute";
-import { type SfxName, SOUNDS } from "./sfx-sounds";
+import type { SfxName } from "./sfx-sounds";
+import { SOUNDS } from "./sfx-sounds";
 import { getAudio } from "./sfx-synth";
 
 export {

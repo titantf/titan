@@ -7,7 +7,8 @@
 import type { MercSpec } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
-import { type CSSProperties, useState } from "react";
+import type { CSSProperties } from "react";
+import { useState } from "react";
 import { SkeletonBox } from "skullet/react";
 
 import { ClassIcon } from "@/components/servers/player-faces";

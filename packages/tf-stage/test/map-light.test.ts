@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { Material } from "three";
 import {
 	Box3,
 	BoxGeometry,
@@ -10,7 +11,6 @@ import {
 	InstancedInterleavedBuffer,
 	InstancedMesh,
 	InterleavedBufferAttribute,
-	type Material,
 	Matrix3,
 	Matrix4,
 	Mesh,

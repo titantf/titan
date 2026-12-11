@@ -2,7 +2,8 @@
 
 import type { MapMode, MapShot } from "@hype/contracts/maps";
 import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { ModeChip } from "./mode-chip";
 

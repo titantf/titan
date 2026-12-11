@@ -4,17 +4,14 @@
  * React only holds a `Game` and calls `stepGame` and `advance`.
  */
 
+import type { Course, Pickup, Run, Side } from "@hype/contracts/climb-engine";
 import {
-	type Course,
 	dailyNumber,
 	dailySeed,
 	makeCourse,
 	move,
 	newRun,
-	type Pickup,
-	type Run,
 	randomSeed,
-	type Side,
 	tick,
 	zoneIndex,
 } from "@hype/contracts/climb-engine";

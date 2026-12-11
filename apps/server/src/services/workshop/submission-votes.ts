@@ -14,7 +14,8 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logEvent } from "../../lib/request-log";
-import { type Actor, type ObjectId, toObjectId, WorkshopError } from "./common";
+import type { Actor, ObjectId } from "./common";
+import { toObjectId, WorkshopError } from "./common";
 import { voteDelta, voteOfResponse, voteSortKeys } from "./social-rules";
 import { retryOnDuplicate, SOCIAL_TX_RETRIES } from "./social-tx";
 import { findVisibleSubmission } from "./submission-queries";

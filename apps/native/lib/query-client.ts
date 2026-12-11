@@ -3,11 +3,10 @@
 // state (TanStack only knows browser events by default).
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
+import type { Mutation, Query } from "@tanstack/react-query";
 import {
 	focusManager,
-	type Mutation,
 	onlineManager,
-	type Query,
 	QueryClient,
 } from "@tanstack/react-query";
 import * as Network from "expo-network";

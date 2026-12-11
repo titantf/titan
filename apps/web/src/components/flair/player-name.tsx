@@ -6,9 +6,8 @@ import { BirthdayBadge } from "@/components/birthday/birthday-badge";
 import { TaggedName } from "@/components/name-tags/tagged-name";
 import type { NameTags } from "@/components/name-tags/types";
 import { nameColorStyle } from "@/lib/name-color";
-
+import type { FlairContext } from "./flair-model";
 import {
-	type FlairContext,
 	nameplateClass,
 	nameStyleClass,
 	ownerAttr,

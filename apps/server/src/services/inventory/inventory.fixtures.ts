@@ -21,7 +21,8 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 import { clearTestDatabase, SERVER_TEST_DB_URL } from "../../testing/db";
 import { testEnvOverride } from "../../testing/test-env";
-import { type HoldRef, holdItems } from "./holds";
+import type { HoldRef } from "./holds";
+import { holdItems } from "./holds";
 import type { Owner } from "./items";
 
 const DB_URL =

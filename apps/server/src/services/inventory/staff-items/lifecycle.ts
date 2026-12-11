@@ -10,30 +10,28 @@
 // contract rewards, the "newest items" line in the game, and the reward and
 // Titanium pickers of the staff tools. Reward tables that already name the
 // item keep granting it: the editor lists them so staff can take it out.
-import {
-	STAFF_ITEM_FIELD_BY_KEY,
-	type StaffItemFieldChange,
-	type StaffItemValues,
-	staffItemSalePrice,
+import type {
+	StaffItemFieldChange,
+	StaffItemValues,
 } from "@hype/contracts/staff-item-registry";
 import {
-	STAFF_ITEM_BULK_MAX,
-	type StaffItemBulkInput,
-	type StaffItemBulkResult,
-	type StaffItemRecord,
+	STAFF_ITEM_FIELD_BY_KEY,
+	staffItemSalePrice,
+} from "@hype/contracts/staff-item-registry";
+import type {
+	StaffItemBulkInput,
+	StaffItemBulkResult,
+	StaffItemRecord,
 } from "@hype/contracts/staff-items";
-import { cleanItemName, type mongoose, StoreItemModel } from "@hype/db";
+import { STAFF_ITEM_BULK_MAX } from "@hype/contracts/staff-items";
+import type { mongoose } from "@hype/db";
+import { cleanItemName, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import {
-	type CopiesHeld,
-	type ItemActor,
-	invalidateItemCaches,
-	NO_COPIES,
-	recordChange,
-} from "./audit";
+import type { CopiesHeld, ItemActor } from "./audit";
+import { invalidateItemCaches, NO_COPIES, recordChange } from "./audit";
 import { copiesInPlay, copiesInPlayByItem } from "./copies";
-import { type StaffItemDoc, toStaffItemRecord, valuesOf } from "./dto";
+import type { StaffItemDoc } from "./dto";
+import { toStaffItemRecord, valuesOf } from "./dto";
 import { StaffItemError, staffItemNotFound } from "./rules";
 
 type ObjectId = mongoose.Types.ObjectId;

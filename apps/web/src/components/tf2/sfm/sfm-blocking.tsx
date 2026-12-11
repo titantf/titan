@@ -5,7 +5,8 @@
 // swung and the set is looked round; under it sit the turn dial, the look
 // choices and the way back to the set's own spot.
 
-import { normalizeFacing, TURN_STEP, type ViewId } from "@hype/tf-stage";
+import type { ViewId } from "@hype/tf-stage";
+import { normalizeFacing, TURN_STEP } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
 import {
 	CheckIcon,
@@ -16,11 +17,13 @@ import {
 	Undo2Icon,
 	VideoIcon,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { Choice } from "../choice";
 import { SfmDial } from "./sfm-dial";
-import { isOnTheSpot, type Mark, metresLabel, metresOff } from "./sfm-mark";
+import type { Mark } from "./sfm-mark";
+import { isOnTheSpot, metresLabel, metresOff } from "./sfm-mark";
 import type { Stand } from "./sfm-sets";
 
 const VIEWS: readonly { icon: typeof VideoIcon; id: ViewId; name: string }[] = [

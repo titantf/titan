@@ -4,16 +4,10 @@
 // are all a film needs; the stage fills in the rest. The set and the cast's
 // wardrobe come in as parts of their own.
 
-import {
-	CLIP_CATEGORIES,
-	type ClipCategory,
-	type ClipInfo,
-	LOOK_IDS,
-	LOOKS,
-	type LookId,
-	type TfClass,
-} from "@hype/tf-stage";
-import { type ReactNode, useState } from "react";
+import type { ClipCategory, ClipInfo, LookId, TfClass } from "@hype/tf-stage";
+import { CLIP_CATEGORIES, LOOK_IDS, LOOKS } from "@hype/tf-stage";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { SkeletonOf } from "@/components/site/skullet";
 

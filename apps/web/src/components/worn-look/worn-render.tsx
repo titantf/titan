@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 
 import type { WornView } from "./engine";
-import { resolveLook, type WornManifest, type WornModels } from "./look";
+import type { WornManifest, WornModels } from "./look";
+import { resolveLook } from "./look";
 import type { RenderRequest } from "./render-params";
 import { WornLook3D } from "./worn-look-3d";
 

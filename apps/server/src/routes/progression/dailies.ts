@@ -6,9 +6,8 @@ import type {
 import { ProfileModel } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
-
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	currentUser,
 	HttpError,
 	rateLimit,
@@ -17,11 +16,11 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import type { DailyProfileLike } from "../../services/progression/dailies";
 import {
 	claimDailyTask,
 	DAILY_TASK_DEFS,
 	DAILY_TASKS,
-	type DailyProfileLike,
 	dailyStatus,
 	STREAK_MAX_DAY,
 	streakPearls,

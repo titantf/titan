@@ -1,11 +1,8 @@
 "use client";
 
 import type { MapMode } from "@hype/contracts/maps";
-import {
-	MAP_DESCRIPTION_MAX,
-	MAP_TITLE_MAX,
-	type MapAdminDetail,
-} from "@hype/contracts/maps-admin";
+import type { MapAdminDetail } from "@hype/contracts/maps-admin";
+import { MAP_DESCRIPTION_MAX, MAP_TITLE_MAX } from "@hype/contracts/maps-admin";
 import { Button } from "@hype/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
@@ -19,8 +16,8 @@ import { toast } from "@/lib/toast";
 import { MODE_LABEL } from "../mode-meta";
 import { Panel } from "./admin-bits";
 import { CreatorsField } from "./creators-field";
+import type { DetailsDraft } from "./map-admin-logic";
 import {
-	type DetailsDraft,
 	draftFromDetail,
 	FIELD,
 	isDraftDirty,

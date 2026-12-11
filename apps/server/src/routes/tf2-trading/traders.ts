@@ -8,8 +8,8 @@ import { traderPageSchema } from "@hype/contracts/tf2-trading/posts";
 import { steamId64Schema } from "@hype/contracts/tf2-trading/steam";
 import { Hono } from "hono";
 import { z } from "zod";
-
-import { type AppEnv, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { traderPage } from "../../services/tf2/trading/traders/trader-service";
 import { noQuery, readLimit } from "./shared";

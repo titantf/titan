@@ -1,14 +1,10 @@
 // RSVPs: one registration per user and event (unique index) with counters on
 // the event moved in the same transaction.
-import {
-	EventModel,
-	EventRegistrationModel,
-	type EventRsvpResponse,
-	mongoose,
-} from "@hype/db";
+import type { EventRsvpResponse } from "@hype/db";
+import { EventModel, EventRegistrationModel, mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { type Actor, EventError, type EventLean, mustLoad } from "./access";
+import type { Actor, EventLean } from "./access";
+import { EventError, mustLoad } from "./access";
 import type { ObjectIdT, Session } from "./types";
 
 const { ObjectId } = mongoose.Types;

@@ -1,10 +1,10 @@
+import type { SantaEventView } from "@hype/contracts/secret-santa";
 import {
 	SANTA_BAN_YEARS,
 	SANTA_GIFT_MAX_ITEMS,
 	SANTA_MIN_LEVEL,
 	SANTA_MIN_PLAY_HOURS,
 	SANTA_OPEN_DAYS,
-	type SantaEventView,
 } from "@hype/contracts/secret-santa";
 import type { ReactNode } from "react";
 

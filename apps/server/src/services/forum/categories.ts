@@ -7,17 +7,13 @@ import type {
 } from "@hype/contracts/staff-content";
 import { ForumCategoryModel, ForumTagModel, ForumThreadModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
 import { ForumError } from "./errors";
-import { type ObjectId, Types } from "./mongo";
-import {
-	type CategoryDoc,
-	type CategoryDto,
-	findCategory,
-	isObjectIdString,
-	toCategoryDto,
-} from "./shared";
+import type { ObjectId } from "./mongo";
+import { Types } from "./mongo";
+import type { CategoryDoc, CategoryDto } from "./shared";
+import { findCategory, isObjectIdString, toCategoryDto } from "./shared";
 
 export interface CategoryInput {
 	color?: string;

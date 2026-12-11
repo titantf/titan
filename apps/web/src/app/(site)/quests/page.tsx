@@ -17,7 +17,8 @@ import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
-import { type PageSearchParams, searchQueryOf } from "@/lib/search-query";
+import type { PageSearchParams } from "@/lib/search-query";
+import { searchQueryOf } from "@/lib/search-query";
 
 export const metadata: Metadata = {
 	description: "Every quest that can drop while you play on Titan.",

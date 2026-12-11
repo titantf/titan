@@ -20,15 +20,8 @@ import {
 
 import { Choice } from "../choice";
 import { LEAD } from "./sfm-mark";
-import {
-	ANGLES,
-	handOn,
-	isPlainShot,
-	LENSES,
-	type LensId,
-	type ReelShot,
-	ZOOM_STEP,
-} from "./sfm-shots";
+import type { LensId, ReelShot } from "./sfm-shots";
+import { ANGLES, handOn, isPlainShot, LENSES, ZOOM_STEP } from "./sfm-shots";
 
 /** A swing step of the arrow buttons, in radians. */
 const SWING = Math.PI / 12;

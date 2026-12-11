@@ -2,10 +2,8 @@
 import type { Metadata } from "next";
 
 import { requireAdminRole } from "@/components/admin/require-role";
-import {
-	type AdminOverview,
-	ProgressionAdmin,
-} from "@/components/progression/admin";
+import type { AdminOverview } from "@/components/progression/admin";
+import { ProgressionAdmin } from "@/components/progression/admin";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
 

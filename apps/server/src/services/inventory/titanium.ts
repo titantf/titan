@@ -9,7 +9,8 @@ import { logStaffAction } from "../admin/logs";
 import { toItemDefView } from "./catalog";
 import { InventoryError } from "./errors";
 import { recordFound } from "./found";
-import { grantItems, type Id, type Owner, type StoreItemDoc } from "./items";
+import type { Id, Owner, StoreItemDoc } from "./items";
+import { grantItems } from "./items";
 import { findOrCreateVariant, loadBase } from "./variants";
 
 /**

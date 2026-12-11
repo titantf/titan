@@ -1,7 +1,9 @@
 // Trade offer notifications, shared by sending (./trade-send.ts) and the
 // later transitions (./trades.ts).
-import { type Id, notifyEffect, type Session } from "./common";
-import { type OfferLean, tradeRef } from "./trade-views";
+import type { Id, Session } from "./common";
+import { notifyEffect } from "./common";
+import type { OfferLean } from "./trade-views";
+import { tradeRef } from "./trade-views";
 
 /** Notify one or both sides of an offer (inside the caller's transaction). */
 export function notifyTrade(

@@ -3,21 +3,15 @@
 // (the item the game uses now and how many favourites fit). The roll itself
 // is written by the game items domain (services/game/items/rolls.ts), which
 // owns `GameLoadoutRoll`; this module only reads it.
+import type { mongoose } from "@hype/db";
 import {
 	GameLoadoutRollModel,
 	InventoryItemModel,
-	type mongoose,
 	StoreItemModel,
 } from "@hype/db";
 import { loadoutSlotKeyOf } from "@hype/game-contract";
-
-import {
-	fitsSlot,
-	type ItemDefView,
-	LOADOUT_SLOT_BY_ID,
-	type StoreItemLike,
-	toItemDefView,
-} from "./catalog";
+import type { ItemDefView, StoreItemLike } from "./catalog";
+import { fitsSlot, LOADOUT_SLOT_BY_ID, toItemDefView } from "./catalog";
 import { oid } from "./queries";
 
 type ObjectId = mongoose.Types.ObjectId;

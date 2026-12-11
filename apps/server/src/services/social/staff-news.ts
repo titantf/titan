@@ -14,10 +14,11 @@ import type {
 	StaffPostStateResult,
 } from "@hype/contracts/staff-events-news";
 import { BlogPostModel, PatchModel, ProfileModel } from "@hype/db";
-import { type PageParams, pageResult } from "@hype/db/lib/pagination";
+import type { PageParams } from "@hype/db/lib/pagination";
+import { pageResult } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
 import { updateBlog } from "./blog";
 import { validId } from "./content-common";
 import { socialNotFound } from "./errors";

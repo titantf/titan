@@ -16,12 +16,14 @@ import type {
 	FortuneSpinResult,
 	FortuneState,
 } from "@hype/contracts/fortune";
-import { type FortuneMap, fortuneMap } from "@hype/contracts/fortune-catalog";
+import type { FortuneMap } from "@hype/contracts/fortune-catalog";
+import { fortuneMap } from "@hype/contracts/fortune-catalog";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
-import { type FortuneApi, type FortuneSend, fortuneApi } from "./fortune-api";
+import type { FortuneApi, FortuneSend } from "./fortune-api";
+import { fortuneApi } from "./fortune-api";
 import { replayFailureText, withReplay } from "./fortune-replay";
 
 export { countdown, useSecondsSince } from "@/hooks/use-countdown";

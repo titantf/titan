@@ -8,8 +8,8 @@
 // Both PUTs carry the explicit target state, so a retry or a double click
 // never flips it back. Neither pays anything.
 import { Hono } from "hono";
-
-import { type AppEnv, rateLimit, requireUser, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { rateLimit, requireUser, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {

@@ -4,20 +4,19 @@ import type { SiteAlert } from "@hype/contracts/admin";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { MegaphoneIcon, XIcon } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { StepPlayer } from "@/components/core/step-player/step-player";
-import {
-	type Carousel,
-	useCarousel,
-} from "@/components/core/step-player/use-carousel";
+import type { Carousel } from "@/components/core/step-player/use-carousel";
+import { useCarousel } from "@/components/core/step-player/use-carousel";
 import { focusMainContent } from "@/lib/a11y";
 import { RenownPromoCard } from "./renown-promo-card";
 import {
 	SITE_ALERT_COLOR_CLASSES,
 	SITE_ALERT_INK_CLASSES,
 } from "./site-alert-colors";
+import type { Announcement } from "./site-announcements";
 import {
-	type Announcement,
 	announcementKey,
 	announcementTitle,
 	dismissAnnouncement,

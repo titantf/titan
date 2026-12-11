@@ -8,7 +8,8 @@ import { fillOrder } from "./fill";
 import { stackCopies } from "./group";
 import { inputPhrase, LOCK_TEXT } from "./labels";
 import { Panel } from "./panel";
-import { lockOf, matches, type Picks, type Slot } from "./rules";
+import type { Picks, Slot } from "./rules";
+import { lockOf, matches } from "./rules";
 import type { OwnedItem } from "./types";
 
 const CHIP =

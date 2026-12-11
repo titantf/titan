@@ -16,7 +16,8 @@
 //   NOT the stats `mission` MvM-completion table).
 // - GameMissionRun: rewarded missions (one per `missionKey` and server).
 // - GameMissionTally: per-player contribution to a mission run (audit only).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

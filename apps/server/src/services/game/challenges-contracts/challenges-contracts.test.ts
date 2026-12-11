@@ -35,6 +35,7 @@ import {
 
 import { createSimServer } from "../testing/sim";
 import { setBonusReached } from "./challenges";
+import type { Id } from "./challenges-contracts.fixtures";
 import {
 	A,
 	B,
@@ -44,7 +45,6 @@ import {
 	DAY,
 	dataOf,
 	emit,
-	type Id,
 	items,
 	join,
 	result,

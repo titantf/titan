@@ -7,10 +7,10 @@ import type {
 	ChemistryProgressView,
 	ChemistrySetView,
 } from "@hype/contracts/chemistry";
+import type { ChemistryRarity } from "@hype/contracts/chemistry-rules";
 import {
 	CHEMISTRY_RULES,
 	CHEMISTRY_SET_TYPE,
-	type ChemistryRarity,
 } from "@hype/contracts/chemistry-rules";
 import {
 	ChemistryRecipeModel,

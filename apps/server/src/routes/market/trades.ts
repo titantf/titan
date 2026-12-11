@@ -21,8 +21,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import { runEffect } from "../../lib/effect/hono";
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	currentUser,
 	notFound,
 	rateLimit,

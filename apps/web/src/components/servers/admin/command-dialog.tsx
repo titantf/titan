@@ -1,9 +1,9 @@
 "use client";
 
+import type { StaffCommand } from "@hype/contracts/staff-maps-commands";
 import {
 	COMMAND_LIMITS,
 	DEFAULT_COMMAND_CATEGORY,
-	type StaffCommand,
 } from "@hype/contracts/staff-maps-commands";
 import { Button } from "@hype/ui/components/button";
 import {

@@ -2,33 +2,21 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { useTheme } from "next-themes";
-import {
-	type KeyboardEvent,
-	type PointerEvent,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { prefersReducedMotion } from "@/lib/a11y";
 import type { Peaks } from "@/lib/audio/peaks";
+import type { Selection, SelectionLimits, View } from "@/lib/audio/selection";
 import {
 	clampSelection,
 	formatClock,
 	moveSelection,
 	nudgeSamples,
 	resizeSelection,
-	type Selection,
-	type SelectionLimits,
-	type View,
 } from "@/lib/audio/selection";
-
-import {
-	drawWaveform,
-	hitTest,
-	type WaveformColors,
-	xToSample,
-} from "./waveform-draw";
+import type { WaveformColors } from "./waveform-draw";
+import { drawWaveform, hitTest, xToSample } from "./waveform-draw";
 
 /** The cut window on the waveform: what the player can move and resize. */
 export interface WaveformCut {

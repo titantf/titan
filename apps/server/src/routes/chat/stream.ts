@@ -12,23 +12,19 @@
 
 import { streamQuerySchema, typingBodySchema } from "@hype/contracts/chat";
 import { Hono } from "hono";
-import { type SSEStreamingApi, streamSSE } from "hono/streaming";
+import type { SSEStreamingApi } from "hono/streaming";
+import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 
 import { HttpError } from "../../lib/errors";
-import { type AppEnv, rateLimit, requireUser, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { rateLimit, requireUser, validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { ensureChatFeed } from "../../services/chat/live/feed";
-import {
-	type ChatHub,
-	type ChatLiveEntry,
-	chatHub,
-} from "../../services/chat/live/hub";
-import {
-	type ChatStreamViewer,
-	frameOf,
-	sendTyping,
-} from "../../services/chat/live/web";
+import type { ChatHub, ChatLiveEntry } from "../../services/chat/live/hub";
+import { chatHub } from "../../services/chat/live/hub";
+import type { ChatStreamViewer } from "../../services/chat/live/web";
+import { frameOf, sendTyping } from "../../services/chat/live/web";
 import { actorOf, assertNotBanned, ok } from "./context";
 
 const tags = ["chat"];

@@ -3,7 +3,8 @@
 // the per-session playtime cursor. Written by the game events of the maps
 // domain (inside their transaction) and by the maps-rollup job (server_stats
 // samples and server_connects, recomputed, never added twice).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

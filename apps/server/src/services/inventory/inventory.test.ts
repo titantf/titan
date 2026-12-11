@@ -27,7 +27,8 @@ import {
 	setupInventoryDatabase,
 	stake,
 } from "./inventory.fixtures";
-import { deleteItem, type Owner, sellItem, setFavourite } from "./items";
+import type { Owner } from "./items";
+import { deleteItem, sellItem, setFavourite } from "./items";
 import { equipItem } from "./loadout";
 import { listInventory } from "./queries";
 import { stakeableRows } from "./stakeable";

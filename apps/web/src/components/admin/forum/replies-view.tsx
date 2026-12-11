@@ -1,13 +1,15 @@
 "use client";
 
+import type {
+	StaffContentStateFilter,
+	StaffReplyPage,
+	StaffReplyRow,
+	StaffReplySort,
+	StaffThreadDetail,
+} from "@hype/contracts/staff-content";
 import {
 	STAFF_CONTENT_STATES,
 	STAFF_REPLY_SORTS,
-	type StaffContentStateFilter,
-	type StaffReplyPage,
-	type StaffReplyRow,
-	type StaffReplySort,
-	type StaffThreadDetail,
 } from "@hype/contracts/staff-content";
 import {
 	Table,
@@ -25,10 +27,10 @@ import { api } from "@/lib/api-client";
 
 import { AuthorFilterChip, ListError, ListSkeleton } from "../content/parts";
 import { useSearchText } from "../content/use-search-text";
+import type { FilterOption } from "../kit/controls";
 import {
 	FilterBar,
 	FilterChips,
-	type FilterOption,
 	Pager,
 	SearchField,
 	SortSelect,
@@ -42,7 +44,8 @@ import {
 	PAGE_SIZE,
 	reasonWords,
 } from "./forum-shared";
-import { type ReplyAction, ReplyRow, ReplySheet } from "./reply-parts";
+import type { ReplyAction } from "./reply-parts";
+import { ReplyRow, ReplySheet } from "./reply-parts";
 import { useForumActions } from "./use-thread-actions";
 
 const stateOf = (value: string): StaffContentStateFilter =>

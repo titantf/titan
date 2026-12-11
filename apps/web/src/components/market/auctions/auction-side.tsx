@@ -3,14 +3,8 @@ import type { ReactNode } from "react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { formatCredits } from "@/lib/format";
-
-import {
-	AUCTION_RULES,
-	feeOf,
-	nextMinBid,
-	payoutOf,
-	type ViewerState,
-} from "./auction-rules";
+import type { ViewerState } from "./auction-rules";
+import { AUCTION_RULES, feeOf, nextMinBid, payoutOf } from "./auction-rules";
 import { Panel } from "./panel";
 import type { Auction, MarketViewer } from "./types";
 

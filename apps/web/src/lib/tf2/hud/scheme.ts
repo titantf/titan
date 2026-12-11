@@ -3,7 +3,8 @@
 // scheme files by the engine. This turns them into CSS and tells which
 // colour the layout's text colour replaces.
 
-import { BUILTIN_FONTS, type BuiltinFontId } from "@hype/tf-hud";
+import type { BuiltinFontId } from "@hype/tf-hud";
+import { BUILTIN_FONTS } from "@hype/tf-hud";
 
 const RGBA = /^\s*(\d+)\s+(\d+)\s+(\d+)(?:\s+(\d+))?\s*$/;
 const MAX_CHANNEL = 255;

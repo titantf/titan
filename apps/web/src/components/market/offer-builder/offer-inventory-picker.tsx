@@ -6,13 +6,15 @@ import { Input } from "@hype/ui/components/input";
 import { ScrollArea } from "@hype/ui/components/scroll-area";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
-import { type ReactNode, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useMemo, useRef, useState } from "react";
 import { QueryError } from "@/components/site/query-state";
 import { toast } from "@/lib/toast";
 
 import { ItemImage, ItemTooltip } from "../item-tile";
 import type { InventoryEntry, MarketUser } from "../types";
-import { autoAddError, availableEntries, type Side } from "./offer-draft";
+import type { Side } from "./offer-draft";
+import { autoAddError, availableEntries } from "./offer-draft";
 
 /** The inventory query of the open tab. */
 interface InventorySource {

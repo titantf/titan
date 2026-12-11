@@ -5,7 +5,8 @@
 // in the address, so a filtered wall can be shared.
 
 import type { BrowseSort } from "@hype/contracts/tf2-creations/index";
-import { isTfClass, type TfClass } from "@hype/tf-stage";
+import type { TfClass } from "@hype/tf-stage";
+import { isTfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import { useSearchParams } from "next/navigation";
 

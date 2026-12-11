@@ -1,13 +1,13 @@
 // Device (Expo push token) registry.
 
 import { DomainError } from "@hype/contracts/errors";
-import {
-	MAX_PUSH_TOKENS_PER_USER,
-	type PushPlatform,
-	type PushTokenDto,
-	type RegisterPushTokenRequest,
-	type RegisterPushTokenResponse,
+import type {
+	PushPlatform,
+	PushTokenDto,
+	RegisterPushTokenRequest,
+	RegisterPushTokenResponse,
 } from "@hype/contracts/push";
+import { MAX_PUSH_TOKENS_PER_USER } from "@hype/contracts/push";
 import { mongoose, PushTokenModel, SessionModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { isObjectIdString } from "@hype/db/lib/text";

@@ -6,12 +6,12 @@ import { Types } from "mongoose";
 
 import { recordRows, topPlayerRows } from "./detail-people";
 import { recordParts } from "./detail-record";
+import type { MapDayRow } from "./detail-totals";
 import {
 	classStats,
 	dailyPlay,
 	hourMeans,
 	hourSlots,
-	type MapDayRow,
 	mapTotals,
 	NO_JOINS,
 	sumEvents,

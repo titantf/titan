@@ -1,4 +1,5 @@
-import { guildLevel, UNLOCKS, type Unlock } from "@hype/contracts/guilds-rules";
+import type { Unlock } from "@hype/contracts/guilds-rules";
+import { guildLevel, UNLOCKS } from "@hype/contracts/guilds-rules";
 import { LibraryIcon } from "lucide-react";
 import { formatNumber } from "@/lib/format";
 import { GuildBanner } from "../banner/guild-banner";

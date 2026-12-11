@@ -10,10 +10,10 @@
 import "./fortune-sheets.css";
 
 import type { FortuneHit } from "@hype/contracts/fortune";
+import type { FortuneSymbol } from "@hype/contracts/fortune-catalog";
 import {
 	FORTUNE_RULES,
 	FORTUNE_SYMBOL_NAMES,
-	type FortuneSymbol,
 	fortuneMapById,
 } from "@hype/contracts/fortune-catalog";
 import { fortuneCoins } from "@hype/contracts/fortune-rules";
@@ -27,7 +27,8 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { XIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
 import { fortuneSymbolSrc } from "./fortune-art";

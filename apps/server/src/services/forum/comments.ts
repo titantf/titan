@@ -5,10 +5,10 @@ import type {
 	CreateCommentResponse,
 	ForumCommentList,
 } from "@hype/contracts/forum";
+import type { ForumComment } from "@hype/db";
 import {
 	FORUM_DELETED,
 	FORUM_SCORE,
-	type ForumComment,
 	ForumCommentLikeModel,
 	ForumCommentModel,
 	ForumSubscriptionModel,
@@ -17,25 +17,23 @@ import {
 } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
-import { logStaffAction, type StaffActor } from "../admin/logs";
-import {
-	authorOf,
-	type ForumAuthor,
-	loadAuthors,
-	loadPostCounts,
-} from "./authors";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
+import type { ForumAuthor } from "./authors";
+import { authorOf, loadAuthors, loadPostCounts } from "./authors";
 import { renderCommentHtml } from "./comment-html";
 import { commentNotFound, ForumError, isDuplicateKey } from "./errors";
+import type { RenderContext } from "./format";
 import {
 	buildRenderContext,
 	extractReplyToken,
 	mentionTokens,
-	type RenderContext,
 	resolveMentions,
 } from "./format";
-import { type ObjectId, Types } from "./mongo";
+import type { ObjectId } from "./mongo";
+import { Types } from "./mongo";
+import type { ForumNotificationInput } from "./notify";
 import {
-	type ForumNotificationInput,
 	notifyForum,
 	publicUrl,
 	quote,
@@ -44,7 +42,8 @@ import {
 } from "./notify";
 import { forumDeleteAction, forumDeletedFields } from "./removal";
 import { claimDailyForumReward } from "./rewards";
-import { findThread, idFilter, isMod, type Viewer } from "./shared";
+import type { Viewer } from "./shared";
+import { findThread, idFilter, isMod } from "./shared";
 import { ensureSubscribed } from "./threads";
 
 export type { ForumComment as CommentDto } from "@hype/contracts/forum";

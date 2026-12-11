@@ -1,10 +1,10 @@
 // order.php: place a sponsored server order (ticket + order + first invoice).
+import type { StartupPlan } from "@hype/db";
 import {
 	nextSupportNumber,
 	STARTUP_PLANS,
 	StartupInvoiceModel,
 	StartupOrderModel,
-	type StartupPlan,
 	SupportTicketModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -12,7 +12,8 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { STARTUP_PLAN_INFO, STARTUP_REGIONS } from "../constants";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { SupportError } from "../errors";
-import { type Actor, openTicket } from "../tickets";
+import type { Actor } from "../tickets";
+import { openTicket } from "../tickets";
 import { createInvoiceDoc, DAY_MS, isDuplicateKey } from "./shared";
 
 export interface PlaceOrderInput {

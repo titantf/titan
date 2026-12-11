@@ -10,7 +10,8 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
-import { applyDeltas, type Currency } from "@hype/db/lib/wallet";
+import type { Currency } from "@hype/db/lib/wallet";
+import { applyDeltas } from "@hype/db/lib/wallet";
 import { progressInLevel } from "@hype/game-contract";
 import { ENV } from "../../../env.server";
 import { levelProgress } from "../../core/level";
@@ -19,13 +20,8 @@ import { itemRefs } from "../../inventory/found";
 import { grantItems } from "../../inventory/items";
 import { addSeasonXp } from "../../progression/seasons/xp";
 import { GameRejection } from "./errors";
-import {
-	addGameFound,
-	type FoundVia,
-	foundMethodForReason,
-	type GameFound,
-	recordGameFound,
-} from "./found";
+import type { FoundVia, GameFound } from "./found";
+import { addGameFound, foundMethodForReason, recordGameFound } from "./found";
 import { gameItemCause } from "./item-cause";
 import type { EventCtx } from "./registry";
 import type { ObjectId } from "./types";

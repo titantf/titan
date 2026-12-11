@@ -10,14 +10,13 @@ import type * as Three from "three";
 
 import type { StageKit } from "./kit";
 import { fullFor, roomGain, STUDIO_LEVEL, seenLight } from "./look-level";
+import type { LookStyle, StyleId } from "./look-styles";
 import {
-	type LookStyle,
 	STYLE_FRAGMENT,
 	STYLE_UNIFORMS,
 	STYLE_VERTEX,
 	STYLE_VERTEX_UNIFORMS,
 	STYLES,
-	type StyleId,
 } from "./look-styles";
 import { paintOf, paintShader } from "./materials";
 import { eachMesh } from "./tree";

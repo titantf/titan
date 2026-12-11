@@ -2,17 +2,12 @@
 //
 //   POST /:id/close   mod: close a post with a reason (audit log + notification)
 import { staffReasonSchema } from "@hype/contracts/admin";
-import { type TradePost, tradePostSchema } from "@hype/contracts/trade-posts";
+import type { TradePost } from "@hype/contracts/trade-posts";
+import { tradePostSchema } from "@hype/contracts/trade-posts";
 import { Hono } from "hono";
 import { z } from "zod";
-
-import {
-	type AppEnv,
-	currentUser,
-	objectId,
-	requireRole,
-	validate,
-} from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { currentUser, objectId, requireRole, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";

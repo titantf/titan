@@ -11,17 +11,19 @@ import type { TfClass } from "@hype/tf-equipped";
 import type { Shot, Vec3 } from "./camera";
 import type { HeldSlot } from "./classes";
 import { GAZE_PITCH, GAZE_YAW } from "./gaze";
+import type {
+	LoadoutItem,
+	SceneDoc,
+	SceneGaze,
+	SceneInput,
+	SceneMap,
+	SceneMerc,
+} from "./scene-schema";
 import {
-	type LoadoutItem,
 	MAX_SCENE_MERCS,
 	MAX_ZOOM,
 	MIN_ZOOM,
 	parseScene,
-	type SceneDoc,
-	type SceneGaze,
-	type SceneInput,
-	type SceneMap,
-	type SceneMerc,
 	STAGE_EXTENT,
 } from "./scene-schema";
 import type { TeamId } from "./team";

@@ -15,18 +15,14 @@ import type {
 import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { AdventCalendarModel, mongoose, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
 import { DROP_EXCLUDED_FUNCTION_RE } from "../inventory/catalog";
-import { type CalendarDoc, calendarOfYear } from "./calendar";
+import type { CalendarDoc } from "./calendar";
+import { calendarOfYear } from "./calendar";
 import { adventNotFound, doorLocked, rewardInvalid } from "./errors";
-import {
-	dayStart,
-	lastDoor,
-	type PartLike,
-	sortedDoors,
-	utcDayKey,
-} from "./rules";
+import type { PartLike } from "./rules";
+import { dayStart, lastDoor, sortedDoors, utcDayKey } from "./rules";
 import { describeReward, rewardViewer, rewardViews } from "./views";
 
 /** `GET /api/advent/admin/calendars/:year`: every door with its reward. */

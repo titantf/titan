@@ -2,11 +2,8 @@
 // good HUD as it is: TF2's look with modern touches, a minimal competitive
 // layout, health and ammo centred under the crosshair, and a large print one.
 
-import {
-	type HudLayout,
-	type HudLayoutInput,
-	hudLayoutSchema,
-} from "../schema/layout";
+import type { HudLayout, HudLayoutInput } from "../schema/layout";
+import { hudLayoutSchema } from "../schema/layout";
 import {
 	at,
 	fromCentre,

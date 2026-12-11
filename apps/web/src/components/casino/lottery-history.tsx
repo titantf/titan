@@ -1,6 +1,7 @@
 "use client";
 
-import { WON_WHO, type WonWho } from "@hype/contracts/casino-history";
+import type { WonWho } from "@hype/contracts/casino-history";
+import { WON_WHO } from "@hype/contracts/casino-history";
 import { Badge } from "@hype/ui/components/badge";
 import { Card, CardContent } from "@hype/ui/components/card";
 import Link from "next/link";
@@ -9,9 +10,9 @@ import { useMe } from "@/hooks/use-me";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { CursorList, useCursorList } from "./cursor-list";
 import { formatDateTime, padTicket } from "./format";
+import type { HistoryFilter } from "./history-controls";
 import {
 	HistoryControls,
-	type HistoryFilter,
 	historyNoMatches,
 	useHistoryView,
 } from "./history-controls";

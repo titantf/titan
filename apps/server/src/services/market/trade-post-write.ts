@@ -2,32 +2,23 @@
 // locked, no credits or gems move here); these writes only touch the
 // `trade_posts` collection. What a post stores is built in
 // ./trade-post-fields.ts.
+import type { TradePostCloseReason } from "@hype/contracts/trade-post-limits";
 import {
 	TRADE_POST_EXPIRY_DAYS,
 	TRADE_POST_MAX_OPEN,
 	TRADE_POST_MAX_POSTS_PER_ITEM,
-	type TradePostCloseReason,
 } from "@hype/contracts/trade-post-limits";
 import type { TradePost, TradePostUsage } from "@hype/contracts/trade-posts";
 import { TradePostModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import {
-	type Actor,
-	type Id,
-	MarketError,
-	type ObjectId,
-	type Session,
-	toObjectId,
-} from "./common";
-import { type PostInput, postFields } from "./trade-post-fields";
-import {
-	BUMP_COOLDOWN_MS,
-	type PostLean,
-	toPostView,
-} from "./trade-post-views";
+import type { Actor, Id, ObjectId, Session } from "./common";
+import { MarketError, toObjectId } from "./common";
+import type { PostInput } from "./trade-post-fields";
+import { postFields } from "./trade-post-fields";
+import type { PostLean } from "./trade-post-views";
+import { BUMP_COOLDOWN_MS, toPostView } from "./trade-post-views";
 
 export type { PostInput, PostWantInput } from "./trade-post-fields";
 

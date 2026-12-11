@@ -1,10 +1,10 @@
 "use client";
 
 import type { AdminCreatorTag } from "@hype/contracts/creator";
+import type { CreatorPlatform } from "@hype/contracts/creator-limits";
 import {
 	CREATOR_HANDLE_HINT,
 	CREATOR_HANDLE_PATTERN,
-	type CreatorPlatform,
 	normalizeCreatorHandle,
 } from "@hype/contracts/creator-limits";
 import { Button } from "@hype/ui/components/button";

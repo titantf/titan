@@ -60,11 +60,10 @@ import {
 	UserChallengeModel,
 } from "@hype/db";
 import { credit } from "@hype/db/lib/wallet";
+import type { BatchResponse, EventResult } from "@hype/game-contract";
 import {
 	AFK_RULES,
-	type BatchResponse,
 	ECONOMY_XP_BASE,
-	type EventResult,
 	LIMITS,
 	QUESTS,
 } from "@hype/game-contract";

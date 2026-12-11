@@ -18,8 +18,8 @@
 
 import { steamId64Schema } from "@hype/contracts/tf2-shared/ids";
 import type { Inventory, OwnedItem } from "@hype/contracts/tf2-trading/items";
-
-import { getTf2ItemCatalog, type Tf2ItemCatalog } from "./catalog-port";
+import type { Tf2ItemCatalog } from "./catalog-port";
+import { getTf2ItemCatalog } from "./catalog-port";
 import { defaultSteamReader } from "./default-reader";
 import { backpackPrivate, steamNotConfigured, unknownPlayer } from "./errors";
 import { mapPlayerItem } from "./map-items";

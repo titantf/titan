@@ -3,7 +3,8 @@
 // currency kinds by magic id (titan/challenge/function.sp, titan/contract/turnin.sp):
 // 2301 credits ($), 2302 XP, 2303 gems, 3226 battle-pass XP. Other Display
 // items were announced only, never granted.
-import { type mongoose, StoreItemModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { StoreItemModel } from "@hype/db";
 import type { RewardView } from "@hype/game-contract";
 
 import { rewardLabel } from "../../challenges/rules";

@@ -4,8 +4,8 @@ import type { AdventRewardView } from "@hype/contracts/advent";
 import { ADVENT_TOTAL_PLAY_SECONDS } from "@hype/contracts/advent-rules";
 import { Button } from "@hype/ui/components/button";
 import { useEffect, useRef } from "react";
-
-import { type PlacedDoor, SCENE } from "./layout";
+import type { PlacedDoor } from "./layout";
+import { SCENE } from "./layout";
 import { RewardList } from "./rewards";
 
 export interface Revealed {

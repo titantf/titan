@@ -7,12 +7,15 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 import { GamePlayerStateModel, GameServerModel, ProfileModel } from "@hype/db";
-import { AFK_RULES, type EventResult, xpKeepPct } from "@hype/game-contract";
+import type { EventResult } from "@hype/game-contract";
+import { AFK_RULES, xpKeepPct } from "@hype/game-contract";
 
 import type { App } from "../../../app";
-import { type GameServerDoc, toServerCtx } from "../core/trust";
+import type { GameServerDoc } from "../core/trust";
+import { toServerCtx } from "../core/trust";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import { createSimServer, type SimServer } from "../testing/sim";
+import type { SimServer } from "../testing/sim";
+import { createSimServer } from "../testing/sim";
 import {
 	clearBoostCache,
 	gemsPerDrop,

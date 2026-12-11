@@ -11,14 +11,13 @@ import {
 	test,
 } from "bun:test";
 import type { StaffEventList } from "@hype/contracts/staff-events-news";
-
+import type { TestUser } from "../../testing/staff-events-news-harness";
 import {
 	call,
 	db,
 	errorCode,
 	makeUser,
 	staffLogs,
-	type TestUser,
 	tearDown,
 } from "../../testing/staff-events-news-harness";
 

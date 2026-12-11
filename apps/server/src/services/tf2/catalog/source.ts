@@ -7,7 +7,8 @@
 //                     /assets/tf, where nginx serves the folder in production
 
 import { ENV } from "../../../env.server";
-import { createTf2JsonSource, type Tf2JsonSource } from "./json-source";
+import type { Tf2JsonSource } from "./json-source";
+import { createTf2JsonSource } from "./json-source";
 
 /** Where the web origin serves the folder (DEFAULT_ASSET_BASE of @hype/tf-stage). */
 export const TF2_ASSET_PATH = "/assets/tf";

@@ -2,26 +2,20 @@
 
 import type { BrowsePage } from "@hype/contracts/market-browse";
 import { Button } from "@hype/ui/components/button";
-import {
-	keepPreviousData,
-	type UseQueryResult,
-	useQuery,
-} from "@tanstack/react-query";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { SlidersHorizontalIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type ReactNode, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useRef, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { scrollBehavior } from "@/lib/a11y";
 import { countLabel } from "@/lib/format";
 
 import { MARKET_KEY } from "../use-market-action";
-import {
-	activeFilterCount,
-	browseApiQuery,
-	isFiltered,
-	type MarketFilters,
-} from "./filters";
+import type { MarketFilters } from "./filters";
+import { activeFilterCount, browseApiQuery, isFiltered } from "./filters";
 import { fetchBrowse } from "./market-api";
 import { FilterControls, SortSelect } from "./market-filters";
 import { GridBody } from "./market-grid-parts";

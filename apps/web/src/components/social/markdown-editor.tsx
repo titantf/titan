@@ -13,12 +13,10 @@ import {
 	QuoteIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
-
-import {
-	RichEditor,
-	type RichEditorHandle,
-} from "@/components/core/rich-editor";
+import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useState } from "react";
+import type { RichEditorHandle } from "@/components/core/rich-editor";
+import { RichEditor } from "@/components/core/rich-editor";
 import { Prose } from "@/components/site/prose";
 import { SkeletonOf } from "@/components/site/skullet";
 import { api } from "@/lib/api-client";

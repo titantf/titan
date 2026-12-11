@@ -1,11 +1,11 @@
 // Push preferences (Profile.notificationPrefs): per-category switches, master
 // switch and quiet hours. Pure helpers — unit-tested without a database.
-import {
-	type NotificationPreferences,
-	PUSH_CATEGORIES,
-	type PushCategory,
-	type UpdateNotificationPreferencesRequest,
+import type {
+	NotificationPreferences,
+	PushCategory,
+	UpdateNotificationPreferencesRequest,
 } from "@hype/contracts/push";
+import { PUSH_CATEGORIES } from "@hype/contracts/push";
 
 const DEFAULT_QUIET_START = 22 * 60;
 const DEFAULT_QUIET_END = 8 * 60;

@@ -6,7 +6,8 @@ import { MessageCircleIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { lazy, type RefObject, useRef, useState } from "react";
+import type { RefObject } from "react";
+import { lazy, useRef, useState } from "react";
 import { ActionsButton } from "@/components/core/actions-button";
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
@@ -14,13 +15,12 @@ import { Prose } from "@/components/site/prose";
 import { SkeletonList } from "@/components/site/query-state";
 import { scrollBehavior } from "@/lib/a11y";
 import { AnnouncementBanner } from "./announcement";
-import {
-	type AnnouncementStyle,
-	announcementStyle,
-} from "./announcement-kinds";
+import type { AnnouncementStyle } from "./announcement-kinds";
+import { announcementStyle } from "./announcement-kinds";
 import { AuthorAvatar, AuthorLine, profileHref } from "./author";
 import { DoubleTapLike } from "./double-tap-like";
-import { LikeButton, type LikeControl } from "./like-button";
+import type { LikeControl } from "./like-button";
+import { LikeButton } from "./like-button";
 import { BotAvatarLink, BotLine } from "./news/bot-mark";
 import { NewsClipping } from "./news/news-clipping";
 import { POST_COMMENTS_ID, postHref } from "./post-href";

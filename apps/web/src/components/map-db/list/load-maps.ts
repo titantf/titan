@@ -4,8 +4,8 @@
 import type { MapList, MapSummary } from "@hype/contracts/maps";
 
 import { ApiError, apiGetPublic } from "@/lib/api";
-
-import { apiQuery, isFiltered, type MapListState } from "./url-state";
+import type { MapListState } from "./url-state";
+import { apiQuery, isFiltered } from "./url-state";
 
 /** Maps on the "New maps" shelf. */
 export const NEWEST_SHELF_SIZE = 10;

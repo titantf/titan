@@ -1,9 +1,6 @@
 // Workshop lookup filters (item / map / mission types; legacy workshop_filter).
-import {
-	WORKSHOP_FILTER_TYPES,
-	WorkshopFilterModel,
-	type WorkshopFilterType,
-} from "@hype/db";
+import type { WorkshopFilterType } from "@hype/db";
+import { WORKSHOP_FILTER_TYPES, WorkshopFilterModel } from "@hype/db";
 
 import {
 	duplicateError,

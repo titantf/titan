@@ -4,11 +4,10 @@ import { ExternalLinkIcon, FlagIcon, LinkIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
+import type { ViewerItem } from "@/components/media-viewer/media-viewer";
 import {
 	MediaViewer,
 	VIEWER_BUTTON,
-	type ViewerItem,
 } from "@/components/media-viewer/media-viewer";
 import { toast } from "@/lib/toast";
 

@@ -1,5 +1,6 @@
 import { CLIENT_HEADER, clientHeaderValue } from "@hype/contracts/client";
-import { Component, type ErrorInfo, type ReactNode } from "react";
+import type { ErrorInfo, ReactNode } from "react";
+import { Component } from "react";
 
 import { EXTENSION_VERSION, SITE_URL } from "@/lib/api";
 import {

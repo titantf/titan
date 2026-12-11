@@ -1,7 +1,8 @@
 "use client";
 
 import { FieldError } from "@hype/ui/components/field";
-import { type FormEvent, type ReactNode, useCallback, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
+import { useCallback, useState } from "react";
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 

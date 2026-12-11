@@ -13,15 +13,13 @@ import { ForumNav } from "./forum-nav";
 import { ForumSearch } from "./forum-search";
 import { PinnedThreadCard } from "./thread-card";
 import { ThreadFeed } from "./thread-feed";
-import {
-	type Category,
-	FEED_LABELS,
-	type ThreadFeed as Feed,
-	type FeedPage,
-	SEARCH_MIN_LENGTH,
-	THREAD_FEEDS,
-	type ThreadListItem,
+import type {
+	Category,
+	ThreadFeed as Feed,
+	FeedPage,
+	ThreadListItem,
 } from "./types";
+import { FEED_LABELS, SEARCH_MIN_LENGTH, THREAD_FEEDS } from "./types";
 
 export type ForumSearchParams = Promise<
 	Record<string, string | string[] | undefined>

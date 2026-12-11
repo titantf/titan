@@ -1,6 +1,7 @@
 // ServersConfig: new singleton holding the integration settings that legacy
 // hardcoded (Discord webhooks, role ping, monthly cost goal, FastDL base URL).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../../lib/model";
 

@@ -27,8 +27,8 @@ import {
 } from "../../testing/db";
 import { coupleOf, listCouples } from "./couples";
 import { ObjectId } from "./db";
+import type { ChatActor } from "./emotes";
 import {
-	type ChatActor,
 	createEmote,
 	deleteEmote,
 	favouriteEmote,

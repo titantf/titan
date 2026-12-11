@@ -1,7 +1,8 @@
 "use client";
 
 import { useTheme } from "fumadocs-ui/provider/base";
-import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 /** The width in the first line of Mermaid's SVG, `viewBox="x y width height"`. */
 const VIEW_BOX = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) /;

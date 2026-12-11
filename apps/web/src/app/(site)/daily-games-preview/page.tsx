@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 import { DailyCoinCard } from "@/components/daily-games/daily-coin-card";
 import { DailyGamesPreview } from "@/components/daily-games/daily-games-preview";
 import { DailyGamesSkeleton } from "@/components/daily-games/daily-games-skeleton";
+import type { SampleStateName } from "@/components/daily-games/sample-daily-games";
 import {
 	SAMPLE_NOW,
 	SAMPLE_STATES,
-	type SampleStateName,
 	sampleState,
 } from "@/components/daily-games/sample-daily-games";
 import { coinStatus } from "@/components/daily-games/status";

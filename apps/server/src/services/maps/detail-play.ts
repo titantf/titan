@@ -9,15 +9,13 @@ import type { MapDetail, MapTotals } from "@hype/contracts/maps";
 import { MapDayModel, ServerConnectModel, ServerStatModel } from "@hype/db";
 
 import { SERVER_STAT_SLOT_MS } from "../stats/server-stat";
+import type { JoinTotals, MapDayRow, SampleDay } from "./detail-totals";
 import {
 	classStats,
 	dailyPlay,
 	hourMeans,
-	type JoinTotals,
-	type MapDayRow,
 	mapTotals,
 	NO_JOINS,
-	type SampleDay,
 	sumEvents,
 	sumSamples,
 } from "./detail-totals";

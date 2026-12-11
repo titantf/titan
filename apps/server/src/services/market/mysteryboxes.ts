@@ -3,13 +3,13 @@
 // new_mysterybox.php, buy_mysterybox.php). A box holds its items (see
 // ../inventory/holds.ts): they leave the seller's inventory when the box is
 // made and go to the buyer's inventory, or back to the seller's on withdraw.
-import {
-	type BoxContent,
-	MYSTERYBOX_MAX_ITEMS,
-	type MysteryboxDetail,
-	type Mysterybox as MysteryboxView,
-	type StakeItem,
+import type {
+	BoxContent,
+	MysteryboxDetail,
+	Mysterybox as MysteryboxView,
+	StakeItem,
 } from "@hype/contracts/market";
+import { MYSTERYBOX_MAX_ITEMS } from "@hype/contracts/market";
 import type { SearchedPage } from "@hype/contracts/pagination";
 import { ActivityModel, MysteryboxItemModel, MysteryboxModel } from "@hype/db";
 import { cursorPage } from "@hype/db/lib/pagination";
@@ -34,12 +34,10 @@ import {
 	releaseHeldItems,
 	stakeableRows,
 } from "../inventory";
-
+import type { Actor, Id, ObjectId, Session } from "./common";
 import {
-	type Actor,
 	cursorFilterEffect,
 	dollars,
-	type Id,
 	isInsufficientFunds,
 	loadItemViewsEffect,
 	loadUserSummariesEffect,
@@ -47,8 +45,6 @@ import {
 	marketFail,
 	matchesSearch,
 	notifyEffect,
-	type ObjectId,
-	type Session,
 	toObjectId,
 	unknownUser,
 } from "./common";

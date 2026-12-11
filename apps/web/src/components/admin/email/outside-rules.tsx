@@ -1,11 +1,11 @@
 "use client";
 
-import {
-	isReservedStaffHandle,
-	type StaffEmailMember,
-	type StaffEmailOutsideRule,
-	type StaffEmailResult,
+import type {
+	StaffEmailMember,
+	StaffEmailOutsideRule,
+	StaffEmailResult,
 } from "@hype/contracts/staff-email";
+import { isReservedStaffHandle } from "@hype/contracts/staff-email";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,

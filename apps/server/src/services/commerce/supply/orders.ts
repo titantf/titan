@@ -18,9 +18,9 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { CommerceError } from "../errors";
 import { cleanItemName } from "../items";
+import type { PurchaseResult } from "../purchase";
 import {
 	executePurchase,
-	type PurchaseResult,
 	purchaseFingerprint,
 	purchaseOnce,
 } from "../purchase";
@@ -34,7 +34,8 @@ import {
 	takeUnit,
 } from "./buy-guards";
 import { deliverOrder, refundAndRelease } from "./delivery";
-import { type Id, loadLineItems, type OrderLean, serializeOrders } from "./dto";
+import type { Id, OrderLean } from "./dto";
+import { loadLineItems, serializeOrders } from "./dto";
 import { loadOffer } from "./offers";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;

@@ -1,13 +1,8 @@
 // The preview's trades: every `?state=` of /live-trade-preview is built by
 // playing real actions through the state machine, so no sample state can be
 // one the rules do not allow.
-import {
-	act,
-	buildTimeline,
-	type Script,
-	type Sim,
-	say,
-} from "./partner-script";
+import type { Script, Sim } from "./partner-script";
+import { act, buildTimeline, say } from "./partner-script";
 import {
 	SAMPLE_PARTNER_BALANCE,
 	SAMPLE_VIEWER_BALANCE,
@@ -16,16 +11,16 @@ import {
 	sampleViewer,
 	sampleViewerItems,
 } from "./sample-items";
+import type { TradeAction, TradeContext } from "./trade-machine";
 import {
 	createTrade,
 	GONE_GRACE_MS,
 	IDLE_TIMEOUT_MS,
 	INVITE_TTL_MS,
 	REVIEW_COUNTDOWN_MS,
-	type TradeAction,
-	type TradeContext,
 } from "./trade-machine";
-import { type LiveTradeSession, otherSeat, type Seat } from "./types";
+import type { LiveTradeSession, Seat } from "./types";
+import { otherSeat } from "./types";
 
 export const SAMPLE_STATES = [
 	"play",

@@ -1,7 +1,8 @@
 // UX sweep regressions (r4/ux): command palette, landmarks + skip link,
 // phone-width wallet, dailies, activity copy, tab strips, inline form
 // validation, coinflip lobby and server header semantics.
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { BASE_URL, storageStateFor } from "../env";
 import { routeDemoCdn } from "../fixtures";

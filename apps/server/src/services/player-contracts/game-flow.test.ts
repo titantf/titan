@@ -13,27 +13,27 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-
+import type { mongoose } from "@hype/db";
 import {
 	ContractOfferModel,
 	ContractRunModel,
 	LedgerEntryModel,
-	type mongoose,
 	NotificationModel,
 	PlayerContractModel,
 	PlayerContractPayoutModel,
 	ProfileModel,
 } from "@hype/db";
+import type { EventResult } from "@hype/game-contract";
 import {
 	ContractOffersSchema,
 	ContractsSectionSchema,
-	type EventResult,
 } from "@hype/game-contract";
 
 import type { App } from "../../app";
 import { contractOffers } from "../game/challenges-contracts/contract-offers";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
-import { createSimServer, type SimServer } from "../game/testing/sim";
+import type { SimServer } from "../game/testing/sim";
+import { createSimServer } from "../game/testing/sim";
 import { createPlayerContract } from "./create";
 import { takeBlockers } from "./game";
 import { takeFromEscrow } from "./money";

@@ -1,7 +1,8 @@
 // CSV of wallet history rows, built in the browser from the pages the history
 // view fetched. No imports from client modules, so it is unit-tested with
 // `bun test`.
-import { LEDGER_GROUP_LABELS, type LedgerItem } from "@hype/contracts/ledger";
+import type { LedgerItem } from "@hype/contracts/ledger";
+import { LEDGER_GROUP_LABELS } from "@hype/contracts/ledger";
 
 /** Rows per file. More than this: narrow the dates and download again. */
 export const CSV_MAX_ROWS = 5000;

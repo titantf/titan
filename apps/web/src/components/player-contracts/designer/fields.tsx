@@ -2,10 +2,8 @@
 
 // The builder side of the Contract Designer: name and description, the tasks
 // as sentences, then money and timing as one more sentence.
-import {
-	PLAYER_CONTRACT_LIMITS as L,
-	type PlayerContractLawCode,
-} from "@hype/contracts/player-contract-rules";
+import type { PlayerContractLawCode } from "@hype/contracts/player-contract-rules";
+import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contract-rules";
 import type { PlayerContractOptions } from "@hype/contracts/player-contracts";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -14,7 +12,8 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { PlusIcon } from "lucide-react";
 
 import { dollars, runLimitLabel } from "../format";
-import { type Draft, newTask } from "./draft";
+import type { Draft } from "./draft";
+import { newTask } from "./draft";
 import { TaskLine } from "./task-line";
 
 const RUN_LIMITS = [1, 2, 3, 4, 6, 8, 12, 24, 48, 72];

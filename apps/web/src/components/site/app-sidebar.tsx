@@ -5,7 +5,8 @@ import { useSidebar } from "@hype/ui/components/sidebar/provider";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ModeToggle } from "@/components/mode-toggle";
 import { useMe } from "@/hooks/use-me";

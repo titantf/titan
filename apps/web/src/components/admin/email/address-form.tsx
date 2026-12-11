@@ -1,10 +1,10 @@
 "use client";
 
+import type { StaffEmailResult } from "@hype/contracts/staff-email";
 import {
 	normalizeStaffHandle,
 	STAFF_EMAIL_DESTINATION_MAX,
 	STAFF_EMAIL_HANDLE_MAX,
-	type StaffEmailResult,
 	staffHandleProblem,
 } from "@hype/contracts/staff-email";
 import { Button } from "@hype/ui/components/button";

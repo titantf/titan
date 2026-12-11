@@ -2,11 +2,12 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { PackageIcon } from "lucide-react";
-import { type CSSProperties, useState } from "react";
+import type { CSSProperties } from "react";
+import { useState } from "react";
 
 import { itemImageUrl, normalizeQuality, qualityColor } from "@/lib/items";
-
-import { type EffectItem, EffectItemArt, effectItemOf } from "./effect-art";
+import type { EffectItem } from "./effect-art";
+import { EffectItemArt, effectItemOf } from "./effect-art";
 import {
 	GeneratedItemArt,
 	generatedArtKind,

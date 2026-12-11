@@ -6,7 +6,8 @@
  * error class that extends `DomainError`) is rendered by the global
  * `onError` as `{ error: { code, message, details? } }` with its status.
  */
-import { DomainError, type ErrorStatus } from "@hype/contracts/errors";
+import type { ErrorStatus } from "@hype/contracts/errors";
+import { DomainError } from "@hype/contracts/errors";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
 export {

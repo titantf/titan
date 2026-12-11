@@ -11,8 +11,8 @@
 // inventory item. When `flairTradeable(item)` lands in the flair catalogue
 // (branch flair-sources), `isFlairLocked` is the one place to call it.
 import { StoreItemModel } from "@hype/db";
-
-import { type Id, MarketError, type Session, toObjectId } from "./common";
+import type { Id, Session } from "./common";
+import { MarketError, toObjectId } from "./common";
 
 export interface TradableDef {
 	function?: string | null;

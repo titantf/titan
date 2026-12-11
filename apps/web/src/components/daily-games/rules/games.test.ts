@@ -1,22 +1,21 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-
+import type { LockerMatchMove } from "./locker-match";
 import {
 	dealLockerMatch,
 	LOCKER_COUNT,
 	LOCKER_KINDS,
-	type LockerMatchMove,
 	lockerMatchLegal,
 	PAIRS,
 	TRIES,
 	viewLockerMatch,
 } from "./locker-match";
+import type { PayloadPushMove } from "./payload-push";
 import {
 	betterCall,
 	CHECKPOINTS,
 	dealPayloadPush,
 	isRightCall,
-	type PayloadPushMove,
 	payloadPushLegal,
 	SIGN_MAX,
 	SIGN_MIN,

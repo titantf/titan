@@ -13,13 +13,13 @@
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 import { z } from "zod";
 import { ObjectIdString, UnixSeconds } from "../common";
+import type { XpReasonRate } from "../registry";
 import {
 	defineCounterPrefix,
 	defineEvent,
 	defineSection,
 	defineServerSection,
 	defineXpReasons,
-	type XpReasonRate,
 } from "../registry";
 
 export * from "./economy/reads";

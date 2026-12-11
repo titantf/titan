@@ -24,13 +24,8 @@ import { toast } from "@/lib/toast";
 import { hexColor } from "./author-chip";
 import { MarkdownEditor } from "./markdown-editor";
 import { threadHref } from "./thread-card";
-import {
-	type Category,
-	type CreateThreadResponse,
-	type DailyReward,
-	POLL_DURATION_OPTIONS,
-	rewardMessage,
-} from "./types";
+import type { Category, CreateThreadResponse, DailyReward } from "./types";
+import { POLL_DURATION_OPTIONS, rewardMessage } from "./types";
 import { useForumViewer } from "./use-forum-viewer";
 
 const MAX_TAGS = 3;

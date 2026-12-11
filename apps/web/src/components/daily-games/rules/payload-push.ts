@@ -1,7 +1,8 @@
 // Payload Push: the cart rolls past five checkpoints. Each has a sign with a
 // number from 1 to 9. Say if the next sign is higher or lower than the last
 // one; the same number counts as right. A wrong call stops the cart.
-import { type Rng, randInt } from "./rng";
+import type { Rng } from "./rng";
+import { randInt } from "./rng";
 
 export const CHECKPOINTS = 5;
 export const SIGN_MIN = 1;

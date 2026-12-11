@@ -6,14 +6,13 @@
 // at service level (services/market/trade-post*.test.ts).
 import { describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-
+import type { PostBody } from "./testing/posts-http";
 import {
 	call,
 	codeOf,
 	makePost,
 	makeUser,
 	ownItem,
-	type PostBody,
 	SECRET,
 	sessionCookie,
 	setupAppDatabase,

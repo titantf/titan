@@ -8,9 +8,11 @@
  * marked read or unread one by one.
  */
 import { Button } from "@hype/ui/components/button";
+import type {
+	InfiniteData,
+	UseInfiniteQueryResult,
+} from "@tanstack/react-query";
 import {
-	type InfiniteData,
-	type UseInfiniteQueryResult,
 	useInfiniteQuery,
 	useMutation,
 	useQuery,
@@ -34,10 +36,10 @@ import {
 	ResultCount,
 } from "./notification-filters";
 import { NotificationList } from "./notification-list";
+import type { NotificationView } from "./notification-view";
 import {
 	categoryTabs,
 	listQuery,
-	type NotificationView,
 	summaryQuery,
 	viewToParams,
 } from "./notification-view";

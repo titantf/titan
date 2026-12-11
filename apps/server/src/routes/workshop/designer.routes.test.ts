@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { clearTestDatabase } from "../../testing/db";
+import type { TestUser } from "../../testing/workshop-designer";
 import {
 	call,
 	db,
@@ -12,7 +13,6 @@ import {
 	formEdit,
 	makeUser,
 	submitDesign,
-	type TestUser,
 } from "../../testing/workshop-designer";
 
 const { mongoose, WorkshopDesignModel, WorkshopSubmissionModel } = db;

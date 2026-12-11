@@ -1,4 +1,5 @@
-import { hasRole, highestRole, type Role } from "@hype/auth";
+import type { Role } from "@hype/auth";
+import { hasRole, highestRole } from "@hype/auth";
 import { ProfileModel, RoleGrantModel, UserModel } from "@hype/db";
 
 /** Split a SourceMod flag string "abc:80" → { flags: "abc", immunity: 80 }. */

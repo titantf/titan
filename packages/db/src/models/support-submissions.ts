@@ -6,7 +6,8 @@
 // sponsorship request also carries the YouTube channel handle and the staff
 // approval that sets the creator tag.
 import { SPONSORSHIP_STATUSES } from "@hype/contracts/creator-limits";
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

@@ -7,11 +7,14 @@ import { countLabel } from "@/lib/format";
 
 import { backupCodesLevel } from "./backup-codes";
 import { BackupCodesCard } from "./backup-codes-card";
-import { CodeGateDialog, type GatedRun, useCodeGate } from "./code-gate";
+import type { GatedRun } from "./code-gate";
+import { CodeGateDialog, useCodeGate } from "./code-gate";
 import { DevicesCard } from "./devices-card";
-import { type RecoveryActions, RecoveryWaiting } from "./lost-phone";
+import type { RecoveryActions } from "./lost-phone";
+import { RecoveryWaiting } from "./lost-phone";
 import { RECOVERY_WAIT_DAYS } from "./prompt-state";
-import { lowersProtection, type ProtectionChoices } from "./protection";
+import type { ProtectionChoices } from "./protection";
+import { lowersProtection } from "./protection";
 import { ProtectionCard, WhatChangesCard } from "./protection-card";
 import { SetupCard } from "./setup-card";
 import { StaffTwoStepBanner } from "./staff-notice";

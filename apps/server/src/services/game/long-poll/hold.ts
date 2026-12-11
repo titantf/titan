@@ -15,11 +15,8 @@
 // calls".
 import { createHash } from "node:crypto";
 import { RconCommandModel } from "@hype/db";
-import {
-	LONG_POLL,
-	type RconClaimResponse,
-	type RevsResponse,
-} from "@hype/game-contract";
+import type { RconClaimResponse, RevsResponse } from "@hype/game-contract";
+import { LONG_POLL } from "@hype/game-contract";
 
 import { isDraining } from "../../../lib/drain";
 import { claimRconCommands } from "../../servers/game";

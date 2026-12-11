@@ -1,7 +1,7 @@
 "use client";
 
+import type { FeatureSwitches } from "@hype/contracts/feature-switches";
 import {
-	type FeatureSwitches,
 	isHeldOffHref,
 	SWITCHES_OFF,
 	switchesFrom,

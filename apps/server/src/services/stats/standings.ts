@@ -15,7 +15,8 @@ import { ProfileModel } from "@hype/db";
 
 import { cached } from "./cache";
 import { countryLeaderboard } from "./leaderboards";
-import { countryRef, regionRef, type Scope } from "./scope";
+import type { Scope } from "./scope";
+import { countryRef, regionRef } from "./scope";
 
 /** Country and region standings are recomputed at most this often. */
 export const STANDINGS_TTL_MS = 5 * 60_000;

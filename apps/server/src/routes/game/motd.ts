@@ -5,8 +5,8 @@ import { SteamId64 } from "@hype/game-contract";
 import { Hono } from "hono";
 import { setCookie } from "hono/cookie";
 import { z } from "zod";
-
-import { type AppEnv, HttpError, MOTD_SCOPE, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { HttpError, MOTD_SCOPE, validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { auth } from "../../services";
 import {
@@ -16,12 +16,8 @@ import {
 	signCookieValue,
 	webOrigin,
 } from "../../services/game/core/motd";
-import {
-	defaultLimit,
-	type GameEnv,
-	gameServer,
-	requireCapability,
-} from "./auth";
+import type { GameEnv } from "./auth";
+import { defaultLimit, gameServer, requireCapability } from "./auth";
 
 /** Bearer: POST /players/:steamId64/motd-token { redirect? } → one-time link. */
 export const motdTokenRoutes = new Hono<GameEnv>().post(

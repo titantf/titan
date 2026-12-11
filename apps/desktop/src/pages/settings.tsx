@@ -10,7 +10,8 @@ import {
 	RotateCcwIcon,
 	ScrollTextIcon,
 } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
 
 import { LicensesDialog } from "../components/licenses-dialog";
 import { Dot, PageBody, PageHeader } from "../components/page";

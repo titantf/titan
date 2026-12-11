@@ -8,18 +8,14 @@
 // equips the item, and kept for good, like season items. The unique index on
 // (steamId, itemId) makes two requests at once end with one row.
 import type { FlairProgress } from "@hype/contracts/flair";
-import {
-	FLAIR,
-	type FlairItem,
-	type FlairSource,
-	isEarnedFlairSource,
-} from "@hype/contracts/flair-catalog";
+import type { FlairItem, FlairSource } from "@hype/contracts/flair-catalog";
+import { FLAIR, isEarnedFlairSource } from "@hype/contracts/flair-catalog";
+import type { mongoose } from "@hype/db";
 import {
 	BattlepassProgressModel,
 	CampaignModel,
 	ContractRunModel,
 	FlairUnlockModel,
-	type mongoose,
 	ProfileModel,
 	ServerPlaytimeModel,
 } from "@hype/db";

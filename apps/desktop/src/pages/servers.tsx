@@ -5,7 +5,8 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { LockIcon, PlayIcon, RefreshCwIcon, StarIcon } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { useMemo, useState } from "react";
 
 import { Dot, PageBody, PageHeader } from "../components/page";
 import { serversEmptyText } from "../lib/empty-states";

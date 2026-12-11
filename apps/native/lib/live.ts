@@ -6,8 +6,8 @@ import { createHintDispatcher } from "@hype/contracts/live-hints";
 import { Platform } from "react-native";
 
 import { apiUrl, clientSessionHeaders } from "@/lib/api";
+import type { LiveTarget } from "@/lib/live-topics";
 import {
-	type LiveTarget,
 	liveTargetKey,
 	liveTopics,
 	matchesLiveTarget,

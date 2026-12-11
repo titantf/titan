@@ -1,10 +1,7 @@
 "use client";
 
-import {
-	MAP_SHOTS_PATCH_MAX,
-	type MapAdminDetail,
-	type MapShotStatus,
-} from "@hype/contracts/maps-admin";
+import type { MapAdminDetail, MapShotStatus } from "@hype/contracts/maps-admin";
+import { MAP_SHOTS_PATCH_MAX } from "@hype/contracts/maps-admin";
 import { Button } from "@hype/ui/components/button";
 import { CheckIcon, EyeOffIcon, RotateCcwIcon } from "lucide-react";
 import { useState } from "react";

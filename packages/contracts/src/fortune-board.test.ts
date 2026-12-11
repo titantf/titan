@@ -2,9 +2,8 @@
 // repairing to the next map, an attack on a landmark and the crates of a
 // raid. Every refusal is a FortuneRuleError with its code.
 import { describe, expect, test } from "bun:test";
-
+import type { FortuneBoardCore } from "./fortune-board";
 import {
-	type FortuneBoardCore,
 	fortuneBoardState,
 	fortuneBuild,
 	fortuneCatchUp,
@@ -31,10 +30,10 @@ import {
 	fortuneOpenCrate,
 	fortuneStrike,
 } from "./fortune-combat";
+import type { FortuneErrorCode } from "./fortune-errors";
 import {
 	FORTUNE_ERROR_CODES,
 	FORTUNE_ERRORS,
-	type FortuneErrorCode,
 	FortuneRuleError,
 } from "./fortune-errors";
 import {

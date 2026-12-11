@@ -4,8 +4,8 @@
 // the one creator write path (players-chat `setCreator`). Closing, rejecting
 // or reopening the ticket sets nothing.
 import type { SponsorshipReview } from "@hype/contracts/creator";
+import type { mongoose } from "@hype/db";
 import {
-	type mongoose,
 	SponsorshipRequestModel,
 	SupportTicketModel,
 	UserModel,

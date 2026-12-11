@@ -10,11 +10,13 @@ import {
 	ADVENT_KEEPSAKE_DAYS,
 } from "@hype/contracts/advent-rules";
 import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
-import { AdventCalendarModel, type mongoose } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { AdventCalendarModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
-
-import { type ResolvedPlan, resolveDefaultPlan } from "./plan";
-import { addDays, type CalendarLike, dayStart, utcDayKey } from "./rules";
+import type { ResolvedPlan } from "./plan";
+import { resolveDefaultPlan } from "./plan";
+import type { CalendarLike } from "./rules";
+import { addDays, dayStart, utcDayKey } from "./rules";
 
 export type CalendarDoc = CalendarLike & {
 	_id: mongoose.Types.ObjectId;

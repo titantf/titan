@@ -2,7 +2,8 @@
 // lockers; a pair stays open, a miss closes again on the next pick. Seven tries.
 // With a perfect memory seven tries are always enough, and six are not (see
 // the test).
-import { type Rng, shuffled } from "./rng";
+import type { Rng } from "./rng";
+import { shuffled } from "./rng";
 
 export const LOCKER_KINDS = ["sandvich", "key", "bottle", "gift"] as const;
 export type LockerKind = (typeof LOCKER_KINDS)[number];

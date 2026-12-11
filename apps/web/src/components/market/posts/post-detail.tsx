@@ -21,12 +21,8 @@ import {
 	StaffClose,
 } from "./post-actions";
 import { PostCard, PostHalves, PostState } from "./post-card";
-import {
-	POSTS_KEY,
-	type TradePost,
-	type TradePostDetail,
-	type TradePostOffer,
-} from "./types";
+import type { TradePost, TradePostDetail, TradePostOffer } from "./types";
+import { POSTS_KEY } from "./types";
 
 const OFFER_STATUS: Record<TradeStatus, string> = {
 	accepted: "Accepted",

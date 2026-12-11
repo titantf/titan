@@ -15,7 +15,8 @@ import {
 	VERSION_WAKE_KEY,
 	wakeGamePolls,
 } from "../game/long-poll/wake";
-import { ANY_CHANGE, idOf, type LiveRoute } from "./mapper";
+import type { LiveRoute } from "./mapper";
+import { ANY_CHANGE, idOf } from "./mapper";
 
 export const gameWakeRoutes = (): LiveRoute[] => [
 	{

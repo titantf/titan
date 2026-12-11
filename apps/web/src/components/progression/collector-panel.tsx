@@ -6,11 +6,10 @@ import { cn } from "@hype/ui/lib/utils";
 import { formatNumber } from "@/lib/format";
 
 import { LevelBadge } from "./level-badge";
+import type { CollectorKind, CollectorSet } from "./level-badge-model";
 import {
 	COLLECTOR_RANKS,
 	COLLECTOR_SET_BONUS,
-	type CollectorKind,
-	type CollectorSet,
 	collectorProgress,
 } from "./level-badge-model";
 

@@ -20,7 +20,8 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logEvent } from "../../lib/request-log";
-import { type PolarProductIds, slugFor, userIdOf } from "./polar";
+import type { PolarProductIds } from "./polar";
+import { slugFor, userIdOf } from "./polar";
 import type { ClientSession, ObjectId } from "./types";
 import { notify } from "./users";
 

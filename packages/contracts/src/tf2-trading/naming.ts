@@ -1,4 +1,5 @@
-import { type ItemSpec, KILLSTREAK_NAMES, type Quality } from "./item-spec";
+import type { ItemSpec, Quality } from "./item-spec";
+import { KILLSTREAK_NAMES } from "./item-spec";
 
 const LEADING_THE = /^The /;
 

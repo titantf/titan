@@ -1,11 +1,12 @@
 // User lookup for the admin console (legacy list_users.php search + the
 // player pickers of edit.php / manage.php).
 import { STAFF_ROLE_PATTERN } from "@hype/auth";
-import { hasRole, highestRole, type Role } from "@hype/auth/lib/roles";
+import type { Role } from "@hype/auth/lib/roles";
+import { hasRole, highestRole } from "@hype/auth/lib/roles";
 import type { AdminUserSort } from "@hype/contracts/staff-people";
+import type { mongoose } from "@hype/db";
 import {
 	LedgerEntryModel,
-	type mongoose,
 	ProfileModel,
 	RoleGrantModel,
 	ServerLogModel,
@@ -19,12 +20,8 @@ import { isPlusActive } from "../core/badges";
 import { banHistory } from "./bans";
 import { toServerLogDto } from "./logs";
 import { formatFlags, staffGrantsBySteamId } from "./staff";
-import {
-	NAME_SORT_COLLATION,
-	type UserFilters,
-	userFilter,
-	userSort,
-} from "./user-filters";
+import type { UserFilters } from "./user-filters";
+import { NAME_SORT_COLLATION, userFilter, userSort } from "./user-filters";
 import { loadSessions, profileQuery } from "./user-query";
 
 export const USER_SEARCH_LIMIT = 50;

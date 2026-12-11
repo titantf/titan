@@ -20,8 +20,8 @@ import {
 import type { PageResult } from "@hype/contracts/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
-
-import { type AppEnv, requireRole, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { requireRole, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";

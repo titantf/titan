@@ -5,23 +5,12 @@
 // checked against TF2_HUD_LIMITS; the file name is built here from the
 // layout's name, never taken from the request.
 
-import {
-	TF2_HUD_ERROR_CODES,
-	TF2_HUD_LIMITS,
-	type Tf2HudIssue,
-} from "@hype/contracts/tf2-hud";
-import {
-	FontFileError,
-	type HudLayout,
-	hudLayoutSchema,
-	readFontInfo,
-} from "@hype/tf-hud";
-import {
-	compileHud,
-	type HudBase,
-	HudCompileError,
-	packHud,
-} from "@hype/tf-hud/server";
+import type { Tf2HudIssue } from "@hype/contracts/tf2-hud";
+import { TF2_HUD_ERROR_CODES, TF2_HUD_LIMITS } from "@hype/contracts/tf2-hud";
+import type { HudLayout } from "@hype/tf-hud";
+import { FontFileError, hudLayoutSchema, readFontInfo } from "@hype/tf-hud";
+import type { HudBase } from "@hype/tf-hud/server";
+import { compileHud, HudCompileError, packHud } from "@hype/tf-hud/server";
 
 import { HttpError } from "../../../lib/errors";
 

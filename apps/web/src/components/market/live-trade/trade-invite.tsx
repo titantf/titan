@@ -12,19 +12,11 @@ import {
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { avatarSrc } from "@/components/market/item-tile";
 import { formatClock, joinedText } from "./table-view";
-import {
-	INVITE_TTL_MS,
-	inviteLeft,
-	type TradeState,
-	type ViewerAction,
-} from "./trade-machine";
+import type { TradeState, ViewerAction } from "./trade-machine";
+import { INVITE_TTL_MS, inviteLeft } from "./trade-machine";
 import { TEAM_BUTTON, TEAM_NAME } from "./trade-side";
-import {
-	type LiveTradeSession,
-	otherSeat,
-	type Seat,
-	type TradePlayer,
-} from "./types";
+import type { LiveTradeSession, Seat, TradePlayer } from "./types";
+import { otherSeat } from "./types";
 
 function PlayerAvatar({
 	className,

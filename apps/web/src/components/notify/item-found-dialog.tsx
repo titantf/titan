@@ -1,23 +1,8 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-/**
- * "You have found a new item!": TF2's item-found window, on the site. It
- * opens when you have items that reached you while you were away (play-time
- * drops, gifts, birthday gifts, rewards from staff or the community). Seeing
- * an item here counts: the game will not announce it again when you join.
- *
- * Each item gets a reveal (item-reveal.tsx): it drops onto light and rays in
- * its quality colour, bigger for rarer items, and rarer items come last.
- * Up to five items: one at a time, Next between them, like the game. More
- * than five (a long time away): one window with all of them in a grid.
- * Closing early only counts the items you have seen; the rest wait.
- */
-import {
-	FOUND_HEADLINES,
-	FOUND_LINES,
-	type FoundItem,
-} from "@hype/contracts/found";
+import type { FoundItem } from "@hype/contracts/found";
+import { FOUND_HEADLINES, FOUND_LINES } from "@hype/contracts/found";
 import {
 	Dialog,
 	DialogContent,

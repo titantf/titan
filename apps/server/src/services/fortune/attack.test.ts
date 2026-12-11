@@ -15,6 +15,7 @@ import {
 	spinFortune,
 	switchFortuneTarget,
 } from "./fortune";
+import type { Player } from "./test-helpers";
 import {
 	at,
 	BLANK,
@@ -26,7 +27,6 @@ import {
 	hitBy,
 	hitsOn,
 	opts,
-	type Player,
 	pendingAttack,
 	player,
 	resetFortune,

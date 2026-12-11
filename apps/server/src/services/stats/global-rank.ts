@@ -3,7 +3,8 @@
 // Global board (the {score: -1, _id: 1} index, no documents), shared by every
 // scoped board for a few minutes: a scoped board never counts ranks per row.
 import { GLOBAL_RANK_CAP } from "@hype/contracts/stats-regions";
-import { type mongoose, ProfileModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { ProfileModel } from "@hype/db";
 
 import { cached } from "./cache";
 

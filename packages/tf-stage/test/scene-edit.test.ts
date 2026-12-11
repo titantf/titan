@@ -21,13 +21,13 @@ import {
 	setShot,
 	zoomShot,
 } from "../src/scene-edit";
+import type { SceneInput } from "../src/scene-schema";
 import {
 	MAX_SCENE_MERCS,
 	MAX_ZOOM,
 	MIN_ZOOM,
 	parseScene,
 	SCENE_SCHEMA_VERSION,
-	type SceneInput,
 	STAGE_EXTENT,
 } from "../src/scene-schema";
 

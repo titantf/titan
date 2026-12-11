@@ -12,18 +12,17 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { loadProfileCards } from "../core/user-cards";
-import {
-	type EntryDoc,
-	type EventDoc,
-	type ObjectId,
-	type ParcelDoc,
-	type SantaNotice,
-	type Session,
-	sameId,
-	santaNotify,
-	utcLabel,
+import type {
+	EntryDoc,
+	EventDoc,
+	ObjectId,
+	ParcelDoc,
+	SantaNotice,
+	Session,
 } from "./common";
-import { type Pair, relinkCycle } from "./matching";
+import { sameId, santaNotify, utcLabel } from "./common";
+import type { Pair } from "./matching";
+import { relinkCycle } from "./matching";
 import { returnParcel } from "./parcels";
 
 /** A Secret Santa ban ends this many years after the missed deadline. */

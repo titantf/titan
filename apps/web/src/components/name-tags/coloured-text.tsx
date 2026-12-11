@@ -3,8 +3,8 @@
 // `ColouredText` draws them as coloured runs and never shows a code. Places
 // that take a plain string (aria-label, alt, title, search, notifications)
 // use `plainText` from the same module.
+import type { ColourRun } from "@hype/contracts/colour-codes";
 import {
-	type ColourRun,
 	colourRuns,
 	hasColourCodes,
 	plainText,

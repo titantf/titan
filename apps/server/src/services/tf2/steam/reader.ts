@@ -15,9 +15,12 @@ import {
 	steamUnavailable,
 	unknownPlayer,
 } from "./errors";
-import { isEquipped, readPlayerItems, type SteamItem } from "./player-items";
-import { createSnapshotCache, type Snapshot } from "./snapshot-cache";
-import { STEAM_RETRY_MS, type SteamWebApi } from "./web-api";
+import type { SteamItem } from "./player-items";
+import { isEquipped, readPlayerItems } from "./player-items";
+import type { Snapshot } from "./snapshot-cache";
+import { createSnapshotCache } from "./snapshot-cache";
+import type { SteamWebApi } from "./web-api";
+import { STEAM_RETRY_MS } from "./web-api";
 
 /** A read younger than this is answered without asking Steam. */
 export const STEAM_READ_TTL_MS = 10 * 60_000;

@@ -14,17 +14,18 @@ import { SiteFooter } from "@/components/site/site-footer";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { liveTotals } from "@/components/social/home-rail";
 import { formatNumber } from "@/lib/format";
+import type { Chapters } from "./chapters";
 import {
 	Chapter,
 	ChapterIndex,
-	type Chapters,
 	TEAM,
 	TickerBand,
 	visibleChapters,
 } from "./chapters";
 import { EarnCalculator } from "./earn-calculator";
 import { Hero } from "./hero";
-import { type LandingReads, readLanding } from "./landing-reads";
+import type { LandingReads } from "./landing-reads";
+import { readLanding } from "./landing-reads";
 import { LiveBoard } from "./live-board";
 import { DISPLAY, KICKER, Print, TextLink } from "./parts";
 import { PracticeSafe } from "./practice-safe";

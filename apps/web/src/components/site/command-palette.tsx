@@ -19,7 +19,8 @@ import {
 	useSiteSearch,
 } from "@/components/core/use-site-search";
 import { visibleAdminNavGroups } from "@/config/admin-nav";
-import { isNavVisible, type NavEntry, navGroups } from "@/config/nav";
+import type { NavEntry } from "@/config/nav";
+import { isNavVisible, navGroups } from "@/config/nav";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 

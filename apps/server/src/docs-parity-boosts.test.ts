@@ -11,10 +11,10 @@ import {
 	WITHDRAW_GEMS_PER_REFINED,
 } from "./services/commerce/constants";
 import { calculateLevel, LEVEL_CURVE } from "./services/core/level";
+import type { ServerBoostState } from "./services/game/economy/boosts";
 import {
 	gemsPerDrop,
 	luckyPerCoin,
-	type ServerBoostState,
 	SUPERCHARGE_TIERS,
 	superchargePct,
 	TIME_RATES,
@@ -22,11 +22,8 @@ import {
 	XP_BONUS_PCT,
 	xpBonusPct,
 } from "./services/game/economy/boosts";
-import {
-	isTwilight,
-	type LocalTime,
-	regionTimeZone,
-} from "./services/game/economy/clock";
+import type { LocalTime } from "./services/game/economy/clock";
+import { isTwilight, regionTimeZone } from "./services/game/economy/clock";
 import { doc, usd } from "./testing/docs";
 
 const idleState: ServerBoostState = {

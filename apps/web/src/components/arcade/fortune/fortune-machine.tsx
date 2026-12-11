@@ -17,12 +17,14 @@
 import "./fortune-machine.css";
 
 import type { FortuneOutcome } from "@hype/contracts/fortune";
+import type {
+	FortuneReels,
+	FortuneSymbol,
+} from "@hype/contracts/fortune-catalog";
 import {
 	FORTUNE_NAME,
 	FORTUNE_SYMBOL_NAMES,
 	FORTUNE_SYMBOLS,
-	type FortuneReels,
-	type FortuneSymbol,
 } from "@hype/contracts/fortune-catalog";
 import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";

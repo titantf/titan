@@ -2,16 +2,16 @@
 // (GET /api/social/staff/content: state, author, search, counts, paging) and
 // the staff log rows of staff deletes made with the site's own delete routes.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-
+import type { ContentPage } from "../../testing/staff-content-fixtures";
 import {
 	SOCIAL_STAFF as BASE,
-	type ContentPage,
 	makeComment,
 	makePost,
 	makeWallComment,
 	removeContent as remove,
 	restoreContent as restore,
 } from "../../testing/staff-content-fixtures";
+import type { TestUser } from "../../testing/staff-content-harness";
 import {
 	call,
 	codeOf,
@@ -20,7 +20,6 @@ import {
 	logged,
 	makeUser,
 	setUpCast,
-	type TestUser,
 	tearDown,
 } from "../../testing/staff-content-harness";
 

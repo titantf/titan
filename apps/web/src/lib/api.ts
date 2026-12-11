@@ -7,13 +7,8 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
 import { ENV } from "@/env";
-
-import {
-	ApiError,
-	parseApiResponse,
-	type Query,
-	withQuery,
-} from "./api-client";
+import type { Query } from "./api-client";
+import { ApiError, parseApiResponse, withQuery } from "./api-client";
 import { isMalformedRef, orNotFound, orNull } from "./page-read";
 
 export { ApiError } from "./api-client";

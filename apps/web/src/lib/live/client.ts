@@ -6,19 +6,17 @@
  * stream; without EventSource the tab stays on polling (`fallback`).
  * React-free: `LiveProvider` passes the browser's objects, tests pass fakes.
  */
-import {
-	type EventSourceLike,
-	type LiveClock,
-	type LiveConnection,
-	type LiveStreamSink,
-	openLiveConnection,
+import type {
+	EventSourceLike,
+	LiveClock,
+	LiveConnection,
+	LiveStreamSink,
 } from "./connection";
-import { electLeader, type LockManagerLike } from "./leader";
-import {
-	type LiveRelayMessage,
-	type RelayChannel,
-	readRelayMessage,
-} from "./relay";
+import { openLiveConnection } from "./connection";
+import type { LockManagerLike } from "./leader";
+import { electLeader } from "./leader";
+import type { LiveRelayMessage, RelayChannel } from "./relay";
+import { readRelayMessage } from "./relay";
 
 export interface LiveClientOptions {
 	/** Null when this tab is alone (no BroadcastChannel). */

@@ -5,10 +5,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { clearTestDatabase, resetTestDatabase } from "../../testing/db";
-import {
-	type SessionUser,
-	sessionUserFactory,
-} from "../../testing/session-users";
+import type { SessionUser } from "../../testing/session-users";
+import { sessionUserFactory } from "../../testing/session-users";
 import { loadTestApp } from "../../testing/test-app";
 
 const { app, authEnv } = await loadTestApp();

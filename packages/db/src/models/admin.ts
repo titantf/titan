@@ -6,7 +6,8 @@
 // Staff roles from manage.php live in the core `RoleGrant` (legacy `role`
 // table: nickname, SourceMod flags, expiry) — the single source of truth; the
 // site role on Better Auth `user.role` is derived from its flags.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { exemptLegacy, legacyField, legacyPlugin } from "../lib/legacy";
 import type { LegacyTableEntry } from "../lib/legacy-table-map";

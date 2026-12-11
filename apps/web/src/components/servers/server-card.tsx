@@ -22,7 +22,8 @@ import { FavoriteButton } from "./favorite-toggle";
 import { PingBars, pingSentence } from "./ping-meter";
 import { FaceStack } from "./player-faces";
 import { SeatMeter } from "./seat-meter";
-import { cardFacts, type StatusKind, statusOf } from "./server-status";
+import type { StatusKind } from "./server-status";
+import { cardFacts, statusOf } from "./server-status";
 import { flagEmoji, serverHref, serverName } from "./utils";
 
 const STATUS_ICON: Record<StatusKind, ComponentType<{ className?: string }>> = {

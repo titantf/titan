@@ -31,12 +31,8 @@ import {
 	withEffectFunctions,
 } from "../../inventory";
 import type { ObjectId } from "../core/types";
-import {
-	type ItemDefLike,
-	itemFields,
-	itemRefFilter,
-	slotKeyOfId,
-} from "./common";
+import type { ItemDefLike } from "./common";
+import { itemFields, itemRefFilter, slotKeyOfId } from "./common";
 
 type Query = z.infer<typeof InventoryQuery>;
 

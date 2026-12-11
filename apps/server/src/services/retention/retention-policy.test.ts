@@ -15,7 +15,8 @@ import {
 	RetentionFloorError,
 	retentionCutoff,
 } from "./periods";
-import { type RetentionRule, ruleCollection, ruleName } from "./rule";
+import type { RetentionRule } from "./rule";
+import { ruleCollection, ruleName } from "./rule";
 import { RETENTION_RULES, STATS_SOURCE_RULES } from "./rules";
 import { steamIdsIn } from "./steam-mentions";
 import { runRetention } from "./sweep";

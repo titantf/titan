@@ -1,14 +1,15 @@
 // Database access for content packs.
 import { ContentPackModel } from "@hype/db";
-
+import type {
+	ContentPackManifest,
+	ContentPackSummary,
+	PublishPackInput,
+} from "./manifest";
 import {
-	type ContentPackManifest,
-	type ContentPackSummary,
 	computeManifestHash,
 	computeTreeHash,
 	defaultVersion,
 	manifestEtag,
-	type PublishPackInput,
 	publishPackInput,
 	sortFiles,
 	toManifest,

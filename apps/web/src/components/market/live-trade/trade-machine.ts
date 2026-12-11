@@ -6,16 +6,18 @@
 // trade-rules.ts: states, time limits, who may do what.
 // trade-steps.ts: the players' steps and what clears Ready.
 // This file: invites, connections, vanished items, time, and the dispatcher.
+import type {
+	TradeAction,
+	TradeContext,
+	TradeResult,
+	TradeState,
+} from "./trade-rules";
 import {
 	allowed,
 	graceLeft,
 	idleLeft,
 	inviteLeft,
 	isLive,
-	type TradeAction,
-	type TradeContext,
-	type TradeResult,
-	type TradeState,
 } from "./trade-rules";
 import {
 	changeAmount,

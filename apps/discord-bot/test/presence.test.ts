@@ -1,13 +1,12 @@
 // The presence service's settings and health answer (the gateway client is
 // in presence-gateway.test.ts).
 import { describe, expect, test } from "bun:test";
-
+import type { PresenceIo } from "../src/presence";
 import {
 	DEFAULT_HEALTH_HOST,
 	DEFAULT_HEALTH_PORT,
 	DEFAULT_PRESENCE_TEXT,
 	healthResponse,
-	type PresenceIo,
 	presenceConfig,
 } from "../src/presence";
 

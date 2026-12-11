@@ -1,13 +1,8 @@
 "use client";
 
 import { useState } from "react";
-
-import {
-	EMPTY_DRAFT,
-	type OfferDraft,
-	type Side,
-	type SideDraft,
-} from "./offer-draft";
+import type { OfferDraft, Side, SideDraft } from "./offer-draft";
+import { EMPTY_DRAFT } from "./offer-draft";
 
 /**
  * Both sides of the offer being built, with one updater per kind of change.

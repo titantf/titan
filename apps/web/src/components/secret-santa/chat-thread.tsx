@@ -1,26 +1,19 @@
 "use client";
 
-import {
-	SANTA_CHAT_MAX,
-	SANTA_REPORT_MAX,
-	type SantaMessage,
-	type SantaThreadRef,
-	type SantaThreadView,
+import type {
+	SantaMessage,
+	SantaThreadRef,
+	SantaThreadView,
 } from "@hype/contracts/secret-santa";
+import { SANTA_CHAT_MAX, SANTA_REPORT_MAX } from "@hype/contracts/secret-santa";
 import { Button } from "@hype/ui/components/button";
 import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FlagIcon, SendIcon } from "lucide-react";
-import {
-	type FormEvent,
-	type KeyboardEvent,
-	useEffect,
-	useId,
-	useRef,
-	useState,
-} from "react";
+import type { FormEvent, KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";

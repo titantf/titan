@@ -4,7 +4,8 @@
 // see (the page, the docs, the shop) comes from here, and the docs are pinned
 // to it by apps/server/src/docs-parity-chemistry.test.ts. Zod free: client
 // bundles import it.
-import { CRAFTED_QUALITIES, type CraftedQuality } from "./items";
+import type { CraftedQuality } from "./items";
+import { CRAFTED_QUALITIES } from "./items";
 
 /** The item type of every Chemistry Set definition. */
 export const CHEMISTRY_SET_TYPE = "Chemistry Set";

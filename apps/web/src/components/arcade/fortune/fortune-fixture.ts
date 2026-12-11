@@ -11,9 +11,11 @@
 //   paid=<cents>                                       credits already paid this week
 import { farmWeeklyPay, farmWeekState } from "@hype/contracts/farm-catalog";
 import type { FortunePending, FortuneState } from "@hype/contracts/fortune";
+import type {
+	FortuneBoardCore,
+	FortuneBuilt,
+} from "@hype/contracts/fortune-board";
 import {
-	type FortuneBoardCore,
-	type FortuneBuilt,
 	fortuneBoardState,
 	fortuneBuild,
 	fortuneCheckIn,
@@ -40,10 +42,8 @@ import {
 	fortuneOpenCrate,
 	fortuneStrike,
 } from "@hype/contracts/fortune-combat";
-import {
-	type FortuneErrorCode,
-	FortuneRuleError,
-} from "@hype/contracts/fortune-errors";
+import type { FortuneErrorCode } from "@hype/contracts/fortune-errors";
+import { FortuneRuleError } from "@hype/contracts/fortune-errors";
 import {
 	fortuneLine,
 	fortunePaylines,
@@ -56,13 +56,13 @@ import {
 } from "@hype/contracts/fortune-rules";
 import { ApiError } from "@/lib/api-client";
 import type { FortuneApi } from "./fortune-api";
+import type { Rival } from "./fortune-fixture-data";
 import {
 	FIXTURE_LINES,
 	FIXTURE_ME,
 	fixtureCard,
 	fixtureHits,
 	fixtureRivals,
-	type Rival,
 } from "./fortune-fixture-data";
 
 type Pending =

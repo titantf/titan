@@ -26,12 +26,12 @@ import {
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
 import { SupportError } from "./errors";
+import type { StaffApplicationInput } from "./submissions";
 import {
 	applicationOverview,
 	getCandidate,
 	listCandidates,
 	raiseConcern,
-	type StaffApplicationInput,
 	staffApplicationMarkdown,
 	submitStaffApplication,
 	supportCandidate,

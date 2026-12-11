@@ -6,7 +6,8 @@
 // weddings_marriages, weddings_proposals. Legacy unix INT timestamps become
 // `Date`; legacy Steam3 steamids become SteamID64 strings (`steamId`) plus an
 // ObjectId user ref where the row belongs to a site user.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import type { LegacyTableEntry } from "../lib/legacy-table-map";

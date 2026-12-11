@@ -2,21 +2,11 @@
 // paginated (`{ items, nextCursor }`), markdown rendered server-side.
 
 import { VoteCommentModel, WorkshopCommentModel } from "@hype/db";
-import {
-	type CursorPage,
-	cursorFilter,
-	cursorPage,
-} from "@hype/db/lib/pagination";
+import type { CursorPage } from "@hype/db/lib/pagination";
+import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { renderContentMarkdown } from "../core/format";
-
-import {
-	type Actor,
-	type AuthorView,
-	authorOf,
-	loadAuthors,
-	type ObjectId,
-	toObjectId,
-} from "./common";
+import type { Actor, AuthorView, ObjectId } from "./common";
+import { authorOf, loadAuthors, toObjectId } from "./common";
 import { findVisibleSubmission } from "./submission-queries";
 import { findVisibleVote } from "./vote-queries";
 

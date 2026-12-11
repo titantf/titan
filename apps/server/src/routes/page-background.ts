@@ -11,13 +11,15 @@
 // has its own body limit (UPLOAD_BODY_LIMITS in app.ts); the picture is read
 // by its bytes and always stored as a fresh WebP (services/page-background).
 
+import type {
+	PageBackgroundRemoved,
+	PageBackgroundSaved,
+} from "@hype/contracts/page-background";
 import {
 	PAGE_BACKGROUND_ERROR_CODES as CODES,
 	PAGE_BACKGROUND_LIMITS as LIMITS,
 	PAGE_BACKGROUND_FIELD,
 	PAGE_BACKGROUND_TYPE,
-	type PageBackgroundRemoved,
-	type PageBackgroundSaved,
 } from "@hype/contracts/page-background";
 import {
 	pageBackgroundRemovedSchema,
@@ -27,14 +29,8 @@ import {
 import { noQuerySchema } from "@hype/contracts/tf2-shared/query";
 import { Hono } from "hono";
 import { z } from "zod";
-
-import {
-	type AppEnv,
-	currentUser,
-	rateLimit,
-	requireUser,
-	validate,
-} from "../lib/http";
+import type { AppEnv } from "../lib/http";
+import { currentUser, rateLimit, requireUser, validate } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { preparePicture } from "../services/page-background/picture";

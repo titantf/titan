@@ -1,12 +1,14 @@
 // The filters of the news manager, as they sit in the address bar. `state`,
 // `q`, `sort` and `pinned` belong to the open view and are reset when the
 // view changes; an empty `sort` means the default order of that list.
+import type {
+	StaffNewsSort,
+	StaffPostKind,
+	StaffPostSort,
+} from "@hype/contracts/staff-events-news";
 import {
 	STAFF_NEWS_SORTS,
 	STAFF_POST_SORTS,
-	type StaffNewsSort,
-	type StaffPostKind,
-	type StaffPostSort,
 } from "@hype/contracts/staff-events-news";
 
 export type NewsView = "game" | StaffPostKind;

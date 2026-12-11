@@ -5,7 +5,8 @@ import { Hono } from "hono";
 
 import type { AppEnv } from "../../../lib/http";
 import { setTestEnv } from "../../../testing/test-env";
-import { makeUser, type Oid, testDbUrl } from "../test-helpers";
+import type { Oid } from "../test-helpers";
+import { makeUser, testDbUrl } from "../test-helpers";
 
 // The server modules connect to DATABASE_URL on import.
 setTestEnv({ DATABASE_URL: testDbUrl("supply-routes"), JOBS_ENABLED: "false" });

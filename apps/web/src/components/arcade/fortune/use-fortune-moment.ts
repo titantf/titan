@@ -16,11 +16,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import type { FortuneRaidCrate } from "./fortune-raid";
-import {
-	FORTUNE_KEY,
-	type useFortuneActions,
-	useSecondsSince,
-} from "./use-fortune";
+import type { useFortuneActions } from "./use-fortune";
+import { FORTUNE_KEY, useSecondsSince } from "./use-fortune";
 
 /** A crate shakes at least this long before it opens. */
 const MIN_OPEN_MS = 450;

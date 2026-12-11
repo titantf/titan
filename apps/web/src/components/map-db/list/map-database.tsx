@@ -8,15 +8,12 @@ import { useCallback, useTransition } from "react";
 import { resultsLabel } from "./filters";
 import type { MapDatabaseData } from "./load-maps";
 import { EmptyDatabase, MapListError, NoResults } from "./map-list-states";
-import { type ListNavigate, MapToolbar } from "./map-toolbar";
+import type { ListNavigate } from "./map-toolbar";
+import { MapToolbar } from "./map-toolbar";
 import { MapWall } from "./map-wall";
 import { NewMapsShelf } from "./new-maps-shelf";
-import {
-	isFiltered,
-	listHref,
-	listQuery,
-	type MapListState,
-} from "./url-state";
+import type { MapListState } from "./url-state";
+import { isFiltered, listHref, listQuery } from "./url-state";
 
 /**
  * /maps: search, sort and mode chips, the "New maps" shelf, then the wall.

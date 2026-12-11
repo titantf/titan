@@ -1,9 +1,9 @@
 import { cn } from "@hype/ui/lib/utils";
+import type { LucideIcon } from "lucide-react";
 import {
 	CheckIcon,
 	CoinsIcon,
 	FrameIcon,
-	type LucideIcon,
 	PackageIcon,
 	ShieldIcon,
 	TicketIcon,

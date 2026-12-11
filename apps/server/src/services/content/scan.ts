@@ -4,9 +4,8 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-
+import type { ContentFileInput } from "./manifest";
 import {
-	type ContentFileInput,
 	contentUrl,
 	isSafeContentPath,
 	sortFiles,

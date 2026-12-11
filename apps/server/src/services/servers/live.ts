@@ -3,10 +3,10 @@
 // load_playercount.php). Charts: ./stats.
 
 import { pingTarget } from "@hype/contracts/servers";
+import type { mongoose } from "@hype/db";
 import {
 	GameServerModel,
 	HEARTBEAT_TF2_CLASSES,
-	type mongoose,
 	ProfileModel,
 	UserModel,
 } from "@hype/db";
@@ -22,8 +22,10 @@ import {
 	prettyMissionName,
 	teamName,
 } from "./format";
-import { type DailyRaidInfo, getDailyRaid } from "./integrations";
-import { type LiveRow, liveRows, liveRowsOf } from "./live-state/read";
+import type { DailyRaidInfo } from "./integrations";
+import { getDailyRaid } from "./integrations";
+import type { LiveRow } from "./live-state/read";
+import { liveRows, liveRowsOf } from "./live-state/read";
 import { loadLive } from "./live-state/store";
 import type { LiveState } from "./live-state/types";
 import { LISTED_SERVERS } from "./servers-live";

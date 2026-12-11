@@ -1,10 +1,12 @@
 "use client";
 
+import type {
+	StaffBulkAddResult,
+	StaffMap,
+} from "@hype/contracts/staff-maps-commands";
 import {
 	MAP_NAME_RE,
 	parseMapNames,
-	type StaffBulkAddResult,
-	type StaffMap,
 } from "@hype/contracts/staff-maps-commands";
 import { Button } from "@hype/ui/components/button";
 import {

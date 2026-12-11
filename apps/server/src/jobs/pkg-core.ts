@@ -1,8 +1,8 @@
 // Work package: core — scheduled jobs.
 import { STAFF_ROLE_PATTERN } from "@hype/auth";
+import type { mongoose } from "@hype/db";
 import {
 	DeviceSessionModel,
-	type mongoose,
 	RoleGrantModel,
 	SessionModel,
 	UserModel,
@@ -12,7 +12,8 @@ import { ENV } from "../env.server";
 import { runDueDeletions } from "../services/core/account-data/requests";
 import { syncRoleGrant } from "../services/core/roles";
 import { runTitleAwards } from "../services/titles/award";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 /**
  * Titles of the day and the weekly region owners (services/titles/award.ts).

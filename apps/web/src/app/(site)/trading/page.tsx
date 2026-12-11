@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-
+import type { TradingView } from "@/components/market/trading-views";
 import {
 	OffersList,
 	TradeFaq,
 	TradeUrlCard,
 	TradingNav,
-	type TradingView,
 } from "@/components/market/trading-views";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";

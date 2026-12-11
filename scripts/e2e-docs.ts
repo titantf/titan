@@ -13,7 +13,8 @@
  * baked into the build, default https://titan.example), E2E_CHROMIUM.
  * Needs no database. After a run: `rm -rf apps/fumadocs/.next`.
  */
-import { type ChildProcess, spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
+import { spawn } from "node:child_process";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 

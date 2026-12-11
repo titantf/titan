@@ -5,7 +5,8 @@ import {
 	USER_BADGE_LABELS,
 	userBadge,
 } from "../core/user-cards";
-import { type ObjectId, Types } from "./mongo";
+import type { ObjectId } from "./mongo";
+import { Types } from "./mongo";
 
 export type { ForumAuthor, ForumBadge } from "@hype/contracts/forum";
 

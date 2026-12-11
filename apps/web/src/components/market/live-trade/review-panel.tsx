@@ -5,10 +5,11 @@ import { LockIcon } from "lucide-react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { describeSide } from "@/components/market/offer-summary";
 import { formatCredits } from "@/lib/format";
-
-import { confirmOpensIn, type TradeState } from "./trade-machine";
+import type { TradeState } from "./trade-machine";
+import { confirmOpensIn } from "./trade-machine";
 import { estimateOffer } from "./trade-safety";
-import { type LiveTradeSession, otherSeat } from "./types";
+import type { LiveTradeSession } from "./types";
+import { otherSeat } from "./types";
 
 /**
  * The final review, in words: what leaves, what arrives, and what Confirm

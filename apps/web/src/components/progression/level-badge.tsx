@@ -1,15 +1,13 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, useId } from "react";
-
+import type { ReactNode } from "react";
+import { useId } from "react";
+import type { CareerRank, CollectorKind, SeasonRim } from "./level-badge-model";
 import {
-	type CareerRank,
-	type CollectorKind,
 	careerLabel,
 	careerRank,
 	collectorLabel,
-	type SeasonRim,
 	seasonLabel,
 	seasonRank,
 	tierNumeral,

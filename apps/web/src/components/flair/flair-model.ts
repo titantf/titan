@@ -1,11 +1,10 @@
 // Pure helpers of the flair wrappers (no React, no DOM): which art to draw for
 // a loadout, the class names of each item, and the viewer rule of "Show other
 // players' flair". Tested in flair-model.test.ts.
+import type { FlairKind, FlairLoadout } from "@hype/contracts/flair-catalog";
 import {
 	cleanLoadout,
 	FLAIR_KINDS,
-	type FlairKind,
-	type FlairLoadout,
 	findFlairItem,
 } from "@hype/contracts/flair-catalog";
 

@@ -17,8 +17,8 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { join, relative } from "node:path";
-
-import { BUILD, GAME, type LiveConfig, ROOT, SCRIPTING, TESTS } from "./config";
+import type { LiveConfig } from "./config";
+import { BUILD, GAME, ROOT, SCRIPTING, TESTS } from "./config";
 import type { ArtifactName } from "./runtime";
 
 const SM = "addons/sourcemod";

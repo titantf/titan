@@ -7,8 +7,8 @@
 import { randomBytes } from "node:crypto";
 
 import type { Logger } from "pino";
-
-import { BackendError, type LeaseBackend } from "./backend";
+import type { LeaseBackend } from "./backend";
+import { BackendError } from "./backend";
 import type { HealthStatus } from "./health";
 
 export class LeaseHeldError extends Error {

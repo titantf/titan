@@ -50,7 +50,8 @@ import {
 } from "@hype/contracts/idempotency";
 import { IDEMPOTENCY_TTL_MS, IdempotencyRecordModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
-import { type CommitHook, runWithCommitHook } from "@hype/db/lib/tx";
+import type { CommitHook } from "@hype/db/lib/tx";
+import { runWithCommitHook } from "@hype/db/lib/tx";
 import type { Context, MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
 import { HttpError } from "./errors";

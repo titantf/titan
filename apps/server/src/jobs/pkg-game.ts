@@ -12,7 +12,8 @@ import { presentationGamemodesGameJobs } from "../services/game/presentation-gam
 import { questsLawGameJobs } from "../services/game/quests-law/jobs";
 import { serverAdminGameJobs } from "../services/game/server-admin/jobs";
 import { storeGameJobs } from "../services/game/store/jobs";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 /**
  * Refresh the sessions of players the live server state lists, then

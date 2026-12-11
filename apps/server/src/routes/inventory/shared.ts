@@ -2,21 +2,16 @@
 import { ProfileModel } from "@hype/db";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 import { z } from "zod";
-
+import type { AppContext, ProfileDoc } from "../../lib/http";
 import {
-	type AppContext,
 	currentProfile,
 	HttpError,
 	notFound,
 	objectId,
-	type ProfileDoc,
 	rateLimit,
 } from "../../lib/http";
-import {
-	LOADOUT_PRESETS,
-	LOADOUT_SLOTS,
-	type Owner,
-} from "../../services/inventory";
+import type { Owner } from "../../services/inventory";
+import { LOADOUT_PRESETS, LOADOUT_SLOTS } from "../../services/inventory";
 
 export const ownerOf = (profile: ProfileDoc): Owner => ({
 	steamId: profile.steamId,

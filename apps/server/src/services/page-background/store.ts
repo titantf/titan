@@ -6,8 +6,8 @@
 import { createHash } from "node:crypto";
 
 import { PAGE_BACKGROUND_TYPE } from "@hype/contracts/page-background";
-
-import { gridFsStorage, type UploadStorage } from "../workshop/upload-storage";
+import type { UploadStorage } from "../workshop/upload-storage";
+import { gridFsStorage } from "../workshop/upload-storage";
 
 /** GridFS bucket of the page backgrounds (`page_backgrounds.files` / `.chunks`). */
 export const PAGE_BACKGROUND_BUCKET = "page_backgrounds";

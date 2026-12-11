@@ -4,7 +4,8 @@ import type { CSSProperties } from "react";
 
 import { formatDateTime } from "@/lib/format";
 import { clockText, timeLeftWords } from "./auction-clock";
-import { type AuctionPhase, closingShare } from "./auction-rules";
+import type { AuctionPhase } from "./auction-rules";
+import { closingShare } from "./auction-rules";
 
 /** "Ended Dec 3, 2026, 8:14 PM" in the viewer's time zone. */
 export function EndTime({

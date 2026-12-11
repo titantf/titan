@@ -24,20 +24,19 @@ import { ProfileModel } from "@hype/db";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 import { Hono } from "hono";
 import { z } from "zod";
-
+import type { AppEnv, ProfileDoc } from "../lib/http";
 import {
-	type AppEnv,
 	currentProfile,
 	HttpError,
 	objectId,
-	type ProfileDoc,
 	rateLimit,
 	requireRole,
 	requireUser,
 	validate,
 } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
-import { describe, type RouteError } from "../lib/route-meta";
+import type { RouteError } from "../lib/route-meta";
+import { describe } from "../lib/route-meta";
 import {
 	abandonSet,
 	addCopies,

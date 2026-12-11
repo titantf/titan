@@ -17,15 +17,11 @@ import { useMe } from "@/hooks/use-me";
 
 import { LoadMore, useCursorList } from "../use-cursor-list";
 import { BoardFilterBar } from "./board-filters";
-import {
-	type BoardFilters,
-	boardParams,
-	boardUrl,
-	hasFilters,
-	NO_FILTERS,
-} from "./board-query";
+import type { BoardFilters } from "./board-query";
+import { boardParams, boardUrl, hasFilters, NO_FILTERS } from "./board-query";
 import { PostCard } from "./post-card";
-import { POSTS_KEY, type TradePost, type TradePostPage } from "./types";
+import type { TradePost, TradePostPage } from "./types";
+import { POSTS_KEY } from "./types";
 
 function EmptyBoard({
 	filtered,

@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 
 import { describe, expect, test } from "bun:test";
-
+import type { MarketFilters } from "./filters";
 import {
 	activeFilterCount,
 	browseApiQuery,
@@ -9,7 +9,6 @@ import {
 	DEFAULT_MARKET_FILTERS,
 	isFiltered,
 	isPersonal,
-	type MarketFilters,
 	marketFiltersQuery,
 	marketViewQuery,
 	parseMarketFilters,

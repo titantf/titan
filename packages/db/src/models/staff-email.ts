@@ -3,7 +3,8 @@
 // inbox of their own (apps/server/src/services/admin/email). Cloudflare holds
 // the live state (the routing rule, the destination address and whether it is
 // verified); this row is what hype asked for and which rule is hype's.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

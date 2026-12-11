@@ -18,14 +18,8 @@ import { mongoose } from "@hype/db";
 import { MAX_LIMIT } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
-
-import {
-	type AppEnv,
-	currentUser,
-	rateLimit,
-	requireUser,
-	validate,
-} from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { currentUser, rateLimit, requireUser, validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { followCounts, listFollows } from "../../services/social/follow-lists";
 import { followStatus, setFollow } from "../../services/social/follows";

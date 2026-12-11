@@ -34,8 +34,8 @@
 import { STAFF_ROLE_PATTERN } from "@hype/auth";
 import { ServerLogModel, UserModel } from "@hype/db";
 import { Hono } from "hono";
-
-import { type AppEnv, currentUser, requireRole } from "../lib/http";
+import type { AppEnv } from "../lib/http";
+import { currentUser, requireRole } from "../lib/http";
 import { describe } from "../lib/route-meta";
 import { activityRoutes } from "./admin/activity";
 import { contentRoutes } from "./admin/content";

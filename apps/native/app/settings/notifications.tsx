@@ -1,10 +1,12 @@
+import type {
+	NotificationPreferences,
+	PushTokenDto,
+	PushTokenList,
+	UpdateNotificationPreferencesRequest,
+} from "@hype/contracts/push";
 import {
 	MAX_PUSH_TOKENS_PER_USER,
-	type NotificationPreferences,
 	PUSH_CATEGORIES,
-	type PushTokenDto,
-	type PushTokenList,
-	type UpdateNotificationPreferencesRequest,
 } from "@hype/contracts/push";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, useToast } from "heroui-native";
@@ -36,12 +38,12 @@ import {
 	deviceTimeZone,
 	mergePreferences,
 } from "@/lib/notification-prefs";
+import type { PushPermission } from "@/lib/push";
 import {
 	getPushPermission,
 	isPushOptedOut,
 	isThisDevice,
 	optOutThisDevice,
-	type PushPermission,
 	requestPushPermission,
 	syncPushRegistration,
 } from "@/lib/push";

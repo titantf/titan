@@ -8,12 +8,8 @@ import Link from "next/link";
 import { api } from "@/lib/api-client";
 
 import { MiniItem } from "../item-tile";
-import {
-	POSTS_KEY,
-	postHref,
-	type TradePost,
-	type TradePostPage,
-} from "./types";
+import type { TradePost, TradePostPage } from "./types";
+import { POSTS_KEY, postHref } from "./types";
 
 const STRIP_POSTS = 3;
 

@@ -1,9 +1,9 @@
 // Report errors caught by the browser error boundaries to the API
 // (`POST /api/core/client-errors`), so client-side crashes are visible next to
 // the server's events. Best effort, deduplicated, at most a few per page load.
+import type { ClientErrorReportBase } from "@hype/contracts/http-client";
 import {
 	CLIENT_ERRORS_PATH,
-	type ClientErrorReportBase,
 	clientErrorFields,
 	createReportGate,
 } from "@hype/contracts/http-client";

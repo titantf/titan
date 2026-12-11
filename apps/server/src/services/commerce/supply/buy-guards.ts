@@ -8,7 +8,8 @@ import { CommerceError, isDuplicateKey } from "../errors";
 import type { StoreItemLean } from "../items";
 import type { PurchaseLine } from "../purchase";
 import type { ClientSession } from "../types";
-import { type Id, isLimited, type OfferLean, offerState } from "./dto";
+import type { Id, OfferLean } from "./dto";
+import { isLimited, offerState } from "./dto";
 import { offerNotFound } from "./offers";
 
 export type Expected = Pick<SupplyBuyRequest, "currency" | "price">;

@@ -7,7 +7,8 @@
 // admin. The row flags the charge for a refund and the subscription for a
 // cancel; staff do both in Polar. The webhook never calls Polar itself, and
 // the job commerce-stop-banned-renewals alerts while rows stay open.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

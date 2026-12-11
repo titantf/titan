@@ -4,15 +4,16 @@
 // owner; the author is the session user. Reporting a comment is in
 // comments-report.routes.test.ts.
 import { describe, expect, test } from "bun:test";
-
+import type {
+	CommentDeleted,
+	TradeComment,
+} from "@hype/contracts/tf2-trading/comments";
 import {
-	type CommentDeleted,
 	commentDeletedSchema,
 	MAX_COMMENT_LENGTH,
-	type TradeComment,
 	tradeCommentSchema,
 } from "@hype/contracts/tf2-trading/comments";
-
+import type { SessionUser } from "./testing/kit";
 import {
 	call,
 	exhaustLimit,
@@ -21,7 +22,6 @@ import {
 	makeUser,
 	ok,
 	registerOutpostSuite,
-	type SessionUser,
 	setHidden,
 } from "./testing/kit";
 import { UNKNOWN_ID } from "./testing/moderation";

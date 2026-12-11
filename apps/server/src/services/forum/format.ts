@@ -16,7 +16,8 @@ import {
 	excerpt,
 	renderMarkdown,
 } from "../../lib/sanitize";
-import { type EmoteLite, findEmotesByNames } from "./emotes";
+import type { EmoteLite } from "./emotes";
+import { findEmotesByNames } from "./emotes";
 
 export interface MentionTarget {
 	name: string;

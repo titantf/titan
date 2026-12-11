@@ -3,7 +3,8 @@
 // posts themselves come from the browse lists filtered by owner. Public.
 
 import type { PostKind, TraderPage } from "@hype/contracts/tf2-trading/posts";
-import { type Tf2PostDoc, Tf2TradePostModel } from "@hype/db";
+import type { Tf2PostDoc } from "@hype/db";
+import { Tf2TradePostModel } from "@hype/db";
 
 import { notFound } from "../errors";
 import { asFilter, LIVE_FILTER } from "../posts/post-store";

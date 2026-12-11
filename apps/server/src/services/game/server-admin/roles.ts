@@ -10,19 +10,12 @@
 // - Titan+ (`Profile.plusUntil` in the future → custom4 + custom6, `rt`).
 // Expired grants contribute nothing (legacy `isActive(expire)`; the core
 // `core-expire-role-grants` job demotes `User.role` once they expire).
-import {
-	hasRole,
-	highestRole,
-	outranks,
-	type Role,
-} from "@hype/auth/lib/roles";
-import {
-	type mongoose,
-	ProfileModel,
-	RoleGrantModel,
-	UserModel,
-} from "@hype/db";
-import { PLUS_GAME_FLAGS, type RolesSection } from "@hype/game-contract";
+import type { Role } from "@hype/auth/lib/roles";
+import { hasRole, highestRole, outranks } from "@hype/auth/lib/roles";
+import type { mongoose } from "@hype/db";
+import { ProfileModel, RoleGrantModel, UserModel } from "@hype/db";
+import type { RolesSection } from "@hype/game-contract";
+import { PLUS_GAME_FLAGS } from "@hype/game-contract";
 import type { z } from "zod";
 import { DEFAULT_STAFF_FLAGS } from "../../admin/staff";
 import { isPlusActive } from "../../core/badges";

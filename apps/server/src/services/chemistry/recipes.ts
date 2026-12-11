@@ -3,18 +3,14 @@
 // a set for that pair is dropped, bought or granted. Concurrent first
 // creations make one definition (claim on the target, unique indexes as a
 // backstop, the loser's transaction retries and finds the winner's).
+import type { ChemistryRarity } from "@hype/contracts/chemistry-rules";
 import {
 	CHEMISTRY_RULES,
 	CHEMISTRY_SET_TYPE,
-	type ChemistryRarity,
 	chemistrySetName,
 } from "@hype/contracts/chemistry-rules";
-import {
-	ChemistryRecipeModel,
-	cleanItemName,
-	type mongoose,
-	StoreItemModel,
-} from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { ChemistryRecipeModel, cleanItemName, StoreItemModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import type { ClientSession, Id, StoreItemDoc } from "../inventory/items";

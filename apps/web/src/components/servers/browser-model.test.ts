@@ -1,9 +1,8 @@
 import { describe, expect, test } from "bun:test";
-
+import type { Filters } from "./browser-model";
 import {
 	bestPing,
 	bestRow,
-	type Filters,
 	kindsPresent,
 	NO_FILTERS,
 	pingTargets,

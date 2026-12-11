@@ -10,8 +10,8 @@ import { KeyRoundIcon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 
 import { countLabel } from "@/lib/format";
-
-import { type KeyOrder, keysFor, type TradebotConfig } from "../types";
+import type { KeyOrder, TradebotConfig } from "../types";
+import { keysFor } from "../types";
 import { KeyCard } from "./key-card";
 import { closedNotice, monthsValid, planSavings } from "./view";
 

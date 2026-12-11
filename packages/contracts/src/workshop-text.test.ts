@@ -4,23 +4,15 @@
 // symbols, its word filter, {name} in the three messages and {team} only in
 // the Join Team Message.
 import { describe, expect, test } from "bun:test";
-
-import {
-	DIVIDER_SYMBOLS,
-	ITEM_EFFECTS,
-	type ItemEffectSpec,
-} from "./item-effects";
+import type { ItemEffectSpec } from "./item-effects";
+import { DIVIDER_SYMBOLS, ITEM_EFFECTS } from "./item-effects";
 import {
 	BLOCKED_WORDS,
 	ITEM_TEXT_PALETTE,
 	PLAIN_TEXT_MESSAGES,
 } from "./item-text-rules";
-import {
-	DESIGNER_KINDS,
-	type DesignerKindId,
-	designerKind,
-	isTextKind,
-} from "./workshop-designer";
+import type { DesignerKindId } from "./workshop-designer";
+import { DESIGNER_KINDS, designerKind, isTextKind } from "./workshop-designer";
 import {
 	decodeTagText,
 	encodeTagText,

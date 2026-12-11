@@ -9,14 +9,16 @@ import {
 	itemKindFitsType,
 	itemKindOf,
 } from "@hype/contracts/staff-item-kinds";
+import type {
+	StaffItemFieldChange,
+	StaffItemFieldKey,
+	StaffItemValues,
+} from "@hype/contracts/staff-item-registry";
 import {
 	canEditStaffItemField,
 	STAFF_ITEM_FIELD_BY_KEY,
 	STAFF_ITEM_LEVEL_MAX,
 	STAFF_ITEM_PRICE_MAX,
-	type StaffItemFieldChange,
-	type StaffItemFieldKey,
-	type StaffItemValues,
 	staffItemSalePrice,
 } from "@hype/contracts/staff-item-registry";
 import type { StaffItemFunctionSpec } from "@hype/contracts/staff-items";

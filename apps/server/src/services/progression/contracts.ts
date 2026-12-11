@@ -8,13 +8,13 @@
 // contracts are deleted, and runs of disabled contracts (plus their per-run
 // tasks) are deleted. Finally all game servers get a "New contracts have
 // restocked!" broadcast.
+import type { mongoose } from "@hype/db";
 import {
 	ContractModel,
 	ContractOfferModel,
 	ContractRunModel,
 	ContractTaskModel,
 	GameServerModel,
-	type mongoose,
 	RconCommandModel,
 	STAFF_CONTRACT_FILTER,
 } from "@hype/db";

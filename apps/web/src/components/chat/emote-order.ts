@@ -2,12 +2,8 @@
 // loads the whole catalogue (the emote picker needs every emote).
 import type { EmoteItem } from "@hype/contracts/chat";
 import type { EmoteSort } from "@hype/contracts/chat-lists";
-import {
-	byText,
-	byValue,
-	type Compare,
-	sortRows,
-} from "@hype/contracts/list-options";
+import type { Compare } from "@hype/contracts/list-options";
+import { byText, byValue, sortRows } from "@hype/contracts/list-options";
 
 const createdAt = (e: EmoteItem) => new Date(e.createdAt);
 

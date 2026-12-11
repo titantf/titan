@@ -10,10 +10,10 @@
 // transaction: an item is in exactly one inventory or one wrapped parcel, a
 // parcel is delivered or returned once, and a double click, a replay or two
 // racing requests cannot copy or lose anything.
+import type { SantaGiftInput } from "@hype/contracts/secret-santa";
 import {
 	SANTA_CARD_MAX,
 	SANTA_GIFT_MAX_ITEMS,
-	type SantaGiftInput,
 } from "@hype/contracts/secret-santa";
 import {
 	InventoryItemModel,
@@ -29,24 +29,20 @@ import {
 	unwrapFromParcel,
 	wrapInParcel,
 } from "../inventory/item-gateway-parcel";
-import {
-	type EntryDoc,
-	type EventDoc,
-	type Id,
-	type ObjectId,
-	type ParcelDoc,
-	type ParcelItemDoc,
-	type SantaActor,
-	SantaError,
-	type Session,
+import type {
+	EntryDoc,
+	EventDoc,
+	Id,
+	ObjectId,
+	ParcelDoc,
+	ParcelItemDoc,
+	SantaActor,
+	Session,
 } from "./common";
+import { SantaError } from "./common";
 import { cleanNote } from "./entries";
-import {
-	type GiftDef,
-	giftValues,
-	isCurrencyLike,
-	loadGiftDefs,
-} from "./gift-rules";
+import type { GiftDef } from "./gift-rules";
+import { giftValues, isCurrencyLike, loadGiftDefs } from "./gift-rules";
 import { requireEvent } from "./schedule";
 
 interface InventoryRow {

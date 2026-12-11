@@ -5,7 +5,8 @@
 // transaction, so concurrent waters, plants and harvests can not both apply.
 // A harvest flips the crop off the plot (one conditional update) and inserts a
 // FarmHarvest row unique on the crop's `runId`: a crop pays once.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

@@ -40,18 +40,16 @@ import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { AuthorChip } from "./author-chip";
-import { type CommentsData, ThreadComments } from "./comments";
+import type { CommentsData } from "./comments";
+import { ThreadComments } from "./comments";
 import { EmotePicker } from "./emote-picker";
 import { ForumMarkdown } from "./forum-markdown";
 import { PollCard } from "./poll-card";
 import { TagPill } from "./tag-pill";
 import { Reactions, Stats } from "./thread-stats";
 import type { ThreadDetail } from "./types";
-import {
-	type ThreadActions,
-	threadKey,
-	useThreadActions,
-} from "./use-thread-actions";
+import type { ThreadActions } from "./use-thread-actions";
+import { threadKey, useThreadActions } from "./use-thread-actions";
 
 export { threadKey } from "./use-thread-actions";
 

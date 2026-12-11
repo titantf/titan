@@ -1,13 +1,13 @@
 // The Climb leaderboard: the best floor of each player on today's daily tower
 // and of all time, with the class of that run. Rows carry the same public
 // player card as every other board (stats/player-ref) and nothing more.
-import {
-	CLIMB_BOARD_SIZE,
-	type ClimbBoard,
-	type ClimbBoardRow,
-	type ClimbClass,
-	type ClimbLeaderboard,
+import type {
+	ClimbBoard,
+	ClimbBoardRow,
+	ClimbClass,
+	ClimbLeaderboard,
 } from "@hype/contracts/climb";
+import { CLIMB_BOARD_SIZE } from "@hype/contracts/climb";
 import { dailyNumber } from "@hype/contracts/climb-engine";
 import { ClimbBestModel, mongoose } from "@hype/db";
 

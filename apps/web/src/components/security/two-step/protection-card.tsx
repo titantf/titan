@@ -9,11 +9,11 @@ import { OptionSelect, SettingsCard } from "@/components/core/setting-controls";
 import { formatCredits } from "@/lib/format";
 
 import { RECOVERY_WAIT_DAYS, REMEMBER_DAYS } from "./prompt-state";
+import type { ProtectionChoices } from "./protection";
 import {
 	DEFAULT_PROTECTION,
 	FRESH_FOR_MS,
 	PROTECTION_ROWS,
-	type ProtectionChoices,
 	SALE_AMOUNTS,
 } from "./protection";
 

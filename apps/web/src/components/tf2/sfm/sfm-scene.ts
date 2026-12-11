@@ -2,25 +2,29 @@
 // from its choices to the scene document the stage plays (@hype/tf-stage).
 // No React here.
 
+import type {
+	ClassCatalog,
+	ClipInfo,
+	LoadoutItem,
+	LookId,
+	SceneGaze,
+	SceneInput,
+	TfClass,
+	UnusualEffectId,
+} from "@hype/tf-stage";
 import {
-	type ClassCatalog,
-	type ClipInfo,
 	catalogItem,
-	type LoadoutItem,
-	type LookId,
 	loadoutItemSchema,
 	SCENE_SCHEMA_VERSION,
-	type SceneGaze,
-	type SceneInput,
-	type TfClass,
 	UNUSUAL_BY_TF_ID,
-	type UnusualEffectId,
 } from "@hype/tf-stage";
-
-import { type Kit, kitPicks, type WeaponSlot } from "../loadout-kit";
-import { LEAD, type Mark } from "./sfm-mark";
+import type { Kit, WeaponSlot } from "../loadout-kit";
+import { kitPicks } from "../loadout-kit";
+import type { Mark } from "./sfm-mark";
+import { LEAD } from "./sfm-mark";
 import type { Stand } from "./sfm-sets";
-import { type ReelShot, shotKey } from "./sfm-shots";
+import type { ReelShot } from "./sfm-shots";
+import { shotKey } from "./sfm-shots";
 
 const LOOP_SECONDS = 5;
 const MIN_SECONDS = 2;

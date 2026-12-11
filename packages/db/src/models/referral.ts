@@ -1,7 +1,8 @@
 // Core package: Referral (legacy `referral` table). Split out of ./core, which
 // re-exports it. One row per referred user (unique), so a referral can be
 // claimed once; the reward itself is paid later, once (see `status`).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

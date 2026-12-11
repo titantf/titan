@@ -11,7 +11,8 @@ import {
 	CREATION_KINDS,
 	VISIBILITIES,
 } from "@hype/contracts/tf2-creations/common";
-import { type InferSchemaType, Schema, type Types } from "mongoose";
+import type { InferSchemaType, Types } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

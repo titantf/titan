@@ -6,7 +6,8 @@
 // - GameSupplyRoll: server-side roll tickets for supply faucets
 //   (`GET /api/game/v1/supply/faucet`); `economy.loot {kind:"faucet"}` claims
 //   them once per player. TTL on `expiresAt`.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

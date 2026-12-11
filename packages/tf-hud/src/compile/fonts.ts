@@ -2,7 +2,8 @@
 // real family name out of every uploaded file.
 
 import { builtinFamily } from "../fonts/builtin";
-import { FontFileError, type FontInfo, readFontInfo } from "../fonts/sfnt";
+import type { FontInfo } from "../fonts/sfnt";
+import { FontFileError, readFontInfo } from "../fonts/sfnt";
 import type { FontSource } from "../schema/layout";
 import { HudCompileError } from "./errors";
 

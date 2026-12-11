@@ -5,8 +5,8 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import { TF_CLASSES } from "@hype/contracts/tf2-creations/common";
+import type { EquippedItem } from "@hype/contracts/tf2-steam";
 import {
-	type EquippedItem,
 	playerEquippedSchema,
 	toLoadoutItems,
 } from "@hype/contracts/tf2-steam";

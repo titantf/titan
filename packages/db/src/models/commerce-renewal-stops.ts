@@ -10,7 +10,8 @@
 // `commerce-stop-banned-renewals` tells Polar and retries until Polar
 // answers. Nothing undoes a stop: an unban leaves the row and the
 // subscription alone.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

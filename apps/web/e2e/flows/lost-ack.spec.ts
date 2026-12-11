@@ -4,7 +4,8 @@
 // attempt, and retire it on final answers. Requests are let through to the
 // real API with `route.fetch()` and the answer is replaced, so the server
 // state is real.
-import { expect, type Page, type Route, test } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { me, openSession, runId } from "./helpers";
 

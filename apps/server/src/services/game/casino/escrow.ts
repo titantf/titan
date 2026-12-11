@@ -10,7 +10,8 @@ import {
 } from "@hype/db";
 
 import type { ObjectId } from "../core/types";
-import { payCredits, type Settlement } from "./common";
+import type { Settlement } from "./common";
+import { payCredits } from "./common";
 
 export interface RefundTotals {
 	cents: number;

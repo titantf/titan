@@ -17,14 +17,10 @@ import { timeLeftText } from "./auction-clock";
 import { priceOf } from "./auction-list";
 import { msLeft } from "./auction-rules";
 import { Panel } from "./panel";
-import { AddShelves, type ExpanderActions } from "./shelf-parts";
-import {
-	freeShelves,
-	SHELF_RULES,
-	type ShelfState,
-	shelfLabel,
-	shelfState,
-} from "./shelves";
+import type { ExpanderActions } from "./shelf-parts";
+import { AddShelves } from "./shelf-parts";
+import type { ShelfState } from "./shelves";
+import { freeShelves, SHELF_RULES, shelfLabel, shelfState } from "./shelves";
 import { StallRack, stallIdOf, stallItemOf } from "./stall-rack";
 import type { Auction, Stall } from "./types";
 

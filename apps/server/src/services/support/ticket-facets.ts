@@ -1,13 +1,15 @@
 // Facet counts of the staff ticket queues: per queue (open tickets), per
 // group, category and status of the current queue, and per map in the Maps
 // queue. Each facet applies every filter except its own.
+import type {
+	TicketFacet,
+	TicketGroupId,
+	TicketQueue,
+} from "@hype/contracts/support-queues";
 import {
 	TICKET_QUEUE_LABELS,
 	TICKET_QUEUES,
 	TICKET_STATUS_FILTER_LABELS,
-	type TicketFacet,
-	type TicketGroupId,
-	type TicketQueue,
 	UNKNOWN_MAP,
 	UNKNOWN_MAP_LABEL,
 } from "@hype/contracts/support-queues";
@@ -20,7 +22,8 @@ import {
 	queueGroups,
 } from "./categories";
 import { mapKeyExpression } from "./ticket-maps";
-import { type StatusParam, statusBucket, statusFilter } from "./ticket-query";
+import type { StatusParam } from "./ticket-query";
+import { statusBucket, statusFilter } from "./ticket-query";
 
 type Filter = Record<string, unknown>;
 

@@ -5,8 +5,8 @@ import { useRef, useState } from "react";
 
 import { useCarousel } from "@/components/core/step-player/use-carousel";
 import type { TfClass } from "@/lib/class-avatar";
-
-import { bestRow, places, type Row } from "./browser-model";
+import type { Row } from "./browser-model";
+import { bestRow, places } from "./browser-model";
 import { livePick } from "./lobby/lobby-look";
 import {
 	connectionSentence,
@@ -18,13 +18,16 @@ import {
 	stageDeck,
 	topMode,
 } from "./lobby/lobby-model";
-import { LobbyStage, type StageBackdrop } from "./lobby/lobby-stage";
+import type { StageBackdrop } from "./lobby/lobby-stage";
+import { LobbyStage } from "./lobby/lobby-stage";
 import { PhoneBar, PlayPanel, StartServerPanel } from "./lobby/play-panel";
 import { SquadFaces, SquadFlanks } from "./lobby/squad-flanks";
 import { StageNumbers } from "./lobby/stage-numbers";
 import { useLobbyLook } from "./lobby/use-lobby-look";
-import { type LobbyMe, YouFigure } from "./lobby/you-figure";
-import { LobbyPicker, PICKER_ID, type PickerView } from "./lobby-picker";
+import type { LobbyMe } from "./lobby/you-figure";
+import { YouFigure } from "./lobby/you-figure";
+import type { PickerView } from "./lobby-picker";
+import { LobbyPicker, PICKER_ID } from "./lobby-picker";
 import { locationOf } from "./locations";
 import { modeCover } from "./modes";
 import { isOnline } from "./server-status";

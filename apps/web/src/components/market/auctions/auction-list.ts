@@ -2,7 +2,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 // Pure helpers of the auction lists: filter, sort, the viewer's own rows and
 // the one-line note of a row. No clock of their own: `now` comes in.
 import { formatCredits } from "@/lib/format";
-
+import type { ViewerState } from "./auction-rules";
 import {
 	AUCTION_RULES,
 	feeOf,
@@ -10,7 +10,6 @@ import {
 	msLeft,
 	nextMinBid,
 	payoutOf,
-	type ViewerState,
 	viewerState,
 } from "./auction-rules";
 import type { Auction } from "./types";

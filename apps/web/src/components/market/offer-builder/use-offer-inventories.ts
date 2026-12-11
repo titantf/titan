@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { api } from "@/lib/api-client";
-
-import { loadPartnerInventory, type OfferPost } from "../offer-source";
+import type { OfferPost } from "../offer-source";
+import { loadPartnerInventory } from "../offer-source";
 import type { InventoryEntry, Items } from "../types";
 import { MARKET_KEY } from "../use-market-action";
 

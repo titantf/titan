@@ -5,6 +5,7 @@
 // misc/fragment/supply{drop,chest}.sp, rows 91–95).
 import { GamePresenceModel, StoreItemModel } from "@hype/db";
 import { pick, randomInt } from "@hype/db/lib/fair";
+import type { FragmentFunction, GrantedItem } from "@hype/game-contract";
 import {
 	BASKET_OF_EGGS_IDS,
 	FRAGMENT_CARD_RARITY,
@@ -12,22 +13,23 @@ import {
 	FRAGMENT_CONSUMABLE_ROLL_SPACE,
 	FRAGMENT_EXCLUSIVE_RANGE,
 	FRAGMENT_ROLLS,
-	type FragmentFunction,
-	type GrantedItem,
 	ITEM_RARITY_ORDER,
 	MAX_CONSUMABLE_RECIPIENTS,
 	STACK_OF_CHESTS_TABLE,
 } from "@hype/game-contract";
 
 import { DROP_EXCLUDED_FUNCTION_RE } from "../../inventory/catalog";
-import { type ClientSession, pickRandomItem } from "../../inventory/items";
+import type { ClientSession } from "../../inventory/items";
+import { pickRandomItem } from "../../inventory/items";
 import { droppableFilter } from "../../inventory/variants";
 import { GameRejection } from "../core/errors";
 import type { FoundVia } from "../core/found";
 import type { EventCtx } from "../core/registry";
-import { grantRewards, type RewardHandler } from "../core/rewards";
+import type { RewardHandler } from "../core/rewards";
+import { grantRewards } from "../core/rewards";
 import type { ObjectId } from "../core/types";
-import { itemsByLegacyId, type StoreItemDoc, toGranted } from "./items";
+import type { StoreItemDoc } from "./items";
+import { itemsByLegacyId, toGranted } from "./items";
 
 /** Roll a `{ min }` table (rows sorted by `min` descending). */
 export function rollTable<T extends { min: number }>(

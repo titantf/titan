@@ -3,7 +3,8 @@
 // Votes reuse `WorkshopRating` (./workshop): `response: true` is an upvote,
 // `false` a downvote, no row means no vote. The submission keeps the counters
 // and the two sort keys below, so the list never counts rows.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

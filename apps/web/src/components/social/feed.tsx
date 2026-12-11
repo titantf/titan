@@ -9,8 +9,8 @@ import {
 } from "@hype/ui/components/empty";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { cn } from "@hype/ui/lib/utils";
+import type { InfiniteData } from "@tanstack/react-query";
 import {
-	type InfiniteData,
 	useInfiniteQuery,
 	useQuery,
 	useQueryClient,
@@ -19,7 +19,8 @@ import { RefreshCwIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { SpinSettle } from "@/components/core/micro/spin-settle";
 import { QueryState } from "@/components/site/query-state";

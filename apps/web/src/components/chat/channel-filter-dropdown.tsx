@@ -10,8 +10,8 @@ import {
 import type { ReactElement, ReactNode } from "react";
 
 import { formatNumber } from "@/lib/format";
-
-import { CHANNEL_FILTERS, type ChannelFilter } from "./channel-filters";
+import type { ChannelFilter } from "./channel-filters";
+import { CHANNEL_FILTERS } from "./channel-filters";
 
 /**
  * The channel filter's menu. A chunk of its own: channel-filter-menu.tsx

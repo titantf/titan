@@ -1,10 +1,7 @@
 "use client";
 
-import {
-	CLIMB_TEAMS,
-	type ClimbClass,
-	type ClimbLook,
-} from "@hype/contracts/climb";
+import type { ClimbClass, ClimbLook } from "@hype/contracts/climb";
+import { CLIMB_TEAMS } from "@hype/contracts/climb";
 import { cn } from "@hype/ui/lib/utils";
 
 import { ClassIcon } from "@/components/servers/player-faces";

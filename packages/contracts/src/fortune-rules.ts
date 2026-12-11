@@ -5,6 +5,7 @@
  * own random numbers; the web only uses them to label what the server
  * answered. Zod free: client bundles import it.
  */
+import type { FortuneReels, FortuneSymbol } from "./fortune-catalog";
 import {
 	FORTUNE_LANDMARKS_PER_MAP,
 	FORTUNE_MAPS,
@@ -12,13 +13,11 @@ import {
 	FORTUNE_REEL_WEIGHTS,
 	FORTUNE_RULES,
 	FORTUNE_SYMBOLS,
-	type FortuneReels,
-	type FortuneSymbol,
 } from "./fortune-catalog";
+import type { RegenClock } from "./regen-clock";
 import {
 	addRegenBonus,
 	nextRegenInSeconds,
-	type RegenClock,
 	regenAt,
 	regenFullInSeconds,
 	spendRegen,

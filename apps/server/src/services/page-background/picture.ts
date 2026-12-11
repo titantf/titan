@@ -9,10 +9,10 @@
 // pixels before a buffer is allocated, which stops decompression bombs.
 
 import { DomainError } from "@hype/contracts/errors";
+import type { PageBackgroundSaved } from "@hype/contracts/page-background";
 import {
 	PAGE_BACKGROUND_ERROR_CODES as CODES,
 	PAGE_BACKGROUND_LIMITS as LIMITS,
-	type PageBackgroundSaved,
 } from "@hype/contracts/page-background";
 import { Image } from "bun";
 

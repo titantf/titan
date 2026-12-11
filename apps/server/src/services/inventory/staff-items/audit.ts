@@ -6,13 +6,14 @@
 // `logStaffAction`. When the audit-trail build lands, swap the
 // `logStaffAction` call in `recordChange` for its helper: nothing else in
 // the item services writes audit rows.
+import type { StaffItemFieldChange } from "@hype/contracts/staff-item-registry";
 import {
 	formatStaffItemValue,
 	STAFF_ITEM_FIELD_BY_KEY,
-	type StaffItemFieldChange,
 } from "@hype/contracts/staff-item-registry";
 import type { StaffItemChangeAction } from "@hype/contracts/staff-items";
-import { cleanItemName, type mongoose, StoreItemChangeModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { cleanItemName, StoreItemChangeModel } from "@hype/db";
 
 import { logStaffAction } from "../../admin/logs";
 import { CATALOG_CACHE_PREFIX } from "../../commerce/catalog";

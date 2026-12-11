@@ -6,7 +6,8 @@ import { Label } from "@hype/ui/components/label";
 import { useEffect, useRef, useState } from "react";
 
 import { AppCodeForm, BackupCodeForm } from "./code-forms";
-import { LostPhone, type RecoveryActions } from "./lost-phone";
+import type { RecoveryActions } from "./lost-phone";
+import { LostPhone } from "./lost-phone";
 import {
 	failureMessage,
 	lockWait,

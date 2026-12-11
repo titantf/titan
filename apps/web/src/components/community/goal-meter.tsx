@@ -1,13 +1,8 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import {
-	type CSSProperties,
-	type ReactNode,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 

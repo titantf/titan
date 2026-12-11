@@ -1,28 +1,23 @@
 // Guild mutations on ranks: promote and demote, hand over, kick, leave and
 // disband (owner and staff). Every rank check goes through ./guards (see the
 // permission model there).
-import {
-	canKickRank,
-	type GuildRank,
-	guildCan,
-} from "@hype/contracts/guilds-limits";
+import type { GuildRank } from "@hype/contracts/guilds-limits";
+import { canKickRank, guildCan } from "@hype/contracts/guilds-limits";
 import { GuildMemberModel, GuildModel, GuildPendingModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { clearCache } from "../stats/cache";
 import type { GuildLean } from "./dto";
 import { GuildError, guildChanged, rankTooLow } from "./errors";
+import type { GuildActor, ObjectId, Session } from "./guards";
 import {
-	type GuildActor,
 	loadGuildByTag,
 	notifyAll,
-	type ObjectId,
 	oid,
 	opts,
 	removeMember,
 	requireMember,
 	requireRank,
-	type Session,
 	targetMember,
 } from "./guards";
 import { afterMembershipChange, GUILD_LIST_CACHE } from "./stats";

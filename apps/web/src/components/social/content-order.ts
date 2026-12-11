@@ -1,8 +1,7 @@
+import type { Compare, ListOption } from "@hype/contracts/list-options";
 import {
 	byText,
 	byValue,
-	type Compare,
-	type ListOption,
 	pickOption,
 	sortRows,
 } from "@hype/contracts/list-options";

@@ -1,11 +1,10 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-
+import type { OwnerStorage } from "./session-gate";
 import {
 	CACHE_OWNER_KEY,
 	claimCacheOwner,
 	createSessionGate,
-	type OwnerStorage,
 	releaseCacheOwner,
 	sessionStatus,
 } from "./session-gate";

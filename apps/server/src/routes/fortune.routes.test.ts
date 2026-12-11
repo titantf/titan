@@ -23,11 +23,8 @@ import { FortuneBoardModel, mongoose } from "@hype/db";
 import { Hono } from "hono";
 
 import type { AppEnv } from "../lib/http";
-import {
-	type Oid,
-	setupTestDb,
-	testDbUrl,
-} from "../services/commerce/test-helpers";
+import type { Oid } from "../services/commerce/test-helpers";
+import { setupTestDb, testDbUrl } from "../services/commerce/test-helpers";
 import type { BoardSetup, Player } from "../services/fortune/test-helpers";
 
 // The server modules connect to DATABASE_URL on import.

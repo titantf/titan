@@ -4,16 +4,20 @@
 // module from the allowlist, goal inside the class range, and a structured
 // LawFilter limited to class, team, map and gamemode (no legacy parameter
 // strings, conditions, streaks or timers).
+import type {
+	PlayerContractLawCode,
+	PlayerContractTaskInput,
+} from "@hype/contracts/player-contracts";
 import {
 	isPlayerContractLawCode,
 	PLAYER_CONTRACT_LAW,
-	type PlayerContractLawCode,
-	type PlayerContractTaskInput,
 	playerContractGoalRange,
 	playerContractTaskName,
 } from "@hype/contracts/player-contracts";
-import { LawModuleModel, type mongoose } from "@hype/db";
-import { type LawFilter, LawFilterSchema } from "@hype/game-contract";
+import type { mongoose } from "@hype/db";
+import { LawModuleModel } from "@hype/db";
+import type { LawFilter } from "@hype/game-contract";
+import { LawFilterSchema } from "@hype/game-contract";
 
 import { knownGamemodes, knownMaps } from "./catalog";
 import { contractInvalid } from "./errors";

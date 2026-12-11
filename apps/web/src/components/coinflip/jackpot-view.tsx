@@ -34,7 +34,8 @@ import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { ItemTile, Mono, PlayerChip } from "./bits";
 import { countdownState, shadeAt } from "./jackpot-lib";
-import { type DrawnRound, JackpotDraw, PotDonut } from "./jackpot-wheel";
+import type { DrawnRound } from "./jackpot-wheel";
+import { JackpotDraw, PotDonut } from "./jackpot-wheel";
 import { StakeItemDialog } from "./stake-item-dialog";
 import type {
 	JackpotCurrent,

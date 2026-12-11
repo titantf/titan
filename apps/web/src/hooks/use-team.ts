@@ -1,13 +1,12 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-
+import type { Team } from "@/lib/team";
 import {
 	DEFAULT_TEAM,
 	parseTeam,
 	TEAM_COOKIE,
 	TEAM_COOKIE_MAX_AGE,
-	type Team,
 	teamAttribute,
 } from "@/lib/team";
 

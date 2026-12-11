@@ -1,10 +1,10 @@
 "use client";
 
+import type { Side } from "@hype/contracts/climb-engine";
 import {
 	dailyNumber,
 	dailySeed,
 	randomSeed,
-	type Side,
 } from "@hype/contracts/climb-engine";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowUpLeftIcon, ArrowUpRightIcon } from "lucide-react";
@@ -14,13 +14,8 @@ import { useMe } from "@/hooks/use-me";
 import { readBest, writeBest } from "./climb-storage";
 import { OverPanel, ReadyPanel } from "./panels";
 import { CLIMB_TEAM_COLOR } from "./team-colors";
-import {
-	type Finished,
-	type Hud,
-	type Mode,
-	type Stage,
-	useClimb,
-} from "./use-climb";
+import type { Finished, Hud, Mode, Stage } from "./use-climb";
+import { useClimb } from "./use-climb";
 import { useClimbBests } from "./use-climb-board";
 import { useClimbLook } from "./use-climb-look";
 import { useClimbSave } from "./use-climb-save";

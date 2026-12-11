@@ -1,8 +1,8 @@
 // One live stream, without a socket: heartbeat, maximum lifetime, a client
 // that does not read (back-pressure) and clean-up.
 import { afterEach, describe, expect, test } from "bun:test";
-
-import { ANONYMOUS_VIEWER, type LiveViewer } from "./audience";
+import type { LiveViewer } from "./audience";
+import { ANONYMOUS_VIEWER } from "./audience";
 import { openLiveConnection } from "./connection";
 import { LiveHub } from "./hub";
 import {

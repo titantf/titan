@@ -4,11 +4,10 @@
 // so walking serials or the feed cannot rebuild a private backpack (rest.md
 // M-1). Banned accounts keep their name, as elsewhere on the site.
 import { hasRole } from "@hype/auth";
-import {
-	type HistoryPlayer,
-	PRIVATE_PLAYER_NAME,
-} from "@hype/contracts/item-history";
-import { type mongoose, ProfileModel } from "@hype/db";
+import type { HistoryPlayer } from "@hype/contracts/item-history";
+import { PRIVATE_PLAYER_NAME } from "@hype/contracts/item-history";
+import type { mongoose } from "@hype/db";
+import { ProfileModel } from "@hype/db";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Id = string | ObjectId;

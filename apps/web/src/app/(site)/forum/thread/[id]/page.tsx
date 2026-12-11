@@ -6,12 +6,12 @@ import { cache } from "react";
 
 import { RelatedThreads } from "@/components/forum/related-threads";
 import { ThreadView } from "@/components/forum/thread-view";
-import {
-	COMMENTS_PAGE_SIZE,
-	type ForumCommentList,
-	type RelatedThreads as Related,
-	type ThreadDetail,
+import type {
+	ForumCommentList,
+	RelatedThreads as Related,
+	ThreadDetail,
 } from "@/components/forum/types";
+import { COMMENTS_PAGE_SIZE } from "@/components/forum/types";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
 

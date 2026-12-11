@@ -1,9 +1,9 @@
 // The real TF2 HUD base for tests, extracted by tools/hud-base.ts (bun run hud-base).
 // HUD_BASE_DIR points elsewhere when the game lives somewhere else.
 
+import type { HudBase } from "../src/base/base-dir";
 import {
 	DEFAULT_HUD_BASE_DIR,
-	type HudBase,
 	hudBaseExists,
 	openHudBaseDir,
 } from "../src/base/base-dir";

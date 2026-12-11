@@ -16,7 +16,8 @@ import {
 	seasonNumberAt,
 	seasonWindow,
 } from "./clock";
-import { type ClientSession, ensureSeasons, latestSeason } from "./seasons";
+import type { ClientSession } from "./seasons";
+import { ensureSeasons, latestSeason } from "./seasons";
 
 export interface SeasonXpInput {
 	/**

@@ -8,12 +8,8 @@ import { mongoose } from "@hype/db";
 import { log } from "evlog";
 
 import type { ChangeEvent } from "../../lib/change-stream";
-import {
-	cancelJobs,
-	type QueueEntry,
-	type QueueKey,
-	scheduleJobs,
-} from "../queue/store";
+import type { QueueEntry, QueueKey } from "../queue/store";
+import { cancelJobs, scheduleJobs } from "../queue/store";
 import type { Job } from "../types";
 import type { StreamRoute } from "./watcher";
 

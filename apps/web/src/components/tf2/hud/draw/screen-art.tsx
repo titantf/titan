@@ -12,7 +12,8 @@ import { settingNumber } from "@/lib/tf2/hud/setting-values";
 
 import type { ArtProps, ArtTable } from "./context";
 import { ClassModel } from "./game-art";
-import { Icon, type IconName } from "./icons";
+import type { IconName } from "./icons";
+import { Icon } from "./icons";
 import { Bar, Coin, FACES, FaceWords, HealthCross, Plate, Words } from "./kit";
 
 /** A panel with a heading and a few lines under it. */

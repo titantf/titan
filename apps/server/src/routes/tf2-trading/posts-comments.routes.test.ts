@@ -3,16 +3,17 @@
 // to it (POST /:kind/:id/comments, plain text held to keys and metal). A
 // comment by its own id (edit, delete, report) is in comments-*.routes.test.ts.
 import { describe, expect, test } from "bun:test";
-
+import type {
+	CommentPage,
+	TradeComment,
+} from "@hype/contracts/tf2-trading/comments";
 import {
-	type CommentPage,
 	commentPageSchema,
 	MAX_COMMENT_LENGTH,
 	MAX_POST_COMMENTS,
-	type TradeComment,
 	tradeCommentSchema,
 } from "@hype/contracts/tf2-trading/comments";
-
+import type { SessionUser } from "./testing/kit";
 import {
 	db,
 	exhaustLimit,
@@ -23,15 +24,14 @@ import {
 	ok,
 	postComment,
 	registerOutpostSuite,
-	type SessionUser,
 	setHidden,
 } from "./testing/kit";
 import { UNKNOWN_ID } from "./testing/moderation";
+import type { KindPath } from "./testing/posts";
 import {
 	BAD_ID,
 	freshAddress,
 	KINDS,
-	type KindPath,
 	newPost,
 	onPost,
 	readPost,

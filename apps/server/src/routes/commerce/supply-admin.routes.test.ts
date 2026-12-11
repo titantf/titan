@@ -16,9 +16,9 @@ import {
 	send,
 	someId,
 } from "../../services/commerce/supply/supply-http-harness";
+import type { Oid } from "../../services/commerce/test-helpers";
 import {
 	makeItem,
-	type Oid,
 	profileOf,
 	setupTestDb,
 } from "../../services/commerce/test-helpers";

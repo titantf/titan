@@ -9,14 +9,13 @@
  * bundle can record steps with these types too.
  */
 
+import type { Death, Side } from "./climb-engine";
 import {
-	type Death,
 	dailyNumber,
 	dailySeed,
 	makeCourse,
 	move,
 	newRun,
-	type Side,
 	tick,
 } from "./climb-engine";
 

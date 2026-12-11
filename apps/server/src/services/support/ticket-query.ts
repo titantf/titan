@@ -1,21 +1,21 @@
 // Mongo filters, sort orders and section keys of the staff ticket queues. The
 // category clauses are generated from the registry (./categories), so the
 // queries and `categoryGroup()` always agree.
-import {
-	TICKET_GROUP_IDS,
-	type TicketGroupBy,
-	type TicketGroupId,
-	type TicketQueue,
-	type TicketSort,
-	type TicketStatusFilter,
+import type {
+	TicketGroupBy,
+	TicketGroupId,
+	TicketQueue,
+	TicketSort,
+	TicketStatusFilter,
 } from "@hype/contracts/support-queues";
-import { type mongoose, TICKET_STATUS } from "@hype/db";
+import { TICKET_GROUP_IDS } from "@hype/contracts/support-queues";
+import type { mongoose } from "@hype/db";
+import { TICKET_STATUS } from "@hype/db";
 import { escapeRegex } from "@hype/db/lib/text";
-
+import type { GroupMembers } from "./categories";
 import {
 	FALLBACK_GROUP,
 	FALLBACK_QUEUE,
-	type GroupMembers,
 	groupMembers,
 	groupQueue,
 	membersOf,

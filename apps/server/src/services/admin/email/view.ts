@@ -2,21 +2,18 @@
 // with what Cloudflare holds (routing rules, destination addresses) into the
 // page's view, and tie rules set up by hand in Cloudflare to staff members
 // where that is obvious. No database, no network: tested on plain data.
+import type {
+	StaffEmail,
+	StaffEmailMatch,
+	StaffEmailOutsideRule,
+	StaffEmailState,
+} from "@hype/contracts/staff-email";
 import {
 	isReservedStaffHandle,
-	type StaffEmail,
-	type StaffEmailMatch,
-	type StaffEmailOutsideRule,
-	type StaffEmailState,
 	staffHandleProblem,
 } from "@hype/contracts/staff-email";
-
-import {
-	type CfAddress,
-	type CfRule,
-	ruleAddress,
-	ruleForwardTo,
-} from "./cloudflare";
+import type { CfAddress, CfRule } from "./cloudflare";
+import { ruleAddress, ruleForwardTo } from "./cloudflare";
 
 export interface AliasRecord {
 	destination: string;

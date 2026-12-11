@@ -1,7 +1,9 @@
+import type {
+	CandidateBoard,
+	StaffPosition,
+} from "@hype/contracts/staff-applications";
 import {
-	type CandidateBoard,
 	STAFF_POSITIONS,
-	type StaffPosition,
 	SUPPORT_RULES,
 } from "@hype/contracts/staff-applications";
 import { buttonVariants } from "@hype/ui/components/button";

@@ -9,13 +9,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
 
 import { Tf2EmptyTile, Tf2ItemTile } from "./item-tile";
-import {
-	type Kit,
-	SLOTS,
-	type SlotId,
-	slotPick,
-	type WeaponSlot,
-} from "./loadout-kit";
+import type { Kit, SlotId, WeaponSlot } from "./loadout-kit";
+import { SLOTS, slotPick } from "./loadout-kit";
 
 export function LoadoutSlots({
 	at,

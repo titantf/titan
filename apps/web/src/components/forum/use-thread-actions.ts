@@ -6,11 +6,8 @@ import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
-import {
-	rewardMessage,
-	type ThreadDetail,
-	type ToggleReactionResponse,
-} from "./types";
+import type { ThreadDetail, ToggleReactionResponse } from "./types";
+import { rewardMessage } from "./types";
 
 export const threadKey = (id: string) => ["forum", "thread", id] as const;
 

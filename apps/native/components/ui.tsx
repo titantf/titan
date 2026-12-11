@@ -1,13 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Button, cn, Spinner, Switch, useThemeColor } from "heroui-native";
-import { type ComponentProps, type ReactNode, useEffect } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { useEffect } from "react";
+import type { RefreshControlProps } from "react-native";
 import {
 	AccessibilityInfo,
 	Image,
 	Platform,
 	Pressable,
 	RefreshControl,
-	type RefreshControlProps,
 	Text,
 	View,
 } from "react-native";

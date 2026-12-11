@@ -2,8 +2,8 @@
 // handed to the app as browser cookies.
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
-
-import { type BrowserContext, test } from "@playwright/test";
+import type { BrowserContext } from "@playwright/test";
+import { test } from "@playwright/test";
 
 export const API = process.env.NATIVE_API_URL ?? "http://localhost:3300";
 // Playwright transpiles this to CommonJS (apps/web is not "type": "module").

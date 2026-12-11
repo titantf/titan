@@ -12,12 +12,8 @@
 // period ends while that ban is still in force (`banOutlasts`); the others
 // are left renewing, since the player can sign in and cancel them. A later,
 // longer ban is a new request, so it re-opens the row and checks again.
-import {
-	PlusSubscriptionModel,
-	type RENEWAL_STOP_OUTCOMES,
-	RenewalStopModel,
-	UserModel,
-} from "@hype/db";
+import type { RENEWAL_STOP_OUTCOMES } from "@hype/db";
+import { PlusSubscriptionModel, RenewalStopModel, UserModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { RENEWING_SUBSCRIPTION } from "./staff-perk";

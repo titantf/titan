@@ -1,21 +1,10 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import {
-	type Dispatch,
-	type RefObject,
-	type SetStateAction,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
-
-import {
-	type MarketView,
-	marketViewQuery,
-	parseMarketView,
-	searchToParams,
-} from "./filters";
+import type { Dispatch, RefObject, SetStateAction } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { MarketView } from "./filters";
+import { marketViewQuery, parseMarketView, searchToParams } from "./filters";
 
 const LEADING_QUESTION = /^\?/;
 

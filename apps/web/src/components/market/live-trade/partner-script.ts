@@ -2,16 +2,15 @@
 // (they put items down, talk, change their mind, add credits) and a few
 // reactions (accept the invite, press Ready, confirm). Pure: `advance` moves
 // the whole preview to a new time, so the same seed plays the same trade.
+import type { TradeAction, TradeContext, TradeState } from "./trade-machine";
 import {
 	applyTrade,
 	confirmOpensIn,
 	isEmptyTrade,
 	REVIEW_COUNTDOWN_MS,
-	type TradeAction,
-	type TradeContext,
-	type TradeState,
 } from "./trade-machine";
-import { otherSeat, type Seat, type TradeMessage } from "./types";
+import type { Seat, TradeMessage } from "./types";
+import { otherSeat } from "./types";
 
 export type PartnerStep =
 	| { do: "add" | "remove"; itemId: string }

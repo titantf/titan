@@ -19,17 +19,18 @@ import { useMe } from "@/hooks/use-me";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { createLoadout, forkLoadout, updateLoadout } from "@/lib/tf2/loadouts";
 import { toast } from "@/lib/toast";
-
-import { type LoadoutLink, writeLoadout } from "../loadout-link";
+import type { LoadoutLink } from "../loadout-link";
+import { writeLoadout } from "../loadout-link";
 import { loadoutErrorText } from "./loadout-errors";
+import type { LoadoutPayload } from "./loadout-payload";
 import {
-	type LoadoutPayload,
 	loadoutPayload,
 	openHref,
 	payloadProblem,
 	samePayload,
 } from "./loadout-payload";
-import { type LoadoutDetail, useRefreshLoadouts } from "./loadout-queries";
+import type { LoadoutDetail } from "./loadout-queries";
+import { useRefreshLoadouts } from "./loadout-queries";
 import { OwnerChip } from "./owner-chip";
 import { SaveToggle } from "./save-toggle";
 import type { OpenedLoadout } from "./use-opened-loadout";

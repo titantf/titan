@@ -3,7 +3,8 @@
 // you" when they follow you back. Two follows in opposite directions make
 // friends (Titan Farm friend watering). A follow keeps its first `createdAt`
 // while it exists; unfollowing deletes it, so following again starts over.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

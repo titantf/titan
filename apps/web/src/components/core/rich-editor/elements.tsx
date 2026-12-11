@@ -3,12 +3,8 @@
 import { cn } from "@hype/ui/lib/utils";
 import { isOrderedList } from "@platejs/list";
 import type { TElement, TImageElement, TLinkElement } from "platejs";
-import {
-	PlateElement,
-	type PlateElementProps,
-	type RenderNodeWrapper,
-	useSelected,
-} from "platejs/react";
+import type { PlateElementProps, RenderNodeWrapper } from "platejs/react";
+import { PlateElement, useSelected } from "platejs/react";
 import type { ReactNode } from "react";
 
 /** A link: drawn by the typography, not followed while editing. */

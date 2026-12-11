@@ -4,14 +4,13 @@
 // lib/tf2/hud/timeline.ts.
 
 import { useCallback, useState } from "react";
-
+import type { Timeline } from "@/lib/tf2/hud/timeline";
 import {
 	commitGesture,
 	previewTo,
 	redoStep,
 	startTimeline,
 	stepTo,
-	type Timeline,
 	undoStep,
 } from "@/lib/tf2/hud/timeline";
 

@@ -11,13 +11,15 @@
 //    The rows of the status are read (at most DERIVED_SCAN_CAP; the players
 //    with Titan Plus are a small set), then filtered, sorted and paged in
 //    memory.
+import type {
+	SubscriberCounts,
+	SubscriberSort,
+	SubscriberSource,
+	SubscriberStatus,
+} from "@hype/contracts/staff-people";
 import {
 	SUBSCRIBER_ENDED_DAYS,
 	SUBSCRIBER_ENDING_DAYS,
-	type SubscriberCounts,
-	type SubscriberSort,
-	type SubscriberSource,
-	type SubscriberStatus,
 } from "@hype/contracts/staff-people";
 import { PLUS_LIFETIME, ProfileModel } from "@hype/db";
 

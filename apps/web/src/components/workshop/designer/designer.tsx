@@ -1,9 +1,11 @@
 "use client";
 
+import type {
+	DesignerKind,
+	DesignerKindId,
+} from "@hype/contracts/workshop-designer";
 import {
 	DESIGNER_KINDS,
-	type DesignerKind,
-	type DesignerKindId,
 	designerKind,
 } from "@hype/contracts/workshop-designer";
 import { Input } from "@hype/ui/components/input";
@@ -11,13 +13,14 @@ import { Label } from "@hype/ui/components/label";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
-import { type ReactNode, useCallback, useId, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 
 import { useMe } from "@/hooks/use-me";
 
 import { DesignPreview } from "./design-preview";
+import type { DesignState } from "./designer-state";
 import {
-	type DesignState,
 	designProblem,
 	EDITOR_ID,
 	functionPreview,

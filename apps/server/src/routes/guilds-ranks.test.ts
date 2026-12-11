@@ -2,7 +2,7 @@
 // settings, disband, the guild page and leaderboard, and the staff rename /
 // disband routes (part 1 is guilds.test.ts).
 import { describe, expect, test } from "bun:test";
-
+import type { TestUser } from "./guilds-test-kit";
 import {
 	app,
 	call,
@@ -14,7 +14,6 @@ import {
 	makeUser,
 	rankOf,
 	registerGuildTestDb,
-	type TestUser,
 } from "./guilds-test-kit";
 
 const {

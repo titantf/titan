@@ -1,169 +1,190 @@
 {
-	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-	"extends": [
-		"ultracite/biome/core",
-		"ultracite/biome/react",
-		"ultracite/biome/next"
-	],
-	"vcs": {
-		"enabled": false,
-		"clientKind": "git",
-		"useIgnoreFile": false
-	},
-	"files": {
-		"ignoreUnknown": false,
-		"includes": [
-			"!**/.next",
-			"!**/dist",
-			"!**/.turbo",
-			"!**/.nx",
-			"!**/dev-dist",
-			"!**/.zed",
-			"!**/.vscode",
-			"!**/routeTree.gen.ts",
-			"!**/src-tauri",
-			"!**/.nuxt",
-			"!bts.jsonc",
-			"!**/.expo",
-			"!**/.wrangler",
-			"!**/.alchemy",
-			"!**/.svelte-kit",
-			"!**/wrangler.jsonc",
-			"!**/.source",
-			"!**/convex/_generated",
-			"!**/.agents",
-			"!**/.claude",
-			"!**/.cursor",
-			"!**/.wxt",
-			"!**/.output",
-			"!**/next-env.d.ts",
-			"!apps/native/uniwind-types.d.ts",
-			"!apps/fumadocs/openapi.json",
-			"!apps/native/assets/third-party-notices.json",
-			"!apps/web/public/maps/*.json",
-			"!apps/web/src/components/gallery/sample-gallery.json",
-			"!apps/*/src/env.ts",
-			"!packages/*/src/env.ts",
-			"!**/*.svg",
-			"!apps/web/e2e/.report",
-			"!apps/web/e2e/.output",
-			"!apps/web/e2e/.results",
-			"!apps/web/e2e/.output-docs",
-			"!apps/web/e2e/.report-docs",
-			"!**/test-results",
-			"!**/playwright-report",
-			"!apps/extension/e2e/.build",
-			"!apps/web/e2e/.auth",
-			"!apps/web/e2e/__screenshots__"
-		]
-	},
-	"formatter": {
-		"enabled": true,
-		"indentStyle": "tab"
-	},
-	"assist": {
-		"actions": {
-			"source": {
-				"organizeImports": "on",
-				"useSortedKeys": "off"
-			}
-		}
-	},
-	"linter": {
-		"enabled": true,
-		"rules": {
-			"preset": "recommended",
-			"correctness": {
-				"useExhaustiveDependencies": "info"
-			},
-			"nursery": {
-				"useTailwindSortedClasses": {
-					"level": "warn",
-					"fix": "safe"
-				}
-			},
-			"style": {
-				"noParameterAssign": "error",
-				"useAsConstAssertion": "error",
-				"useDefaultParameterLast": "error",
-				"useEnumInitializers": "error",
-				"useSelfClosingElements": "error",
-				"useSingleVarDeclarator": "error",
-				"noUnusedTemplateLiteral": "error",
-				"useNumberNamespace": "error",
-				"noInferrableTypes": "error",
-				"noUselessElse": "error"
-			},
-			"performance": {
-				"noJsxPropsBind": "off",
-				"noBarrelFile": "off"
-			}
-		}
-	},
-	"javascript": {
-		"formatter": {
-			"quoteStyle": "double"
-		}
-	},
-	"css": {
-		"parser": {
-			"tailwindDirectives": true
-		}
-	},
-	"overrides": [
-		{
-			"includes": [
-				"apps/web/e2e/**",
-				"apps/web/playwright.config.ts",
-				"apps/desktop/e2e/**",
-				"apps/extension/e2e/**",
-				"apps/extension/lib/*.test.ts"
-			],
-			"linter": {
-				"rules": { "performance": { "useTopLevelRegex": "off" } }
-			}
-		},
-		{
-			"includes": [
-				"apps/server/src/scripts/seed-demo/**",
-				"scripts/**",
-				"apps/web/e2e/**",
-				"apps/desktop/e2e/**"
-			],
-			"linter": {
-				"rules": {
-					"complexity": { "noExcessiveCognitiveComplexity": "off" },
-					"performance": { "noAwaitInLoops": "off" }
-				}
-			}
-		},
-		{
-			"includes": ["packages/ui/src/components/**", "packages/ui/src/hooks/**"],
-			"linter": {
-				"enabled": false
-			}
-		},
-		{
-			"includes": ["apps/extension/**"],
-			"javascript": {
-				"globals": [
-					"defineBackground",
-					"defineContentScript",
-					"defineUnlistedScript",
-					"browser"
-				]
-			}
-		},
-		{
-			"includes": ["apps/native/**"],
-			"linter": {
-				"rules": {
-					"performance": {
-						"noNamespaceImport": "off"
-					}
-				}
-			}
-		}
-	],
-	"tailwind": { "mergeFunctions": ["clsx", "cn"], "variantFunctions": ["cva"] }
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": [
+    "ultracite/biome/core",
+    "ultracite/biome/react",
+    "ultracite/biome/next"
+  ],
+  "vcs": {
+    "enabled": false,
+    "clientKind": "git",
+    "useIgnoreFile": false
+  },
+  "files": {
+    "ignoreUnknown": false,
+    "includes": [
+      "!**/.next",
+      "!**/dist",
+      "!**/.turbo",
+      "!**/.nx",
+      "!**/dev-dist",
+      "!**/.zed",
+      "!**/.vscode",
+      "!**/routeTree.gen.ts",
+      "!**/src-tauri",
+      "!**/.nuxt",
+      "!bts.jsonc",
+      "!**/.expo",
+      "!**/.wrangler",
+      "!**/.alchemy",
+      "!**/.svelte-kit",
+      "!**/wrangler.jsonc",
+      "!**/.source",
+      "!**/convex/_generated",
+      "!**/.agents",
+      "!**/.claude",
+      "!**/.cursor",
+      "!**/.wxt",
+      "!**/.output",
+      "!**/next-env.d.ts",
+      "!apps/native/uniwind-types.d.ts",
+      "!apps/fumadocs/openapi.json",
+      "!apps/native/assets/third-party-notices.json",
+      "!apps/web/public/maps/*.json",
+      "!apps/web/src/components/gallery/sample-gallery.json",
+      "!apps/*/src/env.ts",
+      "!packages/*/src/env.ts",
+      "!**/*.svg",
+      "!apps/web/e2e/.report",
+      "!apps/web/e2e/.output",
+      "!apps/web/e2e/.results",
+      "!apps/web/e2e/.output-docs",
+      "!apps/web/e2e/.report-docs",
+      "!**/test-results",
+      "!**/playwright-report",
+      "!apps/extension/e2e/.build",
+      "!apps/web/e2e/.auth",
+      "!apps/web/e2e/__screenshots__"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "tab"
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on",
+        "useSortedKeys": "off"
+      }
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "useExhaustiveDependencies": "info"
+      },
+      "nursery": {
+        "useTailwindSortedClasses": {
+          "level": "warn",
+          "fix": "safe"
+        }
+      },
+      "style": {
+        "noParameterAssign": "error",
+        "useAsConstAssertion": "error",
+        "useDefaultParameterLast": "error",
+        "useEnumInitializers": "error",
+        "useSelfClosingElements": "error",
+        "useSingleVarDeclarator": "error",
+        "noUnusedTemplateLiteral": "error",
+        "useNumberNamespace": "error",
+        "noInferrableTypes": "error",
+        "noUselessElse": "error"
+      },
+      "performance": {
+        "noJsxPropsBind": "off",
+        "noBarrelFile": "off"
+      }
+    }
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "markdown": {
+    "formatter": {
+      "enabled": false
+    }
+  },
+  "yaml": {
+    "formatter": {
+      "enabled": false
+    }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "apps/web/e2e/**",
+        "apps/web/playwright.config.ts",
+        "apps/desktop/e2e/**",
+        "apps/extension/e2e/**",
+        "apps/extension/lib/*.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "performance": {
+            "useTopLevelRegex": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/server/src/scripts/seed-demo/**",
+        "scripts/**",
+        "apps/web/e2e/**",
+        "apps/desktop/e2e/**"
+      ],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": "off"
+          },
+          "performance": {
+            "noAwaitInLoops": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/ui/src/components/**", "packages/ui/src/hooks/**"],
+      "linter": {
+        "enabled": false
+      }
+    },
+    {
+      "includes": ["apps/extension/**"],
+      "javascript": {
+        "globals": [
+          "defineBackground",
+          "defineContentScript",
+          "defineUnlistedScript",
+          "browser"
+        ]
+      }
+    },
+    {
+      "includes": ["apps/native/**"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noNamespaceImport": "off"
+          }
+        }
+      }
+    }
+  ],
+  "tailwind": {
+    "mergeFunctions": ["clsx", "cn"],
+    "variantFunctions": ["cva"]
+  }
 }

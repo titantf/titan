@@ -10,14 +10,12 @@
 // event-limits.ts), the handler context (event-ctx.ts), after-commit work
 // (after-commit.ts) and failures (event-failure.ts).
 import { GameEventModel, mongoose } from "@hype/db";
-import {
-	catalogue,
-	type EventEnvelope,
-	type EventResult,
-	type GameEventDef,
-	LIMITS,
-	RETENTION_BY_CLASS,
+import type {
+	EventEnvelope,
+	EventResult,
+	GameEventDef,
 } from "@hype/game-contract";
+import { catalogue, LIMITS, RETENTION_BY_CLASS } from "@hype/game-contract";
 
 import { runAfterCommit } from "./after-commit";
 import type { BatchState } from "./batch-state";
@@ -29,12 +27,8 @@ import {
 	checkEnvelope,
 	rejected,
 } from "./event-checks";
-import {
-	type AttemptState,
-	attemptRecord,
-	makeCtx,
-	newAttemptState,
-} from "./event-ctx";
+import type { AttemptState } from "./event-ctx";
+import { attemptRecord, makeCtx, newAttemptState } from "./event-ctx";
 import { handleFailure } from "./event-failure";
 import { checkInTransaction, checkLimits } from "./event-limits";
 import { payloadHash } from "./event-payload";

@@ -1,13 +1,13 @@
 // Weekly community challenges (communitychallenge_refresh.php,
 // communitychallenge_complete.php) + read models for the hub and the feed.
 import type { CommunityWeek } from "@hype/contracts/challenges";
+import type { mongoose } from "@hype/db";
 import {
 	ActivityModel,
 	COMMUNITY_CHALLENGE_REWARD_ITEM_LEGACY_ID,
 	CommunityChallengeContributionModel,
 	CommunityChallengeModel,
 	CommunityChallengeWeekModel,
-	type mongoose,
 	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";

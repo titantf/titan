@@ -8,11 +8,11 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
+import type { LucideIcon } from "lucide-react";
 import {
 	BookOpenIcon,
 	ClapperboardIcon,
 	FlagIcon,
-	type LucideIcon,
 	PenLineIcon,
 	PlusIcon,
 	ServerIcon,

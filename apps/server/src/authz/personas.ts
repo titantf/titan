@@ -4,12 +4,11 @@
 import { randomUUID } from "node:crypto";
 
 import { GameServerModel, UserModel } from "@hype/db";
-
+import type { TestAuthEnv } from "../testing/session-users";
 import {
 	createProfileUser,
 	sessionCookie,
 	steamIdAt,
-	type TestAuthEnv,
 } from "../testing/session-users";
 
 export type PersonaName =

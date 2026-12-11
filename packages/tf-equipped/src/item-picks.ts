@@ -2,11 +2,8 @@
 // index, paint, style) and the unusual effect over his head.
 
 import type { ClassLoadout } from "./contract";
-import {
-	COSMETIC_POSITIONS,
-	LOADOUT_POSITIONS,
-	type TfTeam,
-} from "./positions";
+import type { TfTeam } from "./positions";
+import { COSMETIC_POSITIONS, LOADOUT_POSITIONS } from "./positions";
 
 /** One item for the stage to put on; @hype/tf-stage dresses mercs with this type. */
 export interface ItemPick {

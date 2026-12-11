@@ -1,9 +1,9 @@
-import { hasRole, highestRole, type Role } from "@hype/auth";
+import type { Role } from "@hype/auth";
+import { hasRole, highestRole } from "@hype/auth";
 import { UserModel } from "@hype/db";
 import { z } from "zod";
-
+import type { AppContext } from "../../lib/http";
 import {
-	type AppContext,
 	currentUser,
 	forbidden,
 	HttpError,

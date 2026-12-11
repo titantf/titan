@@ -1,14 +1,11 @@
 "use client";
 
-import { type ReactNode, useEffect } from "react";
+import type { ReactNode } from "react";
+import { useEffect } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { toast } from "@/lib/toast";
-import {
-	type Achievement,
-	type AchievementState,
-	COIN_METALS,
-	taskText,
-} from "./catalog";
+import type { Achievement, AchievementState } from "./catalog";
+import { COIN_METALS, taskText } from "./catalog";
 import { AchievementCoin } from "./coin";
 import type { Service } from "./service";
 import { ServicePatch } from "./service-patch";

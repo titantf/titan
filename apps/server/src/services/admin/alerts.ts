@@ -2,15 +2,17 @@
 // id 1 = global priority alert shown on every page, id 2 = home page alert.
 // Also the cross-promotion switches (new, `SitePromo`), served with them.
 import type { SitePromo, SitePromos } from "@hype/contracts/admin";
+import type {
+	mongoose,
+	SiteAlertColor,
+	SiteAlertKey,
+	SiteAlertVideoType,
+	SitePromoKey,
+} from "@hype/db";
 import {
-	type mongoose,
 	SITE_ALERT_KEYS,
 	SITE_PROMO_KEYS,
-	type SiteAlertColor,
-	type SiteAlertKey,
 	SiteAlertModel,
-	type SiteAlertVideoType,
-	type SitePromoKey,
 	SitePromoModel,
 } from "@hype/db";
 

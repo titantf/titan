@@ -3,17 +3,13 @@
 // kept for when Steam cannot be asked, and how every Steam failure becomes a
 // Tf2SteamError with a fixed message that never names the key.
 import { beforeEach, describe, expect, test } from "bun:test";
-
-import { isTf2SteamError, type Tf2SteamError } from "./errors";
-import {
-	MIN_REFRESH_MS,
-	STALE_LIMIT_MS,
-	STEAM_READ_TTL_MS,
-	type SteamReader,
-} from "./reader";
+import type { Tf2SteamError } from "./errors";
+import { isTf2SteamError } from "./errors";
+import type { SteamReader } from "./reader";
+import { MIN_REFRESH_MS, STALE_LIMIT_MS, STEAM_READ_TTL_MS } from "./reader";
+import type { FakeReaderOptions } from "./testing/fake-steam";
 import {
 	createFakeSteam,
-	type FakeReaderOptions,
 	fakeSteamReader,
 	steamItem,
 	TEST_STEAM_KEY,

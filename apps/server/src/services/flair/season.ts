@@ -12,17 +12,13 @@
 // /mine only reads the progress.
 
 import type { FlairSeasonProgress } from "@hype/contracts/flair";
-import {
-	type FlairItem,
-	type FlairSeason,
-	SEASON_FLAIR,
-	seasonOpen,
-} from "@hype/contracts/flair-catalog";
+import type { FlairItem, FlairSeason } from "@hype/contracts/flair-catalog";
+import { SEASON_FLAIR, seasonOpen } from "@hype/contracts/flair-catalog";
+import type { mongoose } from "@hype/db";
 import {
 	ContractModel,
 	ContractRunModel,
 	FlairUnlockModel,
-	type mongoose,
 	ProfileModel,
 } from "@hype/db";
 

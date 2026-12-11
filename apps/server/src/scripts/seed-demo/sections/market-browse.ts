@@ -7,8 +7,8 @@
 // stack size and the copy number are set through the model first: no route
 // writes them (stacks and old copy numbers come from the import).
 import { InventoryItemModel } from "@hype/db";
-
-import { rng, type Seeder, type SeedUser } from "../context";
+import type { Seeder, SeedUser } from "../context";
+import { rng } from "../context";
 import { inventoryOf } from "./economy";
 
 type Row = Awaited<ReturnType<typeof inventoryOf>>[number];

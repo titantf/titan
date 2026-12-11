@@ -1,9 +1,11 @@
 "use client";
 
+import type {
+	CollectionItemsResult,
+	MyCollection,
+	MyCollections,
+} from "@hype/contracts/workshop-social";
 import {
-	type CollectionItemsResult,
-	type MyCollection,
-	type MyCollections,
 	WORKSHOP_COLLECTION_ITEMS_MAX,
 	WORKSHOP_COLLECTION_TITLE_MAX,
 	WORKSHOP_COLLECTIONS_MAX,

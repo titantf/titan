@@ -7,18 +7,18 @@
 // changing the film. The stage moves at once; the screen is told what
 // ended up where and keeps it.
 
-import {
-	createSceneEditor,
-	type EditTool,
-	type SceneEditor,
-	type SceneGaze,
-	type SfmStage,
-	type Shot,
-	type ViewId,
+import type {
+	EditTool,
+	SceneEditor,
+	SceneGaze,
+	SfmStage,
+	Shot,
+	ViewId,
 } from "@hype/tf-stage";
+import { createSceneEditor } from "@hype/tf-stage";
 import { useCallback, useEffect, useRef, useState } from "react";
-
-import { LEAD, type Mark } from "./sfm-mark";
+import type { Mark } from "./sfm-mark";
+import { LEAD } from "./sfm-mark";
 
 /** How far a press may move and still be a tap, in pixels. */
 const TAP_SLOP = 6;

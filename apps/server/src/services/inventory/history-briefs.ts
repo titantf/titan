@@ -2,7 +2,8 @@
 // a trade item. One indexed aggregation for a page of serials. Kept apart
 // from ./history-views.ts so the market services can import it without a
 // cycle.
-import { type HistoryBrief, OWNER_EVENTS } from "@hype/contracts/item-history";
+import type { HistoryBrief } from "@hype/contracts/item-history";
+import { OWNER_EVENTS } from "@hype/contracts/item-history";
 import { ItemHistoryModel } from "@hype/db";
 
 /** Owners and first sight of each serial (serials without entries are absent). */

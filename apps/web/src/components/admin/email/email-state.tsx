@@ -6,8 +6,8 @@ import type {
 	StaffEmailState,
 } from "@hype/contracts/staff-email";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-
-import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
+import type { Tone } from "@/components/admin/kit/status-pill";
+import { StatusPill } from "@/components/admin/kit/status-pill";
 import { errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 

@@ -15,13 +15,15 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
 import { absoluteSiteUrl } from "../../lib/site";
 import { escapeDiscordText, relayActivity, truncateEscaped } from "./announce";
-import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
+import type { AuthorSummary } from "./authors";
+import { loadAuthors, unknownAuthor } from "./authors";
 import {
 	contentPlainSource,
 	contentText,
 	renderContentHtml,
 } from "./content-text";
-import { claimDaily, type DailyReward } from "./daily";
+import type { DailyReward } from "./daily";
+import { claimDaily } from "./daily";
 import { emptyContent, SocialError, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
 import { notify, notifyMentions, snippet } from "./notify";
@@ -32,14 +34,15 @@ import {
 	retryOnDuplicate,
 	setPostSubscription,
 } from "./posts";
+import type { DeleteOptions } from "./removal";
 import {
 	authorLabel,
-	type DeleteOptions,
 	deletedFields,
 	isStaffRemoval,
 	logStaffDelete,
 } from "./removal";
-import { isModerator, type Viewer } from "./viewer";
+import type { Viewer } from "./viewer";
+import { isModerator } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;

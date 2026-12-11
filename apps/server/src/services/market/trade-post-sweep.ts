@@ -4,10 +4,12 @@
 import { TRADE_POST_EXPIRY_DAYS } from "@hype/contracts/trade-post-limits";
 import { TradePostModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
-import { type Id, MarketError, notify, toObjectId } from "./common";
-import { everyItemGone, goneItems, type PostLean } from "./trade-post-views";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
+import type { Id } from "./common";
+import { MarketError, notify, toObjectId } from "./common";
+import type { PostLean } from "./trade-post-views";
+import { everyItemGone, goneItems } from "./trade-post-views";
 import { closeUpdate } from "./trade-post-write";
 
 const postHref = (post: Pick<PostLean, "code">) => `/market/posts/${post.code}`;

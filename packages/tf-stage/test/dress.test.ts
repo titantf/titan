@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-
-import { bodygroupChoices, putOn, type StageItem } from "../src/dress";
+import type { StageItem } from "../src/dress";
+import { bodygroupChoices, putOn } from "../src/dress";
 
 const THREE = await import("three");
 

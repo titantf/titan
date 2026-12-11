@@ -36,7 +36,8 @@ import type {
 	SantaActor,
 } from "./common";
 import { checkEligibility, santaBanUntil } from "./entries";
-import { type GiftDef, loadGiftDefs, toParcelItem } from "./gift-rules";
+import type { GiftDef } from "./gift-rules";
+import { loadGiftDefs, toParcelItem } from "./gift-rules";
 import { currentEvent, scheduleOf, stageOf } from "./schedule";
 
 const iso = (date: Date | null | undefined): string | null =>

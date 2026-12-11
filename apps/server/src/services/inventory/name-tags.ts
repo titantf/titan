@@ -4,12 +4,10 @@
 // "random" slot shows the tag its last in-game roll picked (GameLoadoutRoll).
 // One batched read per list of players; item names come from the in-memory
 // catalog.
+import type { NameSlot, NameTag, NameTags } from "@hype/contracts/name-tags";
 import {
 	NAME_TAG_SLOT,
 	NAME_TAG_SLOT_KEY,
-	type NameSlot,
-	type NameTag,
-	type NameTags,
 	tagFromItem,
 } from "@hype/contracts/name-tags";
 import {

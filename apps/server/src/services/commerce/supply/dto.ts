@@ -10,8 +10,8 @@ import type {
 	SupplyPlayer,
 } from "@hype/contracts/supply";
 import { ProfileModel, StoreItemModel } from "@hype/db";
-
-import { cleanItemName, type StoreItemLean } from "../items";
+import type { StoreItemLean } from "../items";
+import { cleanItemName } from "../items";
 import type { ObjectId } from "../types";
 
 export type Id = string | ObjectId;

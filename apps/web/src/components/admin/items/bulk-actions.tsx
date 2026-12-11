@@ -1,12 +1,12 @@
 "use client";
 
 import { staffItemSalePrice } from "@hype/contracts/staff-item-registry";
-import {
-	STAFF_ITEM_BULK_MAX,
-	type StaffItemBulkAction,
-	type StaffItemBulkResult,
-	type StaffItemRow,
+import type {
+	StaffItemBulkAction,
+	StaffItemBulkResult,
+	StaffItemRow,
 } from "@hype/contracts/staff-items";
+import { STAFF_ITEM_BULK_MAX } from "@hype/contracts/staff-items";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,

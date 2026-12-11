@@ -5,15 +5,17 @@
 // most SCAN_LIMIT newest rows of the window; the long chart ranges read one
 // MarketDailyBucket per day (see sales-rollup.ts). Item trades (price 0) are
 // left out of every price figure.
+import type {
+	MarketSummary,
+	MySale,
+	MySaleSide,
+	PriceHistory,
+	PriceHistoryRange,
+	SaleRecord,
+} from "@hype/contracts/market-exchange";
 import {
-	type MarketSummary,
-	type MySale,
-	type MySaleSide,
 	PRICE_HISTORY_MAX_DAYS,
-	type PriceHistory,
-	type PriceHistoryRange,
 	RECENT_SALES_LIMIT,
-	type SaleRecord,
 } from "@hype/contracts/market-exchange";
 import type { CursorPage } from "@hype/contracts/pagination";
 import {
@@ -25,13 +27,13 @@ import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { cached } from "../stats/cache";
 import { orderBook } from "./buy-order-views";
-import { type Id, loadItemViews, type ObjectId, toObjectId } from "./common";
+import type { Id, ObjectId } from "./common";
+import { loadItemViews, toObjectId } from "./common";
+import type { SaleBucket, SalePoint } from "./price-math";
 import {
 	bucketize,
 	DAY_MS,
 	HOUR_MS,
-	type SaleBucket,
-	type SalePoint,
 	startOfUtcDay,
 	summarizeSales,
 } from "./price-math";

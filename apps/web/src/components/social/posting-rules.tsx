@@ -9,16 +9,17 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
+import type { LucideIcon } from "lucide-react";
 import {
 	EyeOffIcon,
 	HeartHandshakeIcon,
-	type LucideIcon,
 	MegaphoneOffIcon,
 	Repeat2Icon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
-import { POSTING_RULES, type PostingRuleId } from "./posting-rules-key";
+import type { PostingRuleId } from "./posting-rules-key";
+import { POSTING_RULES } from "./posting-rules-key";
 
 const RULE_ICONS: Record<PostingRuleId, LucideIcon> = {
 	ads: MegaphoneOffIcon,

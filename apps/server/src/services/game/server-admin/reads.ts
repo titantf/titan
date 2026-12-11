@@ -12,8 +12,8 @@ import {
 	ServerCommandModel,
 	StartupOrderModel,
 } from "@hype/db";
+import type { ContentFileType } from "@hype/game-contract";
 import {
-	type ContentFileType,
 	SERVER_COMMANDS_PAGE_SIZE,
 	SERVER_CONTENT_PAGE_SIZE,
 } from "@hype/game-contract";

@@ -5,11 +5,10 @@
 // Test-only; never imported by the app.
 import { afterAll, beforeAll, expect } from "bun:test";
 import { randomUUID } from "node:crypto";
-
+import type { PageBackgroundSaved } from "@hype/contracts/page-background";
 import {
 	PAGE_BACKGROUND_FIELD,
 	PAGE_BACKGROUND_PATH,
-	type PageBackgroundSaved,
 } from "@hype/contracts/page-background";
 import { pageBackgroundSavedSchema } from "@hype/contracts/page-background-schemas";
 

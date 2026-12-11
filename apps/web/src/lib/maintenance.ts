@@ -5,7 +5,8 @@
  * Pure so `src/proxy.ts` and its tests share it. See docs/ops/cutover.md.
  */
 
-import { containerEnv, type RuntimeEnv, readRuntimeEnv } from "./runtime-env";
+import type { RuntimeEnv } from "./runtime-env";
+import { containerEnv, readRuntimeEnv } from "./runtime-env";
 
 export const MAINTENANCE_PATH = "/maintenance";
 /** Seconds clients are told to wait before retrying. */

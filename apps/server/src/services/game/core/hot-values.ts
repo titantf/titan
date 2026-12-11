@@ -1,11 +1,8 @@
 // Hot values (ARCHITECTURE.md §7.2, §12): small changed values a handler
 // reports by dot path, delivered flat (strings) in the batch response, and
 // the sections a commit changed only through them.
-import {
-	matchesPathPattern,
-	type SectionName,
-	SNAPSHOT_SECTIONS,
-} from "@hype/game-contract";
+import type { SectionName } from "@hype/game-contract";
+import { matchesPathPattern, SNAPSHOT_SECTIONS } from "@hype/game-contract";
 
 import type { HotValue } from "./types";
 

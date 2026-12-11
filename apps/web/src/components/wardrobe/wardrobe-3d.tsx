@@ -2,13 +2,15 @@
 
 import type { WardrobeItemDto } from "@hype/contracts/wardrobe";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 import {
 	CLASS_NAME,
 	TeamToggle,
 	WornStageScene,
 } from "@/components/worn-look/worn-look-stage";
-import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
+import type { TfClass } from "@/lib/class-avatar";
+import { TF_CLASSES } from "@/lib/class-avatar";
 import { wardrobeFitsEveryClass, wardrobeModels } from "./wardrobe-models";
 
 /**

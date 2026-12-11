@@ -12,11 +12,11 @@ import {
 } from "@/components/inventory/loadout-manager";
 import { NameCard } from "@/components/name-tags/name-card";
 import { NameTagPicker } from "@/components/name-tags/name-tag-picker";
+import type { SampleState } from "@/components/name-tags/sample-name-tags";
 import {
 	SAMPLE_LOADOUT,
 	SAMPLE_ME,
 	SAMPLE_OPTIONS,
-	type SampleState,
 	sampleNameTags,
 } from "@/components/name-tags/sample-name-tags";
 import type { NameSlot, NameSlots } from "@/components/name-tags/types";

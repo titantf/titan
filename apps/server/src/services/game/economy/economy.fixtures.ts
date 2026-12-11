@@ -10,9 +10,11 @@ import {
 } from "@hype/db";
 import type { EventResult } from "@hype/game-contract";
 import type { App } from "../../../app";
-import { type GameServerDoc, toServerCtx } from "../core/trust";
+import type { GameServerDoc } from "../core/trust";
+import { toServerCtx } from "../core/trust";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import { createSimServer, type SimServer } from "../testing/sim";
+import type { SimServer } from "../testing/sim";
+import { createSimServer } from "../testing/sim";
 import { clearBoostCache, serverBoostState, xpBonusPct } from "./boosts";
 import { localTime } from "./clock";
 import { CHEST_ITEM_IDS } from "./levelup";

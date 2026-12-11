@@ -2,7 +2,8 @@
 // one row per game server, its plugin token hashes, trust tier and budgets,
 // and the Alchemy server it runs on. Everything else of the package:
 // ./servers.ts and ./servers-heartbeat.ts.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

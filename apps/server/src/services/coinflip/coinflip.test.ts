@@ -16,13 +16,12 @@ import {
 } from "@hype/db";
 
 import { ensureOpenLottery } from "../casino/lottery";
+import type { Oid, TestUser } from "../casino/test-helpers";
 import {
 	clearCollections,
 	codeOf,
 	makeUser,
-	type Oid,
 	setupTestDb,
-	type TestUser,
 } from "../casino/test-helpers";
 import { getHistory, getLobby, verifyCoinflip } from "./coinflip-queries";
 import {

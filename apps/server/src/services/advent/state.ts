@@ -17,15 +17,16 @@ import {
 import { AdventClaimModel } from "@hype/db";
 
 import { getActiveBan } from "../core/bans";
-import { type CalendarDoc, currentCalendar } from "./calendar";
+import type { CalendarDoc } from "./calendar";
+import { currentCalendar } from "./calendar";
 import { playedOn, totalPlaySeconds } from "./playtime";
+import type { PartLike } from "./rules";
 import {
 	baseDoorState,
 	calendarPhase,
 	firstDate,
 	lastDate,
 	nextDoorAt,
-	type PartLike,
 	snowOpen,
 	snowStanding,
 	snowWindow,

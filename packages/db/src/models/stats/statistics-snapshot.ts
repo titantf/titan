@@ -1,6 +1,7 @@
 // StatisticsSnapshot: new. The pre-computed /stats dashboard (legacy
 // regenerated api/statistics.html nightly via cron).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../../lib/model";
 

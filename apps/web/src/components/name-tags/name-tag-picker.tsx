@@ -15,7 +15,8 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { CircleAlertIcon, CircleSlashIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { ChoiceTile } from "@/components/flair/look-tiles";
 import { PRESETS } from "@/components/inventory/constants";
@@ -32,16 +33,16 @@ import {
 	tagsOfSlots,
 } from "./name-fit";
 import { NamePreview } from "./name-preview";
-import {
-	type ChatPrefix,
-	type NameDyes,
-	type NameSelf,
-	type NameSlot,
-	type NameSlots,
-	type SlotValue,
-	slotLabel,
-	type TagItem,
+import type {
+	ChatPrefix,
+	NameDyes,
+	NameSelf,
+	NameSlot,
+	NameSlots,
+	SlotValue,
+	TagItem,
 } from "./types";
+import { slotLabel } from "./types";
 
 const WORN_NOTE: Record<NameSlot, string> = {
 	back: "Worn after",

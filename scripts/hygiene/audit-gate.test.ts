@@ -6,8 +6,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { JSONC } from "bun";
+import type { Advisory } from "../supply/audit-gate";
 import {
-	type Advisory,
 	evaluate,
 	parseAllowlist,
 	parseAudit,

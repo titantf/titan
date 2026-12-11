@@ -3,18 +3,16 @@
 // stock. Staff tools live in ./exchange-admin, real-money TF2 orders in
 // ./exchange-tf2.
 import { createHash } from "node:crypto";
-
-import {
-	ExchangeOrderModel,
-	type ExchangeOrderStatus,
-	type ExchangeOrderType,
-	mongoose,
-	StockModel,
-	type StockType,
+import type {
+	ExchangeOrderStatus,
+	ExchangeOrderType,
+	StockType,
 } from "@hype/db";
+import { ExchangeOrderModel, mongoose, StockModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
-import { applyDeltas, type Balances, debit } from "@hype/db/lib/wallet";
+import type { Balances } from "@hype/db/lib/wallet";
+import { applyDeltas, debit } from "@hype/db/lib/wallet";
 import {
 	LIST_SEARCH_MAX_TIME_MS,
 	searchWords,

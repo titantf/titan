@@ -3,9 +3,8 @@
 import { describe, expect, test } from "bun:test";
 import { CommitOutcomeUnknownError } from "@hype/db/lib/tx";
 import { Hono } from "hono";
-
+import type { AppEnv } from "./http";
 import {
-	type AppEnv,
 	isDatabaseUnavailable,
 	onError,
 	tooManyRequests,

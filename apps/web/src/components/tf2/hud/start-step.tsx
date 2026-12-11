@@ -3,7 +3,8 @@
 // Step 1: the HUD's name, a preset to start from (each drawn on the game
 // screen as it looks), a layout file to open or save, and starting over.
 
-import { findScreen, HUD_PRESETS, type HudPreset } from "@hype/tf-hud";
+import type { HudPreset } from "@hype/tf-hud";
+import { findScreen, HUD_PRESETS } from "@hype/tf-hud";
 import type { HudDefaults } from "@hype/tf-hud/server";
 import { Button } from "@hype/ui/components/button";
 import { FileDownIcon, FileUpIcon } from "lucide-react";

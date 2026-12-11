@@ -6,7 +6,8 @@ import type {
 	StatisticsData,
 } from "@hype/contracts/stats";
 import { Badge } from "@hype/ui/components/badge";
-import { type Column, DataTable } from "./data-table";
+import type { Column } from "./data-table";
+import { DataTable } from "./data-table";
 import { fmt, fmt1, formatSession } from "./format";
 import { hasServerSessions } from "./series-data";
 import { EmptyPanel } from "./series-panels";

@@ -17,7 +17,8 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { getActiveBan } from "../core/bans";
-import { type CalendarDoc, currentCalendar } from "./calendar";
+import type { CalendarDoc } from "./calendar";
+import { currentCalendar } from "./calendar";
 import {
 	adventBanned,
 	adventNotFound,
@@ -31,10 +32,10 @@ import {
 } from "./errors";
 import { payParts, settle } from "./pay";
 import { playedOn, totalPlaySeconds } from "./playtime";
+import type { SnowWindow } from "./rules";
 import {
 	calendarPhase,
 	lastDoor,
-	type SnowWindow,
 	snowStanding,
 	snowWindow,
 	streakOf,

@@ -1,9 +1,11 @@
 "use client";
 
+import type {
+	CollectionBody,
+	CollectionDetail,
+	CollectionVisibility,
+} from "@hype/contracts/workshop-social";
 import {
-	type CollectionBody,
-	type CollectionDetail,
-	type CollectionVisibility,
 	WORKSHOP_COLLECTION_DESCRIPTION_MAX,
 	WORKSHOP_COLLECTION_TITLE_MAX,
 } from "@hype/contracts/workshop-social";

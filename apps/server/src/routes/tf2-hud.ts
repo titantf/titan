@@ -12,24 +12,28 @@
 // HUD_BASE_MISSING while the server has no TF2 HUD files (TF2_HUD_BASE_DIR).
 // Limits are in @hype/contracts/tf2-hud (TF2_HUD_LIMITS); the request body's
 // limit is set for this one path in app.ts (UPLOAD_BODY_LIMITS).
+import type { Tf2HudDefaultsBody } from "@hype/contracts/tf2-hud";
 import {
 	TF2_HUD_DEFAULTS_CACHE_SECONDS,
 	TF2_HUD_ERROR_CODES,
 	TF2_HUD_LIMITS,
 	TF2_HUD_ZIP_TYPE,
-	type Tf2HudDefaultsBody,
 } from "@hype/contracts/tf2-hud";
 import { noQuerySchema } from "@hype/contracts/tf2-shared/query";
 import { HUD_LAYOUT_VERSION, hudLayoutSchema } from "@hype/tf-hud";
 import type { HudDefaults } from "@hype/tf-hud/server";
-import { Hono, type MiddlewareHandler } from "hono";
+import type { MiddlewareHandler } from "hono";
+import { Hono } from "hono";
 
 import { notFound } from "../lib/errors";
-import { type AppEnv, cacheFor, rateLimit, validate } from "../lib/http";
+import type { AppEnv } from "../lib/http";
+import { cacheFor, rateLimit, validate } from "../lib/http";
 import type { RateLimitOptions } from "../lib/rate-limit";
-import { describe, type RouteError } from "../lib/route-meta";
+import type { RouteError } from "../lib/route-meta";
+import { describe } from "../lib/route-meta";
 import { isFlagSwitchedOn } from "../services/core/flags";
-import { type HudBaseSource, serverHudBase } from "../services/tf2/hud/base";
+import type { HudBaseSource } from "../services/tf2/hud/base";
+import { serverHudBase } from "../services/tf2/hud/base";
 import { buildHudDownload } from "../services/tf2/hud/compile";
 import { readCompileRequest } from "../services/tf2/hud/compile-request";
 import { hudDefaultsBodySchema } from "../services/tf2/hud/schemas";

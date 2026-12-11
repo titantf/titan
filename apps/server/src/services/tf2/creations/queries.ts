@@ -3,14 +3,14 @@
 // order ends in `_id` and has an index that ends in `_id`
 // (packages/db/src/models/tf2-creations.ts).
 
+import type { BrowseSort } from "@hype/contracts/tf2-creations/common";
 import {
-	type BrowseSort,
 	CREATION_PAGE_DEFAULT,
 	CREATION_PAGE_MAX,
 } from "@hype/contracts/tf2-creations/common";
 import type { CreationContract } from "@hype/contracts/tf2-creations/creation";
+import type { CursorPage } from "@hype/db/lib/pagination";
 import {
-	type CursorPage,
 	cursorFilter,
 	cursorPage,
 	cursorQuerySchema,

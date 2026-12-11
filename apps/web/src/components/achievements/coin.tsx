@@ -1,4 +1,5 @@
 import { cn } from "@hype/ui/lib/utils";
+import type { LucideIcon } from "lucide-react";
 import {
 	BotIcon,
 	ChevronsUpIcon,
@@ -6,7 +7,6 @@ import {
 	CrosshairIcon,
 	CrownIcon,
 	HeartIcon,
-	type LucideIcon,
 	MegaphoneIcon,
 	MessageCircleIcon,
 	MessagesSquareIcon,
@@ -19,7 +19,8 @@ import {
 	WrenchIcon,
 } from "lucide-react";
 import type { CSSProperties } from "react";
-import { type Achievement, COIN_METALS, type CoinEmblem } from "./catalog";
+import type { Achievement, CoinEmblem } from "./catalog";
+import { COIN_METALS } from "./catalog";
 
 const EMBLEMS: Record<CoinEmblem, LucideIcon> = {
 	coins: CoinsIcon,

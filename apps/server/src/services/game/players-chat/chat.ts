@@ -18,12 +18,8 @@ import { CHAT_RELAY_CURSOR_RE, chatMessage } from "@hype/game-contract";
 import { isDraining } from "../../../lib/drain";
 import { cleanServerName, globalServerLabel } from "../../chat/format";
 import { ensureChatFeed } from "../../chat/live/feed";
-import {
-	type ChatLiveEntry,
-	type ChatLiveRow,
-	chatHub,
-	memoOf,
-} from "../../chat/live/hub";
+import type { ChatLiveEntry, ChatLiveRow } from "../../chat/live/hub";
+import { chatHub, memoOf } from "../../chat/live/hub";
 import { loadProfileCards } from "../../core/user-cards";
 import { registerEvent } from "../core/registry";
 import type { GameServerCtx } from "../core/types";

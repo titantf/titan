@@ -7,15 +7,16 @@ import { DELETED, mongoose, ProfileCommentModel } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
-import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
+import type { AuthorSummary } from "./authors";
+import { loadAuthors, unknownAuthor } from "./authors";
 import { renderContentHtml } from "./content-text";
 import { emptyContent, socialForbidden, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
 import { notify } from "./notify";
 import { canViewProfile, loadProfileDoc } from "./profiles";
+import type { DeleteOptions } from "./removal";
 import {
 	authorLabel,
-	type DeleteOptions,
 	deletedFields,
 	isStaffRemoval,
 	logStaffDelete,

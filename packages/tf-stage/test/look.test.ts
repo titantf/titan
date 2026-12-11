@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import { isLookId, LOOK_IDS, LOOKS } from "../src/look";
 import { fullFor, roomGain, STUDIO_LEVEL, seenLight } from "../src/look-level";
-import { type LookStyle, STYLES } from "../src/look-styles";
+import type { LookStyle } from "../src/look-styles";
+import { STYLES } from "../src/look-styles";
 import { parseScene, SCENE_SCHEMA_VERSION } from "../src/scene-schema";
 
 const THREE = await import("three");

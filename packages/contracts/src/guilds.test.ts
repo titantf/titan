@@ -10,12 +10,8 @@ import {
 	staffGuildRenameSchema,
 	updateGuildSchema,
 } from "./guilds";
-import {
-	canKickRank,
-	GUILD_RANKS,
-	type GuildAction,
-	guildCan,
-} from "./guilds-limits";
+import type { GuildAction } from "./guilds-limits";
+import { canKickRank, GUILD_RANKS, guildCan } from "./guilds-limits";
 
 describe("guild permissions", () => {
 	test("rank table", () => {

@@ -8,8 +8,8 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-
-import { assertMapName, type CaptureManifest, captureKey } from "./manifest";
+import type { CaptureManifest } from "./manifest";
+import { assertMapName, captureKey } from "./manifest";
 
 export interface CapturePicture {
 	bytes: Uint8Array;

@@ -3,7 +3,8 @@ import {
 	completeCommunityChallenge,
 	refreshCommunityChallenge,
 } from "../services/challenges/community";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 /**
  * communitychallenge_refresh.php: starts the next weekly community challenge

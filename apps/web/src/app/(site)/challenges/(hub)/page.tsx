@@ -9,7 +9,8 @@ import type { CommunityOverview, Hub } from "@/components/challenges/types";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
-import { type PageSearchParams, searchQueryOf } from "@/lib/search-query";
+import type { PageSearchParams } from "@/lib/search-query";
+import { searchQueryOf } from "@/lib/search-query";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {

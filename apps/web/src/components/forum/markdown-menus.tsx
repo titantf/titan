@@ -13,7 +13,8 @@ import {
 	PopoverTrigger,
 } from "@hype/ui/components/popover";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactElement, type ReactNode, useState } from "react";
+import type { ReactElement, ReactNode } from "react";
+import { useState } from "react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 import type { MentionSuggestion } from "./types";

@@ -4,11 +4,11 @@
  * to a selection of the text; the `#rrggbb` codes the game reads are
  * written from this model, never typed. Pure functions.
  */
+import type { TagSegment } from "@hype/contracts/workshop-tags";
 import {
 	decodeTagText,
 	encodeTagText,
 	hex6,
-	type TagSegment,
 } from "@hype/contracts/workshop-tags";
 
 /** One entry per character of the text: a 6 digit hex, or null for the tag's colour. */

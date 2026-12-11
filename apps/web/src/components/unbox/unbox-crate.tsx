@@ -3,7 +3,8 @@
 // The crate of the unbox stage: the lit pit it stands in, the drawn crate
 // (pine planks, steel lid and posts, seams that glow knock by knock) and the
 // burst of sparks, splinters and embers when the lid pops.
-import { type CSSProperties, type ReactNode, useId, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useId, useState } from "react";
 
 interface Piece {
 	kind: "spark" | "splinter" | "ember";

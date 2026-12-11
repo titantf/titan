@@ -1,7 +1,8 @@
 // r5: thread comments, the forum feed and the inventory page through the
 // query cache (native-forum-pagination-bypasses-query,
 // native-inventory-truncated-200).
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { readStore } from "../support/network";
 import { seen, visit } from "../support/screen";

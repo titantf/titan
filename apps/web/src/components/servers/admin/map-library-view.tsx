@@ -1,11 +1,8 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import {
-	type UseQueryResult,
-	useMutation,
-	useQueryClient,
-} from "@tanstack/react-query";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MapIcon, PlusIcon, SearchXIcon } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import {

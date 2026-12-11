@@ -1,10 +1,10 @@
+import type { LucideIcon } from "lucide-react";
 import {
 	ArrowLeftRightIcon,
 	DicesIcon,
 	GiftIcon,
 	HeartIcon,
 	LifeBuoyIcon,
-	type LucideIcon,
 	MegaphoneIcon,
 	MessagesSquareIcon,
 	ShoppingBagIcon,

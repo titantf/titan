@@ -9,7 +9,8 @@ import type { EventCtx } from "../game/core/registry";
 import type { XpBoostInput } from "../game/core/rewards";
 import { clearBoostCache } from "../game/economy/boosts";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
-import { createSimServer, type SimServer } from "../game/testing/sim";
+import type { SimServer } from "../game/testing/sim";
+import { createSimServer } from "../game/testing/sim";
 
 const A = "76561198000004321";
 const B = "76561198000000001";

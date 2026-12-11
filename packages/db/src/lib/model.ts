@@ -1,4 +1,5 @@
-import mongoose, { type Schema } from "mongoose";
+import type { Schema } from "mongoose";
+import mongoose from "mongoose";
 
 /**
  * Compile a model once. Safe under `bun --hot` / Next.js HMR where modules are

@@ -14,7 +14,8 @@ import {
 	TagsIcon,
 	Trash2Icon,
 } from "lucide-react";
-import { lazy, type MouseEvent } from "react";
+import type { MouseEvent } from "react";
+import { lazy } from "react";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import { hexColor } from "@/components/forum/author-chip";

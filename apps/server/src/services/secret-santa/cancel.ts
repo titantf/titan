@@ -8,14 +8,8 @@ import {
 	SecretSantaThreadModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import {
-	type EntryDoc,
-	type EventDoc,
-	type ObjectId,
-	type Session,
-	santaNotify,
-} from "./common";
+import type { EntryDoc, EventDoc, ObjectId, Session } from "./common";
+import { santaNotify } from "./common";
 import { returnParcel } from "./parcels";
 
 /**

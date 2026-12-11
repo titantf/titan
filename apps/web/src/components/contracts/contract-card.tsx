@@ -15,13 +15,14 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type CSSProperties, useRef } from "react";
+import type { CSSProperties } from "react";
+import { useRef } from "react";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 
 import { currencyRewards } from "./adapters/shared";
+import type { StampState } from "./contract-card-state";
 import {
 	isUnified,
-	type StampState,
 	toUnified,
 	useCardFlip,
 	useStamp,
@@ -36,13 +37,8 @@ import {
 	segmentsFor,
 } from "./contract-math";
 import type { ContractCardData, ContractReward } from "./types";
-import {
-	type ContractRewardLine,
-	hasBar,
-	SOURCE_LABEL,
-	sourceId,
-	type UnifiedContract,
-} from "./unified";
+import type { ContractRewardLine, UnifiedContract } from "./unified";
+import { hasBar, SOURCE_LABEL, sourceId } from "./unified";
 
 /** Item chips shown before "+N more". */
 const MAX_ITEMS = 3;

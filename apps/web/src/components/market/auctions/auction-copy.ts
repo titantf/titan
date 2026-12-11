@@ -2,15 +2,13 @@
 // auction and the numbers, so they can be tested and the server render and
 // the browser print the same thing.
 import { countLabel, formatCredits } from "@/lib/format";
-
-import {
-	AUCTION_RULES,
-	type AuctionPhase,
-	type BidProblem,
-	minIncrement,
-	type StartProblem,
-	type ViewerState,
+import type {
+	AuctionPhase,
+	BidProblem,
+	StartProblem,
+	ViewerState,
 } from "./auction-rules";
+import { AUCTION_RULES, minIncrement } from "./auction-rules";
 import type { Auction } from "./types";
 
 /** The words around the big price for each stage of the auction. */

@@ -1,10 +1,10 @@
-import {
-	type CreateListingBody,
-	type CreateListingResult,
-	type InventoryEntry,
-	type Items,
-	LISTING_PRICE_MULTIPLIER,
+import type {
+	CreateListingBody,
+	CreateListingResult,
+	InventoryEntry,
+	Items,
 } from "@hype/contracts/market";
+import { LISTING_PRICE_MULTIPLIER } from "@hype/contracts/market";
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, cn, Input } from "heroui-native";

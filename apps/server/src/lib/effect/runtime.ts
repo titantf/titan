@@ -12,12 +12,8 @@ import { Cause, Effect, Exit, Layer, ManagedRuntime } from "effect";
 
 import { ENV } from "../../env.server";
 import { AsyncScope, captureAsyncScope } from "./context";
-import {
-	type AppServices,
-	databaseLayer,
-	requestLogLayer,
-	serverEnvLayer,
-} from "./services";
+import type { AppServices } from "./services";
+import { databaseLayer, requestLogLayer, serverEnvLayer } from "./services";
 
 export const AppLayer: Layer.Layer<AppServices> = Layer.mergeAll(
 	serverEnvLayer(ENV),

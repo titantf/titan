@@ -4,9 +4,9 @@
 // name, but is never listed here by name. The page says "a private player";
 // the home band leaves them out.
 import { hasRole } from "@hype/auth";
+import type { PlayerRegion } from "@hype/contracts/player-regions";
 import {
 	PLAYER_REGIONS,
-	type PlayerRegion,
 	regionOfCountry,
 } from "@hype/contracts/player-regions";
 import type {
@@ -20,17 +20,17 @@ import type {
 	TitleStanding,
 	TitlesPage,
 } from "@hype/contracts/titles";
+import type { DailyTitleId, TitleDef } from "@hype/contracts/titles-catalog";
 import {
 	DAILY_TITLE_IDS,
-	type DailyTitleId,
 	regionOwnerId,
-	type TitleDef,
 	titleAmountText,
 	titleDef,
 	titlePriority,
 	titleValueText,
 } from "@hype/contracts/titles-catalog";
-import { DailyTitleModel, type mongoose, ProfileModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { DailyTitleModel, ProfileModel } from "@hype/db";
 
 import { FLAIR_PROFILE_FIELD, flairRefOf } from "../flair/ref";
 import {
@@ -40,8 +40,8 @@ import {
 } from "../inventory/name-tags";
 import { cached } from "../stats/cache";
 import { countryCode } from "../stats/countries";
-
-import { currentRows, type TitleRow, toTitleRow } from "./holders";
+import type { TitleRow } from "./holders";
+import { currentRows, toTitleRow } from "./holders";
 import { DAY_MS, dayStart, utcDayKey, WEEK_MS, weekStartKey } from "./periods";
 import { dailyRace, RACE_TTL_MS, regionRaces, TITLES_CACHE } from "./race";
 import type { Scored } from "./scores";

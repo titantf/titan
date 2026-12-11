@@ -12,14 +12,14 @@ import {
 	expect,
 	test,
 } from "bun:test";
-import {
-	type DropsPage,
-	type DropsSummary,
-	type HistoryPlayer,
-	type ItemHistory,
-	PRIVATE_PLAYER_NAME,
-	type RecentHistory,
+import type {
+	DropsPage,
+	DropsSummary,
+	HistoryPlayer,
+	ItemHistory,
+	RecentHistory,
 } from "@hype/contracts/item-history";
+import { PRIVATE_PLAYER_NAME } from "@hype/contracts/item-history";
 
 import {
 	clearTestDatabase,

@@ -4,24 +4,26 @@
 // class contract: the rank's player level and the finished contracts of the
 // rank below. The hub reuses `rankLockFor` for the reason it shows on a
 // locked card. Seed content: ./rank-contracts-seed.ts.
+import type {
+	ClassTier,
+	RankClears,
+	RankRules,
+} from "@hype/contracts/contract-ranks";
 import {
 	CLASS_TIERS,
-	type ClassTier,
 	noClears,
 	RANK_DEFAULTS,
 	RANK_NAMES,
-	type RankClears,
-	type RankRules,
 	rankLockReason,
 } from "@hype/contracts/contract-ranks";
+import type { mongoose } from "@hype/db";
 import {
 	ContractRankRuleModel,
 	ContractRunModel,
 	GameContractMetaModel,
-	type mongoose,
 } from "@hype/db";
-
-import { logStaffAction, type StaffActor } from "../../admin/logs";
+import type { StaffActor } from "../../admin/logs";
+import { logStaffAction } from "../../admin/logs";
 import { calculateLevel } from "../../core/level";
 import type { EventCtx } from "../core/registry";
 

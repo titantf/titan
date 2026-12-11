@@ -1,10 +1,10 @@
 import type { GuildEmblem as EmblemKey } from "@hype/contracts/guilds-limits";
 import { cn } from "@hype/ui/lib/utils";
+import type { LucideIcon } from "lucide-react";
 import {
 	CrosshairIcon,
 	CrownIcon,
 	FlameIcon,
-	type LucideIcon,
 	RocketIcon,
 	ShieldIcon,
 	SkullIcon,

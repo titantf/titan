@@ -3,8 +3,10 @@
 // entries fail the run.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { LEADING_DOT_SLASH, type TestCase } from "./junit";
-import { ROOT, type StepStatus } from "./step";
+import type { TestCase } from "./junit";
+import { LEADING_DOT_SLASH } from "./junit";
+import type { StepStatus } from "./step";
+import { ROOT } from "./step";
 
 export const QUARANTINE_FILE = "tests/quarantine.json";
 export const QUARANTINE_MAX = 10;

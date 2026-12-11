@@ -9,9 +9,9 @@
 // late older event never undoes a newer one (order key: install + seq).
 // A lost write is repaired by the next snapshot.
 import { GameAlertModel, GameInstallModel, ServerLiveModel } from "@hype/db";
+import type { HeartbeatOutbox } from "@hype/game-contract";
 import {
 	HEARTBEAT_STALE_SECONDS,
-	type HeartbeatOutbox,
 	parseEventId,
 	serverHeartbeat,
 	serverMap,
@@ -25,7 +25,8 @@ import { applyLiveChange } from "../../servers/live-state/store";
 import type { PluginChange, Stamp } from "../../servers/live-state/types";
 import { raiseServerStatSample } from "../../stats/server-stat";
 import { touchPresenceBySteamIds } from "../core/presence";
-import { type EventCtx, registerEvent } from "../core/registry";
+import type { EventCtx } from "../core/registry";
+import { registerEvent } from "../core/registry";
 
 type OutboxHealth = NonNullable<z.infer<typeof HeartbeatOutbox>>;
 

@@ -10,18 +10,18 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { describeSide } from "@/components/market/offer-summary";
 
 import { statusLine } from "./table-view";
+import type { TradeState, ViewerAction } from "./trade-machine";
 import {
 	allowed,
 	confirmOpensIn,
 	isEmptyTrade,
 	REVIEW_COUNTDOWN_MS,
-	type TradeState,
-	type ViewerAction,
 } from "./trade-machine";
 import { UrgentNotices, urgentKey } from "./trade-notices";
 import type { Swap } from "./trade-safety";
 import { TEAM_BUTTON } from "./trade-side";
-import { type LiveTradeSession, otherSeat } from "./types";
+import type { LiveTradeSession } from "./types";
+import { otherSeat } from "./types";
 
 const BIG =
 	"h-11 min-w-32 px-5 font-display font-extrabold text-lg uppercase tracking-wide sm:min-w-36";

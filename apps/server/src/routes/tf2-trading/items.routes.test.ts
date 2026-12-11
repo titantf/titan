@@ -2,10 +2,11 @@
 // fixture catalog: search, the filter attributes, one item, and the catalog's
 // rate limit (per account, per address signed out). Public reads, no sign-in.
 import { describe, expect, test } from "bun:test";
-
+import type {
+	CatalogAttributes,
+	CatalogItem,
+} from "@hype/contracts/tf2-trading/items";
 import {
-	type CatalogAttributes,
-	type CatalogItem,
 	catalogAttributesSchema,
 	catalogItemSchema,
 } from "@hype/contracts/tf2-trading/items";

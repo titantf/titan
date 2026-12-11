@@ -14,22 +14,21 @@
 
 import type { Actor } from "./actor";
 import { createBackdrop } from "./backdrop";
-import { clearShot, resolvePath, type Shot, type Vec3 } from "./camera";
-import { buildCast, type Cast, type CastChange, castFocus } from "./cast";
+import type { Shot, Vec3 } from "./camera";
+import { clearShot, resolvePath } from "./camera";
+import type { Cast, CastChange } from "./cast";
+import { buildCast, castFocus } from "./cast";
 import { createClipLibrary } from "./clips";
-import {
-	type ClipOptions,
-	exportGif,
-	exportStill,
-	exportVideo,
-} from "./export";
+import type { ClipOptions } from "./export";
+import { exportGif, exportStill, exportVideo } from "./export";
 import { createLookRenderer } from "./look";
 import { createMapSet } from "./map-set";
 import { fetchMaps } from "./maps";
 import { floorPoint, pickActor } from "./picking";
 import { shadowTexture } from "./room";
 import { placeMerc, setMercGaze, setShot } from "./scene-edit";
-import { parseScene, type SceneDoc, type SceneInput } from "./scene-schema";
+import type { SceneDoc, SceneInput } from "./scene-schema";
+import { parseScene } from "./scene-schema";
 import type {
 	SceneClipOptions,
 	SceneLoad,

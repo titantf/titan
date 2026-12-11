@@ -2,7 +2,8 @@
 
 import { Skeleton } from "@hype/ui/components/skeleton";
 import type { Route } from "next";
-import { type ReactNode, type Ref, useState } from "react";
+import type { ReactNode, Ref } from "react";
+import { useState } from "react";
 
 import type { Listing, MarketItem } from "@/components/market/types";
 import { BackLink } from "@/components/site/back-link";

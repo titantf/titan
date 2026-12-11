@@ -1,8 +1,8 @@
 // Purchases, carts, gifts, chests, loadouts, favourites and the collection
 // book, all through the commerce/inventory API as each player.
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
-
-import { rng, type Seeder, type SeedUser } from "../context";
+import type { Seeder, SeedUser } from "../context";
+import { rng } from "../context";
 
 /** Loadout slot per equippable item type (first slot of the category). */
 const SLOT_BY_TYPE: Record<string, number> = {

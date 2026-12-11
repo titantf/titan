@@ -3,13 +3,13 @@
 // a game holds them, and handing them out again. The holds live in the
 // inventory package (../inventory/holds.ts); a held copy is a locked BankItem
 // row, which is what a pot row stores as `bankItemId`.
-import { BankItemModel, type mongoose, StoreItemModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { BankItemModel, StoreItemModel } from "@hype/db";
 import { cleanItemText } from "../casino/common";
 import { poolItemIntoLottery } from "../casino/lottery";
+import type { HeldAwardFound, HoldRef } from "../inventory";
 import {
 	awardHeldItems,
-	type HeldAwardFound,
-	type HoldRef,
 	holdItems,
 	InventoryError,
 	releaseHeldItems,

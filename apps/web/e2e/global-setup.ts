@@ -5,13 +5,12 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-
+import type { SessionRole } from "./env";
 import {
 	AUTH_DIR,
 	BASE_URL,
 	ROLE_USERS,
 	SEED_IDS_FILE,
-	type SessionRole,
 	storageStateFor,
 	WEB_DIR,
 } from "./env";

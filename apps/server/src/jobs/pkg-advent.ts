@@ -1,7 +1,8 @@
 // Advent calendar jobs.
 import { ensureDefaultCalendar } from "../services/advent/calendar";
 import { sendLastDoorReminder } from "../services/advent/reminder";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 /**
  * Creates the 2026 calendar when it is missing, so it goes live by itself

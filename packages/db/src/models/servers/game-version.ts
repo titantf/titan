@@ -1,5 +1,6 @@
 // GameVersion: legacy `updates` (singleton id=1: the plugin build to deploy).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../../lib/legacy";
 import { defineModel } from "../../lib/model";

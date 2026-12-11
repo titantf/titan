@@ -1,7 +1,5 @@
-import {
-	type FeatureSwitches,
-	withoutHeldOff,
-} from "@hype/contracts/feature-switches";
+import type { FeatureSwitches } from "@hype/contracts/feature-switches";
+import { withoutHeldOff } from "@hype/contracts/feature-switches";
 
 import type { SubNavItem } from "@/components/stats/sub-nav";
 

@@ -25,19 +25,21 @@ import {
 	NovusWaveModel,
 	ProfileModel,
 } from "@hype/db";
+import type {
+	DodgeballKillResult,
+	DodgeballLeaderboardResponse,
+	DodgeballRecordsResponse,
+	EventResult,
+	LwwResult,
+} from "@hype/game-contract";
 import {
 	activeHolidays,
 	CosmeticsSectionSchema,
 	catalogue,
-	type DodgeballKillResult,
-	type DodgeballLeaderboardResponse,
-	type DodgeballRecordsResponse,
 	DodgeballSectionSchema,
 	dodgeballElo,
-	type EventResult,
 	LOST_TRAIL_PARTICLES,
 	LOST_TRAIL_SPECIAL,
-	type LwwResult,
 	PlusSectionSchema,
 	RESPAWN_EFFECTS_FREE,
 	RESPAWN_EFFECTS_PLUS,
@@ -49,7 +51,8 @@ import {
 
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import { createSimServer, type SimServer } from "../testing/sim";
+import type { SimServer } from "../testing/sim";
+import { createSimServer } from "../testing/sim";
 import { resetDodgeballCaches } from "./dodgeball";
 import { popfileSuffix } from "./mvm";
 

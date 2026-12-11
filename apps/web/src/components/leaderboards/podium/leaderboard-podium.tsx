@@ -4,10 +4,12 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { flagEmoji } from "@/components/stats/format";
 import { smallAvatar } from "@/lib/avatar";
-import { classAvatar, TF_CLASSES, type TfClass } from "@/lib/class-avatar";
+import type { TfClass } from "@/lib/class-avatar";
+import { classAvatar, TF_CLASSES } from "@/lib/class-avatar";
 import { PodiumConfetti } from "./podium-confetti";
 import { PodiumFigureSlot } from "./podium-figure-slot";
-import { PODIUM_METAL, type PodiumEntry, podiumOrdinal } from "./podium-model";
+import type { PodiumEntry } from "./podium-model";
+import { PODIUM_METAL, podiumOrdinal } from "./podium-model";
 
 export {
 	type PodiumEntry,

@@ -1,10 +1,7 @@
 import { CLIENT_IP_HEADER, nativeReturnProtocols } from "@hype/auth";
 import { IDEMPOTENCY_HEADER, IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts";
-import {
-	CLIENT_HEADER,
-	type ClientVersionsResponse,
-	MIN_CLIENT_VERSIONS,
-} from "@hype/contracts/client";
+import type { ClientVersionsResponse } from "@hype/contracts/client";
+import { CLIENT_HEADER, MIN_CLIENT_VERSIONS } from "@hype/contracts/client";
 import {
 	PAGE_BACKGROUND_LIMITS,
 	PAGE_BACKGROUND_PATH,
@@ -18,17 +15,19 @@ import {
 import { SessionModel } from "@hype/db";
 import { setWalletObserver } from "@hype/db/lib/wallet";
 import { initLogger } from "evlog";
-import { Hono, type MiddlewareHandler } from "hono";
+import type { MiddlewareHandler } from "hono";
+import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { etag } from "hono/etag";
 import { secureHeaders } from "hono/secure-headers";
 
 import { ENV } from "./env.server";
-import { type DeployEnv, productionConfigErrors } from "./lib/deploy-config";
+import type { DeployEnv } from "./lib/deploy-config";
+import { productionConfigErrors } from "./lib/deploy-config";
 import { healthRoutes } from "./lib/health";
+import type { AppEnv } from "./lib/http";
 import {
-	type AppEnv,
 	cacheFor,
 	csrf,
 	errorBody,
@@ -52,7 +51,8 @@ import {
 	SCALAR_SCRIPT,
 } from "./lib/openapi";
 import { recordEconomy } from "./lib/request-log";
-import { createLogDrain, type LogDrain } from "./lib/telemetry";
+import type { LogDrain } from "./lib/telemetry";
+import { createLogDrain } from "./lib/telemetry";
 import { apiRoutes } from "./routes";
 import { reportDiscordBotConfig } from "./routes/discord";
 import { auth } from "./services";

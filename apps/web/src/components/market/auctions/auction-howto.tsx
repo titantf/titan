@@ -1,10 +1,9 @@
 import { BanIcon, HashIcon, Undo2Icon, ZapIcon } from "lucide-react";
 import type { CSSProperties } from "react";
-
+import type { ExplainerStep } from "@/components/core/explainer";
 import {
 	ExplainerFacts,
 	ExplainerFigure,
-	type ExplainerStep,
 	ExplainerSteps,
 } from "@/components/core/explainer";
 import { itemFrame } from "@/components/items/item-image";

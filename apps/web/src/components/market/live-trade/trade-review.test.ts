@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { dealt, inReview, must, refused, T0 } from "./trade-fixtures";
+import type { TradeAction } from "./trade-machine";
 import {
 	allowed,
 	confirmOpensIn,
@@ -9,7 +10,6 @@ import {
 	graceLeft,
 	IDLE_TIMEOUT_MS,
 	REVIEW_COUNTDOWN_MS,
-	type TradeAction,
 } from "./trade-machine";
 
 describe("final review", () => {

@@ -3,20 +3,14 @@
 import { Toggle } from "@hype/ui/components/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, useId, useState } from "react";
+import type { ReactNode } from "react";
+import { useId, useState } from "react";
 
 import { countLabel } from "@/lib/format";
 
 import { safeTint } from "../shared/map-cover";
-import {
-	cellStrength,
-	HEAT_KINDS,
-	type HeatKind,
-	type HeatLayer,
-	type HeatLayers,
-	layerIsEmpty,
-	type Team,
-} from "./heat";
+import type { HeatKind, HeatLayer, HeatLayers, Team } from "./heat";
+import { cellStrength, HEAT_KINDS, layerIsEmpty } from "./heat";
 import { Panel, PanelEmpty } from "./panel";
 import { TEAM_FILL, TEAM_HEAT } from "./team";
 

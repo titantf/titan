@@ -2,11 +2,10 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { type CSSProperties, type ReactNode, useState } from "react";
-import {
-	RichEditor,
-	type RichEditorHandle,
-} from "@/components/core/rich-editor";
+import type { CSSProperties, ReactNode } from "react";
+import { useState } from "react";
+import type { RichEditorHandle } from "@/components/core/rich-editor";
+import { RichEditor } from "@/components/core/rich-editor";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 import { wantsPreview } from "@/lib/live-preview";

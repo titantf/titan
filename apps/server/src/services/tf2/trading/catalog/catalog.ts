@@ -14,13 +14,10 @@ import type {
 	CatalogSearch,
 } from "@hype/contracts/tf2-trading/items";
 import { PAINTS } from "@hype/contracts/tf2-trading/paints";
-
+import type { Tf2JsonSource } from "../../catalog/json-source";
+import { Tf2CatalogUnavailable } from "../../catalog/json-source";
+import type { CatalogFiles } from "./catalog-files";
 import {
-	Tf2CatalogUnavailable,
-	type Tf2JsonSource,
-} from "../../catalog/json-source";
-import {
-	type CatalogFiles,
 	loadCatalogFiles,
 	readEffects,
 	readEquipment,

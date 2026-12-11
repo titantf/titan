@@ -1,11 +1,13 @@
 "use client";
 
+import type {
+	FlairItem,
+	FlairKind,
+	FlairLoadout,
+} from "@hype/contracts/flair-catalog";
 import {
 	cleanLoadout,
 	FLAIR,
-	type FlairItem,
-	type FlairKind,
-	type FlairLoadout,
 	findFlairItem,
 	flairOfKind,
 } from "@hype/contracts/flair-catalog";

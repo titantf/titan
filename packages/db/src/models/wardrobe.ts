@@ -2,7 +2,8 @@
 //
 // The catalogue is code (`@hype/contracts/wardrobe-catalog`); the database
 // holds what a player owns and the item they are saving for.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

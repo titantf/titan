@@ -15,10 +15,8 @@ import {
 } from "@hype/contracts/staff-email";
 import { Hono } from "hono";
 import { z } from "zod";
-
+import type { AppContext, AppEnv } from "../../lib/http";
 import {
-	type AppContext,
-	type AppEnv,
 	currentUser,
 	objectId,
 	rateLimit,
@@ -26,7 +24,8 @@ import {
 	validate,
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
-import { describe, type RouteError } from "../../lib/route-meta";
+import type { RouteError } from "../../lib/route-meta";
+import { describe } from "../../lib/route-meta";
 import {
 	deleteOutsideRule,
 	linkOutsideRule,

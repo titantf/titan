@@ -19,13 +19,10 @@ import {
 	InventoryItemModel,
 	mongoose,
 } from "@hype/db";
-
-import { type InventoryRowLean, pickCopyData } from "./item-gateway";
-import {
-	type ItemEventInput,
-	recordItemEvents,
-	type TrackedRow,
-} from "./item-history";
+import type { InventoryRowLean } from "./item-gateway";
+import { pickCopyData } from "./item-gateway";
+import type { ItemEventInput, TrackedRow } from "./item-history";
+import { recordItemEvents } from "./item-history";
 
 type ObjectId = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;

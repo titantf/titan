@@ -7,17 +7,11 @@
 import type { ClassCatalog, ItemPick, TfClass } from "@hype/tf-stage";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-
-import {
-	isWeaponSlot,
-	type Kit,
-	type SlotId,
-	starterKit,
-	type WeaponSlot,
-} from "./loadout-kit";
+import type { Kit, SlotId, WeaponSlot } from "./loadout-kit";
+import { isWeaponSlot, starterKit } from "./loadout-kit";
+import type { LoadoutLink } from "./loadout-link";
 import {
 	DEFAULT_CLASS,
-	type LoadoutLink,
 	MAX_LOADOUT_NAME,
 	readLoadout,
 	writeLoadout,

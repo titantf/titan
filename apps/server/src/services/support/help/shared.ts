@@ -1,10 +1,6 @@
 // Help center shared helpers: article cards, category names, vote tallies.
-import {
-	HELP_FEEDBACK,
-	type HelpArticleStatus,
-	HelpCategoryModel,
-	HelpFeedbackModel,
-} from "@hype/db";
+import type { HelpArticleStatus } from "@hype/db";
+import { HELP_FEEDBACK, HelpCategoryModel, HelpFeedbackModel } from "@hype/db";
 
 import { renderMarkdown, toPlainText } from "../../../lib/sanitize";
 import type { ObjectIdType } from "../mongo";

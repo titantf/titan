@@ -14,7 +14,8 @@
 //   definition (legacy `challenge_community.law_module` / `challenge_module_*`),
 //   which the challenges `CommunityChallenge` model does not carry.
 // - GameQuickChallengeWin: one paid quick-challenge win per (server, round key).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

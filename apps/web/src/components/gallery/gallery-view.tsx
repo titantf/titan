@@ -8,13 +8,14 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import type { Route } from "next";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { PageContainer } from "@/components/site/page-header";
 import { countLabel, formatNumber } from "@/lib/format";
 import { nearsEnd, scrollArea, viewTopOf } from "@/lib/scroll-area";
-
-import { GalleryHero, type GalleryTab } from "./gallery-hero";
+import type { GalleryTab } from "./gallery-hero";
+import { GalleryHero } from "./gallery-hero";
 import { GalleryToolbar } from "./gallery-toolbar";
 import { Lightbox } from "./lightbox";
 import { PhotoWall } from "./photo-wall";

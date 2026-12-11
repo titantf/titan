@@ -1,9 +1,9 @@
 // Legacy profile Activity Score: weighted counts of feed and forum activity.
+import type { mongoose } from "@hype/db";
 import {
 	CommentLikeModel,
 	CommentModel,
 	DELETED,
-	type mongoose,
 	PostLikeModel,
 	PostModel,
 	PostSubscriptionModel,

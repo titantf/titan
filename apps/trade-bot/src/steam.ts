@@ -17,17 +17,14 @@ import SteamUser from "steam-user";
 import SteamCommunity from "steamcommunity";
 
 import { backoffDelay } from "./backoff";
-import { type BotConfig, hasPasswordLogin } from "./config";
+import type { BotConfig } from "./config";
+import { hasPasswordLogin } from "./config";
 import type { HealthStatus } from "./health";
 import type { SteamPort, TradeExchange } from "./processor";
 import { STEAM_USER_OPTIONS } from "./steam-options";
 import type { TokenStore } from "./token-store";
-import {
-	KEY_MARKET_HASH_NAME,
-	type OfferItem,
-	type OfferSnapshot,
-	OfferState,
-} from "./validator";
+import type { OfferItem, OfferSnapshot } from "./validator";
+import { KEY_MARKET_HASH_NAME, OfferState } from "./validator";
 
 type TradeOffer = Parameters<Parameters<TradeOfferManager["getOffer"]>[1]>[1];
 

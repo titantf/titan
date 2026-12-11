@@ -9,7 +9,8 @@
 // legacy Steam3 `steamid` columns become `userId` refs (+ denormalized
 // SteamID64 `steamId` where it helps display/lookup), legacy dollar DECIMALs
 // become integer cents.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

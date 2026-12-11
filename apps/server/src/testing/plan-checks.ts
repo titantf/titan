@@ -3,8 +3,8 @@
 // COLLSCAN, no blocking sort, bounded docsExamined.
 import { expect } from "bun:test";
 import type { mongoose } from "@hype/db";
-
-import { type ProfiledOp, profileOps } from "./profiler";
+import type { ProfiledOp } from "./profiler";
+import { profileOps } from "./profiler";
 
 /** Profile filter of the operations the plan checks read. */
 const READ_AND_UPDATE_OPS = {

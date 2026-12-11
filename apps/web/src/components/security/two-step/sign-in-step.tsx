@@ -4,8 +4,8 @@ import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Button } from "@hype/ui/components/button";
 
 import { Logo } from "@/components/site/logo";
-
-import { CodePrompt, type CodePromptProps } from "./code-prompt";
+import type { CodePromptProps } from "./code-prompt";
+import { CodePrompt } from "./code-prompt";
 import { TwoStepShield } from "./shield";
 import type { TwoStepPlayer } from "./types";
 

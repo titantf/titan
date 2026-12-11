@@ -10,12 +10,13 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { RadioGroup, RadioGroupItem } from "@hype/ui/components/radio-group";
-import { type ReactNode, useId, useState } from "react";
+import type { ReactNode } from "react";
+import { useId, useState } from "react";
 
 import { HoldButton } from "@/components/core/micro/hold-button";
 import { countLabel } from "@/lib/format";
-
-import { FeedTestPanel, type TestState } from "./feed-test-panel";
+import type { TestState } from "./feed-test-panel";
+import { FeedTestPanel } from "./feed-test-panel";
 import type { AdminFeed } from "./types";
 
 function Choice({

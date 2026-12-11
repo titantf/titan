@@ -1,5 +1,6 @@
 import type { ContractCardData, ContractSetData } from "../types";
-import { NO_ACTION, type UnifiedContract, unifiedId } from "../unified";
+import type { UnifiedContract } from "../unified";
+import { NO_ACTION, unifiedId } from "../unified";
 import { contract, currencyRewards } from "./shared";
 
 /**

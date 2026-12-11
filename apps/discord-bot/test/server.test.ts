@@ -7,7 +7,8 @@ import {
 	REPLAY_MAX_IDS,
 	REPLAY_TTL_MS,
 } from "../src/replay";
-import { createHandler, type LogFields, MAX_BODY_BYTES } from "../src/server";
+import type { LogFields } from "../src/server";
+import { createHandler, MAX_BODY_BYTES } from "../src/server";
 import { MAX_SKEW_SECONDS, verifyDiscordSignature } from "../src/verify";
 import { command, fakeBackend, ID, keyPair, ping } from "./fixtures";
 

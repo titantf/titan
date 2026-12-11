@@ -3,8 +3,8 @@
 // of the two (a new guid scheme, tracking parameters) does not post twice.
 // Keys are hashed: fixed length, no feed text in an index.
 import { createHash } from "node:crypto";
-
-import { type mongoose, NewsSeenModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { NewsSeenModel } from "@hype/db";
 
 import type { ParsedItem } from "./parse-feed";
 

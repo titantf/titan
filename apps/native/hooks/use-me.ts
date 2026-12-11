@@ -2,7 +2,8 @@ import { useSyncExternalStore } from "react";
 
 import { authClient } from "@/lib/auth-client";
 import { paths } from "@/lib/query-keys";
-import { type SessionStatus, sessionStatus } from "@/lib/session-gate";
+import type { SessionStatus } from "@/lib/session-gate";
+import { sessionStatus } from "@/lib/session-gate";
 import { sessionGate } from "@/lib/session-store";
 import type { Me } from "@/lib/types";
 

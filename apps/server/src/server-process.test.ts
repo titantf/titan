@@ -3,7 +3,8 @@
 // a closed one was a random ECONNRESET → 500), /readyz turns ready after
 // startup, and SIGTERM exits cleanly.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { type AddressInfo, createServer } from "node:net";
+import type { AddressInfo } from "node:net";
+import { createServer } from "node:net";
 import { connect, sleep, spawn } from "bun";
 import { MongoClient } from "mongodb";
 

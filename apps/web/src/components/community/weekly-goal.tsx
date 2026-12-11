@@ -2,7 +2,8 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon, UsersIcon } from "lucide-react";
-import { type CSSProperties, useId } from "react";
+import type { CSSProperties } from "react";
+import { useId } from "react";
 
 import { timeLeft } from "@/components/seasons/season-look";
 

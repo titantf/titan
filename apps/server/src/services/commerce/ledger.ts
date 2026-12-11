@@ -2,14 +2,16 @@
 // wallets strip of the exchange dashboard (GET /wallets: balance, 24 hour
 // change and a 30 day balance line per currency). Read-only; every query is
 // scoped to one user id and served by the `{ userId, … }` ledger indexes.
+import type {
+	LedgerGroup,
+	LedgerItem,
+	WalletCurrency,
+	WalletsOverview,
+} from "@hype/contracts/ledger";
 import {
 	LEDGER_REASON_PREFIXES,
 	LEDGER_REASONS,
-	type LedgerGroup,
-	type LedgerItem,
 	WALLET_CURRENCIES,
-	type WalletCurrency,
-	type WalletsOverview,
 } from "@hype/contracts/ledger";
 import type { CursorPage } from "@hype/contracts/pagination";
 import { LedgerEntryModel, mongoose } from "@hype/db";
@@ -19,7 +21,8 @@ import { getBalances } from "@hype/db/lib/wallet";
 
 import { cached } from "../stats/cache";
 import { CommerceError } from "./errors";
-import { describeLedger, type LedgerRow } from "./ledger-text";
+import type { LedgerRow } from "./ledger-text";
+import { describeLedger } from "./ledger-text";
 
 const DAY_MS = 86_400_000;
 /** Days of the wallets' balance line (today included). */

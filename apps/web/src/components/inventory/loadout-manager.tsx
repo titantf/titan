@@ -10,7 +10,8 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { NameLoadout } from "@/components/name-tags/name-loadout";

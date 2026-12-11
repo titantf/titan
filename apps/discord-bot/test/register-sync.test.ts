@@ -4,9 +4,9 @@
 import { describe, expect, test } from "bun:test";
 
 import { createDiscordApi } from "../src/discord-rest";
+import type { DiscordApi } from "../src/register-sync";
 import {
 	checkCommands,
-	type DiscordApi,
 	DiscordApiError,
 	syncCommands,
 } from "../src/register-sync";

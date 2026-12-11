@@ -25,11 +25,11 @@ import {
 	htmlToText,
 } from "@/lib/format";
 import { paths } from "@/lib/query-keys";
+import type { TradeAction } from "@/lib/trades";
 import {
 	describeSide,
 	STATUS_LABEL,
 	sidesOf,
-	type TradeAction,
 	tradeActions,
 } from "@/lib/trades";
 

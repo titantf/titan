@@ -1,7 +1,7 @@
 import { DomainError } from "@hype/contracts/errors";
+import type { FortuneErrorCode } from "@hype/contracts/fortune-errors";
 import {
 	FORTUNE_ERRORS,
-	type FortuneErrorCode,
 	FortuneRuleError,
 } from "@hype/contracts/fortune-errors";
 

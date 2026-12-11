@@ -5,7 +5,8 @@
  * bit formats.
  */
 import { bitField, hasBit, shiftDown } from "./bits";
-import { blank, type Rgba } from "./image";
+import type { Rgba } from "./image";
+import { blank } from "./image";
 
 const VTF_SIGNATURE = 0x00_46_54_56; // "VTF\0" little endian
 const RESOURCE_HIGH_RES = 0x30;

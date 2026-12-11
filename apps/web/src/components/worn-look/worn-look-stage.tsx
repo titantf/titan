@@ -1,10 +1,12 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { ClassIcon } from "@/components/servers/player-faces";
-import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
+import type { TfClass } from "@/lib/class-avatar";
+import { TF_CLASSES } from "@/lib/class-avatar";
 import type { WornModels } from "./look";
 import { SAMPLE_EFFECTS, sampleLook } from "./sample-looks";
 import { WornLook3D } from "./worn-look-3d";

@@ -12,8 +12,8 @@
 // ignored, so nothing but the roster can make a player hold one.
 import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { FlairUnlockModel } from "@hype/db";
-
-import { heldLegacyBadge, type LegacyBadge } from "./legacy";
+import type { LegacyBadge } from "./legacy";
+import { heldLegacyBadge } from "./legacy";
 
 /** True for an id that a stored unlock may grant (known, and not a medal). */
 const unlockable = (itemId: string): boolean => {

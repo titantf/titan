@@ -6,7 +6,8 @@ import {
 } from "@hype/contracts/guilds-rules";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { type GuildLinks, GuildsNav } from "../guilds-nav";
+import type { GuildLinks } from "../guilds-nav";
+import { GuildsNav } from "../guilds-nav";
 import { guildVars } from "../parts";
 import { CountedFigures } from "../rules-drawn/figures";
 import type { BoardPeriod, GuildsBoard } from "../types";

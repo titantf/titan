@@ -11,27 +11,21 @@ import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
-
+import type { LayoutShiftEntry } from "./checks";
 import {
 	CLS_BUDGET,
 	classifyOutcome,
 	cumulativeLayoutShift,
 	ERROR_BOUNDARY_SELECTOR,
-	type LayoutShiftEntry,
 	measureOverflow,
 	hasOverflow as overflows,
 	recordLayoutShifts,
 } from "./checks";
 import { RESULTS_DIR, SCREENSHOT_DIR } from "./env";
-import { expect, forceTheme, type Theme, test } from "./fixtures";
-import {
-	buildManifest,
-	EXPECTED,
-	loadSeedIds,
-	type Outcome,
-	type Role,
-	routeSlug,
-} from "./routes";
+import type { Theme } from "./fixtures";
+import { expect, forceTheme, test } from "./fixtures";
+import type { Outcome, Role } from "./routes";
+import { buildManifest, EXPECTED, loadSeedIds, routeSlug } from "./routes";
 
 const VIEWPORT_WIDTH = { "1440": 1440, "390": 390 } as const;
 

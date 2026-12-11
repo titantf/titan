@@ -3,7 +3,8 @@
 // `perMinute × window minutes + one minute of burst`, where `perMinute`
 // depends on the law module class (count vs magnitude modules). Over-limit
 // deltas are clamped and the event is audited `clamped`.
-import { LawModuleModel, type mongoose } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { LawModuleModel } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
 import { progressCapPerMinute } from "@hype/game-contract";
 import type { CounterWindow, EventCtx } from "../core/registry";

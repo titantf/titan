@@ -2,7 +2,8 @@
 // once a day, authors of activity posts created in the last 24 h receive
 // 5 gems per like on those posts. Each post is rewarded at most once
 // (Post.loveRewardedAt), so re-running the job never double-pays.
-import { DELETED, type mongoose, PostModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { DELETED, PostModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 

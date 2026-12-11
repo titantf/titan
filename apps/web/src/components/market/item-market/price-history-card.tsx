@@ -10,12 +10,8 @@ import { useHydrated } from "@/components/servers/sparkline-chart";
 import { countLabel, formatCredits } from "@/lib/format";
 
 import { PriceChart } from "./price-chart";
-import {
-	bucketLabel,
-	PRICE_RANGES,
-	type PriceRange,
-	summarize,
-} from "./price-history";
+import type { PriceRange } from "./price-history";
+import { bucketLabel, PRICE_RANGES, summarize } from "./price-history";
 import { TrendChip } from "./trend-chip";
 import type { PriceHistoryState } from "./types";
 

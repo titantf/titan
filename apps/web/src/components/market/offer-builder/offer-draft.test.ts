@@ -3,13 +3,13 @@
 import { describe, expect, test } from "bun:test";
 
 import type { InventoryEntry } from "../types";
+import type { OfferDraft } from "./offer-draft";
 import {
 	autoAddError,
 	availableEntries,
 	EMPTY_DRAFT,
 	isOfferEmpty,
 	lockedAmounts,
-	type OfferDraft,
 	offerBlocker,
 	sendOfferBody,
 } from "./offer-draft";

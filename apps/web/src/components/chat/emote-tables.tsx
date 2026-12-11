@@ -17,7 +17,8 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { XIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { EmoteCell, Favourites, Submitter, When } from "./emote-cells";
 

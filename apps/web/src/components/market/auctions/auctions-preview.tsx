@@ -9,19 +9,17 @@ import { useState } from "react";
 
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-
-import { AuctionHouse, type HouseScope } from "./auction-house";
+import type { HouseScope } from "./auction-house";
+import { AuctionHouse } from "./auction-house";
 import { msLeft } from "./auction-rules";
 import { AuctionView } from "./auction-view";
 import { MyStall } from "./my-stall";
 import { PreviewBar } from "./preview-bar";
-import { SellDialog, type SellMode } from "./sell-dialog";
+import type { SellMode } from "./sell-dialog";
+import { SellDialog } from "./sell-dialog";
 import type { Auction } from "./types";
-import {
-	type SampleShelves,
-	type SampleViewer,
-	useSampleMarket,
-} from "./use-sample-market";
+import type { SampleShelves, SampleViewer } from "./use-sample-market";
+import { useSampleMarket } from "./use-sample-market";
 
 const BASE = "/auctions-preview";
 

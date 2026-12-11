@@ -4,7 +4,8 @@
 // read by that claim id: each entry is claimed by exactly one call, so it is
 // shown on the website or in game, never both. Callers show only what their
 // claim returned.
-import { FOUND_LIST_LIMIT, type FoundSurface } from "@hype/contracts/found";
+import type { FoundSurface } from "@hype/contracts/found";
+import { FOUND_LIST_LIMIT } from "@hype/contracts/found";
 import { FoundEntryModel, mongoose } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
 

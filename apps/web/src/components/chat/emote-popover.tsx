@@ -10,7 +10,8 @@ import {
 import { ScrollArea } from "@hype/ui/components/scroll-area";
 import { SettingsIcon, SmileIcon } from "lucide-react";
 import Link from "next/link";
-import { type ReactElement, useState } from "react";
+import type { ReactElement } from "react";
+import { useState } from "react";
 
 import { SkeletonOf, useIsSample } from "@/components/site/skullet";
 

@@ -6,8 +6,8 @@
 // one is checked like any link. Nothing leaves the device.
 
 import { useSyncExternalStore } from "react";
-
-import { type LoadoutLink, readLoadout, writeLoadout } from "./loadout-link";
+import type { LoadoutLink } from "./loadout-link";
+import { readLoadout, writeLoadout } from "./loadout-link";
 
 const KEY = "titan:tf2-recent-loadouts";
 const MAX_RECENT = 12;

@@ -3,10 +3,8 @@
 import { useState } from "react";
 
 import { FeedsManager } from "./feeds-manager";
-import {
-	createSampleFeedsSource,
-	type SampleFeedsState,
-} from "./sample-feeds-source";
+import type { SampleFeedsState } from "./sample-feeds-source";
+import { createSampleFeedsSource } from "./sample-feeds-source";
 
 /** The "News feeds" page on sample data, for the gated dev preview only. */
 export function FeedsPreviewPage({

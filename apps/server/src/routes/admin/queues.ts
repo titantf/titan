@@ -11,8 +11,8 @@ import {
 } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
-
-import { type AppEnv, requireRole } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { requireRole } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 
 const queuesSchema = z.object({

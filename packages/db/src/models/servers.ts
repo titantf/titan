@@ -9,7 +9,8 @@
 // SteamIDs: legacy columns hold Steam3 ("[U:1:x]", mostactive: Steam2) and are
 // stored here as SteamID64 strings (`steamId`) + an optional `userId` ref.
 // Legacy unix timestamps (INT) become `Date`.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

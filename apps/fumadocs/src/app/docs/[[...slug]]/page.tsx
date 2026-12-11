@@ -17,7 +17,8 @@ import { getMDXComponents } from "@/components/mdx";
 import { docsPageJsonLd } from "@/lib/json-ld";
 import { pickOperations } from "@/lib/openapi-document";
 import { appName, getPageImageUrl, getPageMarkdownUrl } from "@/lib/shared";
-import { type DocsSourcePage, source } from "@/lib/source";
+import type { DocsSourcePage } from "@/lib/source";
+import { source } from "@/lib/source";
 
 /** Last git change of a guide page; API reference pages are generated and have none. */
 function lastModifiedOf(page: DocsSourcePage): Date | undefined {

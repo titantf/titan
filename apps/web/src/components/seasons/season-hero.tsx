@@ -3,19 +3,14 @@
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon } from "lucide-react";
 import Link from "next/link";
-import { type CSSProperties, useEffect, useState } from "react";
+import type { CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { SloshGauge } from "@/components/core/micro/slosh-gauge";
 import { OpenSection } from "@/components/core/open-section";
 import { LevelBadge } from "./level-badge";
 import { SeasonCrest } from "./season-crest";
-import {
-	formatXp,
-	nextTier,
-	type SeasonLook,
-	seasonAt,
-	tierFor,
-	timeLeft,
-} from "./season-look";
+import type { SeasonLook } from "./season-look";
+import { formatXp, nextTier, seasonAt, tierFor, timeLeft } from "./season-look";
 import { seasonTheme } from "./season-theme";
 import { XmasDrift, XmasGarland, XmasSnow } from "./xmas-motif";
 

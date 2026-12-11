@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-
+import type { FlairItem } from "./flair-catalog";
 import {
 	CHRISTMAS_2026,
 	cleanLoadout,
@@ -10,7 +10,6 @@ import {
 	FLAIR_KINDS,
 	FLAIR_SHOP_CENTS,
 	FLAIR_SOURCE_KINDS,
-	type FlairItem,
 	findFlairItem,
 	flairOfKind,
 	flairOfSource,

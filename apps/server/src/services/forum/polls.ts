@@ -2,20 +2,21 @@
 // vote_poll.php). Fixes vs legacy: expiry is enforced, the option must belong
 // to the thread's poll, and one vote per user is a unique index.
 import type { PollView } from "@hype/contracts/forum";
+import type { Poll, PollOption } from "@hype/db";
 import {
 	FORUM_SCORE,
 	ForumThreadModel,
-	type Poll,
 	PollModel,
-	type PollOption,
 	PollOptionModel,
 	PollVoteModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { ForumError, isDuplicateKey } from "./errors";
-import { type ObjectId, Types } from "./mongo";
-import { findThread, isObjectIdString, type Viewer } from "./shared";
+import type { ObjectId } from "./mongo";
+import { Types } from "./mongo";
+import type { Viewer } from "./shared";
+import { findThread, isObjectIdString } from "./shared";
 
 export type { PollView } from "@hype/contracts/forum";
 

@@ -1,7 +1,8 @@
 // The sounds of lib/sfx.ts, by name: each one a short recipe of synth voices
 // (sfx-synth.ts) on the notes below.
 
-import { bell, clink, flip, noise, tone, type Voice } from "./sfx-synth";
+import type { Voice } from "./sfx-synth";
+import { bell, clink, flip, noise, tone } from "./sfx-synth";
 
 export type SfxName =
 	| "crateRattle" // short wooden/metal knock, used 2-3x building up

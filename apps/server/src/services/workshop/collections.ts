@@ -9,14 +9,14 @@ import type {
 } from "@hype/contracts/workshop-social";
 import { WorkshopCollectionModel, WorkshopSubmissionModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
-import { type CollectionDoc, findCollection } from "./collection-queries";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
+import type { CollectionDoc } from "./collection-queries";
+import { findCollection } from "./collection-queries";
+import type { Actor, ObjectId } from "./common";
 import {
-	type Actor,
 	forbiddenError,
 	notifyUser,
-	type ObjectId,
 	toObjectId,
 	WorkshopError,
 } from "./common";

@@ -1,6 +1,7 @@
 // Core package: the scheduler's JobRun rows and the rate limiter's windows.
 // Split out of ./core, which re-exports them.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

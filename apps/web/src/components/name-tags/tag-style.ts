@@ -9,10 +9,10 @@
 
 import type { ColourRun } from "@hype/contracts/colour-codes";
 import { runsOfTag } from "@hype/contracts/name-tags";
+import type { Rgb } from "@/lib/contrast";
 import {
 	BLACK,
 	contrastRatio,
-	type Rgb,
 	shiftToContrast,
 	toRgb,
 	WHITE,

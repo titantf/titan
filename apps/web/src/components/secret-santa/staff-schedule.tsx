@@ -1,11 +1,13 @@
 "use client";
 
 import { dollarsToCents } from "@hype/contracts/money";
+import type {
+	SantaEventView,
+	SantaScheduleKey,
+} from "@hype/contracts/secret-santa";
 import {
 	SANTA_SCHEDULE_KEYS,
 	SANTA_SCHEDULE_LABELS,
-	type SantaEventView,
-	type SantaScheduleKey,
 } from "@hype/contracts/secret-santa";
 import type { SantaStaffOverview } from "@hype/contracts/secret-santa-staff";
 import { Button } from "@hype/ui/components/button";

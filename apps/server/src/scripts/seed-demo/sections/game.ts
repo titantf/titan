@@ -6,11 +6,12 @@
 // a player who already left: `session.start` → `session.end`). The staff page
 // /admin/servers/game-api then has installs, open sessions, applied events
 // and budget usage to show.
-import { rng, type Seeder, type SeedUser, seedKey } from "../context";
+import type { Seeder, SeedUser } from "../context";
+import { rng, seedKey } from "../context";
+import type { DemoServer } from "./servers";
 import {
 	applyTrust,
 	DEMO_SERVERS,
-	type DemoServer,
 	heartbeatPlayers,
 	sendHeartbeat,
 	serverTokens,

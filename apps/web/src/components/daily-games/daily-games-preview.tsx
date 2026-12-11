@@ -5,11 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { DailyGamesView } from "./daily-games-view";
 import { viewPlay } from "./rules/play";
 import { weeklyBonusBase } from "./rules/rewards";
+import type { SampleStateName, SampleWorld } from "./sample-daily-games";
 import {
 	SAMPLE_NOW,
 	SAMPLE_POOL,
-	type SampleStateName,
-	type SampleWorld,
 	sampleWorld,
 	worldState,
 } from "./sample-daily-games";

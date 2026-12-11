@@ -1,7 +1,8 @@
 // Reading `GET /api/live` in the route suites: one stream over
 // `app.request`, parsed with the SSE parser the native and desktop clients
 // use. Test-only.
-import { createSseParser, type SseEvent } from "@hype/contracts/live-sse";
+import type { SseEvent } from "@hype/contracts/live-sse";
+import { createSseParser } from "@hype/contracts/live-sse";
 
 import { until } from "../services/live/test-helpers";
 

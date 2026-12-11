@@ -3,8 +3,8 @@
 // tuning with its stocks) from the contract catalogue. `--check` fails when the committed files drift.
 //   bun run game:gen-sp            (root script)
 import { join } from "node:path";
-
-import { catalogue, type Domain } from "../src";
+import type { Domain } from "../src";
+import { catalogue } from "../src";
 import { DOMAINS, emit, finish, SP_EVENTS_DIR } from "./shared";
 
 const HEADER =

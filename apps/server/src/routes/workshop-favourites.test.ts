@@ -3,13 +3,14 @@
 // first, deleted ones drop out), the "My favourites" list filter and the cap.
 import { afterAll, describe, expect, test } from "bun:test";
 import type { WorkshopDetail, WorkshopList } from "@hype/contracts/workshop";
-import {
-	type FavouriteSubmissionList,
-	type SetFavouriteResult,
-	WORKSHOP_FAVOURITES_MAX,
+import type {
+	FavouriteSubmissionList,
+	SetFavouriteResult,
 } from "@hype/contracts/workshop-social";
+import { WORKSHOP_FAVOURITES_MAX } from "@hype/contracts/workshop-social";
 
 import { clearTestDatabase } from "../testing/db";
+import type { TestUser } from "../testing/workshop-social";
 import {
 	call,
 	db,
@@ -17,7 +18,6 @@ import {
 	makeUsers,
 	oid,
 	seedSubmission,
-	type TestUser,
 } from "../testing/workshop-social";
 
 const { mongoose, WorkshopFavouriteModel, WorkshopSubmissionModel } = db;

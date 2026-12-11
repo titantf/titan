@@ -4,12 +4,13 @@
  * (bun-tested); the components only draw what this returns.
  */
 import { pingTarget } from "@hype/contracts/servers-limits";
-
-import { gradePing, type PingGrade } from "@/lib/ping/grade";
+import type { PingGrade } from "@/lib/ping/grade";
+import { gradePing } from "@/lib/ping/grade";
 import type { PingReading, PingReadings } from "@/lib/ping/use-pings";
-
-import { locationOf, type ServerLocation } from "./locations";
-import { type Mode, modeOf } from "./modes";
+import type { ServerLocation } from "./locations";
+import { locationOf } from "./locations";
+import type { Mode } from "./modes";
+import { modeOf } from "./modes";
 import type { ServerView } from "./types";
 import { REGIONS } from "./utils";
 

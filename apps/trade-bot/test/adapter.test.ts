@@ -5,14 +5,8 @@ import { describe, expect, test } from "bun:test";
 import { EventEmitter } from "node:events";
 
 import { loadConfig } from "../src/config";
-import {
-	mapItem,
-	type SecurityEvent,
-	SteamBot,
-	type SteamFactories,
-	sessionSecrets,
-	snapshotOffer,
-} from "../src/steam";
+import type { SecurityEvent, SteamFactories } from "../src/steam";
+import { mapItem, SteamBot, sessionSecrets, snapshotOffer } from "../src/steam";
 import { isKeyItem, OfferState, precheckOffer } from "../src/validator";
 import { captureLogger } from "./fixtures";
 

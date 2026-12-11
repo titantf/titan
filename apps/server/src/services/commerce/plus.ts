@@ -11,7 +11,8 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { formatUtcDateTime } from "@hype/db/lib/utc-week";
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
 import { queueInGameBroadcast, rconSafe } from "../casino/common";
 import { isPlusActive } from "../core/badges";
 import { getServerCosts } from "../servers/costs";
@@ -19,7 +20,8 @@ import { PROMOTION_FREE_TRIAL } from "./constants";
 import { CommerceError, isDuplicateKey, wrapError } from "./errors";
 import { sortBy } from "./sort";
 import type { ClientSession, ObjectId } from "./types";
-import { type CommerceProfile, getProfileByUserId, notify } from "./users";
+import type { CommerceProfile } from "./users";
+import { getProfileByUserId, notify } from "./users";
 
 type Id = string | ObjectId;
 

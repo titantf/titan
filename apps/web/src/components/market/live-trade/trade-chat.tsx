@@ -5,11 +5,13 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { SendIcon } from "lucide-react";
-import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { eventLine } from "./table-view";
 import type { TradeEvent, TradeState } from "./trade-machine";
-import { type LiveTradeSession, otherSeat, type TradeMessage } from "./types";
+import type { LiveTradeSession, TradeMessage } from "./types";
+import { otherSeat } from "./types";
 
 export const TRADE_CHAT_MAX = 300;
 

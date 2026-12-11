@@ -5,8 +5,8 @@
 // event transaction (exactly-once with the session itself). The chained
 // function keeps the foundation's result unchanged.
 import { sessionStart } from "@hype/game-contract";
-
-import { getEventHandler, type RegisteredEvent } from "../core/registry";
+import type { RegisteredEvent } from "../core/registry";
+import { getEventHandler } from "../core/registry";
 import { dropCheck } from "./quests";
 
 const CHAINED = Symbol.for("hype.game.quests-law.sessionStartChained");

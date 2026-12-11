@@ -7,15 +7,12 @@ import {
 	onlineManager,
 	QueryClient,
 } from "@tanstack/react-query";
-
+import type { ApiAttempt, ApiRequest, ReplayOutcome } from "./mutations";
 import {
-	type ApiAttempt,
-	type ApiRequest,
 	apiMutationKey,
 	describeReplay,
 	isLastInScope,
 	onReplayOutcome,
-	type ReplayOutcome,
 	registerMutationReplay,
 	replayCopy,
 } from "./mutations";

@@ -2,10 +2,12 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import type { FlairSeasonProgress } from "@hype/contracts/flair";
+import type {
+	FlairItem,
+	FlairKind,
+	FlairLoadout,
+} from "@hype/contracts/flair-catalog";
 import {
-	type FlairItem,
-	type FlairKind,
-	type FlairLoadout,
 	flairOfKind,
 	flairSourceShort,
 	flairSourceText,

@@ -2,11 +2,11 @@
 
 import type { NewsItem } from "@hype/contracts/news";
 import { POST_MAX_LENGTH } from "@hype/contracts/social";
+import type { PostKind } from "@hype/db";
 import {
 	DELETED,
 	mongoose,
 	NotificationModel,
-	type PostKind,
 	PostLikeModel,
 	PostModel,
 	PostSubscriptionModel,
@@ -15,16 +15,21 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
 import { absoluteSiteUrl } from "../../lib/site";
 import { relayActivity } from "./announce";
-import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
+import type { AuthorSummary } from "./authors";
+import { loadAuthors, unknownAuthor } from "./authors";
 import { contentText, renderContentHtml } from "./content-text";
-import { claimDaily, type DailyReward } from "./daily";
+import type { DailyReward } from "./daily";
+import { claimDaily } from "./daily";
 import { emptyContent, SocialError, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
 import { loadNewsItems } from "./news/serialize";
 import { notify, notifyMentions } from "./notify";
-import { loadRefs, type Refs, refKey } from "./post-refs";
-import { describeSystemPost, type SystemDescription } from "./system-posts";
-import { isModerator, type Viewer } from "./viewer";
+import type { Refs } from "./post-refs";
+import { loadRefs, refKey } from "./post-refs";
+import type { SystemDescription } from "./system-posts";
+import { describeSystemPost } from "./system-posts";
+import type { Viewer } from "./viewer";
+import { isModerator } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;

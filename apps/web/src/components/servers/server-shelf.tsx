@@ -3,13 +3,8 @@
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import {
-	type ReactNode,
-	useCallback,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import type { ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Whether a row can still scroll back or on (for the arrow buttons). */
 function useScrollEnds() {

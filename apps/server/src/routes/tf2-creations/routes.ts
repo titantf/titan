@@ -26,9 +26,8 @@ import { noQuerySchema } from "@hype/contracts/tf2-shared/query";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
-
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	currentUser,
 	errorBody,
 	rateLimit,

@@ -2,13 +2,13 @@
 // (accept / re-enable / event codes): the active-challenge cap, set
 // prerequisites, the per-user fence that serialises activations, and the row
 // insert.
+import type { mongoose } from "@hype/db";
 import {
 	ChallengeModel,
 	ChallengeRequirementModel,
 	ChallengeSetModel,
 	ChallengeUserStateModel,
 	MAX_ACTIVE_CHALLENGES,
-	type mongoose,
 	UserChallengeModel,
 } from "@hype/db";
 

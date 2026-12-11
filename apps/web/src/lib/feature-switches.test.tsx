@@ -10,10 +10,8 @@
 // imports lib/api, so no module is mocked (a mock of ./api stays for every test
 // file that runs after it) and a mock left by an earlier file cannot reach it.
 import { beforeEach, describe, expect, test } from "bun:test";
-import {
-	FEATURE_SWITCHES_PATH,
-	type FeatureSwitches,
-} from "@hype/contracts/feature-switches";
+import type { FeatureSwitches } from "@hype/contracts/feature-switches";
+import { FEATURE_SWITCHES_PATH } from "@hype/contracts/feature-switches";
 import { defaultFeatureFlags } from "@hype/contracts/flag-registry";
 import { renderToStaticMarkup } from "react-dom/server";
 

@@ -2,7 +2,8 @@
 // exists (so it is visible at launch), the next ones are opened as months
 // pass (rollover job, or the XP hook when it is the first to see a month).
 import type { SeasonDto } from "@hype/contracts/progression";
-import { type mongoose, SeasonModel, type SeasonStatus } from "@hype/db";
+import type { mongoose, SeasonStatus } from "@hype/db";
+import { SeasonModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { ambientSession } from "@hype/db/lib/tx";
 

@@ -15,12 +15,8 @@ import {
 	StockModel,
 	UserModel,
 } from "@hype/db";
-
-import {
-	type PolarCheckoutParams,
-	startCheckout,
-	startExchangeCheckout,
-} from "./checkout";
+import type { PolarCheckoutParams } from "./checkout";
+import { startCheckout, startExchangeCheckout } from "./checkout";
 import { redeemCoupon } from "./coupons";
 import { processOrders } from "./exchange-admin";
 import { createTf2Order } from "./exchange-tf2";

@@ -1,7 +1,7 @@
 // Fixtures of the Supply Store test files.
 import { LedgerEntryModel, SupplyOfferModel, SupplyOrderModel } from "@hype/db";
-
-import { makeItem, type Oid } from "../test-helpers";
+import type { Oid } from "../test-helpers";
+import { makeItem } from "../test-helpers";
 
 export const HOUR = 3_600_000;
 export const key = () => crypto.randomUUID();

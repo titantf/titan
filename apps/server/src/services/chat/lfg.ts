@@ -1,10 +1,6 @@
 // Looking-for-group party board (legacy lfg.php).
-import {
-	LFG_PLAYERS_MAX,
-	LFG_PLAYERS_MIN,
-	type LfgPartiesResponse,
-	type LfgParty,
-} from "@hype/contracts/chat";
+import type { LfgPartiesResponse, LfgParty } from "@hype/contracts/chat";
+import { LFG_PLAYERS_MAX, LFG_PLAYERS_MIN } from "@hype/contracts/chat";
 import type { LfgMode, LfgSort, LfgVoice } from "@hype/contracts/chat-lists";
 import { ActivityModel, LfgPartyModel } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
@@ -19,7 +15,8 @@ import {
 } from "../core/list-search";
 import { peopleByWord } from "../core/list-search-people";
 import { searchedRows } from "../core/list-search-total";
-import { type ChatAuthor, loadAuthors } from "./authors";
+import type { ChatAuthor } from "./authors";
+import { loadAuthors } from "./authors";
 import { ObjectId } from "./db";
 import type { ChatActor } from "./emotes";
 import { LFG_VISIBLE_MS } from "./format";

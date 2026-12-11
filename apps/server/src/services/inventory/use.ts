@@ -18,17 +18,11 @@ import {
 	REFUND_CREDITS,
 } from "./catalog";
 import { InventoryError } from "./errors";
-import { type FoundRef, itemRefs, recordUnboxed } from "./found";
+import type { FoundRef } from "./found";
+import { itemRefs, recordUnboxed } from "./found";
 import type { CauseServer, ItemEnd } from "./item-history";
-import {
-	type ClientSession,
-	consume,
-	grantItems,
-	type Id,
-	loadOwned,
-	type Owner,
-	type StoreItemDoc,
-} from "./items";
+import type { ClientSession, Id, Owner, StoreItemDoc } from "./items";
+import { consume, grantItems, loadOwned } from "./items";
 import { pruneLoadout } from "./loadout";
 
 const GIFT_RE = /^Item_Gift(\d+)$/u;

@@ -7,11 +7,11 @@ import {
 	parseEffectFunction,
 	renderEffectTemplate,
 } from "./item-effect-functions";
+import type { ItemEffectSpec } from "./item-effects";
 import {
 	DIVIDER_SYMBOLS,
 	ITEM_EFFECT_SLOTS,
 	ITEM_EFFECTS,
-	type ItemEffectSpec,
 	itemEffectByKey,
 	itemEffectBySlot,
 	itemEffectOf,

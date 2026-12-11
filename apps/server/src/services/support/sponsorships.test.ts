@@ -30,7 +30,8 @@ import {
 	normalizeYoutubeLink,
 	submitYoutubeSponsorship,
 } from "./submissions";
-import { type Actor, closeTicket, replyToTicket } from "./tickets";
+import type { Actor } from "./tickets";
+import { closeTicket, replyToTicket } from "./tickets";
 
 const DB_URL = process.env.SUPPORT_TEST_DATABASE_URL ?? SERVER_TEST_DB_URL;
 

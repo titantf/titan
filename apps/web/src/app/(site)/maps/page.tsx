@@ -6,10 +6,8 @@ import { loadMapDatabase } from "@/components/map-db/list/load-maps";
 import { MapDatabase } from "@/components/map-db/list/map-database";
 import { MapListSkeleton } from "@/components/map-db/list/map-list-skeleton";
 import { RequestBand } from "@/components/map-db/list/request-band";
-import {
-	type MapListState,
-	parseListState,
-} from "@/components/map-db/list/url-state";
+import type { MapListState } from "@/components/map-db/list/url-state";
+import { parseListState } from "@/components/map-db/list/url-state";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 export const metadata: Metadata = {

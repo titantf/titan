@@ -2,11 +2,8 @@
 // the game plugin's per-day rows, of the servers' player samples and of the
 // join log, turned into the contract's totals, class rows, hour means and
 // days. The reads live in ./detail-play.ts.
-import {
-	type MapDetail,
-	type MapTotals,
-	TF2_CLASSES,
-} from "@hype/contracts/maps";
+import type { MapDetail, MapTotals } from "@hype/contracts/maps";
+import { TF2_CLASSES } from "@hype/contracts/maps";
 
 import { SERVER_STAT_SLOT_MS } from "../stats/server-stat";
 import { DAY_MS, dayStart } from "./keys";

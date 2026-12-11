@@ -16,8 +16,8 @@ import {
 	reportSchema,
 } from "@hype/contracts/tf2-trading/moderation";
 import { Hono } from "hono";
-
-import { type AppEnv, requireUser, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { requireUser, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {

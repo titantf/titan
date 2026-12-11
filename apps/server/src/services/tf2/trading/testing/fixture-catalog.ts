@@ -4,11 +4,11 @@
 // the asset folder (which is not in git).
 
 import type { Tf2Class } from "@hype/contracts/tf2-trading/item-spec";
-
-import { buildCatalog, type Catalog } from "../catalog/catalog";
+import type { Catalog } from "../catalog/catalog";
+import { buildCatalog } from "../catalog/catalog";
+import type { CatalogFiles } from "../catalog/catalog-files";
 import {
 	CATALOG_FILES,
-	type CatalogFiles,
 	classFileName,
 	EFFECTS_FILE,
 	TRADE_GOODS_FILE,

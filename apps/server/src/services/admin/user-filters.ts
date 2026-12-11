@@ -2,7 +2,8 @@
 import { STAFF_ROLE_PATTERN } from "@hype/auth";
 import type { AdminUserCounts } from "@hype/contracts/admin";
 import type { AdminUserSort } from "@hype/contracts/staff-people";
-import { type mongoose, ProfileModel, UserModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { ProfileModel, UserModel } from "@hype/db";
 
 import { staffPerkUserIds } from "../commerce/staff-perk";
 

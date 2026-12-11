@@ -2,13 +2,13 @@
 // never gets the Santa's id, name or avatar from here: messages carry only
 // which side wrote them, and the counterpart label is "Your Secret Santa"
 // until the recipient has opened that Santa's parcel.
-import {
-	SANTA_CHAT_MAX,
-	type SantaMessage,
-	type SantaThreadRef,
-	type SantaThreadRole,
-	type SantaThreadView,
+import type {
+	SantaMessage,
+	SantaThreadRef,
+	SantaThreadRole,
+	SantaThreadView,
 } from "@hype/contracts/secret-santa";
+import { SANTA_CHAT_MAX } from "@hype/contracts/secret-santa";
 import type { SantaStaffThread } from "@hype/contracts/secret-santa-staff";
 import {
 	SecretSantaEventModel,
@@ -21,17 +21,8 @@ import { loadProfileCards } from "../core/user-cards";
 import { SITE_URL } from "../support/constants";
 import { alertStaff, DISCORD_COLORS } from "../support/discord";
 import { openTicket } from "../support/tickets";
-import {
-	type EventDoc,
-	type Id,
-	type ObjectId,
-	SANTA_PATH,
-	type SantaActor,
-	SantaError,
-	sameId,
-	santaNotify,
-	type ThreadDoc,
-} from "./common";
+import type { EventDoc, Id, ObjectId, SantaActor, ThreadDoc } from "./common";
+import { SANTA_PATH, SantaError, sameId, santaNotify } from "./common";
 import { cleanNote } from "./entries";
 
 export const SECRET_SANTA_LABEL = "Your Secret Santa";

@@ -22,7 +22,8 @@ import { RefreshCwIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CopyButton } from "@/components/core/copy-button";
 import { ListSearch } from "@/components/site/list-search";

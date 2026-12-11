@@ -16,15 +16,14 @@
 //   the client's cursor on while nothing changes.
 // - The stream ends after `maxAgeMs`; the client reconnects and the session
 //   is checked again.
-import {
-	LIVE_COALESCE_MS,
-	LIVE_HEARTBEAT_MS,
-	type LiveHint,
-	type LiveStreamEvents,
-	type LiveTopic,
+import type {
+	LiveHint,
+	LiveStreamEvents,
+	LiveTopic,
 } from "@hype/contracts/live";
-
-import { type LiveViewer, mayReceive, scopesOf } from "./audience";
+import { LIVE_COALESCE_MS, LIVE_HEARTBEAT_MS } from "@hype/contracts/live";
+import type { LiveViewer } from "./audience";
+import { mayReceive, scopesOf } from "./audience";
 import type { LiveHub, LiveHubEntry } from "./hub";
 import { liveTopicGap } from "./pacing";
 

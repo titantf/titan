@@ -1,12 +1,12 @@
 // Scheduled push sources: "event starting soon" reminders and seeding alerts
 // for favourite servers. Both create ordinary in-app notifications; the push
 // dispatcher turns them into pushes (respecting preferences and quiet hours).
+import type { mongoose } from "@hype/db";
 import {
 	EventModel,
 	EventRegistrationModel,
 	FavoriteServerModel,
 	GameServerModel,
-	type mongoose,
 	NotificationModel,
 	ProfileModel,
 	PushOnceModel,

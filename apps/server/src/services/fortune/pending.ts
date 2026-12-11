@@ -16,15 +16,10 @@ import {
 import { utcDay, utcWeek } from "@hype/contracts/utc-day";
 import { FortuneBoardModel, FortuneHitModel, mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
-
-import {
-	type Board,
-	coreOf,
-	type ObjectId,
-	type StoredPending,
-	saveBoard,
-} from "./board";
-import { type FortuneCtx, shuffleWith } from "./context";
+import type { Board, ObjectId, StoredPending } from "./board";
+import { coreOf, saveBoard } from "./board";
+import type { FortuneCtx } from "./context";
+import { shuffleWith } from "./context";
 import { fortuneError } from "./errors";
 import { cardFor, playerCard, playerCards } from "./players";
 import { switchable } from "./targets";

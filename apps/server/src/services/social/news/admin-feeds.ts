@@ -21,16 +21,14 @@ import type { StaffActor } from "../../admin/logs";
 import { socialNotFound } from "../errors";
 import { markSeen } from "./dedupe";
 import { logFeedAction, recentFeedLog } from "./feed-log";
-import {
-	assertUnique,
-	type CheckedAddress,
-	checkAddress,
-	freeSlug,
-} from "./feed-rules";
-import { defaultFetchDeps, type FetchDeps } from "./fetch";
+import type { CheckedAddress } from "./feed-rules";
+import { assertUnique, checkAddress, freeSlug } from "./feed-rules";
+import type { FetchDeps } from "./fetch";
+import { defaultFetchDeps } from "./fetch";
 import { assertStoredPicture, attachPicture } from "./media";
 import { nextCheckAt, utcDay } from "./schedule";
-import { type BotLean, toBotSummary } from "./serialize";
+import type { BotLean } from "./serialize";
+import { toBotSummary } from "./serialize";
 
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;

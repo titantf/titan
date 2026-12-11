@@ -11,11 +11,10 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-
+import type { HubContract } from "@hype/contracts/contracts-hub";
 import {
 	ContractsHubSchema,
 	HubClaimResultSchema,
-	type HubContract,
 	HubDropResultSchema,
 } from "@hype/contracts/contracts-hub";
 import {

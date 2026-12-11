@@ -6,11 +6,13 @@
 import { createHash } from "node:crypto";
 
 import { NEWS_PICTURE_MAX_BYTES } from "@hype/contracts/news-limits";
-import { type mongoose, NewsMediaModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { NewsMediaModel } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
 
 import { FeedFetchError } from "./errors";
-import { defaultFetchDeps, type FetchDeps, guardedFetch } from "./fetch";
+import type { FetchDeps } from "./fetch";
+import { defaultFetchDeps, guardedFetch } from "./fetch";
 import { PICTURE_TIMEOUT_MS } from "./schedule";
 
 export const MEDIA_PATH = "/api/social/news/media/";

@@ -4,7 +4,8 @@
 // is claimed by one dispatcher at a time), and `lockedUntil` doubles as "not
 // before": a claim lease, a retry back-off or a short wait while the job's
 // own lock is busy.
-import { DelayedJobModel, type mongoose } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { DelayedJobModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 type ObjectId = mongoose.Types.ObjectId;

@@ -23,7 +23,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { GemIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
@@ -33,22 +34,10 @@ import { toast } from "@/lib/toast";
 import { errorMessage, MarkdownEditor, TagsInput } from "./client";
 import { ItemPreviewCard } from "./item-preview";
 import { FormSection } from "./shared";
-import {
-	type FormState,
-	initialState,
-	priceCents,
-	type SetField,
-	toBody,
-} from "./submission-form-state";
-import {
-	RARITIES,
-	TF2_CLASSES,
-	WEAPON_SLOTS,
-	WORKSHOP_TYPES,
-	type WorkshopDetail,
-	type WorkshopFilters,
-	type WorkshopType,
-} from "./types";
+import type { FormState, SetField } from "./submission-form-state";
+import { initialState, priceCents, toBody } from "./submission-form-state";
+import type { WorkshopDetail, WorkshopFilters, WorkshopType } from "./types";
+import { RARITIES, TF2_CLASSES, WEAPON_SLOTS, WORKSHOP_TYPES } from "./types";
 
 const GEMS_REQUIRED = 10;
 

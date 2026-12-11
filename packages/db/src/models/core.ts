@@ -1,6 +1,8 @@
 // Work package: core (foundation). Shared by every other package.
-import { PUSH_CATEGORIES, type PushCategory } from "@hype/contracts/push";
-import { type InferSchemaType, Schema } from "mongoose";
+import type { PushCategory } from "@hype/contracts/push";
+import { PUSH_CATEGORIES } from "@hype/contracts/push";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

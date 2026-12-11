@@ -21,15 +21,11 @@
  */
 
 import type { Hono } from "hono";
-import { type ZodType, z } from "zod";
+import type { ZodType } from "zod";
+import { z } from "zod";
 import { AUTH_OPENAPI_PATHS } from "./openapi-auth";
-
-import {
-	type RouteDescription,
-	type RouteMeta,
-	routeMetaOf,
-	type SecurityScheme,
-} from "./route-meta";
+import type { RouteDescription, RouteMeta, SecurityScheme } from "./route-meta";
+import { routeMetaOf } from "./route-meta";
 
 type JsonSchema = Record<string, unknown>;
 

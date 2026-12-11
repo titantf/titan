@@ -8,14 +8,12 @@ import {
 } from "@hype/db";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { z } from "zod";
-
-import { type AppContext, currentUser, objectId } from "../../lib/http";
+import type { AppContext } from "../../lib/http";
+import { currentUser, objectId } from "../../lib/http";
 import { cleanText } from "../../lib/sanitize";
 import type { Actor } from "../../services/workshop/common";
-import {
-	SORTS,
-	type WorkshopSort,
-} from "../../services/workshop/submission-rules";
+import type { WorkshopSort } from "../../services/workshop/submission-rules";
+import { SORTS } from "../../services/workshop/submission-rules";
 import { designerBody } from "./designer-schemas";
 
 /* --------------------------------- actors --------------------------------- */

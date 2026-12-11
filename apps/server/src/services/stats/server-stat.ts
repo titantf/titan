@@ -1,12 +1,8 @@
 // save_server_stat.php: snapshot live player/bot counts per game server (from
 // the live documents: A2S poller + plugin events) plus a network-wide "all"
 // row into the servers package's `server_stats` collection.
-import {
-	GameServerModel,
-	type mongoose,
-	SERVER_STAT_ALL,
-	ServerStatModel,
-} from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { GameServerModel, SERVER_STAT_ALL, ServerStatModel } from "@hype/db";
 
 import { liveRows } from "../servers/live-state/read";
 import { cleanHostname } from "./formulas";

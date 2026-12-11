@@ -6,7 +6,8 @@ import { validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { buildBootstrap, ping } from "../../services/game/core/bootstrap";
 import { seqFloorOf } from "../../services/game/core/install";
-import { type GameEnv, gameServer, perServerLimit } from "./auth";
+import type { GameEnv } from "./auth";
+import { gameServer, perServerLimit } from "./auth";
 
 export const bootstrapRoutes = new Hono<GameEnv>()
 	.get(

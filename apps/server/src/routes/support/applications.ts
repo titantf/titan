@@ -1,41 +1,36 @@
 // /api/support/applications (staff applications) and /api/support/candidates
 // (public candidate board with player support).
+import type { Question } from "@hype/contracts/staff-application-questions";
 import {
 	APPLICATION_REQUIREMENTS,
 	asksAvailability,
-	type Question,
 	questionsOf,
 } from "@hype/contracts/staff-application-questions";
+import type { StaffPosition } from "@hype/contracts/staff-applications";
 import {
 	applicationCreatedSchema,
 	CONCERN_MAX,
 	candidateBoardSchema,
 	candidateDetailSchema,
 	PITCH_MAX,
-	type StaffPosition,
 	SUPPORT_NOTE_MAX,
 	staffPositionSchema,
 	voteResultSchema,
 } from "@hype/contracts/staff-applications";
 import { Hono } from "hono";
-import { type ZodType, z } from "zod";
-
-import {
-	type AppEnv,
-	objectId,
-	rateLimit,
-	requireUser,
-	validate,
-} from "../../lib/http";
+import type { ZodType } from "zod";
+import { z } from "zod";
+import type { AppEnv } from "../../lib/http";
+import { objectId, rateLimit, requireUser, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { MAX_TEXT } from "../../services/support/constants";
+import type { StaffApplicationInput } from "../../services/support/submissions";
 import {
 	applicationOverview,
 	getCandidate,
 	listCandidates,
 	raiseConcern,
-	type StaffApplicationInput,
 	submitStaffApplication,
 	supportCandidate,
 	withdrawVote,

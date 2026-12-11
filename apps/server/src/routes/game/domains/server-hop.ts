@@ -25,7 +25,8 @@ import {
 	favoriteServerIds,
 	serverHopList,
 } from "../../../services/game/server-admin/hop";
-import { type GameEnv, gameServer, perServerLimit } from "../auth";
+import type { GameEnv } from "../auth";
+import { gameServer, perServerLimit } from "../auth";
 import { jsonWithEtag } from "../etag";
 
 export const serverHopGameRoutes = new Hono<GameEnv>()

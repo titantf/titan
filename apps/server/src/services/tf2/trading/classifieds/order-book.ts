@@ -7,13 +7,8 @@ import { ORDER_BOOK_DEPTH } from "@hype/contracts/tf2-trading/classified";
 import type { ItemSpec } from "@hype/contracts/tf2-trading/item-spec";
 import type { Price } from "@hype/contracts/tf2-trading/price";
 import type { Tf2ClassifiedDoc } from "@hype/db";
-
-import {
-	acceptsFilter,
-	type FieldFilter,
-	satisfiesFilter,
-	type UnsetAttributes,
-} from "../items/spec-query";
+import type { FieldFilter, UnsetAttributes } from "../items/spec-query";
+import { acceptsFilter, satisfiesFilter } from "../items/spec-query";
 import { findPosts, LIVE_FILTER } from "../posts/post-store";
 
 /** Lowest asks first; at one price, the oldest order first. */

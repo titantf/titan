@@ -2,11 +2,8 @@
 // transaction: envelope (size, capability, scope, version, payload schema),
 // clock (skew, window, deadline, monotonic order) and the per-player chain.
 import { GameEventModel } from "@hype/db";
-import {
-	type EventEnvelope,
-	type GameEventDef,
-	LIMITS,
-} from "@hype/game-contract";
+import type { EventEnvelope, GameEventDef } from "@hype/game-contract";
+import { LIMITS } from "@hype/game-contract";
 import type { z } from "zod";
 
 import type { BatchState } from "./batch-state";

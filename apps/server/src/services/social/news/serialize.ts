@@ -1,6 +1,7 @@
 // The `news` part of a feed post (kind "news") and the bot summary DTO.
 import type { NewsBotSummary, NewsItem } from "@hype/contracts/news";
-import { type mongoose, NewsBotModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { NewsBotModel } from "@hype/db";
 
 type ObjectIdT = mongoose.Types.ObjectId;
 

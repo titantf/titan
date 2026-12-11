@@ -2,11 +2,8 @@
 // or staff (./tickets.ts replyToTicket, "Post & Close" included) and the
 // closing note the retention sweep posts on a ticket with no reply for 12
 // months (services/retention/idle-ticket-rule.ts).
-import {
-	SupportReplyModel,
-	SupportTicketModel,
-	type TicketStatus,
-} from "@hype/db";
+import type { TicketStatus } from "@hype/db";
+import { SupportReplyModel, SupportTicketModel } from "@hype/db";
 
 import type { ClientSession, ObjectIdType } from "./mongo";
 import type { SupportNotification } from "./notify";

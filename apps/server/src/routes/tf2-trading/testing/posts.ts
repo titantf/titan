@@ -2,9 +2,11 @@
 // and of the comment routes (comments-*.routes.test.ts): both kinds of post
 // under their API paths, each with its contract schemas, and the requests
 // those suites send.
+import type {
+	Classified,
+	ClassifiedCreated,
+} from "@hype/contracts/tf2-trading/classified";
 import {
-	type Classified,
-	type ClassifiedCreated,
 	classifiedPageSchema,
 	classifiedSchema,
 } from "@hype/contracts/tf2-trading/classified";
@@ -12,17 +14,16 @@ import type {
 	CommentPage,
 	TradeComment,
 } from "@hype/contracts/tf2-trading/comments";
+import type { Listing } from "@hype/contracts/tf2-trading/listing";
 import {
-	type Listing,
 	listingPageSchema,
 	listingSchema,
 } from "@hype/contracts/tf2-trading/listing";
 import type { ReportTargetKind } from "@hype/contracts/tf2-trading/moderation";
 import type { ZodType } from "zod";
-
+import type { CallOptions, SessionUser } from "./kit";
 import {
 	board,
-	type CallOptions,
 	call,
 	expectShape,
 	nextAssetId,
@@ -32,7 +33,6 @@ import {
 	postComment,
 	postListing,
 	postPath,
-	type SessionUser,
 	scattergun,
 } from "./kit";
 

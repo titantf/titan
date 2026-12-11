@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-
-import {
-	type LegalDocSection,
-	LegalDocument,
-	LegalTable,
-} from "@/components/core/legal-document";
+import type { LegalDocSection } from "@/components/core/legal-document";
+import { LegalDocument, LegalTable } from "@/components/core/legal-document";
 
 export const metadata: Metadata = {
 	description:

@@ -11,7 +11,8 @@ import { hex6, parseTagItemName } from "@hype/contracts/workshop-tags";
 import { WorkshopDesignModel, WorkshopUploadModel } from "@hype/db";
 
 import type { Actor, ObjectId } from "./common";
-import { type DesignDoc, recordOf } from "./design-record";
+import type { DesignDoc } from "./design-record";
+import { recordOf } from "./design-record";
 import { audioView } from "./upload-access";
 import type { UploadDoc } from "./uploads";
 

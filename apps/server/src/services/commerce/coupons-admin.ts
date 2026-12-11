@@ -4,12 +4,13 @@
 // transaction; creating codes stays in ./coupons (root).
 import type { AdminCoupon, CouponState } from "@hype/contracts/exchange-hub";
 import type { PageResult } from "@hype/contracts/pagination";
-import { CouponModel, type CouponRewardType } from "@hype/db";
+import type { CouponRewardType } from "@hype/db";
+import { CouponModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
 import { rewardText } from "./coupons";
 import { CommerceError } from "./errors";
 import type { ObjectId } from "./types";

@@ -18,18 +18,20 @@ import { sleep } from "bun";
 import type { Rcon } from "../live/rcon";
 import { parseErrorLog } from "../live/report";
 import { fetchRuntime } from "../live/runtime";
+import type { ServerProcess } from "../live/server";
 import {
 	readErrorLogs,
-	type ServerProcess,
 	startServer,
 	stopServer,
 	waitForRcon,
 } from "../live/server";
 import { captureMap } from "./capture";
 import { RenderClient } from "./client";
-import { BUILD, loadConfig, type MapshotConfig } from "./config";
+import type { MapshotConfig } from "./config";
+import { BUILD, loadConfig } from "./config";
 import { parseClient } from "./protocol";
-import { type CapturePublisher, FolderPublisher } from "./publish";
+import type { CapturePublisher } from "./publish";
+import { FolderPublisher } from "./publish";
 import {
 	assertServerFree,
 	compilePlugin,

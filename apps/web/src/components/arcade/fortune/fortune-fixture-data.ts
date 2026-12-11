@@ -1,11 +1,10 @@
 // The made-up players, hits and forced lines of Fort Fortune's fixture
 // (./fortune-fixture). Development builds only.
 import type { FortuneHit, FortunePlayer } from "@hype/contracts/fortune";
-import {
-	type FortuneBoardCore,
-	fortuneLevel,
-} from "@hype/contracts/fortune-board";
-import { type FortuneReels, fortuneMap } from "@hype/contracts/fortune-catalog";
+import type { FortuneBoardCore } from "@hype/contracts/fortune-board";
+import { fortuneLevel } from "@hype/contracts/fortune-board";
+import type { FortuneReels } from "@hype/contracts/fortune-catalog";
+import { fortuneMap } from "@hype/contracts/fortune-catalog";
 
 export type Rival = Pick<
 	FortuneBoardCore,

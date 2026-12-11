@@ -1,25 +1,22 @@
 // Explicit DTOs of player contracts (packages/contracts player-contracts.ts):
 // summaries with their tasks, author and slots left, and the money ledger
 // shown to the author and staff only.
+import type {
+	PlayerContractClass,
+	PlayerContractLedger,
+	PlayerContractStatus,
+	PlayerContractSummary,
+	PlayerContractTask,
+	PlayerContractTeam,
+} from "@hype/contracts/player-contracts";
 import {
 	isPlayerContractLawCode,
 	PLAYER_CONTRACT_CLASSES,
 	PLAYER_CONTRACT_LAW,
 	PLAYER_CONTRACT_TEAMS,
-	type PlayerContractClass,
-	type PlayerContractLedger,
-	type PlayerContractStatus,
-	type PlayerContractSummary,
-	type PlayerContractTask,
-	type PlayerContractTeam,
 } from "@hype/contracts/player-contracts";
-import {
-	ContractOfferModel,
-	ContractTaskModel,
-	type mongoose,
-	type PlayerContract,
-	ProfileModel,
-} from "@hype/db";
+import type { mongoose, PlayerContract } from "@hype/db";
+import { ContractOfferModel, ContractTaskModel, ProfileModel } from "@hype/db";
 
 export type PlayerContractDoc = PlayerContract & {
 	_id: mongoose.Types.ObjectId;

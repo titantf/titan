@@ -1,8 +1,9 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-
-import { act, advance, buildTimeline, type Sim } from "./partner-script";
-import { SAMPLE_STATES, type SampleState, sampleTrade } from "./sample-trade";
+import type { Sim } from "./partner-script";
+import { act, advance, buildTimeline } from "./partner-script";
+import type { SampleState } from "./sample-trade";
+import { SAMPLE_STATES, sampleTrade } from "./sample-trade";
 import type { Phase } from "./trade-machine";
 import { findSwaps } from "./trade-safety";
 

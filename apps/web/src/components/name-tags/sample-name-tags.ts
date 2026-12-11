@@ -7,14 +7,8 @@ import type {
 	LoadoutResponse,
 	LoadoutSlotView,
 } from "@hype/contracts/inventory";
-
-import {
-	type ChatPrefix,
-	NAME_TAG_SLOT,
-	type NameSelf,
-	type NameSlots,
-	type TagItem,
-} from "./types";
+import type { ChatPrefix, NameSelf, NameSlots, TagItem } from "./types";
+import { NAME_TAG_SLOT } from "./types";
 
 export const SAMPLE_STATES = [
 	"both",

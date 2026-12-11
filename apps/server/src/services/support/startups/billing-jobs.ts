@@ -10,13 +10,12 @@ import {
 	STARTUP_RENEWAL_ITEM_IDS,
 } from "../constants";
 import { notifyUser } from "../notify";
+import type { InvoiceDoc, OrderDoc } from "./shared";
 import {
 	createInvoiceDoc,
 	DAY_MS,
-	type InvoiceDoc,
 	invoiceHref,
 	isDuplicateKey,
-	type OrderDoc,
 } from "./shared";
 
 const DATE_FMT = new Intl.DateTimeFormat("en-US", {

@@ -5,10 +5,8 @@ import { PageHeader } from "@/components/site/page-header";
 import { boardHref } from "@/components/stats/board-scope";
 import { BoardScopeBar } from "@/components/stats/board-scope-bar";
 import { OverallTable } from "@/components/stats/leaderboard-tables";
-import {
-	loadBoard,
-	type ScopeSearchParams,
-} from "@/components/stats/load-board";
+import type { ScopeSearchParams } from "@/components/stats/load-board";
+import { loadBoard } from "@/components/stats/load-board";
 import { YourStanding } from "@/components/stats/your-standing";
 
 const BASE = "/leaderboards";

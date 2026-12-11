@@ -12,14 +12,8 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-
-import {
-	type KeyValues,
-	kvBlock,
-	kvString,
-	mergeKeyValues,
-	parseKeyValues,
-} from "./keyvalues";
+import type { KeyValues } from "./keyvalues";
+import { kvBlock, kvString, mergeKeyValues, parseKeyValues } from "./keyvalues";
 
 /** TFClassType numbers, in the order the game lists the classes. */
 export const TF_CLASSES = [

@@ -2,12 +2,8 @@
 import { describe, expect, test } from "bun:test";
 
 import { WEEKLY_BONUS } from "./rules/rewards";
-import {
-	SAMPLE_NOW,
-	type SampleWorld,
-	sampleWorld,
-	worldState,
-} from "./sample-daily-games";
+import type { SampleWorld } from "./sample-daily-games";
+import { SAMPLE_NOW, sampleWorld, worldState } from "./sample-daily-games";
 import { claimInWorld, moveInWorld, startInWorld } from "./sample-server";
 
 const world = (name: Parameters<typeof sampleWorld>[0]): SampleWorld => {

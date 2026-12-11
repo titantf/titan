@@ -4,12 +4,8 @@
 // compiler. Storage that is off keeps uploads for this visit only.
 
 import { TF2_HUD_LIMITS } from "@hype/contracts/tf2-hud";
-import {
-	FontFileError,
-	type FontInfo,
-	type HudLayout,
-	readFontInfo,
-} from "@hype/tf-hud";
+import type { FontInfo, HudLayout } from "@hype/tf-hud";
+import { FontFileError, readFontInfo } from "@hype/tf-hud";
 
 export interface FontFile {
 	bytes: Uint8Array<ArrayBuffer>;

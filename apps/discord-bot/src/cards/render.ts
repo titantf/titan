@@ -15,8 +15,10 @@ import satori from "satori";
 
 import { BOARD_TITLES } from "../definitions";
 import { countryCode } from "../text";
-import { type CardFont, loadFonts } from "./fonts";
-import { CARD_WIDTH, type CardAssets, type CardSpec, SCALE } from "./frame";
+import type { CardFont } from "./fonts";
+import { loadFonts } from "./fonts";
+import type { CardAssets, CardSpec } from "./frame";
+import { CARD_WIDTH, SCALE } from "./frame";
 import type { CardNode } from "./h";
 import { leaderboardCard, leaderboardHeight } from "./leaderboard-card";
 import { RANK_CARD_HEIGHT, rankCard } from "./rank-card";

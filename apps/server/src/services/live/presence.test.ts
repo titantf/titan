@@ -2,11 +2,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
 import { ANONYMOUS_VIEWER } from "./audience";
-import {
-	beatLivePresence,
-	beatOpenStreams,
-	type PresenceDeps,
-} from "./presence";
+import type { PresenceDeps } from "./presence";
+import { beatLivePresence, beatOpenStreams } from "./presence";
 import { openLiveStreams, releaseLiveStream, takeLiveStream } from "./streams";
 import { oid } from "./test-helpers";
 

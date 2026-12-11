@@ -1,15 +1,13 @@
-import {
-	type StaffPosition,
-	SUPPORT_RULES,
-} from "@hype/contracts/staff-applications";
+import type { StaffPosition } from "@hype/contracts/staff-applications";
+import { SUPPORT_RULES } from "@hype/contracts/staff-applications";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-
-import { ROLES, type RoleInfo } from "./staff-roles";
+import type { RoleInfo } from "./staff-roles";
+import { ROLES } from "./staff-roles";
 
 type PositionState = Record<
 	StaffPosition,

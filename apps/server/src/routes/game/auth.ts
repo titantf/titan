@@ -1,12 +1,13 @@
 // Game API v1 middleware (ARCHITECTURE.md §9.1, §9.2): the existing per-server
 // Bearer token (sha256 stored on GameServer, rotation grace window), the
 // suspension check, HTTPS in production and per-class capabilities.
-import { type EventClass, LIMITS } from "@hype/game-contract";
+import type { EventClass } from "@hype/game-contract";
+import { LIMITS } from "@hype/game-contract";
 import { createMiddleware } from "hono/factory";
 
 import { ENV } from "../../env.server";
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	getClientIp,
 	HttpError,
 	rateLimit,

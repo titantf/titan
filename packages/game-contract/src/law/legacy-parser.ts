@@ -5,21 +5,22 @@
 // ./legacy-tokens.
 import type { z } from "zod";
 import { addToAnyNone, appendTo, withAppended } from "./filter-append";
-import {
-	type LawCountsSchema,
-	type LawFilter,
-	LawFilterSchema,
-	type LawPlayerFilter,
-	type LawTargetFilter,
-	type MapRule,
+import type {
+	LawCountsSchema,
+	LawFilter,
+	LawPlayerFilter,
+	LawTargetFilter,
+	MapRule,
 } from "./filter-schema";
+import { LawFilterSchema } from "./filter-schema";
 import {
 	numberArg,
 	parseCompare,
 	parseMatchMarkers,
 	stripSideSuffixes,
 } from "./legacy-tokens";
-import { TF_CLASSES, type TfClass, type TfTeam } from "./vocabulary";
+import type { TfClass, TfTeam } from "./vocabulary";
+import { TF_CLASSES } from "./vocabulary";
 
 const COUNT_KEYS: Record<string, keyof z.infer<typeof LawCountsSchema>> = {
 	bluealive: "blueAlive",

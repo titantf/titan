@@ -7,7 +7,8 @@
 // SteamIDs are SteamID64 strings; owners are referenced by `userId`.
 import { plainText } from "@hype/contracts/colour-codes";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

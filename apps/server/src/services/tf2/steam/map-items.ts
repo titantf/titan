@@ -5,10 +5,12 @@
 // attribute and the killstreak tier are set, and effect, paint and craft
 // number are set when the item has them.
 
+import type {
+	ItemSpec,
+	KillstreakTier,
+} from "@hype/contracts/tf2-trading/item-spec";
 import {
-	type ItemSpec,
 	KILLSTREAK_TIERS,
-	type KillstreakTier,
 	MAX_CRAFT_NUMBER,
 	QUALITIES,
 	QUALITY_IDS,
@@ -18,12 +20,8 @@ import { specDisplayName } from "@hype/contracts/tf2-trading/naming";
 import { paintById } from "@hype/contracts/tf2-trading/paints";
 
 import type { Tf2ItemCatalog } from "./catalog-port";
-import {
-	attributeFloat,
-	attributeValue,
-	hasAttribute,
-	type SteamItem,
-} from "./player-items";
+import type { SteamItem } from "./player-items";
+import { attributeFloat, attributeValue, hasAttribute } from "./player-items";
 
 /** The attributes read, by their defindex in TF2's item schema. */
 const ATTRIBUTE = {

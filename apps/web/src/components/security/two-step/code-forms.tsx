@@ -5,7 +5,8 @@ import { FieldError } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
-import { type RefObject, useState } from "react";
+import type { RefObject } from "react";
+import { useState } from "react";
 
 import { useFormErrors } from "@/hooks/use-form-errors";
 

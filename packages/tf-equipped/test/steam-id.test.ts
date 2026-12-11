@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
-
-import {
-	isSteamId64,
-	type ProfileRef,
-	parseProfile,
-	steamId64Schema,
-} from "../src";
+import type { ProfileRef } from "../src";
+import { isSteamId64, parseProfile, steamId64Schema } from "../src";
 
 const GABEN = "76561197960287930";
 

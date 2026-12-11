@@ -3,10 +3,10 @@
 // Report a trade or a comment to the moderators: one reason, and the
 // reporter's own words if they have any.
 
+import type { ReportInput } from "@hype/contracts/tf2-trading";
 import {
 	MAX_REPORT_DETAILS,
 	REPORT_REASONS,
-	type ReportInput,
 } from "@hype/contracts/tf2-trading";
 import { Button } from "@hype/ui/components/button";
 import {

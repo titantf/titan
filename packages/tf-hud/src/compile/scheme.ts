@@ -4,7 +4,8 @@
 // font plus a "font" key; identical styles share one scheme font.
 
 import { ui } from "../catalogue/define";
-import { FONT_ROLES, type FontRole } from "../fonts/builtin";
+import type { FontRole } from "../fonts/builtin";
+import { FONT_ROLES } from "../fonts/builtin";
 import type { FontStyle } from "../schema/layout";
 import { findBlock, findValue, isBlock, sameKey } from "../vdf/model";
 import type { BaseView } from "./base-view";

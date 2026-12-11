@@ -2,7 +2,8 @@
 // feed query, pages stay full, and a backfilled payload shows the post again.
 //   cd apps/server && bun test src/services/social/post-visibility.test.ts
 import { beforeEach, describe, expect, test } from "bun:test";
-import { FeatureFlagModel, mongoose, type PostKind, PostModel } from "@hype/db";
+import type { PostKind } from "@hype/db";
+import { FeatureFlagModel, mongoose, PostModel } from "@hype/db";
 
 import { clearTestDatabase } from "../../testing/db";
 import { setupTestDb } from "../commerce/test-helpers";

@@ -7,11 +7,8 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { profileHref, UserAvatar } from "@/components/core/user-chip";
-import {
-	type BirthdayGiftSender,
-	type BirthdayPackage,
-	birthdayGiftHref,
-} from "./birthday";
+import type { BirthdayGiftSender, BirthdayPackage } from "./birthday";
+import { birthdayGiftHref } from "./birthday";
 import { BirthdayBox } from "./birthday-package";
 import { BirthdayCake } from "./cake";
 

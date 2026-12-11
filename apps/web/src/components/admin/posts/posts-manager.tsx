@@ -24,7 +24,8 @@ import { useSearchText } from "../content/use-search-text";
 import { Pager } from "../kit/controls";
 import { EmptyState, Panel } from "../kit/surface";
 import { useUrlFilters } from "../kit/use-url-filters";
-import { type BulkResult, bulkSummary, removeInTurn } from "./bulk-remove";
+import type { BulkResult } from "./bulk-remove";
+import { bulkSummary, removeInTurn } from "./bulk-remove";
 import type { RowAction } from "./post-row";
 import { PostSheet } from "./post-sheet";
 import {

@@ -4,13 +4,12 @@
 import { createHash } from "node:crypto";
 
 import { GameMissionDefModel, LawModuleModel } from "@hype/db";
-import {
-	LawFilterSchema,
-	type LawModulesResponse,
-	type LawServerSection,
-	lawModuleClass,
-	type MissionPoolResponse,
+import type {
+	LawModulesResponse,
+	LawServerSection,
+	MissionPoolResponse,
 } from "@hype/game-contract";
+import { LawFilterSchema, lawModuleClass } from "@hype/game-contract";
 
 import type { ObjectId } from "../core/types";
 

@@ -6,8 +6,8 @@
 
 import { Button } from "@hype/ui/components/button";
 import { EyeOffIcon } from "lucide-react";
-
-import { type BoardElement, findPanel } from "@/lib/tf2/hud/frames";
+import type { BoardElement } from "@/lib/tf2/hud/frames";
+import { findPanel } from "@/lib/tf2/hud/frames";
 import { resetScreen } from "@/lib/tf2/hud/layout";
 import { ELEMENT_GROUPS, SCREEN_SHORT } from "@/lib/tf2/hud/look";
 import { Choice } from "../choice";

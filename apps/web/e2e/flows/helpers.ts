@@ -3,9 +3,10 @@
 import { randomUUID } from "node:crypto";
 
 import type { Browser, BrowserContext, Page } from "@playwright/test";
-
-import { BASE_URL, type SessionRole, storageStateFor } from "../env";
-import { monitorPage, type PageMonitor, routeDemoCdn } from "../fixtures";
+import type { SessionRole } from "../env";
+import { BASE_URL, storageStateFor } from "../env";
+import type { PageMonitor } from "../fixtures";
+import { monitorPage, routeDemoCdn } from "../fixtures";
 
 export interface Session {
 	api: Api;

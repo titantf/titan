@@ -1,5 +1,6 @@
 // Shared by the Secret Santa routers.
-import { type AppContext, currentProfile, currentUser } from "../../lib/http";
+import type { AppContext } from "../../lib/http";
+import { currentProfile, currentUser } from "../../lib/http";
 import type { SantaActor } from "../../services/secret-santa/common";
 
 export const TAGS = ["secret-santa"];

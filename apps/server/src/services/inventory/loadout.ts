@@ -3,24 +3,21 @@
 // unequip_all.php and the active preset (loadout.php POST loadout_preset).
 
 import { otherNameTagSlot } from "@hype/contracts/name-tags";
+import type { mongoose } from "@hype/db";
 import {
 	InventoryItemModel,
 	LoadoutSlotModel,
-	type mongoose,
 	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
+import type { ItemDefView, LoadoutSlotDef, StoreItemLike } from "./catalog";
 import {
 	escapeRegex,
 	fitsSlot,
-	type ItemDefView,
 	LOADOUT_PRESETS,
 	LOADOUT_SLOT_BY_ID,
 	LOADOUT_SLOTS,
-	type LoadoutSlotDef,
-	type StoreItemLike,
 	toItemDefView,
 } from "./catalog";
 import { InventoryError, itemNotFound } from "./errors";

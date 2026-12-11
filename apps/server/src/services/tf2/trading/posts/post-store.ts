@@ -3,23 +3,23 @@
 // cooldown, and paged queries. Both kinds live in one collection (the post
 // base model), so these work on either kind.
 
+import type {
+	BumpResult,
+	PostKind,
+	PostSort,
+	PostState,
+} from "@hype/contracts/tf2-trading/posts";
 import {
 	BUMP_COOLDOWN_MS,
-	type BumpResult,
 	LIVE_STATUSES,
-	type PostKind,
-	type PostSort,
-	type PostState,
 } from "@hype/contracts/tf2-trading/posts";
-import { type Tf2PostDoc, Tf2TradePostModel } from "@hype/db";
-import {
-	type CursorPage,
-	cursorFilter,
-	cursorPage,
-} from "@hype/db/lib/pagination";
+import type { Tf2PostDoc } from "@hype/db";
+import { Tf2TradePostModel } from "@hype/db";
+import type { CursorPage } from "@hype/db/lib/pagination";
+import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import type { QueryFilter } from "mongoose";
-
-import { assertPostOwner, canSeePost, type TradingActor } from "../access";
+import type { TradingActor } from "../access";
+import { assertPostOwner, canSeePost } from "../access";
 import { closedError, notFound, POST_NAMES, Tf2TradingError } from "../errors";
 import type { FieldFilter } from "../items/spec-query";
 

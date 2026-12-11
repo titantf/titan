@@ -4,20 +4,11 @@
 // same the site draws (meshopt and quantization are decoded by three).
 
 import { readFile } from "node:fs/promises";
-
-import {
-	InstancedMesh,
-	type Material,
-	Matrix4,
-	Mesh,
-	type Object3D,
-	Vector3,
-} from "three";
+import type { Material, Object3D } from "three";
+import { InstancedMesh, Matrix4, Mesh, Vector3 } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import {
-	type GLTF,
-	GLTFLoader,
-} from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 const GLB_MAGIC = 0x46_54_6c_67;
 const CHUNK_JSON = 0x4e_4f_53_4a;

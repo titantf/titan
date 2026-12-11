@@ -2,10 +2,10 @@
 
 import { useSidebar } from "@hype/ui/components/sidebar/provider";
 import { cn } from "@hype/ui/lib/utils";
+import type { LucideIcon } from "lucide-react";
 import {
 	BellIcon,
 	HouseIcon,
-	type LucideIcon,
 	MenuIcon,
 	SearchIcon,
 	ZapIcon,

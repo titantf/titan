@@ -8,10 +8,10 @@
 //
 // Pure and zod free: client bundles, the API and the game snapshot all read
 // names, tones and wording from here. Do not copy the list anywhere else.
+import type { PlayerRegion } from "./player-regions";
 import {
 	isPlayerRegion,
 	PLAYER_REGIONS,
-	type PlayerRegion,
 	playerRegionName,
 } from "./player-regions";
 

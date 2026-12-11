@@ -6,8 +6,8 @@ import { BlueprintsView } from "./blueprints-view";
 import { autoFill } from "./fill";
 import { limitLeft } from "./rules";
 import { SAMPLE_BLUEPRINTS } from "./sample-blueprints";
+import type { SampleState } from "./sample-state";
 import {
-	type SampleState,
 	STALE_BLUEPRINT,
 	sampleCraft,
 	sampleState,

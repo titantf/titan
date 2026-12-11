@@ -1,13 +1,15 @@
 import type { MapMode } from "@hype/contracts/maps";
+import type {
+	MapAdminDetail,
+	MapAdminPatchBody,
+	MapAdminShot,
+} from "@hype/contracts/maps-admin";
 import {
 	MAP_CREATOR_NAME_MAX,
 	MAP_DESCRIPTION_MAX,
 	MAP_SHOT_UPLOAD_MAX_BYTES,
 	MAP_SHOT_UPLOAD_TYPES,
 	MAP_TITLE_MAX,
-	type MapAdminDetail,
-	type MapAdminPatchBody,
-	type MapAdminShot,
 	STEAM_ID64_RE,
 	WORKSHOP_ID_RE,
 } from "@hype/contracts/maps-admin";

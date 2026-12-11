@@ -14,23 +14,24 @@
 // once the goal is met. Shop items are bought (./buy.ts). Both entry points
 // take `now` so tests can set the date.
 import type { FlairItemDto, FlairMine } from "@hype/contracts/flair";
+import type {
+	FlairItem,
+	FlairKind,
+	FlairLoadout,
+} from "@hype/contracts/flair-catalog";
 import {
 	cleanLoadout,
 	FLAIR,
-	type FlairItem,
-	type FlairKind,
-	type FlairLoadout,
 	findFlairItem,
 	flairPriceCents,
 } from "@hype/contracts/flair-catalog";
 import { listFlair } from "@hype/contracts/flair-listing";
 import { ProfileModel } from "@hype/db";
-
+import type { ProfileNumbers } from "./earn";
 import {
 	FLAIR_PROFILE_FIELDS,
 	grantEarnedFlair,
 	grantEarnedItem,
-	type ProfileNumbers,
 } from "./earn";
 import { flairNotFound, flairNotOwned, flairWrongKind } from "./errors";
 import { heldLegacyBadge } from "./legacy";

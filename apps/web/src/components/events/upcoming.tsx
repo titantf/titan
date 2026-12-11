@@ -20,14 +20,8 @@ import { livePoll } from "@/lib/query-policy";
 
 import { EventGrid, EventGridSkeleton } from "./event-card";
 import type { EventItem } from "./types";
-import {
-	addDays,
-	onDay,
-	QUARTERS,
-	type QuarterId,
-	quarterRange,
-	startOfDay,
-} from "./utils";
+import type { QuarterId } from "./utils";
+import { addDays, onDay, QUARTERS, quarterRange, startOfDay } from "./utils";
 
 type RangeId = "week" | QuarterId;
 

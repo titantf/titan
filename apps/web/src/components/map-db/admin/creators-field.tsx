@@ -9,8 +9,8 @@ import { Input } from "@hype/ui/components/input";
 import { PlusIcon, XIcon } from "lucide-react";
 
 import type { FormErrors } from "@/hooks/use-form-errors";
-
-import { type CreatorDraft, FIELD } from "./map-admin-logic";
+import type { CreatorDraft } from "./map-admin-logic";
+import { FIELD } from "./map-admin-logic";
 
 /** Creator rows: a name and an optional Steam id (links the titan profile). */
 export function CreatorsField({

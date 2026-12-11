@@ -3,8 +3,8 @@
 // grace period), the lookup from a token to its server, and a short
 // in-process cache of accepted tokens (./game.ts re-exports all of it).
 import { createHash, randomBytes } from "node:crypto";
-
-import { GameServerModel, type mongoose } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { GameServerModel } from "@hype/db";
 
 type ObjectId = mongoose.Types.ObjectId;
 

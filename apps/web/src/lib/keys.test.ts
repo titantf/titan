@@ -3,8 +3,8 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-
-import { isComposing, isSubmitEnter, isTagEnd, type KeyDownLike } from "./keys";
+import type { KeyDownLike } from "./keys";
+import { isComposing, isSubmitEnter, isTagEnd } from "./keys";
 
 /** A React keydown: `isComposing` only on the native event. */
 const react = (

@@ -8,11 +8,8 @@
 import type { FortuneLandmarkState } from "@hype/contracts/fortune";
 
 import { fortuneSymbolSrc } from "./fortune-art";
-import {
-	type FortuneBoardMark,
-	FortunePic,
-	FortunePips,
-} from "./fortune-board";
+import type { FortuneBoardMark } from "./fortune-board";
+import { FortunePic, FortunePips } from "./fortune-board";
 import { FfNum, ffExact } from "./fortune-number";
 
 type PinKind = "build" | "done" | "repair";

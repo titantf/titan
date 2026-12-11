@@ -8,10 +8,10 @@
 // - The finished row is the deletion record: a keyed hash of the account id,
 //   the times and the counts per collection, kept 5 years.
 import { createHmac } from "node:crypto";
+import type { PendingDeletion } from "@hype/contracts/account-data";
 import {
 	ACCOUNT_DELETION_WAIT_DAYS,
 	DELETION_RECORD_YEARS,
-	type PendingDeletion,
 } from "@hype/contracts/account-data";
 import { AccountDeletionModel, mongoose, UserModel } from "@hype/db";
 
@@ -19,8 +19,10 @@ import { HttpError } from "../../../lib/errors";
 import { getActiveBan } from "../bans";
 import { notify } from "../notifications";
 import { getBlockers } from "./blockers";
-import { eraseAccount, ownedStepFailed, type Tally } from "./delete";
-import { accountPlans, type CollectionPlan } from "./policy";
+import type { Tally } from "./delete";
+import { eraseAccount, ownedStepFailed } from "./delete";
+import type { CollectionPlan } from "./policy";
+import { accountPlans } from "./policy";
 
 const DAY_MS = 86_400_000;
 /** Decision 2: the wait is never shorter than this. */

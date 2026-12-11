@@ -8,10 +8,9 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { debit } from "@hype/db/lib/wallet";
 
 import { moveFromMarket, pruneLoadout } from "../inventory";
+import type { Actor, Id } from "./common";
 import {
-	type Actor,
 	dollars,
-	type Id,
 	itemLabel,
 	loadItemViews,
 	MarketError,

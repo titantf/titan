@@ -12,15 +12,16 @@ import {
 	WorkshopUploadModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
-import { type Actor, isModerator, notifyUser, toObjectId } from "./common";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
+import type { Actor } from "./common";
+import { isModerator, notifyUser, toObjectId } from "./common";
 import { uploadKey, uploadStorage } from "./upload-storage";
+import type { UploadDoc } from "./uploads";
 import {
 	finishRemoval,
 	LIVE,
 	uploadNotFound as notFound,
-	type UploadDoc,
 	UploadError,
 } from "./uploads";
 

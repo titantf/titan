@@ -13,9 +13,8 @@ import {
 } from "@hype/contracts/workshop-designer";
 import { Hono } from "hono";
 import { z } from "zod";
-
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	HttpError,
 	rateLimit,
 	requireRole,

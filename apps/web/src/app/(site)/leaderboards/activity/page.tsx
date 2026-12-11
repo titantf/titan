@@ -3,10 +3,8 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/site/page-header";
 import { BoardScopeBar } from "@/components/stats/board-scope-bar";
 import { ActivityTable } from "@/components/stats/leaderboard-tables";
-import {
-	loadBoard,
-	type ScopeSearchParams,
-} from "@/components/stats/load-board";
+import type { ScopeSearchParams } from "@/components/stats/load-board";
+import { loadBoard } from "@/components/stats/load-board";
 
 const BASE = "/leaderboards/activity";
 const API = "/api/stats/leaderboards/activity";

@@ -3,8 +3,8 @@
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { useState } from "react";
-
-import { ORDER_STATUSES, type OrderFilter } from "./admin-rules";
+import type { OrderFilter } from "./admin-rules";
+import { ORDER_STATUSES } from "./admin-rules";
 
 const FILTERS: { label: string; value: OrderFilter }[] = [
 	{ label: "All", value: "" },

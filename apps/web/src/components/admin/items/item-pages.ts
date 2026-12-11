@@ -5,10 +5,10 @@
 // (admin), creating needs POST /items and the submission draft (root).
 // item-pages.test.ts holds the pages, the nav entry and the routes to this.
 import type { Role } from "@hype/auth/role-rank";
+import type { StaffItemFieldKey } from "@hype/contracts/staff-item-registry";
 import {
 	canEditStaffItemField,
 	STAFF_ITEM_FIELDS,
-	type StaffItemFieldKey,
 } from "@hype/contracts/staff-item-registry";
 import type { Route } from "next";
 

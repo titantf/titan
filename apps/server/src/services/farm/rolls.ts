@@ -1,11 +1,7 @@
 // Every random farm outcome (found seeds, seed back, item drops), drawn with
 // the crypto RNG of @hype/db/lib/fair. Tests pass their own `FarmRng`.
-import {
-	FARM_CROPS,
-	FARM_RULES,
-	type FarmCrop,
-	type FarmCropId,
-} from "@hype/contracts/farm-catalog";
+import type { FarmCrop, FarmCropId } from "@hype/contracts/farm-catalog";
+import { FARM_CROPS, FARM_RULES } from "@hype/contracts/farm-catalog";
 import { StoreItemModel } from "@hype/db";
 import { pickWeighted, randomFloat, randomInt } from "@hype/db/lib/fair";
 

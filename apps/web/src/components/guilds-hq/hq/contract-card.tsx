@@ -4,10 +4,10 @@ import { medalFor, nextMedal } from "@hype/contracts/guilds-rules";
 import { formatLeft } from "@hype/contracts/guilds-week";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
+import type { LucideIcon } from "lucide-react";
 import {
 	FlagIcon,
 	HeartPulseIcon,
-	type LucideIcon,
 	PinIcon,
 	RepeatIcon,
 	RocketIcon,

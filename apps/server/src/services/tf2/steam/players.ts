@@ -8,12 +8,12 @@
 // URL or any key hype's own profile resolver reads), then a Steam custom
 // profile name.
 
-import {
-	type PlayerQueryRef,
-	type PlayerSource,
-	parsePlayerQuery,
-	type ResolvedPlayer,
+import type {
+	PlayerQueryRef,
+	PlayerSource,
+	ResolvedPlayer,
 } from "@hype/contracts/tf2-steam";
+import { parsePlayerQuery } from "@hype/contracts/tf2-steam";
 import { ProfileModel } from "@hype/db";
 
 import { resolveProfile } from "../../social/profiles";

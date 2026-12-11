@@ -2,11 +2,8 @@
 // module parameters by a one-off script (ARCHITECTURE.md §11.3); until a row is
 // backfilled it is derived here from its legacy columns, so the plugin always
 // receives a valid `LawFilter`.
-import {
-	type LawFilter,
-	LawFilterSchema,
-	parseLegacyLawParameters,
-} from "@hype/game-contract";
+import type { LawFilter } from "@hype/game-contract";
+import { LawFilterSchema, parseLegacyLawParameters } from "@hype/game-contract";
 
 export interface LawSource {
 	filter?: unknown;

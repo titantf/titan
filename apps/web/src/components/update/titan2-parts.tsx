@@ -4,12 +4,8 @@
 // 2017 trailer's title cards, and painted art.
 import type { ReactNode } from "react";
 import { SeasonalSeparator } from "@/components/holiday/seasonal-separator";
-import {
-	CHAPTERS,
-	type Chapter,
-	STATUS_LABEL,
-	type Status,
-} from "./titan2-data";
+import type { Chapter, Status } from "./titan2-data";
+import { CHAPTERS, STATUS_LABEL } from "./titan2-data";
 
 const CH = Object.fromEntries(CHAPTERS.map((c) => [c.id, c])) as Record<
 	string,

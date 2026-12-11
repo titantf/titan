@@ -14,15 +14,12 @@ import { runInSlices } from "./idle";
 import type { StageKit } from "./kit";
 import type { MapLight } from "./lighting";
 import { noInk } from "./look";
-import { lightMapInSlices, type MapLighting } from "./map-light";
-import {
-	cubeToSh,
-	type MapProbes,
-	probeAt,
-	probesFromJson,
-	type Vec3,
-} from "./map-probes";
-import { findSpot, type MapInfo, mapFileUrl, mapUrl } from "./maps";
+import type { MapLighting } from "./map-light";
+import { lightMapInSlices } from "./map-light";
+import type { MapProbes, Vec3 } from "./map-probes";
+import { cubeToSh, probeAt, probesFromJson } from "./map-probes";
+import type { MapInfo } from "./maps";
+import { findSpot, mapFileUrl, mapUrl } from "./maps";
 import type { SceneMap } from "./scene-schema";
 import { disposalJobs, disposeTree, eachMesh, materialsOf } from "./tree";
 

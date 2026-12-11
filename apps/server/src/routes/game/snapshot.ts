@@ -7,7 +7,8 @@ import {
 	RevsResponseSchema,
 	SteamId64,
 } from "@hype/game-contract";
-import { type Context, Hono } from "hono";
+import type { Context } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
 
 import { HttpError, notFound, validate } from "../../lib/http";
@@ -15,8 +16,8 @@ import { describe } from "../../lib/route-meta";
 import { buildSnapshot } from "../../services/game/core/snapshot";
 import { holdRevs } from "../../services/game/long-poll/hold";
 import { liveFeedState } from "../../services/live/runtime";
+import type { GameEnv } from "./auth";
 import {
-	type GameEnv,
 	gameServer,
 	LONG_POLLS_PER_SERVER,
 	longPollSlots,

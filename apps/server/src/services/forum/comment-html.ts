@@ -1,7 +1,8 @@
 // Memoised HTML of forum comments: renderForumMarkdown output kept for a short
 // TTL under an entry and character budget. Used by comments.ts.
 import type { ForumComment } from "@hype/db";
-import { type RenderContext, renderForumMarkdown } from "./format";
+import type { RenderContext } from "./format";
+import { renderForumMarkdown } from "./format";
 import type { ObjectId } from "./mongo";
 
 type CommentSource = Pick<ForumComment, "createdAt" | "message"> & {

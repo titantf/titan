@@ -1,12 +1,8 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-
-import {
-	detectVisitor,
-	isLauncherOs,
-	type Visitor,
-} from "@/lib/launcher/platforms";
+import type { Visitor } from "@/lib/launcher/platforms";
+import { detectVisitor, isLauncherOs } from "@/lib/launcher/platforms";
 
 type NavigatorWithHints = Navigator & {
 	userAgentData?: { platform?: string };

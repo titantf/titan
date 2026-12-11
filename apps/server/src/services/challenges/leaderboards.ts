@@ -6,12 +6,11 @@ import type {
 	SetLeaderboard,
 	SetLeaderboardRow,
 } from "@hype/contracts/challenges";
+import type { mongoose, UserChallengeStatus } from "@hype/db";
 import {
 	ChallengeModel,
 	ChallengeSetModel,
-	type mongoose,
 	UserChallengeModel,
-	type UserChallengeStatus,
 } from "@hype/db";
 
 import { ChallengeError } from "./errors";

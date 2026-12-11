@@ -2,7 +2,8 @@
 import { runEventReminders, runSeedingAlerts } from "../services/push/alerts";
 import { dispatchPendingPushes } from "../services/push/dispatch";
 import { checkReceipts } from "../services/push/sender";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 /**
  * Turn freshly committed in-app notifications into pushes. Runs when a

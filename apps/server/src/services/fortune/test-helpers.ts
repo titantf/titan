@@ -3,10 +3,10 @@
 // parallel calls.
 import { expect } from "bun:test";
 import { fortuneNewBoard, fortuneStars } from "@hype/contracts/fortune-board";
+import type { FortuneSymbol } from "@hype/contracts/fortune-catalog";
 import {
 	FORTUNE_REEL_STOPS,
 	FORTUNE_RULES,
-	type FortuneSymbol,
 } from "@hype/contracts/fortune-catalog";
 import { fortuneSymbolAt } from "@hype/contracts/fortune-rules";
 import { utcDay, utcWeek } from "@hype/contracts/utc-day";
@@ -16,9 +16,10 @@ import {
 	mongoose,
 	ProfileModel,
 } from "@hype/db";
-
-import { makeUser, type Oid } from "../commerce/test-helpers";
-import { type Board, coreFields, type StoredPending } from "./board";
+import type { Oid } from "../commerce/test-helpers";
+import { makeUser } from "../commerce/test-helpers";
+import type { Board, StoredPending } from "./board";
+import { coreFields } from "./board";
 import type { FortuneOptions, FortuneRng } from "./context";
 
 export { befriend } from "../farm/test-helpers";

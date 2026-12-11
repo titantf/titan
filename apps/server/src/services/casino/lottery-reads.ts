@@ -19,11 +19,8 @@ import {
 import { historyOrder, historySearchFilter } from "../core/list-search-history";
 import { searchedRows } from "../core/list-search-total";
 import { groupedItemViews, summaryOf, userSummaries } from "./common";
-import {
-	ensureOpenLottery,
-	type LotteryDoc,
-	lotteryWinningIndex,
-} from "./lottery";
+import type { LotteryDoc } from "./lottery";
+import { ensureOpenLottery, lotteryWinningIndex } from "./lottery";
 import type { ObjectId } from "./types";
 
 export async function lowestGap(lotteryId: ObjectId): Promise<number> {

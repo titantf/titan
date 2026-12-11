@@ -8,10 +8,10 @@ import { useMe } from "@/hooks/use-me";
 import { seenStore } from "@/hooks/use-new-badge";
 import { api } from "@/lib/api-client";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
+import type { SeenBadgesAnswer } from "@/lib/new-badges/account";
 import {
 	accountSeen,
 	SEEN_BADGES_PATH,
-	type SeenBadgesAnswer,
 	withAccountSeen,
 } from "@/lib/new-badges/account";
 import { badgesOpenedBy } from "@/lib/new-badges/registry";

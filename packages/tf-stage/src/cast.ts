@@ -9,12 +9,13 @@
 
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-
-import { type Actor, type ActorInput, createActor } from "./actor";
+import type { Actor, ActorInput } from "./actor";
+import { createActor } from "./actor";
 import type { Focus } from "./camera";
 import type { ClipLibrary } from "./clips";
 import type { StageKit } from "./kit";
-import { type PlacedProp, placeProp } from "./props";
+import type { PlacedProp } from "./props";
+import { placeProp } from "./props";
 import type { SceneDoc, SceneMerc, SceneProp } from "./scene-schema";
 import type { TeamSkins } from "./team-skins";
 

@@ -14,13 +14,8 @@ import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { toast } from "@/lib/toast";
-
-import {
-	FunctionGroup,
-	type GroupProps,
-	IdentityGroup,
-	LooksGroup,
-} from "./editor-groups";
+import type { GroupProps } from "./editor-groups";
+import { FunctionGroup, IdentityGroup, LooksGroup } from "./editor-groups";
 import { ShopGroup, SlotGroup, TradingGroup } from "./editor-shop-groups";
 import { FactsPanel, HistoryPanel } from "./facts-panel";
 import { copiesOf, RevertDialog } from "./item-actions";
@@ -29,10 +24,13 @@ import { ItemPreviewPanel } from "./item-preview-panel";
 import { ITEMS_KEY, itemKey } from "./items-api";
 import { cleanItemName } from "./items-format";
 import { itemHref } from "./items-table";
-import { type ReviewCopies, ReviewDialog } from "./review-dialog";
+import type { ReviewCopies } from "./review-dialog";
+import { ReviewDialog } from "./review-dialog";
 import { SaveBar } from "./save-bar";
-import { type ItemForm, useItemForm } from "./use-item-form";
-import { type ReviewState, useItemSave } from "./use-item-save";
+import type { ItemForm } from "./use-item-form";
+import { useItemForm } from "./use-item-form";
+import type { ReviewState } from "./use-item-save";
+import { useItemSave } from "./use-item-save";
 import { useUnsavedGuard } from "./use-unsaved-guard";
 
 /** Why the form cannot be saved as it is, or null. */

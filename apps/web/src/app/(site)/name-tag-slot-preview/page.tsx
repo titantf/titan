@@ -1,11 +1,8 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-
-import {
-	SAMPLE_STATES,
-	type SampleState,
-} from "@/components/name-tags/sample-name-tags";
+import type { SampleState } from "@/components/name-tags/sample-name-tags";
+import { SAMPLE_STATES } from "@/components/name-tags/sample-name-tags";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 

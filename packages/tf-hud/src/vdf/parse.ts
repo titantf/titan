@@ -3,12 +3,8 @@
 // tokens, a [condition] after a value or between a key and its block.
 
 import type { KvDirective, KvDocument, KvPair } from "./model";
-import {
-	type Token,
-	type TokenizeOptions,
-	tokenize,
-	VdfSyntaxError,
-} from "./tokens";
+import type { Token, TokenizeOptions } from "./tokens";
+import { tokenize, VdfSyntaxError } from "./tokens";
 
 const DIRECTIVES: Record<string, KvDirective["kind"]> = {
 	"#base": "base",

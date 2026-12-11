@@ -1,9 +1,7 @@
 "use client";
 
-import {
-	parseCommandLines,
-	type StaffBulkAddResult,
-} from "@hype/contracts/staff-maps-commands";
+import type { StaffBulkAddResult } from "@hype/contracts/staff-maps-commands";
+import { parseCommandLines } from "@hype/contracts/staff-maps-commands";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,

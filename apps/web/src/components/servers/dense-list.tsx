@@ -12,15 +12,12 @@ import { useEffect, useMemo, useState } from "react";
 
 import { countLabel } from "@/lib/format";
 import { usePings } from "@/lib/ping/use-pings";
-
+import type { Filters, Row, SortKey } from "./browser-model";
 import {
-	type Filters,
 	kindsPresent,
 	NO_FILTERS,
 	pingTargets,
-	type Row,
 	SORTS,
-	type SortKey,
 	toRows,
 	visibleRows,
 	withoutKind,

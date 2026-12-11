@@ -10,7 +10,8 @@
 import "./farm-belt.css";
 
 import { XIcon } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { formatNumber } from "@/lib/format";
 import { BucketArt, PacketArt } from "./farm-art-items";

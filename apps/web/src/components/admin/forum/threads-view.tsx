@@ -1,12 +1,14 @@
 "use client";
 
+import type {
+	StaffThreadPage,
+	StaffThreadRow,
+	StaffThreadSort,
+	StaffThreadStateFilter,
+} from "@hype/contracts/staff-content";
 import {
 	STAFF_THREAD_SORTS,
 	STAFF_THREAD_STATES,
-	type StaffThreadPage,
-	type StaffThreadRow,
-	type StaffThreadSort,
-	type StaffThreadStateFilter,
 } from "@hype/contracts/staff-content";
 import {
 	Table,
@@ -24,10 +26,10 @@ import { api } from "@/lib/api-client";
 
 import { AuthorFilterChip, ListError, ListSkeleton } from "../content/parts";
 import { useSearchText } from "../content/use-search-text";
+import type { FilterOption } from "../kit/controls";
 import {
 	FilterBar,
 	FilterChips,
-	type FilterOption,
 	Pager,
 	SearchField,
 	SortSelect,
@@ -47,7 +49,8 @@ import {
 	fetchStaffCategories,
 	ThreadCategoriesDialog,
 } from "./thread-categories-dialog";
-import { type ThreadAction, ThreadRow } from "./thread-row";
+import type { ThreadAction } from "./thread-row";
+import { ThreadRow } from "./thread-row";
 import { ThreadSheet } from "./thread-sheet";
 import { useForumActions } from "./use-thread-actions";
 

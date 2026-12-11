@@ -2,9 +2,9 @@
 // from their source rows (job `workshop-recount`). Run once after a deploy
 // that adds a sort key or after the legacy import, and nightly against drift.
 // Pure recomputation: running it twice changes nothing the second time.
+import type { WorkshopFavouriteKind } from "@hype/db";
 import {
 	WorkshopCollectionModel,
-	type WorkshopFavouriteKind,
 	WorkshopFavouriteModel,
 	WorkshopRatingModel,
 	WorkshopSubmissionModel,

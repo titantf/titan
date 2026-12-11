@@ -17,14 +17,8 @@
 // Nothing here moves credits, gems or items.
 import { staffReasonSchema } from "@hype/contracts/admin";
 import { Hono } from "hono";
-
-import {
-	type AppEnv,
-	rateLimit,
-	requireRole,
-	requireUser,
-	validate,
-} from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { rateLimit, requireRole, requireUser, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";

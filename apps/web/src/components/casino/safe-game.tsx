@@ -28,7 +28,8 @@ import { toast } from "@/lib/toast";
 import { LiveTimeAgo } from "./countdown";
 import { countLabel, formatDuration, ordinal, padCode } from "./format";
 import { QueryState } from "./query-state";
-import { Safe3D, type SafeHandle, type SafeOutcome } from "./safe-3d/safe-3d";
+import type { SafeHandle, SafeOutcome } from "./safe-3d/safe-3d";
+import { Safe3D } from "./safe-3d/safe-3d";
 import type { SafeAttempt, SafeView, TryCodeResult } from "./types";
 import { UserChip } from "./user-chip";
 

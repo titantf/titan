@@ -13,10 +13,10 @@ import type {
 	ClimbRunView,
 	ClimbStartInput,
 } from "@hype/contracts/climb";
+import type { ReplayResult } from "@hype/contracts/climb-replay";
 import {
 	acceptDailyDay,
 	CLIMB_LIMITS,
-	type ReplayResult,
 	replayClimb,
 	runSeed,
 } from "@hype/contracts/climb-replay";

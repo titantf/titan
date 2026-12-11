@@ -1,4 +1,5 @@
-import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
+import type { TfClass } from "@/lib/class-avatar";
+import { TF_CLASSES } from "@/lib/class-avatar";
 import type { WornView } from "./engine";
 import type { WornItem, WornLook } from "./look";
 

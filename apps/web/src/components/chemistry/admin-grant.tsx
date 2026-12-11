@@ -4,17 +4,16 @@ import type {
 	ChemistryGrantResult,
 	ChemistryTarget,
 } from "@hype/contracts/chemistry";
-import {
-	CHEMISTRY_RARITIES,
-	type ChemistryRarity,
-} from "@hype/contracts/chemistry-rules";
+import type { ChemistryRarity } from "@hype/contracts/chemistry-rules";
+import { CHEMISTRY_RARITIES } from "@hype/contracts/chemistry-rules";
 import { plainText } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import {
 	toastError,

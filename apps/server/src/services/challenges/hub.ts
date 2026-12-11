@@ -2,6 +2,7 @@
 // grouped by enabled category, with the signed-in user's progress and the tab
 // buckets each set belongs to.
 import type { Hub, HubChallenge, HubSet } from "@hype/contracts/challenges";
+import type { mongoose, UserChallengeStatus } from "@hype/db";
 import {
 	ACTIVE_CHALLENGES_WARNING,
 	ChallengeCategoryModel,
@@ -9,9 +10,7 @@ import {
 	ChallengeRequirementModel,
 	ChallengeSetModel,
 	MAX_ACTIVE_CHALLENGES,
-	type mongoose,
 	UserChallengeModel,
-	type UserChallengeStatus,
 } from "@hype/db";
 
 import { countActiveChallenges } from "./activation";
@@ -22,13 +21,8 @@ import {
 	setBuckets,
 	unescapeNewlines,
 } from "./rules";
-import {
-	challengeRewards,
-	type RewardView,
-	setRewards,
-	type UserView,
-	userViews,
-} from "./views";
+import type { RewardView, UserView } from "./views";
+import { challengeRewards, setRewards, userViews } from "./views";
 
 type Id = mongoose.Types.ObjectId;
 

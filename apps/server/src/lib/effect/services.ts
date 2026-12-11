@@ -5,16 +5,14 @@
  * The clock is Effect's own `Clock` (read it with `now`); tests replace it
  * with `fixedClock` from ./testing.
  */
-import {
-	ambientSession,
-	type TxOptions,
-	withTransaction,
-} from "@hype/db/lib/tx";
+import type { TxOptions } from "@hype/db/lib/tx";
+import { ambientSession, withTransaction } from "@hype/db/lib/tx";
 import { Clock, Context, Effect, Layer } from "effect";
 import type { ClientSession } from "mongoose";
 
 import type { ENV } from "../../env.server";
-import { type LogLevel, logEvent } from "../request-log";
+import type { LogLevel } from "../request-log";
+import { logEvent } from "../request-log";
 import { AsyncScope, WriteGuard } from "./context";
 import { callback } from "./promise";
 

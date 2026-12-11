@@ -1,17 +1,12 @@
 "use client";
 
-import { type Run, type Side, ZONES } from "@hype/contracts/climb-engine";
+import type { Run, Side } from "@hype/contracts/climb-engine";
+import { ZONES } from "@hype/contracts/climb-engine";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reportModelFailure } from "@/lib/model-failure";
 import type { Look } from "./climber";
-import {
-	advance,
-	type Game,
-	type Mode,
-	newGame,
-	type Phase,
-	stepGame,
-} from "./scene";
+import type { Game, Mode, Phase } from "./scene";
+import { advance, newGame, stepGame } from "./scene";
 import type { ClimbWorld } from "./world";
 
 export type { Mode, Phase, Team } from "./scene";

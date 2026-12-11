@@ -13,19 +13,12 @@
 //
 // Short CI mode: `E2E_WEBPERF_RUNS=1` (one load per page instead of 3).
 import { existsSync, readFileSync } from "node:fs";
-
-import {
-	type Browser,
-	type BrowserContext,
-	expect,
-	type Page,
-	test,
-} from "@playwright/test";
-
+import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { LayoutShiftEntry } from "../checks";
 import {
 	CLS_BUDGET,
 	cumulativeLayoutShift,
-	type LayoutShiftEntry,
 	recordLayoutShifts,
 } from "../checks";
 import { API_EVENTS_FILE, BASE_URL, storageStateFor } from "../env";

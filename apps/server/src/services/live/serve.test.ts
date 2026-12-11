@@ -3,19 +3,21 @@
 // socket's own back-pressure, and a stream the server ends is ended for the
 // client too. No database.
 import { afterEach, describe, expect, test } from "bun:test";
-import { connect, type Socket } from "node:net";
+import type { Socket } from "node:net";
+import { connect } from "node:net";
 import { LIVE_PUBLIC_TOPICS } from "@hype/contracts/live";
 import { serve as bunServe } from "bun";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 
 import { ANONYMOUS_VIEWER } from "./audience";
-import { LIVE_MAX_IDS_PER_TOPIC, type LiveCloseReason } from "./connection";
+import type { LiveCloseReason } from "./connection";
+import { LIVE_MAX_IDS_PER_TOPIC } from "./connection";
 import { LiveHub } from "./hub";
 import { serveLiveStream } from "./serve";
+import type { OpenLiveStream } from "./streams";
 import {
 	liveStreamCount,
-	type OpenLiveStream,
 	openLiveStreams,
 	releaseLiveStream,
 	takeLiveStream,

@@ -49,7 +49,8 @@ import type { Subprocess } from "bun";
 import { file, sleep, spawn, spawnSync } from "bun";
 import { seededRng } from "../rng";
 import { installClock, realNow } from "./clock";
-import { type NetFault, PluginBox, type Row, type Terminal } from "./plugin";
+import type { NetFault, Row, Terminal } from "./plugin";
+import { PluginBox } from "./plugin";
 
 /* ---------------------------------- options --------------------------------- */
 

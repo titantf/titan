@@ -11,8 +11,8 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-
-import { type KeyValues, kvString, parseKeyValues } from "../keyvalues";
+import type { KeyValues } from "../keyvalues";
+import { kvString, parseKeyValues } from "../keyvalues";
 import type { Rgba } from "./image";
 import { decodeVtf } from "./vtf";
 

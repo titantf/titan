@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api, EXTENSION_VERSION, siteUrl } from "@/lib/api";
 import { setBadge } from "@/lib/badge";
 import { formatNumber } from "@/lib/format";
-import { loadPopupData, type PopupData } from "@/lib/popup-data";
+import type { PopupData } from "@/lib/popup-data";
+import { loadPopupData } from "@/lib/popup-data";
 
 import { Balances, ErrorNotice, ServerList } from "./components";
 

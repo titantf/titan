@@ -4,26 +4,28 @@
 // per-key last-write-wins against `Profile.plusUpdatedAt` (Profile fields) or
 // `GameCosmetics.updatedAt` (lost trails).
 import { GameCosmeticsModel, ProfileModel } from "@hype/db";
+import type {
+	LostTrailPoint,
+	PlusSection,
+	PlusSetPayload,
+} from "@hype/game-contract";
 import {
 	COSMETIC_RANDOM,
 	LOST_TRAIL_PARTICLE_POINTS,
 	LOST_TRAIL_PARTICLES,
 	LOST_TRAIL_POINTS,
 	LOST_TRAIL_SPECIAL,
-	type LostTrailPoint,
 	PLUS_TAG_MAX,
-	type PlusSection,
 	PlusSectionSchema,
-	type PlusSetPayload,
 } from "@hype/game-contract";
 
 import type { EventCtx } from "../core/registry";
 import type { GameProfile } from "../core/types";
+import type { Player } from "./common";
 import {
 	actor,
 	cosmeticsDoc,
 	isNewest,
-	type Player,
 	playerBySteamId,
 	requirePlus,
 	stampOf,

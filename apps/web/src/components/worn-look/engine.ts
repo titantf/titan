@@ -4,13 +4,12 @@
 // team skins, bodygroups, cosmetics bound to the player's bones, paint, the
 // game's own character shading and the standing animation.
 
+import type { Material, Object3D } from "three";
 import {
 	AnimationMixer,
 	Group,
-	type Material,
 	Mesh,
 	NoBlending,
-	type Object3D,
 	OrthographicCamera,
 	PerspectiveCamera,
 	PlaneGeometry,
@@ -23,9 +22,11 @@ import {
 	WebGLRenderer,
 	WebGLRenderTarget,
 } from "three";
-import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { aimHead, VIEW_FOV } from "./engine-head";
-import { isMesh, type Owned, prepare } from "./engine-materials";
+import type { Owned } from "./engine-materials";
+import { isMesh, prepare } from "./engine-materials";
 import { bestStillTime, bonemerge, findBone } from "./engine-rig";
 import { createTurn } from "./engine-turn";
 import type { Effect } from "./fx-player";

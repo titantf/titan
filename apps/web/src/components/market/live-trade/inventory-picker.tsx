@@ -13,11 +13,8 @@ import { ITEM_QUALITIES } from "@/lib/items";
 
 import { AmountForm } from "./amount-form";
 import { valueText } from "./table-items";
-import {
-	LIVE_TRADE_MAX_ITEMS,
-	type TradeState,
-	type ViewerAction,
-} from "./trade-machine";
+import type { TradeState, ViewerAction } from "./trade-machine";
+import { LIVE_TRADE_MAX_ITEMS } from "./trade-machine";
 import type { LiveTradeSession, TradeItem } from "./types";
 
 function PickerTile({

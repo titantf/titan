@@ -6,13 +6,13 @@
  */
 import { SOURCE_FILE_MAX_BYTES } from "@hype/contracts/workshop-designer";
 import { useCallback, useEffect, useRef, useState } from "react";
-
-import { type Envelope, emptyEnvelope, fillEnvelope } from "@/lib/audio/energy";
+import type { Envelope } from "@/lib/audio/energy";
+import { emptyEnvelope, fillEnvelope } from "@/lib/audio/energy";
+import type { Peaks } from "@/lib/audio/peaks";
 import {
 	analyseChunked,
 	CHUNK_SAMPLES,
 	isClipped,
-	type Peaks,
 	yieldToBrowser,
 } from "@/lib/audio/peaks";
 

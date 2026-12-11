@@ -3,12 +3,15 @@
 // through the wallet (one ledger row per currency, referring to the claim),
 // items through the inventory's `grantItems`, flair as a `FlairUnlock` row.
 import { ADVENT_CONSOLATION_CENTS } from "@hype/contracts/advent-rules";
-import { FlairUnlockModel, type mongoose, StoreItemModel } from "@hype/db";
-import { applyDeltas, type Currency } from "@hype/db/lib/wallet";
+import type { mongoose } from "@hype/db";
+import { FlairUnlockModel, StoreItemModel } from "@hype/db";
+import type { Currency } from "@hype/db/lib/wallet";
+import { applyDeltas } from "@hype/db/lib/wallet";
 
 import { logEvent } from "../../lib/request-log";
 import { grantItems } from "../inventory/items";
-import { type PartLike, payable } from "./rules";
+import type { PartLike } from "./rules";
+import { payable } from "./rules";
 import type { AdventViewerRef } from "./state";
 
 type ClientSession = mongoose.ClientSession;

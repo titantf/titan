@@ -7,16 +7,15 @@
 // and trade goes through ../market.ts and ./orders.ts (the market package's
 // own routes). The business logic is in ../../services/market/browse.ts and
 // pulse.ts.
+import type { BrowsePage, MarketPulse } from "@hype/contracts/market-browse";
 import {
-	type BrowsePage,
 	browsePageSchema,
 	browseQuerySchema,
-	type MarketPulse,
 	marketPulseSchema,
 } from "@hype/contracts/market-browse";
 import { Hono } from "hono";
-
-import { type AppEnv, cacheFor, unauthorized, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { cacheFor, unauthorized, validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { browseMarket } from "../../services/market/browse";
 import { marketPulse } from "../../services/market/pulse";

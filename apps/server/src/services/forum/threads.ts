@@ -16,21 +16,16 @@ import {
 	PollOptionModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
 import { ForumError, isDuplicateKey, threadNotFound } from "./errors";
-import { type ClientSession, type ObjectId, Types } from "./mongo";
+import type { ClientSession, ObjectId } from "./mongo";
+import { Types } from "./mongo";
 import { publicUrl, relayToDiscord, threadHref } from "./notify";
 import { forumDeleteAction, forumDeletedFields } from "./removal";
 import { claimDailyForumReward } from "./rewards";
-import {
-	findThread,
-	isAdmin,
-	isMod,
-	resolveTagIds,
-	type ThreadDoc,
-	type Viewer,
-} from "./shared";
+import type { ThreadDoc, Viewer } from "./shared";
+import { findThread, isAdmin, isMod, resolveTagIds } from "./shared";
 
 /* ------------------------------ create / edit ----------------------------- */
 

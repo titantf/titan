@@ -9,23 +9,15 @@
 
 import { createHash } from "node:crypto";
 import { DomainError } from "@hype/contracts/errors";
-
-import {
-	type FlatValues,
-	LIMITS,
-	SECTION_ERROR,
-	type SnapshotResponse,
-} from "@hype/game-contract";
+import type { FlatValues, SnapshotResponse } from "@hype/game-contract";
+import { LIMITS, SECTION_ERROR } from "@hype/game-contract";
 
 import { flatValue } from "./hot-values";
 import { logGameError } from "./log";
 import { findGameProfile } from "./players";
 import { presentOnServer, privateReadsAllowed } from "./presence";
-import {
-	getSnapshotSection,
-	type RegisteredSection,
-	registeredSnapshotSections,
-} from "./registry";
+import type { RegisteredSection } from "./registry";
+import { getSnapshotSection, registeredSnapshotSections } from "./registry";
 import { getRevs, ZERO_REV } from "./revs";
 import type { GameServerCtx, ObjectId } from "./types";
 

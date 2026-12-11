@@ -1,10 +1,6 @@
 // Coupons / promo codes (promotions.php) and staff code creation (edit.php).
-import {
-	CouponClaimModel,
-	CouponModel,
-	type CouponRewardType,
-	PLUS_MONTH_MS,
-} from "@hype/db";
+import type { CouponRewardType } from "@hype/db";
+import { CouponClaimModel, CouponModel, PLUS_MONTH_MS } from "@hype/db";
 import { randomHex } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import { applyDeltas } from "@hype/db/lib/wallet";

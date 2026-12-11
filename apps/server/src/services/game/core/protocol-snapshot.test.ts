@@ -18,7 +18,8 @@ import type { App } from "../../../app";
 import { registerTestEvents } from "../testing/fixtures";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
-import { A, B, REV_RE, type Sections } from "./protocol.fixtures";
+import type { Sections } from "./protocol.fixtures";
+import { A, B, REV_RE } from "./protocol.fixtures";
 
 let app: App;
 

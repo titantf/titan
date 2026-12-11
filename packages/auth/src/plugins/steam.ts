@@ -51,13 +51,13 @@ import { generateRandomString, makeSignature } from "better-auth/crypto";
 import { z } from "zod";
 
 import { signBanToken } from "../lib/ban-token";
-
+import type { OpenIdFields } from "./steam-openid-fields";
 import {
 	checkAuthenticationBody,
-	type OpenIdFields,
 	readOpenIdFields,
 } from "./steam-openid-fields";
-import { findOrCreateSteamUser, type SteamUser } from "./steam-user";
+import type { SteamUser } from "./steam-user";
+import { findOrCreateSteamUser } from "./steam-user";
 
 export const STEAM_OPENID_ENDPOINT = "https://steamcommunity.com/openid/login";
 const OPENID_NS = "http://specs.openid.net/auth/2.0";

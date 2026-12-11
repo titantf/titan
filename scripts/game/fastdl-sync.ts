@@ -57,6 +57,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { which } from "bun";
+import type { PlanItem, RemoteObject, State } from "./fastdl/plan";
 import {
 	classify,
 	collectLocal,
@@ -67,13 +68,11 @@ import {
 	keyFor,
 	MD5_ETAG_RE,
 	orphans,
-	type PlanItem,
-	type RemoteObject,
 	run,
-	type State,
 } from "./fastdl/plan";
 import { encodePath } from "./fastdl/sigv4";
-import { type Config, Store } from "./fastdl/store";
+import type { Config } from "./fastdl/store";
+import { Store } from "./fastdl/store";
 
 const TRAILING_SLASHES_RE = /\/+$/;
 

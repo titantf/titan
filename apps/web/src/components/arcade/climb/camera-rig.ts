@@ -7,8 +7,8 @@
  */
 
 import type { PlayStage } from "@hype/tf-stage";
-
-import { type Vec3, wayHit } from "./clearance";
+import type { Vec3 } from "./clearance";
+import { wayHit } from "./clearance";
 import { ARM_WAY, CAMERA } from "./layout";
 import { toMap } from "./placement";
 import type { LiveZone } from "./zones";

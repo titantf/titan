@@ -1,7 +1,8 @@
 // When a contract run becomes overdue: one rule for the overdue sweep
 // (./contracts.ts `sweepOverdueContracts`) and for the delayed job that runs
 // that sweep at the exact time (apps/server/src/jobs/stream/arm-rules.ts).
-import { GameContractMetaModel, type mongoose } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { GameContractMetaModel } from "@hype/db";
 import {
 	CONTRACT_FEES,
 	DEFAULT_CONTRACT_TIME_LIMIT_SECONDS,

@@ -1,11 +1,11 @@
 import { cn } from "@hype/ui/lib/utils";
+import type { LucideIcon } from "lucide-react";
 import {
 	BanIcon,
 	CircleAlertIcon,
 	CircleCheckIcon,
 	EyeIcon,
 	FlagIcon,
-	type LucideIcon,
 	StoreIcon,
 	TrophyIcon,
 } from "lucide-react";

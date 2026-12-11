@@ -16,23 +16,19 @@ import {
 } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
 import { loadProfileCards } from "../core/user-cards";
 import { cancelEvent } from "./cancel";
-import {
-	type EventDoc,
-	type ObjectId,
-	SANTA_MIN_ITEM_VALUE_CAP,
-	SantaError,
-} from "./common";
+import type { EventDoc, ObjectId } from "./common";
+import { SANTA_MIN_ITEM_VALUE_CAP, SantaError } from "./common";
+import type { ScheduleDates } from "./schedule";
 import {
 	createEvent,
 	currentEvent,
 	describeChanges,
 	editableKeys,
 	planScheduleEdit,
-	type ScheduleDates,
 } from "./schedule";
 import { eventView } from "./views";
 

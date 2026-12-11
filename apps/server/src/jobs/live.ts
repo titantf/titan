@@ -5,16 +5,17 @@ import { DelayedJobModel } from "@hype/db";
 import { log } from "evlog";
 
 import type { ChangeEvent } from "../lib/change-stream";
-import { type Dispatcher, startDispatcher } from "./queue/dispatcher";
+import type { Dispatcher } from "./queue/dispatcher";
+import { startDispatcher } from "./queue/dispatcher";
 import { armRules } from "./stream/arm-rules";
 import { armRoute } from "./stream/arming";
 import { triggerRoute, triggerRules } from "./stream/triggers";
-import {
-	type JobStream,
-	type JobStreamOptions,
-	type StreamRoute,
-	startJobStream,
+import type {
+	JobStream,
+	JobStreamOptions,
+	StreamRoute,
 } from "./stream/watcher";
+import { startJobStream } from "./stream/watcher";
 
 /** The due time a queue row change carries (insert: the row, update: the new runAt). */
 const runAtOf = (change: ChangeEvent): Date | null => {

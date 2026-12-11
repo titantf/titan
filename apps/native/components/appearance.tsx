@@ -2,11 +2,8 @@ import { View } from "react-native";
 
 import { SectionTitle, Segmented } from "@/components/ui";
 import { useAppTheme } from "@/contexts/app-theme-context";
-import {
-	THEME_LABEL,
-	THEME_PREFERENCES,
-	type ThemePreference,
-} from "@/lib/theme-pref";
+import type { ThemePreference } from "@/lib/theme-pref";
+import { THEME_LABEL, THEME_PREFERENCES } from "@/lib/theme-pref";
 
 /** System / Light / Dark — kept across restarts (lib/theme-pref.ts). */
 export function AppearanceSection() {

@@ -17,9 +17,8 @@ import { useId, useState } from "react";
 
 import { hexColor } from "@/components/forum/author-chip";
 import { useFormErrors } from "@/hooks/use-form-errors";
-
+import type { CategoryDraft } from "./category-form";
 import {
-	type CategoryDraft,
 	cleanColor,
 	colorError,
 	DESCRIPTION_MAX,

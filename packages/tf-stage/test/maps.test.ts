@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
-
+import type { MapInfo } from "../src/maps";
 import {
 	findSpot,
-	type MapInfo,
 	mapFileUrl,
 	mapsIndexSchema,
 	mapsIndexUrl,

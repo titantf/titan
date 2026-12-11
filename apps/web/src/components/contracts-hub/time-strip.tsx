@@ -1,9 +1,9 @@
 "use client";
 
+import type { PaceVerdict } from "@hype/contracts/contract-time";
 import {
 	estimatePace,
 	formatSpan,
-	type PaceVerdict,
 	shareLeft,
 } from "@hype/contracts/contract-time";
 import { cn } from "@hype/ui/lib/utils";
@@ -18,7 +18,8 @@ import type { ReactNode } from "react";
 import { RelativeTime } from "@/components/site/relative-time";
 import { formatCredits } from "@/lib/format";
 import { LocalTime } from "./hub-clock";
-import { type DisplayState, fractionDone, ms } from "./hub-model";
+import type { DisplayState } from "./hub-model";
+import { fractionDone, ms } from "./hub-model";
 import { endedLine, paceLine, VERDICT_WORDS } from "./hub-words";
 import type { HubContract } from "./types";
 

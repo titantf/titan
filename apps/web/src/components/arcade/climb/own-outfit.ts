@@ -6,12 +6,13 @@
  * error: the climb plays on without it.
  */
 
+import type { EquippedItem } from "@hype/contracts/tf2-steam";
 import {
-	type EquippedItem,
 	playerEquippedSchema,
 	TF2_STEAM_API_PATH,
 } from "@hype/contracts/tf2-steam";
-import { type OwnOutfit, ownOutfitOf } from "@hype/tf-stage";
+import type { OwnOutfit } from "@hype/tf-stage";
+import { ownOutfitOf } from "@hype/tf-stage";
 
 import { api } from "@/lib/api-client";
 

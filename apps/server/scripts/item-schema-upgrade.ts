@@ -28,8 +28,8 @@ import {
 } from "@hype/db";
 
 import { rollLevelIn } from "../src/services/inventory/levels";
+import type { DescriptionStrip } from "../src/services/inventory/schema-upgrade";
 import {
-	type DescriptionStrip,
 	lostText,
 	planExplanationStrips,
 	planVariantLinks,

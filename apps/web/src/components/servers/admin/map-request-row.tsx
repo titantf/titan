@@ -10,7 +10,8 @@ import { ExternalLinkIcon } from "lucide-react";
 
 import { Person } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
-import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
+import type { Tone } from "@/components/admin/kit/status-pill";
+import { StatusPill } from "@/components/admin/kit/status-pill";
 
 import { STATUS_LABEL } from "./map-request-filters";
 

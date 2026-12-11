@@ -1,15 +1,17 @@
 // Filters, sorts and views of the staff Items list, kept in the address bar.
 import { ITEM_QUALITIES } from "@hype/contracts/items";
+import type { ItemKindGroup } from "@hype/contracts/staff-item-kinds";
 import {
 	ITEM_KIND_GROUP_LABEL,
 	ITEM_KIND_GROUPS,
-	type ItemKindGroup,
 } from "@hype/contracts/staff-item-kinds";
+import type {
+	StaffItemSort,
+	StaffItemState,
+} from "@hype/contracts/staff-items";
 import {
 	STAFF_ITEM_SORTS,
 	STAFF_ITEM_STATES,
-	type StaffItemSort,
-	type StaffItemState,
 } from "@hype/contracts/staff-items";
 
 import type { FilterOption } from "@/components/admin/kit/controls";

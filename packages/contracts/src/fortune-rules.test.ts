@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { FARM_RULES } from "./farm-catalog";
+import type { FortuneSymbol } from "./fortune-catalog";
 import {
 	FORTUNE_BETS,
 	FORTUNE_LANDMARKS_PER_MAP,
@@ -12,12 +13,11 @@ import {
 	FORTUNE_REEL_WEIGHTS,
 	FORTUNE_RULES,
 	FORTUNE_SYMBOLS,
-	type FortuneSymbol,
 } from "./fortune-catalog";
+import type { FortuneRaidLimits } from "./fortune-rules";
 import {
 	addBonusSpins,
 	FORTUNE_BOUNDS,
-	type FortuneRaidLimits,
 	fortuneCoins,
 	fortuneCostScale,
 	fortuneLine,

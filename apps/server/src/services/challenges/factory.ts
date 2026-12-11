@@ -7,6 +7,7 @@
 //   disabled (enable it from the admin list), may add prerequisites.
 // Reward items exclude Titanium quality and are limited to the legacy picker
 // types — enforced server-side (legacy accepted any item id).
+import type { mongoose } from "@hype/db";
 import {
 	ChallengeCategoryModel,
 	ChallengeModel,
@@ -16,18 +17,17 @@ import {
 	ChallengeSetRewardModel,
 	COMMUNITY_EVENT_CATEGORY_LEGACY_ID,
 	LawModuleModel,
-	type mongoose,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction } from "../admin/logs";
 import { ChallengeError } from "./errors";
+import type { RewardInput } from "./factory-rewards";
 import {
 	assertRewardItems,
 	describeRewards,
 	maxRewardQuantity,
 	NON_ROOT_MAX_USES,
-	type RewardInput,
 } from "./factory-rewards";
 import { normalizeEventCode } from "./rules";
 

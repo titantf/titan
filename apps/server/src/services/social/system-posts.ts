@@ -6,7 +6,8 @@
 // `parseLegacyPostPayload` (@hype/db/lib/legacy-post, the one parser, shared
 // with packages/migrate). `describeSystemPost()` (./system-post-describe.ts)
 // turns a post into a display headline.
-import { type mongoose, type PostKind, PostModel } from "@hype/db";
+import type { mongoose, PostKind } from "@hype/db";
+import { PostModel } from "@hype/db";
 
 export { parseLegacyPostPayload } from "@hype/db/lib/legacy-post";
 export {

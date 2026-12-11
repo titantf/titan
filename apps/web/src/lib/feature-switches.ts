@@ -6,10 +6,8 @@
 // the same endpoint through hooks/use-feature-switches.ts. A failed read
 // hides every switched section, the way the server fails closed
 // (switchesFrom).
-import {
-	type FeatureSwitches,
-	switchesFrom,
-} from "@hype/contracts/feature-switches";
+import type { FeatureSwitches } from "@hype/contracts/feature-switches";
+import { switchesFrom } from "@hype/contracts/feature-switches";
 import { cache } from "react";
 
 import { apiGetPublic } from "./api";

@@ -15,13 +15,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import { requireFlag } from "../lib/flags";
-import {
-	type AppEnv,
-	currentUser,
-	rateLimit,
-	requireUser,
-	validate,
-} from "../lib/http";
+import type { AppEnv } from "../lib/http";
+import { currentUser, rateLimit, requireUser, validate } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import {

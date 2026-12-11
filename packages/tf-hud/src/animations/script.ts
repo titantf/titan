@@ -3,9 +3,11 @@
 // The game reads them with the same tokenizer as KeyValues, one command per
 // line, so the reader reuses the VDF tokens and groups them by line.
 
-import { conditionHolds, type Platform } from "../vdf/merge";
+import type { Platform } from "../vdf/merge";
+import { conditionHolds } from "../vdf/merge";
 import { sameKey } from "../vdf/model";
-import { type Token, tokenize, VdfSyntaxError } from "../vdf/tokens";
+import type { Token } from "../vdf/tokens";
+import { tokenize, VdfSyntaxError } from "../vdf/tokens";
 
 export interface AnimCommand {
 	/** The command and its arguments: ["Animate", "Panel", "Alpha", "255", ...]. */

@@ -21,7 +21,8 @@ import { toast } from "@/lib/toast";
 import { Collected, TodayBar } from "./collected";
 import { rewardListText } from "./copy";
 import { DoorPanel } from "./door-panel";
-import { RevealCard, type Revealed } from "./reveal";
+import type { Revealed } from "./reveal";
+import { RevealCard } from "./reveal";
 import { lastShownDay, NextDoor, RulesPanel } from "./rules-panel";
 import { AdventScene, placedDoor } from "./scene";
 

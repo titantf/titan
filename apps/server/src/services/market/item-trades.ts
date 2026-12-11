@@ -2,10 +2,10 @@
 // items (and optionally credits on top); a buyer who owns them all trades for
 // the listing at once. A fixed-price, instant swap, behind the same
 // `active` → `sold` flip as a credit listing.
+import type { TradeOptions } from "@hype/contracts/market-exchange";
 import {
 	LISTING_WANT_MAX_KINDS,
 	LISTING_WANT_MAX_QUANTITY,
-	type TradeOptions,
 } from "@hype/contracts/market-exchange";
 import {
 	InventoryItemModel,
@@ -15,17 +15,8 @@ import {
 import { getBalances } from "@hype/db/lib/wallet";
 
 import { handOver } from "../inventory";
-
-import {
-	type Actor,
-	type Id,
-	itemLabel,
-	loadItemViews,
-	MarketError,
-	type ObjectId,
-	type Session,
-	toObjectId,
-} from "./common";
+import type { Actor, Id, ObjectId, Session } from "./common";
+import { itemLabel, loadItemViews, MarketError, toObjectId } from "./common";
 import type { ListingLean } from "./listing-views";
 import { assertWantable } from "./tradable";
 

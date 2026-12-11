@@ -8,7 +8,8 @@
 // - the Markdown exports (/docs/<page>.md, /llms-full.txt) carry no raw MDX
 //   components and link the main site absolutely.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 /** Main-site origin the docs were built with (NEXT_PUBLIC_SITE_URL). */
 const SITE_URL = (

@@ -3,32 +3,29 @@
 // category, rank, level gate), task templates / run tasks, rewards, the open
 // run of a player and the run clock (deadline, grace end: the shared
 // `contractClock`, so the game, the sweep and the site agree).
-import {
-	type ClassTier,
-	rankTimeLimitSeconds,
-} from "@hype/contracts/contract-ranks";
-import {
-	type ContractCategory,
-	contractClock,
-} from "@hype/contracts/contract-time";
+import type { ClassTier } from "@hype/contracts/contract-ranks";
+import { rankTimeLimitSeconds } from "@hype/contracts/contract-ranks";
+import type { ContractCategory } from "@hype/contracts/contract-time";
+import { contractClock } from "@hype/contracts/contract-time";
+import type { mongoose } from "@hype/db";
 import {
 	ContractModel,
 	ContractRunModel,
 	ContractTaskModel,
 	GameContractMetaModel,
 	GameContractRewardModel,
-	type mongoose,
 } from "@hype/db";
+import type { RewardView } from "@hype/game-contract";
 import {
 	DEFAULT_CONTRACT_TIME_LIMIT_SECONDS,
 	MAX_CONTRACT_TASKS,
-	type RewardView,
 } from "@hype/game-contract";
 
 import { playerRewardViews } from "../../player-contracts/rewards";
 import type { EventCtx } from "../core/registry";
 import { rankRules } from "./ranks";
-import { type ResolvedReward, resolveRewards } from "./rewards";
+import type { ResolvedReward } from "./rewards";
+import { resolveRewards } from "./rewards";
 
 export type Id = mongoose.Types.ObjectId;
 export type Session = mongoose.ClientSession;

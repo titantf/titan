@@ -4,12 +4,8 @@
 // his head aimed by hand. Aiming makes a drag on him turn his head; the
 // arrows nudge it a step. A head only turns as far as a neck goes.
 
-import {
-	type EditTool,
-	GAZE_PITCH,
-	GAZE_YAW,
-	type SceneGaze,
-} from "@hype/tf-stage";
+import type { EditTool, SceneGaze } from "@hype/tf-stage";
+import { GAZE_PITCH, GAZE_YAW } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
 import {
 	ChevronDownIcon,

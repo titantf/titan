@@ -3,10 +3,8 @@
 // gives (an Error makes the read fail). The read is passed in wherever the
 // switches are read, so no module is mocked: a mock of ./api would stay for
 // every test file that runs after it.
-import {
-	type FeatureSwitches,
-	switchesFrom,
-} from "@hype/contracts/feature-switches";
+import type { FeatureSwitches } from "@hype/contracts/feature-switches";
+import { switchesFrom } from "@hype/contracts/feature-switches";
 
 export interface SwitchesAnswer {
 	/** What the switches endpoint answers; an Error makes the read fail. */

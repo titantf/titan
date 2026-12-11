@@ -5,7 +5,8 @@
 // `ctx.retry`); errors of the composed website services are mapped by shape.
 // Both extend `DomainError`, so a service shared by an HTTP route (e.g. MOTD
 // minting) can throw them and the global `onError` renders the HTTP status.
-import { DomainError, type ErrorStatus } from "@hype/contracts/errors";
+import type { ErrorStatus } from "@hype/contracts/errors";
+import { DomainError } from "@hype/contracts/errors";
 import { InsufficientFunds, WalletError } from "@hype/db/lib/wallet";
 import { z } from "zod";
 

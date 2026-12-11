@@ -17,7 +17,8 @@ import { toast } from "@/lib/toast";
 
 import type { LoadoutLink } from "../loadout-link";
 import { payloadLoadout } from "./loadout-payload";
-import { type LoadoutDetail, loadoutDetailKey } from "./loadout-queries";
+import type { LoadoutDetail } from "./loadout-queries";
+import { loadoutDetailKey } from "./loadout-queries";
 
 /** The address key of the open saved loadout. */
 const SLUG_KEY = "l";

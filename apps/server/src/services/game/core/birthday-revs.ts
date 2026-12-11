@@ -8,13 +8,12 @@
 // per-message server call). Website edits of the birthday or the time zone
 // reach the game through the rev watch in ./foundation.ts.
 import { GamePresenceModel, ProfileModel } from "@hype/db";
-
+import type { StoredBirthday } from "../../core/birthday";
 import {
 	BIRTHDAY_PROJECTION,
 	birthdayCandidates,
 	birthdayDaysFilter,
 	isBirthdayToday,
-	type StoredBirthday,
 } from "../../core/birthday";
 import { bulkBumpRevs, revFromDate } from "./revs";
 

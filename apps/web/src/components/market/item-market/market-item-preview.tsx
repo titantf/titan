@@ -4,10 +4,12 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { useMemo, useState } from "react";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
-
-import { type ItemMarketProps, MarketItemView } from "./market-item-view";
-import { DAY_MS, type PriceRange } from "./price-history";
-import { type SampleState, sampleMarket } from "./sample-market";
+import type { ItemMarketProps } from "./market-item-view";
+import { MarketItemView } from "./market-item-view";
+import type { PriceRange } from "./price-history";
+import { DAY_MS } from "./price-history";
+import type { SampleState } from "./sample-market";
+import { sampleMarket } from "./sample-market";
 import type { Block, BuyOrder } from "./types";
 
 /** A block as a finished read (the preview never fails one). */

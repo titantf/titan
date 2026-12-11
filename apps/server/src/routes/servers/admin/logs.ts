@@ -11,8 +11,8 @@ import {
 	cursorQuerySchema,
 } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
-
-import { type AppEnv, requireRole, validate } from "../../../lib/http";
+import type { AppEnv } from "../../../lib/http";
+import { requireRole, validate } from "../../../lib/http";
 import { toServerConnectDto } from "../../../services/servers/dto";
 
 export const logsRoutes = new Hono<AppEnv>()

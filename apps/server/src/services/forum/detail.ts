@@ -13,16 +13,11 @@ import { authorOf, loadAuthors, loadPostCounts } from "./authors";
 import { findEmotesByIds } from "./emotes";
 import { threadNotFound } from "./errors";
 import { buildRenderContext, renderForumMarkdown } from "./format";
-import { type ObjectId, Types } from "./mongo";
+import type { ObjectId } from "./mongo";
+import { Types } from "./mongo";
 import { getPollView } from "./polls";
-import {
-	findThread,
-	isAdmin,
-	isMod,
-	type ThreadDoc,
-	toListItems,
-	type Viewer,
-} from "./shared";
+import type { ThreadDoc, Viewer } from "./shared";
+import { findThread, isAdmin, isMod, toListItems } from "./shared";
 
 export type { ReactionGroup, ThreadDetail } from "@hype/contracts/forum";
 

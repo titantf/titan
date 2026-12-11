@@ -14,10 +14,13 @@ import { itemModelUrl } from "./assets";
 import { promiseCache } from "./cache";
 import { createClipLibrary } from "./clips";
 import { runInSlices } from "./idle";
-import { createMapSet, type MapSet } from "./map-set";
-import { fetchMaps, type MapInfo, mapUrl } from "./maps";
+import type { MapSet } from "./map-set";
+import { createMapSet } from "./map-set";
+import type { MapInfo } from "./maps";
+import { fetchMaps, mapUrl } from "./maps";
 import { paintItem, tameMetal } from "./materials";
-import { createPlayMerc, type PlayMerc, type PlayMercSpec } from "./play-merc";
+import type { PlayMerc, PlayMercSpec } from "./play-merc";
+import { createPlayMerc } from "./play-merc";
 import { shadowTexture } from "./room";
 import { createStageCore } from "./stage-core";
 import {

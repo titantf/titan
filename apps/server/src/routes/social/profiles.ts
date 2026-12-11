@@ -9,8 +9,8 @@ import {
 import { cursorQuerySchema, pageQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	currentProfile,
 	forbidden,
 	notFound,

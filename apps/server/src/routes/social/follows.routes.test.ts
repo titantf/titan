@@ -9,12 +9,12 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import {
-	FOLLOW_MAX,
-	type FollowCounts,
-	type FollowListPage,
-	type FollowStatus,
+import type {
+	FollowCounts,
+	FollowListPage,
+	FollowStatus,
 } from "@hype/contracts/follows";
+import { FOLLOW_MAX } from "@hype/contracts/follows";
 import {
 	FollowModel,
 	mongoose,

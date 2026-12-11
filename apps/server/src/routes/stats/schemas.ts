@@ -3,10 +3,8 @@
 // @hype/contracts/stats-regions for OpenAPI; the handlers are typed against
 // those contract types.
 import { flairLoadoutSchema } from "@hype/contracts/flair";
-import {
-	PLAYER_REGIONS,
-	type PlayerRegion,
-} from "@hype/contracts/player-regions";
+import type { PlayerRegion } from "@hype/contracts/player-regions";
+import { PLAYER_REGIONS } from "@hype/contracts/player-regions";
 import { z } from "zod";
 
 import { isKnownCountryCode } from "../../services/stats/countries";

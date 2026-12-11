@@ -27,9 +27,10 @@ import type {
 	MapOptions,
 	Marker,
 } from "maplibre-gl";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-
-import { type GlobePalette, globePalette, shade } from "./globe-palette";
+import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { GlobePalette } from "./globe-palette";
+import { globePalette, shade } from "./globe-palette";
 
 export const COUNTRIES_URL = "/maps/countries-110m.json";
 

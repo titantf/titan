@@ -7,12 +7,8 @@ import { isSteamId64 } from "@hype/db/lib/steamid";
 import { flairRefOf } from "../flair/ref";
 import { activeLoadoutPreset, loadNameTags } from "../inventory/name-tags";
 import { titleRefOf } from "../titles/holders";
-
-import {
-	BIRTHDAY_PROJECTION,
-	isBirthdayToday,
-	type StoredBirthday,
-} from "./birthday";
+import type { StoredBirthday } from "./birthday";
+import { BIRTHDAY_PROJECTION, isBirthdayToday } from "./birthday";
 import { calculateLevel } from "./level";
 import {
 	CASE_INSENSITIVE,

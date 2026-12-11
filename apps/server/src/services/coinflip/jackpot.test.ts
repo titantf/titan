@@ -12,13 +12,12 @@ import {
 	LotteryModel,
 	NotificationModel,
 } from "@hype/db";
-
+import type { TestUser } from "../casino/test-helpers";
 import {
 	clearCollections,
 	codeOf,
 	makeUser,
 	setupTestDb,
-	type TestUser,
 } from "../casino/test-helpers";
 import { winningTicket } from "./fair";
 import {

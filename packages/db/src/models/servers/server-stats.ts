@@ -1,5 +1,6 @@
 // Player-count history: legacy `server_stat` samples and their daily peaks.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../../lib/model";
 

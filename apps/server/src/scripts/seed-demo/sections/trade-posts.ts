@@ -6,7 +6,8 @@
 import { TradePostModel } from "@hype/db";
 
 import { expirePosts } from "../../../services/market/trade-post-sweep";
-import { rng, type Seeder, type SeedUser } from "../context";
+import type { Seeder, SeedUser } from "../context";
+import { rng } from "../context";
 import { inventoryOf } from "./economy";
 
 interface CatalogHit {

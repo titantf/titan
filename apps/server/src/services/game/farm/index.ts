@@ -22,7 +22,8 @@ import { addPlaySeconds } from "../../farm/finds";
 import { harvestCrop } from "../../farm/harvest";
 import { FAIR_RNG } from "../../farm/rolls";
 import { actor } from "../casino/common";
-import { type EventCtx, registerEvent } from "../core/registry";
+import type { EventCtx } from "../core/registry";
+import { registerEvent } from "../core/registry";
 import { onPlaytime } from "../players-chat";
 import { gameFarmState } from "./state";
 

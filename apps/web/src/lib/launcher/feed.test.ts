@@ -4,10 +4,10 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
 import { LAUNCHER_FEED_REVALIDATE_SECONDS } from "./downloads-fetch";
+import type { ParsedFeed } from "./feed";
 import {
 	LAUNCHER_FEED_MAX_BUILDS,
 	normaliseSha256,
-	type ParsedFeed,
 	parseLauncherFeed,
 } from "./feed";
 import {

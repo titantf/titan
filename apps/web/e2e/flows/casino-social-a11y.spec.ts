@@ -3,8 +3,8 @@
 // and coloured user names / dimmed rows keep AA contrast in both themes.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-
-import { forceTheme, type Theme } from "../fixtures";
+import type { Theme } from "../fixtures";
+import { forceTheme } from "../fixtures";
 import { openSession } from "./helpers";
 
 const THEMES: Theme[] = ["light", "dark"];

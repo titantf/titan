@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-
+import type { PaceInput } from "./contract-time";
 import {
 	CONTRACT_GRACE_SECONDS,
 	contractClock,
@@ -10,7 +10,6 @@ import {
 	fractionDone,
 	HOUR,
 	MINUTE,
-	type PaceInput,
 	SECOND,
 	secondsUntil,
 	shareLeft,

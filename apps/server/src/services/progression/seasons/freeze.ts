@@ -5,8 +5,8 @@
 // season is marked frozen. Every step is an idempotent upsert, so a run that
 // stopped halfway is finished by the next one.
 import type { SeasonBadgeKind } from "@hype/contracts/progression";
+import type { mongoose } from "@hype/db";
 import {
-	type mongoose,
 	SeasonBadgeModel,
 	SeasonModel,
 	SeasonPlayerModel,

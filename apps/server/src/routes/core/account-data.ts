@@ -22,8 +22,8 @@ import { z } from "zod";
 
 import { HttpError } from "../../lib/errors";
 import { isFreshSignIn, requireFreshSignIn } from "../../lib/fresh-sign-in";
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	currentUser,
 	objectId,
 	rateLimit,

@@ -14,25 +14,24 @@ import type {
 	MetalQueueRow,
 } from "@hype/contracts/exchange-hub";
 import { METAL_ORDER_MAX_REFINED } from "@hype/contracts/exchange-hub";
-import {
-	ExchangeOrderModel,
-	type ExchangeOrderType,
-	ProfileModel,
-} from "@hype/db";
+import type { ExchangeOrderType } from "@hype/db";
+import { ExchangeOrderModel, ProfileModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
 import {
 	BUY_GEMS_PER_REFINED,
 	MAX_EXCHANGE_AMOUNT,
 	SITE_TRADE_URL,
 } from "./constants";
 import { CommerceError, isDuplicateKey } from "./errors";
-import { type ExchangeOrderLean, orderOnce } from "./exchange";
+import type { ExchangeOrderLean } from "./exchange";
+import { orderOnce } from "./exchange";
 import { sortBy } from "./sort";
 import type { ObjectId } from "./types";
-import { type CommerceProfile, getProfileByUserId, notify } from "./users";
+import type { CommerceProfile } from "./users";
+import { getProfileByUserId, notify } from "./users";
 
 type Id = string | ObjectId;
 

@@ -9,7 +9,8 @@
 // records each paid target elimination (unique per server and roundKey).
 //
 // Money is integer cents. Players are `userId` (User) + `steamId` (SteamID64).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

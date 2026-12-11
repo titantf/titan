@@ -10,13 +10,8 @@ import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 
 import { ITEMS_KEY } from "../query-keys";
-import {
-	DROPS_PATH,
-	type DropFilters,
-	dropsApiQuery,
-	mergeById,
-	newerThan,
-} from "./drop-text";
+import type { DropFilters } from "./drop-text";
+import { DROPS_PATH, dropsApiQuery, mergeById, newerThan } from "./drop-text";
 
 /** New rows slide in by themselves while the reader is this close to the top. */
 const NEAR_TOP_PX = 240;

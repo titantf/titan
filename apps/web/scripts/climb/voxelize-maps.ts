@@ -13,16 +13,19 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { ZONES } from "@hype/contracts/climb-engine";
+import type {
+	Clearance,
+	Vec3,
+} from "../../src/components/arcade/climb/clearance";
 import {
-	type Clearance,
 	cellFilled,
 	fillCell,
 	packClearance,
 	parseClearance,
-	type Vec3,
 } from "../../src/components/arcade/climb/clearance";
 import { topOverColumn } from "./column-top";
-import { eachTriangle, loadGeometry, type Triangle } from "./glb-geometry";
+import type { Triangle } from "./glb-geometry";
+import { eachTriangle, loadGeometry } from "./glb-geometry";
 import { triangleTouchesBox } from "./triangle-box";
 
 const CELL = 0.5;

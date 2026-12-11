@@ -5,17 +5,13 @@
 // lookup is by ids taken from the caller's own entries, one batched read per
 // collection for a whole page.
 import { plainText } from "@hype/contracts/colour-codes";
-import {
-	type LedgerItem,
-	ledgerRule,
-	ledgerSentence,
-	type WalletCurrency,
-} from "@hype/contracts/ledger";
+import type { LedgerItem, WalletCurrency } from "@hype/contracts/ledger";
+import { ledgerRule, ledgerSentence } from "@hype/contracts/ledger";
+import type { mongoose } from "@hype/db";
 import {
 	CouponModel,
 	MarketListingModel,
 	MysteryboxModel,
-	type mongoose,
 	ShopPurchaseModel,
 	StoreItemModel,
 	TradeOfferModel,

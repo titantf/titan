@@ -15,7 +15,8 @@ import {
 	catalogItemDetail,
 	catalogPage,
 } from "../../../services/game/store/catalog";
-import { type GameEnv, perServerLimit } from "../auth";
+import type { GameEnv } from "../auth";
+import { perServerLimit } from "../auth";
 
 const etagOf = (body: string) =>
 	`W/"${createHash("sha256").update(body).digest("hex").slice(0, 32)}"`;

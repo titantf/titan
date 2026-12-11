@@ -5,11 +5,11 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { SettingRow } from "@/components/core/setting-controls";
 import { useLook } from "@/hooks/use-look";
+import type { NavbarChoice } from "@/lib/navbar";
 import {
 	DEFAULT_NAVBAR_SHADE,
 	NAVBAR_COLOURS,
 	NAVBAR_SHADES,
-	type NavbarChoice,
 	navbarHex,
 } from "@/lib/navbar";
 

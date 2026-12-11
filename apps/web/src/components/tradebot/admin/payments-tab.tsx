@@ -14,7 +14,8 @@ import { api } from "@/lib/api-client";
 import type { AdminKeyPayment, Paged } from "../types";
 import { PaymentActions, PlayerCell, RefundState } from "./admin-cells";
 import { ADMIN_KEY } from "./admin-rules";
-import { type AdminColumn, AdminTable } from "./admin-table";
+import type { AdminColumn } from "./admin-table";
+import { AdminTable } from "./admin-table";
 import { NoteDialog } from "./note-dialog";
 import { useRefundAction } from "./use-admin-actions";
 

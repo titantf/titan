@@ -16,12 +16,8 @@ import {
 	NotificationModel,
 	UserModel,
 } from "@hype/db";
-import {
-	BUDGET_DAILY_HOURS,
-	BUDGET_WARN_FRACTION,
-	type EventClass,
-	type ServerBudgets,
-} from "@hype/game-contract";
+import type { EventClass, ServerBudgets } from "@hype/game-contract";
+import { BUDGET_DAILY_HOURS, BUDGET_WARN_FRACTION } from "@hype/game-contract";
 
 import { GameRejection, isDuplicateKey } from "./errors";
 import type { BudgetField, GameServerCtx, ObjectId } from "./types";

@@ -1,12 +1,14 @@
 /** Filters and orders of the subscribers list, as the address bar keeps them. */
+import type {
+	SubscriberSort,
+	SubscriberSource,
+	SubscriberStatus,
+} from "@hype/contracts/staff-people";
 import {
 	SUBSCRIBER_ENDED_DAYS,
 	SUBSCRIBER_SORTS,
 	SUBSCRIBER_SOURCES,
 	SUBSCRIBER_STATUSES,
-	type SubscriberSort,
-	type SubscriberSource,
-	type SubscriberStatus,
 } from "@hype/contracts/staff-people";
 
 /** Address-bar filters; a value equal to its default is left out of the URL. */

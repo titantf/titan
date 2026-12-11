@@ -3,14 +3,8 @@
 // team and their style) and the unusual effect of the first one that has an
 // effect. No loadout, or one with no cosmetics, gives the stock look (null).
 
-import {
-	type ClassLoadout,
-	COSMETIC_POSITIONS,
-	headEffect,
-	type ItemPick,
-	type TfTeam,
-	toItemPicks,
-} from "@hype/tf-equipped";
+import type { ClassLoadout, ItemPick, TfTeam } from "@hype/tf-equipped";
+import { COSMETIC_POSITIONS, headEffect, toItemPicks } from "@hype/tf-equipped";
 
 export interface OwnOutfit {
 	/** The class's equipped cosmetics, painted for the team. */

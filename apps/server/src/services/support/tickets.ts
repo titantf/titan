@@ -2,14 +2,13 @@
 // external/admin ticket(s).php, rss_tickets.php).
 
 import { hasRole } from "@hype/auth";
+import type { TicketRefType, TicketStatus } from "@hype/db";
 import {
 	nextSupportNumber,
 	RateLimitModel,
 	SupportReplyModel,
 	SupportTicketModel,
 	TICKET_STATUS,
-	type TicketRefType,
-	type TicketStatus,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { emailTicketReply } from "../email/triggers";
@@ -18,12 +17,8 @@ import { alertStaff, DISCORD_COLORS } from "./discord";
 import { supportForbidden, supportNotFound } from "./errors";
 import type { ClientSession, ObjectIdType } from "./mongo";
 import { notifyUser } from "./notify";
-import {
-	loadPeople,
-	type PersonSummary,
-	personOrUnknown,
-	SITE_AUTHOR,
-} from "./people";
+import type { PersonSummary } from "./people";
+import { loadPeople, personOrUnknown, SITE_AUTHOR } from "./people";
 import { statusLabel } from "./ticket-list";
 import {
 	supportReplyNotification,

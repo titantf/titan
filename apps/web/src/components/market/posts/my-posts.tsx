@@ -17,13 +17,8 @@ import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { LoadMore, useCursorList } from "../use-cursor-list";
 import { BumpButton } from "./post-actions";
 import { PostCard } from "./post-card";
-import {
-	POSTS_KEY,
-	postHref,
-	type TradePost,
-	type TradePostPage,
-	type TradePostStatus,
-} from "./types";
+import type { TradePost, TradePostPage, TradePostStatus } from "./types";
+import { POSTS_KEY, postHref } from "./types";
 
 type Filter = "all" | TradePostStatus;
 

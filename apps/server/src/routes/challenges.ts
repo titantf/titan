@@ -19,9 +19,8 @@ import { LawModuleModel } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
 import { requireFlag } from "../lib/flags";
+import type { AppContext, AppEnv } from "../lib/http";
 import {
-	type AppContext,
-	type AppEnv,
 	cacheFor,
 	currentProfile,
 	HttpError,

@@ -2,13 +2,10 @@
 // One made-up player on a fixed clock; nothing here comes from the live site.
 import type { PlayRecord } from "./rules/play";
 import { viewPlay } from "./rules/play";
+import type { RewardPool } from "./rules/rewards";
+import { WEEKLY_BONUS, weeklyBonusBase } from "./rules/rewards";
+import type { CoinAccount } from "./rules/week";
 import {
-	type RewardPool,
-	WEEKLY_BONUS,
-	weeklyBonusBase,
-} from "./rules/rewards";
-import {
-	type CoinAccount,
 	cardStamps,
 	dayKey,
 	MAX_COINS,
@@ -16,12 +13,8 @@ import {
 	nextResetAt,
 	WEEK_SIZE,
 } from "./rules/week";
-import {
-	type DailyGamesState,
-	GAME_IDS,
-	type GameId,
-	type PlayResult,
-} from "./types";
+import type { DailyGamesState, GameId, PlayResult } from "./types";
+import { GAME_IDS } from "./types";
 
 /** Monday 30 Nov 2026, 16:48 UTC: 7 h 12 min before the daily reset. */
 export const SAMPLE_NOW = Date.UTC(2026, 10, 30, 16, 48);

@@ -1,28 +1,26 @@
 // Read side of the inventory package (inventory grid, inspect, chests, cards).
 // The collection book lives in ./collection-book.ts, the loadout view in
 // ./loadout.ts.
+import type { CollectionSlotModel } from "@hype/db";
 import {
 	BankItemModel,
-	type CollectionSlotModel,
 	InventoryItemModel,
 	ITEM_QUALITIES,
 	mongoose,
 	StoreItemModel,
 } from "@hype/db";
-
+import type { InventoryMode, ItemDefView, StoreItemLike } from "./catalog";
 import {
 	CARD_SERIES,
-	type InventoryMode,
-	type ItemDefView,
 	isPreviewableType,
 	isSellable,
 	primaryAction,
-	type StoreItemLike,
 	sellPrice,
 	slotsForType,
 	toItemDefView,
 } from "./catalog";
-import { type CatalogItem, storeCatalog } from "./catalog-cache";
+import type { CatalogItem } from "./catalog-cache";
+import { storeCatalog } from "./catalog-cache";
 import { keptLevel } from "./levels";
 import type { SortDir } from "./sort";
 

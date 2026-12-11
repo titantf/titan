@@ -5,12 +5,12 @@
 // (`triggerJobs`, one row per job), so a burst of events is one run, a run
 // in progress is followed by one more, and a scheduler restart loses nothing.
 // Each job keeps a slower backstop schedule (its own file).
+import type { mongoose } from "@hype/db";
 import {
 	ActivityModel,
 	GameServerModel,
 	HeartbeatPingModel,
 	HeartbeatSeedModel,
-	type mongoose,
 	NotificationModel,
 } from "@hype/db";
 

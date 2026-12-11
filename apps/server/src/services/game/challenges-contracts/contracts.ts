@@ -7,21 +7,23 @@
 // Player jobs (paid by their author) branch to ./player-jobs.ts: gates on
 // accept, payout from escrow on turn-in (never the reward kernel), the slot
 // back on abandon.
+import type { mongoose } from "@hype/db";
 import {
 	ContractRunModel,
 	ContractTaskModel,
 	GameContractSlotModel,
-	type mongoose,
 } from "@hype/db";
 import { debit } from "@hype/db/lib/wallet";
+import type {
+	ContractsSection,
+	contractsAbandon,
+	contractsAccept,
+	contractsTurnIn,
+} from "@hype/game-contract";
 import {
 	CONTRACT_FEES,
-	type ContractsSection,
 	contractAbandonFeeCents,
 	contractHasFees,
-	type contractsAbandon,
-	type contractsAccept,
-	type contractsTurnIn,
 	scoreHitsPerMinute,
 } from "@hype/game-contract";
 import type { z } from "zod";
@@ -36,8 +38,8 @@ import type {
 } from "../core/registry";
 import { clampDelta, isObjectId, moduleCodes, unix } from "./caps";
 import { checkAcceptGates } from "./contract-gates";
+import type { ContractInfo } from "./contract-info";
 import {
-	type ContractInfo,
 	contractInfos,
 	contractRewards,
 	ledgerRefOf,

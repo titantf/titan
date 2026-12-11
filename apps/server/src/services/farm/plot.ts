@@ -1,12 +1,8 @@
 // The player's plot: load (created on first use), and the one conditional
 // write every farm action goes through. Plain data in, plain data out; the
 // rules live in @hype/contracts/farm-catalog and ./actions.
-import {
-	type DripClock,
-	FARM_CROP_IDS,
-	FARM_RULES,
-	type FarmCropId,
-} from "@hype/contracts/farm-catalog";
+import type { DripClock, FarmCropId } from "@hype/contracts/farm-catalog";
+import { FARM_CROP_IDS, FARM_RULES } from "@hype/contracts/farm-catalog";
 import { FarmPlotModel, mongoose, ProfileModel } from "@hype/db";
 
 import { FARM_ERRORS } from "./errors";

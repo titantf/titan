@@ -5,17 +5,14 @@ import type {
 	ForumCategoryDto as CategoryDto,
 	ThreadListItem,
 } from "@hype/contracts/forum";
-import {
-	type ForumCategory,
-	ForumCategoryModel,
-	type ForumThread,
-	ForumThreadModel,
-} from "@hype/db";
+import type { ForumCategory, ForumThread } from "@hype/db";
+import { ForumCategoryModel, ForumThreadModel } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
 import { authorOf, loadAuthors } from "./authors";
 import { ForumError, threadNotFound } from "./errors";
 import { forumExcerpt } from "./format";
-import { type ClientSession, type ObjectId, Types } from "./mongo";
+import type { ClientSession, ObjectId } from "./mongo";
+import { Types } from "./mongo";
 
 export type {
 	CategoryLite,

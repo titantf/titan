@@ -5,8 +5,8 @@ import { DownloadIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { TitanMark } from "@/components/site/logo";
-
-import { COLOURS, type ColourKey, ZIP, ZIP_SIZE } from "./data";
+import type { ColourKey } from "./data";
+import { COLOURS, ZIP, ZIP_SIZE } from "./data";
 
 /* ---------------------------------- hero ---------------------------------- */
 

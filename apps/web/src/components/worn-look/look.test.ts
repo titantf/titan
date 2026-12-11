@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-
-import { paintHex, resolveLook, type WornManifest, wornMode } from "./look";
+import type { WornManifest } from "./look";
+import { paintHex, resolveLook, wornMode } from "./look";
 
 const manifest: WornManifest = {
 	classes: {

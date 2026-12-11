@@ -6,8 +6,8 @@
 // WCAG AA 4.5:1 against the lightest/darkest surface it is drawn on.
 
 import type { CSSProperties } from "react";
-
-import { BLACK, type Rgb, shiftToContrast, toRgb, WHITE } from "./contrast";
+import type { Rgb } from "./contrast";
+import { BLACK, shiftToContrast, toRgb, WHITE } from "./contrast";
 
 export { contrastRatio, MIN_CONTRAST } from "./contrast";
 

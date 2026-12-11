@@ -1,11 +1,11 @@
 // Expo push notifications: permission, Android channel, token registration
 // with the API (`/api/core/push-tokens`) and local event reminders.
-import {
-	PUSH_ANDROID_CHANNEL,
-	type PushPlatform,
-	type RegisterPushTokenRequest,
-	type RegisterPushTokenResponse,
+import type {
+	PushPlatform,
+	RegisterPushTokenRequest,
+	RegisterPushTokenResponse,
 } from "@hype/contracts/push";
+import { PUSH_ANDROID_CHANNEL } from "@hype/contracts/push";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
@@ -13,11 +13,10 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
 import { apiFetch } from "@/lib/api";
+import type { PushPermissionState, ReminderFailure } from "@/lib/push-state";
 import {
 	badgeCount,
 	becameGranted,
-	type PushPermissionState,
-	type ReminderFailure,
 	SOFT_ASK_KEY,
 	shouldRegisterPush,
 	shouldSoftAsk,

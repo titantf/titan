@@ -17,7 +17,8 @@ import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { StaffTime } from "@/components/admin/kit/staff-time";
-import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
+import type { Tone } from "@/components/admin/kit/status-pill";
+import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { formatUtcDate } from "@/lib/utc";

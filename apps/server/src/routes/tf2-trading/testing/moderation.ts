@@ -3,15 +3,8 @@
 import type { CommentPage } from "@hype/contracts/tf2-trading/comments";
 import type { Listing } from "@hype/contracts/tf2-trading/listing";
 import type { ReportPage } from "@hype/contracts/tf2-trading/moderation";
-
-import {
-	call,
-	ok,
-	postComment,
-	postListing,
-	postPath,
-	type SessionUser,
-} from "./kit";
+import type { SessionUser } from "./kit";
+import { call, ok, postComment, postListing, postPath } from "./kit";
 
 export const UNKNOWN_ID = "0123456789abcdef01234567";
 export const TARGETS = ["posts", "comments"] as const;

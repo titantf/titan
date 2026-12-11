@@ -22,7 +22,8 @@ import {
 } from "@hype/ui/components/tabs";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
+import { useState } from "react";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";

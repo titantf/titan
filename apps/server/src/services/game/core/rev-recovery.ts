@@ -5,10 +5,10 @@
 import { mongoose } from "@hype/db";
 
 import { logGameError } from "./log";
+import type { ChangeEvent } from "./rev-changes";
 import {
 	applyChanges,
 	beforeImageCollections,
-	type ChangeEvent,
 	KEY_PROJECTION,
 	watchedCollections,
 } from "./rev-changes";

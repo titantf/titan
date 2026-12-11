@@ -11,25 +11,25 @@
 //   reconcile(): accepted/held-but-unfulfilled orders are re-checked on startup and periodically.
 //   verifyPayments(): fulfilled trades are re-checked daily for 30 days (Steam rollbacks).
 import type { Logger } from "pino";
-
-import {
-	type Backend,
-	BackendError,
-	type DeclinePayload,
-	type DeclineResult,
-	isRetryable,
-	type MatchResult,
+import type {
+	Backend,
+	DeclinePayload,
+	DeclineResult,
+	MatchResult,
 } from "./backend";
+import { BackendError, isRetryable } from "./backend";
 import { backoffDelay, sleep as realSleep, retry } from "./backoff";
 import { audit } from "./logger";
+import type {
+	Decision,
+	EscrowPolicy,
+	OfferItem,
+	OfferSnapshot,
+} from "./validator";
 import {
 	checkEscrow,
 	checkOrder,
-	type Decision,
-	type EscrowPolicy,
 	isKeyItem,
-	type OfferItem,
-	type OfferSnapshot,
 	OfferState,
 	precheckOffer,
 	TRADE_IN_PROGRESS,

@@ -4,10 +4,8 @@ import {
 	IDEMPOTENCY_HEADER,
 	newIdempotencyKey,
 } from "@hype/contracts/idempotency";
-import {
-	AUDIO_UPLOAD_PATH,
-	type DesignerKind,
-} from "@hype/contracts/workshop-designer";
+import type { DesignerKind } from "@hype/contracts/workshop-designer";
+import { AUDIO_UPLOAD_PATH } from "@hype/contracts/workshop-designer";
 import type { WorkshopUploadResult } from "@hype/contracts/workshop-designs";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -16,7 +14,8 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation } from "@tanstack/react-query";
 import { GemIcon, TriangleAlertIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type RefObject, useId, useState } from "react";
+import type { RefObject } from "react";
+import { useId, useState } from "react";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
@@ -26,12 +25,8 @@ import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { errorMessage, MarkdownEditor, TagsInput } from "../client";
-import {
-	type DesignState,
-	designInput,
-	EDITOR_ID,
-	itemNameOf,
-} from "./designer-state";
+import type { DesignState } from "./designer-state";
+import { designInput, EDITOR_ID, itemNameOf } from "./designer-state";
 import type { SoundHandle } from "./sound-editor";
 
 /** Gems a player must hold to submit (checked by the server, never spent). */

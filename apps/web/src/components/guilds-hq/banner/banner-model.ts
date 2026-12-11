@@ -1,7 +1,8 @@
 // What a banner looks like, worked out from the guild alone: the pattern
 // (from the id unless one is stored) and the paints (from the colour).
 
-import { BANNER_PATTERNS, type BannerPattern, type GuildFlag } from "../types";
+import type { BannerPattern, GuildFlag } from "../types";
+import { BANNER_PATTERNS } from "../types";
 
 /** A stable number from a string, the same on server and browser. */
 export function hashText(text: string): number {

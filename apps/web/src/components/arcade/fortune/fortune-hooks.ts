@@ -2,7 +2,8 @@
 
 // Small display hooks of the Fort Fortune screen. None of them decides
 // anything: they time animations around the server's answers.
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** CSS custom properties for a `style` prop. */
 export const cssVars = (vars: Record<string, string | number>): CSSProperties =>

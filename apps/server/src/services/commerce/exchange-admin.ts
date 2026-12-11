@@ -1,28 +1,23 @@
 // Exchange staff tools: delivery queue (orders.php / update_order.php /
 // external/admin/_order_update.php), stock and edit.php gem/credit grants.
-import {
-	ExchangeOrderModel,
-	type ExchangeOrderStatus,
-	type ExchangeOrderType,
-	ProfileModel,
-	StockModel,
-	type StockType,
+import type {
+	ExchangeOrderStatus,
+	ExchangeOrderType,
+	StockType,
 } from "@hype/db";
+import { ExchangeOrderModel, ProfileModel, StockModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
 import { SCRAP_PER_REFINED, WITHDRAW_GEMS_PER_REFINED } from "./constants";
 import { CommerceError } from "./errors";
-import {
-	assertAmount,
-	type ExchangeOrderLean,
-	getStock,
-	orderOnce,
-	serializeOrder,
-} from "./exchange";
+import type { ExchangeOrderLean } from "./exchange";
+import { assertAmount, getStock, orderOnce, serializeOrder } from "./exchange";
 import { sortBy } from "./sort";
 import type { ClientSession, ObjectId } from "./types";
-import { type CommerceProfile, getProfileByUserId, notify } from "./users";
+import type { CommerceProfile } from "./users";
+import { getProfileByUserId, notify } from "./users";
 
 type Id = string | ObjectId;
 

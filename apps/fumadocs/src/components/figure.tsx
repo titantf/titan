@@ -1,6 +1,6 @@
 import Image from "next/image";
-
-import { type FigureName, figures, isFigureName } from "@/lib/figures";
+import type { FigureName } from "@/lib/figures";
+import { figures, isFigureName } from "@/lib/figures";
 
 interface FigureProps {
 	/** Replaces the alt text of the registry. */

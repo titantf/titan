@@ -11,13 +11,12 @@ import {
 	useState,
 } from "react";
 import { Uniwind, useUniwind } from "uniwind";
-
+import type { ThemePreference } from "@/lib/theme-pref";
 import {
 	backgroundFor,
 	loadThemePreference,
 	saveThemePreference,
 	statusBarStyle,
-	type ThemePreference,
 	toggledPreference,
 } from "@/lib/theme-pref";
 

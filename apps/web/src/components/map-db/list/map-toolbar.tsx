@@ -17,7 +17,8 @@ import { countLabel, formatNumber } from "@/lib/format";
 
 import { MODE_LABEL } from "../mode-meta";
 import { chipModes, countAll } from "./filters";
-import { type MapListState, SORT_LABEL, SORT_OPTIONS } from "./url-state";
+import type { MapListState } from "./url-state";
+import { SORT_LABEL, SORT_OPTIONS } from "./url-state";
 
 /** How the toolbar asks for a new URL state. */
 export type ListNavigate = (

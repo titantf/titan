@@ -4,13 +4,15 @@
 // saved with `save()` (so the validate hook keeps `searchName` right) and
 // recorded by ./audit, all in one transaction.
 import { itemKindOf } from "@hype/contracts/staff-item-kinds";
+import type {
+	StaffItemFieldChange,
+	StaffItemFieldKey,
+	StaffItemValues,
+} from "@hype/contracts/staff-item-registry";
 import {
 	diffStaffItem,
 	STAFF_ITEM_DEFAULTS,
 	STAFF_ITEM_FIELD_KEYS,
-	type StaffItemFieldChange,
-	type StaffItemFieldKey,
-	type StaffItemValues,
 } from "@hype/contracts/staff-item-registry";
 import type {
 	StaffItemChangeAction,
@@ -21,19 +23,15 @@ import type {
 import { mongoose, StoreItemChangeModel, StoreItemModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import {
-	type ItemActor,
-	invalidateItemCaches,
-	NO_COPIES,
-	recordChange,
-} from "./audit";
+import type { ItemActor } from "./audit";
+import { invalidateItemCaches, NO_COPIES, recordChange } from "./audit";
 import { copiesInPlay } from "./copies";
-import { type StaffItemDoc, toStaffItemRecord, valuesOf } from "./dto";
+import type { StaffItemDoc } from "./dto";
+import { toStaffItemRecord, valuesOf } from "./dto";
+import type { EditFlags } from "./rules";
 import {
 	buildFunction,
 	checkEdit,
-	type EditFlags,
 	StaffItemError,
 	staffItemNotFound,
 } from "./rules";

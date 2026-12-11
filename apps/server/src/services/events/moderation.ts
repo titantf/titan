@@ -4,13 +4,12 @@
 // the same transaction as the change.
 import { EventModel, mongoose, NotificationModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
+import type { Actor, EventLean } from "./access";
 import {
-	type Actor,
 	canRemoveAsStaff,
 	EventError,
-	type EventLean,
 	hostRoles,
 	isHost,
 	isStaff,

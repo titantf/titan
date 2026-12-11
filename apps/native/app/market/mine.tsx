@@ -15,11 +15,8 @@ import { rollback, snapshot } from "@/hooks/optimistic";
 import { useInfiniteApi } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useUserId } from "@/hooks/use-me";
-import {
-	type InfiniteData,
-	type ItemsPage,
-	mapInfiniteItems,
-} from "@/lib/cache";
+import type { InfiniteData, ItemsPage } from "@/lib/cache";
+import { mapInfiniteItems } from "@/lib/cache";
 import { showAlert } from "@/lib/dialog";
 import { formatCredits, timeAgo } from "@/lib/format";
 import { keys, paths } from "@/lib/query-keys";

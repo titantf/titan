@@ -15,14 +15,8 @@ import {
 } from "@hype/contracts/flair";
 import { Hono } from "hono";
 import { z } from "zod";
-
-import {
-	type AppEnv,
-	currentProfile,
-	rateLimit,
-	requireUser,
-	validate,
-} from "../lib/http";
+import type { AppEnv } from "../lib/http";
+import { currentProfile, rateLimit, requireUser, validate } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { buyFlair } from "../services/flair/buy";

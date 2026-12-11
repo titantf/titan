@@ -6,7 +6,8 @@
 import type { SfmStage } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
 import { PauseIcon, PlayIcon } from "lucide-react";
-import { type RefObject, useEffect, useState } from "react";
+import type { RefObject } from "react";
+import { useEffect, useState } from "react";
 
 export type TimeListener = (seconds: number) => void;
 

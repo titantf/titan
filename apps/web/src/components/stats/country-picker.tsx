@@ -11,11 +11,12 @@ import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import { useMemo, useState } from "react";
 
 import { formatNumber } from "@/lib/format";
-
-import { boardHref, type CountryOption, filterCountries } from "./board-scope";
+import type { CountryOption } from "./board-scope";
+import { boardHref, filterCountries } from "./board-scope";
 import { flagEmoji } from "./format";
 
 /**

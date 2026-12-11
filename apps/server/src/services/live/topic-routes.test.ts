@@ -1,7 +1,8 @@
 // The table "which change is which hint": every topic is fed, own hints name
 // the owner and nobody else, and the routes read ids only.
 import { describe, expect, test } from "bun:test";
-import { LIVE_TOPICS, type LiveTopic, liveScopeOf } from "@hype/contracts/live";
+import type { LiveTopic } from "@hype/contracts/live";
+import { LIVE_TOPICS, liveScopeOf } from "@hype/contracts/live";
 import {
 	ActivityModel,
 	CoinflipModel,
@@ -22,7 +23,8 @@ import {
 } from "@hype/db";
 
 import type { ChangeEvent } from "../../lib/change-stream";
-import { hintEventOf, type LiveHintSpec, type LiveHubEvent } from "./hub";
+import type { LiveHintSpec, LiveHubEvent } from "./hub";
+import { hintEventOf } from "./hub";
 import type { LiveDoc, LiveRoute } from "./mapper";
 import { oid } from "./test-helpers";
 import { liveTopicRoutes } from "./topic-routes";

@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import { FLAME_BOX } from "./flame-renderer";
+import type { StreakIntensity } from "./streak-tiers";
 import {
 	STREAK_TIERS,
-	type StreakIntensity,
 	streakFlame,
 	streakIntensity,
 	streakTier,

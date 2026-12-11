@@ -2,7 +2,8 @@
 // objects of an S3-compatible store with path-style addresses (the bucket
 // name `zeus.titan` has a dot, so its own host name fails TLS).
 import { file as bunFile, write } from "bun";
-import { hashFile, type RemoteObject } from "./plan";
+import type { RemoteObject } from "./plan";
+import { hashFile } from "./plan";
 import { EMPTY_SHA256, encodePath, encodeRfc3986, signV4 } from "./sigv4";
 
 export interface Config {

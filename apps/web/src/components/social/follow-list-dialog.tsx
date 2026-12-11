@@ -25,7 +25,8 @@ import { QueryView } from "@/components/site/query-state";
 
 import { AuthorAvatar, AuthorLine, profileHref } from "./author";
 import { FollowButton, FollowsYouBadge } from "./follow-button";
-import { type FollowRow, useFollowList } from "./follow-queries";
+import type { FollowRow } from "./follow-queries";
+import { useFollowList } from "./follow-queries";
 import { SAMPLE_FOLLOWS } from "./social-samples";
 
 const TABS: { label: string; value: FollowListKind }[] = [

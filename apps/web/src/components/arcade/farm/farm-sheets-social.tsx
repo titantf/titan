@@ -12,7 +12,8 @@ import { formatNumber } from "@/lib/format";
 import { FruitArt, TowerArt } from "./farm-art-items";
 import { Tf2ItemArt } from "./farm-art-tf2";
 import { checkInSeedText } from "./farm-rows";
-import { FarmSheet, type FarmSheetProps, SeedPacket } from "./farm-sheets";
+import type { FarmSheetProps } from "./farm-sheets";
+import { FarmSheet, SeedPacket } from "./farm-sheets";
 
 export interface FarmFriendRow {
 	/** What grows on their mound, or null for an empty plot. */

@@ -1,7 +1,8 @@
 // Game domain models: server-admin — owned by the server-admin game domain
 // (docs/game/ARCHITECTURE.md §15.2, §16.1). Legacy tables `welcome` and `file`
 // were read by the game plugins only (missing from docs/legacy/schema.json).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

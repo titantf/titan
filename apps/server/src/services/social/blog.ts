@@ -13,9 +13,10 @@ import {
 	wordsFilter,
 } from "../core/list-search";
 import { announcePublished } from "./announce";
-import { type AuthorSummary, loadAuthors } from "./authors";
+import type { AuthorSummary } from "./authors";
+import { loadAuthors } from "./authors";
+import type { BlogCard } from "./content-common";
 import {
-	type BlogCard,
 	createFeedPost,
 	estimateReadingTime,
 	likeState,

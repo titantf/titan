@@ -1,13 +1,7 @@
 // "Fill for me" as pure functions: the order it takes items in, the picks
 // it makes, how many times a blueprint can be crafted and what is missing.
-import {
-	lockOf,
-	matches,
-	type Picks,
-	qualityRank,
-	type Slot,
-	slotsOf,
-} from "./rules";
+import type { Picks, Slot } from "./rules";
+import { lockOf, matches, qualityRank, slotsOf } from "./rules";
 import type { Blueprint, BlueprintInput, OwnedItem } from "./types";
 
 const newestFirst = (a: OwnedItem, b: OwnedItem) =>

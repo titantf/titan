@@ -1,11 +1,7 @@
 // What the app sends and keeps: mutation requests and their Idempotency-Key,
 // the online state, and the persisted offline cache.
-import {
-	type BrowserContext,
-	expect,
-	type Page,
-	type Request,
-} from "@playwright/test";
+import type { BrowserContext, Page, Request } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 const UUID_RE =
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

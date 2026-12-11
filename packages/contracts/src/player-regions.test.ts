@@ -3,12 +3,11 @@
 //   cd packages/contracts && bun test src/player-regions.test.ts
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-
+import type { PlayerRegion } from "./player-regions";
 import {
 	countriesOfRegion,
 	isPlayerRegion,
 	PLAYER_REGIONS,
-	type PlayerRegion,
 	playerRegionName,
 	regionCountryCodes,
 	regionOfCountry,

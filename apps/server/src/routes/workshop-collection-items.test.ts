@@ -5,23 +5,23 @@
 // "Add to collection" list and the collection's score.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { WorkshopDetail } from "@hype/contracts/workshop";
-import {
-	type CollectionDetail,
-	type CollectionItemsResult,
-	type CollectionList,
-	type MyCollections,
-	WORKSHOP_COLLECTION_ITEMS_MAX,
+import type {
+	CollectionDetail,
+	CollectionItemsResult,
+	CollectionList,
+	MyCollections,
 } from "@hype/contracts/workshop-social";
+import { WORKSHOP_COLLECTION_ITEMS_MAX } from "@hype/contracts/workshop-social";
 
 import { recountWorkshopSocial } from "../services/workshop/social-recount";
 import { clearTestDatabase } from "../testing/db";
+import type { TestUser } from "../testing/workshop-social";
 import {
 	call,
 	db,
 	makeUser,
 	oid,
 	seedSubmission,
-	type TestUser,
 } from "../testing/workshop-social";
 
 const { mongoose, WorkshopCollectionModel, WorkshopSubmissionModel } = db;

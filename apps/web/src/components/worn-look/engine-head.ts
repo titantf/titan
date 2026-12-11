@@ -2,18 +2,14 @@
 // below the jaw with everything worn on it (the bounty trophy). Keeps only
 // what moves with the head, frames it and gives the renderer its cut.
 
-import {
-	type Bone,
-	Box3,
-	BufferAttribute,
-	type Group,
-	type Object3D,
-	type PerspectiveCamera,
-	Plane,
-	ShaderMaterial,
-	type SkinnedMesh,
-	Vector3,
+import type {
+	Bone,
+	Group,
+	Object3D,
+	PerspectiveCamera,
+	SkinnedMesh,
 } from "three";
+import { Box3, BufferAttribute, Plane, ShaderMaterial, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type { WornView } from "./engine";
 import { isMesh } from "./engine-materials";

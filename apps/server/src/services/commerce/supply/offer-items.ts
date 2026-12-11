@@ -5,16 +5,15 @@
 // offer ordinary items, at most 5 copies of one item per order. Gift cards,
 // Titan+ passes and EXP packs turn into credits, Titan+ time and XP when
 // used, so an offer holding one is root only. Titanium items are never sold.
-import {
-	SUPPLY_NON_ROOT_LINE_QUANTITY,
-	type SupplyItemSearch,
-} from "@hype/contracts/supply";
+import type { SupplyItemSearch } from "@hype/contracts/supply";
+import { SUPPLY_NON_ROOT_LINE_QUANTITY } from "@hype/contracts/supply";
 import { StoreItemModel } from "@hype/db";
 import { escapeRegex } from "@hype/db/lib/text";
 
 import { VALUE_ITEM_FUNCTION_RE } from "../../challenges/factory-rewards";
 import { CommerceError } from "../errors";
-import { cleanItemName, type StoreItemLean } from "../items";
+import type { StoreItemLean } from "../items";
+import { cleanItemName } from "../items";
 import { sortBy } from "../sort";
 
 /** The shop's own classes of value items (gift cards, Titan+ passes, EXP packs). */

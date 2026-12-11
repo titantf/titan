@@ -8,13 +8,9 @@
 // the period end (services/commerce/renewal-stops; a job tells Polar later),
 // appends a staff `ServerLog` and notifies the actor.
 // Everything runs in the event transaction, so a retry never bans twice.
-import {
-	BanModel,
-	GamePresenceModel,
-	type mongoose,
-	SessionModel,
-	UserModel,
-} from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { BanModel, GamePresenceModel, SessionModel, UserModel } from "@hype/db";
+import type { BansSection } from "@hype/game-contract";
 import {
 	ADMIN_ACTOR_MIN_SESSION_SECONDS,
 	ADMIN_BAN_TARGET_WINDOW_SECONDS,
@@ -22,7 +18,6 @@ import {
 	ADMIN_INGAME_BAN_MAX_MINUTES,
 	adminBan,
 	adminUnban,
-	type BansSection,
 	LIMITS,
 } from "@hype/game-contract";
 import type { z } from "zod";

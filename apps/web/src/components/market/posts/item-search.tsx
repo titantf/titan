@@ -12,7 +12,8 @@ import { api } from "@/lib/api-client";
 
 import { ItemImage } from "../item-tile";
 import type { MarketItem } from "../types";
-import { POSTS_KEY, type TradePostCatalog } from "./types";
+import type { TradePostCatalog } from "./types";
+import { POSTS_KEY } from "./types";
 
 const MIN_LETTERS = 2;
 

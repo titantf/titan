@@ -3,15 +3,16 @@
 // them. Each function re-reads its rows inside the transaction and only
 // touches the ones that still have no serial, so a second run, or a run next
 // to live traffic, never numbers a copy twice.
+import type { mongoose } from "@hype/db";
 import {
 	BankItemModel,
 	InventoryItemModel,
 	MarketListingModel,
-	type mongoose,
 } from "@hype/db";
 
 import type { InventoryRowLean } from "./item-gateway";
-import { type PastStep, recordAdoptions } from "./item-history";
+import type { PastStep } from "./item-history";
+import { recordAdoptions } from "./item-history";
 
 type ObjectId = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;

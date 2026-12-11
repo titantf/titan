@@ -26,7 +26,8 @@
 // (the medals' rules). This file joins them and answers lookups; import from
 // here.
 import { BIRTHDAY_FLAIR } from "./flair-birthday";
-import { FLAIR_KINDS, type FlairItem, type FlairKind } from "./flair-item";
+import type { FlairItem, FlairKind } from "./flair-item";
+import { FLAIR_KINDS } from "./flair-item";
 import { AVATAR_FLAIR } from "./flair-items-avatar";
 import { PROFILE_FLAIR } from "./flair-items-profile";
 import { cleanBadgeYear, LEGACY_BADGE_TITAN2 } from "./flair-legacy";

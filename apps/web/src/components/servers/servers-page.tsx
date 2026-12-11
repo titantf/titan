@@ -7,7 +7,8 @@ import { LauncherPromo } from "@/components/launcher/launcher-promo";
 import { PageContainer } from "@/components/site/page-header";
 import { ENV } from "@/env";
 import { apiGet, apiGetPublic } from "@/lib/api";
-import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
+import type { TfClass } from "@/lib/class-avatar";
+import { TF_CLASSES } from "@/lib/class-avatar";
 
 import { CostsCard } from "./costs-card";
 import { ServerLobby } from "./server-lobby";

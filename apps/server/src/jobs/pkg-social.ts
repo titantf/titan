@@ -7,7 +7,8 @@ import {
 } from "../services/social/love";
 import { runDueChecks } from "../services/social/news/run-checks";
 import { followOwnerOfNewPlayers } from "../services/social/owner-follow";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 /** Legacy temperatureoflove_dailylike.php (daily cron during the February event). */
 export const temperatureOfLoveJob = defineJob({

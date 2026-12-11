@@ -2,11 +2,8 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import type { FlairSeasonProgress } from "@hype/contracts/flair";
-import {
-	type FlairKind,
-	type FlairLoadout,
-	findFlairItem,
-} from "@hype/contracts/flair-catalog";
+import type { FlairKind, FlairLoadout } from "@hype/contracts/flair-catalog";
+import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { PlusIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -14,14 +11,10 @@ import { useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { useMe } from "@/hooks/use-me";
 import { toast } from "@/lib/toast";
-
-import {
-	FlairPicture,
-	FlairPreview,
-	type FlairSelf,
-	seasonProgressMap,
-} from "./flair-preview";
-import { LOOK_GROUPS, type LookSlot, slotLabel } from "./look-slots";
+import type { FlairSelf } from "./flair-preview";
+import { FlairPicture, FlairPreview, seasonProgressMap } from "./flair-preview";
+import type { LookSlot } from "./look-slots";
+import { LOOK_GROUPS, slotLabel } from "./look-slots";
 import { SlotTile } from "./look-tiles";
 import { useMyFlair } from "./use-my-flair";
 

@@ -1,14 +1,13 @@
 /// <reference types="bun" />
 
 import { describe, expect, test } from "bun:test";
-
+import type { LauncherBuild } from "./platforms";
 import {
 	buildLabel,
 	detectVisitor,
 	installerKindOf,
 	isLauncherArch,
 	isLauncherOs,
-	type LauncherBuild,
 	otherBuilds,
 	pickBuild,
 	shortSha256,

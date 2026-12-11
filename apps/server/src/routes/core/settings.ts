@@ -1,14 +1,15 @@
 // Account settings (legacy settings.php + accounts portal settings_general /
 // settings_customization / settings_game / settings_privacy / settings_connections,
 // session.php naming lives in ./sessions.ts, regenerate_key.php trade secret here).
-import { AccountModel, type mongoose, ProfileModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { AccountModel, ProfileModel } from "@hype/db";
 import { toSteam2, toSteam3 } from "@hype/db/lib/steamid";
 import { Hono } from "hono";
 import { z } from "zod";
 
 import { ENV } from "../../env.server";
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	badRequest,
 	currentProfile,
 	currentUser,
@@ -22,12 +23,14 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
 import { auth } from "../../services";
+import type {
+	BirthdayInput,
+	StoredBirthday,
+} from "../../services/core/birthday";
 import {
-	type BirthdayInput,
 	birthdayChange,
 	birthdayInputSchema,
 	birthdaySettings,
-	type StoredBirthday,
 } from "../../services/core/birthday";
 import { calculateLevel } from "../../services/core/level";
 import {

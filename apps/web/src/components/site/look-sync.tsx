@@ -5,16 +5,15 @@ import { useCallback, useEffect } from "react";
 import { useSaveSettings, useSettings } from "@/components/core/use-settings";
 import { applyLook, useLook } from "@/hooks/use-look";
 import { useMe } from "@/hooks/use-me";
+import type { Accent, Look } from "@/lib/accent";
 import {
-	type Accent,
 	accentFromAccount,
 	accentToAccount,
 	depthFromAccount,
-	type Look,
 	parseAccent,
 } from "@/lib/accent";
+import type { NavbarChoice } from "@/lib/navbar";
 import {
-	type NavbarChoice,
 	navbarFromAccount,
 	navbarToAccount,
 	parseNavbarValue,

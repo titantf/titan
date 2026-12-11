@@ -4,31 +4,19 @@
 // hand). No React here.
 
 import type { Loadout } from "@hype/contracts/tf2-creations/index";
-import {
-	findLoadoutItemProblems,
-	type LoadoutItem,
-} from "@hype/contracts/tf2-creations/loadout-item";
-import {
-	type ClassCatalog,
-	type ItemPick,
-	type MercSpec,
-	UNUSUAL_BY_TF_ID,
-	type UnusualEffectId,
+import type { LoadoutItem } from "@hype/contracts/tf2-creations/loadout-item";
+import { findLoadoutItemProblems } from "@hype/contracts/tf2-creations/loadout-item";
+import type {
+	ClassCatalog,
+	ItemPick,
+	MercSpec,
+	UnusualEffectId,
 } from "@hype/tf-stage";
-
-import {
-	isWeaponSlot,
-	type Kit,
-	mercSpec,
-	SLOT_IDS,
-	type SlotId,
-	starterKit,
-} from "../loadout-kit";
-import {
-	type LoadoutLink,
-	MAX_LOADOUT_NAME,
-	writeLoadout,
-} from "../loadout-link";
+import { UNUSUAL_BY_TF_ID } from "@hype/tf-stage";
+import type { Kit, SlotId } from "../loadout-kit";
+import { isWeaponSlot, mercSpec, SLOT_IDS, starterKit } from "../loadout-kit";
+import type { LoadoutLink } from "../loadout-link";
+import { MAX_LOADOUT_NAME, writeLoadout } from "../loadout-link";
 
 export type LoadoutPayload = Loadout["Payload"];
 

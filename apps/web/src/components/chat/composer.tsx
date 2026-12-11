@@ -7,13 +7,8 @@ import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowUpIcon } from "lucide-react";
-import {
-	type FormEvent,
-	type KeyboardEvent,
-	type ReactNode,
-	useRef,
-	useState,
-} from "react";
+import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+import { useRef, useState } from "react";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { isSubmitEnter } from "@/lib/keys";

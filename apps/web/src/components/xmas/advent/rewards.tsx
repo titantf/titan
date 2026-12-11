@@ -3,7 +3,8 @@
 import type { AdventDoor, AdventRewardView } from "@hype/contracts/advent";
 import { cn } from "@hype/ui/lib/utils";
 import { AwardIcon } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useRef } from "react";
 
 import { CurrencyIcon } from "@/components/core/currency-icon";
 import { ItemImg, itemFrame } from "@/components/items/item-image";

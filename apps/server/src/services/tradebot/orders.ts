@@ -2,13 +2,12 @@
 // idempotent fulfilment (Titan+ grant through the commerce grant function),
 // post-fulfil trade verification (Steam rollbacks), the bot heartbeat/lease
 // and admin tools. No HTTP/env here — see routes/tradebot.ts.
+import type { KeyPaymentOrderStatus, KeyTradeOfferState } from "@hype/db";
 import {
 	DonationModel,
 	KeyPaymentModel,
 	KeyPaymentOrderModel,
-	type KeyPaymentOrderStatus,
 	KeyTradeOfferModel,
-	type KeyTradeOfferState,
 	mongoose,
 	PaymentOrderModel,
 	PLUS_LIFETIME,
@@ -24,12 +23,12 @@ import { grantPlusPurchase } from "../commerce/polar";
 import type { ClientSession, ObjectId } from "../commerce/types";
 import { getProfileByUserId, notify } from "../commerce/users";
 import { generateOrderCode, isOrderCode } from "./code";
+import type { TradebotConfig } from "./config";
 import {
 	LEASE_TTL_MS,
 	ORDER_GRACE_MS,
 	priceInKeys,
 	STUCK_AFTER_MS,
-	type TradebotConfig,
 } from "./config";
 import { TradebotError, wrapError } from "./errors";
 

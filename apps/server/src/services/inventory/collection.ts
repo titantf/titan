@@ -9,7 +9,8 @@ import { addSeasonXp } from "../progression/seasons/xp";
 import { toItemDefView } from "./catalog";
 import { COLLECTION_REWARDS } from "./collection-data";
 import { InventoryError } from "./errors";
-import { consumeAndRelease, type Id, loadOwned, type Owner } from "./items";
+import type { Id, Owner } from "./items";
+import { consumeAndRelease, loadOwned } from "./items";
 
 /** slot_item.php: permanently move an item into the collection book (+XP by rarity). */
 export function slotIntoCollection(

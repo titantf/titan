@@ -28,10 +28,10 @@ import {
 	QuestReportModel,
 	StoreItemModel,
 } from "@hype/db";
+import type { EventResult } from "@hype/game-contract";
 import {
 	BattlepassSectionSchema,
 	BattlepassTrackSchema,
-	type EventResult,
 	LawModulesResponseSchema,
 	LawServerSectionSchema,
 	MissionPoolResponseSchema,
@@ -42,7 +42,8 @@ import {
 import type { App } from "../../../app";
 import { runEventTransaction } from "../core/tx";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import { createSimServer, type SimServer } from "../testing/sim";
+import type { SimServer } from "../testing/sim";
+import { createSimServer } from "../testing/sim";
 import { missionMatches } from "./catalog";
 import { rarityFor } from "./missions";
 

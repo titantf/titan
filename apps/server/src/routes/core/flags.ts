@@ -9,7 +9,8 @@ import {
 import { Hono } from "hono";
 
 import { envSwitches } from "../../lib/feature-gate";
-import { type AppEnv, cacheFor } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { cacheFor } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { getFlags } from "../../services/core/flags";
 import { serversLive } from "../../services/servers/servers-live";

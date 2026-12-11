@@ -12,34 +12,31 @@
 //
 // `./trades.ts` calls two functions from here: `resolveOfferPartner` (who the
 // offer goes to) and `markPostTraded` (inside the accept transaction).
-import {
-	TRADE_POST_MAX_PENDING_OFFERS,
-	type TradePostOffer,
-	type TradePostOfferContext,
-	type TradePostOfferState,
+import type {
+	TradePostOffer,
+	TradePostOfferContext,
+	TradePostOfferState,
 } from "@hype/contracts/trade-posts";
+import { TRADE_POST_MAX_PENDING_OFFERS } from "@hype/contracts/trade-posts";
 import {
 	InventoryItemModel,
 	ProfileModel,
 	TradeOfferModel,
 	TradePostModel,
 } from "@hype/db";
-
+import type { Actor, Id, ObjectId, Session } from "./common";
 import {
-	type Actor,
-	type Id,
 	loadItemViews,
 	loadUserSummaries,
 	MarketError,
-	type ObjectId,
-	type Session,
 	toObjectId,
 	toUserSummary,
 	unknownUser,
 } from "./common";
 import { requireOfferPartner } from "./gift-partner";
 import type { PostLean } from "./trade-post-views";
-import { type OfferLean, tradeRef } from "./trade-views";
+import type { OfferLean } from "./trade-views";
+import { tradeRef } from "./trade-views";
 
 /** The part of a send-offer input that decides the partner. */
 interface OfferPartnerInput {

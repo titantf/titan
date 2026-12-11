@@ -1,11 +1,8 @@
 "use client";
 
 import type { WardrobeItemDto } from "@hype/contracts/wardrobe";
-import {
-	formatPlay,
-	KIND_LABEL,
-	type WardrobeKind,
-} from "@hype/contracts/wardrobe-catalog";
+import type { WardrobeKind } from "@hype/contracts/wardrobe-catalog";
+import { formatPlay, KIND_LABEL } from "@hype/contracts/wardrobe-catalog";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 

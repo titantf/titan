@@ -1,7 +1,8 @@
 // Better Auth collections (owned by Better Auth's mongodb adapter — these
 // mongoose models are for READING / joining only; never create users or
 // sessions through them).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

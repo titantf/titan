@@ -1,6 +1,7 @@
 import { resolveClientIp } from "@hype/contracts/client-ip";
 import { acceptRequestId, REQUEST_ID_HEADER } from "@hype/contracts/request-id";
-import { type NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 
 import { ENV } from "@/env";
 import { buildCsp } from "@/lib/csp";

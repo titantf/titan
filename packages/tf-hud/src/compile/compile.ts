@@ -19,7 +19,8 @@ import {
 	TITAN_ANIMATIONS,
 } from "./animations";
 import { BaseView } from "./base-view";
-import { applyElements, type ElementContext, restingColour } from "./elements";
+import type { ElementContext } from "./elements";
+import { applyElements, restingColour } from "./elements";
 import { loadFonts } from "./fonts";
 import { infoFile, readmeFile } from "./info";
 import { Overrides } from "./overrides";

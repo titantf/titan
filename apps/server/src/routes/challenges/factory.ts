@@ -8,9 +8,8 @@
 import { hasRole } from "@hype/auth";
 import { Hono } from "hono";
 import { z } from "zod";
+import type { AppContext, AppEnv } from "../../lib/http";
 import {
-	type AppContext,
-	type AppEnv,
 	currentUser,
 	objectId,
 	rateLimit,
@@ -19,11 +18,11 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import type { Staff } from "../../services/challenges/factory";
 import {
 	createChallenge,
 	createChallengeSet,
 	factoryOptions,
-	type Staff,
 	searchRewardItems,
 	setChallengeSetEnabled,
 } from "../../services/challenges/factory";

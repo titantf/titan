@@ -5,30 +5,30 @@
 // trade offer link. The board keeps the post; the trade itself happens in
 // Steam, through that link.
 
-import {
-	formatPrice,
-	MAX_NOTE_LENGTH,
-	type OwnedItem,
-} from "@hype/contracts/tf2-trading";
+import type { OwnedItem } from "@hype/contracts/tf2-trading";
+import { formatPrice, MAX_NOTE_LENGTH } from "@hype/contracts/tf2-trading";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownIcon, ArrowRightIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { createTrade } from "@/lib/tf2/trading";
 
 import { BackpackPicker } from "./backpack-picker";
+import type {
+	DraftField,
+	DraftProblems,
+	DraftWant,
+	TradeDraft,
+} from "./post-draft";
 import {
 	checkDraft,
-	type DraftField,
-	type DraftProblems,
-	type DraftWant,
 	EMPTY_DRAFT,
 	SIDE_MAX,
 	shownWant,
-	type TradeDraft,
 	withWant,
 } from "./post-draft";
 import { Slot, SlotGrid } from "./slot-grid";

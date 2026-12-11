@@ -2,11 +2,8 @@
 // who they are and their live counts, public, known only through visible
 // posts, on the board's read limit.
 import { describe, expect, test } from "bun:test";
-
-import {
-	type TraderPage,
-	traderPageSchema,
-} from "@hype/contracts/tf2-trading/posts";
+import type { TraderPage } from "@hype/contracts/tf2-trading/posts";
+import { traderPageSchema } from "@hype/contracts/tf2-trading/posts";
 
 import {
 	call,

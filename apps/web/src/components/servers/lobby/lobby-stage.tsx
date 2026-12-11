@@ -1,12 +1,7 @@
 "use client";
 
-import {
-	type KeyboardEvent,
-	type ReactNode,
-	type RefObject,
-	useEffect,
-	useState,
-} from "react";
+import type { KeyboardEvent, ReactNode, RefObject } from "react";
+import { useEffect, useState } from "react";
 
 import { nextStep, previousStep } from "@/components/core/step-player/motion";
 import { StepPlayer } from "@/components/core/step-player/step-player";

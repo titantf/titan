@@ -3,7 +3,8 @@
 // final standings and grants the season badges.
 //
 // New models (no legacy table), next to the progression work package.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

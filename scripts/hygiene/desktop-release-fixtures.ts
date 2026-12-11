@@ -12,12 +12,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-	type LatestJson,
-	manifest,
-	stage,
-	type UpdaterKey,
-} from "../release/desktop-assets";
+import type { LatestJson, UpdaterKey } from "../release/desktop-assets";
+import { manifest, stage } from "../release/desktop-assets";
 
 /** Scratch space shared by every test file that imports this module. */
 export const tmp = mkdtempSync(join(tmpdir(), "desktop-release-"));

@@ -7,7 +7,8 @@
 import { LoadoutFace } from "./loadout-face";
 import type { LoadoutSummary } from "./loadout-queries";
 import { OwnerChip } from "./owner-chip";
-import { SaveToggle, type SaveViewer } from "./save-toggle";
+import type { SaveViewer } from "./save-toggle";
+import { SaveToggle } from "./save-toggle";
 
 /** What the bookmark is to this viewer: theirs to press, or not. */
 export function saveViewer(

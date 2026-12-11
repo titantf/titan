@@ -2,7 +2,8 @@
 // on `version` (the poller and plugin events may write the same server at
 // once), and a write that changes what readers see bumps `revision` and goes
 // through the publish function.
-import { type mongoose, ServerLiveModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { ServerLiveModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { publishServerLiveChange } from "./publish";

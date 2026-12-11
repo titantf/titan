@@ -6,12 +6,12 @@ import type {
 	FactionSummary,
 	FactionTagRef,
 } from "@hype/contracts/factions";
-import {
-	FACTION_MEMBER_CAP,
-	type FactionJoinMode,
-	type FactionPendingKind,
-	type FactionRank,
+import type {
+	FactionJoinMode,
+	FactionPendingKind,
+	FactionRank,
 } from "@hype/contracts/factions-limits";
+import { FACTION_MEMBER_CAP } from "@hype/contracts/factions-limits";
 import type { mongoose } from "@hype/db";
 
 type ObjectId = mongoose.Types.ObjectId;

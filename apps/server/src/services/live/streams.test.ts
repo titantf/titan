@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { HttpError } from "../../lib/errors";
 import { ANONYMOUS_VIEWER } from "./audience";
 import type { LiveCloseReason } from "./connection";
+import type { LiveStreamOwner, OpenLiveStream } from "./streams";
 import {
 	closeLiveSession,
 	closeLiveStreams,
@@ -13,9 +14,7 @@ import {
 	LIVE_STREAMS_PER_NETWORK,
 	LIVE_STREAMS_PER_SESSION,
 	LIVE_STREAMS_PER_USER,
-	type LiveStreamOwner,
 	liveStreamCount,
-	type OpenLiveStream,
 	openLiveStreams,
 	releaseLiveStream,
 	takeLiveStream,

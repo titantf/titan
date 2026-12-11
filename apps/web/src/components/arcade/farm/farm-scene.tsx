@@ -20,17 +20,17 @@ import "./farm-hud.css";
 import "./farm-motion.css";
 
 import { cn } from "@hype/ui/lib/utils";
-
-import { FARM_STAGE_NAMES, type FarmStage } from "./farm-art-crops";
+import type { FarmStage } from "./farm-art-crops";
+import { FARM_STAGE_NAMES } from "./farm-art-crops";
 import { FarmArtDefs } from "./farm-art-parts";
 import { FarmLand } from "./farm-art-tf2";
-import {
-	FarmBelt,
-	type FarmBeltSeed,
-	type FarmPanel,
-	type FarmPending,
-	type FarmWaterAmount,
+import type {
+	FarmBeltSeed,
+	FarmPanel,
+	FarmPending,
+	FarmWaterAmount,
 } from "./farm-belt";
+import { FarmBelt } from "./farm-belt";
 import { useBumps, useBurst, useCropFx } from "./farm-scene-hooks";
 import { FarmNamePlate, FarmTank, FarmWallet } from "./farm-scene-hud";
 import { FarmField } from "./farm-scene-layers";

@@ -24,14 +24,8 @@ import {
 import { getServerViews } from "../servers/live";
 import { cached } from "../stats/cache";
 import { mapKey } from "./keys";
-import {
-	type LibraryMap,
-	type LiveCounts,
-	liveByMap,
-	loadEntryFacts,
-	loadLibrary,
-	type MapEntryFacts,
-} from "./list-sources";
+import type { LibraryMap, LiveCounts, MapEntryFacts } from "./list-sources";
+import { liveByMap, loadEntryFacts, loadLibrary } from "./list-sources";
 import { last30ByMap, NO_PLAY } from "./list-stats";
 import { EMPTY_RATING } from "./rating";
 

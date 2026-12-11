@@ -21,15 +21,13 @@ import { pageResult } from "@hype/db/lib/pagination";
 
 import { renderContentMarkdown } from "../core/format";
 import { phraseSearch, SEARCH_MAX_TIME_MS } from "../core/text-search";
+import type { Actor, AuthorView, ObjectId } from "./common";
 import {
-	type Actor,
-	type AuthorView,
 	authorOf,
 	inSearchSlot,
 	isModerator,
 	loadAuthors,
 	notFoundError,
-	type ObjectId,
 	toObjectId,
 	WorkshopError,
 } from "./common";
@@ -39,11 +37,8 @@ import {
 	WORKSHOP_COLLECTIONS_PAGE_SIZE,
 	WORKSHOP_FEATURED_COLLECTIONS_MAX,
 } from "./social-rules";
-import {
-	favouritesAmong,
-	type SubmissionDoc,
-	submissionCards,
-} from "./submission-cards";
+import type { SubmissionDoc } from "./submission-cards";
+import { favouritesAmong, submissionCards } from "./submission-cards";
 
 /** A lean `WorkshopCollection` document. */
 export interface CollectionDoc {

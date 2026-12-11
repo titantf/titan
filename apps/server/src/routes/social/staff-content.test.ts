@@ -3,16 +3,16 @@
 // equal-or-higher-role rule and the staff log rows. Lists and the site's own
 // delete routes are in ./staff-content-lists.test.ts.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-
+import type { ContentRow } from "../../testing/staff-content-fixtures";
 import {
 	SOCIAL_STAFF as BASE,
-	type ContentRow,
 	makeComment,
 	makePost,
 	makeWallComment,
 	removeContent as remove,
 	restoreContent as restore,
 } from "../../testing/staff-content-fixtures";
+import type { TestUser } from "../../testing/staff-content-harness";
 import {
 	call,
 	codeOf,
@@ -22,7 +22,6 @@ import {
 	makeUser,
 	newId,
 	setUpCast,
-	type TestUser,
 	tearDown,
 } from "../../testing/staff-content-harness";
 

@@ -1,4 +1,5 @@
-import { type mongoose, ProfileModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { ProfileModel } from "@hype/db";
 
 /** Legacy: a web user counts as online when lastseen_web is within 30 minutes (load_home.php). */
 export const WEB_ONLINE_WINDOW_MS = 30 * 60 * 1000;

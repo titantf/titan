@@ -8,8 +8,8 @@
 //   with one `items` notification, until the website or a game join claims it.
 import type { FoundMethod } from "@hype/contracts/found";
 import { GamePresenceModel } from "@hype/db";
-
-import { type FoundRef, recordFound } from "../../inventory/found";
+import type { FoundRef } from "../../inventory/found";
+import { recordFound } from "../../inventory/found";
 import type { EventCtx } from "./registry";
 import type { ObjectId } from "./types";
 

@@ -14,11 +14,11 @@ import type {
 	ScopedActivityLeaderboard,
 	ScopedLeaderboard,
 } from "@hype/contracts/stats-regions";
-import { type Context, Hono } from "hono";
+import type { Context } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
-
+import type { AppEnv } from "../lib/http";
 import {
-	type AppEnv,
 	cacheFor,
 	currentProfile,
 	rateLimit,
@@ -39,7 +39,8 @@ import {
 	overallLeaderboard,
 } from "../services/stats/leaderboards";
 import { playerStanding } from "../services/stats/player-standing";
-import { type Scope, scopeKey, scopeOf } from "../services/stats/scope";
+import type { Scope } from "../services/stats/scope";
+import { scopeKey, scopeOf } from "../services/stats/scope";
 import {
 	countryStandings,
 	describeScope,

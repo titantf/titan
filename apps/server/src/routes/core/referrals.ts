@@ -7,9 +7,8 @@ import type {
 } from "@hype/contracts/referrals";
 import { Hono } from "hono";
 import { z } from "zod";
-
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	currentProfile,
 	currentUser,
 	rateLimit,

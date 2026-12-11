@@ -14,8 +14,8 @@ import {
 	ServerLiveModel,
 	StartupOrderModel,
 } from "@hype/db";
+import type { BoostsSection } from "@hype/game-contract";
 import {
-	type BoostsSection,
 	BoostsSectionSchema,
 	catalogue,
 	ECONOMY_XP_BASE,
@@ -25,13 +25,8 @@ import { LEVEL_CURVE } from "../../core/level";
 import { currentRaid } from "../../events/reports";
 import type { XpBoostInput } from "../core/rewards";
 import type { GameServerCtx, ObjectId } from "../core/types";
-import {
-	hasNameTag,
-	isTwilight,
-	isWeekend,
-	type LocalTime,
-	localTime,
-} from "./clock";
+import type { LocalTime } from "./clock";
+import { hasNameTag, isTwilight, isWeekend, localTime } from "./clock";
 
 /** Additive XP bonuses (×100), legacy values. */
 export const XP_BONUS_PCT = {

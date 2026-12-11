@@ -9,9 +9,8 @@ import {
 } from "@hype/contracts/commerce";
 import { Hono } from "hono";
 import { z } from "zod";
-
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	cacheFor,
 	currentUser,
 	rateLimit,

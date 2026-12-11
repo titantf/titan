@@ -1,5 +1,6 @@
 // Notifications + @mentions for the activity feed.
-import { type mongoose, NotificationModel, ProfileModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { NotificationModel, ProfileModel } from "@hype/db";
 
 type Id = string | mongoose.Types.ObjectId;
 

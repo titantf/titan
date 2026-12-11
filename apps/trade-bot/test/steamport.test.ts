@@ -5,7 +5,8 @@ import { afterEach, describe, expect, jest, test } from "bun:test";
 import { EventEmitter } from "node:events";
 
 import { loadConfig } from "../src/config";
-import { SteamBot, type SteamFactories } from "../src/steam";
+import type { SteamFactories } from "../src/steam";
+import { SteamBot } from "../src/steam";
 import { captureLogger } from "./fixtures";
 
 const KEY = {

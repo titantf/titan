@@ -6,10 +6,9 @@ import { describe, expect, test } from "bun:test";
 
 import type { MetalDesk, MetalOrder } from "@hype/contracts/exchange-hub";
 import { ExchangeOrderModel, LedgerEntryModel, ServerLogModel } from "@hype/db";
-
+import type { Oid } from "../../services/commerce/test-helpers";
 import {
 	makeUser,
-	type Oid,
 	profileOf,
 	setupTestDb,
 	testDbUrl,

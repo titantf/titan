@@ -11,7 +11,8 @@ import { join, relative } from "node:path";
 import { GAME, ROOT, SCRIPTING } from "../live/config";
 import { clean, findBash, installRuntime } from "../live/install";
 import type { ArtifactName } from "../live/runtime";
-import { BUILD, type MapshotConfig } from "./config";
+import type { MapshotConfig } from "./config";
+import { BUILD } from "./config";
 
 const SM = "addons/sourcemod";
 export const PLUGIN = "titan-mapshot";

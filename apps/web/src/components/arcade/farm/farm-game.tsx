@@ -7,11 +7,8 @@
  * farm again when one runs out.
  */
 import type { FarmState } from "@hype/contracts/farm";
-import {
-	FARM_RULES,
-	type FarmCropId,
-	farmCrop,
-} from "@hype/contracts/farm-catalog";
+import type { FarmCropId } from "@hype/contracts/farm-catalog";
+import { FARM_RULES, farmCrop } from "@hype/contracts/farm-catalog";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";

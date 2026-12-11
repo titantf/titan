@@ -3,9 +3,10 @@
 // import, and the import no longer maps it. Counted in "count" mode; in
 // "delete" mode unset in capped batches, walking `_id` once. When no profile
 // has it any more, a run only counts zero.
-import { type mongoose, ProfileModel } from "@hype/db";
-
-import { pauseBetweenBatches, type RetentionLimits } from "./switch";
+import type { mongoose } from "@hype/db";
+import { ProfileModel } from "@hype/db";
+import type { RetentionLimits } from "./switch";
+import { pauseBetweenBatches } from "./switch";
 
 export interface LastIpOutcome {
 	/** Profiles cleared by this run ("delete" mode). */

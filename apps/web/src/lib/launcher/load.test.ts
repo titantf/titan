@@ -24,10 +24,9 @@ import {
 	WINDOWS,
 	withoutSha256,
 } from "./feed-fixtures";
+import type { LauncherLoad, LauncherProblem } from "./load";
 import {
 	LAUNCHER_FEED_MAX_BYTES,
-	type LauncherLoad,
-	type LauncherProblem,
 	launcherReleaseReader,
 	loadLauncherRelease,
 } from "./load";

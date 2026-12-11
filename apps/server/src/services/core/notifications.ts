@@ -1,9 +1,5 @@
-import type { mongoose } from "@hype/db";
-import {
-	NOTIFICATION_CATEGORIES,
-	type NotificationCategory,
-	NotificationModel,
-} from "@hype/db";
+import type { mongoose, NotificationCategory } from "@hype/db";
+import { NOTIFICATION_CATEGORIES, NotificationModel } from "@hype/db";
 
 type ClientSession = mongoose.ClientSession;
 type ObjectId = mongoose.Types.ObjectId;

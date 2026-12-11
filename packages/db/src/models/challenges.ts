@@ -9,7 +9,8 @@
 //   unlockAt  = set_date + set_unlock
 //   expiresAt = set_expires > 0 ? set_date + set_unlock + set_expires : null
 //   challenge.unlockAt = challenge_date + challenge_unlock
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

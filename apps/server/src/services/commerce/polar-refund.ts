@@ -24,7 +24,8 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { debit, InsufficientFunds } from "@hype/db/lib/wallet";
 import { endCopies, pruneLoadout } from "../inventory";
 import { shortenPlus } from "./plus";
-import { type Fulfilled, type PolarSlug, userIdOf } from "./polar";
+import type { Fulfilled, PolarSlug } from "./polar";
+import { userIdOf } from "./polar";
 import type { ClientSession, ObjectId } from "./types";
 import { notify } from "./users";
 

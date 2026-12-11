@@ -5,10 +5,10 @@
  * bundles import it. The request and response schemas live in ./farm.
  */
 
+import type { RegenClock } from "./regen-clock";
 import {
 	addRegenBonus,
 	nextRegenInSeconds,
-	type RegenClock,
 	regenAt,
 	regenFullInSeconds,
 	regenSecondsToFull,

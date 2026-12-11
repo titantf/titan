@@ -10,6 +10,7 @@ import {
 	hasFilters,
 	NO_FILTERS,
 } from "./board-query";
+import type { PostDraft } from "./post-draft";
 import {
 	centsOf,
 	draftErrors,
@@ -18,7 +19,6 @@ import {
 	draftToPreview,
 	EMPTY_DRAFT,
 	gemsOf,
-	type PostDraft,
 	wantCount,
 } from "./post-draft";
 import type { TradePostUser } from "./types";

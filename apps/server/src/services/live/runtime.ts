@@ -7,7 +7,8 @@ import { log } from "evlog";
 
 import type { LiveFeedState } from "../../lib/health";
 import { wakeAllGamePolls } from "../game/long-poll/wake";
-import { type LiveFeed, startLiveFeed } from "./feed";
+import type { LiveFeed } from "./feed";
+import { startLiveFeed } from "./feed";
 import { gameWakeRoutes } from "./game-wake";
 import { liveHub } from "./hub";
 import { startLivePresence } from "./presence";

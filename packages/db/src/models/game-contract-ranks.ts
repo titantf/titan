@@ -6,7 +6,8 @@
 //   time limit of its contracts. One document per rank; a missing document
 //   means the rank uses its default (`RANK_DEFAULTS` of
 //   `@hype/contracts/contract-ranks`). Written only by the audited admin route.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

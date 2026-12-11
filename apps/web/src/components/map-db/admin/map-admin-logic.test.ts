@@ -1,11 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { ApiError } from "@hype/contracts/http-client";
 import type { MapAdminDetail, MapAdminShot } from "@hype/contracts/maps-admin";
-
+import type { DetailsDraft } from "./map-admin-logic";
 import {
 	canBeCover,
 	checkUpload,
-	type DetailsDraft,
 	draftFromDetail,
 	FIELD,
 	groupShots,

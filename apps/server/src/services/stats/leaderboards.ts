@@ -7,20 +7,22 @@ import type {
 	DodgeballRow,
 	OverallRow,
 } from "@hype/contracts/stats";
-import { type mongoose, ProfileModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { ProfileModel } from "@hype/db";
 
 import { countryCode, countryName, isUnknownCountry } from "./countries";
 import { calculateLevel, kdr } from "./formulas";
 import { globalRankIndex } from "./global-rank";
+import type { ProfileLean } from "./player-ref";
 import {
 	addNameTags,
 	PLAYER_PROJECTION,
-	type ProfileLean,
 	playerRef,
 	stat,
 	topProfilesByScore,
 } from "./player-ref";
-import { GLOBAL_SCOPE, type Scope, scopeFilter } from "./scope";
+import type { Scope } from "./scope";
+import { GLOBAL_SCOPE, scopeFilter } from "./scope";
 
 /* --------------------------------- overall -------------------------------- */
 

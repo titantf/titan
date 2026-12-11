@@ -23,6 +23,7 @@ import {
 } from "@hype/ui/components/dropdown-menu";
 import { useSidebar } from "@hype/ui/components/sidebar";
 import { cn } from "@hype/ui/lib/utils";
+import type { LucideIcon } from "lucide-react";
 import {
 	ArrowUpRightIcon,
 	BookOpenIcon,
@@ -41,7 +42,6 @@ import {
 	LifeBuoyIcon,
 	Link2Icon,
 	LockIcon,
-	type LucideIcon,
 	MonitorSmartphoneIcon,
 	PaintbrushIcon,
 	PaletteIcon,
@@ -57,10 +57,12 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type CSSProperties, type ReactNode, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useState } from "react";
 
 import { DOCS_URL } from "@/components/core/docs-link";
-import { isNavVisible, type NavLink } from "@/config/nav";
+import type { NavLink } from "@/config/nav";
+import { isNavVisible } from "@/config/nav";
 import { accountMenus } from "@/config/site-links";
 import { useFlags } from "@/hooks/use-flags";
 

@@ -9,6 +9,7 @@ import type {
 	HistoryItem,
 	HistoryPlayer,
 } from "@hype/contracts/item-history";
+import type { LucideIcon } from "lucide-react";
 import {
 	ArrowLeftRightIcon,
 	BanknoteIcon,
@@ -21,7 +22,6 @@ import {
 	LandmarkIcon,
 	LockIcon,
 	LockOpenIcon,
-	type LucideIcon,
 	MedalIcon,
 	PackageOpenIcon,
 	RotateCcwIcon,

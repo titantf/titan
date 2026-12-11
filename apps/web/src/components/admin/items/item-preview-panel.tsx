@@ -1,10 +1,8 @@
 "use client";
 
 import type { ItemKindId } from "@hype/contracts/staff-item-kinds";
-import {
-	type StaffItemValues,
-	staffItemSalePrice,
-} from "@hype/contracts/staff-item-registry";
+import type { StaffItemValues } from "@hype/contracts/staff-item-registry";
+import { staffItemSalePrice } from "@hype/contracts/staff-item-registry";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { ShoppingCartIcon } from "lucide-react";

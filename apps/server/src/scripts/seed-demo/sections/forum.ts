@@ -1,8 +1,8 @@
 // Forum: categories (admin), threads with tags and polls, comments with
 // replies, poll votes, likes, emote reactions, subscriptions, moderation.
 import { EmoteModel, ForumCategoryModel, ForumThreadModel } from "@hype/db";
-
-import { rng, type Seeder } from "../context";
+import type { Seeder } from "../context";
+import { rng } from "../context";
 import { FORUM_CATEGORIES, LOREM, THREAD_TITLES } from "../data";
 
 export async function seedForum(s: Seeder): Promise<void> {

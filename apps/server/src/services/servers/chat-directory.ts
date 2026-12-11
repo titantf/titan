@@ -5,12 +5,8 @@ import {
 	ServerConnectModel,
 	ServerDisconnectModel,
 } from "@hype/db";
-
-import {
-	type ChatPresenceEvent,
-	type ChatServerDirectory,
-	registerChatServerDirectory,
-} from "../chat/servers";
+import type { ChatPresenceEvent, ChatServerDirectory } from "../chat/servers";
+import { registerChatServerDirectory } from "../chat/servers";
 import { getLivePings } from "./live";
 import { liveSteamIds } from "./live-state/read";
 

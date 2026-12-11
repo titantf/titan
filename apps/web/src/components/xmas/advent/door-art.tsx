@@ -12,7 +12,8 @@
 import type { AdventDoorState } from "@hype/contracts/advent-rules";
 
 import { round1, XMAS } from "../shared/season";
-import { Glyph, type GlyphKind, PaintedNumber } from "./door-glyphs";
+import type { GlyphKind } from "./door-glyphs";
+import { Glyph, PaintedNumber } from "./door-glyphs";
 import type { PlacedDoor } from "./layout";
 
 const WOOD = "#4b3429";

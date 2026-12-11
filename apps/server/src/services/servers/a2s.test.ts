@@ -1,7 +1,8 @@
 // A2S protocol: reply parsers, split packets, the challenge handshake and a
 // local fake server that answers, splits, or stays silent.
 import { afterEach, describe, expect, test } from "bun:test";
-import { createSocket, type Socket } from "node:dgram";
+import type { Socket } from "node:dgram";
+import { createSocket } from "node:dgram";
 
 import { queryStatus } from "./a2s";
 import {

@@ -7,9 +7,9 @@ import Link from "next/link";
 import { useState } from "react";
 
 import type { RecoveryActions } from "./lost-phone";
+import type { PreviewState } from "./sample-two-step";
 import {
 	PREVIEW_STATES,
-	type PreviewState,
 	SAMPLE_CODE,
 	SAMPLE_PLAYER,
 	SAMPLE_SETUP,

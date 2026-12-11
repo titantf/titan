@@ -11,13 +11,14 @@ import {
 } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useRef, useState } from "react";
 
 import { FEATURE_SWITCHES_QUERY_KEY } from "@/hooks/use-feature-switches";
 import { errorMessage, isUnauthorized } from "@/lib/api-client";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
+import type { ErrorEffects } from "@/lib/query-policy";
 import {
-	type ErrorEffects,
 	mutationErrorEffects,
 	queryRetryDelay,
 	shouldRetryQuery,

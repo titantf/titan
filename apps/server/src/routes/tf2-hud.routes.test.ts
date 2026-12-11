@@ -22,7 +22,8 @@ import {
 	TF2_HUD_LIMITS,
 	TF2_HUD_ZIP_TYPE,
 } from "@hype/contracts/tf2-hud";
-import { HUD_LAYOUT_VERSION, type HudLayoutInput } from "@hype/tf-hud";
+import type { HudLayoutInput } from "@hype/tf-hud";
+import { HUD_LAYOUT_VERSION } from "@hype/tf-hud";
 import { readZip } from "@hype/tf-hud/server";
 
 import {

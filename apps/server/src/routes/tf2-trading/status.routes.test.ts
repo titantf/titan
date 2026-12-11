@@ -2,13 +2,12 @@
 // TF2_TRADING_API_ENABLED=true for the test app). off.routes.test.ts covers
 // the flag left unset.
 import { describe, expect, test } from "bun:test";
-
+import type { TradingStatus } from "@hype/contracts/tf2-trading/status";
 import {
 	TF2_TRADING_STATUS_PATH,
-	type TradingStatus,
 	tradingStatusSchema,
 } from "@hype/contracts/tf2-trading/status";
-
+import type { SessionUser } from "./testing/kit";
 import {
 	call,
 	expectError,
@@ -19,7 +18,6 @@ import {
 	ok,
 	registerOutpostSuite,
 	request,
-	type SessionUser,
 	TRADING_LIMITS,
 } from "./testing/kit";
 

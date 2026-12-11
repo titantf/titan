@@ -3,14 +3,16 @@
 // weighted by deposit with a provably-fair roll and pays the whole pot.
 import { GameJackpotRoundModel } from "@hype/db";
 import { pickWeighted, roll } from "@hype/db/lib/fair";
+import type {
+	JackpotCurrent,
+	JackpotDepositPayload,
+	JackpotDepositResult,
+	JackpotDrawPayload,
+	JackpotDrawResult,
+} from "@hype/game-contract";
 import {
 	JACKPOT_MAX_ENTRANTS,
 	JACKPOT_MIN_ENTRANTS,
-	type JackpotCurrent,
-	type JackpotDepositPayload,
-	type JackpotDepositResult,
-	type JackpotDrawPayload,
-	type JackpotDrawResult,
 } from "@hype/game-contract";
 
 import type { EventCtx } from "../core/registry";

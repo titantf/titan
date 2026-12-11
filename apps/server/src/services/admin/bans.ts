@@ -8,13 +8,15 @@
 // subscriptions to end at the period end (services/commerce/renewal-stops).
 // The ban never waits on Polar: a job does that part later, with retries. An
 // unban leaves the stop alone and does not restart any subscription.
-import { BanModel, type mongoose, SessionModel, UserModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { BanModel, SessionModel, UserModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logEvent } from "../../lib/request-log";
 import { requestRenewalStop } from "../commerce/renewal-stops";
 import { bumpRevs, revFromDate } from "../game/core/revs";
-import { logStaffAction, type StaffActor } from "./logs";
+import type { StaffActor } from "./logs";
+import { logStaffAction } from "./logs";
 
 type Session = mongoose.ClientSession;
 type Id = string | mongoose.Types.ObjectId;

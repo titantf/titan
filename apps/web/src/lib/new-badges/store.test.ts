@@ -12,12 +12,12 @@ import {
 } from "./account";
 import { SEEN_BADGES_SCRIPT, SEEN_BADGES_STYLE_ID } from "./prepaint";
 import { badgesOpenedBy, NEW_BADGES } from "./registry";
+import type { SeenStorage } from "./store";
 import {
 	cleanSeen,
 	createSeenStore,
 	isBadgeId,
 	SEEN_BADGES_KEY,
-	type SeenStorage,
 } from "./store";
 
 /** A browser's localStorage: it outlives the page, so a "reload" reuses it. */

@@ -15,7 +15,8 @@ import {
 } from "@hype/ui/components/alert-dialog";
 import { Button } from "@hype/ui/components/button";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { api } from "@/lib/api-client";

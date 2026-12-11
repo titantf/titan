@@ -8,8 +8,8 @@
 // item's quality, never the designed part: `planEditedDesign` puts the stored
 // values back over whatever the form sent.
 import { normalizeItemText } from "@hype/contracts/item-text-rules";
+import type { DesignerKind } from "@hype/contracts/workshop-designer";
 import {
-	type DesignerKind,
 	designerKind,
 	designerKindForItemType,
 	designFunction,
@@ -33,24 +33,18 @@ import {
 	textProblemText,
 } from "@hype/contracts/workshop-text";
 import { WorkshopDesignModel } from "@hype/db";
-
-import {
-	type Actor,
-	type ClientSession,
-	type ObjectId,
-	WorkshopError,
-} from "./common";
-import {
-	blankDesign as blank,
-	type DesignDoc,
-	type DesignFields,
-	type DesignPlan,
-	type DesignRecord,
-	type DesignSource,
-	recordOf,
-	valuesOf,
+import type { Actor, ClientSession, ObjectId } from "./common";
+import { WorkshopError } from "./common";
+import type {
+	DesignDoc,
+	DesignFields,
+	DesignPlan,
+	DesignRecord,
+	DesignSource,
 } from "./design-record";
-import { attachUpload, findAttachableUpload, type UploadDoc } from "./uploads";
+import { blankDesign as blank, recordOf, valuesOf } from "./design-record";
+import type { UploadDoc } from "./uploads";
+import { attachUpload, findAttachableUpload } from "./uploads";
 
 const invalid = (code: string, message: string) =>
 	new WorkshopError(422, code, message);

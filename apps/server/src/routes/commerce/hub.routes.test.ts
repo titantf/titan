@@ -12,10 +12,9 @@ import type {
 } from "@hype/contracts/ledger";
 import type { CursorPage } from "@hype/contracts/pagination";
 import { LedgerEntryModel, ProfileModel } from "@hype/db";
-
+import type { Oid } from "../../services/commerce/test-helpers";
 import {
 	makeUser,
-	type Oid,
 	setupTestDb,
 	testDbUrl,
 } from "../../services/commerce/test-helpers";

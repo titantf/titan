@@ -11,7 +11,8 @@ import { PageContainer } from "@/components/site/page-header";
 import { formatCredits, formatNumber } from "@/lib/format";
 
 import { GuildBanner } from "../banner/guild-banner";
-import { type GuildLinks, GuildsNav } from "../guilds-nav";
+import type { GuildLinks } from "../guilds-nav";
+import { GuildsNav } from "../guilds-nav";
 import { TROPHY_NAMES, TrophyArt } from "../hq/trophy-art";
 import { guildVars, MedalDisc, Moved } from "../parts";
 import type { RewardLine, WeekResults } from "../types";

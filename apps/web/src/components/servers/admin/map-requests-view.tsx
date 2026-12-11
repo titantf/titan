@@ -26,8 +26,8 @@ import { SimpleSelect } from "@/components/admin/simple-select";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-
-import { MapRequestDialog, type RequestDecision } from "./map-request-dialog";
+import type { RequestDecision } from "./map-request-dialog";
+import { MapRequestDialog } from "./map-request-dialog";
 import {
 	emptyRequestsCopy,
 	REQUEST_SORT_OPTIONS,
@@ -39,7 +39,8 @@ import {
 	typeOf,
 	typeParam,
 } from "./map-request-filters";
-import { MapRequestRow, type RequestAction } from "./map-request-row";
+import type { RequestAction } from "./map-request-row";
+import { MapRequestRow } from "./map-request-row";
 import {
 	LoadError,
 	SkeletonRows,

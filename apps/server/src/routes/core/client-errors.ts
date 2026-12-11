@@ -6,8 +6,8 @@
 // digest and the request id the client last saw.
 import { Hono } from "hono";
 import { z } from "zod";
-
-import { type AppEnv, rateLimit, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { rateLimit, validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 
 const text = (max: number) =>

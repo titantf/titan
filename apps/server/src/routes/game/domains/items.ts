@@ -15,7 +15,8 @@ import {
 	ObjectIdString,
 	SteamId64,
 } from "@hype/game-contract";
-import { type Context, Hono } from "hono";
+import type { Context } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
 
 import { notFound, validate } from "../../../lib/http";
@@ -27,7 +28,8 @@ import {
 	itemDefinition,
 	playerOf,
 } from "../../../services/game/items/reads";
-import { type GameEnv, perServerLimit } from "../auth";
+import type { GameEnv } from "../auth";
+import { perServerLimit } from "../auth";
 import { assertPrivateRead } from "../private-reads";
 
 /** The player, when present on the calling server (private visibility). */

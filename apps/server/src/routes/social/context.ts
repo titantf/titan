@@ -1,7 +1,7 @@
 // Viewer helpers shared by the social routers.
 import { hasRole } from "@hype/auth";
-
-import { type AppContext, currentProfile, currentUser } from "../../lib/http";
+import type { AppContext } from "../../lib/http";
+import { currentProfile, currentUser } from "../../lib/http";
 import type { Viewer } from "../../services/social/viewer";
 
 /** Signed-in viewer (or null) for read endpoints. */

@@ -4,7 +4,8 @@
 import type { HudBase } from "../base/base-dir";
 import type { PanelRef } from "../catalogue/types";
 import { normalisePath, resolveRelative } from "../paths";
-import { findPath, type KvPair, rootBlock } from "../vdf/model";
+import type { KvPair } from "../vdf/model";
+import { findPath, rootBlock } from "../vdf/model";
 import { parseVdf } from "../vdf/parse";
 import { resolveFile } from "../vdf/resolve";
 

@@ -7,9 +7,10 @@ import type {
 	CreationKind,
 	Visibility,
 } from "@hype/contracts/tf2-creations/common";
-import { Tf2CreationModel, type Tf2CreationRecord } from "@hype/db";
-
-import { loadUserCards, type UserCard } from "../../core/user-cards";
+import type { Tf2CreationRecord } from "@hype/db";
+import { Tf2CreationModel } from "@hype/db";
+import type { UserCard } from "../../core/user-cards";
+import { loadUserCards } from "../../core/user-cards";
 
 /** Stored fields every response needs, besides the payload. */
 export const META_FIELDS = [

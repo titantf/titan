@@ -1,14 +1,8 @@
 // Blog + patch notes endpoints (blog.php, patch.php).
 import { Hono } from "hono";
 import { z } from "zod";
-
-import {
-	type AppEnv,
-	objectId,
-	rateLimit,
-	requireRole,
-	validate,
-} from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { objectId, rateLimit, requireRole, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {

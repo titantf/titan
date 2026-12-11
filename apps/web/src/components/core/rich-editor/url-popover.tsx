@@ -7,7 +7,8 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@hype/ui/components/popover";
-import { type ReactElement, type ReactNode, useId, useState } from "react";
+import type { ReactElement, ReactNode } from "react";
+import { useId, useState } from "react";
 
 const HAS_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/iu;
 const SITE_PATH_RE = /^\//u;

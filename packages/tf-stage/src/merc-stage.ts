@@ -12,18 +12,19 @@ import type { TfClass } from "@hype/tf-equipped";
 import { CLASS_HEIGHTS, CLASS_YAW, STAGE_YAW } from "./classes";
 import type { StageItem } from "./dress";
 import type { LightId } from "./lighting";
-import { type BuiltMerc, buildMerc, type MercPose } from "./merc-build";
+import type { BuiltMerc, MercPose } from "./merc-build";
+import { buildMerc } from "./merc-build";
 import { blobShadow, shadowTexture } from "./room";
-import {
-	createStageCore,
-	prefersReducedMotion,
-	type StageCoreOptions,
-} from "./stage-core";
-import { fetchStances, type Stances } from "./stance";
+import type { StageCoreOptions } from "./stage-core";
+import { createStageCore, prefersReducedMotion } from "./stage-core";
+import type { Stances } from "./stance";
+import { fetchStances } from "./stance";
 import type { TeamId } from "./team";
 import { createTurner } from "./turn";
-import { type UnusualEffectId, unusualId } from "./unusual-ids";
-import { type UnusualHalo, unusualHalo } from "./unusual-sprite";
+import type { UnusualEffectId } from "./unusual-ids";
+import { unusualId } from "./unusual-ids";
+import type { UnusualHalo } from "./unusual-sprite";
+import { unusualHalo } from "./unusual-sprite";
 
 export interface MercStageOptions extends StageCoreOptions {
 	/** Drag to turn, click to spin. On by default. */

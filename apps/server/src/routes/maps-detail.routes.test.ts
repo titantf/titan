@@ -10,8 +10,8 @@ import {
 	expect,
 	test,
 } from "bun:test";
-
-import { type MapDetail, mapDetailSchema } from "@hype/contracts/maps";
+import type { MapDetail } from "@hype/contracts/maps";
+import { mapDetailSchema } from "@hype/contracts/maps";
 
 import {
 	clearTestDatabase,

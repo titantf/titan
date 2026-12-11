@@ -1,9 +1,6 @@
 import { plainText } from "@hype/contracts/colour-codes";
-import {
-	formatSerial,
-	type ItemHistory,
-	parseSerial,
-} from "@hype/contracts/item-history";
+import type { ItemHistory } from "@hype/contracts/item-history";
+import { formatSerial, parseSerial } from "@hype/contracts/item-history";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";

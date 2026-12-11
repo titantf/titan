@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 import { SETTINGS_TABS, SettingsNav } from "@/components/core/settings-nav";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { toast } from "@/lib/toast";
@@ -10,8 +11,8 @@ import type { RecoveryActions } from "./lost-phone";
 import { PreviewActions } from "./preview-actions";
 import { PreviewBar, PreviewSignIn } from "./preview-parts";
 import { recoveryRemovesAt } from "./prompt-state";
+import type { PreviewState } from "./sample-two-step";
 import {
-	type PreviewState,
 	SAMPLE_NEW_CODES,
 	SAMPLE_PLAYER,
 	SAMPLE_SETUP,

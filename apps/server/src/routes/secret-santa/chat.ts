@@ -6,9 +6,8 @@
 import type { SantaThreadView } from "@hype/contracts/secret-santa";
 import { SANTA_CHAT_PER_MINUTE } from "@hype/contracts/secret-santa";
 import { Hono } from "hono";
-
+import type { AppEnv } from "../../lib/http";
 import {
-	type AppEnv,
 	currentUser,
 	forbidden,
 	rateLimit,

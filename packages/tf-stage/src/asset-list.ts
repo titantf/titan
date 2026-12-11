@@ -17,7 +17,8 @@ import {
 	stanceUrl,
 } from "./assets";
 import type { ClassCatalog } from "./catalog";
-import { type MapsIndex, mapFileUrl, mapsIndexUrl } from "./maps";
+import type { MapsIndex } from "./maps";
+import { mapFileUrl, mapsIndexUrl } from "./maps";
 
 /** The teams with a skin index of their own (RED is the models' own look). */
 export const SKIN_TEAMS = ["blu"] as const;

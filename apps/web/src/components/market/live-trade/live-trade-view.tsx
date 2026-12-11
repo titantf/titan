@@ -15,15 +15,12 @@ import { TradeActions } from "./trade-actions";
 import { TradeChat } from "./trade-chat";
 import { TradeDone, TradeEnded } from "./trade-ending";
 import { InviteWaiting } from "./trade-invite";
-import {
-	allowed,
-	isLive,
-	type TradeState,
-	type ViewerAction,
-} from "./trade-machine";
+import type { TradeState, ViewerAction } from "./trade-machine";
+import { allowed, isLive } from "./trade-machine";
 import { CalmNotices, swapsToCheck } from "./trade-notices";
 import { TradeTable } from "./trade-table";
-import { type LiveTradeSession, otherSeat, type TradeMessage } from "./types";
+import type { LiveTradeSession, TradeMessage } from "./types";
+import { otherSeat } from "./types";
 
 type Pane = "main" | "chat";
 

@@ -1,13 +1,8 @@
 // Casino leaderboard (casino.php): the top players by score with their
 // coinflip, jackpot, break-the-safe and lottery records.
 import type { CasinoRow } from "@hype/contracts/stats";
-import {
-	CoinflipModel,
-	JackpotModel,
-	LotteryModel,
-	type mongoose,
-	SafeModel,
-} from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { CoinflipModel, JackpotModel, LotteryModel, SafeModel } from "@hype/db";
 
 import {
 	addNameTags,
@@ -15,7 +10,8 @@ import {
 	playerRef,
 	topProfilesByScore,
 } from "./player-ref";
-import { GLOBAL_SCOPE, type Scope, scopeFilter } from "./scope";
+import type { Scope } from "./scope";
+import { GLOBAL_SCOPE, scopeFilter } from "./scope";
 import { countByUserField } from "./sources";
 
 /** Finished coinflips each user took part in (host or participant). */

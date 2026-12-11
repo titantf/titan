@@ -12,7 +12,8 @@ import {
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { ItemImage } from "@/components/market/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";

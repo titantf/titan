@@ -1,11 +1,11 @@
 "use client";
 
-import {
-	CLIMB_ERRORS,
-	type ClimbClass,
-	type ClimbFinishResult,
-	type ClimbRunView,
+import type {
+	ClimbClass,
+	ClimbFinishResult,
+	ClimbRunView,
 } from "@hype/contracts/climb";
+import { CLIMB_ERRORS } from "@hype/contracts/climb";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 

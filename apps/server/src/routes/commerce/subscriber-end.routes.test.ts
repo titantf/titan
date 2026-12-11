@@ -9,9 +9,8 @@ import type {
 	EndSubscriptionResult,
 	SubscriberPage,
 } from "@hype/contracts/staff-people";
-
+import type { Cast, TestUser } from "../../testing/staff-people-harness";
 import {
-	type Cast,
 	call,
 	db,
 	errorCode,
@@ -22,7 +21,6 @@ import {
 	setPlus,
 	setUpCast,
 	subscriber,
-	type TestUser,
 	tearDown,
 } from "../../testing/staff-people-harness";
 

@@ -5,10 +5,8 @@
 // and the in-game ConTracker text. Every gate is shown before sending (level
 // and account age with the player's own numbers, credits, limits); the
 // server checks all of it again.
-import {
-	PLAYER_CONTRACT_LIMITS as L,
-	type PlayerContractLawCode,
-} from "@hype/contracts/player-contract-rules";
+import type { PlayerContractLawCode } from "@hype/contracts/player-contract-rules";
+import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contract-rules";
 import type {
 	PlayerContractCreateResult,
 	PlayerContractOptions,

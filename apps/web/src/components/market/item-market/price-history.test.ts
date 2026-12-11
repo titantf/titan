@@ -1,12 +1,11 @@
 import { describe, expect, test } from "bun:test";
-
+import type { PricePoint } from "./price-history";
 import {
 	bucketLabel,
 	chartGeometry,
 	DAY_MS,
 	formatPercent,
 	nearestIndex,
-	type PricePoint,
 	percentChange,
 	priceScale,
 	summarize,

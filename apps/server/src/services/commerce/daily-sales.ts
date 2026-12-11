@@ -9,10 +9,9 @@
 // puts one on items that have none, so a sale staff set by hand is never
 // touched. The unique `day` and the transaction make a rotation happen once.
 import { randomInt } from "node:crypto";
-
+import type { DailySaleSettings } from "@hype/contracts/daily-sales";
 import {
 	DAILY_SALE_DEFAULTS,
-	type DailySaleSettings,
 	dailySaleSettingsSchema,
 } from "@hype/contracts/daily-sales";
 import {
@@ -22,21 +21,17 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
 import { invalidateStoreCatalog } from "../inventory/catalog-cache";
 import { SHOP_CATEGORIES } from "./constants";
-import {
-	dayBounds,
-	dayKey,
-	pickDailySales,
-	type RandomInt,
-} from "./daily-sales-pick";
+import type { RandomInt } from "./daily-sales-pick";
+import { dayBounds, dayKey, pickDailySales } from "./daily-sales-pick";
 import { CommerceError } from "./errors";
+import type { StoreItemLean } from "./items";
 import {
 	cleanItemName,
 	isShopItem,
-	type StoreItemLean,
 	serializeItem,
 	shopCatalogFilter,
 } from "./items";

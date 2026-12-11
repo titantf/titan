@@ -11,9 +11,9 @@
  * post that is nothing but one heading line renders as bold text at body
  * size instead of a page-sized heading.
  */
+import type { LegacyTextDoc } from "@hype/db/lib/legacy-content";
 import {
 	isLegacyDoc,
-	type LegacyTextDoc,
 	legacyAwareText,
 	maskSpoilers,
 } from "@hype/db/lib/legacy-content";

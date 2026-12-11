@@ -5,10 +5,8 @@
 // (components/workshop/designer/tf2-chat.tsx), the one the Item Designer and
 // the submission page use. Nothing else in the editor imports from
 // components/workshop.
-import {
-	type ItemKindId,
-	parseItemFunction,
-} from "@hype/contracts/staff-item-kinds";
+import type { ItemKindId } from "@hype/contracts/staff-item-kinds";
+import { parseItemFunction } from "@hype/contracts/staff-item-kinds";
 import { decodeTagText, parseTagItemName } from "@hype/contracts/workshop-tags";
 
 import {

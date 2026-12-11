@@ -17,7 +17,8 @@ import {
 	OtherPlatforms,
 	useLauncherChoice,
 } from "./launcher-download";
-import { LAUNCHER_SHOT, type LauncherShot } from "./launcher-shot";
+import type { LauncherShot } from "./launcher-shot";
+import { LAUNCHER_SHOT } from "./launcher-shot";
 import {
 	LAUNCHER_STRIP_CLOSED,
 	LAUNCHER_STRIP_COOKIE,

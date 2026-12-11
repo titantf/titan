@@ -7,7 +7,8 @@ import { renderEffectTemplate } from "@hype/contracts/item-effect-functions";
 import type { ReactNode } from "react";
 
 import { BubbleArt } from "./bubble-art";
-import { type EffectItem, effectItemOf } from "./effect-art";
+import type { EffectItem } from "./effect-art";
+import { effectItemOf } from "./effect-art";
 
 /** TF2 chat colours as the Titan plugins print them (titan-chat). */
 const RED_NAME = "#b8383b";

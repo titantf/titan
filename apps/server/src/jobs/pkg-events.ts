@@ -2,7 +2,8 @@
 import { startDailyRaid } from "../services/events/reports";
 import { adventJobs } from "./pkg-advent";
 import { secretSantaJobs } from "./secret-santa";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 /** Legacy dailyraid.php: pick a new 2x gems/XP gamemode every day. */
 const dailyRaid = defineJob({

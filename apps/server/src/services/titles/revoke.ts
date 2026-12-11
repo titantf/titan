@@ -9,8 +9,8 @@ import { titleDef } from "@hype/contracts/titles-catalog";
 import { DailyTitleModel } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
 import { notify } from "../core/notifications";
 
 import { refreshGameTitles } from "./game-tag";

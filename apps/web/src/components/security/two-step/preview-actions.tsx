@@ -6,11 +6,8 @@ import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import type { CodeGate } from "./code-gate";
-import {
-	type CodeCheck,
-	needsCode,
-	type ProtectionChoices,
-} from "./protection";
+import type { CodeCheck, ProtectionChoices } from "./protection";
+import { needsCode } from "./protection";
 import { SAMPLE_SALE } from "./sample-two-step";
 import type { VerifyFailure, VerifyRequest } from "./types";
 

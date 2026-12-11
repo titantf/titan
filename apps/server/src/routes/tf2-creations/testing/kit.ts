@@ -8,10 +8,8 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
 import { TF2_CREATIONS_API_PATH } from "@hype/contracts/tf2-creations/common";
-import {
-	type Loadout,
-	loadoutContract,
-} from "@hype/contracts/tf2-creations/loadout";
+import type { Loadout } from "@hype/contracts/tf2-creations/loadout";
+import { loadoutContract } from "@hype/contracts/tf2-creations/loadout";
 
 import {
 	clearTestDatabase,

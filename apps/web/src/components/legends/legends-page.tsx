@@ -7,15 +7,12 @@ import { PAGE_FLUSH } from "@/components/site/page-header";
 
 import { LegendsChapter } from "./legends-chapter";
 import { LegendsComic } from "./legends-comic";
-import {
-	CHAPTERS,
-	type ChapterScene,
-	chapterCopy,
-	UPDATE_NAME,
-} from "./legends-data";
+import type { ChapterScene } from "./legends-data";
+import { CHAPTERS, chapterCopy, UPDATE_NAME } from "./legends-data";
 import { LegendsHall } from "./legends-hall";
 import { LegendsHeroScene } from "./legends-hero-scene";
-import { LegendsNav, type NavStop } from "./legends-nav";
+import type { NavStop } from "./legends-nav";
+import { LegendsNav } from "./legends-nav";
 import { LegendsNotes } from "./legends-notes";
 import { LegendsThenNow } from "./legends-then-now";
 import { LoadoutScene } from "./scenes/loadout-scene";

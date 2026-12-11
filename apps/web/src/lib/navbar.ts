@@ -25,13 +25,12 @@
  * src/navbar.css from the `--navbar-*` properties on <html>.
  */
 import type { CSSProperties } from "react";
-
+import type { Rgb } from "./contrast";
 import {
 	BLACK,
 	contrastRatio,
 	MIN_CONTRAST,
 	mix,
-	type Rgb,
 	shiftToContrast,
 	toHex,
 	toRgb,

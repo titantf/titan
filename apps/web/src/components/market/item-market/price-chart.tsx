@@ -1,24 +1,17 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import {
-	type KeyboardEvent,
-	type PointerEvent,
-	useId,
-	useMemo,
-	useState,
-} from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
+import { useId, useMemo, useState } from "react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { useHydrated } from "@/components/servers/sparkline-chart";
 import { countLabel, formatCredits } from "@/lib/format";
-
+import type { PricePoint, PriceRange } from "./price-history";
 import {
 	bucketLabel,
 	chartGeometry,
 	nearestIndex,
-	type PricePoint,
-	type PriceRange,
 	timeTicks,
 } from "./price-history";
 

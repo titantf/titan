@@ -2,9 +2,10 @@
 // and test writes one line to the staff log (/admin/logs) and one to the
 // page's own "Recent changes" list, in the caller's transaction.
 import type { FeedAction, FeedLogEntry } from "@hype/contracts/news";
-import { type mongoose, NewsFeedLogModel } from "@hype/db";
-
-import { logStaffAction, type StaffActor } from "../../admin/logs";
+import type { mongoose } from "@hype/db";
+import { NewsFeedLogModel } from "@hype/db";
+import type { StaffActor } from "../../admin/logs";
+import { logStaffAction } from "../../admin/logs";
 
 /** Lines the admin page lists. */
 export const FEED_LOG_LIMIT = 20;

@@ -16,7 +16,8 @@ import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
 
 import { ActivityFeed } from "./feed";
-import { type ProfileTab, parseProfileTab } from "./profile-tab";
+import type { ProfileTab } from "./profile-tab";
+import { parseProfileTab } from "./profile-tab";
 import type { FeedPage } from "./types";
 
 // Only the open tab mounts, so the other tabs load as their own chunks when

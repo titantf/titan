@@ -15,13 +15,12 @@ import type {
 	ReferralState,
 	ReferralsOverview,
 } from "@hype/contracts/referrals";
+import type { mongoose, ReferralStatus } from "@hype/db";
 import {
 	GamePlaytimeDayModel,
-	type mongoose,
 	ProfileModel,
 	REFERRAL_REWARD_GEMS,
 	ReferralModel,
-	type ReferralStatus,
 	UserModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";

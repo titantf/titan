@@ -17,7 +17,8 @@ import { parseApiResponse } from "@/lib/api-client";
 import { orNotFound } from "@/lib/page-read";
 
 import { DROPS_PATH, DROPS_SUMMARY_PATH, parseDropFilters } from "./drop-text";
-import { type DropsReads, dropsMetadata, loadDrops } from "./drops-data";
+import type { DropsReads } from "./drops-data";
+import { dropsMetadata, loadDrops } from "./drops-data";
 
 const PAGE_SOURCE = readFileSync(
 	join(import.meta.dir, "../../../app/(site)/drops/page.tsx"),

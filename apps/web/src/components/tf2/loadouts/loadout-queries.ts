@@ -11,8 +11,8 @@ import type {
 	Visibility,
 } from "@hype/contracts/tf2-creations/index";
 import type { TfClass } from "@hype/tf-stage";
+import type { InfiniteData } from "@tanstack/react-query";
 import {
-	type InfiniteData,
 	useInfiniteQuery,
 	useMutation,
 	useQueryClient,

@@ -2,12 +2,12 @@
 // Activity, Forum). Read-only lookups on other packages' models, registered
 // with core's search registry so `/api/core/search` returns every section in
 // the legacy order. Packages may replace a section by registering the same key.
+import type { mongoose } from "@hype/db";
 import {
 	DELETED,
 	ForumThreadModel,
 	GameServerModel,
 	itemSearchName,
-	type mongoose,
 	PostModel,
 	ProfileModel,
 	StoreItemModel,
@@ -19,11 +19,8 @@ import {
 	searchPatchNotes,
 } from "../social/content-search-providers";
 import { contentExcerpt } from "../social/content-text";
-import {
-	escapeRegex,
-	registerSearchProvider,
-	type SearchResult,
-} from "./search";
+import type { SearchResult } from "./search";
+import { escapeRegex, registerSearchProvider } from "./search";
 import { phraseSearch, SEARCH_MAX_TIME_MS } from "./text-search";
 
 async function searchServers(

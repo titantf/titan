@@ -19,10 +19,8 @@ import { auth } from "../../services";
 import type { EventDoc } from "../../services/secret-santa/common";
 import { runMatch } from "../../services/secret-santa/matching";
 import { createEvent } from "../../services/secret-santa/schedule";
-import {
-	type FixtureStage,
-	scheduleForStage,
-} from "../../services/secret-santa/stage-fixture";
+import type { FixtureStage } from "../../services/secret-santa/stage-fixture";
+import { scheduleForStage } from "../../services/secret-santa/stage-fixture";
 
 const app = createApp();
 const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;

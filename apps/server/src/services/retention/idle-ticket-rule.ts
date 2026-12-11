@@ -21,12 +21,8 @@
 // (support/notify.ts); no Discord alert and no email per close. Nothing
 // there can undo or fail the close: a ticket without an author gets no
 // notification, and a notification that fails is logged and skipped.
-import {
-	type mongoose,
-	SupportReplyModel,
-	SupportTicketModel,
-	TICKET_STATUS,
-} from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { SupportReplyModel, SupportTicketModel, TICKET_STATUS } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logEvent } from "../../lib/request-log";

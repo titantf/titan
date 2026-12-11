@@ -6,12 +6,12 @@ import { CheckIcon } from "lucide-react";
 import { itemImageUrl } from "@/lib/items";
 
 import { LockerDoor } from "../art/locker-door";
-import {
-	type LockerMatchBoard as Board,
-	type LockerKind,
-	type LockerMatchMove,
-	PAIRS,
+import type {
+	LockerMatchBoard as Board,
+	LockerKind,
+	LockerMatchMove,
 } from "../rules/locker-match";
+import { PAIRS } from "../rules/locker-match";
 
 const COLUMNS = 4;
 

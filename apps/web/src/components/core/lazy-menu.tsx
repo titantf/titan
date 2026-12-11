@@ -1,12 +1,7 @@
 "use client";
 
-import {
-	cloneElement,
-	type ReactNode,
-	Suspense,
-	useState,
-	useTransition,
-} from "react";
+import type { ReactNode } from "react";
+import { cloneElement, Suspense, useState, useTransition } from "react";
 import type { TriggerElement } from "./lazy-dialog";
 
 /**

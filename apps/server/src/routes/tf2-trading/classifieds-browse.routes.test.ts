@@ -4,11 +4,8 @@
 // classifieds-book.routes.test.ts, posting and editing in
 // classifieds-write.routes.test.ts.
 import { describe, expect, test } from "bun:test";
-
-import {
-	type ClassifiedPage,
-	classifiedPageSchema,
-} from "@hype/contracts/tf2-trading/classified";
+import type { ClassifiedPage } from "@hype/contracts/tf2-trading/classified";
+import { classifiedPageSchema } from "@hype/contracts/tf2-trading/classified";
 import { BUMP_COOLDOWN_MS } from "@hype/contracts/tf2-trading/posts";
 
 import {

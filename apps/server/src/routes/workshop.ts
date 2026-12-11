@@ -12,8 +12,8 @@
 import { WORKSHOP_FILTER_TYPES } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
+import type { AppEnv } from "../lib/http";
 import {
-	type AppEnv,
 	cacheFor,
 	rateLimit,
 	requireRole,

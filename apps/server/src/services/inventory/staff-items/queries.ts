@@ -2,10 +2,10 @@
 // counts for its chips and tiles, one item with its facts and history, and
 // the lists the editor needs.
 import { ITEM_QUALITIES } from "@hype/contracts/items";
+import type { ItemKindGroup } from "@hype/contracts/staff-item-kinds";
 import {
 	ITEM_EXP_MAX,
 	ITEM_GIFT_MAX_DOLLARS,
-	type ItemKindGroup,
 } from "@hype/contracts/staff-item-kinds";
 import { STAFF_ITEM_PRICE_MAX } from "@hype/contracts/staff-item-registry";
 import type {
@@ -20,14 +20,10 @@ import { escapeRegex, isObjectIdString } from "@hype/db/lib/text";
 import { CONSUMABLE_FUNCTIONS } from "@hype/game-contract";
 
 import { LOADOUT_SLOTS, slotsForType } from "../catalog";
-import { type SortDir, sortSpec } from "../sort";
-import {
-	type StaffItemChangeDoc,
-	type StaffItemDoc,
-	toStaffItemChange,
-	toStaffItemRecord,
-	toStaffItemRow,
-} from "./dto";
+import type { SortDir } from "../sort";
+import { sortSpec } from "../sort";
+import type { StaffItemChangeDoc, StaffItemDoc } from "./dto";
+import { toStaffItemChange, toStaffItemRecord, toStaffItemRow } from "./dto";
 import {
 	factsOf,
 	listedByItem,

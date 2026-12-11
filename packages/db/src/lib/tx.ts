@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-
-import mongoose, { type ClientSession } from "mongoose";
+import type { ClientSession } from "mongoose";
+import mongoose from "mongoose";
 
 export interface TxOptions {
 	/**

@@ -3,7 +3,8 @@
 import { z } from "zod";
 
 import { button, paragraph, renderLayout } from "./layout";
-import { EmailDataError, type Template } from "./registry";
+import type { Template } from "./registry";
+import { EmailDataError } from "./registry";
 
 const PARAGRAPH_BREAK = /\n\s*\n/;
 

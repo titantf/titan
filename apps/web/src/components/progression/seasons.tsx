@@ -12,7 +12,8 @@ import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { SimpleSelect } from "@/components/admin/simple-select";
-import { type Column, DataTable } from "@/components/stats/data-table";
+import type { Column } from "@/components/stats/data-table";
+import { DataTable } from "@/components/stats/data-table";
 import { flagEmoji } from "@/components/stats/format";
 import { PlayerCell } from "@/components/stats/player-cell";
 import { formatNumber } from "@/lib/format";

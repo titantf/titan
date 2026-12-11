@@ -1,14 +1,8 @@
 /// <reference types="bun" />
 
 import { describe, expect, test } from "bun:test";
-
-import {
-	buildBody,
-	type FieldSpec,
-	parseCents,
-	parseWhole,
-	toWire,
-} from "./staff-fields";
+import type { FieldSpec } from "./staff-fields";
+import { buildBody, parseCents, parseWhole, toWire } from "./staff-fields";
 
 describe("staff console fields", () => {
 	test("whole numbers only, spaces trimmed", () => {

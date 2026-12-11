@@ -2,9 +2,9 @@
 // public). Client components read the same endpoint through
 // hooks/use-flags.ts. A failed read gives the registry defaults, so a feature
 // that ships switched off (default false) stays hidden when the API is down.
+import type { FeatureFlags } from "@hype/contracts/flag-registry";
 import {
 	defaultFeatureFlags,
-	type FeatureFlags,
 	overlayFeatureFlags,
 } from "@hype/contracts/flag-registry";
 import { cache } from "react";

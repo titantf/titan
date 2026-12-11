@@ -10,9 +10,8 @@ import {
 } from "@/components/core/setting-controls";
 import { useSaveSettings } from "@/components/core/use-settings";
 import { fmtDate } from "@/components/social/content-cards";
+import type { Birthday, BirthdaySettings } from "./birthday";
 import {
-	type Birthday,
-	type BirthdaySettings,
 	daysInMonth,
 	daysUntilBirthday,
 	formatBirthday,

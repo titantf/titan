@@ -7,13 +7,8 @@ import { NativeSelect } from "@hype/ui/components/native-select";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, SearchIcon, Trash2Icon, XIcon } from "lucide-react";
 import type { RefObject } from "react";
-
-import {
-	KIND_FILTERS,
-	type ModCounts,
-	REASON_LABEL,
-	REMOVE_REASONS,
-} from "./moderation-logic";
+import type { ModCounts } from "./moderation-logic";
+import { KIND_FILTERS, REASON_LABEL, REMOVE_REASONS } from "./moderation-logic";
 import type { ModFilters, ModView } from "./types";
 
 const VIEWS: { label: string; value: ModView }[] = [

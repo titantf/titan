@@ -2,7 +2,8 @@
 // author's cancel and the lifecycle job. Each is a conditional update on the
 // status (and bumps `rev`), so a second or concurrent caller changes nothing.
 import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contracts";
-import { ContractModel, type mongoose, PlayerContractModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { ContractModel, PlayerContractModel } from "@hype/db";
 
 import { removeOffers, syncOffers } from "./slots";
 

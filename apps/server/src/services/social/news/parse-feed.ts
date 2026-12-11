@@ -10,13 +10,13 @@ import {
 
 import { FeedFetchError, fetchErrorFrom } from "./errors";
 import { feedTextToPlain, httpUrl } from "./text";
+import type { XmlElement } from "./xml";
 import {
 	child,
 	childrenNamed,
 	childText,
 	deepText,
 	parseXml,
-	type XmlElement,
 	XmlError,
 } from "./xml";
 

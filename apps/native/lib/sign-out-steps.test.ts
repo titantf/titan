@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-
-import { runSignOut, type SignOutSteps } from "./sign-out-steps";
+import type { SignOutSteps } from "./sign-out-steps";
+import { runSignOut } from "./sign-out-steps";
 
 function steps(overrides: Partial<SignOutSteps> = {}) {
 	const calls: string[] = [];

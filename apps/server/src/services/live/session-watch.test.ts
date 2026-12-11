@@ -6,17 +6,10 @@ import { routeAccepts } from "../../jobs/stream/watcher";
 import type { ChangeEvent } from "../../lib/change-stream";
 import { ANONYMOUS_VIEWER } from "./audience";
 import type { LiveCloseReason } from "./connection";
-import {
-	liveControlRoutes,
-	type SessionSweepDeps,
-	sweepLiveSessions,
-} from "./session-watch";
-import {
-	type LiveStreamOwner,
-	openLiveStreams,
-	releaseLiveStream,
-	takeLiveStream,
-} from "./streams";
+import type { SessionSweepDeps } from "./session-watch";
+import { liveControlRoutes, sweepLiveSessions } from "./session-watch";
+import type { LiveStreamOwner } from "./streams";
+import { openLiveStreams, releaseLiveStream, takeLiveStream } from "./streams";
 import { oid } from "./test-helpers";
 
 let ipSeq = 0;

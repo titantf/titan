@@ -16,11 +16,11 @@
 // games, and anything about copies that were used or destroyed. A chain of
 // steps that does not link up to the current owner is not written at all
 // (counted in `skippedSteps`): nothing is guessed.
+import type { mongoose } from "@hype/db";
 import {
 	BankItemModel,
 	InventoryItemModel,
 	MarketListingModel,
-	type mongoose,
 	TradeItemModel,
 	TradeOfferModel,
 } from "@hype/db";

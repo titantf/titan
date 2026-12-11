@@ -5,7 +5,8 @@
 // `tf/custom/titan-<key>/`. One document per pack holds the *current*
 // manifest; publishing replaces it (the desktop client diffs by sha256, so
 // only changed files are re-downloaded).
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

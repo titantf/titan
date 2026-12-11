@@ -11,8 +11,8 @@ import {
 	adventYearParamSchema,
 } from "@hype/contracts/advent";
 import { Hono } from "hono";
-
-import { type AppEnv, requireRole, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { requireRole, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";

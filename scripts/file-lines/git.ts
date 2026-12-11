@@ -5,7 +5,8 @@ import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "bun";
 import { BASELINE_PATH } from "./config";
-import { type Baseline, countLines, type FileLines } from "./rule";
+import type { Baseline, FileLines } from "./rule";
+import { countLines } from "./rule";
 
 export const ROOT = join(import.meta.dir, "..", "..");
 

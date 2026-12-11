@@ -13,7 +13,8 @@ import {
 } from "@hype/db";
 
 import { calendarFields } from "./calendar";
-import { addDays, DAY_MS, dayStart, type PartLike, utcDayKey } from "./rules";
+import type { PartLike } from "./rules";
+import { addDays, DAY_MS, dayStart, utcDayKey } from "./rules";
 import type { AdventViewerRef } from "./state";
 
 export const CREDITS_DOOR: PartLike[] = [{ amount: 1000, kind: "credits" }];

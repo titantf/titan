@@ -10,6 +10,7 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import type { InventoryEntry } from "@/components/market/types";
 
 import { ExpanderPreview } from "./expander-preview";
+import type { ShelfUsage } from "./shelves";
 import {
 	expanderConfirmText,
 	expanderShelves,
@@ -17,7 +18,6 @@ import {
 	freeShelves,
 	pickExpander,
 	SHELF_RULES,
-	type ShelfUsage,
 	shelfCount,
 	shelfState,
 } from "./shelves";

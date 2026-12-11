@@ -2,7 +2,7 @@
 // page and leaderboard, and the staff rename / disband routes (create, join
 // and the member cap are in factions.test.ts).
 import { describe, expect, test } from "bun:test";
-
+import type { TestUser } from "./factions-test-kit";
 import {
 	app,
 	call,
@@ -16,7 +16,6 @@ import {
 	rankOf,
 	ServerLogModel,
 	ServerPlaytimeModel,
-	type TestUser,
 } from "./factions-test-kit";
 
 describe("ranks, kick, leave, transfer", () => {

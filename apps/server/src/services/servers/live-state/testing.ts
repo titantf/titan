@@ -1,7 +1,8 @@
 // Test helpers of the live server state (test-only; never imported by the app).
 import type { mongoose } from "@hype/db";
 import type { A2SInfo } from "../a2s";
-import { type HeartbeatInput, recordHeartbeat } from "../game";
+import type { HeartbeatInput } from "../game";
+import { recordHeartbeat } from "../game";
 
 /** A full heartbeat with neutral defaults. */
 export const heartbeatInput = (

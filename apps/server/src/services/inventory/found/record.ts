@@ -5,7 +5,8 @@
 // { userId, ref.kind, ref.id, method }: a retried or repeated write never
 // makes a second entry (and never fails the grant). A won pot lands in the
 // winner's inventory, so its entries are inventory rows like any other.
-import { FOUND_HEADLINES, type FoundSurface } from "@hype/contracts/found";
+import type { FoundSurface } from "@hype/contracts/found";
+import { FOUND_HEADLINES } from "@hype/contracts/found";
 import { FoundEntryModel, mongoose } from "@hype/db";
 
 import { notify } from "../../core/notifications";

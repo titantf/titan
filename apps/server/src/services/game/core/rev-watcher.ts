@@ -4,18 +4,13 @@
 // reopen with backoff, history-lost recovery, health); batching lives in
 // ./rev-batcher.ts, the change to bump mapping in ./rev-changes.ts.
 import { mongoose } from "@hype/db";
-
-import {
-	type ChangeStreamLike,
-	isHistoryLost,
-	reopenDelayMs,
-	type WatchFn,
-} from "../../../lib/change-stream";
+import type { ChangeStreamLike, WatchFn } from "../../../lib/change-stream";
+import { isHistoryLost, reopenDelayMs } from "../../../lib/change-stream";
 import { logGameError } from "./log";
 import { createRevBatcher } from "./rev-batcher";
+import type { ChangeEvent } from "./rev-changes";
 import {
 	beforeImageCollections,
-	type ChangeEvent,
 	GAME_EVENTS_COLLECTION,
 	watchedCollections,
 } from "./rev-changes";

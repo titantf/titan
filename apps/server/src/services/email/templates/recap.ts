@@ -2,9 +2,8 @@
 // seasons are calendar months), a standalone season result, the account
 // birthday. Optional stats are left out when the data does not exist.
 import { z } from "zod";
-
+import type { Block, StatRow } from "./layout";
 import {
-	type Block,
 	button,
 	formatCents,
 	formatDuration,
@@ -13,10 +12,10 @@ import {
 	note,
 	paragraph,
 	renderLayout,
-	type StatRow,
 	statTable,
 } from "./layout";
-import { EmailDataError, type Template } from "./registry";
+import type { Template } from "./registry";
+import { EmailDataError } from "./registry";
 
 function parse<T extends z.ZodType>(
 	kind: string,

@@ -4,10 +4,8 @@
 // strict: a key that is not a registry field or a known flag is refused, so
 // `sold`, `retiredAt`, `searchName` or `legacyId` can never be written.
 import { ITEM_KIND_GROUPS } from "@hype/contracts/staff-item-kinds";
-import {
-	STAFF_ITEM_FIELDS,
-	type StaffItemFieldDef,
-} from "@hype/contracts/staff-item-registry";
+import type { StaffItemFieldDef } from "@hype/contracts/staff-item-registry";
+import { STAFF_ITEM_FIELDS } from "@hype/contracts/staff-item-registry";
 import {
 	STAFF_ITEM_BULK_ACTIONS,
 	STAFF_ITEM_BULK_MAX,

@@ -7,8 +7,8 @@
 
 import { findScreen, HUD_SCREENS } from "@hype/tf-hud";
 import { useRef } from "react";
-
-import { type BoardElement, findPanel } from "@/lib/tf2/hud/frames";
+import type { BoardElement } from "@/lib/tf2/hud/frames";
+import { findPanel } from "@/lib/tf2/hud/frames";
 import { screenExtent } from "@/lib/tf2/hud/geometry";
 import { setPlacement } from "@/lib/tf2/hud/layout";
 import { ratioValue, SCREEN_SHORT } from "@/lib/tf2/hud/look";

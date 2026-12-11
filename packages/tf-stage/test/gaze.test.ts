@@ -1,12 +1,11 @@
 import { describe, expect, test } from "bun:test";
-
+import type { GazeFrame } from "../src/gaze";
 import {
 	aimAt,
 	aimDirection,
 	aimOf,
 	GAZE_PITCH,
 	GAZE_YAW,
-	type GazeFrame,
 	headAim,
 	lookWeight,
 	withinReach,

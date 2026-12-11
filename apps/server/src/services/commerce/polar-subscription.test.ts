@@ -7,7 +7,8 @@ import type { PolarSubscription } from "@hype/auth/lib/polar-hooks";
 import { mongoose, PlusSubscriptionModel } from "@hype/db";
 
 import { handleSubscription } from "./polar";
-import { makeUser, type Oid, profileOf, setupTestDb } from "./test-helpers";
+import type { Oid } from "./test-helpers";
+import { makeUser, profileOf, setupTestDb } from "./test-helpers";
 
 setupTestDb("polar_subscription");
 

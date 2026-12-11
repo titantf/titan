@@ -4,7 +4,8 @@
  * empty marker packet, and everything the server answers before the marker's
  * echo is the command's output (multi-packet answers included).
  */
-import { connect, type Socket } from "node:net";
+import type { Socket } from "node:net";
+import { connect } from "node:net";
 
 const SERVERDATA_AUTH = 3;
 const SERVERDATA_EXECCOMMAND = 2;

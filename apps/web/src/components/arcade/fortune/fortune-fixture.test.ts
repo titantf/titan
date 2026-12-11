@@ -5,8 +5,8 @@
 // API's error codes, and can only be switched on in a development build.
 import { afterEach, describe, expect, test } from "bun:test";
 import { FARM_RULES } from "@hype/contracts/farm-catalog";
+import type { FortuneBuildResult } from "@hype/contracts/fortune";
 import {
-	type FortuneBuildResult,
 	fortuneAttackResultSchema,
 	fortuneAttackTargetResultSchema,
 	fortuneBuildResultSchema,

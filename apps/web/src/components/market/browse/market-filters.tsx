@@ -1,25 +1,21 @@
 "use client";
 
 import type { BrowseFacet, BrowsePage } from "@hype/contracts/market-browse";
+import type { BrowseSort } from "@hype/contracts/market-browse-limits";
 import {
 	BROWSE_MODES,
 	BROWSE_SORTS,
-	type BrowseSort,
 } from "@hype/contracts/market-browse-limits";
 import { Input } from "@hype/ui/components/input";
 import { NativeSelect } from "@hype/ui/components/native-select";
 import { cn } from "@hype/ui/lib/utils";
-import { type ReactNode, useId, useState } from "react";
+import type { ReactNode } from "react";
+import { useId, useState } from "react";
 
 import { isSubmitEnter } from "@/lib/keys";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
-
-import {
-	type MarketFilters,
-	MODE_LABELS,
-	priceCents,
-	SORT_LABELS,
-} from "./filters";
+import type { MarketFilters } from "./filters";
+import { MODE_LABELS, priceCents, SORT_LABELS } from "./filters";
 
 export interface FilterControlsProps {
 	/** Types and qualities on the market now; undefined while the list loads. */

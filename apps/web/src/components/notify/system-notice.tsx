@@ -8,6 +8,7 @@
  */
 import { cn } from "@hype/ui/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
+import type { LucideIcon } from "lucide-react";
 import {
 	ArrowLeftRightIcon,
 	BellIcon,
@@ -15,7 +16,6 @@ import {
 	GiftIcon,
 	HeartIcon,
 	LifeBuoyIcon,
-	type LucideIcon,
 	MessagesSquareIcon,
 	ShoppingBagIcon,
 	StoreIcon,

@@ -3,8 +3,8 @@
 // every page under src/app is visited, including the pages the game API and
 // mobile merges added, with the access level the crawl expects.
 import { describe, expect, test } from "bun:test";
-
-import { buildManifest, type SeedIds } from "./routes";
+import type { SeedIds } from "./routes";
+import { buildManifest } from "./routes";
 
 const NO_IDS: SeedIds = { people: [], routes: {} };
 const manifest = buildManifest(NO_IDS);

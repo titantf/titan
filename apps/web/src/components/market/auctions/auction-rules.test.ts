@@ -2,11 +2,10 @@
 import { describe, expect, test } from "bun:test";
 
 import { clockText, timeLeftText, timeLeftWords } from "./auction-clock";
+import type { AuctionFacts, BidLadder } from "./auction-rules";
 import {
 	AUCTION_RULES,
-	type AuctionFacts,
 	auctionPhase,
-	type BidLadder,
 	bidderLabel,
 	bidProblem,
 	bidSuggestions,

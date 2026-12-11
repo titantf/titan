@@ -10,9 +10,10 @@ import {
 } from "@hype/db";
 import { pick } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
-import { type EventLean, VISIBLE } from "./access";
+import type { EventLean } from "./access";
+import { VISIBLE } from "./access";
+import type { DiscordMessage } from "./discord";
 import {
-	type DiscordMessage,
 	eventsWebhookUrl,
 	hexColor,
 	raidsWebhookUrl,

@@ -12,12 +12,8 @@ import { livePoll } from "@/lib/query-policy";
 
 import { SerialLookup } from "../history/serial-lookup";
 import { ITEMS_KEY } from "../query-keys";
-import {
-	DROPS_SUMMARY_PATH,
-	type DropFilters,
-	dropsHref,
-	parseDropFilters,
-} from "./drop-text";
+import type { DropFilters } from "./drop-text";
+import { DROPS_SUMMARY_PATH, dropsHref, parseDropFilters } from "./drop-text";
 import { DropsFilters } from "./drops-filters";
 import { DropsRiver } from "./drops-river";
 import { DropsSummaryPanel } from "./drops-summary";

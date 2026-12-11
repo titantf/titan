@@ -8,8 +8,8 @@ import type { ContractMeta } from "@hype/contracts/contracts-hub";
 import { DomainError } from "@hype/contracts/errors";
 import { ContractModel, GameContractMetaModel, mongoose } from "@hype/db";
 import { DEFAULT_CONTRACT_TIME_LIMIT_SECONDS } from "@hype/game-contract";
-
-import { logStaffAction, type StaffActor } from "../admin/logs";
+import type { StaffActor } from "../admin/logs";
+import { logStaffAction } from "../admin/logs";
 import { categoryOf } from "../game/challenges-contracts/contract-info";
 
 async function contractLabel(contractId: string): Promise<string> {

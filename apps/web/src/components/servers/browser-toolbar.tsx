@@ -10,8 +10,8 @@ import {
 } from "@hype/ui/components/select";
 import { cn } from "@hype/ui/lib/utils";
 import { SearchIcon, XIcon } from "lucide-react";
-
-import { type Filters, type Kind, SORTS, type SortKey } from "./browser-model";
+import type { Filters, Kind, SortKey } from "./browser-model";
+import { SORTS } from "./browser-model";
 import { Chip } from "./chip";
 
 /** Search, kind tabs, two switches and the order of the server list. */

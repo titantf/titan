@@ -27,18 +27,16 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { grantItems } from "../../../services/inventory";
-import {
-	type EventDoc,
-	SANTA_BLOCKED_FUNCTION_RE,
-} from "../../../services/secret-santa/common";
+import type { EventDoc } from "../../../services/secret-santa/common";
+import { SANTA_BLOCKED_FUNCTION_RE } from "../../../services/secret-santa/common";
 import { runDeadline } from "../../../services/secret-santa/deadline";
 import { autoDeliver } from "../../../services/secret-santa/delivery";
 import { runMatch } from "../../../services/secret-santa/matching";
 import { noticeOpen } from "../../../services/secret-santa/notices";
 import { returnParcel } from "../../../services/secret-santa/parcels";
+import type { FixtureStage } from "../../../services/secret-santa/stage-fixture";
 import {
 	FIXTURE_STAGES,
-	type FixtureStage,
 	isFixtureStage,
 	scheduleForStage,
 } from "../../../services/secret-santa/stage-fixture";

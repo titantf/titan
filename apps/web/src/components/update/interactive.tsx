@@ -1,6 +1,7 @@
 "use client";
 
-import { type CSSProperties, useEffect, useId, useState } from "react";
+import type { CSSProperties } from "react";
+import { useEffect, useId, useState } from "react";
 import { COIN_METALS } from "@/components/achievements/catalog";
 import { AchievementCoin } from "@/components/achievements/coin";
 import { ServicePatch } from "@/components/achievements/service-patch";

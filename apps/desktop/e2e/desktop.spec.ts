@@ -2,7 +2,8 @@
 // at the minimum window size (900×600). Guards the round-3 fixes: console
 // errors, axe, busy installs, settings inputs, error states, layout.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 const PAGES = ["content", "custom", "servers", "account", "settings"] as const;
 

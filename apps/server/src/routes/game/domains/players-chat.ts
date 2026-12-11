@@ -39,9 +39,9 @@ import {
 } from "../../../services/game/players-chat/reads";
 import { refreshRank } from "../../../services/game/players-chat/section";
 import { postBroadcastOf } from "../../../services/market/trade-post-list";
+import type { GameEnv } from "../auth";
 import {
 	defaultLimit,
-	type GameEnv,
 	gameServer,
 	longPollSlots,
 	perServerLimit,

@@ -6,7 +6,8 @@ import { COINFLIP_LINKS } from "@/components/coinflip/nav";
 import type { CoinflipLobby } from "@/components/coinflip/types";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
-import { type PageSearchParams, searchQueryOf } from "@/lib/search-query";
+import type { PageSearchParams } from "@/lib/search-query";
+import { searchQueryOf } from "@/lib/search-query";
 
 export const metadata: Metadata = { title: "Coinflips" };
 

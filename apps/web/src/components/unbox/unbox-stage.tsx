@@ -1,24 +1,18 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import {
-	type CSSProperties,
-	type ReactNode,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { qualityColor } from "@/lib/items";
 import { playSfx, rarityTier, revealSfxFor } from "@/lib/sfx";
 import { hushRevealSounds, RevealCard } from "./reveal-card";
+import type { UnboxItem } from "./types";
 import {
 	CALM_CRATE_TIMING,
 	CRATE_TIMING,
 	planReveal,
 	sortForReveal,
-	type UnboxItem,
 } from "./types";
 import { Burst, CratePit } from "./unbox-crate";
 

@@ -30,13 +30,8 @@ import { readFileSync, statSync } from "node:fs";
 import { serve } from "bun";
 
 import { createDmHelp } from "./dm-reply";
-import {
-	type Activity,
-	GatewayClient,
-	type GatewayDeps,
-	Intent,
-	type SocketLike,
-} from "./presence-gateway";
+import type { Activity, GatewayDeps, SocketLike } from "./presence-gateway";
+import { GatewayClient, Intent } from "./presence-gateway";
 
 export const DEFAULT_PRESENCE_TEXT = "titan.tf";
 export const DEFAULT_HEALTH_HOST = "127.0.0.1";

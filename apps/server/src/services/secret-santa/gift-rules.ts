@@ -12,14 +12,8 @@ import { InventoryItemModel, StoreItemModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 
 import { cleanItemName } from "../commerce/items";
-
-import {
-	type Id,
-	type ObjectId,
-	type ParcelItemDoc,
-	SANTA_BLOCKED_FUNCTION_RE,
-	type Session,
-} from "./common";
+import type { Id, ObjectId, ParcelItemDoc, Session } from "./common";
+import { SANTA_BLOCKED_FUNCTION_RE } from "./common";
 
 export interface GiftDef {
 	_id: ObjectId;

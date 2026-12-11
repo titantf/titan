@@ -8,7 +8,8 @@
 // Items a round holds are `BankItem`s (models/items.ts: a copy taken out of
 // an inventory), referenced by `bankItemId` with a price snapshot (cents);
 // the BankItem carries `locked` + `lockRef`.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { exemptLegacy, legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

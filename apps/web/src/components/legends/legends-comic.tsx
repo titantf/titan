@@ -1,14 +1,15 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import styles from "./legends-comic.module.css";
+import type { Fill, Stroke } from "./legends-comic-panels";
 import {
 	box,
 	C,
 	Cobweb,
 	circ,
 	Dust,
-	type Fill,
 	Fills,
 	Frame,
 	LightsOut,
@@ -16,7 +17,6 @@ import {
 	oval,
 	rack,
 	runner,
-	type Stroke,
 	Strokes,
 	scatter,
 } from "./legends-comic-panels";

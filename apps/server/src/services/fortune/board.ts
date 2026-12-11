@@ -1,8 +1,8 @@
 // A player's board: load (created on first use), the core the pure rules work
 // on, and the one conditional write every board change goes through. The
 // rules live in @hype/contracts/fortune-board; nothing here decides a result.
+import type { FortuneBoardCore } from "@hype/contracts/fortune-board";
 import {
-	type FortuneBoardCore,
 	fortuneCatchUp,
 	fortuneNewBoard,
 	fortuneStars,

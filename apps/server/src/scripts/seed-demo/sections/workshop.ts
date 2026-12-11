@@ -1,8 +1,8 @@
 // Workshop submissions (every type and state), comments, ratings, filters,
 // and community votes with ballots.
 import { StoreItemModel, VoteModel, WorkshopSubmissionModel } from "@hype/db";
-
-import { daysFromNow, type Seeder } from "../context";
+import type { Seeder } from "../context";
+import { daysFromNow } from "../context";
 import { demoBanner } from "../data";
 
 type SubmissionType = "Item" | "Weapon" | "Map" | "Mission" | "Other";

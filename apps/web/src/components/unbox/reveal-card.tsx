@@ -1,7 +1,8 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
 import { TitanMark } from "@/components/site/logo";

@@ -18,7 +18,8 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useId, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { useId, useMemo, useState } from "react";
 
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
@@ -30,22 +31,21 @@ import type { InventoryEntry, Items } from "../types";
 import { MARKET_KEY, useMarketAction } from "../use-market-action";
 import { InventoryPicker } from "./inventory-picker";
 import { PostCard } from "./post-card";
+import type { PostDraft } from "./post-draft";
 import {
 	draftErrors,
 	draftFromPost,
 	draftToBody,
 	draftToPreview,
 	EMPTY_DRAFT,
-	type PostDraft,
 } from "./post-draft";
-import {
-	POSTS_KEY,
-	postHref,
-	type TradePost,
-	type TradePostBody,
-	type TradePostUsage,
-	type TradePostUser,
+import type {
+	TradePost,
+	TradePostBody,
+	TradePostUsage,
+	TradePostUser,
 } from "./types";
+import { POSTS_KEY, postHref } from "./types";
 import { AmountField, WantsEditor } from "./wants-editor";
 
 function Step({ title, children }: { title: string; children: ReactNode }) {

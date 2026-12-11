@@ -6,8 +6,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { LoadMore } from "@/components/market/use-cursor-list";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
-
-import { type EventTone, eventKind, eventParts } from "./event-text";
+import type { EventTone } from "./event-text";
+import { eventKind, eventParts } from "./event-text";
 import { qualityVar, Sentence } from "./history-parts";
 
 /** The marker of each kind of step. `found` is filled with the item's quality colour. */

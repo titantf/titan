@@ -3,35 +3,25 @@
 // Not eligible: a number without a site profile (a player who never signed
 // in), and banned players (an active site ban or game ban). A private
 // profile is eligible and is shown as "a private player".
-import {
-	type PlayerRegion,
-	regionOfCountry,
-} from "@hype/contracts/player-regions";
+import type { PlayerRegion } from "@hype/contracts/player-regions";
+import { regionOfCountry } from "@hype/contracts/player-regions";
 import type { TitlePlayer } from "@hype/contracts/titles";
+import type { DailyTitleId } from "@hype/contracts/titles-catalog";
 import {
-	type DailyTitleId,
 	REGION_OWNER_MIN_SECONDS,
 	titleDef,
 } from "@hype/contracts/titles-catalog";
-import {
-	BanModel,
-	DailyTitleModel,
-	type mongoose,
-	ProfileModel,
-	UserModel,
-} from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { BanModel, DailyTitleModel, ProfileModel, UserModel } from "@hype/db";
 
 import { FLAIR_PROFILE_FIELD, flairRefOf } from "../flair/ref";
 import { countryCode } from "../stats/countries";
 
 import { addDays, dayPeriod, weekDays, weekStartKey } from "./periods";
-import { type Ranked, rank, withoutOwnerBoost } from "./rank";
-import {
-	DAILY_SOURCES,
-	type RawScore,
-	weekGameXp,
-	weekPlayedSeconds,
-} from "./sources";
+import type { Ranked } from "./rank";
+import { rank, withoutOwnerBoost } from "./rank";
+import type { RawScore } from "./sources";
+import { DAILY_SOURCES, weekGameXp, weekPlayedSeconds } from "./sources";
 
 const HEX_COLOR = /^[0-9a-f]{3,8}$/i;
 

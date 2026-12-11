@@ -8,8 +8,8 @@ import Link from "next/link";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { formatCredits } from "@/lib/format";
-
-import { holdForBid, nextMinBid, type ViewerState } from "./auction-rules";
+import type { ViewerState } from "./auction-rules";
+import { holdForBid, nextMinBid } from "./auction-rules";
 import type { Auction, MarketViewer } from "./types";
 
 const BID_LABEL: Partial<Record<ViewerState, string>> = {

@@ -17,7 +17,8 @@ import {
 } from "./lib/polar-hooks";
 import { ensureProfile } from "./lib/profile";
 import { ac, roles } from "./lib/roles";
-import { type FirstSignInHook, steamSignInHandler } from "./lib/sign-in";
+import type { FirstSignInHook } from "./lib/sign-in";
+import { steamSignInHandler } from "./lib/sign-in";
 import { nativeRedirectGuard, steam } from "./plugins/steam";
 
 export interface AuthConfig {

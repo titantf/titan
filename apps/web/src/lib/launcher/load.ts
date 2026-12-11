@@ -1,7 +1,5 @@
+import type { DownloadsFetch, Failure, FetchFailure } from "./downloads-fetch";
 import {
-	type DownloadsFetch,
-	type Failure,
-	type FetchFailure,
 	failure,
 	fetchDownload,
 	LAUNCHER_FEED_REVALIDATE_SECONDS,
@@ -10,15 +8,12 @@ import {
 	logUrl,
 	readCapped,
 } from "./downloads-fetch";
-import {
-	type FeedBuild,
-	feedOrigin,
-	launcherFeedUrl,
-	parseLauncherFeed,
-} from "./feed";
+import type { FeedBuild } from "./feed";
+import { feedOrigin, launcherFeedUrl, parseLauncherFeed } from "./feed";
 import { memoizeFor, onceReporter } from "./once";
 import type { LauncherBuild, LauncherRelease } from "./platforms";
-import { readSidecarSha256, type SidecarFailure } from "./sidecar";
+import type { SidecarFailure } from "./sidecar";
+import { readSidecarSha256 } from "./sidecar";
 
 /** A Tauri `latest.json` is a few KiB; anything this big is not one. */
 export const LAUNCHER_FEED_MAX_BYTES = 256 * 1024;

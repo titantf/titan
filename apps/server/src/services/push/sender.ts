@@ -2,15 +2,17 @@
 // Messages carry only a fixed per-type title/body (content.ts) and routing
 // data (`PushData`): never balances, ids of other users, steam ids or
 // anything else personal.
-import { PUSH_ANDROID_CHANNEL, type PushData } from "@hype/contracts/push";
-import { type mongoose, PushTicketModel, PushTokenModel } from "@hype/db";
+import type { PushData } from "@hype/contracts/push";
+import { PUSH_ANDROID_CHANNEL } from "@hype/contracts/push";
+import type { mongoose } from "@hype/db";
+import { PushTicketModel, PushTokenModel } from "@hype/db";
 import { log } from "evlog";
-import {
-	Expo,
-	type ExpoPushMessage,
-	type ExpoPushReceipt,
-	type ExpoPushTicket,
+import type {
+	ExpoPushMessage,
+	ExpoPushReceipt,
+	ExpoPushTicket,
 } from "expo-server-sdk";
+import { Expo } from "expo-server-sdk";
 
 import { ENV } from "../../env.server";
 

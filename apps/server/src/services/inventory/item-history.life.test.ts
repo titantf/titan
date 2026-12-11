@@ -13,6 +13,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { buyListing, createListing, removeListing } from "../market/listings";
 import { acceptOffer } from "../market/trades";
+import type { Player } from "./history-test-helpers";
 import {
 	actor,
 	entriesOf,
@@ -20,13 +21,13 @@ import {
 	lastAgrees,
 	makePlayer,
 	makeStoreItem,
-	type Player,
 	rowIdOf,
 	setupHistoryDb,
 	sendTrade as trade,
 	whereIs,
 } from "./history-test-helpers";
-import { type HoldRef, holdItems, releaseHeldItems } from "./holds";
+import type { HoldRef } from "./holds";
+import { holdItems, releaseHeldItems } from "./holds";
 import { deleteItem } from "./items";
 
 setupHistoryDb();

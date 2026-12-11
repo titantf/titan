@@ -28,15 +28,13 @@ import {
 } from "../../testing/db";
 import type { Actor, ObjectId } from "./common";
 import { deriveItemFunction, ratingSummary } from "./submission-rules";
-import {
-	createSubmission,
-	rateSubmission,
-	type SubmissionInput,
-} from "./submissions";
+import type { SubmissionInput } from "./submissions";
+import { createSubmission, rateSubmission } from "./submissions";
 import { countVotingTickets } from "./tickets";
 import { getVoteDetail, listVotes } from "./vote-queries";
 import { percentOf, rollPayout, summarizeTally } from "./vote-rules";
-import { castVote, closeVote, createVote, type VoteInput } from "./votes";
+import type { VoteInput } from "./votes";
+import { castVote, closeVote, createVote } from "./votes";
 
 const DATABASE_URL = SERVER_TEST_DB_URL;
 

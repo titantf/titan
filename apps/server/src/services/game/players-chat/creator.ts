@@ -4,18 +4,21 @@
 // (source "admin") both call `setCreator` / `clearCreator`. Every change is
 // written to the staff log in the same transaction, and the rev watch in
 // ./section.ts (field `creator`) pushes it to the game servers.
+import type {
+	CreatorPlatform,
+	CreatorSource,
+	CreatorTag,
+} from "@hype/contracts/creator";
 import {
 	CREATOR_HANDLE_HINT,
-	type CreatorPlatform,
-	type CreatorSource,
-	type CreatorTag,
 	normalizeCreatorHandle,
 } from "@hype/contracts/creator";
 import { DomainError } from "@hype/contracts/errors";
-import { GamePlayerSocialModel, type mongoose, UserModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { GamePlayerSocialModel, UserModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-
-import { logStaffAction, type StaffActor } from "../../admin/logs";
+import type { StaffActor } from "../../admin/logs";
+import { logStaffAction } from "../../admin/logs";
 
 type ClientSession = mongoose.ClientSession;
 

@@ -1,13 +1,15 @@
 "use client";
 
+import type {
+	ItemFunctionParts,
+	ItemKindId,
+} from "@hype/contracts/staff-item-kinds";
 import {
 	ITEM_FUNCTION_FORMATS,
 	ITEM_KIND_BY_ID,
 	ITEM_KIND_GROUP_LABEL,
 	ITEM_KIND_GROUPS,
 	ITEM_KINDS,
-	type ItemFunctionParts,
-	type ItemKindId,
 	itemSoundPath,
 } from "@hype/contracts/staff-item-kinds";
 import { STAFF_ITEM_FIELD_BY_KEY } from "@hype/contracts/staff-item-registry";

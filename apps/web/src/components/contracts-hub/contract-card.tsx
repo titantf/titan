@@ -11,7 +11,8 @@ import { ChevronDownIcon, PinIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CardActions } from "./card-actions";
-import { type DisplayState, displayState, isOpen } from "./hub-model";
+import type { DisplayState } from "./hub-model";
+import { displayState, isOpen } from "./hub-model";
 import { KindTab, kindVars, Stars, TIERS } from "./kind-meta";
 import { describeRule } from "./law-words";
 import { RewardRow } from "./reward-row";

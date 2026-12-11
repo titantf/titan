@@ -2,17 +2,15 @@
 // TF2 item catalog the stage reads (every TF2 item, by definition index).
 // No React here, only the kit and its items.
 
-import {
-	type CatalogEntry,
-	type ClassCatalog,
-	catalogItem,
-	HELD_ORDER,
-	type ItemPick,
-	type MercSpec,
-	outfitFor,
-	type TfClass,
-	type UnusualEffectId,
+import type {
+	CatalogEntry,
+	ClassCatalog,
+	ItemPick,
+	MercSpec,
+	TfClass,
+	UnusualEffectId,
 } from "@hype/tf-stage";
+import { catalogItem, HELD_ORDER, outfitFor } from "@hype/tf-stage";
 
 export type WeaponSlot = (typeof HELD_ORDER)[number];
 

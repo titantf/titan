@@ -4,7 +4,8 @@
 //
 // Env (optional, read at call time; never committed):
 //   GAME_ADMIN_DISCORD_WEBHOOK — Discord webhook URL of the staff/admin channel.
-import { type mongoose, NotificationModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { NotificationModel } from "@hype/db";
 import { ENV } from "../../../env.server";
 import { postJsonWebhook } from "../../../lib/webhook";
 

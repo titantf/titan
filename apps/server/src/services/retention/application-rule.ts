@@ -33,13 +33,13 @@ import type {
 	Row,
 	RuleContext,
 } from "./rule";
+import type { TicketRow } from "./ticket-parts";
 import {
 	closedBefore,
 	countTicketDependents,
 	deleteTicketsWithDependents,
 	idBefore,
 	TICKET_TEXT_PROJECTION,
-	type TicketRow,
 	ticketsNamingHeld,
 	ticketsPointedAtBy,
 } from "./ticket-parts";

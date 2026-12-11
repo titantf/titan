@@ -13,7 +13,8 @@
 // Dodgeball ratings live on `Profile.stats` (legacy sr_dodgeball_s2 /
 // sh_dodgeball_s2 / speed_db_s2, already imported there) and Novus MvM rows in
 // the stats package's `Novus*` models.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

@@ -8,9 +8,12 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { assetBase, classModelUrl } from "./assets";
 import { promiseCache } from "./cache";
-import { loadStageKit, type StageKit } from "./kit";
-import { createLighting, type LightId, type Lighting } from "./lighting";
-import { createTeamSkins, type TeamSkins } from "./team-skins";
+import type { StageKit } from "./kit";
+import { loadStageKit } from "./kit";
+import type { LightId, Lighting } from "./lighting";
+import { createLighting } from "./lighting";
+import type { TeamSkins } from "./team-skins";
+import { createTeamSkins } from "./team-skins";
 import { disposeTree } from "./tree";
 
 export interface StageCoreOptions {

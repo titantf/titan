@@ -4,10 +4,8 @@
 // (bubble-art.tsx). No uploaded image per item, so a new text item needs no
 // art. A blank item (its owner writes the text) says so.
 import { parseEffectFunction } from "@hype/contracts/item-effect-functions";
-import {
-	type ItemEffectSpec,
-	itemEffectOf,
-} from "@hype/contracts/item-effects";
+import type { ItemEffectSpec } from "@hype/contracts/item-effects";
+import { itemEffectOf } from "@hype/contracts/item-effects";
 
 import { BubbleArt, bubbleLines } from "./bubble-art";
 

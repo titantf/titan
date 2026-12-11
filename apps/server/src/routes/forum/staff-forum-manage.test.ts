@@ -3,18 +3,20 @@
 // the thread and reply lists (filters, search, counts), the category list
 // with thread counts, the saved order and the staff log rows of category edits.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-
+import type {
+	ReplyPage,
+	ThreadPage,
+	ThreadRow,
+} from "../../testing/staff-content-fixtures";
 import {
 	act,
 	FORUM_STAFF as BASE,
 	makeReply,
 	makeThread,
 	patchThread as patch,
-	type ReplyPage,
-	type ThreadPage,
-	type ThreadRow,
 	threadOf,
 } from "../../testing/staff-content-fixtures";
+import type { TestUser } from "../../testing/staff-content-harness";
 import {
 	call,
 	codeOf,
@@ -24,7 +26,6 @@ import {
 	makeUser,
 	newId,
 	setUpCast,
-	type TestUser,
 	tearDown,
 } from "../../testing/staff-content-harness";
 

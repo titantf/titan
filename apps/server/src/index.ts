@@ -15,10 +15,8 @@ import {
 import { assertCriticalIndexes } from "./lib/indexes";
 import { createShutdown } from "./lib/shutdown";
 import { logGameError } from "./services/game/core/log";
-import {
-	type RevWatcher,
-	startRevWatcher,
-} from "./services/game/core/rev-watcher";
+import type { RevWatcher } from "./services/game/core/rev-watcher";
+import { startRevWatcher } from "./services/game/core/rev-watcher";
 import { liveSnapshot, startLive, stopLive } from "./services/live/runtime";
 
 /**

@@ -3,31 +3,24 @@
 // retry never flips it back, and it outlives the post being hidden (the row
 // then reads `post: null` until the trader removes it).
 
-import {
-	type Bookmark,
-	type BookmarkIds,
-	type BookmarkImport,
-	type BookmarkImportResult,
-	type BookmarkList,
-	type BookmarkState,
-	MAX_BOOKMARKS,
+import type {
+	Bookmark,
+	BookmarkIds,
+	BookmarkImport,
+	BookmarkImportResult,
+	BookmarkList,
+	BookmarkState,
 } from "@hype/contracts/tf2-trading/bookmarks";
+import { MAX_BOOKMARKS } from "@hype/contracts/tf2-trading/bookmarks";
 import type { PostKind } from "@hype/contracts/tf2-trading/posts";
 import { cursorWindow } from "@hype/contracts/tf2-trading/query";
-import {
-	type Tf2BookmarkDoc,
-	type Tf2PostDoc,
-	Tf2TradeBookmarkModel,
-	Tf2TradePostModel,
-} from "@hype/db";
+import type { Tf2BookmarkDoc, Tf2PostDoc } from "@hype/db";
+import { Tf2TradeBookmarkModel, Tf2TradePostModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
-import {
-	type CursorPage,
-	cursorFilter,
-	cursorPage,
-} from "@hype/db/lib/pagination";
-
-import { canSeePost, type TradingActor } from "../access";
+import type { CursorPage } from "@hype/db/lib/pagination";
+import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
+import type { TradingActor } from "../access";
+import { canSeePost } from "../access";
 import { Tf2TradingError } from "../errors";
 import { assertMaxItems } from "../limits";
 import { asFilter, loadVisiblePost } from "../posts/post-store";

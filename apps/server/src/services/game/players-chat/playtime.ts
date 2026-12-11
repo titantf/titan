@@ -18,18 +18,14 @@ import {
 	ProfileModel,
 	ServerPlaytimeModel,
 } from "@hype/db";
+import type { PlaytimeKey } from "@hype/game-contract";
 import {
 	PLAYTIME_KEYS,
-	type PlaytimeKey,
 	playtimeCounter,
 	WEEKLY_REWARD_TIERS,
 } from "@hype/game-contract";
-
-import {
-	type CounterWindow,
-	type EventCtx,
-	registerCounterPrefix,
-} from "../core/registry";
+import type { CounterWindow, EventCtx } from "../core/registry";
+import { registerCounterPrefix } from "../core/registry";
 import { DAY_MS, dayStart, daysBefore, hoursOf, utcDay } from "./util";
 
 /** Seconds per day that may count (24 h across every server). */

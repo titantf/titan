@@ -1,9 +1,9 @@
 // Shared rules of the live server state: a fresh document, the order of two
 // writes, freshness of each source, liveness and the visible digest that
 // decides when `revision` moves.
+import type { mongoose } from "@hype/db";
 import {
 	HEARTBEAT_LIVE_SECONDS,
-	type mongoose,
 	SERVER_LIVE_MAX_MISSES,
 	SERVER_LIVE_POLL_SECONDS,
 	SERVER_LIVE_SNAPSHOT_SECONDS,

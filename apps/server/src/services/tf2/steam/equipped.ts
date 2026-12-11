@@ -7,23 +7,21 @@
 // effect the item data does not know is left out, so every item answered can
 // be drawn by the stage and saved as a loadout.
 
-import { TF_CLASSES, type TfClass } from "@hype/contracts/tf2-creations/common";
-import {
-	type LoadoutSlot,
-	WEAPON_SLOTS,
-} from "@hype/contracts/tf2-creations/loadout-item";
-import {
-	type EquippedItem,
-	type EquippedPosition,
-	equippedNameSchema,
-	type PlayerEquipped,
+import type { TfClass } from "@hype/contracts/tf2-creations/common";
+import { TF_CLASSES } from "@hype/contracts/tf2-creations/common";
+import type { LoadoutSlot } from "@hype/contracts/tf2-creations/loadout-item";
+import { WEAPON_SLOTS } from "@hype/contracts/tf2-creations/loadout-item";
+import type {
+	EquippedItem,
+	EquippedPosition,
+	PlayerEquipped,
 } from "@hype/contracts/tf2-steam";
+import { equippedNameSchema } from "@hype/contracts/tf2-steam";
+import type { ClassLoadout, WornItem } from "@hype/tf-equipped";
 import {
-	type ClassLoadout,
 	fromPlayerItems,
 	LOADOUT_POSITIONS,
 	PLAYER_ITEMS_STATUS,
-	type WornItem,
 } from "@hype/tf-equipped";
 
 import type { ClassItem, ClassItems } from "../catalog/class-items";

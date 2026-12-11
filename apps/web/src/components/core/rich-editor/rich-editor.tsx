@@ -32,22 +32,17 @@ import { LinkPlugin } from "@platejs/link/react";
 import { BulletedListRules, OrderedListRules, toggleList } from "@platejs/list";
 import { ListPlugin } from "@platejs/list/react";
 import { MarkdownPlugin } from "@platejs/markdown";
-import { KEYS, TrailingBlockPlugin, type Value } from "platejs";
+import type { Value } from "platejs";
+import { KEYS, TrailingBlockPlugin } from "platejs";
+import type { PlateEditor } from "platejs/react";
 import {
 	createPlatePlugin,
 	Plate,
 	PlateContent,
-	type PlateEditor,
 	usePlateEditor,
 } from "platejs/react";
-import {
-	type KeyboardEvent,
-	useEffect,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
+import type { KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { proseClassName } from "@/components/site/prose";
 

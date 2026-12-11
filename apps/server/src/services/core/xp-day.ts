@@ -1,7 +1,8 @@
 // XP earned per player per UTC day: the rollup behind the profile activity
 // graph. Every place that adds XP to `Profile.score` calls `recordXpDay` in
 // the same transaction, so the day rows and the score can never drift apart.
-import { type mongoose, XpDayModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { XpDayModel } from "@hype/db";
 
 /** "YYYY-MM-DD" of the UTC day of `at`. */
 export const xpDayKey = (at: Date) => at.toISOString().slice(0, 10);

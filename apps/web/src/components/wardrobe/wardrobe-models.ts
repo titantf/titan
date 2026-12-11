@@ -4,11 +4,8 @@
 
 import type { WardrobeItemDto } from "@hype/contracts/wardrobe";
 import type { WornModels } from "@/components/worn-look/look";
-import {
-	type SampleClip,
-	sampleLook,
-	samplePose,
-} from "@/components/worn-look/sample-looks";
+import type { SampleClip } from "@/components/worn-look/sample-looks";
+import { sampleLook, samplePose } from "@/components/worn-look/sample-looks";
 import type { TfClass } from "@/lib/class-avatar";
 
 /** A stance is one held moment of a clip; a taunt or avatar plays it. */

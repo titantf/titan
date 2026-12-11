@@ -3,14 +3,11 @@
 // (routes/live.ts) decides who the stream is; this part is the same for
 // every stream and is tested over a real socket (serve.test.ts).
 import type { SSEStreamingApi } from "hono/streaming";
-
-import {
-	type LiveCloseReason,
-	type LiveConnectionOptions,
-	openLiveConnection,
-} from "./connection";
+import type { LiveCloseReason, LiveConnectionOptions } from "./connection";
+import { openLiveConnection } from "./connection";
 import { beatLivePresence } from "./presence";
-import { type OpenLiveStream, releaseLiveStream } from "./streams";
+import type { OpenLiveStream } from "./streams";
+import { releaseLiveStream } from "./streams";
 
 /** What the response body needs of Hono's stream. */
 export type LiveBody = Pick<SSEStreamingApi, "abort" | "onAbort" | "write">;

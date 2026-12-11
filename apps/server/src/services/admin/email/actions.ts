@@ -2,11 +2,13 @@
 // address, and the owner-only handling of rules set up outside hype (link
 // one to a staff member, delete one). A rule hype did not create is only
 // ever deleted by an owner who asked for exactly that rule.
-import { maskEmail, type StaffEmail } from "@hype/contracts/staff-email";
+import type { StaffEmail } from "@hype/contracts/staff-email";
+import { maskEmail } from "@hype/contracts/staff-email";
 import { StaffEmailAliasModel } from "@hype/db";
 
 import { HttpError } from "../../../lib/errors";
-import { logStaffAction, type StaffActor } from "../logs";
+import type { StaffActor } from "../logs";
+import { logStaffAction } from "../logs";
 import {
 	createAddress,
 	deleteAddress,
@@ -14,15 +16,16 @@ import {
 	ruleForwardTo,
 } from "./cloudflare";
 import { emailRoutingContext } from "./config";
+import type { EmailTarget } from "./service";
 import {
 	assertEligible,
-	type EmailTarget,
 	loadCloudflare,
 	loadRecord,
 	personLabel,
 	requireRecord,
 	saveRecord,
 } from "./service";
+import type { Viewer } from "./view";
 import {
 	findAddress,
 	findRule,
@@ -30,7 +33,6 @@ import {
 	markerUserId,
 	recordView,
 	ruleHandle,
-	type Viewer,
 } from "./view";
 
 /**

@@ -1,9 +1,9 @@
 "use client";
 
+import type { StaffMapRequest } from "@hype/contracts/staff-maps-commands";
 import {
 	MAP_REQUEST_NOTE_MAX,
 	MAP_REQUEST_NOTE_MIN,
-	type StaffMapRequest,
 } from "@hype/contracts/staff-maps-commands";
 import { Button } from "@hype/ui/components/button";
 import {

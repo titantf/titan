@@ -4,12 +4,13 @@
 // thread (DELETE /:kind/:id). Only the owner may; the owner is the session
 // user. Reporting is in posts-report, comments in posts-comments.
 import { describe, expect, test } from "bun:test";
-
+import type {
+	BumpResult,
+	PostDeleted,
+} from "@hype/contracts/tf2-trading/posts";
 import {
 	BUMP_COOLDOWN_MS,
-	type BumpResult,
 	bumpResultSchema,
-	type PostDeleted,
 	postDeletedSchema,
 } from "@hype/contracts/tf2-trading/posts";
 
@@ -29,8 +30,8 @@ import {
 	setHidden,
 } from "./testing/kit";
 import { UNKNOWN_ID } from "./testing/moderation";
+import type { AnyPost } from "./testing/posts";
 import {
-	type AnyPost,
 	BAD_ID,
 	expectPost,
 	KINDS,

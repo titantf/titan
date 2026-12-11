@@ -1,13 +1,15 @@
 // Shared building blocks for sponsored servers (docs, row mappers, live status).
 import { hasRole } from "@hype/auth";
+import type {
+	StartupInvoiceStatus,
+	StartupOrderStatus,
+	StartupPlan,
+	StartupTxGateway,
+} from "@hype/db";
 import {
 	GameServerModel,
 	nextSupportNumber,
 	StartupInvoiceModel,
-	type StartupInvoiceStatus,
-	type StartupOrderStatus,
-	type StartupPlan,
-	type StartupTxGateway,
 } from "@hype/db";
 
 import { isLive } from "../../servers/live-state/state";

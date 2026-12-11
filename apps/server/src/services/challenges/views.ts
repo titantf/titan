@@ -1,9 +1,9 @@
 // Read-model helpers shared by the hub, leaderboards and factory.
 import type { RewardView, UserView } from "@hype/contracts/challenges";
+import type { mongoose } from "@hype/db";
 import {
 	ChallengeRewardModel,
 	ChallengeSetRewardModel,
-	type mongoose,
 	StoreItemModel,
 } from "@hype/db";
 import { loadProfileCards } from "../core/user-cards";

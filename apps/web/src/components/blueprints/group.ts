@@ -2,7 +2,8 @@
 // stack, and the slots of a blueprint as rows. The list card, the sheet, the
 // item picker and the confirm dialog all draw from these.
 import { inputPhrase } from "./labels";
-import { type Slot, slotsOf } from "./rules";
+import type { Slot } from "./rules";
+import { slotsOf } from "./rules";
 import type { Blueprint, BlueprintInput, OwnedItem } from "./types";
 
 export interface CopyStack {

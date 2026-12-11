@@ -4,12 +4,14 @@
 // menus; Titan+ values (and `Random`) need an active Titan+. Per-key
 // last-write-wins against `GameCosmetics.updatedAt`.
 import { GameCosmeticsModel } from "@hype/db";
+import type {
+	CosmeticsSection,
+	CosmeticsSetPayload,
+	LwwResult,
+} from "@hype/game-contract";
 import {
 	COSMETIC_RANDOM,
-	type CosmeticsSection,
 	CosmeticsSectionSchema,
-	type CosmeticsSetPayload,
-	type LwwResult,
 	RESPAWN_EFFECTS_FREE,
 	RESPAWN_EFFECTS_PLUS,
 	SKIN_MODELS_FREE,
@@ -18,14 +20,8 @@ import {
 } from "@hype/game-contract";
 
 import type { EventCtx } from "../core/registry";
-import {
-	actor,
-	cosmeticsDoc,
-	isNewest,
-	type Player,
-	plusActive,
-	stampOf,
-} from "./common";
+import type { Player } from "./common";
+import { actor, cosmeticsDoc, isNewest, plusActive, stampOf } from "./common";
 
 const SKIN_FREE = new Set<string>(SKIN_MODELS_FREE);
 const SKIN_PLUS = new Set<string>(SKIN_MODELS_PLUS);

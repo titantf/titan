@@ -14,11 +14,13 @@
 // - the member cap is a guarded `$inc` on Faction.memberCount in the same
 //   transaction as the member insert; one faction per player is the unique
 //   index on FactionMember.userId.
+import type {
+	FactionAction,
+	FactionRank,
+} from "@hype/contracts/factions-limits";
 import {
 	FACTION_MEMBER_CAP,
 	FACTION_PENDING_DAYS,
-	type FactionAction,
-	type FactionRank,
 	factionCan,
 } from "@hype/contracts/factions-limits";
 import {

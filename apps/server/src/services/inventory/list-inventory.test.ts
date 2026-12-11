@@ -7,14 +7,13 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { testDatabaseUrl } from "../../testing/db";
 import { namespaceOf, profileOps } from "../../testing/profiler";
-import { type StoreItemLike, toItemDefView } from "./catalog";
+import type { StoreItemLike } from "./catalog";
+import { toItemDefView } from "./catalog";
 import { invalidateStoreCatalog } from "./catalog-cache";
-import {
-	type ListInventoryInput,
-	listInventory,
-	RARITY_HIGH_FIRST,
-} from "./queries";
-import { type SortDir, sortSpec } from "./sort";
+import type { ListInventoryInput } from "./queries";
+import { listInventory, RARITY_HIGH_FIRST } from "./queries";
+import type { SortDir } from "./sort";
+import { sortSpec } from "./sort";
 
 const DB_URL =
 	process.env.INVENTORY_TEST_DATABASE_URL ?? testDatabaseUrl("inventory_list");

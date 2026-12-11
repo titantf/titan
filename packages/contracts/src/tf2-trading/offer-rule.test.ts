@@ -1,10 +1,9 @@
 // The offer rule of the trading board: text may offer TF2 items, keys and
 // metal, never real money, gift cards, crypto or titan.tf currency.
 import { describe, expect, test } from "bun:test";
-
+import type { ForbiddenOfferKind } from "./offer-rule";
 import {
 	FORBIDDEN_OFFER_KINDS,
-	type ForbiddenOfferKind,
 	findForbiddenOffer,
 	forbiddenOfferMessage,
 } from "./offer-rule";

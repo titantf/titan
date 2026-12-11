@@ -10,12 +10,8 @@ import {
 	staffFactionRenameSchema,
 	updateFactionSchema,
 } from "./factions";
-import {
-	canKickRank,
-	FACTION_RANKS,
-	type FactionAction,
-	factionCan,
-} from "./factions-limits";
+import type { FactionAction } from "./factions-limits";
+import { canKickRank, FACTION_RANKS, factionCan } from "./factions-limits";
 
 describe("faction permissions", () => {
 	test("rank table", () => {

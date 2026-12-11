@@ -1,7 +1,8 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import { type CSSProperties, useEffect } from "react";
+import type { CSSProperties } from "react";
+import { useEffect } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { seasonAt, seasonColor } from "@/components/seasons/season-look";
 import { playSfx } from "@/lib/sfx";

@@ -7,12 +7,10 @@ import type {
 	HubReward,
 } from "@hype/contracts/contracts-hub";
 import { mongoose, QuestReportModel } from "@hype/db";
-import { QUESTS, type QuestItem } from "@hype/game-contract";
-
-import {
-	loadQuestsSection,
-	type QuestOwner,
-} from "../../game/quests-law/quests";
+import type { QuestItem } from "@hype/game-contract";
+import { QUESTS } from "@hype/game-contract";
+import type { QuestOwner } from "../../game/quests-law/quests";
+import { loadQuestsSection } from "../../game/quests-law/quests";
 import { isoOf, moduleDescriptions, ruleOf } from "./hub-parts";
 
 const fromUnix = (s: number | null) => (s === null ? null : new Date(s * 1000));

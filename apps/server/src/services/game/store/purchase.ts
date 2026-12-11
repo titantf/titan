@@ -11,22 +11,20 @@
 // detection, which cannot run inside a transaction) is not used.
 import type { mongoose } from "@hype/db";
 import { getBalances } from "@hype/db/lib/wallet";
-import {
-	bulkTotalCents,
-	type StorePurchasePayload,
-	type StorePurchaseResult,
+import type {
+	StorePurchasePayload,
+	StorePurchaseResult,
 } from "@hype/game-contract";
+import { bulkTotalCents } from "@hype/game-contract";
 
 import { addToCart, getCartCount } from "../../commerce/cart";
 import { isShopItem, salePrice } from "../../commerce/items";
-import {
-	executePurchase,
-	type PurchaseLine,
-	purchaseFingerprint,
-} from "../../commerce/purchase";
+import type { PurchaseLine } from "../../commerce/purchase";
+import { executePurchase, purchaseFingerprint } from "../../commerce/purchase";
 import { getProfileByUserId } from "../../commerce/users";
 import type { EventCtx } from "../core/registry";
-import { loadItem, ownerOf, type StoreItemDoc, toItemRef } from "./items";
+import type { StoreItemDoc } from "./items";
+import { loadItem, ownerOf, toItemRef } from "./items";
 
 /** Item types bought without the "Equip …?" offer (legacy purchase.sp). */
 const NOT_EQUIPPABLE_TYPES = new Set(["Miscellaneous", "Passive"]);

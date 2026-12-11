@@ -6,7 +6,8 @@
 //   player_contract.payout  escrow -> completer, at turn-in
 //   player_contract.refund  escrow (and on rejection the fee) -> author
 // No credits are minted: every payout or refund was paid in by the author.
-import { type mongoose, PlayerContractModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { PlayerContractModel } from "@hype/db";
 import { applyDeltas, InsufficientFunds } from "@hype/db/lib/wallet";
 
 import { PlayerContractError } from "./errors";

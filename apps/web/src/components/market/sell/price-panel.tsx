@@ -16,7 +16,8 @@ import {
 	fetchItemSummary,
 	fetchItemViewer,
 } from "../browse/market-api";
-import { type PriceSuggestion, suggestedPrices } from "../browse/price-words";
+import type { PriceSuggestion } from "../browse/price-words";
+import { suggestedPrices } from "../browse/price-words";
 import type { MarketItem } from "../types";
 import { MARKET_KEY } from "../use-market-action";
 

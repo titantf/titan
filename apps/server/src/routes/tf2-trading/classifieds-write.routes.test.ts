@@ -5,17 +5,18 @@
 // Prices are keys and metal only. The routes every post shares (close, bump,
 // comments...) are in the post route suites.
 import { describe, expect, test } from "bun:test";
-
+import type {
+	Classified,
+	ClassifiedCreated,
+} from "@hype/contracts/tf2-trading/classified";
 import {
-	type Classified,
-	type ClassifiedCreated,
 	classifiedCreatedSchema,
 	classifiedSchema,
 	MAX_LIVE_CLASSIFIEDS,
 } from "@hype/contracts/tf2-trading/classified";
 import { MAX_NOTE_LENGTH } from "@hype/contracts/tf2-trading/posts";
 import { MAX_PRICE_KEYS } from "@hype/contracts/tf2-trading/price";
-
+import type { SessionUser } from "./testing/kit";
 import {
 	board,
 	call,
@@ -34,7 +35,6 @@ import {
 	postBuyOrder,
 	postSellOrder,
 	registerOutpostSuite,
-	type SessionUser,
 	scattergun,
 	unusualCaptain,
 } from "./testing/kit";

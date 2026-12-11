@@ -2,18 +2,20 @@
 // the trader's backpack, what they want for them, their notes and their Steam
 // trade offer link. No React here; the checks are the contract's own.
 
+import type {
+	CatalogItem,
+	ListingInput,
+	OwnedItem,
+	Price,
+	Quality,
+	Want,
+	WantInput,
+} from "@hype/contracts/tf2-trading";
 import {
-	type CatalogItem,
-	type ListingInput,
 	listingInputSchema,
 	MAX_LISTING_HAVES,
 	MAX_LISTING_WANTS,
-	type OwnedItem,
-	type Price,
-	type Quality,
 	specDisplayName,
-	type Want,
-	type WantInput,
 } from "@hype/contracts/tf2-trading";
 
 export type DraftWant =

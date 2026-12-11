@@ -6,7 +6,8 @@ import {
 	countStuckOrders,
 	expireStaleOrders,
 } from "../services/tradebot/orders";
-import { defineJob, type Job } from "./types";
+import type { Job } from "./types";
+import { defineJob } from "./types";
 
 /**
  * The delayed job queue runs it when a pending order's expiresAt plus the

@@ -300,7 +300,7 @@ html:not([data-season="christmas"]):not([data-holiday="xmas"]) .xmas-only {
 
 /* A sprig of holly before every "Part N" */
 :is(html[data-season="christmas"], html[data-holiday="xmas"])
-.t2-part__number::before {
+	.t2-part__number::before {
 	flex: none;
 	width: 1.7em;
 	height: 1.25em;

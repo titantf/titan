@@ -5,10 +5,8 @@ import type {
 	WardrobeResponse,
 	WardrobeUnlockResult,
 } from "@hype/contracts/wardrobe";
-import {
-	formatPlay,
-	type WardrobeKind,
-} from "@hype/contracts/wardrobe-catalog";
+import type { WardrobeKind } from "@hype/contracts/wardrobe-catalog";
+import { formatPlay } from "@hype/contracts/wardrobe-catalog";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookmarkIcon, ClockIcon, PlayIcon } from "lucide-react";

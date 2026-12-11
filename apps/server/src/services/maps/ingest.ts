@@ -3,17 +3,18 @@
 // inside the event transaction (exactly once per event id), and the demo
 // seed replays simulated rounds through the same functions.
 import { MapDayModel, MapEntryModel, MapPlayerStatModel } from "@hype/db";
+import type { MapKillRow } from "@hype/game-contract";
 import {
 	MAP_RECORD_MIN_HUMANS,
 	MAP_RECORD_MIN_ROUND_SECONDS,
-	type MapKillRow,
 	tfClassName,
 } from "@hype/game-contract";
 import type { ClientSession } from "mongoose";
-
-import { type HeatInput, offerHeat } from "./heat";
+import type { HeatInput } from "./heat";
+import { offerHeat } from "./heat";
 import { dayKey, mapKey, opts } from "./keys";
-import { bumpPlayers, type PlayerDelta } from "./players";
+import type { PlayerDelta } from "./players";
+import { bumpPlayers } from "./players";
 import { improveRecord } from "./records";
 
 type Session = ClientSession | null;

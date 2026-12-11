@@ -7,13 +7,10 @@ import { hiddenPostKinds } from "../core/flag-hidden";
 import { followingFeedAuthors } from "./follow-lists";
 import { loadNewsPrefs, newsFeedFilter } from "./news/prefs";
 import { displayablePostFilter } from "./post-visibility";
-import {
-	type FeedPost,
-	POST_FIELDS,
-	type PostLean,
-	serializePosts,
-} from "./posts";
-import { type ThreadCard, threadsInWindow } from "./profile-extras";
+import type { FeedPost, PostLean } from "./posts";
+import { POST_FIELDS, serializePosts } from "./posts";
+import type { ThreadCard } from "./profile-extras";
+import { threadsInWindow } from "./profile-extras";
 import type { Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;

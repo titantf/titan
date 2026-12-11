@@ -5,15 +5,10 @@
  * when nothing is online. Pure (bun-tested in lobby-model.test.ts).
  */
 import { gradeInfo } from "@/lib/ping/grade";
-
-import {
-	NO_FILTERS,
-	type Place,
-	type Row,
-	regionIdOf,
-	visibleRows,
-} from "../browser-model";
-import { MODES, type ModeKey } from "../modes";
+import type { Place, Row } from "../browser-model";
+import { NO_FILTERS, regionIdOf, visibleRows } from "../browser-model";
+import type { ModeKey } from "../modes";
+import { MODES } from "../modes";
 import { isOnline, seated } from "../server-status";
 import type { BrowserSection, LivePlayer, ServerView } from "../types";
 

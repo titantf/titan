@@ -2,11 +2,8 @@
 // gives every item its source: a season item is a season reward, a medal is a
 // legacy medal, an id in the earned table is earned, anything else is sold at
 // its quality's price.
-import {
-	EARNED_SOURCES,
-	type FlairSource,
-	flairShopCents,
-} from "./flair-source";
+import type { FlairSource } from "./flair-source";
+import { EARNED_SOURCES, flairShopCents } from "./flair-source";
 import type { ItemQuality } from "./items";
 
 export const FLAIR_KINDS = [

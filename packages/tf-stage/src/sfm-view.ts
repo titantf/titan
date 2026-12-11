@@ -8,12 +8,15 @@ import type * as Three from "three";
 
 import type { Actor } from "./actor";
 import type { Backdrop } from "./backdrop";
-import { type CameraKey, type Shot, shotAt, type Vec3 } from "./camera";
+import type { CameraKey, Shot, Vec3 } from "./camera";
+import { shotAt } from "./camera";
 import type { Recordable } from "./export";
-import { createFreeView, type FreeMove, type ViewId } from "./free-view";
+import type { FreeMove, ViewId } from "./free-view";
+import { createFreeView } from "./free-view";
 import type { LookRenderer } from "./look";
 import { aimRay, screenPoint } from "./picking";
-import { createSelectionRing, type SelectionRing } from "./selection";
+import type { SelectionRing } from "./selection";
+import { createSelectionRing } from "./selection";
 import type { StageCore } from "./stage-core";
 
 /** What the view draws: the scene's shots and its cast. */

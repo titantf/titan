@@ -9,7 +9,8 @@ import { expireMetalOrders } from "../services/commerce/metal-orders";
 import { polarRenewalGateway } from "../services/commerce/polar-client";
 import { runRenewalStops } from "../services/commerce/renewal-stop-run";
 import { supplyDelivery } from "./supply-delivery";
-import { defineJob, type Job, type JobContext } from "./types";
+import type { Job, JobContext } from "./types";
+import { defineJob } from "./types";
 
 /**
  * Drop TF2 key/refined orders whose card checkout was abandoned (> 24 h).

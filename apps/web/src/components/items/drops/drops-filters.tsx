@@ -6,8 +6,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { useId } from "react";
 
 import { normalizeQuality } from "@/lib/items";
-
-import { type DropFilters, HOW_CHIPS, QUALITY_OPTIONS } from "./drop-text";
+import type { DropFilters } from "./drop-text";
+import { HOW_CHIPS, QUALITY_OPTIONS } from "./drop-text";
 
 /**
  * The filters of the list: the kind of drop as chips, and the lowest quality

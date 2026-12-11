@@ -3,8 +3,8 @@ import type {
 	ContractTask,
 	MyContract,
 } from "@hype/contracts/progression";
-
-import { type UnifiedContract, unifiedId } from "../unified";
+import type { UnifiedContract } from "../unified";
+import { unifiedId } from "../unified";
 import { contract } from "./shared";
 
 /** The old board lives on the quests page. */

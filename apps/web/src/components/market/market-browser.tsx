@@ -3,7 +3,8 @@
 import type { BrowsePage, MarketPulse } from "@hype/contracts/market-browse";
 import type { SupplyPage } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
-import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import type { UseQueryResult } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { PlusIcon, TagIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
@@ -17,14 +18,8 @@ import { OutpostTab } from "@/components/tf2/outpost/outpost-lazy";
 import { useMe } from "@/hooks/use-me";
 import { livePoll } from "@/lib/query-policy";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
-
-import {
-	clearedFilters,
-	isFiltered,
-	type MarketFilters,
-	type MarketTab,
-	type MarketView,
-} from "./browse/filters";
+import type { MarketFilters, MarketTab, MarketView } from "./browse/filters";
+import { clearedFilters, isFiltered } from "./browse/filters";
 import { fetchPulse } from "./browse/market-api";
 import { MarketGrid } from "./browse/market-grid";
 import { MarketHeader } from "./browse/market-header";

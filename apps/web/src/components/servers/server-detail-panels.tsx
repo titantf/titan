@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
-
-import { type ChartPoint, LineChart, useHydrated } from "./sparkline-chart";
+import type { ChartPoint } from "./sparkline-chart";
+import { LineChart, useHydrated } from "./sparkline-chart";
 import { chartTimeLabel } from "./sparkline-geometry";
 import type { MapInfo, ServerView, StatsResponse } from "./types";
 

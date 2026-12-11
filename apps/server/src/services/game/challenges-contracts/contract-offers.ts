@@ -11,12 +11,8 @@ import type { z } from "zod";
 
 import type { EventCtx } from "../core/registry";
 import { unix } from "./caps";
-import {
-	type ContractInfo,
-	contractInfos,
-	rewardViewsOf,
-	tasksOf,
-} from "./contract-info";
+import type { ContractInfo } from "./contract-info";
+import { contractInfos, rewardViewsOf, tasksOf } from "./contract-info";
 import { rankRules } from "./ranks";
 
 type Id = mongoose.Types.ObjectId;

@@ -1,11 +1,5 @@
-import {
-	type DownloadsFetch,
-	type Failure,
-	failure,
-	fetchDownload,
-	type ReadFailure,
-	readCapped,
-} from "./downloads-fetch";
+import type { DownloadsFetch, Failure, ReadFailure } from "./downloads-fetch";
+import { failure, fetchDownload, readCapped } from "./downloads-fetch";
 import { isReleaseFile, normaliseSha256, withoutQuery } from "./feed";
 
 /**

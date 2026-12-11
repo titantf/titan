@@ -5,6 +5,10 @@
 // (checked against the plugins), the fixed lists from the game contract and
 // the inventory services, so a new consumable or seasonal chest shows up here
 // without touching this file.
+import type {
+	ItemKindGroup,
+	ItemKindId,
+} from "@hype/contracts/staff-item-kinds";
 import {
 	ITEM_EXP_MAX,
 	ITEM_FUNCTION_FORMATS,
@@ -13,8 +17,6 @@ import {
 	ITEM_GROUP_TYPES,
 	ITEM_KIND_BY_ID,
 	ITEM_KINDS,
-	type ItemKindGroup,
-	type ItemKindId,
 } from "@hype/contracts/staff-item-kinds";
 import { CONSUMABLE_FUNCTIONS, FRAGMENT_ROLLS } from "@hype/game-contract";
 

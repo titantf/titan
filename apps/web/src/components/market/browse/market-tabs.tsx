@@ -17,7 +17,8 @@ import { useOutpostOn } from "@/components/tf2/outpost/use-outpost-on";
 import { formatNumber } from "@/lib/format";
 
 import { MARKET_KEY } from "../use-market-action";
-import { type MarketTab, type MarketView, marketViewQuery } from "./filters";
+import type { MarketTab, MarketView } from "./filters";
+import { marketViewQuery } from "./filters";
 import { fetchPostsCount, POSTS_HREF } from "./market-api";
 
 const PILL =

@@ -27,7 +27,8 @@ import {
 } from "./items-api";
 import { cleanItemName } from "./items-format";
 import { itemHref } from "./items-table";
-import { type ReviewAnswer, ReviewDialog } from "./review-dialog";
+import type { ReviewAnswer } from "./review-dialog";
+import { ReviewDialog } from "./review-dialog";
 
 /** Copies a change reaches: backpacks, copies games hold and market listings. */
 export const copiesOf = (facts: StaffItemFacts) => ({

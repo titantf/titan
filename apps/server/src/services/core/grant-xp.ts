@@ -1,7 +1,8 @@
 // XP for the arcade games (Titan Farm harvests, Fort Fortune maps): the
 // profile's score, raised inside the caller's transaction. A game event also
 // reports it to the game API (server budget and hot snapshot values).
-import { type mongoose, ProfileModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { ProfileModel } from "@hype/db";
 
 import { levelProgress } from "./level";
 

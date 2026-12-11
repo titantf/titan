@@ -19,13 +19,14 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { LOADOUT_SLOT_KEYS } from "@hype/game-contract";
 
 import { logEvent } from "../../../lib/request-log";
-import { escapeRegex, type Owner, oid, randomizeSlot } from "../../inventory";
+import type { Owner } from "../../inventory";
+import { escapeRegex, oid, randomizeSlot } from "../../inventory";
 import type { EventCtx } from "../core/registry";
 import { bumpRevs, revFromDate } from "../core/revs";
 import type { ClientSession, GameProfile, ObjectId } from "../core/types";
+import type { ItemDefLike } from "./common";
 import {
 	activePreset,
-	type ItemDefLike,
 	itemRefOf,
 	rollSlotId,
 	slotKeyOfId,

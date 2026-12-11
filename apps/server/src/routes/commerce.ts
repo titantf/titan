@@ -6,8 +6,8 @@
 // are HTTP only.
 import { registerPolarFulfilment } from "@hype/auth/lib/polar-hooks";
 import { Hono } from "hono";
-
-import { type AppEnv, cacheFor, currentUser, requireUser } from "../lib/http";
+import type { AppEnv } from "../lib/http";
+import { cacheFor, currentUser, requireUser } from "../lib/http";
 import { withBannedChargeBackstop } from "../services/commerce/banned-charges";
 import { billingHistory } from "../services/commerce/billing";
 import {

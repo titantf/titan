@@ -3,7 +3,8 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
-import { type CSSProperties, type ReactNode, useRef } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { useRef } from "react";
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { QualityDot } from "@/components/items/item-image";
 import { ItemImage, ItemTooltip } from "@/components/market/item-tile";

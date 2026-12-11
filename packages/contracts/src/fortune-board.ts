@@ -21,9 +21,9 @@ import {
 	fortuneMap,
 } from "./fortune-catalog";
 import { FortuneRuleError } from "./fortune-errors";
+import type { FortuneLine } from "./fortune-rules";
 import {
 	addBonusSpins,
-	type FortuneLine,
 	fortuneCoins,
 	fortuneMapCredits,
 	fortuneMapXp,

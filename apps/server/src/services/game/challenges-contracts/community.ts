@@ -7,13 +7,13 @@
 //   into the week after commit (./community-fold.ts), which also runs the
 //   challenges package's `completeCommunityChallenge` when the goal is reached
 //   (it rewards every contributor once; the `pkg-challenges` job is the backstop).
+import type { mongoose } from "@hype/db";
 import {
 	CommunityChallengeContributionModel,
 	CommunityChallengeModel,
 	CommunityChallengeWeekModel,
 	GameCommunityDeltaModel,
 	GameCommunityLawModel,
-	type mongoose,
 } from "@hype/db";
 import type { CommunityServerSection } from "@hype/game-contract";
 

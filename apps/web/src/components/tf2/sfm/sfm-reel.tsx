@@ -9,7 +9,8 @@ import { HandIcon, PlusIcon, XIcon } from "lucide-react";
 import { CHOICE, Choice } from "../choice";
 import { classTitle } from "../classes";
 import { shotStart } from "./sfm-scene";
-import { handOn, MAX_REEL, type ReelShot, shotLabel } from "./sfm-shots";
+import type { ReelShot } from "./sfm-shots";
+import { handOn, MAX_REEL, shotLabel } from "./sfm-shots";
 
 export function SfmReel({
 	at,

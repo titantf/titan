@@ -8,9 +8,9 @@ import { afterAll, beforeAll, beforeEach } from "bun:test";
 import { TF2_STEAM_API_PATH } from "@hype/contracts/tf2-steam";
 
 import { writeFixtureCatalog } from "../../../services/tf2/steam/testing/catalog";
+import type { FakeReaderOptions } from "../../../services/tf2/steam/testing/fake-steam";
 import {
 	createFakeSteam,
-	type FakeReaderOptions,
 	fakeSteamReader,
 } from "../../../services/tf2/steam/testing/fake-steam";
 import {

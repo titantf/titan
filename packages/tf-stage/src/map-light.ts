@@ -16,13 +16,8 @@
 import type * as Three from "three";
 import { runInSlices } from "./idle";
 import type { StageKit } from "./kit";
-import {
-	cubeLight,
-	type MapProbes,
-	type ProbeLight,
-	probeAt,
-	type Vec3,
-} from "./map-probes";
+import type { MapProbes, ProbeLight, Vec3 } from "./map-probes";
+import { cubeLight, probeAt } from "./map-probes";
 import { eachMesh } from "./tree";
 
 /** lightmap_atlas.py's SCALE: a texel is sRGB(light / ATLAS_SCALE). */

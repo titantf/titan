@@ -1,7 +1,8 @@
 // Shared pieces of the Secret Santa services: the error class, lean document
 // shapes, server-side constants and the notification helper.
 import { DomainError } from "@hype/contracts/errors";
-import { type mongoose, NotificationModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { NotificationModel } from "@hype/db";
 
 import {
 	BUY_GEMS_PER_REFINED,

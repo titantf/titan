@@ -3,26 +3,23 @@
 // out from those three every time, so a play can be replayed and checked, and
 // the browser never holds anything it has not earned the right to see.
 import type { GameId, GameMove, PlayResult, PlayView } from "../types";
+import type { LockerMatchMove } from "./locker-match";
 import {
 	dealLockerMatch,
-	type LockerMatchMove,
 	lockerMatchLegal,
 	viewLockerMatch,
 } from "./locker-match";
+import type { PayloadPushMove } from "./payload-push";
 import {
 	dealPayloadPush,
-	type PayloadPushMove,
 	payloadPushLegal,
 	viewPayloadPush,
 } from "./payload-push";
-import { type RewardPool, rollRewards } from "./rewards";
+import type { RewardPool } from "./rewards";
+import { rollRewards } from "./rewards";
 import { streamRng } from "./rng";
-import {
-	dealSupplyDrop,
-	type SupplyDropMove,
-	supplyDropLegal,
-	viewSupplyDrop,
-} from "./supply-drop";
+import type { SupplyDropMove } from "./supply-drop";
+import { dealSupplyDrop, supplyDropLegal, viewSupplyDrop } from "./supply-drop";
 
 const BOARD_STREAM = 0;
 const REWARD_STREAM = 1;

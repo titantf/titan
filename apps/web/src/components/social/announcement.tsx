@@ -4,12 +4,8 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { AnnouncementArt } from "./announcement-art";
-import {
-	type AnnouncementStyle,
-	headline,
-	type Progress,
-	splitSubtitle,
-} from "./announcement-kinds";
+import type { AnnouncementStyle, Progress } from "./announcement-kinds";
+import { headline, splitSubtitle } from "./announcement-kinds";
 import { AuthorAvatar, profileHref } from "./author";
 import { SystemIcon } from "./system-icon";
 import type { FeedPost } from "./types";

@@ -3,21 +3,18 @@
 // does not read and clean-up: connection-limits.test.ts.
 import { afterEach, describe, expect, test } from "bun:test";
 import type { LiveTopic } from "@hype/contracts/live";
-
-import { ANONYMOUS_VIEWER, type LiveViewer } from "./audience";
-import {
-	LIVE_MAX_IDS_PER_TOPIC,
-	LIVE_RECONNECT_MS,
-	type LiveConnection,
-} from "./connection";
+import type { LiveViewer } from "./audience";
+import { ANONYMOUS_VIEWER } from "./audience";
+import type { LiveConnection } from "./connection";
+import { LIVE_MAX_IDS_PER_TOPIC, LIVE_RECONNECT_MS } from "./connection";
 import { LiveHub } from "./hub";
+import type { RecordingSink } from "./test-helpers";
 import {
 	closeLiveConnections,
 	connectLive as connect,
 	framesOf,
 	hintsOf,
 	oid,
-	type RecordingSink,
 	sleep,
 	until,
 } from "./test-helpers";

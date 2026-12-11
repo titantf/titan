@@ -5,11 +5,10 @@
 // the thread is read only and ends in the sign-in button.
 
 import type { CursorPage } from "@hype/contracts/pagination";
+import type { Listing, TradeComment } from "@hype/contracts/tf2-trading";
 import {
 	commentBodySchema,
-	type Listing,
 	MAX_COMMENT_LENGTH,
-	type TradeComment,
 } from "@hype/contracts/tf2-trading";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { Textarea } from "@hype/ui/components/textarea";

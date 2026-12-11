@@ -3,14 +3,16 @@
 // Admin: the class contract rank ladder (S Class to 100 Year Quest). Each
 // rank's player level, the finished contracts of the rank below it needs,
 // and the default time limit of its contracts. Saved with a reason (audited).
+import type {
+	ClassTier,
+	RankRule,
+	RankRules,
+} from "@hype/contracts/contract-ranks";
 import {
 	CLASS_TIERS,
-	type ClassTier,
 	priorName,
 	RANK_LIMITS,
 	RANK_NAMES,
-	type RankRule,
-	type RankRules,
 	rankPrior,
 } from "@hype/contracts/contract-ranks";
 import { Button } from "@hype/ui/components/button";

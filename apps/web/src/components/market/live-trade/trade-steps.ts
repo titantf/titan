@@ -1,24 +1,27 @@
 // The steps a player takes at the table: put down, take off, Ready, step
 // back, Confirm. Each returns the new state or the reason it was refused.
 // Part of the state machine (trade-machine.ts applies them).
+import type {
+	EndReason,
+	SideState,
+	TradeAction,
+	TradeContext,
+	TradeError,
+	TradeEvent,
+	TradeEventBody,
+	TradeResult,
+	TradeState,
+} from "./trade-rules";
 import {
 	allowed,
 	confirmOpensIn,
-	type EndReason,
 	isEmptyTrade,
 	isLive,
 	LIVE_TRADE_MAX_ITEMS,
 	offerOf,
-	type SideState,
-	type TradeAction,
-	type TradeContext,
-	type TradeError,
-	type TradeEvent,
-	type TradeEventBody,
-	type TradeResult,
-	type TradeState,
 } from "./trade-rules";
-import { otherSeat, SEATS, type Seat } from "./types";
+import type { Seat } from "./types";
+import { otherSeat, SEATS } from "./types";
 
 export const ok = (state: TradeState): TradeResult => ({ ok: true, state });
 export const fail = (error: TradeError): TradeResult => ({ error, ok: false });

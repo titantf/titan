@@ -10,7 +10,8 @@ import { loadAuthors } from "../authors";
 import { ObjectId } from "../db";
 import type { ChatActor } from "../emotes";
 import { isGlobal, presenceToDtos, toDtos } from "../messages";
-import { type ChatHub, type ChatLiveEntry, memoOf } from "./hub";
+import type { ChatHub, ChatLiveEntry } from "./hub";
+import { memoOf } from "./hub";
 
 /** One Server-Sent Event: `event:` name, JSON `data:` and the cursor as `id:`. */
 export type ChatStreamFrame = {

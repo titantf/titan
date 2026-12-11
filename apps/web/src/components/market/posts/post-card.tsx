@@ -11,12 +11,8 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 
 import { HasContents, PostSide, WantsContents } from "./post-sides";
-import {
-	postHref,
-	postOfferHref,
-	type TradePost,
-	type TradePostCloseReason,
-} from "./types";
+import type { TradePost, TradePostCloseReason } from "./types";
+import { postHref, postOfferHref } from "./types";
 
 const CLOSE_REASON: Record<TradePostCloseReason, string> = {
 	expired: "Expired after 14 days without a bump",

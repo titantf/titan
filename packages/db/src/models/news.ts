@@ -11,7 +11,8 @@ import {
 	NEWS_DEFAULT_DAILY_CAP,
 	NEWS_DEFAULT_INTERVAL,
 } from "@hype/contracts/news-limits";
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

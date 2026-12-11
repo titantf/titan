@@ -1,6 +1,6 @@
 import { Alert, Platform } from "react-native";
-
-import { type AlertButton, webAlert } from "@/lib/web-alert";
+import type { AlertButton } from "@/lib/web-alert";
+import { webAlert } from "@/lib/web-alert";
 
 /**
  * `Alert.alert` that also works on the web target (browser confirm/alert).

@@ -22,7 +22,8 @@ import {
 import type { App } from "../../../app";
 import { equipItem, grantTitanium, inspectItem } from "../../inventory";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import { createSimServer, type SimServer } from "../testing/sim";
+import type { SimServer } from "../testing/sim";
+import { createSimServer } from "../testing/sim";
 
 const A = "76561198000004321";
 const HEX_REF = /^[a-f0-9]{24}$/;

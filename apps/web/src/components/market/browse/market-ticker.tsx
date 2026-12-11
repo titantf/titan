@@ -8,7 +8,8 @@ import type { PulseSale } from "@hype/contracts/market-browse";
 import { Button } from "@hype/ui/components/button";
 import { PauseIcon, PlayIcon } from "lucide-react";
 import Link from "next/link";
-import { type CSSProperties, useState } from "react";
+import type { CSSProperties } from "react";
+import { useState } from "react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { ItemImg, itemFrame } from "@/components/items/item-image";

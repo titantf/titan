@@ -22,9 +22,9 @@ import {
 	recordHeartbeat,
 } from "../../services/servers/game";
 import { heartbeatSchema, rconAckSchema, seedSchema } from "../servers/game";
+import type { GameEnv } from "./auth";
 import {
 	defaultLimit,
-	type GameEnv,
 	gameServer,
 	LONG_POLLS_PER_SERVER,
 	longPollSlots,

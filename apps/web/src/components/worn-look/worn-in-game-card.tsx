@@ -6,7 +6,8 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
 import type { TfClass } from "@/lib/class-avatar";

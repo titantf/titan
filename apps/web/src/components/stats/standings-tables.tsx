@@ -6,15 +6,12 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useMemo, useState } from "react";
-
-import {
-	boardHref,
-	COUNTRY_RANKINGS,
-	type CountryRankBy,
-	placeCountries,
-} from "./board-scope";
-import { type Column, DataTable } from "./data-table";
+import type { ReactNode } from "react";
+import { useMemo, useState } from "react";
+import type { CountryRankBy } from "./board-scope";
+import { boardHref, COUNTRY_RANKINGS, placeCountries } from "./board-scope";
+import type { Column } from "./data-table";
+import { DataTable } from "./data-table";
 import { flagEmoji, fmt, fmt2 } from "./format";
 import { PlayerCell } from "./player-cell";
 

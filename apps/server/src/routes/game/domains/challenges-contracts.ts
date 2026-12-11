@@ -8,7 +8,8 @@
 import { createHash } from "node:crypto";
 
 import { ObjectIdString } from "@hype/game-contract";
-import { type Context, Hono } from "hono";
+import type { Context } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
 
 import { notFound, validate } from "../../../lib/http";
@@ -17,7 +18,8 @@ import {
 	contractOfferDetail,
 	contractOffers,
 } from "../../../services/game/challenges-contracts/contract-offers";
-import { type GameEnv, perServerLimit } from "../auth";
+import type { GameEnv } from "../auth";
+import { perServerLimit } from "../auth";
 
 const etagOf = (body: string) =>
 	`W/"${createHash("sha256").update(body).digest("hex").slice(0, 32)}"`;

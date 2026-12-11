@@ -2,7 +2,8 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { LockIcon } from "lucide-react";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { seasonAt, seasonColor } from "@/components/seasons/season-look";
 import {
 	isMilestone,

@@ -11,14 +11,10 @@
  * transport and the timers are injected (bun-tested).
  */
 import { parseRetryAfter } from "./http-client";
-import {
-	isLiveTopic,
-	LIVE_HEARTBEAT_MS,
-	LIVE_SAFETY_POLL_MS,
-	type LiveHint,
-	type LiveStreamEvents,
-} from "./live";
-import { createSseParser, type SseEvent } from "./live-sse";
+import type { LiveHint, LiveStreamEvents } from "./live";
+import { isLiveTopic, LIVE_HEARTBEAT_MS, LIVE_SAFETY_POLL_MS } from "./live";
+import type { SseEvent } from "./live-sse";
+import { createSseParser } from "./live-sse";
 
 /**
  * `open`: the server said `ready` and hints flow. `connecting`: opening or

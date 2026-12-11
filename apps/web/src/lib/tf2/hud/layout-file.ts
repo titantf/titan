@@ -2,7 +2,8 @@
 // the engine's own schema on the way in. Kept layouts and layout files both
 // go through here; an older or broken layout is refused, never patched.
 
-import { type HudLayout, hudLayoutSchema } from "@hype/tf-hud";
+import type { HudLayout } from "@hype/tf-hud";
+import { hudLayoutSchema } from "@hype/tf-hud";
 
 /** The first problem the schema found, with where it is. */
 export function issueText(

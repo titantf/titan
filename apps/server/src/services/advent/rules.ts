@@ -3,13 +3,15 @@
 // player may dig out, what a door pays under the 5 hour rule, and whether a
 // streak is intact. Everything is in UTC days (`YYYY-MM-DD` strings, which
 // sort like dates).
+import type {
+	AdventPhase,
+	AdventRewardKind,
+} from "@hype/contracts/advent-rules";
 import {
 	ADVENT_CONSOLATION_CENTS,
 	ADVENT_PLAY_SECONDS,
 	ADVENT_SNOW_DAYS,
 	ADVENT_TOTAL_PLAY_SECONDS,
-	type AdventPhase,
-	type AdventRewardKind,
 } from "@hype/contracts/advent-rules";
 import type { mongoose } from "@hype/db";
 

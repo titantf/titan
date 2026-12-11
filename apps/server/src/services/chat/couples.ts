@@ -3,8 +3,10 @@
 // see `recordMarriage` below); the website only reads them.
 import type { Couple, CouplesResponse } from "@hype/contracts/chat";
 import type { CoupleSort } from "@hype/contracts/chat-lists";
-import { MarriageModel, MarriageProposalModel, type mongoose } from "@hype/db";
-import { type PageParams, pageResult } from "@hype/db/lib/pagination";
+import type { mongoose } from "@hype/db";
+import { MarriageModel, MarriageProposalModel } from "@hype/db";
+import type { PageParams } from "@hype/db/lib/pagination";
+import { pageResult } from "@hype/db/lib/pagination";
 
 import {
 	LIST_SEARCH_MAX_TIME_MS,
@@ -13,7 +15,8 @@ import {
 	underSearchCap,
 } from "../core/list-search";
 import { peopleByWord } from "../core/list-search-people";
-import { type ChatAuthor, loadAuthors } from "./authors";
+import type { ChatAuthor } from "./authors";
+import { loadAuthors } from "./authors";
 import type { ObjectId } from "./db";
 
 export type CoupleDto = Couple<Date>;

@@ -2,12 +2,8 @@
 import { describe, expect, test } from "bun:test";
 
 import { BackendError } from "../src/backend";
-import {
-	createCommands,
-	escapeName,
-	type Interaction,
-	interactionSchema,
-} from "../src/commands";
+import type { Interaction } from "../src/commands";
+import { createCommands, escapeName, interactionSchema } from "../src/commands";
 import { COMMAND_DEFINITIONS } from "../src/definitions";
 import { command, fakeBackend, ID, ping } from "./fixtures";
 

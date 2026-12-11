@@ -8,8 +8,8 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
+import type { InfiniteData } from "@tanstack/react-query";
 import {
-	type InfiniteData,
 	useInfiniteQuery,
 	useMutation,
 	useQueryClient,

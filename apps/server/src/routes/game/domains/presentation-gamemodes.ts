@@ -12,7 +12,8 @@ import {
 	dodgeballLeaderboard,
 	dodgeballRecords,
 } from "../../../services/game/presentation-gamemodes/dodgeball";
-import { type GameEnv, perServerLimit } from "../auth";
+import type { GameEnv } from "../auth";
+import { perServerLimit } from "../auth";
 
 export const presentationGamemodesGameRoutes = new Hono<GameEnv>()
 	.get(

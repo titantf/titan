@@ -8,7 +8,8 @@
 //
 // StaffApplicationVote: one row per player and application. `support` is
 // public (name + optional note); `concern` is private to staff.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";

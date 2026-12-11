@@ -6,7 +6,8 @@
 // `SecretSantaParcel.items` until the parcel is opened, delivered or returned
 // (apps/server/src/services/secret-santa/parcels.ts). A row comes back with
 // its original `_id`, so one copy can never be in two places.
-import { type InferSchemaType, Schema } from "mongoose";
+import type { InferSchemaType } from "mongoose";
+import { Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

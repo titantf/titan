@@ -1,11 +1,8 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import {
-	type InfiniteData,
-	type QueryKey,
-	useInfiniteQuery,
-} from "@tanstack/react-query";
+import type { InfiniteData, QueryKey } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
 import type { PolledQuery } from "@/lib/query-policy";

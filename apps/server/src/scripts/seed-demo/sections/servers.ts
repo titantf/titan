@@ -14,8 +14,8 @@ import {
 	canonicalRequest,
 	signCanonical,
 } from "../../../services/tradebot/signing";
-
-import { rng, type Seeder, type SeedUser } from "../context";
+import type { Seeder, SeedUser } from "../context";
+import { rng } from "../context";
 
 export interface DemoServer {
 	address: string;

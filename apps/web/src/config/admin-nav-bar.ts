@@ -1,15 +1,9 @@
-import {
-	defaultFeatureFlags,
-	type FeatureFlags,
-} from "@hype/contracts/flag-registry";
+import type { FeatureFlags } from "@hype/contracts/flag-registry";
+import { defaultFeatureFlags } from "@hype/contracts/flag-registry";
 import type { StaffQueues } from "@hype/contracts/staff-queues";
 import type { Route } from "next";
-
-import {
-	type AdminNavGroup,
-	activeAdminHref,
-	visibleAdminNavGroups,
-} from "./admin-nav";
+import type { AdminNavGroup } from "./admin-nav";
+import { activeAdminHref, visibleAdminNavGroups } from "./admin-nav";
 
 /**
  * The staff console's phone bar (below `md`, components/admin/

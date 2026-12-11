@@ -13,15 +13,15 @@
 //   for a record that belongs to nobody, such as the community challenge of
 //   the week, to every signed-in stream). Without a user it is dropped;
 // - an admin topic goes only to the streams of staff with the admin role.
-import {
-	type LiveAdminTopic,
-	type LiveOwnTopic,
-	type LivePublicTopic,
-	type LiveTopic,
-	liveScopeOf,
+import type {
+	LiveAdminTopic,
+	LiveOwnTopic,
+	LivePublicTopic,
+	LiveTopic,
 } from "@hype/contracts/live";
-
-import { EventRing, type RingEntry } from "../../lib/event-ring";
+import { liveScopeOf } from "@hype/contracts/live";
+import type { RingEntry } from "../../lib/event-ring";
+import { EventRing } from "../../lib/event-ring";
 import { CursorSeal } from "./cursor";
 
 /** Who receives a hint. */

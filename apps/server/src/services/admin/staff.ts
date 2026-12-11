@@ -4,13 +4,8 @@
 // from the flags by `syncRoleGrant` ('z' root, 'b' admin, 'o' mod), and the
 // core `core-expire-role-grants` job demotes expired grants — there is no
 // second staff store or expiry job.
-import {
-	type mongoose,
-	RoleGrantModel,
-	STAFF_ROLES,
-	type StaffRole,
-	UserModel,
-} from "@hype/db";
+import type { mongoose, StaffRole } from "@hype/db";
+import { RoleGrantModel, STAFF_ROLES, UserModel } from "@hype/db";
 
 import {
 	clearGrantExpiryCache,

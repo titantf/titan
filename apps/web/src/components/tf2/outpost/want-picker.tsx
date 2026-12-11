@@ -3,14 +3,13 @@
 // The Wants side's picker: any TF2 item from the catalog (in a quality, or
 // any), a price in keys and metal, or offers in the trader's own words.
 
+import type { CatalogItem, Quality } from "@hype/contracts/tf2-trading";
 import {
-	type CatalogItem,
 	MAX_OFFERS_TEXT,
 	MAX_PRICE_KEYS,
 	priceSchema,
 	QUALITIES,
 	QUALITY_NAMES,
-	type Quality,
 	refinedToScrap,
 	tradeTextSchema,
 } from "@hype/contracts/tf2-trading";
@@ -24,7 +23,8 @@ import {
 import { Input } from "@hype/ui/components/input";
 import { NativeSelect } from "@hype/ui/components/native-select";
 import { useQuery } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
+import { useState } from "react";
 
 import { SkeletonOf } from "@/components/site/skullet";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";

@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
-import { type ChildProcess, spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
+import { spawn } from "node:child_process";
 /**
  * End-to-end run: build server + web, seed a fresh demo database, start the
  * API (production bundle), the demo heartbeat loop and `next start`, run

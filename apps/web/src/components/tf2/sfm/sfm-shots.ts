@@ -3,13 +3,8 @@
 // kept relative to the merc's mark, so it follows him when he is moved.
 // No React here.
 
-import {
-	type CameraPreset,
-	MAX_ZOOM,
-	MIN_ZOOM,
-	presetShot,
-	type Shot,
-} from "@hype/tf-stage";
+import type { CameraPreset, Shot } from "@hype/tf-stage";
+import { MAX_ZOOM, MIN_ZOOM, presetShot } from "@hype/tf-stage";
 
 import type { Mark } from "./sfm-mark";
 

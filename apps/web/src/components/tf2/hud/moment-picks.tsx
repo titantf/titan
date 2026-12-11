@@ -4,10 +4,11 @@
 // decides the meters TF2 shows), the game mode, and the health, ammo and
 // Über states that light the HUD's state colours.
 
-import { TF_CLASSES, type TfClass } from "@hype/tf-stage";
+import type { TfClass } from "@hype/tf-stage";
+import { TF_CLASSES } from "@hype/tf-stage";
 import { NativeSelect } from "@hype/ui/components/native-select";
-
-import { type PreviewState, STATE_PICKS } from "@/lib/tf2/hud/moment";
+import type { PreviewState } from "@/lib/tf2/hud/moment";
+import { STATE_PICKS } from "@/lib/tf2/hud/moment";
 
 import { Choice } from "../choice";
 

@@ -5,11 +5,10 @@
 import { describe, expect, test } from "bun:test";
 
 import { loadoutContract } from "@hype/contracts/tf2-creations/loadout";
-
+import type { Detail } from "./testing/kit";
 import {
 	ban,
 	call,
-	type Detail,
 	db,
 	detailShape,
 	exhaustLimit,

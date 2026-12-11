@@ -1,10 +1,9 @@
 // `player.settings.set` (per-key last-write-wins, ARCHITECTURE.md §9.3 item 9)
 // and the foundation `settings` snapshot section.
 import { ProfileModel } from "@hype/db";
+import type { GameSettingKey, GameSettings } from "@hype/game-contract";
 import {
 	GAME_SETTING_KEYS,
-	type GameSettingKey,
-	type GameSettings,
 	GameSettingsSchema,
 	playerSettingsSet,
 } from "@hype/game-contract";

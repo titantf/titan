@@ -12,7 +12,8 @@ import {
 } from "@hype/ui/components/table";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowDownIcon, ArrowUpIcon, SearchIcon } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { useMemo, useState } from "react";
 
 export interface Column<T> {
 	align?: "left" | "right" | "center";

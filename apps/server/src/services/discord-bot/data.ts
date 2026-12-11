@@ -14,7 +14,8 @@
 //   default) and the profile is not private.
 // - Whatever the asker may not see answers "not_found", exactly like a player
 //   or a link that does not exist.
-import { AccountModel, type mongoose, ProfileModel } from "@hype/db";
+import type { mongoose } from "@hype/db";
+import { AccountModel, ProfileModel } from "@hype/db";
 
 import { cached } from "../stats/cache";
 import { countryCode, countryName } from "../stats/countries";

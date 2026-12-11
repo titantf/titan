@@ -1,11 +1,13 @@
 "use client";
 
+import type {
+	StaffEventList,
+	StaffEventSort,
+	StaffEventStatus,
+} from "@hype/contracts/staff-events-news";
 import {
 	STAFF_EVENT_DEFAULT_SORT,
 	STAFF_EVENT_SORTS,
-	type StaffEventList,
-	type StaffEventSort,
-	type StaffEventStatus,
 } from "@hype/contracts/staff-events-news";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import {
@@ -22,11 +24,10 @@ import type { ReactNode } from "react";
 
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
-
+import type { FilterOption } from "../kit/controls";
 import {
 	FilterBar,
 	FilterChips,
-	type FilterOption,
 	Pager,
 	SearchField,
 	SortSelect,

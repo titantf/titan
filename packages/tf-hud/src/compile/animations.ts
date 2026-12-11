@@ -3,9 +3,8 @@
 // event in a file listed earlier in the manifest replaces TF2's event, so
 // each one here starts from TF2's commands and adds or swaps its own.
 
+import type { AnimCommand, AnimEvent } from "../animations/script";
 import {
-	type AnimCommand,
-	type AnimEvent,
 	findEvent,
 	parseAnimations,
 	writeAnimations,

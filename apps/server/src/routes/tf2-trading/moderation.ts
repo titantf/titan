@@ -16,8 +16,8 @@ import {
 	visibilityResultSchema,
 } from "@hype/contracts/tf2-trading/moderation";
 import { Hono } from "hono";
-
-import { type AppEnv, requireRole, validate } from "../../lib/http";
+import type { AppEnv } from "../../lib/http";
+import { requireRole, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { tradingDeps } from "../../services/tf2/trading/live-deps";

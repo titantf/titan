@@ -23,13 +23,12 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 import { createDb, mongoose } from "@hype/db";
-
+import type { PublishPackInput } from "../src/services/content/manifest";
 import {
 	computeTreeHash,
 	contentUrl,
 	defaultVersion,
 	isAllowedContentUrl,
-	type PublishPackInput,
 	totalSize,
 } from "../src/services/content/manifest";
 import { parseConcurrency, scanContent } from "../src/services/content/scan";

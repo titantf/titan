@@ -22,15 +22,8 @@ import { loadProfileCards } from "../core/user-cards";
 import { friendsSince, mutualFriends, userBySteamId } from "../social/follows";
 import type { FarmCtx } from "./context";
 import { FARM_ERRORS } from "./errors";
-import {
-	clockFields,
-	clockOf,
-	loadPlot,
-	type ObjectId,
-	type Plot,
-	type PlotCrop,
-	savePlot,
-} from "./plot";
+import type { ObjectId, Plot, PlotCrop } from "./plot";
+import { clockFields, clockOf, loadPlot, savePlot } from "./plot";
 import { cropState, isRipe } from "./state";
 
 const DAY_MS = 86_400_000;

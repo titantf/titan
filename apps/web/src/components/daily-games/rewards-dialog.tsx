@@ -21,7 +21,8 @@ import {
 
 import { GAMES } from "./games";
 import { BONUS_ONE_IN, describeRewards, REWARD_TIERS } from "./rules/rewards";
-import { type DailyWeek, GAME_IDS } from "./types";
+import type { DailyWeek } from "./types";
+import { GAME_IDS } from "./types";
 
 /** "8 to 12" or "150". */
 const range = ([min, max]: readonly [number, number]) =>

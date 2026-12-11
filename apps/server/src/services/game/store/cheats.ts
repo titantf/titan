@@ -8,21 +8,24 @@
 // time per server, then a CHEAT_SHARED_COOLDOWN_SECONDS pause. The server
 // decides and records; titan-cheats only shows and applies.
 import { CheatCodeLockModel, CheatCodeModel } from "@hype/db";
+import type {
+	CheatCodeDef,
+	CheatCodeUse,
+	CheatsSection,
+	CheatsServerSection,
+} from "@hype/game-contract";
 import {
 	CHEAT_CODE_ITEM_TYPE,
 	CHEAT_CODES,
 	CHEAT_PERSONAL_CAP_SECONDS,
 	CHEAT_SHARED_COOLDOWN_SECONDS,
-	type CheatCodeDef,
-	type CheatCodeUse,
-	type CheatsSection,
-	type CheatsServerSection,
 	cheatCodeOf,
 } from "@hype/game-contract";
 
 import type { EventCtx, SectionLoadCtx } from "../core/registry";
 import type { GameServerCtx, ObjectId } from "../core/types";
-import { ownerOf, type StoreItemDoc } from "./items";
+import type { StoreItemDoc } from "./items";
+import { ownerOf } from "./items";
 
 const MS = 1000;
 const unix = (d: Date) => Math.floor(d.getTime() / MS);
