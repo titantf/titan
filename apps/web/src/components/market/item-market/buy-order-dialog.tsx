@@ -15,6 +15,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
+import { FieldError } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useState } from "react";
@@ -25,6 +26,7 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { formatCredits } from "@/lib/format";
 
+import { ORDER_QUANTITY_HINT, orderQuantity } from "./order-quantity";
 import type { PlaceBuyOrderBody } from "./types";
 
 /**
@@ -66,9 +68,10 @@ export function BuyOrderDialog({
 	// Set once the buyer has been told about a cheaper listing.
 	const [told, setTold] = useState(false);
 	const form = useFormErrors();
-	const count = Number.isInteger(Number(quantity)) ? Number(quantity) : 0;
+	// null while the box holds no orderable quantity (empty, 0, 2.5, > cap).
+	const count = orderQuantity(quantity);
 	const cents = dollarInputToCents(price) ?? 0;
-	const total = cents * Math.max(count, 0);
+	const total = count === null ? 0 : cents * count;
 	const cap = item.price > 0 ? item.price * LISTING_PRICE_MULTIPLIER : null;
 	const crossing =
 		cheapest && cents > 0 && cents >= cheapest.price ? cheapest : undefined;
@@ -76,7 +79,8 @@ export function BuyOrderDialog({
 		allowAboveListing,
 		itemId: item.id,
 		price,
-		quantity: count,
+		// Only built after the quantity check passed.
+		quantity: count ?? 0,
 	});
 	const edit = (set: (value: string) => void, field: string, value: string) => {
 		set(value);
@@ -113,10 +117,7 @@ export function BuyOrderDialog({
 								(cap !== null && cents > cap
 									? `At most ${formatCredits(cap)} for this item (2× the shop price).`
 									: null),
-							"order-quantity":
-								count >= 1 && count <= BUY_ORDER_MAX_QUANTITY
-									? null
-									: `Enter a quantity from 1 to ${BUY_ORDER_MAX_QUANTITY}.`,
+							"order-quantity": count === null ? ORDER_QUANTITY_HINT : null,
 							"order-total":
 								total > credits
 									? `You have ${formatCredits(credits)}. Lower the price or the quantity.`
@@ -159,9 +160,19 @@ export function BuyOrderDialog({
 								step="1"
 								type="number"
 								value={quantity}
-								{...form.invalid("order-quantity")}
+								{...(count === null
+									? {
+											"aria-describedby": "order-quantity-error",
+											"aria-invalid": true,
+										}
+									: form.invalid("order-quantity"))}
 							/>
-							{form.error("order-quantity")}
+							{form.error("order-quantity") ??
+								(count === null ? (
+									<FieldError id="order-quantity-error">
+										{ORDER_QUANTITY_HINT}
+									</FieldError>
+								) : null)}
 						</div>
 					</div>
 					<dl className="bg-muted space-y-1.5 rounded-xl px-3 py-2.5 text-sm">
@@ -172,8 +183,16 @@ export function BuyOrderDialog({
 								id="order-total"
 								tabIndex={-1}
 							>
-								<CreditsIcon className="size-3.5" />
-								{formatCredits(total)}
+								{count === null ? (
+									<span className="text-destructive font-normal">
+										Check the quantity
+									</span>
+								) : (
+									<>
+										<CreditsIcon className="size-3.5" />
+										{formatCredits(total)}
+									</>
+								)}
 							</dd>
 						</div>
 						<div className="flex justify-between gap-3">
