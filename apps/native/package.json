@@ -29,7 +29,7 @@
     "@ungap/structured-clone": "^1.4.0",
     "@varlock/expo-integration": "1.2.2",
     "better-auth": "catalog:",
-    "expo": "~58.0.26",
+    "expo": "~58.1.0",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.8",
