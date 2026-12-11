@@ -38,7 +38,7 @@ export function TagPicture({ value }: { value: SlotValue }) {
 	);
 }
 
-function describe(label: string, value: SlotValue): string {
+function describeSlot(label: string, value: SlotValue): string {
 	if (value === null) {
 		return `${label} (empty)`;
 	}
@@ -80,7 +80,7 @@ export function NameCard({
 		const value = slots[slot];
 		return (
 			<SlotTile
-				ariaLabel={describe(slotLabel(slot, hasBackSlot), value)}
+				ariaLabel={describeSlot(slotLabel(slot, hasBackSlot), value)}
 				label={slotShortLabel(slot, hasBackSlot)}
 				onClick={() => onPick(slot)}
 				quality={isTagItem(value) ? value.quality : undefined}

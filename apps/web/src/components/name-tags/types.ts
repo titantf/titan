@@ -3,6 +3,7 @@
 // the loadout editor holds while the player picks. Display only: the rules
 // live in name-fit.ts.
 import type { ItemDef } from "@hype/contracts/inventory";
+import type { NameSlot } from "@hype/contracts/name-tags";
 
 export {
 	NAME_TAG_SLOT,
@@ -10,8 +11,6 @@ export {
 	type NameTag,
 	type NameTags,
 } from "@hype/contracts/name-tags";
-
-import type { NameSlot } from "@hype/contracts/name-tags";
 
 const SLOT_LABEL: Record<NameSlot, string> = {
 	back: "Tag after name",

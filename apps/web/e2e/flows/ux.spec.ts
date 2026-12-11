@@ -151,6 +151,7 @@ test("home activity never shows internal type keys", async ({ page }) => {
 	await routeDemoCdn(page);
 	await page.goto("/");
 	await settle(page);
+	// biome-ignore lint/performance/useDomNodeTextContent: innerText is meant: only text the page actually renders counts
 	const text = await page.locator("main").innerText();
 	expect(text).not.toMatch(
 		/Events daily raid|Challenges community (?:started|completed)|Casino (?:safe|lottery|giveaway) /u

@@ -4,7 +4,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { LIVE_TOPICS } from "@hype/contracts/live";
 import { partialMatchKey } from "@tanstack/react-query";
 
-// biome-ignore lint/performance/noNamespaceImport: the test walks every exported key
 import * as queryKeys from "./query-keys";
 import {
 	isLiveKey,

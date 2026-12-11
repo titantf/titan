@@ -2,7 +2,6 @@
 
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 
-// biome-ignore lint/performance/noNamespaceImport: spyOn needs the module object to watch isReleaseFile
 import * as feedModule from "./feed";
 import type { FetchCall } from "./feed-fixtures";
 import {

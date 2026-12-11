@@ -108,6 +108,7 @@ const gpu = await page.evaluate(() => {
 });
 await page.getByRole("button", { name: "Climb today's tower" }).waitFor();
 await page.waitForFunction(
+	// biome-ignore lint/performance/useDomNodeTextContent: innerText is meant: only text the page actually renders counts
 	() => !document.body.innerText.includes("Loading"),
 	null,
 	{
@@ -175,6 +176,7 @@ const frames = await page.evaluate(
 );
 const floorShown = await page.evaluate(
 	(pattern) =>
+		// biome-ignore lint/performance/useDomNodeTextContent: innerText is meant: only text the page actually renders counts
 		document.body.innerText.match(new RegExp(pattern, "u"))?.[1] ?? null,
 	FLOOR_SHOWN.source
 );

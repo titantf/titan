@@ -91,6 +91,7 @@ const call = (
 	});
 };
 
+// biome-ignore lint/suspicious/noExplicitAny: the test reads loose fields of a JSON reply; typing them adds nothing
 const json = async (res: Response): Promise<any> => await res.json();
 
 const ticketBody = (subject = "Help me") => ({

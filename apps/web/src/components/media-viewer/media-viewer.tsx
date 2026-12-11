@@ -1,7 +1,6 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-// biome-ignore lint/performance/noNamespaceImport: ramka's documented compound API (Lightbox.Root, Lightbox.Slide, ...)
 import * as Lightbox from "@ramka/react/lightbox";
 import {
 	ChevronLeftIcon,

@@ -54,12 +54,14 @@ describe("public API reads go through the data cache", () => {
 			uncachedPublicReads(
 				[
 					'apiGetForPage<Items<A>>(\n\t"/api/market/listings")',
+					// biome-ignore lint/complexity/noUnnecessaryTemplateExpression: builds a literal ${ without tripping noTemplateCurlyInString
 					`apiGet(\`/api/stats/worldmap?range=${"$"}{n}\`)`,
 					'apiGet("/api/core/viewer")',
 				].join("\n")
 			)
 		).toEqual([
 			"apiGetForPage(/api/market/listings)",
+			// biome-ignore lint/complexity/noUnnecessaryTemplateExpression: builds a literal ${ without tripping noTemplateCurlyInString
 			`apiGet(/api/stats/worldmap?range=${"$"}{n})`,
 		]);
 	});

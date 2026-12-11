@@ -166,6 +166,7 @@ const spString = (text: string) =>
 export function renderTauntData(taunts: Taunt[]): string {
 	// Dates are `YYYY/MM/DD`, so the greatest string is the newest release.
 	const newest = taunts.reduce(
+		// biome-ignore lint/complexity/useMathMinMax: these are date strings; Math.max would turn them into NaN
 		(max, taunt) => (taunt.released > max ? taunt.released : max),
 		""
 	);

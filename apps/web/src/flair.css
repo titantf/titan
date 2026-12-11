@@ -24,11 +24,9 @@
 		oklch(0.831 0.139 72), oklch(0.699 0.226 351.9), oklch(0.674 0.289 320.6),
 		oklch(0.649 0.189 276), oklch(0.878 0.138 202.9), oklch(0.896 0.184 152.9),
 		oklch(0.938 0.2 122.8);
-}
 
-/* Colours that differ per theme (no light-dark(): the site has no
-   color-scheme, so it would always pick the light value). */
-:root {
+	/* Colours that differ per theme (no light-dark(): the site has no
+	   color-scheme, so it would always pick the light value). */
 	--flair-ring: oklch(0.45 0.02 245);
 	--flair-dashed: oklch(0.5 0.09 224);
 	--flair-laurel: oklch(0.5 0.12 135);
@@ -235,6 +233,7 @@
 		--hat-b: oklch(0.55 0.14 140);
 		--hat-c: oklch(0.5 0.06 70);
 	}
+	/* biome-ignore lint/suspicious/noDuplicateSelectors: the halo's colours sit with the other hats' colour sets; the first rule only places it */
 	.flair-hat--halo {
 		--hat-a: oklch(0.83 0.16 85);
 		--hat-b: oklch(0.9 0.12 90);

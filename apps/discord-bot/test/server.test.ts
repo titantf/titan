@@ -54,6 +54,7 @@ function setup(clock?: () => number) {
 				method: "POST",
 			})
 		);
+		// biome-ignore lint/suspicious/noExplicitAny: the test reads loose fields of a JSON reply; typing them adds nothing
 		return { body: (await res.json()) as any, status: res.status };
 	};
 	return { ...fake, handler, logs, post };

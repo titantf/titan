@@ -110,9 +110,6 @@
 	.bp-cell[data-lane="free"] {
 		grid-row: 2;
 	}
-	.bp-rail {
-		grid-row: 3;
-	}
 	.bp-cell[data-lane="premium"] {
 		grid-row: 4;
 		background: color-mix(in oklab, var(--bp-accent) 12%, transparent);
@@ -122,6 +119,7 @@
 	.bp-rail {
 		position: relative;
 		display: grid;
+		grid-row: 3;
 		place-items: center;
 	}
 	.bp-rail::before,

@@ -16,6 +16,7 @@ if (Platform.OS !== "web") {
 
 	const setupPolyfills = async () => {
 		const { polyfillGlobal } = await import(
+			// biome-ignore lint/suspicious/noReactNativeDeepImports: polyfillGlobal has no public export; this is the path React Native's own setup uses
 			"react-native/Libraries/Utilities/PolyfillFunctions"
 		);
 

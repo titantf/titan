@@ -1,12 +1,11 @@
 // Profile lookups + notifications used across the commerce services.
 import { NotificationModel, ProfileModel } from "@hype/db";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
+import { escapeRegex } from "@hype/db/lib/text";
 import { CommerceError } from "./errors";
+import type { ClientSession, ObjectId } from "./types";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/iu;
-
-import { escapeRegex } from "@hype/db/lib/text";
-import type { ClientSession, ObjectId } from "./types";
 
 export interface CommerceProfile {
 	_id: ObjectId;

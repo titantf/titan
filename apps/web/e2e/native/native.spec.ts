@@ -23,7 +23,9 @@ import {
 } from "./suites/screens";
 import { signedInAs } from "./support/session";
 
-test.describe("signed out", signedOutTabs);
+test.describe("signed out", () => {
+	signedOutTabs();
+});
 
 test.describe("signed in (u06)", () => {
 	signedInAs("u06");
@@ -42,7 +44,9 @@ test.describe("mutations send an Idempotency-Key", () => {
 	idempotentMutations();
 });
 
-test.describe("account switch", accountSwitch);
+test.describe("account switch", () => {
+	accountSwitch();
+});
 
 // Regressions for the r5 native findings (each failed before its fix).
 test.describe("r5 native findings", () => {

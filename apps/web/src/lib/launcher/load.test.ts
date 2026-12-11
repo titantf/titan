@@ -6,7 +6,6 @@ import {
 	LAUNCHER_FEED_REVALIDATE_SECONDS,
 	LOG_DETAIL_MAX_CHARS,
 } from "./downloads-fetch";
-// biome-ignore lint/performance/noNamespaceImport: spyOn needs the module object to make parseLauncherFeed throw
 import * as feedModule from "./feed";
 import { LAUNCHER_FEED_MAX_BUILDS } from "./feed";
 import {

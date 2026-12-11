@@ -10,7 +10,7 @@ import {
 
 import type { GalleryImage, GallerySetId } from "./types";
 import {
-	describe,
+	describe as describeImage,
 	imageSrc,
 	tileShape,
 	titleOf,
@@ -48,7 +48,7 @@ function Tile({
 			}}
 		>
 			<ViewerTrigger
-				aria-label={`Open picture. ${describe(image)}`}
+				aria-label={`Open picture. ${describeImage(image)}`}
 				className="focus-visible:ring-ring focus-visible:ring-offset-background relative block size-full overflow-hidden rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
 				data-photo={image.id}
 				itemId={image.id}

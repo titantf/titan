@@ -73,13 +73,13 @@ export function PracticeSafe() {
 						Pot
 					</p>
 					<p className="font-display mt-1.5 text-5xl leading-none font-black">
-						${formatNumber(pot)}
+						{`$${formatNumber(pot)}`}
 					</p>
 				</div>
 				<p className="text-muted-foreground text-right text-xs leading-relaxed">
 					{formatNumber(tried.length)} of 10,000 codes tried
 					<br />
-					explodes at ${formatNumber(EXPLODES_AT)}
+					explodes at {`$${formatNumber(EXPLODES_AT)}`}
 				</p>
 			</div>
 

@@ -68,7 +68,7 @@ export function BuyOrderDialog({
 	const form = useFormErrors();
 	const count = Number.isInteger(Number(quantity)) ? Number(quantity) : 0;
 	const cents = dollarInputToCents(price) ?? 0;
-	const total = cents * (count > 0 ? count : 0);
+	const total = cents * Math.max(count, 0);
 	const cap = item.price > 0 ? item.price * LISTING_PRICE_MULTIPLIER : null;
 	const crossing =
 		cheapest && cents > 0 && cents >= cheapest.price ? cheapest : undefined;

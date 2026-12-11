@@ -28,6 +28,7 @@ function setup() {
 	});
 	const run = async (payload: unknown) => {
 		const res = await handle(interactionSchema.parse(payload) as Interaction);
+		// biome-ignore lint/suspicious/noExplicitAny: the test reads loose fields of a JSON reply; typing them adds nothing
 		return res as { data: any; type: number };
 	};
 	return { ...fake, handle, run };
@@ -82,9 +83,11 @@ describe("rank", () => {
 		const [embed] = res.data.embeds;
 		expect(embed.title).toBe("Alpha");
 		expect(embed.url).toBe(`${SITE}/u/76561198300000001`);
+		// biome-ignore lint/suspicious/noExplicitAny: the test reads loose fields of a JSON reply; typing them adds nothing
 		expect(embed.fields.find((f: any) => f.name === "Rank").value).toMatch(
 			RANK_1
 		);
+		// biome-ignore lint/suspicious/noExplicitAny: the test reads loose fields of a JSON reply; typing them adds nothing
 		expect(embed.fields.find((f: any) => f.name === "KDR").value).toBe("2.50");
 		expect(res.data.flags).toBeUndefined();
 	});

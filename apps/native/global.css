@@ -34,9 +34,7 @@
 			--focus: oklch(0.708 0 0);
 			--link: oklch(0.145 0 0);
 		}
-	}
 
-	:root {
 		@variant dark {
 			--background: oklch(0 0 0);
 			--foreground: oklch(0.985 0 0);

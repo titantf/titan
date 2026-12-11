@@ -7,18 +7,18 @@ import type {
 } from "@hype/contracts/progression";
 import type { mongoose } from "@hype/db";
 
-export type {
-	ActiveQuest,
-	QuestSummary,
-	ReportedQuest,
-} from "@hype/contracts/progression";
-
 import {
 	HARD_QUEST_REWARD,
 	PlayerQuestModel,
 	QuestModel,
 	QuestReportModel,
 } from "@hype/db";
+
+export type {
+	ActiveQuest,
+	QuestSummary,
+	ReportedQuest,
+} from "@hype/contracts/progression";
 
 interface QuestLean {
 	_id: mongoose.Types.ObjectId;

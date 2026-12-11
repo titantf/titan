@@ -470,8 +470,6 @@
 	display: none;
 }
 [data-quiet] .xmas-reward-flakes circle {
-	animation: none;
-}
-[data-quiet] .xmas-reward-flakes circle {
 	transform: translateY(var(--y, 60px));
+	animation: none;
 }

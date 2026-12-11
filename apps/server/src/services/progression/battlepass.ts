@@ -10,14 +10,6 @@ import type {
 } from "@hype/contracts/progression";
 import type { mongoose } from "@hype/db";
 
-export type {
-	BattlepassDetail,
-	BattlepassLevel,
-	BattlepassProgressView,
-	CampaignSummary,
-	RewardItem,
-} from "@hype/contracts/progression";
-
 import {
 	BattlepassProgressModel,
 	BattlepassRewardModel,
@@ -25,6 +17,14 @@ import {
 	MAX_SWORDS,
 	ProfileModel,
 } from "@hype/db";
+
+export type {
+	BattlepassDetail,
+	BattlepassLevel,
+	BattlepassProgressView,
+	CampaignSummary,
+	RewardItem,
+} from "@hype/contracts/progression";
 
 interface CampaignLean {
 	_id: mongoose.Types.ObjectId;

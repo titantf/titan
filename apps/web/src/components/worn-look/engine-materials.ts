@@ -128,6 +128,7 @@ async function tf2Material(
 	on("BASE_ALPHA_PHONG_MASK", kv.$basemapalphaphongmask === "1");
 	on("SELF_ILLUM", kv.$selfillum === "1");
 	const blend = std.transparent === true;
+	// biome-ignore lint/complexity/useMathMinMax: a NaN or missing alphaTest must become 0, which Math.max would not do
 	const cutoff = std.alphaTest > 0 ? std.alphaTest : 0;
 	on("USE_ALPHA", blend || cutoff > 0);
 

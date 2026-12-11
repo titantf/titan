@@ -262,10 +262,8 @@ async function mergeResults() {
 	const summary = {
 		axeViolations: count((v) => len(v.axe) > 0),
 		badStatus: count((v) => v.statusOk === false),
-		consoleErrors: count(
-			(v) =>
-				(v.consoleErrors as { expected: boolean }[]).filter((e) => !e.expected)
-					.length > 0
+		consoleErrors: count((v) =>
+			(v.consoleErrors as { expected: boolean }[]).some((e) => !e.expected)
 		),
 		failedRequests: count((v) => unexpectedRequests(v) > 0),
 		errorBoundary: count((v) => v.outcome === "error"),
