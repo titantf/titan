@@ -39,20 +39,20 @@ export function CraftResult({
 	}, []);
 	return (
 		<div
-			className="flex flex-wrap items-center gap-x-6 gap-y-4 rounded-2xl bg-card p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
+			className="bg-card focus-visible:ring-ring flex flex-wrap items-center gap-x-6 gap-y-4 rounded-2xl p-4 outline-none focus-visible:ring-3"
 			ref={box}
 			role="status"
 			tabIndex={-1}
 		>
 			<div className="min-w-0 flex-1 basis-64 space-y-1">
 				<p className="text-muted-foreground text-xs">You crafted</p>
-				<p className="text-balance font-display font-extrabold text-2xl uppercase leading-none">
+				<p className="font-display text-2xl leading-none font-extrabold text-balance uppercase">
 					{craft.quantity > 1 ? `${craft.quantity} × ` : ""}
 					{craft.result.name}
 				</p>
-				<p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
+				<p className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
 					<QualityTag
-						className="font-medium text-foreground"
+						className="text-foreground font-medium"
 						quality={craft.result.quality}
 					/>
 					<span>Crafted by {viewerName}</span>

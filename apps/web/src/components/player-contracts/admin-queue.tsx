@@ -88,7 +88,7 @@ function actionsOf(item: PlayerContractQueueItem): Action[] {
 function Item({ item }: { item: PlayerContractQueueItem }) {
 	const actions = actionsOf(item);
 	return (
-		<li className="space-y-2 rounded-xl bg-card p-4">
+		<li className="bg-card space-y-2 rounded-xl p-4">
 			<div className="flex flex-wrap items-start justify-between gap-2">
 				<div className="min-w-0">
 					<Link
@@ -124,7 +124,7 @@ function Item({ item }: { item: PlayerContractQueueItem }) {
 			<ul className="space-y-1">
 				{item.tasks.map((t) => (
 					<li
-						className="rounded-md bg-muted/50 px-2.5 py-1.5 text-sm"
+						className="bg-muted/50 rounded-md px-2.5 py-1.5 text-sm"
 						key={t.name}
 					>
 						{taskSentence(t)}
@@ -154,15 +154,15 @@ export function PlayerContractQueueView({
 		<div className="space-y-4">
 			<nav
 				aria-label="Queue"
-				className="flex flex-wrap gap-1 rounded-lg bg-muted/60 p-1"
+				className="bg-muted/60 flex flex-wrap gap-1 rounded-lg p-1"
 			>
 				{PLAYER_CONTRACT_QUEUES.map((t) => (
 					<Link
 						aria-current={t === tab ? "page" : undefined}
 						className={
 							t === tab
-								? "rounded-md bg-background px-3 py-1.5 font-medium text-sm shadow-sm"
-								: "rounded-md px-3 py-1.5 text-muted-foreground text-sm hover:text-foreground"
+								? "bg-background rounded-md px-3 py-1.5 text-sm font-medium shadow-sm"
+								: "text-muted-foreground hover:text-foreground rounded-md px-3 py-1.5 text-sm"
 						}
 						href={`/admin/progression/player-contracts?tab=${t}` as Route}
 						key={t}
@@ -172,7 +172,7 @@ export function PlayerContractQueueView({
 				))}
 			</nav>
 			{data.items.length === 0 ? (
-				<p className="rounded-xl bg-muted/40 p-6 text-center text-muted-foreground text-sm">
+				<p className="bg-muted/40 text-muted-foreground rounded-xl p-6 text-center text-sm">
 					Nothing here.
 				</p>
 			) : (
@@ -183,7 +183,7 @@ export function PlayerContractQueueView({
 				</ul>
 			)}
 			{data.pages > 1 ? (
-				<div className="flex items-center gap-3 text-muted-foreground text-xs">
+				<div className="text-muted-foreground flex items-center gap-3 text-xs">
 					{data.page > 1 ? (
 						<Link
 							className="hover:text-foreground"

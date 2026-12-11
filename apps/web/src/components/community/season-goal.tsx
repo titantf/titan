@@ -190,7 +190,7 @@ export function SeasonGoal({
 					<section className="cg-you" data-state={youState}>
 						<div className="flex items-start justify-between gap-3">
 							<div className="min-w-0">
-								<h3 className="font-bold text-base">Your part</h3>
+								<h3 className="text-base font-bold">Your part</h3>
 								{you ? (
 									<p className="cg-you-amount">
 										{Math.floor(you.hours * 10) / 10}
@@ -210,7 +210,7 @@ export function SeasonGoal({
 								</span>
 							) : null}
 						</div>
-						<p className="mt-2 font-medium text-sm">{seasonQualifyText(you)}</p>
+						<p className="mt-2 text-sm font-medium">{seasonQualifyText(you)}</p>
 					</section>
 					<TopContributors
 						note="Across all three tracks"

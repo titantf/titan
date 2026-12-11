@@ -112,7 +112,7 @@ function MemberRow({
 	const [open, setOpen] = useState(false);
 	const { email } = member;
 	return (
-		<li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-tint p-3">
+		<li className="bg-tint flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg p-3">
 			<Person
 				avatar={member.image}
 				className="w-56"
@@ -125,12 +125,12 @@ function MemberRow({
 				{email ? (
 					<>
 						<div className="flex flex-wrap items-center gap-2">
-							<span className="break-all font-mono text-sm">
+							<span className="font-mono text-sm break-all">
 								{email.address}
 							</span>
 							<EmailStatePill state={email.state} />
 						</div>
-						<p className="truncate text-muted-foreground text-xs">
+						<p className="text-muted-foreground truncate text-xs">
 							to {email.destination}
 						</p>
 					</>

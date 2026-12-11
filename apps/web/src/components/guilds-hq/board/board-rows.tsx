@@ -33,35 +33,35 @@ function Row({
 			<Link
 				className={cn(
 					GRID,
-					"rounded-lg py-2 text-sm hover:bg-tint",
+					"hover:bg-tint rounded-lg py-2 text-sm",
 					mine && "bg-tint-strong hover:bg-tint-strong"
 				)}
 				href={href as Route}
 				prefetch={false}
 			>
-				<span className="text-right font-semibold text-muted-foreground tabular-nums">
+				<span className="text-muted-foreground text-right font-semibold tabular-nums">
 					{row.position}
 				</span>
 				<Moved position={row.position} yesterday={row.positionYesterday} />
 				<span className="flex min-w-0 items-center gap-2">
 					<GuildName flag={row.guild} />
 					{mine ? (
-						<span className="shrink-0 text-muted-foreground text-xs">
+						<span className="text-muted-foreground shrink-0 text-xs">
 							yours
 						</span>
 					) : null}
 					{showOpen && row.joinMode === "open" ? (
-						<span className="shrink-0 rounded bg-success/15 px-1 font-semibold text-[11px] text-success uppercase leading-4">
+						<span className="bg-success/15 text-success shrink-0 rounded px-1 text-[11px] leading-4 font-semibold uppercase">
 							Open
 						</span>
 					) : null}
 				</span>
-				<span className="text-right text-muted-foreground text-xs tabular-nums max-sm:hidden">
+				<span className="text-muted-foreground text-right text-xs tabular-nums max-sm:hidden">
 					{showCounted
 						? `${row.counted} of ${row.memberCount}`
 						: row.memberCount}
 				</span>
-				<span className="text-right text-muted-foreground text-xs tabular-nums max-sm:hidden">
+				<span className="text-muted-foreground text-right text-xs tabular-nums max-sm:hidden">
 					Lv {row.level}
 				</span>
 				<span className="text-right font-semibold tabular-nums">
@@ -114,7 +114,7 @@ export function BoardRows({
 				aria-hidden="true"
 				className={cn(
 					GRID,
-					"pb-1.5 text-[11px] text-muted-foreground uppercase tracking-wide"
+					"text-muted-foreground pb-1.5 text-[11px] tracking-wide uppercase"
 				)}
 			>
 				<span className="text-right">#</span>
@@ -140,7 +140,7 @@ export function BoardRows({
 			</ol>
 			{rows.length > short ? (
 				<Button
-					className="mt-2 w-full text-muted-foreground"
+					className="text-muted-foreground mt-2 w-full"
 					onClick={() => setAll(!all)}
 					size="sm"
 					variant="ghost"

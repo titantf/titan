@@ -40,7 +40,7 @@ function PlacementInput({
 	});
 	return (
 		<div className="min-w-0 space-y-1">
-			<label className="block text-muted-foreground text-xs" htmlFor={id}>
+			<label className="text-muted-foreground block text-xs" htmlFor={id}>
 				{label}
 			</label>
 			<Input

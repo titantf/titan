@@ -168,7 +168,7 @@ export function ShareLink({ post }: { post: TradePost }) {
 	useEffect(() => setOrigin(window.location.origin), []);
 	const path = postHref(post);
 	return (
-		<div className="flex items-center gap-2 rounded-lg bg-tint py-1 pr-1 pl-3">
+		<div className="bg-tint flex items-center gap-2 rounded-lg py-1 pr-1 pl-3">
 			<span className="min-w-0 flex-1 truncate text-sm">
 				<span className="text-muted-foreground">Share link </span>
 				{path}

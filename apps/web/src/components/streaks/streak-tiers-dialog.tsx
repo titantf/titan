@@ -63,9 +63,9 @@ export function StreakTiersDialog({
 										</StreakFire>
 									))}
 								</div>
-								<p className="mt-3 font-bold text-sm">{tier.label}</p>
+								<p className="mt-3 text-sm font-bold">{tier.label}</p>
 								{here ? (
-									<p className="streak-chip mx-auto mt-1 w-fit rounded-full px-2 font-bold text-xs">
+									<p className="streak-chip mx-auto mt-1 w-fit rounded-full px-2 text-xs font-bold">
 										You are here
 									</p>
 								) : null}

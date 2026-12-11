@@ -40,7 +40,7 @@ export default async function BattlePassPage() {
 				<div className="grid gap-3">
 					{items.map((c, index) => (
 						<Link
-							className="group relative block h-36 overflow-hidden rounded-xl border bg-muted"
+							className="group bg-muted relative block h-36 overflow-hidden rounded-xl border"
 							href={`/battlepass/${c.slug}`}
 							key={c.id}
 						>
@@ -59,10 +59,10 @@ export default async function BattlePassPage() {
 							<div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
 							<div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 text-white">
 								<div>
-									<h2 className="font-semibold text-lg tracking-tight">
+									<h2 className="text-lg font-semibold tracking-tight">
 										{c.name}
 									</h2>
-									<p className="text-white/70 text-xs">
+									<p className="text-xs text-white/70">
 										{formatLongDate(c.startsAt)} to {formatLongDate(c.endsAt)}
 									</p>
 								</div>

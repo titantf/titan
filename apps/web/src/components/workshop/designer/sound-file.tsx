@@ -47,22 +47,22 @@ export function SoundFilePicker({
 			{reading ? (
 				<>
 					<Spinner className="size-6" />
-					<p className="font-medium text-sm" role="status">
+					<p className="text-sm font-medium" role="status">
 						Reading {state.fileName}
 					</p>
-					<p className="max-w-sm text-muted-foreground text-xs">
+					<p className="text-muted-foreground max-w-sm text-xs">
 						Finding the loudest {maxSeconds} seconds. A long song takes a few
 						seconds.
 					</p>
 				</>
 			) : (
 				<>
-					<AudioLinesIcon aria-hidden className="size-8 text-brand-text" />
+					<AudioLinesIcon aria-hidden className="text-brand-text size-8" />
 					<div className="space-y-1">
-						<p className="font-display font-extrabold text-lg uppercase">
+						<p className="font-display text-lg font-extrabold uppercase">
 							Drop a song here
 						</p>
-						<p className="max-w-sm text-muted-foreground text-sm" id={hintId}>
+						<p className="text-muted-foreground max-w-sm text-sm" id={hintId}>
 							MP3, WAV, OGG or M4A, up to 30 MB. The best {maxSeconds} seconds
 							are picked for you. Nothing is uploaded until you submit.
 						</p>
@@ -78,7 +78,7 @@ export function SoundFilePicker({
 			)}
 			{state.status === "error" ? (
 				<p
-					className="flex max-w-sm items-start gap-2 text-left text-destructive text-sm"
+					className="text-destructive flex max-w-sm items-start gap-2 text-left text-sm"
 					role="alert"
 				>
 					<TriangleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />

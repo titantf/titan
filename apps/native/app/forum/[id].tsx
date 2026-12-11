@@ -18,7 +18,7 @@ function Byline({ author, date }: { author: ForumAuthor; date: string }) {
 	return (
 		<View className="flex-row items-center gap-2">
 			<Avatar size={24} uri={author.avatar} />
-			<Text className="font-medium text-foreground text-sm">{author.name}</Text>
+			<Text className="text-foreground text-sm font-medium">{author.name}</Text>
 			<Text className="text-muted text-xs">{timeAgo(date)}</Text>
 		</View>
 	);
@@ -33,7 +33,7 @@ function CommentView({
 }) {
 	return (
 		<View
-			className="gap-2 border-border border-b py-3 pr-4"
+			className="border-border gap-2 border-b py-3 pr-4"
 			style={{ paddingLeft: 16 + Math.min(depth, 3) * 16 }}
 		>
 			<Byline author={comment.author} date={comment.createdAt} />
@@ -67,7 +67,7 @@ export default function ThreadScreen() {
 		<>
 			<Stack.Screen options={{ title: thread?.title ?? "Thread" }} />
 			<FlatList
-				className="flex-1 bg-background"
+				className="bg-background flex-1"
 				data={thread ? comments.items : []}
 				keyExtractor={(item) => item.id}
 				ListEmptyComponent={
@@ -97,8 +97,8 @@ export default function ThreadScreen() {
 				}
 				ListHeaderComponent={
 					thread ? (
-						<View className="gap-3 border-border border-b p-4">
-							<Text className="font-bold text-foreground text-xl">
+						<View className="border-border gap-3 border-b p-4">
+							<Text className="text-foreground text-xl font-bold">
 								{thread.title}
 							</Text>
 							<Byline author={thread.author} date={thread.createdAt} />

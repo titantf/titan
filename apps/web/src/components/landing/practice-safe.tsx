@@ -69,14 +69,14 @@ export function PracticeSafe() {
 		<div>
 			<div className="flex items-end justify-between gap-4">
 				<div>
-					<p className="text-muted-foreground text-xs uppercase tracking-wider">
+					<p className="text-muted-foreground text-xs tracking-wider uppercase">
 						Pot
 					</p>
-					<p className="mt-1.5 font-black font-display text-5xl leading-none">
+					<p className="font-display mt-1.5 text-5xl leading-none font-black">
 						${formatNumber(pot)}
 					</p>
 				</div>
-				<p className="text-right text-muted-foreground text-xs leading-relaxed">
+				<p className="text-muted-foreground text-right text-xs leading-relaxed">
 					{formatNumber(tried.length)} of 10,000 codes tried
 					<br />
 					explodes at ${formatNumber(EXPLODES_AT)}
@@ -86,26 +86,26 @@ export function PracticeSafe() {
 			<div className="mt-4 flex items-center justify-center gap-2.5">
 				{WHEELS.map((wheel) => (
 					<div
-						className="flex w-[4.25rem] min-w-0 shrink flex-col items-center rounded-2xl bg-muted"
+						className="bg-muted flex w-[4.25rem] min-w-0 shrink flex-col items-center rounded-2xl"
 						key={wheel}
 					>
 						<button
 							aria-label={`Digit ${wheel + 1} up`}
-							className="flex h-10 w-full items-center justify-center rounded-t-2xl outline-none transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+							className="hover:bg-foreground/10 focus-visible:ring-ring flex h-10 w-full items-center justify-center rounded-t-2xl transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
 							onClick={() => turn(wheel, 1)}
 							type="button"
 						>
 							<ChevronUpIcon aria-hidden="true" className="size-5" />
 						</button>
 						<span
-							className="tl-digit font-black font-display text-5xl leading-none"
+							className="tl-digit font-display text-5xl leading-none font-black"
 							key={digits[wheel]}
 						>
 							{digits[wheel]}
 						</span>
 						<button
 							aria-label={`Digit ${wheel + 1} down`}
-							className="flex h-10 w-full items-center justify-center rounded-b-2xl outline-none transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+							className="hover:bg-foreground/10 focus-visible:ring-ring flex h-10 w-full items-center justify-center rounded-b-2xl transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
 							onClick={() => turn(wheel, -1)}
 							type="button"
 						>
@@ -118,7 +118,7 @@ export function PracticeSafe() {
 			<div className="mt-4 flex flex-wrap items-center gap-3">
 				{outcome === "open" ? (
 					<button
-						className="h-11 rounded-full bg-foreground px-5 font-bold text-background text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+						className="bg-foreground text-background focus-visible:ring-ring focus-visible:ring-offset-background h-11 rounded-full px-5 text-sm font-bold outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
 						onClick={reset}
 						type="button"
 					>
@@ -126,7 +126,7 @@ export function PracticeSafe() {
 					</button>
 				) : (
 					<button
-						className="h-11 rounded-full bg-[var(--tl-red)] px-5 font-bold text-sm text-white outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95"
+						className="focus-visible:ring-ring focus-visible:ring-offset-background h-11 rounded-full bg-[var(--tl-red)] px-5 text-sm font-bold text-white transition-transform outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-95"
 						onClick={attempt}
 						type="button"
 					>
@@ -137,7 +137,7 @@ export function PracticeSafe() {
 					{MESSAGE[outcome]}
 				</output>
 			</div>
-			<p className="mt-3 text-muted-foreground text-xs leading-relaxed">
+			<p className="text-muted-foreground mt-3 text-xs leading-relaxed">
 				Practice safe: nothing is staked. On the real one a try costs 5 lucky
 				coins.
 			</p>

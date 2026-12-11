@@ -119,7 +119,7 @@ const plugins = [
  */
 export const POST_TYPOGRAPHY = cn(
 	proseClassName("sm"),
-	"[&_.slate-p:has(>ul,>ol)]:my-[0.286em] [&_.slate-p]:my-[1.143em]"
+	"[&_.slate-p]:my-[1.143em] [&_.slate-p:has(>ul,>ol)]:my-[0.286em]"
 );
 
 const HEADINGS = [KEYS.h1, KEYS.h2, KEYS.h3, KEYS.h4, KEYS.h5, KEYS.h6];

@@ -72,7 +72,7 @@ export function ShotUpload({ upload }: { upload: MapAdminActions["upload"] }) {
 	};
 
 	return (
-		<li className="flex flex-col overflow-hidden rounded-lg bg-background">
+		<li className="bg-background flex flex-col overflow-hidden rounded-lg">
 			{file && preview ? (
 				<>
 					{/* biome-ignore lint/performance/noImgElement: local blob preview */}
@@ -84,7 +84,7 @@ export function ShotUpload({ upload }: { upload: MapAdminActions["upload"] }) {
 						width={1280}
 					/>
 					<div className="flex flex-1 flex-col gap-2 p-2.5">
-						<p className="truncate text-muted-foreground text-xs">
+						<p className="text-muted-foreground truncate text-xs">
 							{file.name}
 						</p>
 						<div className="space-y-1">
@@ -117,7 +117,7 @@ export function ShotUpload({ upload }: { upload: MapAdminActions["upload"] }) {
 				</>
 			) : (
 				<label
-					className="flex aspect-video cursor-pointer flex-col items-center justify-center gap-1 bg-tint px-3 text-center transition-colors focus-within:ring-3 focus-within:ring-ring hover:bg-tint-strong"
+					className="bg-tint focus-within:ring-ring hover:bg-tint-strong flex aspect-video cursor-pointer flex-col items-center justify-center gap-1 px-3 text-center transition-colors focus-within:ring-3"
 					ref={dropTarget}
 				>
 					<input
@@ -127,15 +127,15 @@ export function ShotUpload({ upload }: { upload: MapAdminActions["upload"] }) {
 						ref={input}
 						type="file"
 					/>
-					<ImageUpIcon aria-hidden className="size-5 text-muted-foreground" />
-					<span className="font-medium text-sm">Upload a picture</span>
+					<ImageUpIcon aria-hidden className="text-muted-foreground size-5" />
+					<span className="text-sm font-medium">Upload a picture</span>
 					<span className="text-muted-foreground text-xs">
 						PNG, JPEG or WebP, up to 10 MB. Shown at once.
 					</span>
 				</label>
 			)}
 			{error ? (
-				<p className="px-2.5 py-2 text-destructive text-sm" role="alert">
+				<p className="text-destructive px-2.5 py-2 text-sm" role="alert">
 					{error}
 				</p>
 			) : null}

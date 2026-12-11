@@ -237,7 +237,7 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 															value={c.code}
 														/>
 													</div>
-													<span className="block text-muted-foreground text-xs">
+													<span className="text-muted-foreground block text-xs">
 														{c.kind === "giftcard" ? "Gift card" : "Promo"}
 														{c.comments ? `. ${c.comments}` : ""}
 													</span>

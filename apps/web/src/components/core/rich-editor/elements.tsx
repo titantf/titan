@@ -41,7 +41,7 @@ export function ImageElement(props: PlateElementProps<TImageElement>) {
 					alt={alt ?? ""}
 					className={cn(
 						"max-h-80 max-w-full rounded-xl",
-						selected && "ring-2 ring-ring ring-offset-2 ring-offset-background"
+						selected && "ring-ring ring-offset-background ring-2 ring-offset-2"
 					)}
 					src={props.element.url}
 				/>
@@ -59,7 +59,7 @@ export function RuleElement(props: PlateElementProps) {
 			<div contentEditable={false}>
 				<hr
 					className={cn(
-						"my-0! h-0.5 rounded-full border-0 bg-muted-foreground/30",
+						"bg-muted-foreground/30 my-0! h-0.5 rounded-full border-0",
 						selected && "bg-ring"
 					)}
 				/>

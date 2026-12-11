@@ -16,7 +16,7 @@ export function RewardTile({ reward }: { reward: RewardView }) {
 		<Tooltip>
 			<TooltipTrigger
 				render={
-					<span className="relative inline-flex size-12 shrink-0 items-center justify-center rounded-md border bg-muted/40" />
+					<span className="bg-muted/40 relative inline-flex size-12 shrink-0 items-center justify-center rounded-md border" />
 				}
 			>
 				<ItemImg
@@ -31,7 +31,7 @@ export function RewardTile({ reward }: { reward: RewardView }) {
 					quality={reward.quality}
 				/>
 				{reward.quantity > 1 && reward.type !== "Display" ? (
-					<span className="absolute -right-1.5 -bottom-1.5 rounded-full border bg-background px-1 font-mono text-[10px] tabular-nums">
+					<span className="bg-background absolute -right-1.5 -bottom-1.5 rounded-full border px-1 font-mono text-[10px] tabular-nums">
 						{reward.quantity.toLocaleString("en-US")}
 					</span>
 				) : null}

@@ -44,7 +44,7 @@ export function EventCodeDialog({
 					<Input
 						aria-label="Event code"
 						autoComplete="off"
-						className="text-center font-mono uppercase tracking-widest"
+						className="text-center font-mono tracking-widest uppercase"
 						maxLength={64}
 						onChange={(e) => setCode(e.target.value)}
 						placeholder="CODE"

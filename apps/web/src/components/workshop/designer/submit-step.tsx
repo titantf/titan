@@ -143,10 +143,10 @@ export function SubmitStep({
 	}
 	if (!me) {
 		return (
-			<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tint p-4">
+			<div className="bg-tint flex flex-wrap items-center justify-between gap-3 rounded-xl p-4">
 				<div className="space-y-1">
-					<p className="font-medium text-sm">Sign in to submit</p>
-					<p className="max-w-prose text-muted-foreground text-sm">
+					<p className="text-sm font-medium">Sign in to submit</p>
+					<p className="text-muted-foreground max-w-prose text-sm">
 						You can design and download without an account. Submitting to the
 						workshop needs your Steam sign-in.
 					</p>
@@ -158,8 +158,8 @@ export function SubmitStep({
 	const gems = me.balances.gems ?? 0;
 	if (gems < GEMS_REQUIRED) {
 		return (
-			<div className="flex flex-col items-center gap-2 rounded-xl bg-tint px-4 py-8 text-center">
-				<GemIcon aria-hidden className="size-8 text-muted-foreground" />
+			<div className="bg-tint flex flex-col items-center gap-2 rounded-xl px-4 py-8 text-center">
+				<GemIcon aria-hidden className="text-muted-foreground size-8" />
 				<p className="font-medium">No Gems</p>
 				<p className="text-muted-foreground text-sm">
 					You need {GEMS_REQUIRED} gems to submit a workshop item.
@@ -220,12 +220,12 @@ export function SubmitStep({
 						</p>
 					</div>
 					<div className="grid gap-2">
-						<span className="font-medium text-sm">Tags</span>
+						<span className="text-sm font-medium">Tags</span>
 						<TagsInput onChange={setTags} value={tags} />
 					</div>
 				</div>
 				<div className="grid content-start gap-2">
-					<span className="font-medium text-sm">Description</span>
+					<span className="text-sm font-medium">Description</span>
 					<MarkdownEditor onChange={setDescription} value={description} />
 				</div>
 			</div>
@@ -233,7 +233,7 @@ export function SubmitStep({
 			<div className="flex flex-col items-end gap-2">
 				{tried && problem ? (
 					<p
-						className="flex items-center gap-1.5 text-destructive text-sm"
+						className="text-destructive flex items-center gap-1.5 text-sm"
 						role="alert"
 					>
 						<TriangleAlertIcon aria-hidden className="size-4 shrink-0" />

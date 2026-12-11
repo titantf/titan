@@ -78,7 +78,7 @@ export function ReportDialog({
 				<div className="flex flex-wrap gap-1.5">
 					{REPORT_REASONS.map((id) => (
 						<Choice
-							className="h-9 px-3 font-medium text-sm"
+							className="h-9 px-3 text-sm font-medium"
 							key={id}
 							on={reason === id}
 							onClick={() => setReason(id)}

@@ -108,7 +108,7 @@ export function BackpackPicker({
 					</Button>
 				</div>
 				{error ? (
-					<p className="rounded-lg bg-tint p-3 text-sm" role="alert">
+					<p className="bg-tint rounded-lg p-3 text-sm" role="alert">
 						{tradeError(error, "Couldn't read your backpack.")}
 					</p>
 				) : null}
@@ -119,7 +119,7 @@ export function BackpackPicker({
 					</p>
 				) : null}
 				{backpack.data && tradable.length === 0 ? (
-					<p className="rounded-lg bg-tint p-3 text-sm">
+					<p className="bg-tint rounded-lg p-3 text-sm">
 						No tradable TF2 items in your backpack.
 					</p>
 				) : null}
@@ -138,7 +138,7 @@ export function BackpackPicker({
 											<button
 												aria-label={item.name}
 												aria-pressed={on}
-												className="relative block w-full rounded-[min(16%,15px)] outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-40 aria-pressed:ring-3 aria-pressed:ring-primary"
+												className="focus-visible:ring-ring aria-pressed:ring-primary relative block w-full rounded-[min(16%,15px)] outline-none focus-visible:ring-3 disabled:opacity-40 aria-pressed:ring-3"
 												disabled={!on && full}
 												onClick={() => toggle(item)}
 												title={item.name}
@@ -150,7 +150,7 @@ export function BackpackPicker({
 													tone={qualityColor(item.spec.quality)}
 												/>
 												{on ? (
-													<span className="absolute top-0.5 left-0.5 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground">
+													<span className="bg-primary text-primary-foreground absolute top-0.5 left-0.5 flex size-4 items-center justify-center rounded-full">
 														<CheckIcon aria-hidden className="size-3" />
 													</span>
 												) : null}
@@ -163,7 +163,7 @@ export function BackpackPicker({
 					</SkeletonOf>
 				) : null}
 				<DialogFooter className="items-center">
-					<span className="mr-auto text-muted-foreground text-sm tabular-nums">
+					<span className="text-muted-foreground mr-auto text-sm tabular-nums">
 						{picked.length} of {max}
 					</span>
 					<Button onClick={() => onOpenChange(false)}>Done</Button>

@@ -96,7 +96,7 @@ function CommentMenu({
 					render={
 						<Button
 							aria-label="Comment actions"
-							className="shrink-0 text-muted-foreground"
+							className="text-muted-foreground shrink-0"
 							data-tap=""
 							size="icon-xs"
 							variant="ghost"
@@ -161,7 +161,7 @@ function CommentActions({
 	const [authorLiked, setAuthorLiked] = useState(comment.likedByPostAuthor);
 	return (
 		<div
-			className="mt-1 -ml-2 flex items-center gap-1 text-muted-foreground"
+			className="text-muted-foreground mt-1 -ml-2 flex items-center gap-1"
 			data-comment-actions=""
 		>
 			<LikeButton
@@ -253,7 +253,7 @@ export function CommentItem({
 				<div className="min-w-0 flex-1">
 					<div
 						className={cn(
-							"flex min-w-0 items-center gap-1.5 text-muted-foreground",
+							"text-muted-foreground flex min-w-0 items-center gap-1.5",
 							metaText
 						)}
 					>
@@ -261,7 +261,7 @@ export function CommentItem({
 						<span aria-hidden="true">·</span>
 						<span>Posting…</span>
 					</div>
-					<p className="mt-0.5 whitespace-pre-wrap break-words text-sm">
+					<p className="mt-0.5 text-sm break-words whitespace-pre-wrap">
 						{comment.message}
 					</p>
 				</div>
@@ -271,8 +271,8 @@ export function CommentItem({
 	return (
 		<li
 			className={cn(
-				"relative flex touch-pan-y scroll-mt-24 gap-3 rounded-2xl transition-colors target:bg-brand/10",
-				page ? "px-4 py-3 hover:bg-muted/50" : "py-2",
+				"target:bg-brand/10 relative flex touch-pan-y scroll-mt-24 gap-3 rounded-2xl transition-colors",
+				page ? "hover:bg-muted/50 px-4 py-3" : "py-2",
 				sheet && "px-4",
 				nested && "pl-0"
 			)}
@@ -303,7 +303,7 @@ export function CommentItem({
 					<div className="flex items-center justify-between gap-2">
 						<div
 							className={cn(
-								"flex min-w-0 items-center gap-1.5 text-muted-foreground",
+								"text-muted-foreground flex min-w-0 items-center gap-1.5",
 								metaText
 							)}
 						>

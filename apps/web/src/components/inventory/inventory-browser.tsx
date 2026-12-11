@@ -253,7 +253,7 @@ export function InventoryBrowser({
 
 			<div className="mb-3 flex flex-wrap items-center gap-2">
 				<div className="relative min-w-56 flex-1">
-					<SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
+					<SearchIcon className="text-muted-foreground absolute top-2 left-2.5 size-4" />
 					<Input
 						aria-label="Search items"
 						className="pl-8"
@@ -296,7 +296,7 @@ export function InventoryBrowser({
 				/>
 			) : (
 				<>
-					<div className="mb-2 text-muted-foreground text-xs">
+					<div className="text-muted-foreground mb-2 text-xs">
 						{resultLabel}
 					</div>
 					<QueryState

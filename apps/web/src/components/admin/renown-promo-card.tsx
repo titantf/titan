@@ -49,11 +49,11 @@ export function RenownPromoCard({
 				className="p-4"
 				data-slot={resting ? undefined : "site-alert-content"}
 			>
-				<p className="flex items-center gap-1.5 pr-8 font-bold text-[11px] uppercase tracking-[0.14em]">
+				<p className="flex items-center gap-1.5 pr-8 text-[11px] font-bold tracking-[0.14em] uppercase">
 					<HandshakeIcon aria-hidden="true" className="size-3.5 shrink-0" />
 					{RENOWN_PROMO_COPY.eyebrow}
 				</p>
-				<h2 className="mt-2.5 font-display font-extrabold text-[22px] uppercase leading-none [overflow-wrap:anywhere]">
+				<h2 className="font-display mt-2.5 text-[22px] leading-none font-extrabold [overflow-wrap:anywhere] uppercase">
 					{RENOWN_PROMO_COPY.title}
 				</h2>
 				<div className="site-alert-message mt-2 text-sm leading-snug">

@@ -91,7 +91,7 @@ function ReportAction({
 	const [open, setOpen] = useState(false);
 	if (contract.reportedByMe) {
 		return (
-			<span className="inline-flex h-7 items-center gap-1 px-2.5 text-muted-foreground text-xs">
+			<span className="text-muted-foreground inline-flex h-7 items-center gap-1 px-2.5 text-xs">
 				<CheckIcon aria-hidden="true" className="size-3.5" /> You reported this
 			</span>
 		);

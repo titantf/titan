@@ -141,10 +141,10 @@ export function ItemTile({
 	const tile = (
 		<span
 			className={cn(
-				"relative flex shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted/40",
+				"bg-muted/40 relative flex shrink-0 items-center justify-center overflow-hidden rounded-md border",
 				box,
-				onClick && "cursor-pointer hover:bg-tint-strong",
-				selected && "border-foreground ring-1 ring-foreground"
+				onClick && "hover:bg-tint-strong cursor-pointer",
+				selected && "border-foreground ring-foreground ring-1"
 			)}
 		>
 			<ItemImg
@@ -155,7 +155,7 @@ export function ItemTile({
 				size={64}
 			/>
 			{showPrice ? (
-				<span className="absolute inset-x-0 bottom-0 bg-background/85 text-center font-mono text-[10px] tabular-nums">
+				<span className="bg-background/85 absolute inset-x-0 bottom-0 text-center font-mono text-[10px] tabular-nums">
 					{formatCredits(item.price)}
 				</span>
 			) : null}
@@ -204,7 +204,7 @@ export function ItemStrip({
 				<ItemTile item={item} key={item.id} />
 			))}
 			{rest > 0 ? (
-				<span className="px-1 font-mono text-muted-foreground text-xs">
+				<span className="text-muted-foreground px-1 font-mono text-xs">
 					+{rest}
 				</span>
 			) : null}
@@ -220,7 +220,7 @@ export function Mono({
 	className?: string;
 }) {
 	return (
-		<span className={cn("break-all font-mono text-xs", className)}>
+		<span className={cn("font-mono text-xs break-all", className)}>
 			{children}
 		</span>
 	);

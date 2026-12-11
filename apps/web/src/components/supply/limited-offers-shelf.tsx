@@ -55,7 +55,7 @@ export function LimitedOffersShelf({
 			<div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
 				<div className="space-y-1">
 					<h2
-						className="font-display font-extrabold text-2xl uppercase leading-none"
+						className="font-display text-2xl leading-none font-extrabold uppercase"
 						id="limited-offers-title"
 					>
 						{title}

@@ -80,14 +80,14 @@ function Attempts({ safeId }: { safeId: string }) {
 							<UserChip user={a.user} />
 							<div className="flex items-center gap-3">
 								<span className="font-mono">{padCode(a.code)}</span>
-								<span className="w-24 text-right text-muted-foreground text-xs">
+								<span className="text-muted-foreground w-24 text-right text-xs">
 									<RelativeTime date={a.createdAt} />
 								</span>
 							</div>
 						</div>
 					))}
 					{items.length === 100 ? (
-						<p className="pt-2 text-muted-foreground text-xs">
+						<p className="text-muted-foreground pt-2 text-xs">
 							Showing the latest 100 attempts.
 						</p>
 					) : null}
@@ -103,7 +103,7 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 	return (
 		<div className="rounded-lg border">
 			<button
-				className="flex w-full flex-wrap items-center gap-3 p-3 text-left hover:bg-accent/40"
+				className="hover:bg-accent/40 flex w-full flex-wrap items-center gap-3 p-3 text-left"
 				onClick={() => setOpen((o) => !o)}
 				type="button"
 			>
@@ -111,12 +111,12 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 					className={`size-4 transition-transform ${open ? "rotate-90" : ""}`}
 				/>
 				{unlocked ? (
-					<LockKeyholeOpenIcon className="size-4 text-success" />
+					<LockKeyholeOpenIcon className="text-success size-4" />
 				) : (
-					<BombIcon className="size-4 text-destructive" />
+					<BombIcon className="text-destructive size-4" />
 				)}
 				<span className="font-medium">Safe #{safe.number}</span>
-				<span className="inline-flex items-center gap-1 font-mono text-success">
+				<span className="text-success inline-flex items-center gap-1 font-mono">
 					<CreditsIcon className="size-4" />
 					{formatCredits(safe.pot)}
 				</span>
@@ -143,7 +143,7 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 					<dl className="grid gap-1 text-xs">
 						<div className="flex flex-wrap gap-2">
 							<dt className="text-muted-foreground">Hash</dt>
-							<dd className="break-all font-mono">
+							<dd className="font-mono break-all">
 								<Link
 									className="hover:underline"
 									href={`/arcade/breakthesafe/fair?hash=${safe.hash}`}

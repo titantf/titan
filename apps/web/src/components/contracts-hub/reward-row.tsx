@@ -19,7 +19,7 @@ const ICONS: Partial<Record<HubReward["kind"], Currency>> = {
 function RewardChip({ reward }: { reward: HubReward }) {
 	const currency = ICONS[reward.kind];
 	return (
-		<li className="inline-flex h-7 items-center gap-1.5 rounded-md bg-tint pr-2 pl-1.5 font-semibold text-xs tabular-nums">
+		<li className="bg-tint inline-flex h-7 items-center gap-1.5 rounded-md pr-2 pl-1.5 text-xs font-semibold tabular-nums">
 			{currency ? (
 				<CurrencyIcon className="size-4" currency={currency} />
 			) : (

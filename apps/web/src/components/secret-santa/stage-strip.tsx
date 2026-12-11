@@ -36,16 +36,16 @@ export function DeskCountdown({
 	];
 	return (
 		<div>
-			<p className="sd-desk-soft font-semibold text-sm">{next.label}</p>
+			<p className="sd-desk-soft text-sm font-semibold">{next.label}</p>
 			<p
 				aria-label={`${left.days} days, ${left.hours} hours and ${left.minutes} minutes`}
-				className="mt-1 flex items-end gap-3 font-display font-extrabold uppercase tabular-nums leading-none"
+				className="font-display mt-1 flex items-end gap-3 leading-none font-extrabold uppercase tabular-nums"
 				role="timer"
 			>
 				{units.map((unit) => (
 					<span aria-hidden="true" className="flex flex-col" key={unit.label}>
 						<span className="text-[clamp(2rem,9vw,3.25rem)]">{unit.value}</span>
-						<span className="sd-desk-soft mt-1 font-sans font-semibold text-[11px] normal-case tracking-wide">
+						<span className="sd-desk-soft mt-1 font-sans text-[11px] font-semibold tracking-wide normal-case">
 							{unit.label}
 						</span>
 					</span>
@@ -123,7 +123,7 @@ function Postmark({
 					/>
 				)}
 			</svg>
-			<span className="mt-1.5 font-display font-extrabold text-sm uppercase leading-none sm:text-base">
+			<span className="font-display mt-1.5 text-sm leading-none font-extrabold uppercase sm:text-base">
 				{label}
 			</span>
 			<span className="sd-desk-soft mt-1 text-[11px] leading-tight sm:text-xs">

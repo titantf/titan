@@ -135,7 +135,7 @@ export function ItemDialog({
 							<EffectPreview item={{ fn: item.effect, type: item.type }} />
 							<Variants onSelect={onSelect} variants={item.variants} />
 							{item.description ? (
-								<p className="whitespace-pre-line text-muted-foreground text-sm">
+								<p className="text-muted-foreground text-sm whitespace-pre-line">
 									{item.description}
 								</p>
 							) : null}

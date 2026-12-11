@@ -53,7 +53,7 @@ export function ItemHero({
 	const name = [item.quality, plainText(item.name)].filter(Boolean).join(" ");
 	return (
 		<header
-			className="market-hero relative overflow-hidden rounded-2xl bg-card"
+			className="market-hero bg-card relative overflow-hidden rounded-2xl"
 			style={frame.style}
 		>
 			<div className="relative grid gap-x-6 gap-y-5 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
@@ -73,14 +73,14 @@ export function ItemHero({
 					</div>
 					<div className="min-w-0 space-y-2">
 						<QualityTag
-							className="font-medium text-foreground text-sm"
+							className="text-foreground text-sm font-medium"
 							quality={item.quality}
 						/>
-						<h1 className="text-balance font-display font-extrabold text-[clamp(1.5rem,6.4vw,2.5rem)] uppercase leading-[0.95]">
+						<h1 className="font-display text-[clamp(1.5rem,6.4vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase">
 							<ColouredText text={item.name} />
 						</h1>
 						{item.description ? (
-							<p className="line-clamp-3 max-w-prose whitespace-pre-line text-muted-foreground text-sm">
+							<p className="text-muted-foreground line-clamp-3 max-w-prose text-sm whitespace-pre-line">
 								{item.description.replaceAll("\\n", "\n")}
 							</p>
 						) : null}
@@ -91,17 +91,17 @@ export function ItemHero({
 						{cheapest ? (
 							<>
 								<p className="text-muted-foreground text-xs">Starting at</p>
-								<p className="flex items-center gap-2 font-display font-extrabold text-4xl tabular-nums leading-none sm:text-5xl lg:justify-end">
+								<p className="font-display flex items-center gap-2 text-4xl leading-none font-extrabold tabular-nums sm:text-5xl lg:justify-end">
 									<Coin3D size={40} />
 									{formatCredits(cheapest.price)}
 								</p>
 							</>
 						) : (
-							<p className="font-display font-extrabold text-2xl uppercase leading-none">
+							<p className="font-display text-2xl leading-none font-extrabold uppercase">
 								Not for sale right now
 							</p>
 						)}
-						<p className="mt-1.5 text-muted-foreground text-xs">
+						<p className="text-muted-foreground mt-1.5 text-xs">
 							{count} listed
 							{item.price > 0
 								? `, shop price ${formatCredits(item.price)}`

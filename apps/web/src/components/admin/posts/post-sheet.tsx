@@ -37,10 +37,10 @@ function Body({ row }: { row: StaffContentRow }) {
 				{row.system ? <StatusPill tone="accent">Site post</StatusPill> : null}
 			</div>
 			{row.state === "visible" ? null : (
-				<div className="rounded-lg bg-tint p-3">
+				<div className="bg-tint rounded-lg p-3">
 					<p className="font-medium tabular-nums">{removal}</p>
 					{row.state === "removedByStaff" ? (
-						<p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">
+						<p className="text-muted-foreground mt-1 break-words whitespace-pre-wrap">
 							Reason: {row.removalReason ?? "None given"}
 						</p>
 					) : null}

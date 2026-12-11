@@ -83,10 +83,10 @@ export function WornInGameCard({
 					</fieldset>
 				) : null}
 				<div className="space-y-1">
-					<p className="font-medium text-sm">
+					<p className="text-sm font-medium">
 						{CLASS_NAME[look.tfClass]}
 						<RelativeTime
-							className="ml-1.5 font-normal text-muted-foreground text-xs"
+							className="text-muted-foreground ml-1.5 text-xs font-normal"
 							date={look.seenAt}
 							prefix="seen"
 							withTitle
@@ -105,7 +105,7 @@ export function WornInGameCard({
 					)}
 				</div>
 				{own ? (
-					<p className="border-t pt-2.5 text-muted-foreground text-xs">
+					<p className="text-muted-foreground border-t pt-2.5 text-xs">
 						Saved from your last game. It updates the next time you spawn on a
 						titan server.
 					</p>

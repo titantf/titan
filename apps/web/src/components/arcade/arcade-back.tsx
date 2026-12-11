@@ -54,7 +54,7 @@ export function ArcadeBack({
 				className={cn(
 					buttonVariants({ size: "lg", variant: "outline" }),
 					LINK,
-					"pointer-events-auto [[data-arcade-back]:has(+[data-page-flush])_&]:bg-background/90 [[data-arcade-back]:has(+[data-page-flush])_&]:shadow-sm md:[[data-arcade-back]:has(+[data-page-flush])_&]:min-h-8"
+					"[[data-arcade-back]:has(+[data-page-flush])_&]:bg-background/90 pointer-events-auto [[data-arcade-back]:has(+[data-page-flush])_&]:shadow-sm md:[[data-arcade-back]:has(+[data-page-flush])_&]:min-h-8"
 				)}
 				href={parent.href as Route}
 			>

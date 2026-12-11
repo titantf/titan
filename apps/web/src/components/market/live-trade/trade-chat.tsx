@@ -97,15 +97,15 @@ export function TradeChat({
 		<section
 			aria-labelledby="trade-chat-title"
 			className={cn(
-				"flex flex-col overflow-hidden rounded-2xl border bg-card",
+				"bg-card flex flex-col overflow-hidden rounded-2xl border",
 				className
 			)}
 		>
 			<div className="flex min-h-12 items-baseline gap-2 border-b px-3 py-3 sm:px-4">
-				<h2 className="font-semibold text-sm" id="trade-chat-title">
+				<h2 className="text-sm font-semibold" id="trade-chat-title">
 					Chat
 				</h2>
-				<span className="truncate text-muted-foreground text-xs">
+				<span className="text-muted-foreground truncate text-xs">
 					Only you and {partner} see this
 				</span>
 			</div>
@@ -118,14 +118,14 @@ export function TradeChat({
 				tabIndex={0}
 			>
 				{entries.length === 0 ? (
-					<p className="pt-8 text-center text-muted-foreground text-sm">
+					<p className="text-muted-foreground pt-8 text-center text-sm">
 						Say hello, or just start putting items down.
 					</p>
 				) : null}
 				{entries.map((entry) =>
 					entry.kind === "event" ? (
 						<p
-							className="flex items-start gap-2 text-muted-foreground text-xs"
+							className="text-muted-foreground flex items-start gap-2 text-xs"
 							data-team={entry.event.seat ?? undefined}
 							key={entry.key}
 						>
@@ -147,7 +147,7 @@ export function TradeChat({
 							data-team={entry.msg.seat}
 							key={entry.key}
 						>
-							<p className="trade-team-tint max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-3 py-1.5 text-sm">
+							<p className="trade-team-tint max-w-[85%] rounded-lg px-3 py-1.5 text-sm break-words whitespace-pre-wrap">
 								<span className="sr-only">{author(entry.msg)}: </span>
 								{entry.msg.text}
 							</p>

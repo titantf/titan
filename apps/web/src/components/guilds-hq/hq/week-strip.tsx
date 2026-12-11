@@ -35,8 +35,8 @@ export function WeekStrip({
 					<li aria-hidden="true" className="min-w-0 flex-1" key={name}>
 						<span
 							className={cn(
-								"block h-2 overflow-hidden rounded-[3px] bg-tint-strong",
-								day === today && "ring-1 ring-foreground/70"
+								"bg-tint-strong block h-2 overflow-hidden rounded-[3px]",
+								day === today && "ring-foreground/70 ring-1"
 							)}
 						>
 							<span
@@ -48,7 +48,7 @@ export function WeekStrip({
 							className={cn(
 								"mt-1 block text-center text-[10px] leading-none",
 								day === today
-									? "font-semibold text-foreground"
+									? "text-foreground font-semibold"
 									: "text-muted-foreground"
 							)}
 						>

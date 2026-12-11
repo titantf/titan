@@ -132,7 +132,7 @@ function TaskEditor({
 					className="grid gap-2 rounded-md border p-3 sm:grid-cols-2"
 					key={row.key}
 				>
-					<legend className="px-1 text-muted-foreground text-xs">
+					<legend className="text-muted-foreground px-1 text-xs">
 						Task {i + 1}
 					</legend>
 					<div className="space-y-1 sm:col-span-2">

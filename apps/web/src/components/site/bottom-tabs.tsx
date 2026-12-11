@@ -74,7 +74,7 @@ function AccountPicture({
 	return (
 		<span
 			aria-hidden="true"
-			className="block size-8 rounded-full bg-brand bg-center bg-cover"
+			className="bg-brand block size-8 rounded-full bg-cover bg-center"
 			style={{ backgroundImage: `url("${avatar}")` }}
 		/>
 	);
@@ -100,7 +100,7 @@ function SignedOutSlot({ pending }: { pending: boolean }) {
 			<SteamSignInButton
 				className={cn(
 					PILL,
-					"bg-brand p-0 text-brand-foreground hover:bg-brand/90 [&>svg]:size-6"
+					"bg-brand text-brand-foreground hover:bg-brand/90 p-0 [&>svg]:size-6"
 				)}
 				label="Sign in with Steam"
 				labelClassName="sr-only"
@@ -127,7 +127,7 @@ function AlertsGlyph({ active, unread }: { active: boolean; unread: number }) {
 				<span
 					aria-hidden="true"
 					className={cn(
-						"badge-pop absolute -top-1 -right-1.5 size-2.5 rounded-full bg-brand ring-2",
+						"badge-pop bg-brand absolute -top-1 -right-1.5 size-2.5 rounded-full ring-2",
 						active ? "ring-background" : "ring-muted"
 					)}
 					data-pop={rises > 0 ? "" : undefined}
@@ -201,7 +201,7 @@ export function BottomTabs() {
 		>
 			{/* The nav colour from Settings paints this pill (src/navbar.css). */}
 			<div
-				className="pointer-events-auto relative flex h-14 w-full max-w-md items-center rounded-full bg-muted/55 px-1.5 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.28)] backdrop-blur-xl backdrop-saturate-150 dark:shadow-[0_12px_32px_-6px_rgb(0_0_0/0.7)]"
+				className="bg-muted/55 pointer-events-auto relative flex h-14 w-full max-w-md items-center rounded-full px-1.5 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.28)] backdrop-blur-xl backdrop-saturate-150 dark:shadow-[0_12px_32px_-6px_rgb(0_0_0/0.7)]"
 				data-navbar-surface="bar"
 			>
 				<div className="flex min-w-0 flex-1 items-center">
@@ -228,7 +228,7 @@ export function BottomTabs() {
 								) : (
 									<MenuIcon
 										aria-hidden="true"
-										className="size-6 text-foreground/75"
+										className="text-foreground/75 size-6"
 										strokeWidth={1.8}
 									/>
 								)}
@@ -254,7 +254,7 @@ export function BottomTabs() {
 					<Link
 						aria-current={serversActive ? "page" : undefined}
 						aria-label="Servers"
-						className="group absolute top-0 left-1/2 grid size-[3.75rem] -translate-x-1/2 -translate-y-[38%] place-items-center rounded-full bg-foreground text-background shadow-[0_8px_20px_-6px_rgb(0_0_0/0.45)] outline-none transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4 active:scale-90"
+						className="group bg-foreground text-background focus-visible:outline-ring absolute top-0 left-1/2 grid size-[3.75rem] -translate-x-1/2 -translate-y-[38%] place-items-center rounded-full shadow-[0_8px_20px_-6px_rgb(0_0_0/0.45)] transition-transform duration-200 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 active:scale-90"
 						href={PLAY_HREF}
 					>
 						<ZapIcon

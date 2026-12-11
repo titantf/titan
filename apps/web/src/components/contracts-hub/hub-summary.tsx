@@ -30,18 +30,18 @@ function Cell({
 	action?: ReactNode;
 }) {
 	return (
-		<div className="flex flex-wrap items-start justify-between gap-2 bg-card px-3 py-3 sm:px-4">
+		<div className="bg-card flex flex-wrap items-start justify-between gap-2 px-3 py-3 sm:px-4">
 			<div className="min-w-0">
 				<dt className="text-muted-foreground text-xs">{label}</dt>
 				<dd
 					className={cn(
-						"mt-1 font-display font-extrabold text-2xl uppercase tabular-nums leading-none",
+						"font-display mt-1 text-2xl leading-none font-extrabold uppercase tabular-nums",
 						tone
 					)}
 				>
 					{value}
 				</dd>
-				<dd className="mt-1 text-muted-foreground text-xs">{note}</dd>
+				<dd className="text-muted-foreground mt-1 text-xs">{note}</dd>
 			</div>
 			{action}
 		</div>
@@ -78,7 +78,7 @@ export function HubSummary({
 	}
 
 	return (
-		<dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border lg:grid-cols-4">
+		<dl className="bg-border grid grid-cols-2 gap-px overflow-hidden rounded-2xl border lg:grid-cols-4">
 			<Cell
 				action={
 					ready.length > 0 ? (

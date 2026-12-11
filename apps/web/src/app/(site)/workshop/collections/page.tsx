@@ -175,9 +175,9 @@ export default async function CollectionsPage({
 					<FeaturedCollectionsRow collections={featured.items} />
 				) : null}
 				{list.items.length === 0 ? (
-					<Empty className="rounded-xl bg-tint">
+					<Empty className="bg-tint rounded-xl">
 						<EmptyHeader>
-							<LibraryIcon className="mx-auto size-8 text-muted-foreground" />
+							<LibraryIcon className="text-muted-foreground mx-auto size-8" />
 							<EmptyTitle>{empty.title}</EmptyTitle>
 							<EmptyDescription>{empty.description}</EmptyDescription>
 						</EmptyHeader>
@@ -203,7 +203,7 @@ export default async function CollectionsPage({
 						))}
 					</CollectionGrid>
 				)}
-				<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
+				<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
 					<span className="tabular-nums">
 						{countLabel(list.total, "collection")}
 					</span>

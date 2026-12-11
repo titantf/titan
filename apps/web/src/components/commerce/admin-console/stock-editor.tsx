@@ -99,7 +99,7 @@ export function StockEditor() {
 				) : null}
 				{TYPES.map((type) => (
 					<div className="space-y-2 rounded-lg border p-3" key={type}>
-						<p className="font-medium text-sm capitalize">{type}</p>
+						<p className="text-sm font-medium capitalize">{type}</p>
 						{INPUTS.map(({ label, name }) => (
 							<LabeledField key={name} label={label}>
 								{(id) => (

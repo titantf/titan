@@ -50,9 +50,9 @@ export function NewsSettingsCard({
 				/>
 			</SettingRow>
 			<div className="py-3">
-				<h3 className="font-medium text-sm">Muted bots</h3>
+				<h3 className="text-sm font-medium">Muted bots</h3>
 				{prefs.muted.length === 0 ? (
-					<p className="mt-0.5 text-muted-foreground text-xs">
+					<p className="text-muted-foreground mt-0.5 text-xs">
 						None. To mute one bot, open the menu on one of its posts and pick
 						Mute.
 					</p>
@@ -60,12 +60,12 @@ export function NewsSettingsCard({
 					<ul className="mt-2 space-y-1.5">
 						{prefs.muted.map((bot) => (
 							<li
-								className="flex items-center gap-2.5 rounded-xl bg-tint py-1.5 pr-1.5 pl-2.5"
+								className="bg-tint flex items-center gap-2.5 rounded-xl py-1.5 pr-1.5 pl-2.5"
 								key={bot.id}
 							>
 								<BotAvatar bot={bot} size="sm" />
 								<Link
-									className="min-w-0 flex-1 truncate font-medium text-sm hover:underline"
+									className="min-w-0 flex-1 truncate text-sm font-medium hover:underline"
 									href={links.bot(bot.slug) as Route}
 								>
 									{bot.name}

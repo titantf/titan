@@ -24,11 +24,11 @@ export default async function SuccessPage({
 	const { checkout_id: checkoutId } = await searchParams;
 	return (
 		<PageContainer className="max-w-2xl">
-			<Empty className="rounded-2xl bg-card">
+			<Empty className="bg-card rounded-2xl">
 				<EmptyHeader>
 					<EmptyTitle>
 						<SuccessMoment checkoutId={checkoutId}>
-							<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+							<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase">
 								Payment received
 							</h1>
 						</SuccessMoment>
@@ -51,7 +51,7 @@ export default async function SuccessPage({
 					</Button>
 				</EmptyContent>
 				{checkoutId ? (
-					<p className="break-all text-muted-foreground text-xs">
+					<p className="text-muted-foreground text-xs break-all">
 						Checkout reference {checkoutId}
 					</p>
 				) : null}

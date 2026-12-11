@@ -23,7 +23,7 @@ export function LevelUpCard({
 	const tier = tierFor(level);
 	const newMetal = from !== undefined && tierFor(from).id !== tier.id;
 	return (
-		<div className="level-up flex w-[var(--width,356px)] items-center gap-4 rounded-2xl border bg-popover p-4 text-popover-foreground shadow-lg">
+		<div className="level-up bg-popover text-popover-foreground flex w-[var(--width,356px)] items-center gap-4 rounded-2xl border p-4 shadow-lg">
 			<span className="relative inline-flex">
 				<ConfettiBurst count={18} spread={70} />
 				<LevelBadge level={level} pop size="md" />

@@ -29,13 +29,13 @@ export function StatusScreen({
 				<div className="text-muted-foreground [&_svg]:size-10">{icon}</div>
 			) : null}
 			{code ? (
-				<p className="font-mono font-semibold text-6xl tracking-tighter">
+				<p className="font-mono text-6xl font-semibold tracking-tighter">
 					{code}
 				</p>
 			) : null}
-			<h1 className="font-semibold text-xl tracking-tight">{title}</h1>
+			<h1 className="text-xl font-semibold tracking-tight">{title}</h1>
 			{description ? (
-				<div className="max-w-md text-balance text-muted-foreground text-sm">
+				<div className="text-muted-foreground max-w-md text-sm text-balance">
 					{description}
 				</div>
 			) : null}
@@ -44,7 +44,7 @@ export function StatusScreen({
 					{children}
 				</div>
 			) : null}
-			<p className="pt-6 text-muted-foreground text-xs">
+			<p className="text-muted-foreground pt-6 text-xs">
 				© {new Date().getFullYear()} titan.tf · Powered by Steam. Not affiliated
 				with Valve.
 			</p>

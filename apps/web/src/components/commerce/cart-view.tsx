@@ -212,7 +212,7 @@ export function CartView() {
 							</CardHeader>
 							<CardContent className="space-y-3">
 								<div className="space-y-1.5">
-									<p className="font-medium text-xs">Gift to (optional)</p>
+									<p className="text-xs font-medium">Gift to (optional)</p>
 									<RecipientPicker onChange={setRecipient} value={recipient} />
 								</div>
 								<Separator />
@@ -284,7 +284,7 @@ function CartLineRow({
 				/>
 			</PictureOrBlock>
 			<div className="min-w-0 flex-1">
-				<p className="truncate font-medium text-sm">
+				<p className="truncate text-sm font-medium">
 					<ColouredText text={line.item.name} />
 				</p>
 				<QualityTag quality={line.item.quality} />
@@ -317,7 +317,7 @@ function CartLineRow({
 					<CreditsIcon className="size-3.5" />
 					{formatCredits(line.lineTotal)}
 				</p>
-				<p className="flex items-center justify-end gap-1 font-mono text-muted-foreground text-xs tabular-nums">
+				<p className="text-muted-foreground flex items-center justify-end gap-1 font-mono text-xs tabular-nums">
 					<CreditsIcon className="size-3" />
 					{formatCredits(line.unitPrice)} each
 				</p>

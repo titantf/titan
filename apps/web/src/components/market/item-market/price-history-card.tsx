@@ -47,19 +47,19 @@ export function PriceHistoryCard({
 		<section
 			aria-busy={loading || undefined}
 			aria-labelledby={headingId}
-			className="rounded-2xl bg-card p-4 sm:p-5"
+			className="bg-card rounded-2xl p-4 sm:p-5"
 		>
 			<div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 pb-4">
 				<div className="min-w-0">
 					<h2
-						className="font-medium text-muted-foreground text-sm"
+						className="text-muted-foreground text-sm font-medium"
 						id={headingId}
 					>
 						Price history
 					</h2>
 					{summary ? (
 						<>
-							<p className="mt-1 flex items-center gap-2 font-display font-extrabold text-4xl tabular-nums leading-none">
+							<p className="font-display mt-1 flex items-center gap-2 text-4xl leading-none font-extrabold tabular-nums">
 								<Coin3D size={36} />
 								{formatCredits(picked?.median ?? summary.last)}
 							</p>
@@ -123,15 +123,15 @@ export function PriceHistoryCard({
 					/>
 				</div>
 			) : (
-				<div className="flex h-52 flex-col items-center justify-center gap-2 rounded-xl bg-muted text-center sm:h-72">
+				<div className="bg-muted flex h-52 flex-col items-center justify-center gap-2 rounded-xl text-center sm:h-72">
 					<LineChartIcon
 						aria-hidden="true"
-						className="size-6 text-muted-foreground"
+						className="text-muted-foreground size-6"
 					/>
-					<p className="font-medium text-sm">
+					<p className="text-sm font-medium">
 						{everything ? "No sales yet" : `No sales ${period}`}
 					</p>
-					<p className="max-w-64 text-muted-foreground text-xs">
+					<p className="text-muted-foreground max-w-64 text-xs">
 						{everything
 							? "The chart starts with the first sale of this item."
 							: "Pick a longer range to see older sales."}

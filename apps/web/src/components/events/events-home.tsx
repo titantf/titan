@@ -31,7 +31,7 @@ function SectionTitle({
 }) {
 	return (
 		<div className="mb-3 flex items-baseline gap-2">
-			<h2 className="flex items-center gap-2 font-semibold text-sm">
+			<h2 className="flex items-center gap-2 text-sm font-semibold">
 				{icon}
 				{title}
 			</h2>

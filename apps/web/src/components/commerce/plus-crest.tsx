@@ -176,7 +176,7 @@ function LockedCrest({
 }) {
 	return (
 		<svg
-			className={cn("shrink-0 text-foreground", className)}
+			className={cn("text-foreground shrink-0", className)}
 			height={size}
 			role="img"
 			viewBox="0 0 64 64"
@@ -391,7 +391,7 @@ export function PlusTag({
 	return (
 		<span
 			className={cn(
-				"inline-flex h-4 items-center gap-0.5 rounded bg-tint-strong pr-1 font-medium text-[10px] text-muted-foreground uppercase tracking-wide",
+				"bg-tint-strong text-muted-foreground inline-flex h-4 items-center gap-0.5 rounded pr-1 text-[10px] font-medium tracking-wide uppercase",
 				t ? "pl-0.5" : "pl-1",
 				className
 			)}

@@ -100,11 +100,11 @@ export function ChatBubbleLoadout({
 	return (
 		<div className="space-y-2">
 			<p className="text-muted-foreground text-sm">
-				In game: type <span className="font-semibold text-foreground">!cb</span>
+				In game: type <span className="text-foreground font-semibold">!cb</span>
 				, then the number.
 			</p>
 			{starters.data && !starters.data.claimed ? (
-				<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted/50 p-3">
+				<div className="bg-muted/50 flex flex-wrap items-center justify-between gap-2 rounded-xl p-3">
 					<span className="text-sm">
 						Every player gets a few chat bubbles for free.
 					</span>
@@ -123,10 +123,10 @@ export function ChatBubbleLoadout({
 					const key = i + 1;
 					return (
 						<li
-							className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-muted/50 py-2 pr-2 pl-3"
+							className="bg-muted/50 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl py-2 pr-2 pl-3"
 							key={slot.slot}
 						>
-							<span className="w-6 shrink-0 text-center font-extrabold text-xl tabular-nums">
+							<span className="w-6 shrink-0 text-center text-xl font-extrabold tabular-nums">
 								{key}
 							</span>
 							<div className="min-w-[8rem] flex-1">

@@ -81,15 +81,15 @@ export function ServerShelf({
 			<div className="flex items-end justify-between gap-4">
 				<div className="min-w-0">
 					<h2
-						className="font-display font-extrabold text-2xl uppercase leading-none"
+						className="font-display text-2xl leading-none font-extrabold uppercase"
 						id={headingId}
 					>
 						{title}
-						<span className="ml-2 align-middle font-sans font-semibold text-muted-foreground text-sm normal-case tabular-nums">
+						<span className="text-muted-foreground ml-2 align-middle font-sans text-sm font-semibold normal-case tabular-nums">
 							{count}
 						</span>
 					</h2>
-					<p className="mt-1 text-muted-foreground text-sm">{note}</p>
+					<p className="text-muted-foreground mt-1 text-sm">{note}</p>
 				</div>
 				<div className="hidden shrink-0 gap-1.5 md:flex">
 					<Button

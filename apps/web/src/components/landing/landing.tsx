@@ -52,7 +52,7 @@ function Fact({
 			<span className={cn(DISPLAY, "block text-5xl leading-none")}>
 				{figure}
 			</span>
-			<span className="mt-2 block font-medium leading-snug">{children}</span>
+			<span className="mt-2 block leading-snug font-medium">{children}</span>
 		</li>
 	);
 }
@@ -126,7 +126,7 @@ function Play({
 				</>
 			}
 		>
-			<ul className="mt-8 grid @2xl:grid-cols-3 gap-x-8 gap-y-5">
+			<ul className="mt-8 grid gap-x-8 gap-y-5 @2xl:grid-cols-3">
 				<Fact figure="+50%" rule={rule}>
 					XP for everyone on a quiet server while it fills up. Seeding pays.
 				</Fact>
@@ -140,7 +140,7 @@ function Play({
 			<div
 				className={cn(
 					PAPER,
-					"tl-settle mt-8 grid @4xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-center gap-x-8 gap-y-3"
+					"tl-settle mt-8 grid items-center gap-x-8 gap-y-3 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"
 				)}
 			>
 				<Drawing
@@ -181,12 +181,12 @@ function Earn({ chapters }: { chapters: Chapters }) {
 			id="earn"
 			lead="Just being on a server pays: 85 XP every 5 minutes and a gem every 3. Bonuses stack on top of each other, and the longer you stay on one server, the faster it goes."
 		>
-			<div className="mt-8 grid @4xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] @4xl:gap-9 gap-6">
+			<div className="mt-8 grid gap-6 @4xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] @4xl:gap-9">
 				<div className={cn(PAPER, "tl-settle min-w-0 self-start")}>
 					<EarnCalculator />
 				</div>
 				<div>
-					<h3 className="font-display font-extrabold text-2xl uppercase leading-none">
+					<h3 className="font-display text-2xl leading-none font-extrabold uppercase">
 						Five things you leave with
 					</h3>
 					<ul className={cn("mt-4 border-b", rule)}>
@@ -203,7 +203,7 @@ function Earn({ chapters }: { chapters: Chapters }) {
 								>
 									{name}
 								</span>
-								<span className="min-w-0 font-medium text-[15px] leading-snug">
+								<span className="min-w-0 text-[15px] leading-snug font-medium">
 									{how}
 								</span>
 							</li>
@@ -243,13 +243,13 @@ function RiskIt({ chapters }: { chapters: Chapters }) {
 			id="risk-it"
 			lead="The arcade runs on items and lucky coins, and every website game that picks a winner at random is provably fair: the outcome is committed and published as a hash before the round starts."
 		>
-			<div className="mt-8 grid @4xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] @4xl:gap-9 gap-6">
+			<div className="mt-8 grid gap-6 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] @4xl:gap-9">
 				<div>
 					<ul className={cn("border-b", rule)}>
 						{GAMES.map(([name, how]) => (
 							<li
 								className={cn(
-									"flex @md:flex-row flex-col @md:items-baseline @md:gap-4 gap-0.5 border-t py-3",
+									"flex flex-col gap-0.5 border-t py-3 @md:flex-row @md:items-baseline @md:gap-4",
 									rule
 								)}
 								key={name}
@@ -259,13 +259,13 @@ function RiskIt({ chapters }: { chapters: Chapters }) {
 								>
 									{name}
 								</span>
-								<span className="min-w-0 font-medium text-[15px] leading-snug">
+								<span className="min-w-0 text-[15px] leading-snug font-medium">
 									{how}
 								</span>
 							</li>
 						))}
 					</ul>
-					<p className="mt-4 text-sm text-white/85 leading-relaxed">
+					<p className="mt-4 text-sm leading-relaxed text-white/85">
 						Arcade games are for fun. Only stake items you are happy to lose.
 					</p>
 					<TextLink className="mt-5" href="/arcade">
@@ -273,7 +273,7 @@ function RiskIt({ chapters }: { chapters: Chapters }) {
 					</TextLink>
 				</div>
 				<div className={cn(PAPER, "tl-settle min-w-0 self-start")}>
-					<h3 className="mb-4 font-display font-extrabold text-2xl uppercase leading-none">
+					<h3 className="font-display mb-4 text-2xl leading-none font-extrabold uppercase">
 						Break the Safe, for practice
 					</h3>
 					<PracticeSafe />
@@ -332,14 +332,14 @@ function Belong({
 			<ul className="mt-6 flex flex-wrap gap-2">
 				{PLACES.map((place) => (
 					<li
-						className="rounded-full border-2 border-[var(--tl-ink)] px-3.5 py-1.5 font-bold text-sm"
+						className="rounded-full border-2 border-[var(--tl-ink)] px-3.5 py-1.5 text-sm font-bold"
 						key={place}
 					>
 						{place}
 					</li>
 				))}
 			</ul>
-			<div className="mt-8 grid @2xl:grid-cols-3 items-start @2xl:gap-5 gap-4">
+			<div className="mt-8 grid items-start gap-4 @2xl:grid-cols-3 @2xl:gap-5">
 				<Print
 					alt="A crowd of mercenaries in winter hats raising mugs at a party."
 					className="rotate-[-2deg]"
@@ -357,13 +357,13 @@ function Belong({
 					src="/landing/headquarters.webp"
 				/>
 			</div>
-			<div className="mt-9 grid @3xl:grid-cols-3 gap-4">
+			<div className="mt-9 grid gap-4 @3xl:grid-cols-3">
 				{VOICES.map((voice) => (
 					<figure
 						className="flex flex-col justify-between gap-4 rounded-[22px] bg-[var(--tl-ink)] p-5 text-[var(--tl-cream)]"
 						key={voice.name}
 					>
-						<blockquote className="font-medium text-lg leading-snug">
+						<blockquote className="text-lg leading-snug font-medium">
 							{voice.text}
 						</blockquote>
 						<figcaption className="text-sm">
@@ -386,7 +386,7 @@ function Belong({
 						>
 							{formatNumber(registered)}
 						</span>
-						<span className="font-bold text-sm uppercase tracking-wider">
+						<span className="text-sm font-bold tracking-wider uppercase">
 							players signed up so far
 						</span>
 					</p>
@@ -408,7 +408,7 @@ function Start() {
 	return (
 		<section
 			aria-labelledby="start-title"
-			className="@2xl:px-10 px-5 @2xl:pt-20 pt-14 pb-4"
+			className="px-5 pt-14 pb-4 @2xl:px-10 @2xl:pt-20"
 		>
 			<p className={cn(KICKER, "text-muted-foreground")}>Ready, set, go</p>
 			<h2
@@ -421,21 +421,21 @@ function Start() {
 				Start playing now,{" "}
 				<span className="text-[var(--tl-titan-text)]">free.</span>
 			</h2>
-			<ol className="mt-8 grid @3xl:grid-cols-3 gap-x-8 gap-y-6">
+			<ol className="mt-8 grid gap-x-8 gap-y-6 @3xl:grid-cols-3">
 				{START_STEPS.map((step, index) => (
 					<li className="border-foreground border-t-4 pt-4" key={step.title}>
 						<span
 							className={cn(
 								DISPLAY,
-								"block text-6xl text-[var(--tl-titan-text)] leading-none"
+								"block text-6xl leading-none text-[var(--tl-titan-text)]"
 							)}
 						>
 							0{index + 1}
 						</span>
-						<h3 className="mt-3 font-display font-extrabold text-2xl uppercase leading-none">
+						<h3 className="font-display mt-3 text-2xl leading-none font-extrabold uppercase">
 							{step.title}
 						</h3>
-						<p className="mt-2 text-muted-foreground leading-relaxed">
+						<p className="text-muted-foreground mt-2 leading-relaxed">
 							{step.text}
 						</p>
 					</li>
@@ -506,7 +506,7 @@ function Questions() {
 	return (
 		<section
 			aria-labelledby="questions-title"
-			className="grid @4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-10 gap-y-6 @2xl:px-10 px-5 @2xl:pt-20 pt-14 pb-6"
+			className="grid gap-x-10 gap-y-6 px-5 pt-14 pb-6 @2xl:px-10 @2xl:pt-20 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
 		>
 			<div>
 				<p className={cn(KICKER, "text-muted-foreground")}>Before you ask</p>
@@ -519,11 +519,11 @@ function Questions() {
 				>
 					Asked a lot.
 				</h2>
-				<p className="mt-4 max-w-sm text-muted-foreground leading-relaxed">
+				<p className="text-muted-foreground mt-4 max-w-sm leading-relaxed">
 					The docs go deeper on every system, with the real numbers.
 				</p>
 				<a
-					className="mt-4 inline-flex items-center gap-2 font-bold text-[var(--tl-titan-text)] underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					className="focus-visible:ring-ring mt-4 inline-flex items-center gap-2 font-bold text-[var(--tl-titan-text)] underline-offset-4 outline-none hover:underline focus-visible:ring-2"
 					href={`${DOCS_URL}/docs`}
 				>
 					Read the docs
@@ -536,14 +536,14 @@ function Questions() {
 						className="group border-foreground border-t-4"
 						key={entry.question}
 					>
-						<summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-display font-extrabold text-2xl uppercase leading-tight outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+						<summary className="font-display focus-visible:ring-ring flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-2xl leading-tight font-extrabold uppercase outline-none focus-visible:ring-2 [&::-webkit-details-marker]:hidden">
 							{entry.question}
 							<span
 								aria-hidden="true"
 								className="relative size-5 shrink-0 before:absolute before:inset-x-0 before:top-1/2 before:h-1 before:-translate-y-1/2 before:bg-current after:absolute after:inset-y-0 after:left-1/2 after:w-1 after:-translate-x-1/2 after:bg-current after:transition-transform group-open:after:scale-y-0"
 							/>
 						</summary>
-						<p className="max-w-2xl pb-5 text-muted-foreground leading-relaxed">
+						<p className="text-muted-foreground max-w-2xl pb-5 leading-relaxed">
 							{entry.answer}
 						</p>
 					</details>
@@ -557,9 +557,9 @@ function LastCall() {
 	return (
 		<section
 			aria-labelledby="last-call-title"
-			className="@2xl:px-5 px-3 pt-8 @2xl:pb-5 pb-3"
+			className="px-3 pt-8 pb-3 @2xl:px-5 @2xl:pb-5"
 		>
-			<div className="relative isolate overflow-hidden rounded-[28px] bg-[var(--tl-titan)] @2xl:px-10 px-5 @2xl:pt-14 pt-9 @2xl:pb-12 pb-8 text-[var(--tl-on-titan)]">
+			<div className="relative isolate overflow-hidden rounded-[28px] bg-[var(--tl-titan)] px-5 pt-9 pb-8 text-[var(--tl-on-titan)] @2xl:px-10 @2xl:pt-14 @2xl:pb-12">
 				<TitanMark className="pointer-events-none absolute -right-6 -bottom-24 -z-10 h-[30rem] rotate-12 text-white/45" />
 				<h2
 					className={cn(
@@ -575,7 +575,7 @@ function LastCall() {
 				<div className="mt-8 flex flex-wrap items-center gap-3">
 					<SteamSignInButton
 						callbackURL="/"
-						className="h-12 gap-2.5 rounded-full bg-[var(--tl-on-titan)] px-6 font-bold text-[15px] text-[var(--tl-titan)] hover:bg-[var(--tl-on-titan)]/85"
+						className="h-12 gap-2.5 rounded-full bg-[var(--tl-on-titan)] px-6 text-[15px] font-bold text-[var(--tl-titan)] hover:bg-[var(--tl-on-titan)]/85"
 						size="lg"
 					/>
 					<OpenSection href="/servers">

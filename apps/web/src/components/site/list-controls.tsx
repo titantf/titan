@@ -36,7 +36,7 @@ function ParamSelect({
 	const id = useId();
 	return (
 		<div className="flex min-w-0 items-center gap-2 text-sm">
-			<label className="shrink-0 text-muted-foreground" htmlFor={id}>
+			<label className="text-muted-foreground shrink-0" htmlFor={id}>
 				{label}
 			</label>
 			<NativeSelect

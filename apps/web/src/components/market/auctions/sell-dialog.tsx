@@ -111,7 +111,7 @@ export function SellDialog({
 				) : (
 					<>
 						<div
-							className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							className="focus-visible:ring-ring flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md outline-none focus-visible:ring-2"
 							ref={formStart}
 							tabIndex={-1}
 						>

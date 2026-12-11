@@ -24,7 +24,7 @@ export function MapAdminList({
 						<button
 							aria-current={active ? "true" : undefined}
 							className={cn(
-								"flex w-full items-center gap-3 rounded-lg p-1.5 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring",
+								"focus-visible:ring-ring flex w-full items-center gap-3 rounded-lg p-1.5 text-left transition-colors outline-none focus-visible:ring-3",
 								active
 									? "bg-primary text-primary-foreground"
 									: "hover:bg-tint-strong"
@@ -34,7 +34,7 @@ export function MapAdminList({
 						>
 							<span
 								className={cn(
-									"flex aspect-video w-16 shrink-0 items-center justify-center overflow-hidden rounded-md font-semibold text-[10px]",
+									"flex aspect-video w-16 shrink-0 items-center justify-center overflow-hidden rounded-md text-[10px] font-semibold",
 									active
 										? "bg-primary-foreground/15"
 										: "bg-tint-strong text-muted-foreground"
@@ -60,7 +60,7 @@ export function MapAdminList({
 								)}
 							</span>
 							<span className="min-w-0 flex-1">
-								<span className="block truncate font-medium text-sm">
+								<span className="block truncate text-sm font-medium">
 									{row.title}
 								</span>
 								<span
@@ -87,7 +87,7 @@ export function MapAdminList({
 function RowState({ active, row }: { active: boolean; row: MapAdminRow }) {
 	if (row.pendingShots > 0) {
 		return (
-			<span className="shrink-0 rounded-md bg-brand px-1.5 py-0.5 font-semibold text-brand-foreground text-xs tabular-nums">
+			<span className="bg-brand text-brand-foreground shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums">
 				{row.pendingShots} new
 			</span>
 		);

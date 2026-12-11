@@ -76,26 +76,26 @@ export default function HomePage() {
 	return (
 		<main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-12 px-4 py-16 md:py-24">
 			<header className="flex flex-col gap-4">
-				<p className="font-mono text-fd-muted-foreground text-xs uppercase tracking-widest">
+				<p className="text-fd-muted-foreground font-mono text-xs tracking-widest uppercase">
 					titan.tf Docs
 				</p>
-				<h1 className="max-w-2xl font-semibold text-4xl tracking-tight md:text-5xl">
+				<h1 className="max-w-2xl text-4xl font-semibold tracking-tight md:text-5xl">
 					Hang out, and have fun.
 				</h1>
-				<p className="max-w-2xl text-fd-muted-foreground text-lg">
+				<p className="text-fd-muted-foreground max-w-2xl text-lg">
 					titan.tf has run Team Fortress 2 community servers since 2015. Here is
 					everything you need to know: the servers, the rules, the economy and
 					how to get help.
 				</p>
 				<div className="flex flex-wrap gap-2 pt-2">
 					<Link
-						className="inline-flex h-9 items-center rounded-md bg-fd-primary px-4 font-medium text-fd-primary-foreground text-sm transition-opacity hover:opacity-90"
+						className="bg-fd-primary text-fd-primary-foreground inline-flex h-9 items-center rounded-md px-4 text-sm font-medium transition-opacity hover:opacity-90"
 						href="/docs"
 					>
 						Read the docs
 					</Link>
 					<a
-						className="inline-flex h-9 items-center rounded-md border px-4 font-medium text-sm transition-colors hover:bg-fd-accent"
+						className="hover:bg-fd-accent inline-flex h-9 items-center rounded-md border px-4 text-sm font-medium transition-colors"
 						href={siteHref("/")}
 					>
 						Back to titan.tf
@@ -103,15 +103,15 @@ export default function HomePage() {
 				</div>
 			</header>
 
-			<section className="grid gap-px overflow-hidden rounded-lg border bg-fd-border sm:grid-cols-2 lg:grid-cols-4">
+			<section className="bg-fd-border grid gap-px overflow-hidden rounded-lg border sm:grid-cols-2 lg:grid-cols-4">
 				{sections.map(({ description, href, icon: Icon, title }) => (
 					<Link
-						className="group flex flex-col gap-2 bg-fd-background p-5 transition-colors hover:bg-fd-accent"
+						className="group bg-fd-background hover:bg-fd-accent flex flex-col gap-2 p-5 transition-colors"
 						href={href}
 						key={href}
 					>
-						<Icon className="size-4 text-fd-muted-foreground transition-colors group-hover:text-fd-foreground" />
-						<span className="font-medium text-sm">{title}</span>
+						<Icon className="text-fd-muted-foreground group-hover:text-fd-foreground size-4 transition-colors" />
+						<span className="text-sm font-medium">{title}</span>
 						<span className="text-fd-muted-foreground text-sm">
 							{description}
 						</span>

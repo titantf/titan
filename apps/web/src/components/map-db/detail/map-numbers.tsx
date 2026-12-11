@@ -90,7 +90,7 @@ export function WinBar({ wins }: { wins: MapDetail["allTime"]["wins"] }) {
 			</div>
 			<div
 				aria-label={summary}
-				className="flex h-3 overflow-hidden rounded-full bg-muted"
+				className="bg-muted flex h-3 overflow-hidden rounded-full"
 				role="img"
 			>
 				<span style={{ backgroundColor: TEAM_FILL.red, flexGrow: share.red }} />

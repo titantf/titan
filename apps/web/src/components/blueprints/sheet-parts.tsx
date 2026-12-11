@@ -106,7 +106,7 @@ export function SlotButton({
 			</span>
 			<SlotArt picked={picked} slot={slot} />
 			{state["data-issue"] === "" ? (
-				<span className="absolute inset-x-0 -bottom-2 mx-auto w-fit max-w-full truncate rounded bg-destructive px-1 font-medium text-[10px] text-background leading-4">
+				<span className="bg-destructive text-background absolute inset-x-0 -bottom-2 mx-auto w-fit max-w-full truncate rounded px-1 text-[10px] leading-4 font-medium">
 					{issue}
 				</span>
 			) : null}

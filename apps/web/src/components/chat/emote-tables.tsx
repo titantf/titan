@@ -28,7 +28,7 @@ const PAGE_SIZE = 25;
 type Words = readonly string[];
 
 const EmptyRow = ({ children }: { children: ReactNode }) => (
-	<p className="p-6 text-center text-muted-foreground text-sm">{children}</p>
+	<p className="text-muted-foreground p-6 text-center text-sm">{children}</p>
 );
 
 /** The viewer's emotes; deletable within 1 hour of creation. */
@@ -174,7 +174,7 @@ export function AllEmotesSection({
 	const pageItems = items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
 	return (
 		<section className="space-y-2">
-			<h2 className="font-semibold text-sm">All emotes</h2>
+			<h2 className="text-sm font-semibold">All emotes</h2>
 			{items.length === 0 ? (
 				<Empty className="border">
 					<EmptyHeader>

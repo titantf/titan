@@ -50,16 +50,16 @@ export function Backpack({
 			className={cn("min-w-0", className)}
 		>
 			<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-				<h2 className="font-display font-extrabold text-xl uppercase leading-none">
+				<h2 className="font-display text-xl leading-none font-extrabold uppercase">
 					{slotName}
-					<span className="ml-2 align-middle font-medium font-sans text-muted-foreground text-sm normal-case">
+					<span className="text-muted-foreground ml-2 align-middle font-sans text-sm font-medium normal-case">
 						{found.length} {found.length === 1 ? "item" : "items"}
 					</span>
 				</h2>
 				<div className="relative w-full sm:w-64">
 					<SearchIcon
 						aria-hidden
-						className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+						className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
 					/>
 					<Input
 						aria-label={`Search ${slotName}`}
@@ -74,7 +74,7 @@ export function Backpack({
 					/>
 				</div>
 			</div>
-			<div className="grid max-h-[26rem] grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1 overflow-y-auto rounded-2xl bg-muted/50 p-2">
+			<div className="bg-muted/50 grid max-h-[26rem] grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1 overflow-y-auto rounded-2xl p-2">
 				{weapon || search ? null : (
 					<button
 						aria-label="Leave empty"
@@ -112,7 +112,7 @@ export function Backpack({
 					);
 				})}
 				{found.length === 0 ? (
-					<p className="col-span-full p-6 text-center text-muted-foreground text-sm">
+					<p className="text-muted-foreground col-span-full p-6 text-center text-sm">
 						No {slotName.toLowerCase()} item is called that.
 					</p>
 				) : null}

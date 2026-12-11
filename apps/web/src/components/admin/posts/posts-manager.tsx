@@ -105,7 +105,7 @@ function SelectionBar({
 	return (
 		<div
 			aria-live="polite"
-			className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand/12 px-4 py-2.5"
+			className="bg-brand/12 flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5"
 			role="status"
 		>
 			<span className="font-medium tabular-nums">

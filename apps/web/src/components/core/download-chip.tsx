@@ -21,7 +21,7 @@ export function DownloadChip({
 }) {
 	return (
 		<a
-			className="inline-flex items-center gap-1.5 rounded-md bg-tint px-2 py-1 font-medium text-xs transition-colors hover:bg-tint-strong"
+			className="bg-tint hover:bg-tint-strong inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors"
 			download={download}
 			href={href}
 			rel="noopener noreferrer"

@@ -40,7 +40,7 @@ export function TopBar() {
 	const { isMobile } = useSidebar();
 
 	return (
-		<header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 bg-background/85 px-3 backdrop-blur md:hidden">
+		<header className="bg-background/85 sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 px-3 backdrop-blur md:hidden">
 			<Link aria-label="titan home" href="/">
 				<LogoMark className="size-8" small />
 			</Link>
@@ -55,7 +55,7 @@ export function TopBar() {
 						<>
 							<ModeToggle />
 							<SteamSignInButton
-								className="rounded-full bg-brand font-bold text-brand-foreground hover:bg-brand/90"
+								className="bg-brand text-brand-foreground hover:bg-brand/90 rounded-full font-bold"
 								shortLabel="Sign in"
 							/>
 						</>

@@ -25,7 +25,7 @@ function Section({
 	return (
 		<section aria-labelledby={id} className="space-y-4">
 			<div className="space-y-1">
-				<h2 className="font-display font-semibold text-xl" id={id}>
+				<h2 className="font-display text-xl font-semibold" id={id}>
 					{title}
 				</h2>
 				{note ? <p className="text-muted-foreground text-sm">{note}</p> : null}

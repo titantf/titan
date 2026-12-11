@@ -43,13 +43,13 @@ function StatsCharts({ stats }: { stats: StatsResponse }) {
 	return (
 		<div className="space-y-5">
 			<section className="space-y-2">
-				<h3 className="font-medium text-sm">Last 24 hours</h3>
+				<h3 className="text-sm font-medium">Last 24 hours</h3>
 				<LineChart points={points.last24h} />
 			</section>
 			<section className="space-y-2">
-				<h3 className="font-medium text-sm">
+				<h3 className="text-sm font-medium">
 					All time{" "}
-					<span className="font-normal text-muted-foreground text-xs">
+					<span className="text-muted-foreground text-xs font-normal">
 						peak count for each day
 					</span>
 				</h3>
@@ -100,7 +100,7 @@ export function ServerInfoButton({ server }: { server: ServerView }) {
 				>
 					<InfoIcon />
 				</TooltipTrigger>
-				<TooltipContent className="text-[11px] tabular-nums leading-relaxed">
+				<TooltipContent className="text-[11px] leading-relaxed tabular-nums">
 					<div>Host: {server.host || "-"}</div>
 					<div>Plugin: {s?.pluginVersion || "-"}</div>
 					<div>SourceMod: {s?.smVersion || "-"}</div>

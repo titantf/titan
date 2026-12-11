@@ -17,7 +17,7 @@ export function TraderChip({
 	return (
 		<Link
 			className={cn(
-				"inline-flex min-w-0 items-center gap-2 font-medium text-sm hover:underline",
+				"inline-flex min-w-0 items-center gap-2 text-sm font-medium hover:underline",
 				className
 			)}
 			href={profileHref(trader.steamId)}

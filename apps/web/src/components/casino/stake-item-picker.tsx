@@ -139,7 +139,7 @@ export function StakeItemPicker({
 				</div>
 				<div className="min-h-12 rounded-md border border-dashed p-2">
 					{chosen.items.length === 0 ? (
-						<p className="py-2 text-center text-muted-foreground text-xs">
+						<p className="text-muted-foreground py-2 text-center text-xs">
 							Select items from your inventory below.
 						</p>
 					) : (
@@ -159,7 +159,7 @@ export function StakeItemPicker({
 
 			<div className="flex items-center gap-2">
 				<div className="relative flex-1">
-					<SearchIcon className="absolute top-2 left-2 size-4 text-muted-foreground" />
+					<SearchIcon className="text-muted-foreground absolute top-2 left-2 size-4" />
 					<Input
 						aria-label="Search your inventory"
 						className="pl-8"

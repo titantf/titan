@@ -55,7 +55,7 @@ export function ArticleVote({
 		}
 	);
 	return (
-		<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4">
+		<div className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
 			<div className="text-sm">
 				<div className="font-medium">Was this page helpful?</div>
 				<div className="text-muted-foreground text-xs">

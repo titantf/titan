@@ -199,7 +199,7 @@ function PermissionCard({
 
 	if (permission === "granted" && optedOut) {
 		return (
-			<View className="mx-4 mt-4 gap-3 rounded-lg border border-border bg-surface p-4">
+			<View className="border-border bg-surface mx-4 mt-4 gap-3 rounded-lg border p-4">
 				<Text className="text-foreground text-sm">
 					This phone was removed from your devices and gets no pushes.
 				</Text>
@@ -221,7 +221,7 @@ function PermissionCard({
 			"Push notifications are not available on this device or build.",
 	};
 	return (
-		<View className="mx-4 mt-4 gap-3 rounded-lg border border-border bg-surface p-4">
+		<View className="border-border bg-surface mx-4 mt-4 gap-3 rounded-lg border p-4">
 			<Text className="text-foreground text-sm">{copy[permission]}</Text>
 			{permission === "undetermined" ? (
 				<Button isDisabled={busy} onPress={enable}>
@@ -278,7 +278,7 @@ function TimeStepper({
 			accessibilityRole="adjustable"
 			accessibilityValue={{ text: formatMinuteOfDay(value) }}
 			accessible
-			className="flex-row items-center justify-between border-border border-b px-4 py-2"
+			className="border-border flex-row items-center justify-between border-b px-4 py-2"
 			onAccessibilityAction={(event) =>
 				step(
 					event.nativeEvent.actionName === "increment"
@@ -295,9 +295,9 @@ function TimeStepper({
 					className="px-3 py-2 active:opacity-60"
 					onPress={() => step(-STEP_MINUTES)}
 				>
-					<Text className="font-semibold text-foreground text-lg">−</Text>
+					<Text className="text-foreground text-lg font-semibold">−</Text>
 				</Pressable>
-				<Text className="min-w-14 text-center font-mono text-foreground tabular-nums">
+				<Text className="text-foreground min-w-14 text-center font-mono tabular-nums">
 					{formatMinuteOfDay(value)}
 				</Text>
 				<Pressable
@@ -306,7 +306,7 @@ function TimeStepper({
 					className="px-3 py-2 active:opacity-60"
 					onPress={() => step(STEP_MINUTES)}
 				>
-					<Text className="font-semibold text-foreground text-lg">+</Text>
+					<Text className="text-foreground text-lg font-semibold">+</Text>
 				</Pressable>
 			</View>
 		</View>
@@ -321,7 +321,7 @@ function DeviceRow({
 	onRemove: () => void;
 }) {
 	return (
-		<View className="flex-row items-center gap-3 border-border border-b px-4 py-3">
+		<View className="border-border flex-row items-center gap-3 border-b px-4 py-3">
 			<View className="flex-1">
 				<Text className="text-foreground text-sm">
 					{device.deviceName ||
@@ -372,7 +372,7 @@ export default function NotificationSettingsScreen() {
 
 	return (
 		<ScrollView
-			className="flex-1 bg-background"
+			className="bg-background flex-1"
 			contentContainerClassName="pb-10"
 			refreshControl={
 				<Refresh onRefresh={pull.refresh} refreshing={pull.refreshing} />
@@ -431,7 +431,7 @@ export default function NotificationSettingsScreen() {
 									onChange={(end) => setQuiet({ end })}
 									value={quiet.end}
 								/>
-								<Text className="px-4 pt-2 text-muted text-xs">
+								<Text className="text-muted px-4 pt-2 text-xs">
 									Time zone:{" "}
 									{quiet.timezone || zone || "your profile's time zone"}
 								</Text>

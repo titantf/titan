@@ -123,7 +123,7 @@ function ModeFilterChip({
 			aria-label={`${label}, ${countLabel(count, "map")}`}
 			aria-pressed={active}
 			className={cn(
-				"inline-flex h-8 shrink-0 snap-start items-center gap-1.5 rounded-full px-3 font-medium text-sm transition-colors",
+				"inline-flex h-8 shrink-0 snap-start items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors",
 				active
 					? "bg-brand text-brand-foreground"
 					: "bg-muted text-foreground hover:bg-tint-strong"
@@ -159,7 +159,7 @@ export function MapToolbar({
 				<SearchBox navigate={navigate} q={state.q} />
 				<div className="flex items-center gap-2">
 					<label
-						className="shrink-0 text-muted-foreground text-sm"
+						className="text-muted-foreground shrink-0 text-sm"
 						htmlFor="map-sort"
 					>
 						Sort by

@@ -60,7 +60,7 @@ function FortuneSheet({
 				showCloseButton={false}
 			>
 				<DialogHeader className="ff-sheet-head gap-1.5 py-4 pr-14 pl-5">
-					<DialogTitle className="font-display font-extrabold text-2xl uppercase leading-none">
+					<DialogTitle className="font-display text-2xl leading-none font-extrabold uppercase">
 						{title}
 					</DialogTitle>
 					<DialogDescription className="text-[13px] text-inherit opacity-90">

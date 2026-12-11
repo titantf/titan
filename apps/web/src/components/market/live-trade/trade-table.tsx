@@ -43,7 +43,7 @@ export function TradeTable({
 			/>
 			<span
 				aria-hidden="true"
-				className="trade-seam z-10 mx-auto -my-6 flex size-9 items-center justify-center rounded-full text-muted-foreground md:absolute md:top-1/2 md:left-1/2 md:m-0 md:-translate-x-1/2 md:-translate-y-1/2"
+				className="trade-seam text-muted-foreground z-10 mx-auto -my-6 flex size-9 items-center justify-center rounded-full md:absolute md:top-1/2 md:left-1/2 md:m-0 md:-translate-x-1/2 md:-translate-y-1/2"
 			>
 				{review ? (
 					<LockIcon className="size-4" />

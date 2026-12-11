@@ -61,11 +61,11 @@ function Section({
 	}
 	return (
 		<div className="space-y-1">
-			<p className="font-medium text-muted-foreground text-xs">{title}</p>
+			<p className="text-muted-foreground text-xs font-medium">{title}</p>
 			<div className="grid grid-cols-8 gap-1">
 				{emotes.map((e) => (
 					<button
-						className="flex size-8 items-center justify-center rounded-md hover:bg-muted"
+						className="hover:bg-muted flex size-8 items-center justify-center rounded-md"
 						key={e.id}
 						onClick={() => onPick(e)}
 						title={`:${e.name}:`}
@@ -155,12 +155,12 @@ export function EmotePopover({
 							</SkeletonOf>
 						)}
 						{empty ? (
-							<p className="py-4 text-center text-muted-foreground text-xs">
+							<p className="text-muted-foreground py-4 text-center text-xs">
 								No emotes available.
 							</p>
 						) : null}
 						<Link
-							className="block text-center text-muted-foreground text-xs underline-offset-2 hover:underline"
+							className="text-muted-foreground block text-center text-xs underline-offset-2 hover:underline"
 							href={"/emotes" as Route}
 						>
 							Manage emotes

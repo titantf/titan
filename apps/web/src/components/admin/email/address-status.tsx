@@ -74,7 +74,7 @@ export function AddressStatus({
 	return (
 		<div className="space-y-3">
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-				<span className="break-all font-mono font-semibold text-lg">
+				<span className="font-mono text-lg font-semibold break-all">
 					{email.address}
 				</span>
 				<EmailStatePill state={email.state} />
@@ -91,7 +91,7 @@ export function AddressStatus({
 				</p>
 			) : null}
 			{email.verifiedAt ? (
-				<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
+				<p className="text-muted-foreground flex items-center gap-1.5 text-xs">
 					<MailCheckIcon aria-hidden className="size-3.5" />
 					{email.destination} verified {formatDateTime(email.verifiedAt)}
 				</p>

@@ -38,7 +38,7 @@ function OfferArt({
 	return (
 		<div
 			className={cn(
-				"item-frame relative flex items-center justify-center bg-tint",
+				"item-frame bg-tint relative flex items-center justify-center",
 				compact ? "aspect-[4/3]" : "aspect-[16/10]"
 			)}
 			{...itemFrame(main?.quality)}
@@ -52,7 +52,7 @@ function OfferArt({
 				size={compact ? 128 : 192}
 			/>
 			{main && main.quantity > 1 ? (
-				<span className="absolute top-2 left-2 rounded-full bg-background px-2 py-0.5 font-semibold text-xs tabular-nums">
+				<span className="bg-background absolute top-2 left-2 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums">
 					× {main.quantity}
 				</span>
 			) : null}
@@ -60,7 +60,7 @@ function OfferArt({
 				<ul className="absolute right-2 bottom-2 flex gap-1">
 					{rest.slice(0, 3).map((line) => (
 						<li
-							className="item-frame flex size-9 items-center justify-center bg-background"
+							className="item-frame bg-background flex size-9 items-center justify-center"
 							key={line.id}
 							title={`${line.quantity} × ${plainText(line.name)}`}
 							{...itemFrame(line.quality)}
@@ -96,7 +96,7 @@ function StockBar({ stock }: { stock: NonNullable<SupplyOffer["stock"]> }) {
 			</p>
 			<div
 				aria-hidden
-				className="h-2 overflow-hidden rounded-full bg-tint-strong"
+				className="bg-tint-strong h-2 overflow-hidden rounded-full"
 			>
 				<div
 					className={cn("h-full rounded-full", low ? "bg-warning" : "bg-brand")}
@@ -193,12 +193,12 @@ function OfferHeading({
 		<div className="space-y-1.5">
 			<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
 				{offer.exclusive ? (
-					<span className="rounded-full bg-brand px-2 py-0.5 font-semibold text-brand-foreground text-xs">
+					<span className="bg-brand text-brand-foreground rounded-full px-2 py-0.5 text-xs font-semibold">
 						Only here
 					</span>
 				) : null}
 				{chip ? (
-					<span className="rounded-full bg-tint-strong px-2 py-0.5 font-medium text-xs">
+					<span className="bg-tint-strong rounded-full px-2 py-0.5 text-xs font-medium">
 						{chip}
 					</span>
 				) : null}
@@ -206,7 +206,7 @@ function OfferHeading({
 			</div>
 			<h3
 				className={cn(
-					"text-balance font-display font-extrabold uppercase leading-none",
+					"font-display leading-none font-extrabold text-balance uppercase",
 					compact ? "text-lg" : "text-2xl",
 					quiet && "text-muted-foreground"
 				)}
@@ -253,7 +253,7 @@ export function OfferCard({
 	const atLimit =
 		offer.perPlayerLimit !== null && offer.bought >= offer.perPlayerLimit;
 	return (
-		<article className="flex flex-col gap-3 rounded-xl bg-card p-3">
+		<article className="bg-card flex flex-col gap-3 rounded-xl p-3">
 			<OfferArt
 				compact={compact}
 				offer={offer}
@@ -279,7 +279,7 @@ export function OfferCard({
 			<div className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-2 pt-1">
 				<p
 					className={cn(
-						"flex items-center gap-1.5 font-display font-extrabold tabular-nums leading-none",
+						"font-display flex items-center gap-1.5 leading-none font-extrabold tabular-nums",
 						compact ? "text-xl" : "text-3xl",
 						quiet && "text-muted-foreground"
 					)}

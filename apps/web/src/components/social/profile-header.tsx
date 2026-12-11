@@ -169,7 +169,7 @@ export function ProfileHeader({
 				</div>
 				<div className="mt-3 min-w-0 space-y-3">
 					<div className="min-w-0">
-						<h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold text-2xl leading-tight tracking-tight">
+						<h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xl leading-tight font-bold tracking-tight">
 							<GuildTag guild={view?.guild} link={guildLink} />
 							<PlayerName
 								birthday={user.birthday}
@@ -192,7 +192,7 @@ export function ProfileHeader({
 					{view?.bio.html ? (
 						<Prose className="max-w-2xl" html={view.bio.html} />
 					) : null}
-					<p className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-sm">
+					<p className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
 						<Meta icon={<ChevronsUpIcon />}>
 							Level {formatNumber(user.level)}
 						</Meta>

@@ -94,7 +94,7 @@ export function SubmissionList({
 	return (
 		<CursorList
 			empty={
-				<p className="rounded-2xl bg-card p-5 text-muted-foreground text-sm">
+				<p className="bg-card text-muted-foreground rounded-2xl p-5 text-sm">
 					{empty}
 				</p>
 			}
@@ -117,7 +117,7 @@ export function MyInvoiceList({
 	return (
 		<CursorList
 			empty={
-				<Empty className="rounded-2xl bg-card">
+				<Empty className="bg-card rounded-2xl">
 					<EmptyHeader>
 						<EmptyTitle>No invoices</EmptyTitle>
 						<EmptyDescription>

@@ -112,9 +112,9 @@ export function StateView({
 			className="items-center justify-center gap-2 px-6 py-16"
 		>
 			<Ionicons color={muted} name={icon} size={28} />
-			<Text className="text-center font-semibold text-foreground">{title}</Text>
+			<Text className="text-foreground text-center font-semibold">{title}</Text>
 			{description ? (
-				<Text className="text-center text-muted text-sm">{description}</Text>
+				<Text className="text-muted text-center text-sm">{description}</Text>
 			) : null}
 			{error && onRetry && !offline && !isUnauthorized(error) ? (
 				<Button
@@ -145,7 +145,7 @@ export function Avatar({
 	return (
 		<View
 			className={cn(
-				"overflow-hidden rounded-full bg-surface-tertiary",
+				"bg-surface-tertiary overflow-hidden rounded-full",
 				className
 			)}
 			style={{ height: size, width: size }}
@@ -172,7 +172,7 @@ export function SectionTitle({
 		<View className="flex-row items-center justify-between px-4 pt-5 pb-2">
 			<Text
 				accessibilityRole="header"
-				className="font-semibold text-muted text-xs uppercase tracking-wider"
+				className="text-muted text-xs font-semibold tracking-wider uppercase"
 			>
 				{children}
 			</Text>
@@ -193,12 +193,12 @@ export function Stat({
 	return (
 		<View
 			className={cn(
-				"flex-1 rounded-lg border border-border bg-surface p-3",
+				"border-border bg-surface flex-1 rounded-lg border p-3",
 				className
 			)}
 		>
 			<Text className="text-muted text-xs">{label}</Text>
-			<Text className="mt-1 font-semibold text-foreground text-lg tabular-nums">
+			<Text className="text-foreground mt-1 text-lg font-semibold tabular-nums">
 				{value}
 			</Text>
 		</View>
@@ -230,14 +230,14 @@ export function LinkRow({
 			}
 			accessibilityLabel={badge ? `${label}, ${badge}` : label}
 			accessibilityRole={external ? "link" : "button"}
-			className="flex-row items-center gap-3 border-border border-b px-4 py-3.5 active:opacity-60"
+			className="border-border flex-row items-center gap-3 border-b px-4 py-3.5 active:opacity-60"
 			onPress={onPress}
 		>
 			<Ionicons color={foreground} name={icon} size={20} />
-			<Text className="flex-1 text-foreground">{label}</Text>
+			<Text className="text-foreground flex-1">{label}</Text>
 			{badge ? (
-				<View className="rounded-full bg-foreground px-2 py-0.5">
-					<Text className="font-semibold text-background text-xs">{badge}</Text>
+				<View className="bg-foreground rounded-full px-2 py-0.5">
+					<Text className="text-background text-xs font-semibold">{badge}</Text>
 				</View>
 			) : null}
 			<Ionicons
@@ -250,7 +250,7 @@ export function LinkRow({
 }
 
 export function Separator() {
-	return <View className="h-px bg-border" />;
+	return <View className="bg-border h-px" />;
 }
 
 /** Item image in a bordered square (inventory, market, trades). */
@@ -265,7 +265,7 @@ export function ItemThumb({
 	const inner = Math.round(size * 0.83);
 	return (
 		<View
-			className="items-center justify-center rounded-md border border-border bg-surface"
+			className="border-border bg-surface items-center justify-center rounded-md border"
 			style={{ height: size, width: size }}
 		>
 			{src ? (
@@ -293,7 +293,7 @@ export function Segmented<T extends string>({
 	return (
 		<View
 			accessibilityRole="tablist"
-			className="flex-row rounded-lg border border-border bg-surface p-1"
+			className="border-border bg-surface flex-row rounded-lg border p-1"
 		>
 			{options.map((option) => {
 				const selected = option.value === value;
@@ -315,7 +315,7 @@ export function Segmented<T extends string>({
 					>
 						<Text
 							className={cn(
-								"font-medium text-sm",
+								"text-sm font-medium",
 								selected ? "text-background" : "text-foreground"
 							)}
 						>
@@ -354,10 +354,10 @@ export function ProgressBar({
 			accessibilityLabel={label}
 			accessibilityRole="progressbar"
 			accessibilityValue={{ max: goal, min: 0, now: Math.min(progress, goal) }}
-			className="h-1.5 overflow-hidden rounded-full bg-surface-tertiary"
+			className="bg-surface-tertiary h-1.5 overflow-hidden rounded-full"
 		>
 			<View
-				className="h-full rounded-full bg-foreground"
+				className="bg-foreground h-full rounded-full"
 				style={{ width: `${Math.round(ratio * 100)}%` }}
 			/>
 		</View>
@@ -379,7 +379,7 @@ export function ToggleRow({
 	value: boolean;
 }) {
 	return (
-		<View className="flex-row items-center gap-3 border-border border-b px-4 py-3">
+		<View className="border-border flex-row items-center gap-3 border-b px-4 py-3">
 			<View className="flex-1">
 				<Text className="text-foreground">{label}</Text>
 				{description ? (
@@ -414,7 +414,7 @@ export function Pill({
 		>
 			<Text
 				className={cn(
-					"font-medium text-xs",
+					"text-xs font-medium",
 					inverted ? "text-background" : "text-muted"
 				)}
 			>
@@ -433,14 +433,14 @@ export function SignInPrompt({ message }: { message: string }) {
 	const session = useSessionStatus();
 	if (session.status === "pending") {
 		return (
-			<View className="flex-1 bg-background">
+			<View className="bg-background flex-1">
 				<StateView loading />
 			</View>
 		);
 	}
 	return (
-		<View className="flex-1 justify-center gap-4 bg-background p-6">
-			<Text className="text-center text-muted">{message}</Text>
+		<View className="bg-background flex-1 justify-center gap-4 p-6">
+			<Text className="text-muted text-center">{message}</Text>
 			<SteamSignInButton />
 		</View>
 	);
@@ -478,10 +478,10 @@ export function LoadMore({
 /** Key/value line for detail screens. */
 export function InfoRow({ label, value }: { label: string; value: ReactNode }) {
 	return (
-		<View className="flex-row items-center justify-between gap-4 border-border border-b px-4 py-3">
+		<View className="border-border flex-row items-center justify-between gap-4 border-b px-4 py-3">
 			<Text className="text-muted text-sm">{label}</Text>
 			{typeof value === "string" || typeof value === "number" ? (
-				<Text className="flex-shrink text-right text-foreground text-sm tabular-nums">
+				<Text className="text-foreground flex-shrink text-right text-sm tabular-nums">
 					{value}
 				</Text>
 			) : (

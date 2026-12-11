@@ -45,7 +45,7 @@ function Filters({ cls, sort }: { cls: TfClass | null; sort: BrowseSort }) {
 			<fieldset aria-label="Order" className="flex min-w-0 gap-1.5">
 				{SORTS.map((entry) => (
 					<Choice
-						className="h-9 px-3.5 font-medium text-sm"
+						className="h-9 px-3.5 text-sm font-medium"
 						key={entry.id}
 						on={entry.id === sort}
 						onClick={() =>

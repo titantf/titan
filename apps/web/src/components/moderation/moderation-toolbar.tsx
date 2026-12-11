@@ -37,7 +37,7 @@ function Stat({
 			<div className="text-muted-foreground text-xs">{label}</div>
 			<div
 				className={cn(
-					"mt-0.5 font-semibold text-2xl tabular-nums tracking-tight",
+					"mt-0.5 text-2xl font-semibold tracking-tight tabular-nums",
 					warn ? "text-amber-700 dark:text-amber-300" : ""
 				)}
 			>
@@ -83,7 +83,7 @@ export function ViewTabs({
 	return (
 		<div
 			aria-label="View"
-			className="flex gap-1 rounded-lg bg-muted p-[3px]"
+			className="bg-muted flex gap-1 rounded-lg p-[3px]"
 			role="tablist"
 		>
 			{VIEWS.map((v) => (
@@ -102,7 +102,7 @@ export function ViewTabs({
 				>
 					{v.label}
 					{v.value === "queue" && waiting > 0 ? (
-						<span className="ml-1.5 rounded-full bg-amber-500 px-1.5 font-semibold text-[11px] text-white tabular-nums">
+						<span className="ml-1.5 rounded-full bg-amber-500 px-1.5 text-[11px] font-semibold text-white tabular-nums">
 							{waiting}
 						</span>
 					) : null}
@@ -128,7 +128,7 @@ export function SearchAndReason({
 	return (
 		<div className="flex w-full flex-1 flex-wrap items-center gap-2 sm:w-auto">
 			<div className="relative min-w-40 flex-1">
-				<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+				<SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
 				<Input
 					aria-label="Search text and authors"
 					className="pl-8"
@@ -196,8 +196,8 @@ export function BulkBar({
 	onClear: () => void;
 }) {
 	return (
-		<div className="flex flex-wrap items-center gap-2 rounded-xl bg-foreground px-3 py-2 text-background">
-			<span className="font-medium text-sm">{count} selected</span>
+		<div className="bg-foreground text-background flex flex-wrap items-center gap-2 rounded-xl px-3 py-2">
+			<span className="text-sm font-medium">{count} selected</span>
 			<Button
 				className="ml-auto"
 				onClick={onKeep}
@@ -233,7 +233,7 @@ const HINTS: [string[], string][] = [
 
 export function KeyHints() {
 	return (
-		<p className="hidden flex-wrap gap-x-3 gap-y-1 border-t px-3 py-2.5 text-muted-foreground text-xs lg:flex">
+		<p className="text-muted-foreground hidden flex-wrap gap-x-3 gap-y-1 border-t px-3 py-2.5 text-xs lg:flex">
 			{HINTS.map(([keys, label]) => (
 				<span className="inline-flex items-center gap-1" key={label}>
 					{keys.map((k) => (

@@ -50,7 +50,7 @@ export function Countdown({
 			<p
 				aria-label={timeLeftWords(left)}
 				className={cn(
-					"font-display font-extrabold text-4xl tabular-nums leading-none sm:text-5xl",
+					"font-display text-4xl leading-none font-extrabold tabular-nums sm:text-5xl",
 					phase === "closing" && "text-warning",
 					phase === "ended" && "text-muted-foreground"
 				)}
@@ -59,7 +59,7 @@ export function Countdown({
 				{phase === "ended" ? "Ended" : clockText(left)}
 			</p>
 			<EndTime
-				className="mt-1.5 block text-muted-foreground text-xs"
+				className="text-muted-foreground mt-1.5 block text-xs"
 				endsAt={endsAt}
 				prefix={phase === "ended" ? "On" : "Ends"}
 			/>
@@ -80,9 +80,9 @@ export function ClosingStrip({
 	extensions: number;
 }) {
 	return (
-		<div className="relative bg-warning/10 px-4 py-2.5 sm:px-6">
+		<div className="bg-warning/10 relative px-4 py-2.5 sm:px-6">
 			<p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
-				<TimerIcon aria-hidden="true" className="size-4 text-warning" />
+				<TimerIcon aria-hidden="true" className="text-warning size-4" />
 				<span className="font-semibold">Final 5 minutes.</span>
 				<span className="text-muted-foreground">
 					Every new bid sets the clock back to 5:00.
@@ -95,7 +95,7 @@ export function ClosingStrip({
 			</p>
 			<span
 				aria-hidden="true"
-				className="auction-fuse absolute inset-x-0 bottom-0 z-10 h-1 bg-warning"
+				className="auction-fuse bg-warning absolute inset-x-0 bottom-0 z-10 h-1"
 				style={{ "--share": closingShare(left) } as CSSProperties}
 			/>
 		</div>

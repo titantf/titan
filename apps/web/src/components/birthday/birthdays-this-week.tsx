@@ -45,12 +45,12 @@ export function BirthdaysThisWeek({
 	}
 	return (
 		<section aria-label="Birthdays this week" className="bday-week space-y-2">
-			<h3 className="flex items-center gap-2 font-bold text-sm">
+			<h3 className="flex items-center gap-2 text-sm font-bold">
 				<BirthdayCake size={18} />
 				Birthdays this week
 			</h3>
 			<ul
-				className="divide-y rounded-2xl border bg-card"
+				className="bg-card divide-y rounded-2xl border"
 				suppressHydrationWarning
 			>
 				{list.map((m) => {
@@ -66,7 +66,7 @@ export function BirthdaysThisWeek({
 							</Link>
 							<div className="min-w-0 flex-1">
 								<Link
-									className="block truncate font-semibold text-sm hover:underline"
+									className="block truncate text-sm font-semibold hover:underline"
 									href={profileHref(m.steamId)}
 									style={nameColorStyle(m.nameColor ?? "")}
 								>

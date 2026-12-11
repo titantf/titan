@@ -110,7 +110,7 @@ export function PlayPanel({
 				<ModeTag row={row} />
 				<StatusTag row={row} />
 			</div>
-			<h2 className="mt-2 line-clamp-2 font-display font-extrabold text-2xl uppercase leading-none">
+			<h2 className="font-display mt-2 line-clamp-2 text-2xl leading-none font-extrabold uppercase">
 				{serverName(row.server)}
 			</h2>
 			<p className="mt-1 truncate text-sm opacity-85">
@@ -185,7 +185,7 @@ export function StartServerPanel({
 	const offer = rows.slice(0, 3);
 	return (
 		<section aria-label="Start a server" className="lobby-panel">
-			<h2 className="font-display font-extrabold text-3xl uppercase leading-none">
+			<h2 className="font-display text-3xl leading-none font-extrabold uppercase">
 				Start a server
 			</h2>
 			<p className="mt-2 text-sm leading-relaxed opacity-90">
@@ -203,7 +203,7 @@ export function StartServerPanel({
 				<ul className="mt-4 space-y-3">
 					{offer.map((row) => (
 						<li className="lobby-panel-row" key={row.server.serverId}>
-							<p className="mb-1.5 truncate font-semibold text-sm">
+							<p className="mb-1.5 truncate text-sm font-semibold">
 								{serverName(row.server)}
 							</p>
 							<SeedingAlertSwitch

@@ -126,7 +126,7 @@ export function ChestOpener() {
 
 			<QueryState
 				empty={
-					<Empty className="rounded-xl bg-card">
+					<Empty className="bg-card rounded-xl">
 						<EmptyHeader>
 							<EmptyMedia variant="icon">
 								<PackageOpenIcon />

@@ -147,8 +147,8 @@ export function LeaderboardSetPanel({
 }) {
 	const unlocked = set.challenges.filter((c) => !c.locked);
 	return (
-		<div className="rounded-lg border bg-card p-4">
-			<p className="font-semibold text-sm">
+		<div className="bg-card rounded-lg border p-4">
+			<p className="text-sm font-semibold">
 				<Highlight text={set.name} words={words} />
 			</p>
 			<p className="text-muted-foreground text-xs">
@@ -156,11 +156,11 @@ export function LeaderboardSetPanel({
 			</p>
 			<div className="mt-3 grid gap-2 sm:grid-cols-2">
 				<button
-					className="rounded-md border bg-muted/40 p-3 text-left hover:bg-muted"
+					className="bg-muted/40 hover:bg-muted rounded-md border p-3 text-left"
 					onClick={() => onLeaderboard("set", set.id)}
 					type="button"
 				>
-					<p className="flex items-center gap-1.5 font-medium text-sm">
+					<p className="flex items-center gap-1.5 text-sm font-medium">
 						<TrophyIcon className="size-3.5" /> Whole set
 					</p>
 					<p className="text-muted-foreground text-xs">
@@ -169,15 +169,15 @@ export function LeaderboardSetPanel({
 				</button>
 				{unlocked.map((c) => (
 					<button
-						className="rounded-md border p-3 text-left hover:bg-muted"
+						className="hover:bg-muted rounded-md border p-3 text-left"
 						key={c.id}
 						onClick={() => onLeaderboard("challenge", c.id)}
 						type="button"
 					>
-						<p className="font-medium text-sm">
+						<p className="text-sm font-medium">
 							<Highlight text={c.name ?? ""} words={words} />
 						</p>
-						<p className="line-clamp-2 whitespace-pre-line text-muted-foreground text-xs">
+						<p className="text-muted-foreground line-clamp-2 text-xs whitespace-pre-line">
 							{c.description || "No description."}
 						</p>
 					</button>
@@ -198,12 +198,12 @@ export function ActionCard({
 }) {
 	return (
 		<button
-			className="flex h-56 w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+			className="text-muted-foreground hover:bg-muted hover:text-foreground flex h-56 w-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed transition-colors"
 			onClick={onClick}
 			type="button"
 		>
 			{icon}
-			<span className="font-medium text-sm">{label}</span>
+			<span className="text-sm font-medium">{label}</span>
 		</button>
 	);
 }

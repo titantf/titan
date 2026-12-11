@@ -20,7 +20,7 @@ export function ModeChip({
 	return (
 		<span
 			className={cn(
-				"inline-flex h-5 shrink-0 items-center rounded-md px-1.5 font-semibold text-[11px] uppercase leading-none tracking-wide",
+				"inline-flex h-5 shrink-0 items-center rounded-md px-1.5 text-[11px] leading-none font-semibold tracking-wide uppercase",
 				onMedia
 					? "bg-background/90 text-foreground shadow-sm"
 					: "bg-muted text-muted-foreground",

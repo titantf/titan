@@ -69,7 +69,7 @@ export function LegalTable({
 							{row.map((cell, j) => (
 								// biome-ignore lint/suspicious/noArrayIndexKey: static cells
 								<div key={j}>
-									<dt className="font-semibold text-xs">{head[j]}</dt>
+									<dt className="text-xs font-semibold">{head[j]}</dt>
 									<dd className="text-muted-foreground">{cell}</dd>
 								</div>
 							))}
@@ -108,7 +108,7 @@ function LegalTableGrid({
 					<tr className="border-t align-top" key={i}>
 						{row.map((cell, j) => (
 							// biome-ignore lint/suspicious/noArrayIndexKey: static cells
-							<td className="px-3 py-2 text-muted-foreground" key={j}>
+							<td className="text-muted-foreground px-3 py-2" key={j}>
 								{cell}
 							</td>
 						))}
@@ -142,7 +142,7 @@ export function LegalDocument({
 		<PageContainer className="max-w-3xl">
 			<PageHeader description={`Last updated ${updated}`} title={title} />
 			<div className="space-y-8">
-				<div className="text-[15px] text-muted-foreground">{intro}</div>
+				<div className="text-muted-foreground text-[15px]">{intro}</div>
 				<nav aria-label="Contents" className="rounded-xl border p-4 text-sm">
 					<h2 className="mb-2 font-semibold">Contents</h2>
 					<ol className="list-decimal space-y-1 pl-5">
@@ -184,7 +184,7 @@ export function LegalDocument({
 				</article>
 				<nav
 					aria-label="Other documents"
-					className="flex flex-wrap gap-x-4 gap-y-1 border-t pt-4 text-muted-foreground text-sm"
+					className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 border-t pt-4 text-sm"
 				>
 					{DOCUMENTS.filter((d) => d.href !== current).map((d) => (
 						<Link

@@ -80,7 +80,7 @@ function Face({ player }: { player: LivePlayer }) {
 						<ClassAvatarFallback seed={player.name} />
 					</Avatar>
 					<div className="min-w-0 space-y-0.5 text-xs">
-						<div className="flex items-center gap-1.5 font-medium text-sm">
+						<div className="flex items-center gap-1.5 text-sm font-medium">
 							<span className="truncate">{player.name}</span>
 							{player.plus ? <PlusBadge /> : null}
 						</div>
@@ -113,7 +113,7 @@ function Faces({ players }: { players: LivePlayer[] }) {
 				<Face key={p.steamId} player={p} />
 			))}
 			{more > 0 ? (
-				<span className="ml-1.5 text-muted-foreground text-xs tabular-nums">
+				<span className="text-muted-foreground ml-1.5 text-xs tabular-nums">
 					+{more}
 				</span>
 			) : null}
@@ -143,7 +143,7 @@ function Seats({ row }: { row: Row }) {
 					<span
 						className={cn(
 							"truncate text-xs",
-							full ? "font-medium text-foreground" : "text-muted-foreground"
+							full ? "text-foreground font-medium" : "text-muted-foreground"
 						)}
 					>
 						{note}
@@ -162,7 +162,7 @@ function Badges({ row }: { row: Row }) {
 		<>
 			{row.server.featured ? (
 				<Hint tip="Featured server">
-					<StarIcon className="size-3.5 fill-current text-warning" />
+					<StarIcon className="text-warning size-3.5 fill-current" />
 				</Hint>
 			) : null}
 			{row.kinds.includes("new") ? (
@@ -222,7 +222,7 @@ export function ServerRow({
 				<TooltipTrigger
 					render={<span className="hidden flex-col leading-tight md:flex" />}
 				>
-					<span className="font-semibold text-sm">{server.countryId}</span>
+					<span className="text-sm font-semibold">{server.countryId}</span>
 					<span className="text-muted-foreground text-xs tabular-nums">
 						#{server.id}
 					</span>
@@ -234,17 +234,17 @@ export function ServerRow({
 
 			<div className="min-w-0 md:order-1">
 				<div className="flex items-center gap-1.5">
-					<span className="shrink-0 rounded bg-tint-strong px-1.5 py-0.5 font-semibold text-[11px] leading-none md:hidden">
+					<span className="bg-tint-strong shrink-0 rounded px-1.5 py-0.5 text-[11px] leading-none font-semibold md:hidden">
 						{server.countryId}
 					</span>
 					{s?.locked ? (
 						<Hint tip="This server is locked with a password">
-							<LockIcon className="size-3.5 text-warning" />
+							<LockIcon className="text-warning size-3.5" />
 						</Hint>
 					) : null}
 					{onPick ? (
 						<button
-							className="truncate rounded-sm text-left font-medium text-[15px] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+							className="focus-visible:ring-ring truncate rounded-sm text-left text-[15px] font-medium outline-none hover:underline focus-visible:ring-2"
 							onClick={() => onPick(row)}
 							type="button"
 						>
@@ -252,7 +252,7 @@ export function ServerRow({
 						</button>
 					) : (
 						<Link
-							className="truncate font-medium text-[15px] hover:underline"
+							className="truncate text-[15px] font-medium hover:underline"
 							href={serverHref(server) as Route}
 						>
 							{serverName(server)}
@@ -261,7 +261,7 @@ export function ServerRow({
 					<Badges row={row} />
 				</div>
 				{s ? (
-					<p className="truncate text-muted-foreground text-xs lg:hidden">
+					<p className="text-muted-foreground truncate text-xs lg:hidden">
 						{[s.mapName, mission, wave, s.status].filter(Boolean).join(" · ")}
 					</p>
 				) : (
@@ -276,7 +276,7 @@ export function ServerRow({
 					</p>
 				)}
 				{s?.status ? (
-					<p className="hidden truncate text-muted-foreground text-xs lg:block">
+					<p className="text-muted-foreground hidden truncate text-xs lg:block">
 						{s.status}
 					</p>
 				) : null}
@@ -292,7 +292,7 @@ export function ServerRow({
 							{s.mapName}
 						</Link>
 						{mission || wave ? (
-							<p className="truncate text-muted-foreground text-xs">
+							<p className="text-muted-foreground truncate text-xs">
 								{[mission, wave].filter(Boolean).join(" · ")}
 							</p>
 						) : null}
@@ -342,7 +342,7 @@ export function ServerListHeader() {
 		<div
 			aria-hidden="true"
 			className={cn(
-				"hidden items-center gap-x-4 px-4 pt-3 pb-1 font-medium text-muted-foreground text-xs md:grid",
+				"text-muted-foreground hidden items-center gap-x-4 px-4 pt-3 pb-1 text-xs font-medium md:grid",
 				ROW_GRID
 			)}
 		>

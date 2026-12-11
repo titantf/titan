@@ -120,7 +120,7 @@ export function PickedItem({
 	error: ReactNode;
 }) {
 	return (
-		<div className="flex min-w-0 items-center gap-3 rounded-2xl bg-tint p-2.5">
+		<div className="bg-tint flex min-w-0 items-center gap-3 rounded-2xl p-2.5">
 			<ItemImage className="size-14 shrink-0" item={selected?.item ?? null} />
 			<div className="min-w-0 space-y-0.5">
 				<p
@@ -157,7 +157,7 @@ function CapNote({
 		return <p className="text-muted-foreground text-xs">{capNote}</p>;
 	}
 	return (
-		<p className="rounded-xl bg-warning/15 px-3 py-2 text-sm" role="status">
+		<p className="bg-warning/15 rounded-xl px-3 py-2 text-sm" role="status">
 			This price is above the limit. {capNote}
 			{cap === null ? null : (
 				<Button

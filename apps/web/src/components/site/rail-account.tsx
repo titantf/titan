@@ -31,7 +31,7 @@ export function RailAccount({
 			<div className="rail-label w-64" data-quiet-balances="" style={LATE}>
 				<Balances
 					balances={me.balances}
-					className="flex w-full [&>button:not(:first-child)]:shrink-0 [&>button]:flex-auto [&>button]:gap-1 [&>button]:px-2"
+					className="flex w-full [&>button]:flex-auto [&>button]:gap-1 [&>button]:px-2 [&>button:not(:first-child)]:shrink-0"
 				/>
 			</div>
 			<RailPlay onNavigate={onNavigate} />

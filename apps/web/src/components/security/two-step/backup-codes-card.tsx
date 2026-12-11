@@ -52,7 +52,7 @@ export function BackupCodesCard({
 	return (
 		<section
 			aria-labelledby="backup-codes-title"
-			className="space-y-4 rounded-xl bg-card p-4 sm:p-5"
+			className="bg-card space-y-4 rounded-xl p-4 sm:p-5"
 		>
 			<div className="space-y-1">
 				<p className="text-muted-foreground text-xs">
@@ -61,12 +61,12 @@ export function BackupCodesCard({
 						: "Part 2 of 2 · Two-step verification is on"}
 				</p>
 				<h2
-					className="font-display font-extrabold text-2xl uppercase leading-none"
+					className="font-display text-2xl leading-none font-extrabold uppercase"
 					id="backup-codes-title"
 				>
 					Save your backup codes
 				</h2>
-				<p className="max-w-prose pt-1 text-muted-foreground text-sm">
+				<p className="text-muted-foreground max-w-prose pt-1 text-sm">
 					When you cannot use your phone, one of these gets you in. Each code
 					works once. We show them only now, so keep them somewhere safe that is
 					not this device: a password manager, or on paper.
@@ -75,13 +75,13 @@ export function BackupCodesCard({
 			<ol className="grid grid-cols-1 gap-2 sm:grid-cols-2" translate="no">
 				{codes.map((code, i) => (
 					<li
-						className="flex items-baseline gap-2 rounded-lg bg-tint px-3 py-2"
+						className="bg-tint flex items-baseline gap-2 rounded-lg px-3 py-2"
 						key={code}
 					>
-						<span className="w-4 shrink-0 text-right text-muted-foreground text-xs tabular-nums">
+						<span className="text-muted-foreground w-4 shrink-0 text-right text-xs tabular-nums">
 							{i + 1}
 						</span>
-						<span className="select-all whitespace-nowrap font-display font-extrabold text-xl tabular-nums tracking-wide">
+						<span className="font-display text-xl font-extrabold tracking-wide whitespace-nowrap tabular-nums select-all">
 							{code}
 						</span>
 					</li>
@@ -118,8 +118,8 @@ export function BackupCodesCard({
 					Download as text
 				</Button>
 			</div>
-			<div className="space-y-2 border-border border-t pt-4">
-				<Label className="flex items-start gap-2 font-normal leading-snug">
+			<div className="border-border space-y-2 border-t pt-4">
+				<Label className="flex items-start gap-2 leading-snug font-normal">
 					<Checkbox
 						aria-describedby={missing ? "backup-codes-missing" : undefined}
 						aria-invalid={missing || undefined}

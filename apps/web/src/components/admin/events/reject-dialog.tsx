@@ -103,7 +103,7 @@ export function RejectEventDialog({
 						{form.error(reasonId)}
 					</Field>
 					{series ? (
-						<Label className="flex items-start gap-2.5 rounded-lg bg-tint p-3 font-normal">
+						<Label className="bg-tint flex items-start gap-2.5 rounded-lg p-3 font-normal">
 							<Checkbox
 								checked={all}
 								className="mt-0.5"
@@ -111,7 +111,7 @@ export function RejectEventDialog({
 							/>
 							<span className="leading-snug">
 								All dates in this series
-								<span className="block text-muted-foreground text-xs">
+								<span className="text-muted-foreground block text-xs">
 									{all
 										? `All ${dates} dates are removed.`
 										: `Only the first date is removed. The other ${dates - 1} stay as they are.`}

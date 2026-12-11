@@ -65,7 +65,7 @@ function WallItem({
 			<div className="min-w-0 flex-1">
 				<div className="flex items-center justify-between gap-2">
 					<AuthorLine author={comment.author} />
-					<div className="flex items-center gap-1 text-muted-foreground text-xs">
+					<div className="text-muted-foreground flex items-center gap-1 text-xs">
 						<TimeAgo date={comment.createdAt} />
 						{canReport ? (
 							<Button

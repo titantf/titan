@@ -12,20 +12,20 @@ export function MenuPreview({ body, title }: { body: string; title: string }) {
 	const warning = overflowWarning(lines);
 	return (
 		<div className="space-y-1.5">
-			<p className="font-medium text-sm">In-game preview</p>
-			<div className="overflow-hidden rounded-lg bg-tint p-3">
+			<p className="text-sm font-medium">In-game preview</p>
+			<div className="bg-tint overflow-hidden rounded-lg p-3">
 				{/* 40ch = IN_GAME_NEWS_LINE_WIDTH characters of the UI font. */}
 				<div className="w-[40ch] max-w-full text-sm leading-snug">
-					<p className="break-words font-semibold">{title.trim() || "Title"}</p>
+					<p className="font-semibold break-words">{title.trim() || "Title"}</p>
 					{body ? (
 						lines.map((line) => (
 							<p
-								className="min-h-[1.375em] whitespace-pre-wrap break-words"
+								className="min-h-[1.375em] break-words whitespace-pre-wrap"
 								key={line.number}
 							>
 								{line.shown}
 								{line.cut ? (
-									<span className="rounded-sm bg-warning/16 text-warning">
+									<span className="bg-warning/16 text-warning rounded-sm">
 										<span className="sr-only"> (may be cut off: </span>
 										{line.cut}
 										<span className="sr-only">)</span>
@@ -42,7 +42,7 @@ export function MenuPreview({ body, title }: { body: string; title: string }) {
 			</div>
 			{warning ? (
 				<p
-					className="flex items-start gap-1.5 text-warning text-xs"
+					className="text-warning flex items-start gap-1.5 text-xs"
 					role="status"
 				>
 					<TriangleAlertIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />

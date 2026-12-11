@@ -58,7 +58,7 @@ export function MyPosts({ initial }: { initial: TradePostPage }) {
 			</Tabs>
 			<QueryState
 				empty={
-					<Empty className="rounded-xl bg-card">
+					<Empty className="bg-card rounded-xl">
 						<EmptyHeader>
 							<EmptyTitle>Nothing here</EmptyTitle>
 							<EmptyDescription>{EMPTY_TEXT[filter]}</EmptyDescription>

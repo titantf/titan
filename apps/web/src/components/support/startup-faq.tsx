@@ -131,14 +131,14 @@ export function StartupFaq() {
 		<div className="space-y-6">
 			{SECTIONS.map((s) => (
 				<section className="space-y-2" key={s.title}>
-					<h3 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+					<h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
 						{s.title}
 					</h3>
-					<Accordion className="rounded-2xl bg-card px-4">
+					<Accordion className="bg-card rounded-2xl px-4">
 						{s.items.map(([q, a]) => (
 							<AccordionItem key={q} value={q}>
 								<AccordionTrigger>{q}</AccordionTrigger>
-								<AccordionContent className="space-y-2 text-muted-foreground">
+								<AccordionContent className="text-muted-foreground space-y-2">
 									<Answer value={a} />
 								</AccordionContent>
 							</AccordionItem>

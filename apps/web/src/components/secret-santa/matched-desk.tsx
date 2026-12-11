@@ -32,14 +32,14 @@ function RecipientTag({ recipient }: { recipient: SantaRecipientView }) {
 				aria-hidden="true"
 				className="sd-tag-hole absolute top-1/2 left-3 -mt-1.5 size-3 rounded-full"
 			/>
-			<p className="sd-sheet-soft font-semibold text-xs uppercase tracking-wide">
+			<p className="sd-sheet-soft text-xs font-semibold tracking-wide uppercase">
 				You are Secret Santa for
 			</p>
 			<PersonLine className="mt-1.5 inline-flex text-lg" person={recipient} />
 			{recipient.profileHref ? null : (
 				<p className="sd-sheet-soft mt-1 text-xs">Their profile is private.</p>
 			)}
-			<p className="mt-3 whitespace-pre-wrap font-medium">
+			<p className="mt-3 font-medium whitespace-pre-wrap">
 				{recipient.wish || "They left no wish note. Surprise them."}
 			</p>
 			{recipient.likes.length > 0 ? (
@@ -91,7 +91,7 @@ function WrappedParcel({
 			<div className="min-w-0 space-y-4">
 				<p className="text-muted-foreground text-sm">
 					Wrapped in {SANTA_PAPER_LABELS[outgoing.paper].toLowerCase()} for{" "}
-					<span className="font-semibold text-foreground">{recipientName}</span>
+					<span className="text-foreground font-semibold">{recipientName}</span>
 					. {status}
 				</p>
 				<ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -102,7 +102,7 @@ function WrappedParcel({
 					))}
 				</ul>
 				{outgoing.card ? (
-					<blockquote className="sd-sheet whitespace-pre-wrap rounded-2xl p-4 font-medium text-sm">
+					<blockquote className="sd-sheet rounded-2xl p-4 text-sm font-medium whitespace-pre-wrap">
 						{outgoing.card}
 					</blockquote>
 				) : null}
@@ -164,7 +164,7 @@ function RematchNote({
 }) {
 	return (
 		<p
-			className="rounded-2xl bg-warning/10 px-4 py-3 font-medium"
+			className="bg-warning/10 rounded-2xl px-4 py-3 font-medium"
 			role="status"
 		>
 			Your first recipient did not take part. Your gift now goes to{" "}
@@ -186,8 +186,8 @@ function Chats({ threads }: { threads: SantaViewer["threads"] }) {
 				<ChatThread key={thread.id} thread={thread} />
 			))}
 			{closed.length > 0 ? (
-				<details className="rounded-2xl bg-card p-4">
-					<summary className="cursor-pointer rounded-md font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
+				<details className="bg-card rounded-2xl p-4">
+					<summary className="focus-visible:ring-ring cursor-pointer rounded-md font-semibold outline-none focus-visible:ring-2">
 						Earlier chats ({closed.length})
 					</summary>
 					<div className="mt-3 space-y-3">

@@ -132,7 +132,7 @@ export function NotificationsPanel({
 	return (
 		<div className="flex min-h-0 flex-col">
 			<div className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
-				<PopoverTitle className="font-bold font-display text-base">
+				<PopoverTitle className="font-display text-base font-bold">
 					Notifications
 				</PopoverTitle>
 				<Button
@@ -146,7 +146,7 @@ export function NotificationsPanel({
 				</Button>
 			</div>
 
-			<fieldset className="mx-3.5 mb-2 grid grid-cols-2 gap-1 rounded-full border-0 bg-muted p-0.5">
+			<fieldset className="bg-muted mx-3.5 mb-2 grid grid-cols-2 gap-1 rounded-full border-0 p-0.5">
 				<legend className="sr-only">Show</legend>
 				<ViewButton
 					active={view === "unread"}
@@ -154,7 +154,7 @@ export function NotificationsPanel({
 				>
 					Unread
 					{unread > 0 ? (
-						<span className="rounded-full bg-brand px-1.5 font-bold text-[10px] text-brand-foreground tabular-nums leading-4">
+						<span className="bg-brand text-brand-foreground rounded-full px-1.5 text-[10px] leading-4 font-bold tabular-nums">
 							{unread > 99 ? "99+" : String(unread)}
 						</span>
 					) : null}
@@ -168,7 +168,7 @@ export function NotificationsPanel({
 			    and the rows would run over the footer. */}
 			<ScrollArea className="overflow-hidden border-t [&>[data-slot=scroll-area-viewport]]:max-h-[min(26rem,55vh)]">
 				{list.isError ? (
-					<div className="space-y-2 p-6 text-center text-muted-foreground text-sm">
+					<div className="text-muted-foreground space-y-2 p-6 text-center text-sm">
 						<p>Couldn't load notifications.</p>
 						<Button onClick={() => list.refetch()} size="xs" variant="outline">
 							Try again
@@ -180,11 +180,11 @@ export function NotificationsPanel({
 					<div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
 						<span
 							aria-hidden="true"
-							className="flex size-10 items-center justify-center rounded-full bg-muted"
+							className="bg-muted flex size-10 items-center justify-center rounded-full"
 						>
-							<CheckCheckIcon className="size-5 text-muted-foreground" />
+							<CheckCheckIcon className="text-muted-foreground size-5" />
 						</span>
-						<p className="font-medium text-sm">
+						<p className="text-sm font-medium">
 							{view === "unread"
 								? "You're all caught up"
 								: "No notifications yet"}
@@ -221,7 +221,7 @@ export function NotificationsPanel({
 			</ScrollArea>
 
 			<Link
-				className="flex items-center justify-center gap-1.5 border-t px-3 py-2.5 font-medium text-sm transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+				className="hover:bg-muted focus-visible:bg-muted flex items-center justify-center gap-1.5 border-t px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none"
 				href="/notifications"
 				onClick={onNavigate}
 			>
@@ -245,8 +245,8 @@ function ViewButton({
 		<button
 			aria-pressed={active}
 			className={cn(
-				"flex h-7 items-center justify-center gap-1.5 rounded-full font-medium text-xs transition-colors",
-				"outline-none focus-visible:ring-2 focus-visible:ring-ring",
+				"flex h-7 items-center justify-center gap-1.5 rounded-full text-xs font-medium transition-colors",
+				"focus-visible:ring-ring outline-none focus-visible:ring-2",
 				active
 					? "bg-background text-foreground shadow-sm"
 					: "text-muted-foreground hover:text-foreground"
@@ -287,37 +287,37 @@ function NotificationRow({
 					<span
 						className={cn(
 							"truncate text-sm",
-							n.read ? "font-medium text-foreground/80" : "font-semibold"
+							n.read ? "text-foreground/80 font-medium" : "font-semibold"
 						)}
 					>
 						{n.read ? null : <span className="sr-only">Unread: </span>}
 						{n.title || n.type}
 					</span>
 					<RelativeTime
-						className="shrink-0 text-muted-foreground text-xs"
+						className="text-muted-foreground shrink-0 text-xs"
 						date={n.createdAt}
 					/>
 				</span>
 				{n.message ? (
-					<span className="mt-0.5 line-clamp-2 block text-muted-foreground text-xs leading-snug">
+					<span className="text-muted-foreground mt-0.5 line-clamp-2 block text-xs leading-snug">
 						{n.message}
 					</span>
 				) : null}
-				<span className="mt-1 block font-display font-extrabold text-[10px] text-muted-foreground uppercase tracking-[0.08em]">
+				<span className="font-display text-muted-foreground mt-1 block text-[10px] font-extrabold tracking-[0.08em] uppercase">
 					{noticeKicker(n.category)}
 				</span>
 			</span>
 			{n.read ? null : (
 				<span
 					aria-hidden="true"
-					className="mt-2 size-2 shrink-0 rounded-full bg-brand"
+					className="bg-brand mt-2 size-2 shrink-0 rounded-full"
 				/>
 			)}
 		</>
 	);
 	const rowClass = cn(
-		"flex w-full gap-3 px-3.5 py-3 text-left transition-colors hover:bg-muted/70",
-		"outline-none focus-visible:bg-muted",
+		"hover:bg-muted/70 flex w-full gap-3 px-3.5 py-3 text-left transition-colors",
+		"focus-visible:bg-muted outline-none",
 		!n.read && "bg-muted/35"
 	);
 	if (n.href) {

@@ -31,8 +31,8 @@ export default async function NewSubmissionPage() {
 				title="New Submission"
 			/>
 			<div className="grid gap-4 md:grid-cols-2">
-				<section className="flex flex-col gap-3 rounded-xl bg-brand/15 p-5">
-					<BrushIcon aria-hidden className="size-6 text-brand-text" />
+				<section className="bg-brand/15 flex flex-col gap-3 rounded-xl p-5">
+					<BrushIcon aria-hidden className="text-brand-text size-6" />
 					<h2 className={HEADING}>Design it here</h2>
 					<p className="text-sm">
 						Name tags, dyes, chat lines and sounds are made in the Item
@@ -49,10 +49,10 @@ export default async function NewSubmissionPage() {
 						Open the Item Designer
 					</Link>
 				</section>
-				<section className="flex flex-col gap-3 rounded-xl bg-card p-5">
+				<section className="bg-card flex flex-col gap-3 rounded-xl p-5">
 					<PackageOpenIcon
 						aria-hidden
-						className="size-6 text-muted-foreground"
+						className="text-muted-foreground size-6"
 					/>
 					<h2 className={HEADING}>Submit something made elsewhere</h2>
 					<p className="text-sm">

@@ -17,7 +17,7 @@ export function TagPill({
 	return (
 		<Link
 			className={cn(
-				"inline-flex h-5 items-center gap-1 rounded-full bg-tint px-2 text-[11px] text-muted-foreground lowercase transition-colors hover:bg-tint-strong hover:text-foreground",
+				"bg-tint text-muted-foreground hover:bg-tint-strong hover:text-foreground inline-flex h-5 items-center gap-1 rounded-full px-2 text-[11px] lowercase transition-colors",
 				className
 			)}
 			href={categoryHref(tag.id)}
@@ -25,7 +25,7 @@ export function TagPill({
 		>
 			<span
 				aria-hidden
-				className="size-1.5 rounded-full bg-muted-foreground"
+				className="bg-muted-foreground size-1.5 rounded-full"
 				style={{ backgroundColor: hexColor(tag.color) }}
 			/>
 			{tag.name}

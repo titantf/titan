@@ -70,10 +70,10 @@ export function InvoiceTable({
 									</div>
 								</TableCell>
 							) : null}
-							<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
+							<TableCell className="text-muted-foreground hidden text-xs sm:table-cell">
 								{formatDate(i.issuedAt)}
 							</TableCell>
-							<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
+							<TableCell className="text-muted-foreground hidden text-xs sm:table-cell">
 								{i.paidAt ? formatDate(i.paidAt) : "—"}
 							</TableCell>
 							<TableCell className="text-right font-mono text-xs">

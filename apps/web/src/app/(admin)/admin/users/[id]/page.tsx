@@ -30,7 +30,7 @@ export default async function AdminUserPage({
 	return (
 		<PageContainer className="max-w-7xl">
 			<Link
-				className="mb-4 inline-flex items-center gap-1 rounded-md text-muted-foreground text-sm hover:text-foreground"
+				className="text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1 rounded-md text-sm"
 				href="/admin/users"
 			>
 				<ChevronLeftIcon aria-hidden className="size-4" />

@@ -79,7 +79,7 @@ export function MapDatabase({
 				<section aria-labelledby="all-maps-title" className="space-y-3">
 					<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
 						<h2
-							className="font-display font-extrabold text-lg uppercase leading-none sm:text-xl"
+							className="font-display text-lg leading-none font-extrabold uppercase sm:text-xl"
 							id="all-maps-title"
 						>
 							{filtered ? "Results" : "All maps"}

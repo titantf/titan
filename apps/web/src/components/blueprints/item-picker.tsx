@@ -35,7 +35,7 @@ export function ItemPicker({
 	if (!slot) {
 		return (
 			<Panel id="bp-picker" title="Your items">
-				<p className="px-4 py-6 text-muted-foreground text-sm">
+				<p className="text-muted-foreground px-4 py-6 text-sm">
 					Every slot holds an item. Click a slot on the sheet to take its item
 					out and pick another.
 				</p>
@@ -80,7 +80,7 @@ export function ItemPicker({
 												<span className={CHIP}>No trade</span>
 											)}
 											{stack.inUse > 0 ? (
-												<span className="absolute top-0.5 left-0.5 flex items-center gap-0.5 rounded bg-foreground px-1 font-medium text-[10px] text-background leading-4">
+												<span className="bg-foreground text-background absolute top-0.5 left-0.5 flex items-center gap-0.5 rounded px-1 text-[10px] leading-4 font-medium">
 													<CheckIcon aria-hidden="true" className="size-2.5" />
 													{stack.inUse} in
 												</span>
@@ -98,14 +98,14 @@ export function ItemPicker({
 					})}
 				</ul>
 			) : (
-				<p className="px-4 py-6 text-muted-foreground text-sm">
+				<p className="text-muted-foreground px-4 py-6 text-sm">
 					{started
 						? "You have no more copies of that item. This row takes copies of one item only."
 						: `No item of yours fits this slot. It takes ${inputPhrase(input, 1)}.`}
 				</p>
 			)}
 			{stacks.length > 0 ? (
-				<p className="px-4 pb-4 text-muted-foreground text-xs">
+				<p className="text-muted-foreground px-4 pb-4 text-xs">
 					Sorted the way Fill for me picks: spare copies and the lowest quality
 					first.
 					{bound ? " An item marked No trade makes the result untradable." : ""}
@@ -113,7 +113,7 @@ export function ItemPicker({
 			) : null}
 			{locked.length > 0 ? (
 				<div className="bg-tint">
-					<h3 className="flex items-center gap-1.5 px-4 pt-3 font-medium text-muted-foreground text-xs">
+					<h3 className="text-muted-foreground flex items-center gap-1.5 px-4 pt-3 text-xs font-medium">
 						<LockIcon aria-hidden="true" className="size-3" />
 						{locked.length} that fit cannot be used
 					</h3>
@@ -129,7 +129,7 @@ export function ItemPicker({
 										<ItemImg alt="" image={item.image} size={36} />
 									</span>
 									<span className="min-w-0 text-xs">
-										<span className="block truncate font-medium text-sm">
+										<span className="block truncate text-sm font-medium">
 											{item.quality} <ColouredText text={item.name} />
 										</span>
 										<span className="text-muted-foreground">

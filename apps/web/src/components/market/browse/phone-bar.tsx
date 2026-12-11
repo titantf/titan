@@ -15,7 +15,7 @@ export function PhoneBar({
 	action: ReactNode;
 }) {
 	return (
-		<div className="sticky top-[env(safe-area-inset-top)] z-10 -mx-4 mb-2 flex items-center gap-2 bg-background px-4 py-2 md:hidden">
+		<div className="bg-background sticky top-[env(safe-area-inset-top)] z-10 -mx-4 mb-2 flex items-center gap-2 px-4 py-2 md:hidden">
 			<div className="flex min-w-0 flex-1 items-center gap-2">{children}</div>
 			<div className="shrink-0">{action}</div>
 		</div>

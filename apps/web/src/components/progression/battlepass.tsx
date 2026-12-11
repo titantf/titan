@@ -37,7 +37,7 @@ function RewardTile({
 		<Tooltip>
 			<TooltipTrigger
 				render={
-					<span className="inline-flex size-14 items-center justify-center rounded-md border bg-muted/40 p-1 hover:bg-muted" />
+					<span className="bg-muted/40 hover:bg-muted inline-flex size-14 items-center justify-center rounded-md border p-1" />
 				}
 			>
 				<Image
@@ -79,7 +79,7 @@ function LevelCell({
 		<div
 			className={`flex flex-col gap-2 rounded-lg border p-2 ${reached ? "bg-muted/60" : ""}`}
 		>
-			<span className="font-mono text-muted-foreground text-xs">
+			<span className="text-muted-foreground font-mono text-xs">
 				Level {level}
 			</span>
 			<div className="flex min-h-14 flex-wrap gap-1.5">
@@ -186,7 +186,7 @@ export function BattlepassTrack({
 											className={`flex items-center gap-4 px-3 py-2 ${l.level <= reachedLevel ? "bg-muted/60" : ""}`}
 											key={l.level}
 										>
-											<span className="w-16 shrink-0 font-mono text-muted-foreground text-xs">
+											<span className="text-muted-foreground w-16 shrink-0 font-mono text-xs">
 												Level {l.level}
 											</span>
 											<div className="flex flex-wrap gap-1.5">

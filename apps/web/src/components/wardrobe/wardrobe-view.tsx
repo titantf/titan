@@ -81,10 +81,10 @@ function Tile({
 	onOpen: () => void;
 }) {
 	return (
-		<li className="group relative flex flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-border/60 transition-shadow hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]">
+		<li className="group bg-card ring-border/60 relative flex flex-col overflow-hidden rounded-2xl ring-1 transition-shadow hover:shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)]">
 			<button
 				aria-label={`Preview ${item.name}`}
-				className="relative block aspect-[3/4] overflow-hidden bg-[#4a1d19] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+				className="focus-visible:ring-ring relative block aspect-[3/4] overflow-hidden bg-[#4a1d19] outline-none focus-visible:ring-2 focus-visible:ring-inset"
 				onClick={onOpen}
 				type="button"
 			>
@@ -101,7 +101,7 @@ function Tile({
 					<KindChip kind={item.kind} />
 				</span>
 				{item.clip ? (
-					<span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 font-semibold text-[11px] text-white backdrop-blur-sm">
+					<span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur-sm">
 						<PlayIcon aria-hidden="true" className="size-3 fill-current" />
 						Moves
 					</span>
@@ -114,7 +114,7 @@ function Tile({
 					}
 					aria-pressed={pinned}
 					className={cn(
-						"absolute top-2 right-2 grid size-8 place-items-center rounded-full outline-none backdrop-blur-sm transition-colors focus-visible:ring-2 focus-visible:ring-white",
+						"absolute top-2 right-2 grid size-8 place-items-center rounded-full backdrop-blur-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white",
 						pinned
 							? "bg-white text-black"
 							: "bg-black/45 text-white hover:bg-black/60"
@@ -129,7 +129,7 @@ function Tile({
 				</button>
 			)}
 			<div className="flex flex-1 flex-col gap-3 p-3.5">
-				<h3 className="font-bold text-[15px] leading-tight">{item.name}</h3>
+				<h3 className="text-[15px] leading-tight font-bold">{item.name}</h3>
 				<Price item={item} />
 				<div className="mt-auto">
 					<Progress balance={balance} item={item} owned={owned} rate={rate} />
@@ -155,7 +155,7 @@ function GoalCard({
 }) {
 	if (!item) {
 		return (
-			<div className="flex items-center gap-3 rounded-2xl border border-dashed px-4 py-3.5 text-muted-foreground text-sm">
+			<div className="text-muted-foreground flex items-center gap-3 rounded-2xl border border-dashed px-4 py-3.5 text-sm">
 				<BookmarkIcon aria-hidden="true" className="size-4 shrink-0" />
 				Pin something you want and it waits here, with how much play is left.
 			</div>
@@ -171,11 +171,11 @@ function GoalCard({
 	return (
 		<section
 			aria-label="Your goal"
-			className="flex items-center gap-4 rounded-2xl bg-card p-3 ring-1 ring-border/60"
+			className="bg-card ring-border/60 flex items-center gap-4 rounded-2xl p-3 ring-1"
 		>
 			<button
 				aria-label={`Preview ${item.name}`}
-				className="size-20 shrink-0 overflow-hidden rounded-xl bg-[#4a1d19] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className="focus-visible:ring-ring size-20 shrink-0 overflow-hidden rounded-xl bg-[#4a1d19] outline-none focus-visible:ring-2"
 				onClick={() => onOpen(item)}
 				type="button"
 			>
@@ -191,19 +191,19 @@ function GoalCard({
 			<div className="min-w-0 flex-1 space-y-2">
 				<div className="flex flex-wrap items-baseline justify-between gap-x-3">
 					<p className="min-w-0 truncate">
-						<span className="text-muted-foreground text-xs uppercase tracking-wide">
+						<span className="text-muted-foreground text-xs tracking-wide uppercase">
 							Your goal ·{" "}
 						</span>
 						<span className="font-bold">{item.name}</span>
 					</p>
-					<p className="font-semibold text-sm tabular-nums">{status}</p>
+					<p className="text-sm font-semibold tabular-nums">{status}</p>
 				</div>
 				<SloshGauge
 					label={`Progress toward ${item.name}`}
 					value={p?.percent ?? 0}
 				/>
 				<button
-					className="text-muted-foreground text-xs underline-offset-2 hover:text-foreground hover:underline"
+					className="text-muted-foreground hover:text-foreground text-xs underline-offset-2 hover:underline"
 					onClick={onUnpin}
 					type="button"
 				>
@@ -308,17 +308,17 @@ export function WardrobeView({
 			    stays inside the card (hat included), so nothing pokes into the page top. */}
 			<header className="wardrobe-hero relative isolate overflow-hidden rounded-3xl px-6 pt-8 pb-7 text-white sm:px-10 sm:py-12">
 				<div className="relative z-10 max-w-md space-y-4">
-					<p className="font-bold text-[13px] text-white/70 uppercase tracking-[0.18em]">
+					<p className="text-[13px] font-bold tracking-[0.18em] text-white/70 uppercase">
 						Earned by playing
 					</p>
-					<h1 className="font-display font-extrabold text-[clamp(2.75rem,11vw,4.5rem)] uppercase leading-[0.88]">
+					<h1 className="font-display text-[clamp(2.75rem,11vw,4.5rem)] leading-[0.88] font-extrabold uppercase">
 						The Wardrobe
 					</h1>
 					<p className="text-[15px] text-white/80">
 						Stances, taunts, animated avatars and unusual effects. Every price
 						is hours of play on Titan servers.
 					</p>
-					<div className="inline-flex items-center gap-2 rounded-full bg-black/30 px-3.5 py-2 font-semibold text-sm backdrop-blur-sm">
+					<div className="inline-flex items-center gap-2 rounded-full bg-black/30 px-3.5 py-2 text-sm font-semibold backdrop-blur-sm">
 						<ClockIcon aria-hidden="true" className="size-4" />
 						{balance === null
 							? `1 hour of play earns ${formatCredits(rate)}`
@@ -345,7 +345,7 @@ export function WardrobeView({
 
 			<div className="flex items-center gap-3">
 				<fieldset
-					className="relative isolate flex min-w-0 flex-1 rounded-full bg-muted p-1 sm:max-w-xl"
+					className="bg-muted relative isolate flex min-w-0 flex-1 rounded-full p-1 sm:max-w-xl"
 					data-quiet-tabs=""
 				>
 					<legend className="sr-only">Show</legend>
@@ -357,10 +357,10 @@ export function WardrobeView({
 						<button
 							aria-pressed={f.value === filter}
 							className={cn(
-								"flex h-9 min-w-0 flex-1 items-center justify-center rounded-full px-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+								"focus-visible:ring-ring flex h-9 min-w-0 flex-1 items-center justify-center rounded-full px-2 text-sm transition-colors outline-none focus-visible:ring-2",
 								f.value === filter
-									? "font-bold text-foreground"
-									: "font-medium text-muted-foreground hover:text-foreground"
+									? "text-foreground font-bold"
+									: "text-muted-foreground hover:text-foreground font-medium"
 							)}
 							key={f.value}
 							onClick={() => setFilter(f.value)}

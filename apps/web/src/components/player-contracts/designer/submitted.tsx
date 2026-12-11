@@ -14,13 +14,13 @@ export function Submitted({ result }: { result: PlayerContractCreateResult }) {
 	const live = result.contract.status === "live";
 	return (
 		<div className="mx-auto max-w-xl space-y-4">
-			<div className="space-y-2 rounded-xl bg-card p-5 text-center">
+			<div className="bg-card space-y-2 rounded-xl p-5 text-center">
 				{live ? (
-					<CircleCheckIcon className="mx-auto size-8 text-success" />
+					<CircleCheckIcon className="text-success mx-auto size-8" />
 				) : (
-					<HourglassIcon className="mx-auto size-8 text-muted-foreground" />
+					<HourglassIcon className="text-muted-foreground mx-auto size-8" />
 				)}
-				<h2 className="font-semibold text-lg">
+				<h2 className="text-lg font-semibold">
 					{live ? "Your job is live" : "Waiting for review"}
 				</h2>
 				<p className="text-muted-foreground text-sm">

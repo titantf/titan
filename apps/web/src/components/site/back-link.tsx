@@ -24,14 +24,14 @@ export function BackLink<T extends string>({
 	return (
 		<Link
 			className={cn(
-				"group/back mb-2 -ml-1 flex w-fit max-w-full items-center gap-2 rounded-full py-1 pr-3 pl-1 font-medium text-muted-foreground text-sm outline-none transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+				"group/back text-muted-foreground hover:bg-foreground/6 hover:text-foreground focus-visible:ring-ring mb-2 -ml-1 flex w-fit max-w-full items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-medium transition-colors outline-none focus-visible:ring-2",
 				className
 			)}
 			href={href}
 		>
 			<span
 				aria-hidden="true"
-				className="grid size-6 shrink-0 place-items-center rounded-full bg-foreground/8 text-foreground transition-[background-color,translate] group-hover/back:bg-foreground/14 motion-safe:group-hover/back:-translate-x-0.5"
+				className="bg-foreground/8 text-foreground group-hover/back:bg-foreground/14 grid size-6 shrink-0 place-items-center rounded-full transition-[background-color,translate] motion-safe:group-hover/back:-translate-x-0.5"
 			>
 				<ArrowLeftIcon className="size-3.5" strokeWidth={2.25} />
 			</span>

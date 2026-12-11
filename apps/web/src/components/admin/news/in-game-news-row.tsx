@@ -178,10 +178,10 @@ export function InGameNewsRow({
 	const state = STATE[row.state];
 	return (
 		<TableRow>
-			<TableCell className="whitespace-normal py-2.5 pl-3 align-top">
-				<p className="break-words font-medium">{row.title}</p>
+			<TableCell className="py-2.5 pl-3 align-top whitespace-normal">
+				<p className="font-medium break-words">{row.title}</p>
 				{row.body ? (
-					<p className="line-clamp-2 whitespace-pre-line break-words text-muted-foreground text-sm">
+					<p className="text-muted-foreground line-clamp-2 text-sm break-words whitespace-pre-line">
 						{row.body}
 					</p>
 				) : null}
@@ -196,7 +196,7 @@ export function InGameNewsRow({
 					</a>
 				) : null}
 				{/* Phone: the dates have no column of their own. */}
-				<p className="mt-1 text-muted-foreground text-xs tabular-nums md:hidden">
+				<p className="text-muted-foreground mt-1 text-xs tabular-nums md:hidden">
 					{formatUtcDateTime(row.startsAt)} to {formatUtcDateTime(row.endsAt)}
 				</p>
 			</TableCell>
@@ -204,7 +204,7 @@ export function InGameNewsRow({
 				<StaffTime date={row.startsAt} relative={false} />
 				{row.state === "scheduled" ? (
 					<Countdown
-						className="block text-muted-foreground text-xs"
+						className="text-muted-foreground block text-xs"
 						row={row}
 					/>
 				) : null}
@@ -213,7 +213,7 @@ export function InGameNewsRow({
 				<StaffTime date={row.endsAt} relative={false} />
 				{row.state === "scheduled" ? null : (
 					<Countdown
-						className="block text-muted-foreground text-xs"
+						className="text-muted-foreground block text-xs"
 						row={row}
 					/>
 				)}
@@ -223,7 +223,7 @@ export function InGameNewsRow({
 					{state.label}
 				</StatusPill>
 				<Countdown
-					className="block text-muted-foreground text-xs md:hidden"
+					className="text-muted-foreground block text-xs md:hidden"
 					row={row}
 				/>
 			</TableCell>

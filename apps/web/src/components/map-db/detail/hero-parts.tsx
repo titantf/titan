@@ -71,7 +71,7 @@ export function HeroControls({
 		<div className="absolute top-3 right-3 flex flex-col items-end gap-2 sm:top-auto sm:right-6 sm:bottom-6 lg:right-8 lg:bottom-8">
 			<p
 				aria-live={autoplay ? "off" : "polite"}
-				className="rounded-md bg-black/55 px-2 py-1 text-white text-xs tabular-nums"
+				className="rounded-md bg-black/55 px-2 py-1 text-xs text-white tabular-nums"
 				role="status"
 			>
 				{caption ? `${caption} · ` : ""}

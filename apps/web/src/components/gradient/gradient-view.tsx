@@ -120,11 +120,11 @@ export function GradientView({
 				className="flex w-full max-w-3xl flex-col items-center gap-6 rounded-3xl px-5 py-8 text-center text-(--ink) sm:px-10"
 				style={{ backgroundColor: look.veilColor }}
 			>
-				<p className="font-mono text-xs uppercase tracking-[0.2em]">
+				<p className="font-mono text-xs tracking-[0.2em] uppercase">
 					Gradient {gradient.index + 1} of {GRADIENTS.length}
 				</p>
 				<h1
-					className="text-balance font-semibold text-5xl tracking-tight sm:text-7xl"
+					className="text-5xl font-semibold tracking-tight text-balance sm:text-7xl"
 					id="gradient-name"
 				>
 					{gradient.name}
@@ -140,14 +140,14 @@ export function GradientView({
 						>
 							<span
 								aria-hidden
-								className="size-3 rounded-full ring-(--ink) ring-1"
+								className="size-3 rounded-full ring-1 ring-(--ink)"
 								style={{ backgroundColor: stop.color }}
 							/>
 							{stop.color}
 						</li>
 					))}
 				</ul>
-				<code className="max-w-full break-words font-mono text-sm">
+				<code className="max-w-full font-mono text-sm break-words">
 					{declaration}
 				</code>
 				{notice ? (

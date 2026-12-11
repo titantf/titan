@@ -148,11 +148,11 @@ export function SiteAlertCard({
 				className="p-4"
 				data-slot={resting ? undefined : "site-alert-content"}
 			>
-				<p className="flex items-center gap-1.5 pr-8 font-bold text-[11px] uppercase tracking-[0.14em]">
+				<p className="flex items-center gap-1.5 pr-8 text-[11px] font-bold tracking-[0.14em] uppercase">
 					<MegaphoneIcon aria-hidden="true" className="size-3.5 shrink-0" />
 					Announcement
 				</p>
-				<h2 className="mt-2.5 font-display font-extrabold text-[22px] uppercase leading-none [overflow-wrap:anywhere]">
+				<h2 className="font-display mt-2.5 text-[22px] leading-none font-extrabold [overflow-wrap:anywhere] uppercase">
 					{alert.title}
 				</h2>
 				<div

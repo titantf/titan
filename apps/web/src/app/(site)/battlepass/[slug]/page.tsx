@@ -49,7 +49,7 @@ export default async function BattlepassCampaignPage({
 			<BackLink className="mb-3" href="/battlepass">
 				All battle passes
 			</BackLink>
-			<div className="relative mb-4 h-48 overflow-hidden rounded-xl border bg-muted md:h-64">
+			<div className="bg-muted relative mb-4 h-48 overflow-hidden rounded-xl border md:h-64">
 				{campaign.banner ? (
 					<Image
 						alt=""
@@ -63,7 +63,7 @@ export default async function BattlepassCampaignPage({
 				) : null}
 				<div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
 				<div className="absolute inset-x-0 bottom-0 p-5 text-white">
-					<h1 className="font-semibold text-2xl tracking-tight md:text-4xl">
+					<h1 className="text-2xl font-semibold tracking-tight md:text-4xl">
 						{campaign.name}
 					</h1>
 					<p className="text-sm text-white/70">

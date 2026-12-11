@@ -21,7 +21,7 @@ export function FarmTeaser() {
 		<Link className="tf-teaser group" href="/arcade/farm">
 			<div className="tf-teaser-words">
 				<NewBadge className="tf-teaser-new" id="titan-farm" look="plain" />
-				<h2 className="font-display font-extrabold text-3xl uppercase leading-[0.95]">
+				<h2 className="font-display text-3xl leading-[0.95] font-extrabold uppercase">
 					Titan Farm
 				</h2>
 				<p className="tf-teaser-text text-sm">

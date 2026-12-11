@@ -77,11 +77,11 @@ export function SfmBackgroundSet({
 
 	return (
 		<div
-			className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-muted/50 p-1.5 pl-3"
+			className="bg-muted/50 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl p-1.5 pl-3"
 			role="status"
 		>
-			<span className="flex items-center gap-1.5 font-medium text-sm">
-				<CheckIcon aria-hidden className="size-4 text-primary" />
+			<span className="flex items-center gap-1.5 text-sm font-medium">
+				<CheckIcon aria-hidden className="text-primary size-4" />
 				Set behind every page
 			</span>
 			<div className="ml-auto flex items-center gap-1.5">
@@ -105,7 +105,7 @@ export function SfmColumnGuide() {
 			aria-hidden
 			className="pointer-events-none absolute inset-y-0 left-1/2 w-[60%] -translate-x-1/2 bg-black/35"
 		>
-			<span className="absolute top-3 left-3 rounded-md bg-black/60 px-2 py-1 font-medium text-white text-xs">
+			<span className="absolute top-3 left-3 rounded-md bg-black/60 px-2 py-1 text-xs font-medium text-white">
 				Pages sit here
 			</span>
 		</div>

@@ -66,7 +66,7 @@ export function GalleryPage({
 							<p>
 								Want yours on the wall?{" "}
 								<a
-									className="font-medium text-brand-text underline-offset-4 hover:underline"
+									className="text-brand-text font-medium underline-offset-4 hover:underline"
 									href={submitHref}
 									rel="noopener"
 									target="_blank"

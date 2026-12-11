@@ -78,7 +78,7 @@ export function CraftConfirmDialog({
 						);
 					})}
 				</ul>
-				<div className="space-y-1.5 rounded-lg bg-tint p-3 text-sm">
+				<div className="bg-tint space-y-1.5 rounded-lg p-3 text-sm">
 					<dl className="space-y-1.5">
 						<div className="flex justify-between gap-4">
 							<dt className="text-muted-foreground">You get</dt>

@@ -82,7 +82,7 @@ export function Safe3D({
 				<div className="absolute inset-0 flex items-center justify-center">
 					<LockKeyholeIcon
 						className={cn(
-							"size-14 text-muted-foreground",
+							"text-muted-foreground size-14",
 							state === "loading" && "motion-safe:animate-pulse"
 						)}
 					/>

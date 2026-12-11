@@ -36,7 +36,7 @@ function FontRow({
 }) {
 	const file = files.files.get(font.id);
 	return (
-		<li className="flex items-center gap-2 rounded-lg bg-card py-1.5 pr-1.5 pl-3">
+		<li className="bg-card flex items-center gap-2 rounded-lg py-1.5 pr-1.5 pl-3">
 			<span className="min-w-0 flex-1">
 				<span
 					className="block truncate text-lg leading-tight"
@@ -44,7 +44,7 @@ function FontRow({
 				>
 					{file?.info.family ?? fontName(font)}
 				</span>
-				<span className="block truncate text-muted-foreground text-xs">
+				<span className="text-muted-foreground block truncate text-xs">
 					{file ? font.file : `Upload ${font.file} again to use it`}
 				</span>
 			</span>

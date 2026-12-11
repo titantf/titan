@@ -70,7 +70,7 @@ export default async function PatchesPage() {
 			</div>
 			{data.canEdit && data.drafts.length > 0 ? (
 				<section className="mb-8 space-y-3">
-					<h2 className="font-medium text-muted-foreground text-sm">Drafts</h2>
+					<h2 className="text-muted-foreground text-sm font-medium">Drafts</h2>
 					<PatchGrid items={data.drafts} />
 				</section>
 			) : null}
@@ -80,7 +80,7 @@ export default async function PatchesPage() {
 				<h2
 					className={
 						data.canEdit
-							? "font-medium text-muted-foreground text-sm"
+							? "text-muted-foreground text-sm font-medium"
 							: "sr-only"
 					}
 				>

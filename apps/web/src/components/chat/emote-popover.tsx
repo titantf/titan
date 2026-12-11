@@ -32,14 +32,14 @@ function EmoteGrid({
 	const sample = useIsSample();
 	return (
 		<div className="space-y-1.5">
-			<p className="font-medium text-muted-foreground text-xs">{title}</p>
+			<p className="text-muted-foreground text-xs font-medium">{title}</p>
 			{items.length === 0 ? (
 				<p className="text-muted-foreground text-xs">None yet.</p>
 			) : (
 				<div className="grid grid-cols-8 gap-1">
 					{items.map((e) => (
 						<button
-							className="flex size-8 items-center justify-center rounded-md hover:bg-muted"
+							className="hover:bg-muted flex size-8 items-center justify-center rounded-md"
 							key={e.id}
 							onClick={() => onPick(e.name)}
 							title={`:${e.name}:`}
@@ -82,7 +82,7 @@ export function EmotePopover({
 				<ScrollArea className="max-h-80">
 					<div className="space-y-3 p-3">
 						{emotes.isError ? (
-							<div className="space-y-2 text-center text-muted-foreground text-xs">
+							<div className="text-muted-foreground space-y-2 text-center text-xs">
 								<p>Couldn't load emotes.</p>
 								<Button
 									onClick={() => emotes.refetch()}

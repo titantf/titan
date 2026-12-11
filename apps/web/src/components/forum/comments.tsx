@@ -105,7 +105,7 @@ function CommentCard({
 				<span className="text-muted-foreground">
 					<RelativeTime date={comment.createdAt} withTitle />
 				</span>
-				<div className="ml-auto flex items-center gap-0.5 text-muted-foreground">
+				<div className="text-muted-foreground ml-auto flex items-center gap-0.5">
 					<Button
 						aria-label={liked ? "Unlike" : "Like"}
 						aria-pressed={liked}
@@ -165,7 +165,7 @@ function CommentCard({
 			</header>
 			<ForumMarkdown html={comment.html} />
 			{comment.replies.length > 0 ? (
-				<div className="mb-3 ml-3 rounded-xl bg-tint px-4">
+				<div className="bg-tint mb-3 ml-3 rounded-xl px-4">
 					{comment.replies.map((r) => (
 						<CommentCard
 							comment={r}
@@ -241,10 +241,10 @@ function Composer({
 				)}
 			>
 				{replyTo ? (
-					<div className="flex items-center gap-1.5 pt-1 text-muted-foreground text-xs">
+					<div className="text-muted-foreground flex items-center gap-1.5 pt-1 text-xs">
 						<ReplyIcon className="size-3.5" />
 						Replying to{" "}
-						<span className="font-medium text-foreground">
+						<span className="text-foreground font-medium">
 							{replyTo.author.name}
 						</span>
 						<Button
@@ -365,7 +365,7 @@ export function ThreadComments({
 			{items.length > 0 ? (
 				<div className="space-y-2">
 					{items.map((c) => (
-						<div className="rounded-2xl bg-card px-4" key={c.id}>
+						<div className="bg-card rounded-2xl px-4" key={c.id}>
 							<CommentCard
 								comment={c}
 								onChanged={refresh}
@@ -398,13 +398,13 @@ export function ThreadComments({
 				/>
 			) : null}
 			{locked ? (
-				<p className="flex items-center gap-2 rounded-2xl bg-card p-4 text-muted-foreground text-sm">
+				<p className="bg-card text-muted-foreground flex items-center gap-2 rounded-2xl p-4 text-sm">
 					<LockIcon className="size-4" />
 					This thread is locked. No further replies allowed.
 				</p>
 			) : null}
 			{signedIn ? null : (
-				<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4 text-sm">
+				<div className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-sm">
 					<span className="text-muted-foreground">
 						Sign in with Steam to reply.
 					</span>

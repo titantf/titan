@@ -30,8 +30,8 @@ export function statsPoints(
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<section className="space-y-2 rounded-2xl bg-card p-4">
-			<h3 className="font-semibold text-sm">{title}</h3>
+		<section className="bg-card space-y-2 rounded-2xl p-4">
+			<h3 className="text-sm font-semibold">{title}</h3>
 			{children}
 		</section>
 	);
@@ -63,7 +63,7 @@ export function ServerHistory({
 	return (
 		<section aria-labelledby="server-history" className="space-y-3">
 			<h2
-				className="font-display font-extrabold text-3xl uppercase leading-none"
+				className="font-display text-3xl leading-none font-extrabold uppercase"
 				id="server-history"
 			>
 				How busy it gets
@@ -103,12 +103,12 @@ export function ServerFacts({ server }: { server: ServerView }) {
 	return (
 		<section aria-labelledby="server-facts" className="space-y-3">
 			<h2
-				className="font-semibold text-muted-foreground text-sm"
+				className="text-muted-foreground text-sm font-semibold"
 				id="server-facts"
 			>
 				Details
 			</h2>
-			<dl className="grid grid-cols-2 gap-4 rounded-2xl bg-card p-4 sm:grid-cols-4">
+			<dl className="bg-card grid grid-cols-2 gap-4 rounded-2xl p-4 sm:grid-cols-4">
 				<Fact label="Bots" value={s?.bots ?? 0} />
 				<Fact
 					label="Wave"

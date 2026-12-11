@@ -59,16 +59,16 @@ function HeldBand() {
 	return (
 		<section
 			aria-label="Credits held by your buy orders"
-			className="rounded-2xl bg-brand/15 px-4 py-4 sm:px-6"
+			className="bg-brand/15 rounded-2xl px-4 py-4 sm:px-6"
 		>
 			<p className="text-muted-foreground text-xs">Held by open buy orders</p>
 			{data ? (
 				<>
-					<p className="flex items-center gap-2 font-display font-extrabold text-4xl tabular-nums leading-none sm:text-5xl">
+					<p className="font-display flex items-center gap-2 text-4xl leading-none font-extrabold tabular-nums sm:text-5xl">
 						<Coin3D size={40} />
 						{formatCredits(data.held)}
 					</p>
-					<p className="mt-1.5 text-muted-foreground text-sm">
+					<p className="text-muted-foreground mt-1.5 text-sm">
 						{data.open === 0
 							? "Nothing is held. Place a buy order on an item page to wait for your price."
 							: `${countLabel(data.open, "open order")} of ${formatNumber(data.limit)} allowed. These credits are out of your balance until an order fills, you cancel it or it expires.`}
@@ -97,14 +97,14 @@ function ItemCell({
 			<div className="min-w-0">
 				{item ? (
 					<Link
-						className="block truncate font-medium text-sm hover:underline"
+						className="block truncate text-sm font-medium hover:underline"
 						href={`/market/${item.id}` as Route}
 						prefetch={false}
 					>
 						{name}
 					</Link>
 				) : (
-					<p className="truncate font-medium text-sm">{name}</p>
+					<p className="truncate text-sm font-medium">{name}</p>
 				)}
 				<p className="text-muted-foreground text-xs">{note}</p>
 			</div>
@@ -155,14 +155,14 @@ function Rows({
 	}
 	if (isEmpty) {
 		return (
-			<p className="px-4 py-10 text-center text-muted-foreground text-sm">
+			<p className="text-muted-foreground px-4 py-10 text-center text-sm">
 				{empty}
 			</p>
 		);
 	}
 	return (
 		<>
-			<ul className="space-y-1 p-2 [&>li:nth-child(even)]:bg-muted/60">
+			<ul className="[&>li:nth-child(even)]:bg-muted/60 space-y-1 p-2">
 				{children}
 			</ul>
 			<div className="px-2 pb-2 empty:hidden">
@@ -299,7 +299,7 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 							}
 						/>
 						<p className="text-right text-sm tabular-nums">
-							<span className="block text-muted-foreground text-xs">
+							<span className="text-muted-foreground block text-xs">
 								{side === "bought" ? "You paid" : "You got"}
 							</span>
 							<span className="font-semibold">
@@ -347,7 +347,7 @@ export function MyMarketOrders({ view }: { view: OrdersView }) {
 			</nav>
 			<section
 				aria-label={ORDER_VIEWS.find((v) => v.value === view)?.label}
-				className="overflow-hidden rounded-2xl bg-card"
+				className="bg-card overflow-hidden rounded-2xl"
 			>
 				{view === "open" || view === "closed" ? (
 					<OrderRows box={view} key={view} />

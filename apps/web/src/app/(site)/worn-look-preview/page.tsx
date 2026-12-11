@@ -18,7 +18,7 @@ export default function WornLookPreview() {
 	}
 	return (
 		<PageContainer className="max-w-5xl space-y-4">
-			<h1 className="font-bold font-display text-2xl">Worn look, live 3D</h1>
+			<h1 className="font-display text-2xl font-bold">Worn look, live 3D</h1>
 			<div data-shot="stage">
 				<WornLookStage />
 			</div>

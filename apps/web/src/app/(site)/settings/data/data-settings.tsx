@@ -142,10 +142,10 @@ function DeleteCard({ status }: { status: AccountDataStatus }) {
 		>
 			{status.blockers.length > 0 ? (
 				<div className="space-y-2 py-3">
-					<p className="font-medium text-sm">
+					<p className="text-sm font-medium">
 						Before you can delete your account:
 					</p>
-					<ul className="list-disc space-y-1 pl-5 text-muted-foreground text-sm">
+					<ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
 						{status.blockers.map((b) => (
 							<li key={b.code}>{BLOCKER_TEXT[b.code]}</li>
 						))}

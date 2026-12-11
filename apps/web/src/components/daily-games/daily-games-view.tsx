@@ -114,7 +114,7 @@ function Lobby({
 			<p className="text-muted-foreground text-sm">
 				Looking for the daily tasks (post, comment, like)? They are on{" "}
 				<Link
-					className="font-semibold text-brand-text hover:underline"
+					className="text-brand-text font-semibold hover:underline"
 					href={"/dailies" as Route}
 				>
 					Daily tasks

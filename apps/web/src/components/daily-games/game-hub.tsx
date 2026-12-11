@@ -44,13 +44,13 @@ function GameCard({
 		<li>
 			<article
 				aria-labelledby={titleId}
-				className="flex h-full flex-col overflow-hidden rounded-2xl bg-card"
+				className="bg-card flex h-full flex-col overflow-hidden rounded-2xl"
 			>
 				<GameScene className="aspect-[2/1] sm:aspect-[16/9]" game={game.id} />
 				<div className="flex flex-1 flex-col gap-2 p-4">
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<h3
-							className="font-display font-extrabold text-[22px] uppercase leading-none"
+							className="font-display text-[22px] leading-none font-extrabold uppercase"
 							id={titleId}
 						>
 							{info.name}
@@ -89,7 +89,7 @@ function GameCard({
 										{BLOCK_TEXT[block]}
 									</span>
 								) : (
-									<span className="flex items-center gap-1.5 text-muted-foreground text-xs">
+									<span className="text-muted-foreground flex items-center gap-1.5 text-xs">
 										<span className="block size-5">
 											<DailyCoin plain />
 										</span>
@@ -137,7 +137,7 @@ export function GameHub({
 	return (
 		<section aria-labelledby="game-hub-title" className="space-y-3">
 			<h2
-				className="font-display font-extrabold text-[22px] uppercase leading-none"
+				className="font-display text-[22px] leading-none font-extrabold uppercase"
 				id="game-hub-title"
 			>
 				The games

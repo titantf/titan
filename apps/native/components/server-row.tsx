@@ -38,7 +38,7 @@ export function ServerRow({
 	const count =
 		server.players === null ? "offline" : `${server.players}/${server.slots}`;
 	return (
-		<View className="flex-row items-center border-border border-b">
+		<View className="border-border flex-row items-center border-b">
 			{onToggleFavorite ? (
 				<Pressable
 					accessibilityLabel={
@@ -74,7 +74,7 @@ export function ServerRow({
 				/>
 				<View className="flex-1">
 					<Text
-						className="font-medium text-foreground text-sm"
+						className="text-foreground text-sm font-medium"
 						numberOfLines={1}
 					>
 						{server.name}

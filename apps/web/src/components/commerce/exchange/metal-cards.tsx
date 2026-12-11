@@ -98,9 +98,9 @@ function WaitingOrder({ desk }: { desk: MetalDesk }) {
 		return null;
 	}
 	return (
-		<div className="space-y-3 rounded-xl bg-warning/10 p-4" role="status">
+		<div className="bg-warning/10 space-y-3 rounded-xl p-4" role="status">
 			<div>
-				<p className="font-display font-extrabold text-lg uppercase">
+				<p className="font-display text-lg font-extrabold uppercase">
 					Waiting for staff to confirm your trade
 				</p>
 				<p className="text-sm">
@@ -158,7 +158,7 @@ function LastOrder({ order }: { order: MetalOrder | null }) {
 		return null;
 	}
 	return (
-		<p className="rounded-lg bg-tint px-3 py-2 text-muted-foreground text-sm">
+		<p className="bg-tint text-muted-foreground rounded-lg px-3 py-2 text-sm">
 			Your last metal order ({refinedLabel(order.refined)} for {payout(order)},{" "}
 			{formatDate(order.createdAt)}) was closed and nothing was credited.
 			{order.note ? ` ${order.note}.` : ""}
@@ -288,13 +288,13 @@ export function StoreCard() {
 					<div className="space-y-3">
 						<WaitingOrder desk={data} />
 						<LastOrder order={order ? null : data.last} />
-						<p className="max-w-prose text-muted-foreground text-sm">
+						<p className="text-muted-foreground max-w-prose text-sm">
 							Pick a pack, then send the metal by Steam trade. {HOW}
 						</p>
 						<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 							{packs.map((pack) => (
 								<li
-									className="flex flex-col gap-2 rounded-xl bg-card p-4"
+									className="bg-card flex flex-col gap-2 rounded-xl p-4"
 									key={`${pack.want}-${pack.refined}`}
 								>
 									<p className="flex flex-wrap items-center gap-x-2 text-sm">
@@ -303,9 +303,9 @@ export function StoreCard() {
 										</span>
 										<ArrowRightIcon
 											aria-hidden="true"
-											className="size-3.5 text-muted-foreground"
+											className="text-muted-foreground size-3.5"
 										/>
-										<span className="font-display font-extrabold text-lg uppercase tabular-nums">
+										<span className="font-display text-lg font-extrabold uppercase tabular-nums">
 											{pack.get}
 										</span>
 									</p>

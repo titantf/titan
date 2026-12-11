@@ -47,7 +47,7 @@ export function BannerSheet() {
 							label
 							size="lg"
 						/>
-						<figcaption className="mt-2 text-muted-foreground text-xs">
+						<figcaption className="text-muted-foreground mt-2 text-xs">
 							{pattern}
 						</figcaption>
 					</figure>
@@ -66,7 +66,7 @@ export function BannerSheet() {
 					))
 				)}
 			</div>
-			<ul className="grid gap-x-6 gap-y-2 rounded-2xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5">
+			<ul className="bg-card grid gap-x-6 gap-y-2 rounded-2xl border p-4 sm:grid-cols-2 lg:grid-cols-5">
 				{GUILD_COLORS.flatMap((hex, color) =>
 					[0, 5].map((shift) => (
 						<li className="text-sm" key={`${hex}-${shift}`}>

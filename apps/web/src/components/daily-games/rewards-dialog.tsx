@@ -50,7 +50,7 @@ export function RewardsDialog({ week }: { week: DailyWeek }) {
 				<div className="space-y-5">
 					{GAME_IDS.map((id) => (
 						<section aria-labelledby={`rewards-${id}`} key={id}>
-							<h3 className="font-semibold text-sm" id={`rewards-${id}`}>
+							<h3 className="text-sm font-semibold" id={`rewards-${id}`}>
 								{GAMES[id].name}
 							</h3>
 							<Table>
@@ -78,7 +78,7 @@ export function RewardsDialog({ week }: { week: DailyWeek }) {
 						</section>
 					))}
 					<section aria-labelledby="rewards-extras" className="space-y-1.5">
-						<h3 className="font-semibold text-sm" id="rewards-extras">
+						<h3 className="text-sm font-semibold" id="rewards-extras">
 							Extras
 						</h3>
 						<ul className="list-disc space-y-1 pl-5 text-sm">

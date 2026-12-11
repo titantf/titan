@@ -64,16 +64,16 @@ function ReplyingTo({
 	onCancel: () => void;
 }) {
 	return (
-		<div className="-mb-1 flex items-center justify-between gap-2 pl-4 text-[13px] text-muted-foreground">
+		<div className="text-muted-foreground -mb-1 flex items-center justify-between gap-2 pl-4 text-[13px]">
 			<span className="min-w-0 truncate">
 				Replying to{" "}
-				<span className="font-semibold text-foreground">
+				<span className="text-foreground font-semibold">
 					{replyLabel(target.comment.author)}
 				</span>
 			</span>
 			<button
 				aria-label="Cancel reply"
-				className="-my-1 flex size-11 shrink-0 items-center justify-center rounded-full outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+				className="hover:text-foreground focus-visible:ring-ring -my-1 flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2"
 				data-tap=""
 				onClick={onCancel}
 				type="button"
@@ -378,12 +378,12 @@ export function Comments({
 					{hidden > 0 || (open && replies.length > 0) ? (
 						<button
 							aria-expanded={open}
-							className="flex min-h-11 items-center gap-3 font-semibold text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+							className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex min-h-11 items-center gap-3 text-[13px] font-semibold outline-none focus-visible:ring-2"
 							data-tap=""
 							onClick={() => toggle(!open)}
 							type="button"
 						>
-							<span aria-hidden="true" className="h-px w-6 bg-foreground/25" />
+							<span aria-hidden="true" className="bg-foreground/25 h-px w-6" />
 							{open ? "Hide replies" : moreReplies(hidden)}
 						</button>
 					) : null}
@@ -398,13 +398,13 @@ export function Comments({
 			empty={
 				page || layout === "sheet" ? (
 					<div className="flex flex-col items-center px-4 py-12 text-center">
-						<p className="font-bold text-lg">No comments yet</p>
-						<p className="mt-1 text-muted-foreground text-sm">
+						<p className="text-lg font-bold">No comments yet</p>
+						<p className="text-muted-foreground mt-1 text-sm">
 							Start the conversation.
 						</p>
 					</div>
 				) : (
-					<p className="py-1 text-muted-foreground text-xs">No comments yet.</p>
+					<p className="text-muted-foreground py-1 text-xs">No comments yet.</p>
 				)
 			}
 			error={comments.error}
@@ -447,12 +447,12 @@ export function Comments({
 				id={POST_COMMENTS_ID}
 			>
 				<h2
-					className="flex items-baseline gap-2 px-4 pb-3 font-bold text-lg"
+					className="flex items-baseline gap-2 px-4 pb-3 text-lg font-bold"
 					id={`${POST_COMMENTS_ID}-title`}
 				>
 					Comments
 					{items.length > 0 ? (
-						<span className="font-semibold text-muted-foreground text-sm tabular-nums">
+						<span className="text-muted-foreground text-sm font-semibold tabular-nums">
 							{items.length}
 						</span>
 					) : null}

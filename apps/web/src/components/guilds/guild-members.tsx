@@ -237,14 +237,14 @@ function PendingRows({
 		<section className="space-y-3">
 			<h2 className={`flex items-baseline gap-2 ${SIDE_TITLE}`}>
 				{title}{" "}
-				<span className="font-normal font-sans text-base text-muted-foreground normal-case tabular-nums">
+				<span className="text-muted-foreground font-sans text-base font-normal normal-case tabular-nums">
 					{rows.length}
 				</span>
 			</h2>
 			<ul className="space-y-1">
 				{rows.map((row) => (
 					<li
-						className="flex flex-wrap items-center gap-3 rounded-xl bg-card p-3"
+						className="bg-card flex flex-wrap items-center gap-3 rounded-xl p-3"
 						key={row.id}
 					>
 						<div className="min-w-0 flex-1">
@@ -253,7 +253,7 @@ function PendingRows({
 								name={row.player.name}
 								steamId={row.player.steamId}
 							/>
-							<p className="mt-0.5 text-muted-foreground text-xs">
+							<p className="text-muted-foreground mt-0.5 text-xs">
 								<RelativeTime date={row.createdAt} />
 							</p>
 						</div>
@@ -315,14 +315,14 @@ export function GuildMembers({ detail }: { detail: GuildDetail }) {
 			<section className="space-y-3">
 				<h2 className={`flex items-baseline gap-2 ${SIDE_TITLE}`}>
 					Members{" "}
-					<span className="font-normal font-sans text-base text-muted-foreground normal-case tabular-nums">
+					<span className="text-muted-foreground font-sans text-base font-normal normal-case tabular-nums">
 						{guild.memberCount}/{guild.memberCap}
 					</span>
 				</h2>
 				<ul className="space-y-1">
 					{members.map((m) => (
 						<li
-							className="flex items-center gap-3 rounded-xl bg-card p-3"
+							className="bg-card flex items-center gap-3 rounded-xl p-3"
 							key={m.userId}
 						>
 							<div className="min-w-0 flex-1">
@@ -338,7 +338,7 @@ export function GuildMembers({ detail }: { detail: GuildDetail }) {
 									{RANK_LABELS[m.rank]}
 								</Badge>
 							)}
-							<span className="hidden w-28 text-right text-muted-foreground text-xs tabular-nums sm:inline">
+							<span className="text-muted-foreground hidden w-28 text-right text-xs tabular-nums sm:inline">
 								Lv {m.level} · {formatNumber(m.xp)} XP
 							</span>
 							<MemberMenu

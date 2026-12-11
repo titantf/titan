@@ -126,7 +126,7 @@ function PickerBody({
 			/>
 			<div className="flex max-h-[30vh] flex-wrap gap-2 overflow-y-auto p-1 sm:max-h-[36vh]">
 				<ChoiceTile name="Empty slot" {...option(null)}>
-					<CircleSlashIcon className="size-6 text-muted-foreground" />
+					<CircleSlashIcon className="text-muted-foreground size-6" />
 				</ChoiceTile>
 				<ChoiceTile name="Random" note="A favourite tag" {...option("random")}>
 					<TagPicture value="random" />
@@ -162,10 +162,10 @@ function PickerBody({
 			</div>
 			{loadError}
 			{owned?.length === 0 ? (
-				<div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tint px-3 py-2.5">
+				<div className="bg-tint flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2.5">
 					<p className="text-sm">
 						You do not own a name tag yet.
-						<span className="block text-muted-foreground text-xs">
+						<span className="text-muted-foreground block text-xs">
 							Buy one in the Shop, or from another player on the Market.
 						</span>
 					</p>

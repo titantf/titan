@@ -102,7 +102,7 @@ export function LiveTradeLobby({
 	return (
 		<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
 			<div className="space-y-4">
-				<section className="space-y-3 rounded-2xl border bg-card p-4">
+				<section className="bg-card space-y-3 rounded-2xl border p-4">
 					<div>
 						<h2 className="font-semibold">Invite a player</h2>
 						<p className="text-muted-foreground text-sm">
@@ -136,10 +136,10 @@ export function LiveTradeLobby({
 				</section>
 				<section
 					aria-labelledby="live-trade-online"
-					className="overflow-hidden rounded-2xl border bg-card"
+					className="bg-card overflow-hidden rounded-2xl border"
 				>
 					<div className="flex min-h-12 items-baseline gap-2 border-b px-4 py-3">
-						<h2 className="font-semibold text-sm" id="live-trade-online">
+						<h2 className="text-sm font-semibold" id="live-trade-online">
 							Online now
 						</h2>
 						<span className="text-muted-foreground text-xs">
@@ -147,7 +147,7 @@ export function LiveTradeLobby({
 						</span>
 					</div>
 					{candidates.length === 0 ? (
-						<p className="px-4 py-8 text-center text-muted-foreground text-sm">
+						<p className="text-muted-foreground px-4 py-8 text-center text-sm">
 							Nobody you know is online. Invite a player by name above.
 						</p>
 					) : (
@@ -163,10 +163,10 @@ export function LiveTradeLobby({
 											<ClassAvatarFallback seed={user.name} />
 										</Avatar>
 										<div className="min-w-0">
-											<p className="truncate font-medium text-sm">
+											<p className="truncate text-sm font-medium">
 												{user.name}
 											</p>
-											<p className="truncate text-muted-foreground text-xs">
+											<p className="text-muted-foreground truncate text-xs">
 												{note}
 											</p>
 										</div>
@@ -182,14 +182,14 @@ export function LiveTradeLobby({
 					)}
 				</section>
 			</div>
-			<ol className="space-y-3 rounded-2xl border bg-card p-4">
+			<ol className="bg-card space-y-3 rounded-2xl border p-4">
 				{HOW.map(([title, text], index) => (
 					<li className="flex gap-3" key={title}>
-						<span className="font-display font-extrabold text-2xl text-brand-text tabular-nums leading-none">
+						<span className="font-display text-brand-text text-2xl leading-none font-extrabold tabular-nums">
 							{index + 1}
 						</span>
 						<div className="space-y-0.5">
-							<p className="font-medium text-sm">{title}</p>
+							<p className="text-sm font-medium">{title}</p>
 							<p className="text-muted-foreground text-sm">{text}</p>
 						</div>
 					</li>

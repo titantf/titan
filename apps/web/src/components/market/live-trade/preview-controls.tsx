@@ -51,7 +51,7 @@ export function PreviewControls({
 						{SAMPLE_STATES.map((name) => (
 							<Link
 								className={cn(
-									"rounded-md px-2 py-1 text-xs hover:bg-muted",
+									"hover:bg-muted rounded-md px-2 py-1 text-xs",
 									name === state ? "bg-muted font-semibold" : "bg-tint"
 								)}
 								href={`/live-trade-preview?state=${name}` as Route}

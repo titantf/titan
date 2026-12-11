@@ -19,7 +19,7 @@ import { MarkdownToolbar } from "./markdown-toolbar";
  */
 const FORUM_TYPOGRAPHY = cn(
 	forumMarkdownClassName,
-	"[&_.slate-p:has(>ul,>ol)]:my-0 [&_.slate-p]:my-1.5",
+	"[&_.slate-p]:my-1.5 [&_.slate-p:has(>ul,>ol)]:my-0",
 	// A code block is lines in a <pre> here, with no <code> to carry the look.
 	"[&_pre]:font-mono [&_pre]:text-[0.85em]"
 );
@@ -73,7 +73,7 @@ function LengthCounter({
 			className={cn(
 				"text-[11px] tabular-nums",
 				length > maxLength
-					? "font-semibold text-destructive"
+					? "text-destructive font-semibold"
 					: "text-muted-foreground"
 			)}
 		>
@@ -135,12 +135,12 @@ export function MarkdownEditor({
 			aria-label="Preview"
 			className={
 				minimal
-					? "mt-2 rounded-xl bg-background/60 px-3 py-2.5"
+					? "bg-background/60 mt-2 rounded-xl px-3 py-2.5"
 					: "bg-foreground/5 px-3 pt-2 pb-3"
 			}
 			data-live-preview=""
 		>
-			<p className="mb-1 font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
+			<p className="text-muted-foreground mb-1 text-[11px] font-semibold tracking-wider uppercase">
 				Preview
 			</p>
 			<MarkdownPreview content={value} />
@@ -181,8 +181,8 @@ export function MarkdownEditor({
 				>
 					<div className="-mx-1 min-h-0 overflow-hidden px-1">
 						<div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-2 pb-0.5">
-							<div className="hidden min-w-0 flex-[1_1_16rem] items-center opacity-0 transition-[opacity,display] transition-discrete duration-200 ease-out group-focus-within/editor:flex group-focus-within/editor:opacity-100 group-focus-within/editor:starting:opacity-0 group-has-[[aria-expanded=true]]/editor:flex group-has-[[aria-expanded=true]]/editor:opacity-100 motion-reduce:transition-none">
-								<div className="-ml-1.5 flex min-w-0 items-center overflow-x-auto [scrollbar-width:none] [&>[role=toolbar]]:flex-nowrap">
+							<div className="hidden min-w-0 flex-[1_1_16rem] items-center opacity-0 transition-[opacity,display] transition-discrete duration-200 ease-out group-focus-within/editor:flex group-focus-within/editor:opacity-100 group-has-[[aria-expanded=true]]/editor:flex group-has-[[aria-expanded=true]]/editor:opacity-100 motion-reduce:transition-none group-focus-within/editor:starting:opacity-0">
+								<div className="-ml-1.5 flex min-w-0 [scrollbar-width:none] items-center overflow-x-auto [&>[role=toolbar]]:flex-nowrap">
 									{toolbar}
 								</div>
 							</div>
@@ -202,11 +202,11 @@ export function MarkdownEditor({
 		<div
 			// An invalid box wears the red ring of an invalid field and shakes
 			// once with it (`motion-shake` in the UI package's motion.css).
-			className="overflow-hidden rounded-lg bg-input not-data-invalid:focus-within:ring-2 not-data-invalid:focus-within:ring-ring data-invalid:ring-3 data-invalid:ring-destructive/30 dark:data-invalid:ring-destructive/50 [&_:not(pre)>code]:bg-background/60! [&_pre]:bg-background/60!"
+			className="bg-input not-data-invalid:focus-within:ring-ring data-invalid:ring-destructive/30 dark:data-invalid:ring-destructive/50 [&_:not(pre)>code]:bg-background/60! [&_pre]:bg-background/60! overflow-hidden rounded-lg not-data-invalid:focus-within:ring-2 data-invalid:ring-3"
 			data-invalid={invalid || over ? "" : undefined}
 			data-slot="editor-box"
 		>
-			<div className="flex flex-wrap items-center gap-0.5 bg-foreground/5 px-1.5 py-1">
+			<div className="bg-foreground/5 flex flex-wrap items-center gap-0.5 px-1.5 py-1">
 				{toolbar}
 			</div>
 			<div

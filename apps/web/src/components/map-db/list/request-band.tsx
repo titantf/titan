@@ -16,19 +16,19 @@ export function RequestBand() {
 		>
 			<div className="space-y-3 lg:pt-4">
 				<h2
-					className="font-display font-extrabold text-2xl uppercase leading-none"
+					className="font-display text-2xl leading-none font-extrabold uppercase"
 					id="request-title"
 				>
 					Missing a map?
 				</h2>
-				<p className="max-w-prose text-muted-foreground text-sm">
+				<p className="text-muted-foreground max-w-prose text-sm">
 					Ask us to add a map, update one to a new version or take one off our
 					servers. Staff read every request and you can follow yours here.
 				</p>
-				<p className="max-w-prose text-muted-foreground text-sm">
+				<p className="text-muted-foreground max-w-prose text-sm">
 					Made a map yourself?{" "}
 					<Link
-						className="font-medium text-brand-text hover:underline"
+						className="text-brand-text font-medium hover:underline"
 						href={"/workshop/new" as Route}
 					>
 						Submit it in the Workshop

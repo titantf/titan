@@ -66,7 +66,7 @@ export default async function HelpArticlePage({
 							className="pb-0"
 							description={
 								<span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-									<span className="inline-flex items-center gap-2 text-foreground">
+									<span className="text-foreground inline-flex items-center gap-2">
 										<PersonAvatar className="size-5" person={article.author} />
 										{article.author.name}
 									</span>
@@ -113,7 +113,7 @@ export default async function HelpArticlePage({
 					) : null}
 					{next ? (
 						<Link
-							className="flex items-center justify-between gap-3 rounded-2xl bg-card p-4 transition-colors hover:bg-muted"
+							className="bg-card hover:bg-muted flex items-center justify-between gap-3 rounded-2xl p-4 transition-colors"
 							href={`/help/article/${next.number}` as Route}
 						>
 							<div className="min-w-0">
@@ -147,7 +147,7 @@ export default async function HelpArticlePage({
 							title="Related articles"
 						/>
 					) : null}
-					<div className="space-y-3 rounded-2xl bg-card p-4">
+					<div className="bg-card space-y-3 rounded-2xl p-4">
 						<h2 className={SIDE_TITLE}>Still need help?</h2>
 						<p className="text-muted-foreground">
 							Open a ticket and staff will get back to you.

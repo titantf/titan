@@ -70,9 +70,9 @@ export function SellForItems({
 	);
 
 	return (
-		<div className="space-y-3 rounded-xl bg-muted p-3">
+		<div className="bg-muted space-y-3 rounded-xl p-3">
 			<div>
-				<h3 className="font-semibold text-sm">Items you want</h3>
+				<h3 className="text-sm font-semibold">Items you want</h3>
 				<p className="text-muted-foreground text-xs">
 					Up to {LISTING_WANT_MAX_KINDS} different items, 1 to{" "}
 					{LISTING_WANT_MAX_QUANTITY} of each. The first player who has all of
@@ -85,12 +85,12 @@ export function SellForItems({
 						const name = `${want.item.quality} ${plainText(want.item.name)}`;
 						return (
 							<li
-								className="flex items-center gap-2 rounded-xl bg-card py-1.5 pr-1.5 pl-2"
+								className="bg-card flex items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-2"
 								key={want.item.id}
 							>
 								<ItemImage className="size-10 shrink-0" item={want.item} />
 								<div className="min-w-0">
-									<p className="max-w-36 truncate font-medium text-xs">
+									<p className="max-w-36 truncate text-xs font-medium">
 										{name}
 									</p>
 									<div className="flex items-center gap-1">
@@ -167,7 +167,7 @@ export function SellForItems({
 						/>
 					) : null}
 					{catalog.data && results.length === 0 ? (
-						<p className="py-3 text-center text-muted-foreground text-xs">
+						<p className="text-muted-foreground py-3 text-center text-xs">
 							No item matches. Gift cards and EXP packs cannot be asked for: ask
 							for credits on top instead.
 						</p>
@@ -180,7 +180,7 @@ export function SellForItems({
 									trigger={
 										<button
 											aria-label={`Ask for ${item.quality} ${plainText(item.name)}`}
-											className="block w-full rounded-md p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+											className="focus-visible:ring-ring block w-full rounded-md p-0.5 outline-none focus-visible:ring-2"
 											onClick={() =>
 												onChange([...wants, { item, quantity: 1 }])
 											}

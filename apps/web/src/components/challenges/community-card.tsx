@@ -12,13 +12,13 @@ import { UserChip } from "./user-chip";
 export function CommunityCard({ data }: { data: CommunityOverview }) {
 	const week = data.current;
 	return (
-		<section className="rounded-xl border bg-card p-4">
+		<section className="bg-card rounded-xl border p-4">
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="space-y-1">
-					<p className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+					<p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
 						Community challenge{week ? ` · Week ${week.week}` : ""}
 					</p>
-					<h2 className="font-semibold text-lg">
+					<h2 className="text-lg font-semibold">
 						{week ? week.challengeName : "No community challenge this week"}
 					</h2>
 					{week ? (
@@ -58,7 +58,7 @@ export function CommunityCard({ data }: { data: CommunityOverview }) {
 								/ {formatNumber(week.goal)}
 							</span>
 						</span>
-						<span className="inline-flex items-center gap-1 text-muted-foreground">
+						<span className="text-muted-foreground inline-flex items-center gap-1">
 							<UsersIcon className="size-3" /> {formatNumber(week.participants)}
 						</span>
 					</div>

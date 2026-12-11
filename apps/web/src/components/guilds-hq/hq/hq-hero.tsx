@@ -33,10 +33,10 @@ export function HqHero({ hq, nowMs }: { hq: GuildHq; nowMs: number }) {
 					size="lg"
 				/>
 				<div className="min-w-0 flex-1 text-center md:py-7 md:text-left">
-					<p className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+					<p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
 						{season ? `Guild HQ · ${season.name}` : "Guild HQ"}
 					</p>
-					<h1 className="mt-2 text-balance font-display font-extrabold text-[clamp(2rem,9vw,3.25rem)] uppercase leading-[0.92]">
+					<h1 className="font-display mt-2 text-[clamp(2rem,9vw,3.25rem)] leading-[0.92] font-extrabold text-balance uppercase">
 						{guild.name}
 					</h1>
 					<p className="mt-2.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-sm md:justify-start">
@@ -58,7 +58,7 @@ export function HqHero({ hq, nowMs }: { hq: GuildHq; nowMs: number }) {
 							<span className="text-muted-foreground">
 								Owner{" "}
 								<Link
-									className="font-medium text-foreground hover:underline"
+									className="text-foreground font-medium hover:underline"
 									href={`/u/${guild.owner.steamId}` as Route}
 									prefetch={false}
 								>
@@ -68,7 +68,7 @@ export function HqHero({ hq, nowMs }: { hq: GuildHq; nowMs: number }) {
 						) : null}
 					</p>
 					{guild.description ? (
-						<p className="mt-3 max-w-prose whitespace-pre-line text-muted-foreground text-sm">
+						<p className="text-muted-foreground mt-3 max-w-prose text-sm whitespace-pre-line">
 							{guild.description}
 						</p>
 					) : null}

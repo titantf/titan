@@ -173,7 +173,7 @@ export function Tf2ChatStrip({
 /** A small caption between groups of lines in a strip ("Now", "Without it"). */
 export function StripNote({ children }: { children: ReactNode }) {
 	return (
-		<p className="pt-1.5 font-normal text-[11px] text-white/60 leading-4 [text-shadow:none] first:pt-0">
+		<p className="pt-1.5 text-[11px] leading-4 font-normal text-white/60 [text-shadow:none] first:pt-0">
 			{children}
 		</p>
 	);

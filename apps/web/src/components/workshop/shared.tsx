@@ -31,11 +31,11 @@ export function AuthorChip({
 				<ClassAvatarFallback seed={author.name} />
 			</Avatar>
 			<span className="min-w-0">
-				<span className="block truncate font-medium text-sm" style={nameStyle}>
+				<span className="block truncate text-sm font-medium" style={nameStyle}>
 					{author.name}
 				</span>
 				{subtitle ? (
-					<span className="block text-muted-foreground text-xs">
+					<span className="text-muted-foreground block text-xs">
 						{subtitle}
 					</span>
 				) : null}
@@ -119,11 +119,11 @@ export function StatChip({
 }) {
 	return (
 		<div className="flex min-w-24 flex-col gap-0.5 rounded-lg border px-3 py-2">
-			<span className="flex items-center gap-1 text-muted-foreground text-xs">
+			<span className="text-muted-foreground flex items-center gap-1 text-xs">
 				{icon}
 				{label}
 			</span>
-			<span className="font-medium font-mono text-sm tabular-nums">
+			<span className="font-mono text-sm font-medium tabular-nums">
 				{value}
 			</span>
 		</div>
@@ -173,9 +173,9 @@ export function FormSection({
 	return (
 		<section className="grid gap-4 border-b py-6 last:border-b-0 md:grid-cols-[220px_1fr]">
 			<div className="space-y-1">
-				<h2 className="font-medium text-sm">
+				<h2 className="text-sm font-medium">
 					{step ? (
-						<span className="mr-2 font-mono text-muted-foreground">
+						<span className="text-muted-foreground mr-2 font-mono">
 							{String(step).padStart(2, "0")}
 						</span>
 					) : null}

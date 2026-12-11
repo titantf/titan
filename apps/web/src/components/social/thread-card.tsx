@@ -18,7 +18,7 @@ const HEX_RE = /^[0-9a-f]{3}(?:[0-9a-f]{3})?$/iu;
 /** Forum thread card (feed interleave + profile Forum tab). */
 export function ThreadCard({ thread }: { thread: ThreadCardT }) {
 	return (
-		<article className="flex gap-3 rounded-2xl px-4 py-4 transition-colors hover:bg-muted/50">
+		<article className="hover:bg-muted/50 flex gap-3 rounded-2xl px-4 py-4 transition-colors">
 			<AuthorAvatar author={thread.author} size="lg" />
 			<div className="min-w-0 flex-1">
 				<div className="flex items-start justify-between gap-2">
@@ -28,7 +28,7 @@ export function ThreadCard({ thread }: { thread: ThreadCardT }) {
 							the forum
 						</p>
 						<Link
-							className="mt-0.5 flex items-center gap-1.5 font-bold text-[17px] leading-snug hover:underline"
+							className="mt-0.5 flex items-center gap-1.5 text-[17px] leading-snug font-bold hover:underline"
 							href={`/forum/thread/${thread.id}` as Route}
 							prefetch={false}
 						>
@@ -39,16 +39,16 @@ export function ThreadCard({ thread }: { thread: ThreadCardT }) {
 						</Link>
 					</div>
 					<TimeAgo
-						className="shrink-0 text-muted-foreground text-xs"
+						className="text-muted-foreground shrink-0 text-xs"
 						date={thread.createdAt}
 					/>
 				</div>
 				{thread.excerpt ? (
-					<p className="mt-1 line-clamp-2 text-[15px] text-muted-foreground">
+					<p className="text-muted-foreground mt-1 line-clamp-2 text-[15px]">
 						{thread.excerpt}
 					</p>
 				) : null}
-				<div className="mt-2 flex flex-wrap items-center gap-3 text-muted-foreground text-xs">
+				<div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-3 text-xs">
 					<span className="inline-flex items-center gap-1">
 						<EyeIcon className="size-3.5" />
 						<span className="font-mono tabular-nums">{thread.viewCount}</span>

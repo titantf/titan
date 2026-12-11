@@ -263,7 +263,7 @@ export function ThreadView({
 
 	if (thread.deleted !== 0) {
 		return (
-			<Empty className="rounded-2xl bg-card">
+			<Empty className="bg-card rounded-2xl">
 				<EmptyHeader>
 					<EmptyTitle>
 						{thread.deleted === 1
@@ -289,7 +289,7 @@ export function ThreadView({
 				<BackLink className="-mb-1" href={"/forum" as Route}>
 					Forum
 				</BackLink>
-				<h1 className="flex items-start gap-2 text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+				<h1 className="font-display flex items-start gap-2 text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase">
 					{thread.pinned ? (
 						<BookmarkIcon
 							aria-label="Pinned"
@@ -311,7 +311,7 @@ export function ThreadView({
 					source={source}
 				/>
 				{source ? (
-					<pre className="max-h-[32rem] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-tint p-4 font-sans text-sm">
+					<pre className="bg-tint max-h-[32rem] overflow-auto rounded-xl p-4 font-sans text-sm break-words whitespace-pre-wrap">
 						{thread.message}
 					</pre>
 				) : (

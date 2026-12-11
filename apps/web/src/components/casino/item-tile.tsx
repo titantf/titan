@@ -35,7 +35,7 @@ export function ItemTile({
 				size={80}
 			/>
 			{size === "md" ? (
-				<span className="absolute inset-x-0 bottom-0 truncate bg-background/80 px-1 text-center font-mono text-[10px] tabular-nums">
+				<span className="bg-background/80 absolute inset-x-0 bottom-0 truncate px-1 text-center font-mono text-[10px] tabular-nums">
 					{formatCredits(item.price)}
 				</span>
 			) : null}
@@ -44,7 +44,7 @@ export function ItemTile({
 	const classes = cn(
 		"item-frame relative shrink-0 overflow-hidden",
 		dims,
-		selected && "ring-2 ring-foreground",
+		selected && "ring-foreground ring-2",
 		onClick && "cursor-pointer",
 		className
 	);

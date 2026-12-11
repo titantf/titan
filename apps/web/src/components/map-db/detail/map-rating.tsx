@@ -21,7 +21,7 @@ export function MapRatingPanel({ rating }: { rating: MapRating }) {
 		<Panel id="map-rating" title="Rating">
 			{rating.count > 0 ? (
 				<div className="flex items-end gap-3">
-					<span className="font-display font-extrabold text-5xl tabular-nums leading-none">
+					<span className="font-display text-5xl leading-none font-extrabold tabular-nums">
 						{formatStars(rating.average)}
 					</span>
 					<div className="space-y-1 pb-0.5">
@@ -36,7 +36,7 @@ export function MapRatingPanel({ rating }: { rating: MapRating }) {
 					</div>
 				</div>
 			) : (
-				<p className="font-display font-extrabold text-2xl text-muted-foreground uppercase">
+				<p className="font-display text-muted-foreground text-2xl font-extrabold uppercase">
 					Not rated yet
 				</p>
 			)}
@@ -49,26 +49,26 @@ export function MapRatingPanel({ rating }: { rating: MapRating }) {
 								className="flex w-7 shrink-0 items-center gap-0.5 tabular-nums"
 							>
 								{stars}
-								<StarIcon className="size-3 fill-current text-muted-foreground" />
+								<StarIcon className="text-muted-foreground size-3 fill-current" />
 							</span>
 							<span className="sr-only">
 								{countLabel(stars, "star")}:{" "}
 								{countLabel(rating.distribution[stars - 1] ?? 0, "rating")},
 							</span>
-							<span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+							<span className="bg-muted h-2 min-w-0 flex-1 overflow-hidden rounded-full">
 								<span
-									className="block h-full rounded-full bg-brand"
+									className="bg-brand block h-full rounded-full"
 									style={{ width: `${shares[stars - 1] ?? 0}%` }}
 								/>
 							</span>
-							<span className="w-10 shrink-0 text-right text-muted-foreground tabular-nums">
+							<span className="text-muted-foreground w-10 shrink-0 text-right tabular-nums">
 								{shares[stars - 1] ?? 0}%
 							</span>
 						</li>
 					))}
 				</ul>
 			) : null}
-			<p className="mt-4 rounded-lg bg-muted/60 p-3 text-muted-foreground text-sm">
+			<p className="bg-muted/60 text-muted-foreground mt-4 rounded-lg p-3 text-sm">
 				Rate this map in game with !rate after {MAP_RATING_MIN_MINUTES} minutes
 				on it.
 			</p>

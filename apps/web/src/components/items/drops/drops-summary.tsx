@@ -64,17 +64,17 @@ function Servers({ servers }: { servers: DropsSummary["servers"] }) {
 			<ol className="space-y-1">
 				{servers.map((server) => (
 					<li
-						className="flex items-center gap-2 rounded-xl bg-tint px-2.5 py-1.5 text-sm"
+						className="bg-tint flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm"
 						key={server.id}
 					>
 						<ServerIcon
 							aria-hidden="true"
-							className="size-3.5 shrink-0 text-muted-foreground"
+							className="text-muted-foreground size-3.5 shrink-0"
 						/>
 						<span className="min-w-0 flex-1 truncate font-medium">
 							{server.name || "Unnamed server"}
 						</span>
-						<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+						<span className="text-muted-foreground shrink-0 text-xs tabular-nums">
 							{formatNumber(server.notable)} notable of{" "}
 							{countLabel(server.total, "item")}
 						</span>
@@ -91,7 +91,7 @@ function BestCard({ row, lead }: { row: DropRow; lead: boolean }) {
 	return (
 		<li
 			className={cn(
-				"relative flex items-center gap-3 overflow-hidden rounded-3xl bg-card p-3 sm:gap-4 sm:p-4",
+				"bg-card relative flex items-center gap-3 overflow-hidden rounded-3xl p-3 sm:gap-4 sm:p-4",
 				// The rarest one takes the full width; the others stand side by side.
 				lead ? "sm:col-span-3" : "sm:flex-col sm:items-start"
 			)}
@@ -120,7 +120,7 @@ function BestCard({ row, lead }: { row: DropRow; lead: boolean }) {
 				<QualityChip quality={item.quality} />
 				<p
 					className={cn(
-						"text-balance font-display font-extrabold text-xl uppercase leading-none",
+						"font-display text-xl leading-none font-extrabold text-balance uppercase",
 						lead && "sm:text-3xl"
 					)}
 				>
@@ -153,10 +153,10 @@ export function DropsSummaryPanel({ summary }: { summary: DropsSummary }) {
 			<section aria-label="Today" className={cn(PANEL, "space-y-4")}>
 				<div>
 					<p className={EYEBROW}>Today, UTC</p>
-					<p className="font-display font-extrabold text-6xl tabular-nums leading-none">
+					<p className="font-display text-6xl leading-none font-extrabold tabular-nums">
 						{formatNumber(summary.today)}
 					</p>
-					<p className="pt-1 text-muted-foreground text-sm">
+					<p className="text-muted-foreground pt-1 text-sm">
 						{summary.today === 1 ? "item" : "items"} found since 00:00 UTC
 					</p>
 				</div>

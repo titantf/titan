@@ -109,7 +109,7 @@ function SinglePhoto({ photo }: { photo: PostAttachment }) {
 	return (
 		<ViewerTrigger
 			aria-label={`Open ${photoAlt(photo, 0, 1)}`}
-			className="block w-full overflow-hidden rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			className="focus-visible:ring-ring block w-full overflow-hidden rounded-2xl outline-none focus-visible:ring-2"
 			itemId={photo.id}
 			style={{
 				aspectRatio: `${1 / ratio}`,

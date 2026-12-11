@@ -94,13 +94,13 @@ export function SfmGaze({
 		<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 			<fieldset
 				aria-label="Where he looks"
-				className="flex max-w-full gap-1 rounded-lg bg-card p-0.5"
+				className="bg-card flex max-w-full gap-1 rounded-lg p-0.5"
 			>
 				{LOOKS.map((entry) => (
 					<Choice
 						// On a narrow phone a name takes two lines: the choice grows
 						// with it and is never cut.
-						className="h-auto min-h-8 flex-1 bg-transparent px-2.5 py-1 font-medium text-sm leading-tight sm:flex-none"
+						className="h-auto min-h-8 flex-1 bg-transparent px-2.5 py-1 text-sm leading-tight font-medium sm:flex-none"
 						disabled={disabled}
 						key={entry.id}
 						on={look === entry.id}

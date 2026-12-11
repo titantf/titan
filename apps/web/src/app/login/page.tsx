@@ -34,20 +34,20 @@ export default async function LoginPage({
 		<main className="flex min-h-svh flex-col items-center justify-center gap-6 px-4 py-6 md:py-10">
 			<Link
 				aria-label="titan home"
-				className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className="focus-visible:ring-ring rounded-xl outline-none focus-visible:ring-2"
 				href="/"
 			>
 				<Logo className="text-[4rem]" />
 			</Link>
 			<div className="w-full max-w-sm space-y-4 rounded-xl border p-6">
 				<div className="space-y-1">
-					<h1 className="font-semibold text-lg tracking-tight">Sign in</h1>
+					<h1 className="text-lg font-semibold tracking-tight">Sign in</h1>
 					<p className="text-muted-foreground text-sm">
 						titan.tf uses your Steam account. We never see your password.
 					</p>
 				</div>
 				{error ? (
-					<p className="rounded-md border border-destructive/40 px-3 py-2 text-destructive text-sm">
+					<p className="border-destructive/40 text-destructive rounded-md border px-3 py-2 text-sm">
 						{ERRORS[error] ?? "Sign-in failed. Please try again."}
 						{error === "banned_user" ? (
 							<>

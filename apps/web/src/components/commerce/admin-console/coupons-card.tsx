@@ -90,7 +90,7 @@ export function CouponsCard() {
 										<TableCell className="font-mono text-xs">
 											{c.code}
 											{c.comments ? (
-												<span className="block font-sans text-muted-foreground">
+												<span className="text-muted-foreground block font-sans">
 													{c.comments}
 												</span>
 											) : null}

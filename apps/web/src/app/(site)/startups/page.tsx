@@ -105,7 +105,7 @@ export default function StartupsPage() {
 			</section>
 			<section aria-labelledby="faq-title" className="space-y-4" id="faq">
 				<h2
-					className="font-display font-extrabold text-2xl uppercase leading-none"
+					className="font-display text-2xl leading-none font-extrabold uppercase"
 					id="faq-title"
 				>
 					Frequently asked

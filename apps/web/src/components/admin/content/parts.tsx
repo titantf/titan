@@ -112,7 +112,7 @@ export function RemovalState({
 			<StatusPill tone="bad">Removed by staff</StatusPill>
 			{withReason ? (
 				<span
-					className="mt-1 block max-w-40 truncate text-muted-foreground text-xs md:max-w-56"
+					className="text-muted-foreground mt-1 block max-w-40 truncate text-xs md:max-w-56"
 					title={reason}
 				>
 					{reason}
@@ -143,7 +143,7 @@ export function Fact({
 }) {
 	return (
 		<div className="flex items-start justify-between gap-4 py-1.5">
-			<dt className="shrink-0 text-muted-foreground">{label}</dt>
+			<dt className="text-muted-foreground shrink-0">{label}</dt>
 			<dd className="min-w-0 text-right">{children}</dd>
 		</div>
 	);
@@ -153,7 +153,7 @@ export function Fact({
 export function PlainText({ text }: { text: string }) {
 	return (
 		<div className="space-y-1.5">
-			<p className="max-h-96 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-tint p-3 text-[15px] leading-relaxed">
+			<p className="bg-tint max-h-96 overflow-y-auto rounded-lg p-3 text-[15px] leading-relaxed break-words whitespace-pre-wrap">
 				{text || "No text."}
 			</p>
 			<p className="text-muted-foreground text-xs">
@@ -166,7 +166,7 @@ export function PlainText({ text }: { text: string }) {
 export function SiteLink({ href }: { href: string }) {
 	return (
 		<Link
-			className="inline-flex w-fit items-center gap-1.5 font-medium text-brand-text underline-offset-4 hover:underline"
+			className="text-brand-text inline-flex w-fit items-center gap-1.5 font-medium underline-offset-4 hover:underline"
 			href={href as Route}
 			prefetch={false}
 			rel="noopener"
@@ -204,7 +204,7 @@ export function DetailSheet({
 				side="right"
 			>
 				<SheetHeader className="pr-12">
-					<SheetTitle className="font-display font-extrabold text-xl">
+					<SheetTitle className="font-display text-xl font-extrabold">
 						{title}
 					</SheetTitle>
 					{description ? (
@@ -215,7 +215,7 @@ export function DetailSheet({
 					{children}
 				</div>
 				{footer ? (
-					<div className="flex flex-wrap items-center gap-2 bg-tint p-4">
+					<div className="bg-tint flex flex-wrap items-center gap-2 p-4">
 						{footer}
 					</div>
 				) : null}
@@ -242,7 +242,7 @@ export function AuthorFilterChip({
 		author = { id: "", name: "Unknown player" };
 	}
 	return (
-		<span className="inline-flex h-9 max-w-full items-center gap-1 rounded-full bg-brand/15 pr-1 pl-3.5 font-medium text-brand-text text-sm">
+		<span className="bg-brand/15 text-brand-text inline-flex h-9 max-w-full items-center gap-1 rounded-full pr-1 pl-3.5 text-sm font-medium">
 			<SkeletonOf
 				className="min-w-0"
 				data={author}
@@ -253,7 +253,7 @@ export function AuthorFilterChip({
 			</SkeletonOf>
 			<button
 				aria-label="Show all authors"
-				className="flex size-7 shrink-0 items-center justify-center rounded-full outline-none hover:bg-brand/20 focus-visible:ring-2 focus-visible:ring-ring"
+				className="hover:bg-brand/20 focus-visible:ring-ring flex size-7 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2"
 				onClick={onClear}
 				type="button"
 			>

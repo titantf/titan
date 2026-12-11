@@ -23,7 +23,7 @@ export default function DownloadsPage() {
 			<LauncherPromo variant="banner" />
 			{SECTIONS.map((section) => (
 				<section className="space-y-3" key={section.title}>
-					<h2 className="font-medium text-muted-foreground text-sm">
+					<h2 className="text-muted-foreground text-sm font-medium">
 						{section.title}
 					</h2>
 					<div className="grid gap-3 md:grid-cols-2">

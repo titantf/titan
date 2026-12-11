@@ -33,9 +33,9 @@ export function Panel({
 	aside?: ReactNode;
 }) {
 	return (
-		<section className="rounded-2xl bg-card p-4 sm:p-6">
+		<section className="bg-card rounded-2xl p-4 sm:p-6">
 			<div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-				<h2 className="font-display font-extrabold text-2xl uppercase leading-none">
+				<h2 className="font-display text-2xl leading-none font-extrabold uppercase">
 					{title}
 				</h2>
 				{aside}
@@ -56,7 +56,7 @@ export function NotEligible({ viewer }: { viewer: SantaViewer }) {
 			<ul className="mt-4 space-y-2">
 				{viewer.eligibility.missing.map((m) => (
 					<li
-						className="rounded-xl bg-warning/10 px-4 py-3 font-medium"
+						className="bg-warning/10 rounded-xl px-4 py-3 font-medium"
 						key={m.code}
 					>
 						{missingText(m)}
@@ -125,7 +125,7 @@ export function SignupForm({
 					/>
 				</div>
 				<LikesPicker onChange={setLikes} value={likes} />
-				<p className="rounded-xl bg-tint px-4 py-3 text-muted-foreground text-sm">
+				<p className="bg-tint text-muted-foreground rounded-xl px-4 py-3 text-sm">
 					Signing up costs nothing and takes nothing from your inventory. After
 					sign-ups close on {utcStamp(event.schedule.signupClosesAt)} you have
 					24 hours to come back and confirm.
@@ -171,7 +171,7 @@ export function RuleList({ event }: { event: SantaEventView }) {
 				<li className="flex gap-3" key={rule}>
 					<span
 						aria-hidden="true"
-						className="sd-wax flex size-6 shrink-0 items-center justify-center rounded-full font-bold text-xs tabular-nums"
+						className="sd-wax flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums"
 					>
 						{i + 1}
 					</span>
@@ -195,7 +195,7 @@ export function ConfirmPanel({
 	const confirmed = viewer.entry?.state === "confirmed";
 	return (
 		<Panel title={confirmed ? "You are in" : "Confirm you are in"}>
-			<p className="mb-4 text-muted-foreground">
+			<p className="text-muted-foreground mb-4">
 				{confirmed
 					? `You confirmed. Players are matched on ${utcStamp(event.schedule.confirmClosesAt)}; come back then to see who you give to.`
 					: `Sign-ups are closed. Press "I'm in" before ${utcStamp(event.schedule.confirmClosesAt)} to be matched. If you do not, you are simply left out: no penalty.`}

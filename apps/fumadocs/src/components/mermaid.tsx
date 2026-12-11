@@ -169,7 +169,7 @@ export function Mermaid({ chart }: { chart: string }) {
 
 	if (state.status === "failed") {
 		return (
-			<pre className="my-6 overflow-x-auto rounded-xl bg-fd-card p-4 text-sm">
+			<pre className="bg-fd-card my-6 overflow-x-auto rounded-xl p-4 text-sm">
 				<code>{chart}</code>
 			</pre>
 		);
@@ -179,16 +179,16 @@ export function Mermaid({ chart }: { chart: string }) {
 		return (
 			<div
 				aria-label="Loading diagram"
-				className="not-prose my-6 min-h-40 animate-pulse rounded-xl bg-fd-card"
+				className="not-prose bg-fd-card my-6 min-h-40 animate-pulse rounded-xl"
 				role="status"
 			/>
 		);
 	}
 
 	return (
-		<figure className="not-prose my-6 rounded-xl bg-fd-card">
+		<figure className="not-prose bg-fd-card my-6 rounded-xl">
 			<div
-				className="max-sm:[&_svg]:!max-w-none overflow-x-auto overscroll-x-contain p-4 [&_svg]:mx-auto [&_svg]:h-auto max-sm:[&_svg]:w-[var(--diagram-w)] sm:[&_svg]:max-w-full"
+				className="overflow-x-auto overscroll-x-contain p-4 [&_svg]:mx-auto [&_svg]:h-auto max-sm:[&_svg]:w-[var(--diagram-w)] max-sm:[&_svg]:!max-w-none sm:[&_svg]:max-w-full"
 				// biome-ignore lint/security/noDangerouslySetInnerHtml: Mermaid's own SVG output, rendered with securityLevel "strict"
 				dangerouslySetInnerHTML={{ __html: state.svg }}
 				ref={scroller}
@@ -199,7 +199,7 @@ export function Mermaid({ chart }: { chart: string }) {
 				}
 			/>
 			{wide ? (
-				<figcaption className="flex items-center justify-center gap-1.5 pb-3 text-fd-muted-foreground text-xs sm:hidden">
+				<figcaption className="text-fd-muted-foreground flex items-center justify-center gap-1.5 pb-3 text-xs sm:hidden">
 					<svg
 						aria-hidden="true"
 						className="size-3.5"

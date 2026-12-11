@@ -74,7 +74,7 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 					description="Accounts imported from titan.tf keep their public numeric ID (random before 2017, sequential after)."
 					label="User ID"
 				>
-					<span className="inline-flex items-center gap-1.5 font-mono text-muted-foreground text-sm">
+					<span className="text-muted-foreground inline-flex items-center gap-1.5 font-mono text-sm">
 						<LockIcon className="size-3.5" />
 						{data.identity.legacyId}
 					</span>
@@ -246,7 +246,7 @@ function SteamCard({ data }: { data: SettingsResponse }) {
 			</SettingRow>
 			{ids.map(([label, value]) => (
 				<SettingRow key={label} label={label}>
-					<span className="font-mono text-muted-foreground text-sm">
+					<span className="text-muted-foreground font-mono text-sm">
 						{value}
 					</span>
 					<CopyButton label={`Copy ${label}`} value={value} />

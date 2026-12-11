@@ -77,7 +77,7 @@ function GiftRow({ offer }: { offer: TradeOffer }) {
 		}
 	);
 	return (
-		<li className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-2.5 py-2 hover:bg-tint">
+		<li className="hover:bg-tint flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-2.5 py-2">
 			<div className="min-w-0 flex-1 basis-56 space-y-1">
 				<div className="flex flex-wrap items-center gap-x-2 text-sm">
 					<span className="text-muted-foreground">
@@ -85,7 +85,7 @@ function GiftRow({ offer }: { offer: TradeOffer }) {
 					</span>
 					<UserChip user={other.user} />
 				</div>
-				<p className="font-medium text-sm">{what}</p>
+				<p className="text-sm font-medium">{what}</p>
 				{offer.sender.items.length > 0 ? (
 					<div className="flex flex-wrap gap-1">
 						{offer.sender.items.slice(0, 8).map((entry) => (
@@ -94,7 +94,7 @@ function GiftRow({ offer }: { offer: TradeOffer }) {
 					</div>
 				) : null}
 				{offer.message ? (
-					<p className="line-clamp-2 break-words text-muted-foreground text-sm">
+					<p className="text-muted-foreground line-clamp-2 text-sm break-words">
 						{offer.message}
 					</p>
 				) : null}
@@ -143,14 +143,14 @@ function GiftLists({ gifts, others, sends }: ReturnType<typeof splitOffers>) {
 	return (
 		<>
 			{gifts.length + sends.length === 0 ? (
-				<p className="rounded-lg bg-tint px-3 py-3 text-muted-foreground text-sm">
+				<p className="bg-tint text-muted-foreground rounded-lg px-3 py-3 text-sm">
 					No gifts are waiting. When a player sends you something, or you send
 					something that has not been accepted yet, it shows here.
 				</p>
 			) : null}
 			{gifts.length > 0 ? (
 				<div className="mb-2">
-					<h3 className="mb-1 font-medium text-sm">Gifts for you</h3>
+					<h3 className="mb-1 text-sm font-medium">Gifts for you</h3>
 					<ul>
 						{gifts.map((offer) => (
 							<GiftRow key={offer.id} offer={offer} />
@@ -160,7 +160,7 @@ function GiftLists({ gifts, others, sends }: ReturnType<typeof splitOffers>) {
 			) : null}
 			{sends.length > 0 ? (
 				<div>
-					<h3 className="mb-1 font-medium text-sm">Waiting to be accepted</h3>
+					<h3 className="mb-1 text-sm font-medium">Waiting to be accepted</h3>
 					<ul>
 						{sends.map((offer) => (
 							<GiftRow key={offer.id} offer={offer} />
@@ -169,7 +169,7 @@ function GiftLists({ gifts, others, sends }: ReturnType<typeof splitOffers>) {
 				</div>
 			) : null}
 			{others > 0 ? (
-				<p className="mt-3 text-muted-foreground text-sm">
+				<p className="text-muted-foreground mt-3 text-sm">
 					You also have {others} pending trade{" "}
 					{others === 1 ? "offer" : "offers"} that ask for something in return.{" "}
 					<Link className="underline underline-offset-4" href="/trading">
@@ -198,12 +198,12 @@ export function GiftsPanel() {
 	return (
 		<section
 			aria-labelledby="send-heading"
-			className="rounded-xl bg-card p-4 sm:p-5"
+			className="bg-card rounded-xl p-4 sm:p-5"
 		>
 			<div className="mb-3 flex flex-wrap items-center justify-between gap-3">
 				<div>
 					<h2
-						className="font-display font-extrabold text-xl uppercase"
+						className="font-display text-xl font-extrabold uppercase"
 						id="send-heading"
 					>
 						Send and gifts

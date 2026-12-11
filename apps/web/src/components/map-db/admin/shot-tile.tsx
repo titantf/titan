@@ -32,12 +32,12 @@ export function ShotTile({
 	return (
 		<li
 			className={cn(
-				"flex flex-col overflow-hidden rounded-lg bg-background",
+				"bg-background flex flex-col overflow-hidden rounded-lg",
 				className
 			)}
 		>
 			<div
-				className="relative aspect-video bg-tint-strong"
+				className="bg-tint-strong relative aspect-video"
 				style={shot.tint ? { backgroundColor: shot.tint } : undefined}
 			>
 				{/* biome-ignore lint/performance/noImgElement: R2 media and pending pictures, not optimisable */}
@@ -53,20 +53,20 @@ export function ShotTile({
 					width={shot.width}
 				/>
 				{isCover ? (
-					<span className="absolute top-2 left-2 rounded-md bg-brand px-1.5 py-0.5 font-semibold text-brand-foreground text-xs">
+					<span className="bg-brand text-brand-foreground absolute top-2 left-2 rounded-md px-1.5 py-0.5 text-xs font-semibold">
 						Cover
 					</span>
 				) : null}
 			</div>
 			<div className="flex flex-1 flex-col gap-2 p-2.5">
 				<div className="min-w-0">
-					<p className="truncate font-medium text-sm">{shotCaption(shot)}</p>
+					<p className="truncate text-sm font-medium">{shotCaption(shot)}</p>
 					<p className="text-muted-foreground text-xs tabular-nums">
 						{KIND[shot.kind]}, {shot.width} x {shot.height},{" "}
 						<RelativeTime date={shot.takenAt} withTitle />
 					</p>
 					{shot.uploadedBy ? (
-						<p className="truncate text-muted-foreground text-xs">
+						<p className="text-muted-foreground truncate text-xs">
 							Uploaded by {shot.uploadedBy.name}
 						</p>
 					) : null}

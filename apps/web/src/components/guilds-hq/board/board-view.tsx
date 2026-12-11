@@ -50,7 +50,7 @@ export function FairScore({
 	line: string;
 }) {
 	return (
-		<div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-tint px-4 py-3">
+		<div className="bg-tint flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-4 py-3">
 			{figures ? (
 				<CountedFigures
 					counted={COUNTED_MEMBERS}

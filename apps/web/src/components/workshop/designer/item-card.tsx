@@ -34,7 +34,7 @@ export function DesignItemCard({
 	return (
 		<div
 			className={cn(
-				"item-frame flex w-full max-w-56 flex-col gap-2 rounded-xl bg-card p-3",
+				"item-frame bg-card flex w-full max-w-56 flex-col gap-2 rounded-xl p-3",
 				className
 			)}
 			{...itemFrame(quality)}
@@ -49,12 +49,12 @@ export function DesignItemCard({
 			</div>
 			<div className="min-w-0 space-y-0.5">
 				<p
-					className="truncate font-semibold text-sm"
+					className="truncate text-sm font-semibold"
 					style={{ color: readableColor(qualityHex(quality)) }}
 				>
 					{shown}
 				</p>
-				<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
+				<p className="text-muted-foreground flex items-center gap-1.5 text-xs">
 					<QualityDot quality={quality} />
 					{quality} {kind.label}
 				</p>
@@ -87,13 +87,13 @@ export function QualityPicker({
 }) {
 	return (
 		<fieldset className="grid gap-2">
-			<legend className="mb-2 font-medium text-sm">Quality</legend>
+			<legend className="mb-2 text-sm font-medium">Quality</legend>
 			<div className="flex flex-wrap gap-1.5">
 				{RARITIES.map((quality) => (
 					<button
 						aria-pressed={quality === value}
 						className={cn(
-							"flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring",
+							"focus-visible:ring-ring flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm outline-none focus-visible:ring-3",
 							quality === value
 								? "bg-tint-strong font-medium"
 								: "bg-tint text-muted-foreground hover:bg-tint-strong"

@@ -39,7 +39,7 @@ function Result({ hash, result }: { hash: string; result: SafeVerify | null }) {
 					<XIcon className="size-4" />
 				)}
 				{result.valid ? "Verified" : "Hash mismatch"}
-				<span className="break-all font-mono text-muted-foreground text-xs">
+				<span className="text-muted-foreground font-mono text-xs break-all">
 					{hash}
 				</span>
 			</p>

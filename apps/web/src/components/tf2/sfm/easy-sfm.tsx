@@ -300,7 +300,7 @@ export function EasySfm() {
 					) : null}
 					{trouble ? (
 						<p
-							className="absolute inset-x-3 bottom-3 max-w-sm rounded-lg bg-black/65 px-3 py-2 font-medium text-sm text-white"
+							className="absolute inset-x-3 bottom-3 max-w-sm rounded-lg bg-black/65 px-3 py-2 text-sm font-medium text-white"
 							role="status"
 						>
 							{trouble}

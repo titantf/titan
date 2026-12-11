@@ -10,8 +10,8 @@ const STRONG = new Set(["Pool (escrow)", "Total"]);
 
 export function Receipt({ lines }: { lines: ReceiptLine[] }) {
 	return (
-		<section aria-label="Cost" className="rounded-xl bg-card p-4">
-			<h2 className="mb-2 font-semibold text-sm">What you pay</h2>
+		<section aria-label="Cost" className="bg-card rounded-xl p-4">
+			<h2 className="mb-2 text-sm font-semibold">What you pay</h2>
 			<dl className="space-y-1">
 				{lines.map((line) => (
 					<div
@@ -26,7 +26,7 @@ export function Receipt({ lines }: { lines: ReceiptLine[] }) {
 							<dt
 								className={cn(
 									"text-muted-foreground",
-									STRONG.has(line.label) && "font-medium text-foreground"
+									STRONG.has(line.label) && "text-foreground font-medium"
 								)}
 							>
 								{line.label}
@@ -42,7 +42,7 @@ export function Receipt({ lines }: { lines: ReceiptLine[] }) {
 							</dd>
 						</div>
 						{line.problem ? (
-							<p className="mt-0.5 flex items-center gap-1 text-warning text-xs">
+							<p className="text-warning mt-0.5 flex items-center gap-1 text-xs">
 								<TriangleAlertIcon className="size-3 shrink-0" />
 								{line.problem}
 							</p>
@@ -50,7 +50,7 @@ export function Receipt({ lines }: { lines: ReceiptLine[] }) {
 					</div>
 				))}
 			</dl>
-			<p className="mt-3 text-muted-foreground text-xs">
+			<p className="text-muted-foreground mt-3 text-xs">
 				The pool is held in escrow and pays each completion. What is left when
 				the job ends comes back to you. The listing fee is not refunded.
 			</p>

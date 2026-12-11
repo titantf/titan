@@ -73,7 +73,7 @@ export function OfferCurrencyInputs({
 				)}
 			</LabeledField>
 			{locked ? (
-				<p className="w-full text-muted-foreground text-xs">
+				<p className="text-muted-foreground w-full text-xs">
 					{CREDITS_FOR_GEMS_MESSAGE}
 				</p>
 			) : null}

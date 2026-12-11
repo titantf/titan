@@ -28,18 +28,18 @@ export function TitlesBand({
 	return (
 		<section
 			aria-label="Titles of the day"
-			className="mx-4 mb-2 flex items-stretch gap-1.5 rounded-2xl bg-card p-1.5"
+			className="bg-card mx-4 mb-2 flex items-stretch gap-1.5 rounded-2xl p-1.5"
 		>
 			<Link
-				className="group flex shrink-0 flex-col justify-center rounded-xl bg-tint px-3 py-1.5 outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+				className="group bg-tint hover:bg-tint-strong focus-visible:ring-ring flex shrink-0 flex-col justify-center rounded-xl px-3 py-1.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
 				href={"/titles" as Route}
 			>
-				<h2 className="font-display font-extrabold text-[15px] uppercase leading-[1.05]">
+				<h2 className="font-display text-[15px] leading-[1.05] font-extrabold uppercase">
 					Titles
 					<br />
 					of the day
 				</h2>
-				<span className="mt-0.5 inline-flex items-center gap-0.5 text-[11px] text-muted-foreground">
+				<span className="text-muted-foreground mt-0.5 inline-flex items-center gap-0.5 text-[11px]">
 					See the races
 					<ChevronRightIcon
 						aria-hidden="true"
@@ -51,7 +51,7 @@ export function TitlesBand({
 				{holders.map((holder) => (
 					<li className="shrink-0" key={holder.id}>
 						<Link
-							className="flex h-full items-center gap-2 rounded-xl px-2 py-1.5 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+							className="hover:bg-tint focus-visible:ring-ring flex h-full items-center gap-2 rounded-xl px-2 py-1.5 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
 							href={profileHref(holder.player.steamId)}
 							prefetch={false}
 							title={`${holder.player.name}: ${titleTooltip({ id: holder.id })}, ${holder.text}`}
@@ -62,7 +62,7 @@ export function TitlesBand({
 							/>
 							<span className="flex min-w-0 flex-col items-start gap-1">
 								<TitleChip label title={{ id: holder.id }} />
-								<span className="max-w-36 truncate font-medium text-[13px] leading-none">
+								<span className="max-w-36 truncate text-[13px] leading-none font-medium">
 									{holder.player.name}
 								</span>
 							</span>

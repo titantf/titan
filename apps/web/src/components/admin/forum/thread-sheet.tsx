@@ -63,7 +63,7 @@ function Message({
 		);
 	}
 	return (
-		<div className="space-y-2 rounded-lg bg-tint p-3">
+		<div className="bg-tint space-y-2 rounded-lg p-3">
 			<p className="font-medium">Could not load the text</p>
 			<p className="text-muted-foreground">
 				{errorMessage(error, "Check your connection and try again.")}
@@ -199,10 +199,10 @@ export function ThreadSheet({
 				<>
 					<ThreadPills row={shown} withReason={false} />
 					{removal ? (
-						<div className="rounded-lg bg-tint p-3">
+						<div className="bg-tint rounded-lg p-3">
 							<p className="font-medium tabular-nums">{removal}</p>
 							{shown.state === "removedByStaff" ? (
-								<p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">
+								<p className="text-muted-foreground mt-1 break-words whitespace-pre-wrap">
 									Reason: {shown.removalReason ?? "None given"}
 								</p>
 							) : null}
@@ -218,7 +218,7 @@ export function ThreadSheet({
 					<div className="flex flex-wrap gap-x-5 gap-y-2">
 						<SiteLink href={shown.href} />
 						<Link
-							className="font-medium text-brand-text underline-offset-4 hover:underline"
+							className="text-brand-text font-medium underline-offset-4 hover:underline"
 							href={
 								`/admin/forum?view=replies&state=all&thread=${shown.id}` as Route
 							}

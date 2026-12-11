@@ -75,7 +75,7 @@ export function AdminRuns() {
 							<TableRow key={row.id}>
 								<TableCell>
 									{row.player.name}
-									<span className="block text-muted-foreground text-xs">
+									<span className="text-muted-foreground block text-xs">
 										{row.player.steamId}
 									</span>
 								</TableCell>

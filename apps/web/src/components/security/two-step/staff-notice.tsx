@@ -24,12 +24,12 @@ export function StaffTwoStepBanner({
 	return (
 		<section
 			aria-label="Two-step verification is required for staff"
-			className="flex flex-col gap-3 rounded-xl bg-warning/15 p-3 sm:flex-row sm:items-center sm:p-4"
+			className="bg-warning/15 flex flex-col gap-3 rounded-xl p-3 sm:flex-row sm:items-center sm:p-4"
 		>
 			<div className="flex min-w-0 flex-1 items-start gap-3">
 				<TwoStepShield className="h-10 w-9" state="off" />
 				<div className="min-w-0 space-y-0.5">
-					<p className="font-semibold text-sm">
+					<p className="text-sm font-semibold">
 						Staff accounts must use two-step verification
 					</p>
 					<p className="text-sm">
@@ -60,11 +60,11 @@ export function StaffTwoStepBlocked({ roleLabel }: { roleLabel: string }) {
 			<TwoStepShield className="h-28 w-[6.2rem]" state="off" />
 			<div className="space-y-2">
 				<p className="text-muted-foreground text-sm">Staff console</p>
-				<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+				<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase">
 					Locked until you turn on two-step verification
 				</h1>
 			</div>
-			<p className="max-w-md text-balance text-sm">
+			<p className="max-w-md text-sm text-balance">
 				A {roleLabel} can ban players and change items and credits. Someone who
 				steals your session could do the same. So every staff account needs a
 				second step: a 6-digit code from an authenticator app on your phone.
@@ -74,7 +74,7 @@ export function StaffTwoStepBlocked({ roleLabel }: { roleLabel: string }) {
 				<Link
 					className={cn(
 						buttonVariants(),
-						"h-11 rounded-full bg-brand px-5 font-bold text-[15px] text-brand-foreground hover:bg-brand/90"
+						"bg-brand text-brand-foreground hover:bg-brand/90 h-11 rounded-full px-5 text-[15px] font-bold"
 					)}
 					href={SECURITY_HREF}
 				>
@@ -84,7 +84,7 @@ export function StaffTwoStepBlocked({ roleLabel }: { roleLabel: string }) {
 					Back to the site
 				</Link>
 			</div>
-			<p className="max-w-md text-muted-foreground text-xs">
+			<p className="text-muted-foreground max-w-md text-xs">
 				Your role and everything else on the site are unchanged. The console
 				opens again as soon as it is on.
 			</p>

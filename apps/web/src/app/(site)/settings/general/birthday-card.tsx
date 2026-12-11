@@ -163,7 +163,7 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 				}`}
 				label="On the day"
 			>
-				<span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 font-medium text-sm">
+				<span className="bg-muted inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium">
 					<PlayerName birthday nameColor={data.plus.nameColor}>
 						{data.identity.name}
 					</PlayerName>

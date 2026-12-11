@@ -30,7 +30,7 @@ export function PaletteField({
 	return (
 		<fieldset className="grid gap-2">
 			<legend className="mb-2 flex w-full items-baseline justify-between gap-3">
-				<span className="font-medium text-sm">{label}</span>
+				<span className="text-sm font-medium">{label}</span>
 				<span className="text-muted-foreground text-sm">
 					{selected ? selected.name : "Pick one of the game's 16"}
 				</span>
@@ -53,7 +53,7 @@ export function PaletteField({
 						<span className="sr-only">{color.name}</span>
 						<span
 							aria-hidden
-							className="aspect-square w-full max-w-9 rounded-full ring-offset-2 ring-offset-[#1a1612] transition-transform group-hover:scale-105 peer-checked:scale-110 peer-checked:ring-2 peer-checked:ring-white peer-focus-visible:ring-3 peer-focus-visible:ring-ring motion-reduce:transition-none"
+							className="peer-focus-visible:ring-ring aspect-square w-full max-w-9 rounded-full ring-offset-2 ring-offset-[#1a1612] transition-transform group-hover:scale-105 peer-checked:scale-110 peer-checked:ring-2 peer-checked:ring-white peer-focus-visible:ring-3 motion-reduce:transition-none"
 							style={{ backgroundColor: color.hex }}
 						/>
 					</label>

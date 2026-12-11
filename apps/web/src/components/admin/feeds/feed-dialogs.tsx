@@ -32,13 +32,13 @@ function Choice({
 }) {
 	return (
 		<label
-			className="flex cursor-pointer gap-3 rounded-xl bg-tint px-3.5 py-3 has-data-checked:bg-tint-strong"
+			className="bg-tint has-data-checked:bg-tint-strong flex cursor-pointer gap-3 rounded-xl px-3.5 py-3"
 			htmlFor={id}
 		>
 			<RadioGroupItem className="mt-0.5" id={id} value={value} />
 			<span className="min-w-0">
-				<span className="block font-medium text-sm">{title}</span>
-				<span className="block text-muted-foreground text-xs">{children}</span>
+				<span className="block text-sm font-medium">{title}</span>
+				<span className="text-muted-foreground block text-xs">{children}</span>
 			</span>
 		</label>
 	);
@@ -99,7 +99,7 @@ export function FeedDeleteDialog({
 					</Choice>
 				</RadioGroup>
 				<DialogFooter className="items-center gap-3">
-					<p className="mr-auto text-muted-foreground text-xs">
+					<p className="text-muted-foreground mr-auto text-xs">
 						Written to the staff audit log.
 					</p>
 					<Button onClick={() => onOpenChange(false)} variant="outline">

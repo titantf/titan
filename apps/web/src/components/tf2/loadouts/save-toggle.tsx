@@ -28,7 +28,7 @@ export function SaveCount({
 	return (
 		<span
 			className={cn(
-				"inline-flex h-7 shrink-0 items-center gap-1 px-1 text-[0.8rem] text-muted-foreground",
+				"text-muted-foreground inline-flex h-7 shrink-0 items-center gap-1 px-1 text-[0.8rem]",
 				className
 			)}
 			title={countLabel(count, "save")}
@@ -103,7 +103,7 @@ export function SaveToggle({
 			}
 			aria-pressed={kept}
 			className={cn(
-				"shrink-0 aria-pressed:bg-primary aria-pressed:text-primary-foreground",
+				"aria-pressed:bg-primary aria-pressed:text-primary-foreground shrink-0",
 				className
 			)}
 			disabled={toggle.isPending}

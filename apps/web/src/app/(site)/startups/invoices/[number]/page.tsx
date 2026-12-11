@@ -84,7 +84,7 @@ export default async function InvoicePage({
 			{view.pay ? (
 				<Card className="mb-4" size="sm">
 					<CardContent className="flex flex-wrap items-start justify-between gap-3">
-						<p className="max-w-md text-muted-foreground text-sm">
+						<p className="text-muted-foreground max-w-md text-sm">
 							This invoice is unpaid. Pay via PayPal (USD) or a Steam trade
 							offer
 							{view.pay.keys

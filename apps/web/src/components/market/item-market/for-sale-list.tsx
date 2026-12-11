@@ -49,7 +49,7 @@ export function ForSaleList({
 	return (
 		<Panel aside={`${count} listed`} id="for-sale" title="For sale">
 			{listings.length === 0 ? (
-				<p className="px-4 py-8 text-center text-muted-foreground text-sm">
+				<p className="text-muted-foreground px-4 py-8 text-center text-sm">
 					Nobody is selling this item right now.
 				</p>
 			) : (
@@ -66,7 +66,7 @@ export function ForSaleList({
 				>
 					{listings.map((listing) => (
 						<li
-							className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-muted"
+							className="hover:bg-muted flex items-center gap-3 rounded-xl px-2 py-2 transition-colors"
 							key={listing.id}
 						>
 							<div className="min-w-0 flex-1 space-y-0.5 text-sm">
@@ -96,7 +96,7 @@ export function ForSaleList({
 				</ul>
 			)}
 			{short > 0 ? (
-				<p className="mx-2 mt-1 rounded-xl bg-muted px-3 py-2 text-muted-foreground text-xs">
+				<p className="bg-muted text-muted-foreground mx-2 mt-1 rounded-xl px-3 py-2 text-xs">
 					You need {formatCredits(short)} more for the cheapest one.
 				</p>
 			) : null}

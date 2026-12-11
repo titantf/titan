@@ -111,7 +111,7 @@ function ItemTextEditor({
 	const unchanged = text === (saved ?? "");
 	return (
 		<form
-			className="space-y-2 rounded-lg bg-muted/60 p-3"
+			className="bg-muted/60 space-y-2 rounded-lg p-3"
 			onSubmit={(event) => {
 				event.preventDefault();
 				if (!problem && text !== "" && !unchanged) {

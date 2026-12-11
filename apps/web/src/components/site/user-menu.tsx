@@ -98,14 +98,14 @@ function AccountAvatar({ className, me }: { className: string; me: Me }) {
 function Identity({ me }: { me: Me }) {
 	return (
 		<span className="flex min-w-0 flex-1 flex-col text-left">
-			<span className="truncate font-bold text-base text-foreground leading-5">
+			<span className="text-foreground truncate text-base leading-5 font-bold">
 				{me.user.name}
 			</span>
-			<span className="mt-1 flex items-center gap-1.5 text-muted-foreground text-xs">
+			<span className="text-muted-foreground mt-1 flex items-center gap-1.5 text-xs">
 				<LevelBadge kind="career" level={me.level} size={18} />
 				<span className="font-mono">Level {me.level}</span>
 				{me.plus ? (
-					<span className="rounded-full bg-brand/15 px-1.5 py-px font-semibold text-[11px] text-brand">
+					<span className="bg-brand/15 text-brand rounded-full px-1.5 py-px text-[11px] font-semibold">
 						Titan+
 					</span>
 				) : null}
@@ -154,15 +154,15 @@ export function UserMenu({
 			{variant === "row" ? (
 				<>
 					<span className="rail-label min-w-0 flex-1 pl-1 text-left">
-						<span className="block truncate font-bold text-sm leading-5">
+						<span className="block truncate text-sm leading-5 font-bold">
 							{me.user.name}
 						</span>
-						<span className="block truncate font-normal text-muted-foreground text-xs">
+						<span className="text-muted-foreground block truncate text-xs font-normal">
 							Level {me.level}
 							{me.plus ? " · Titan+" : ""}
 						</span>
 					</span>
-					<EllipsisIcon className="rail-label mr-3.5 text-muted-foreground" />
+					<EllipsisIcon className="rail-label text-muted-foreground mr-3.5" />
 				</>
 			) : null}
 		</>
@@ -201,14 +201,14 @@ function AccountDropdown({
 				side={variant === "row" ? "top" : "bottom"}
 			>
 				{/* Who you are and what you hold. The row opens the profile. */}
-				<div className="rounded-xl bg-muted p-1.5">
+				<div className="bg-muted rounded-xl p-1.5">
 					<DropdownMenuItem
 						className="gap-3 rounded-lg p-1.5"
 						onClick={() => router.push(profileLink)}
 					>
 						<AccountAvatar className="size-11" me={me} />
 						<Identity me={me} />
-						<span className="flex items-center gap-0.5 text-muted-foreground text-xs">
+						<span className="text-muted-foreground flex items-center gap-0.5 text-xs">
 							Profile
 							<ChevronRightIcon aria-hidden="true" className="size-3.5" />
 						</span>
@@ -250,7 +250,7 @@ function AccountDropdown({
 							>
 								{THEMES.map((option) => (
 									<DropdownMenuRadioItem
-										className="gap-2.5 rounded-lg py-1.5 [&_svg]:text-muted-foreground"
+										className="[&_svg]:text-muted-foreground gap-2.5 rounded-lg py-1.5"
 										key={option.id}
 										value={option.id}
 									>
@@ -266,7 +266,7 @@ function AccountDropdown({
 							<span className={MENU_TILE}>
 								<span
 									aria-hidden="true"
-									className="size-3.5 rounded-full bg-brand"
+									className="bg-brand size-3.5 rounded-full"
 								/>
 							</span>
 							Accent colour
@@ -333,15 +333,15 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 				showCloseButton={false}
 			>
 				<DialogTitle className="sr-only">Account</DialogTitle>
-				<div className="rounded-2xl bg-muted p-2">
+				<div className="bg-muted rounded-2xl p-2">
 					<Link
-						className="flex items-center gap-3 rounded-xl p-1.5 outline-none hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/[0.08]"
+						className="hover:bg-foreground/[0.05] focus-visible:ring-ring active:bg-foreground/[0.08] flex items-center gap-3 rounded-xl p-1.5 outline-none focus-visible:ring-2"
 						href={profileLink}
 						onClick={close}
 					>
 						<AccountAvatar className="size-12" me={me} />
 						<Identity me={me} />
-						<span className="flex items-center gap-0.5 text-muted-foreground text-xs">
+						<span className="text-muted-foreground flex items-center gap-0.5 text-xs">
 							Profile
 							<ChevronRightIcon aria-hidden="true" className="size-4" />
 						</span>
@@ -349,7 +349,7 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 					<BalanceTiles balances={me.balances} className="mt-1.5" />
 				</div>
 				{hasRole(me.user.role, "mod") ? (
-					<div className="rounded-2xl bg-muted/70 p-1">
+					<div className="bg-muted/70 rounded-2xl p-1">
 						<Link className={SHEET_ROW} href="/admin" onClick={close}>
 							<span className={MENU_TILE}>
 								<ShieldIcon />
@@ -359,16 +359,16 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 					</div>
 				) : null}
 				<AccountSections onNavigate={close} viewer={me.user} />
-				<div className="flex flex-col gap-2.5 rounded-2xl bg-muted/70 p-2.5">
+				<div className="bg-muted/70 flex flex-col gap-2.5 rounded-2xl p-2.5">
 					<div className="flex items-center justify-between gap-2">
-						<span className="font-medium text-sm">Theme</span>
-						<div className="flex rounded-full bg-background/70 p-0.5 dark:bg-background/45">
+						<span className="text-sm font-medium">Theme</span>
+						<div className="bg-background/70 dark:bg-background/45 flex rounded-full p-0.5">
 							{THEMES.map((option) => (
 								<button
 									aria-label={option.name}
 									aria-pressed={current === option.id}
 									className={cn(
-										"grid h-8 w-10 place-items-center rounded-full text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4",
+										"text-muted-foreground focus-visible:ring-ring grid h-8 w-10 place-items-center rounded-full outline-none focus-visible:ring-2 [&_svg]:size-4",
 										current === option.id && "bg-foreground text-background"
 									)}
 									key={option.id}
@@ -381,14 +381,14 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 						</div>
 					</div>
 					<div className="flex flex-col gap-2">
-						<span className="font-medium text-sm">Accent colour</span>
+						<span className="text-sm font-medium">Accent colour</span>
 						<div className="grid grid-cols-6 justify-items-center gap-y-2">
 							{ACCENTS.map((option) => (
 								<button
 									aria-label={option.name}
 									aria-pressed={look.accent === option.id}
 									className={cn(
-										"grid size-9 place-items-center rounded-full text-white outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted",
+										"focus-visible:ring-ring focus-visible:ring-offset-muted grid size-9 place-items-center rounded-full text-white outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
 										option.swatch
 									)}
 									key={option.id}
@@ -408,7 +408,7 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 					</div>
 				</div>
 				<button
-					className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-destructive/10 font-semibold text-destructive text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-destructive/15"
+					className="bg-destructive/10 text-destructive focus-visible:ring-ring active:bg-destructive/15 flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold outline-none focus-visible:ring-2"
 					onClick={signOut}
 					type="button"
 				>

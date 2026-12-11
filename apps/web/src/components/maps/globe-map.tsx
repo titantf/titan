@@ -456,12 +456,12 @@ export function GlobeMap({
 					aria-hidden="true"
 					className="pointer-events-none absolute inset-0 flex items-center justify-center"
 				>
-					<span className="aspect-square h-[78%] animate-pulse rounded-full bg-tint-strong motion-reduce:animate-none" />
+					<span className="bg-tint-strong aspect-square h-[78%] animate-pulse rounded-full motion-reduce:animate-none" />
 				</div>
 			)}
 			{tip ? (
 				<div
-					className="pointer-events-none absolute z-10 rounded-lg bg-foreground px-2.5 py-1.5 text-background text-xs shadow-lg"
+					className="bg-foreground text-background pointer-events-none absolute z-10 rounded-lg px-2.5 py-1.5 text-xs shadow-lg"
 					style={{ left: tip.x, maxWidth: TIP_WIDTH, top: tip.y }}
 				>
 					<p className="font-semibold">{tip.name}</p>

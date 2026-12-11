@@ -89,16 +89,16 @@ export function Chapter({
 	return (
 		<section
 			aria-labelledby={`${chapter.id}-title`}
-			className="scroll-mt-16 @2xl:px-5 px-3 @2xl:pt-5 pt-3"
+			className="scroll-mt-16 px-3 pt-3 @2xl:px-5 @2xl:pt-5"
 			id={chapter.id}
 		>
 			<div
 				className={cn(
-					"overflow-hidden rounded-[28px] @2xl:px-9 px-5 @2xl:pt-10 pt-7 @2xl:pb-9 pb-6",
+					"overflow-hidden rounded-[28px] px-5 pt-7 pb-6 @2xl:px-9 @2xl:pt-10 @2xl:pb-9",
 					team.block
 				)}
 			>
-				<div className="grid @4xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] items-center gap-x-9 gap-y-6">
+				<div className="grid items-center gap-x-9 gap-y-6 @4xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
 					<div>
 						<p className={KICKER}>
 							Chapter 0{index + 1} <span className="opacity-50">/</span>{" "}
@@ -113,7 +113,7 @@ export function Chapter({
 						>
 							{chapter.title}
 						</h2>
-						<p className="mt-5 max-w-2xl font-medium text-[clamp(1.05rem,2.4cqw,1.3rem)] leading-snug">
+						<p className="mt-5 max-w-2xl text-[clamp(1.05rem,2.4cqw,1.3rem)] leading-snug font-medium">
 							{lead}
 						</p>
 					</div>
@@ -157,11 +157,11 @@ function Ticker() {
 		</ul>
 	);
 	return (
-		<div className="overflow-hidden @2xl:rounded-[18px] bg-[var(--tl-ink)] py-3.5 text-[var(--tl-cream)]">
+		<div className="overflow-hidden bg-[var(--tl-ink)] py-3.5 text-[var(--tl-cream)] @2xl:rounded-[18px]">
 			<div
 				className={cn(
 					DISPLAY,
-					"tl-ticker flex w-max whitespace-nowrap text-xl tracking-[0.08em]"
+					"tl-ticker flex w-max text-xl tracking-[0.08em] whitespace-nowrap"
 				)}
 			>
 				{line(false)}
@@ -176,7 +176,7 @@ export function TickerBand() {
 	return (
 		// overflow-x-clip: the snow is wider than the inset ticker; clip its
 		// sides only, so it still piles up above the ticker's top edge.
-		<div className={cn("relative @2xl:mt-5 overflow-x-clip", LANDING_INSET)}>
+		<div className={cn("relative overflow-x-clip @2xl:mt-5", LANDING_INSET)}>
 			<SeasonalSeparator edge="top" lights={false} />
 			<Ticker />
 		</div>
@@ -189,19 +189,19 @@ export function ChapterIndex({ chapters }: { chapters: Chapters }) {
 		<nav
 			aria-label="Chapters"
 			className={cn(
-				"grid grid-cols-2 gap-2 @2xl:px-5 px-3 @2xl:pt-5 pt-3",
+				"grid grid-cols-2 gap-2 px-3 pt-3 @2xl:px-5 @2xl:pt-5",
 				INDEX_COLUMNS[chapters.length]
 			)}
 		>
 			{chapters.map((chapter, index) => (
 				<a
 					className={cn(
-						"group @container flex items-end justify-between gap-2 rounded-[18px] px-4 pt-8 pb-3 outline-none transition-transform hover:-translate-y-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+						"group focus-visible:ring-ring focus-visible:ring-offset-background @container flex items-end justify-between gap-2 rounded-[18px] px-4 pt-8 pb-3 transition-transform outline-none hover:-translate-y-1 focus-visible:ring-2 focus-visible:ring-offset-2",
 						TEAM[chapter.team].block,
 						// Three tiles on a phone: the last one spans the row.
 						chapters.length % 2 === 1 &&
 							index === chapters.length - 1 &&
-							"@2xl:col-span-1 col-span-2"
+							"col-span-2 @2xl:col-span-1"
 					)}
 					href={`#${chapter.id}`}
 					key={chapter.id}

@@ -44,7 +44,7 @@ const itemClass = (active: boolean) =>
 	cn(
 		"flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",
 		active
-			? "bg-muted font-medium text-foreground"
+			? "bg-muted text-foreground font-medium"
 			: "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
 	);
 
@@ -64,14 +64,14 @@ export function ForumNav({
 	return (
 		<nav aria-label="Forum" className="space-y-5">
 			<Link
-				className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary font-medium text-primary-foreground text-sm transition-colors hover:bg-primary/80"
+				className="bg-primary text-primary-foreground hover:bg-primary/80 flex h-9 w-full items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors"
 				href={"/forum/new" as Route}
 			>
 				<PlusIcon className="size-4" />
 				New Thread
 			</Link>
 			<div className="space-y-1">
-				<p className="px-2 font-medium text-muted-foreground text-xs uppercase tracking-wider">
+				<p className="text-muted-foreground px-2 text-xs font-medium tracking-wider uppercase">
 					Feeds
 				</p>
 				{FEED_ITEMS.map(({ feed, icon: Icon }) => (
@@ -86,7 +86,7 @@ export function ForumNav({
 				))}
 			</div>
 			<div className="space-y-1">
-				<p className="px-2 font-medium text-muted-foreground text-xs uppercase tracking-wider">
+				<p className="text-muted-foreground px-2 text-xs font-medium tracking-wider uppercase">
 					Tags
 				</p>
 				<Link className={itemClass(activeCategory === null)} href="/forum">
@@ -102,7 +102,7 @@ export function ForumNav({
 					>
 						<span
 							aria-hidden
-							className="ml-1 size-2 rounded-full bg-muted-foreground"
+							className="bg-muted-foreground ml-1 size-2 rounded-full"
 							style={{ backgroundColor: hexColor(c.color) }}
 						/>
 						<span className="ml-0.5 truncate">{c.name}</span>

@@ -98,7 +98,7 @@ export function AdminGrant({ me }: { me: { steamId: string } }) {
 				/>
 			</div>
 			<fieldset className="space-y-2">
-				<legend className="font-medium text-sm">Rarity</legend>
+				<legend className="text-sm font-medium">Rarity</legend>
 				<div className="flex flex-wrap gap-2">
 					{CHEMISTRY_RARITIES.map((r) => (
 						<Button

@@ -94,10 +94,10 @@ export function SeasonHero({
 				size="lg"
 			/>
 			<div className="relative z-10 max-w-lg space-y-4 pr-28 sm:pr-40">
-				<p className="font-bold text-[13px] text-white/70 uppercase tracking-[0.18em]">
+				<p className="text-[13px] font-bold tracking-[0.18em] text-white/70 uppercase">
 					Season {season.number}
 				</p>
-				<h1 className="season-hero-title font-display font-extrabold text-[clamp(2.6rem,10vw,4.5rem)] uppercase leading-[0.88]">
+				<h1 className="season-hero-title font-display text-[clamp(2.6rem,10vw,4.5rem)] leading-[0.88] font-extrabold uppercase">
 					{theme.name}
 				</h1>
 				{xmas ? (
@@ -105,7 +105,7 @@ export function SeasonHero({
 						Gifts for the bold. Coal for the campers.
 					</p>
 				) : null}
-				<div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 font-semibold text-sm backdrop-blur-sm">
+				<div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 text-sm font-semibold backdrop-blur-sm">
 					<ClockIcon aria-hidden="true" className="size-4" />
 					{frozen ? "Final standings" : `Ends in ${left}`}
 				</div>
@@ -154,13 +154,13 @@ function Standing({
 			<LevelBadge level={standing.level} size="lg" />
 			<div className="min-w-0 flex-1 space-y-2.5">
 				<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-					<p className="font-bold text-lg">
+					<p className="text-lg font-bold">
 						Level {standing.level}
-						<span className="ml-2 font-semibold text-sm text-white/60">
+						<span className="ml-2 text-sm font-semibold text-white/60">
 							{tier.name}
 						</span>
 					</p>
-					<p className="font-semibold text-sm text-white/80">
+					<p className="text-sm font-semibold text-white/80">
 						#{standing.rank} worldwide
 						{standing.country && standing.countryRank
 							? `, #${standing.countryRank} in ${standing.country.name}`

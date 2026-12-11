@@ -71,7 +71,7 @@ export function ItemTooltip({
 						{item ? `${item.quality} ${plainText(item.name)}` : "Unknown item"}
 					</p>
 					{item?.description ? (
-						<p className="whitespace-pre-line text-xs opacity-80">
+						<p className="text-xs whitespace-pre-line opacity-80">
 							{item.description.replaceAll("\\n", "\n")}
 						</p>
 					) : null}

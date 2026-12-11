@@ -98,7 +98,7 @@ export function FarmFriendsSheet({
 								)}
 							</span>
 							<div className="min-w-0 flex-1 space-y-0.5">
-								<p className="truncate font-semibold text-sm">
+								<p className="truncate text-sm font-semibold">
 									{friend.who ?? friend.name}
 								</p>
 								<p className="tf-sheet-soft truncate text-xs">
@@ -166,7 +166,7 @@ export function FarmDailySheet({
 }) {
 	const words = checkInSeedText(seeds);
 	const seedCount = (
-		<p className="font-display font-extrabold text-base uppercase leading-none">
+		<p className="font-display text-base leading-none font-extrabold uppercase">
 			{words.count}
 		</p>
 	);
@@ -181,7 +181,7 @@ export function FarmDailySheet({
 			<div className="grid grid-cols-2">
 				<div className="tf-sheet-shelf flex flex-col items-center gap-2 p-5 text-center">
 					<TowerArt className="h-20 w-auto" />
-					<p className="font-display font-extrabold text-2xl tabular-nums leading-none">
+					<p className="font-display text-2xl leading-none font-extrabold tabular-nums">
 						+{formatNumber(drips)}
 					</p>
 					<p className="tf-sheet-soft text-xs">bonus drips in the tank</p>

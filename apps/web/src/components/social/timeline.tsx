@@ -33,7 +33,7 @@ function Title({
 }) {
 	return (
 		<div className="flex items-end justify-between gap-3 px-4 pb-3">
-			<h1 className="font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+			<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold uppercase">
 				{children}
 			</h1>
 			{action}
@@ -61,7 +61,7 @@ export async function Timeline({ variant }: { variant: "home" | "activity" }) {
 		<Title
 			action={
 				<a
-					className="inline-flex items-center gap-1.5 self-center rounded-full px-3 py-1 font-semibold text-muted-foreground text-sm outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+					className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring inline-flex items-center gap-1.5 self-center rounded-full px-3 py-1 text-sm font-semibold transition-colors outline-none focus-visible:ring-2"
 					href="/api/social/rss/activity"
 				>
 					<RssIcon aria-hidden="true" className="size-4" /> RSS
@@ -88,18 +88,18 @@ export async function Timeline({ variant }: { variant: "home" | "activity" }) {
 				{heading}
 				{home?.viewer?.needsSetup ? (
 					<Link
-						className="group mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-brand/10 px-4 py-3 outline-none transition-colors hover:bg-brand/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+						className="group bg-brand/10 hover:bg-brand/15 focus-visible:ring-ring mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
 						href={"/setup" as Route}
 					>
 						<span>
-							<span className="block font-bold text-[15px]">
+							<span className="block text-[15px] font-bold">
 								Welcome to the new site
 							</span>
-							<span className="block text-muted-foreground text-sm">
+							<span className="text-muted-foreground block text-sm">
 								Take a quick tour of what changed and set up your profile.
 							</span>
 						</span>
-						<span className="inline-flex shrink-0 items-center gap-1 font-bold text-brand-text text-sm">
+						<span className="text-brand-text inline-flex shrink-0 items-center gap-1 text-sm font-bold">
 							Get started
 							<ArrowRightIcon
 								aria-hidden="true"
@@ -126,7 +126,7 @@ export async function Timeline({ variant }: { variant: "home" | "activity" }) {
 				    while the server list is open. */}
 				<OpenSection href="/servers">
 					<Link
-						className="mx-4 mb-1 flex items-center gap-2.5 rounded-full bg-muted/60 px-4 py-2.5 text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset xl:hidden"
+						className="bg-muted/60 hover:bg-muted focus-visible:ring-ring mx-4 mb-1 flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset xl:hidden"
 						// The quiet look has no right column: this line shows on wide screens too.
 						data-quiet-flat=""
 						data-quiet-show=""
@@ -143,14 +143,14 @@ export async function Timeline({ variant }: { variant: "home" | "activity" }) {
 						</span>
 						<ArrowRightIcon
 							aria-hidden="true"
-							className="size-4 text-muted-foreground"
+							className="text-muted-foreground size-4"
 						/>
 					</Link>
 				</OpenSection>
 				<ActivityFeed initial={initial ?? undefined} showComposer showScope />
 			</div>
 			<aside className="hidden w-[380px] shrink-0 xl:block" data-side-panel="">
-				<div className="sticky top-(--page-top) max-h-[calc(100svh-var(--page-top))] overflow-y-auto overscroll-contain pr-1.5 pl-5 [scrollbar-gutter:stable]">
+				<div className="sticky top-(--page-top) max-h-[calc(100svh-var(--page-top))] [scrollbar-gutter:stable] overflow-y-auto overscroll-contain pr-1.5 pl-5">
 					<HomeRail
 						announcements={variant}
 						home={home}

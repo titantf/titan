@@ -82,18 +82,18 @@ export default async function SponsorshipPage({
 					title="YouTube sponsorship"
 				/>
 				<div className="mb-6 grid gap-3 md:grid-cols-2">
-					<div className="space-y-3 rounded-2xl bg-card p-5">
+					<div className="bg-card space-y-3 rounded-2xl p-5">
 						<h2 className={SIDE_TITLE}>Requirements</h2>
-						<ul className="space-y-1.5 text-muted-foreground text-sm">
+						<ul className="text-muted-foreground space-y-1.5 text-sm">
 							{REQUIREMENTS.map((r) => (
 								<li className="flex gap-2" key={r}>
-									<CheckIcon className="mt-0.5 size-4 shrink-0 text-foreground" />
+									<CheckIcon className="text-foreground mt-0.5 size-4 shrink-0" />
 									{r}
 								</li>
 							))}
 						</ul>
 					</div>
-					<div className="space-y-3 rounded-2xl bg-card p-5">
+					<div className="bg-card space-y-3 rounded-2xl p-5">
 						<h2 className={SIDE_TITLE}>Rates</h2>
 						<ul className="space-y-2 text-sm">
 							{RATES.map((r) => (
@@ -101,7 +101,7 @@ export default async function SponsorshipPage({
 									{r.ok ? (
 										<CheckIcon className="mt-0.5 size-4 shrink-0" />
 									) : (
-										<XIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+										<XIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
 									)}
 									<div>
 										<div className="font-medium">{r.title}</div>
@@ -112,7 +112,7 @@ export default async function SponsorshipPage({
 						</ul>
 					</div>
 				</div>
-				<div className="rounded-2xl bg-card p-5 md:p-6">
+				<div className="bg-card rounded-2xl p-5 md:p-6">
 					<YoutubeSponsorshipForm />
 				</div>
 			</PageContainer>

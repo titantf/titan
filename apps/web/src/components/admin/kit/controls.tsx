@@ -33,7 +33,7 @@ export function SearchField({
 		<div className={cn("relative min-w-56 flex-1", className)}>
 			<SearchIcon
 				aria-hidden
-				className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+				className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
 			/>
 			<Input
 				aria-label={label}
@@ -46,7 +46,7 @@ export function SearchField({
 			{value ? (
 				<button
 					aria-label="Clear search"
-					className="absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-tint-strong hover:text-foreground"
+					className="text-muted-foreground hover:bg-tint-strong hover:text-foreground absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full"
 					onClick={() => onChange("")}
 					type="button"
 				>
@@ -85,7 +85,7 @@ export function FilterChips<T extends string>({
 		<div
 			aria-label={label}
 			className={cn(
-				"-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]",
+				"-mx-1 flex max-w-full [scrollbar-width:none] gap-1 overflow-x-auto px-1 py-1",
 				className
 			)}
 			role="radiogroup"
@@ -97,7 +97,7 @@ export function FilterChips<T extends string>({
 					<button
 						aria-checked={active}
 						className={cn(
-							"flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+							"focus-visible:ring-ring flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2",
 							active
 								? "bg-foreground text-background"
 								: "bg-tint text-muted-foreground hover:bg-tint-strong hover:text-foreground"
@@ -165,7 +165,7 @@ export function Pager({
 	const from = (page - 1) * limit + 1;
 	const to = Math.min(total, page * limit);
 	return (
-		<div className="flex items-center justify-between gap-3 text-muted-foreground text-sm">
+		<div className="text-muted-foreground flex items-center justify-between gap-3 text-sm">
 			<span className="tabular-nums">
 				{formatNumber(from)} to {formatNumber(to)} of {formatNumber(total)}{" "}
 				{total === 1 ? noun : `${noun}s`}

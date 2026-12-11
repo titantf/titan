@@ -66,7 +66,7 @@ export function DropsView({
 			<DropsSummaryPanel summary={summary} />
 			<section aria-labelledby="drops-latest-title" className="space-y-3">
 				<h2
-					className="font-display font-extrabold text-2xl uppercase leading-none"
+					className="font-display text-2xl leading-none font-extrabold uppercase"
 					id="drops-latest-title"
 				>
 					Latest finds
@@ -80,7 +80,7 @@ export function DropsView({
 				/>
 			</section>
 			{historyOn ? (
-				<section className="rounded-3xl bg-card p-4 sm:p-6">
+				<section className="bg-card rounded-3xl p-4 sm:p-6">
 					<SerialLookup />
 				</section>
 			) : null}

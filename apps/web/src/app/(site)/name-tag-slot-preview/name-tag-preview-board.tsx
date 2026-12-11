@@ -32,7 +32,7 @@ function DyeSlots() {
 			label={label}
 			onClick={() => toast.info(`${label} is not part of this preview.`)}
 		>
-			<PlusIcon className="size-5 text-muted-foreground" />
+			<PlusIcon className="text-muted-foreground size-5" />
 		</SlotTile>
 	));
 }

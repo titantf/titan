@@ -234,8 +234,8 @@ export function BulkDialog({
 							{form.error("bulk-sale")}
 						</Field>
 					) : null}
-					<div className="rounded-lg bg-tint p-3">
-						<p className="font-medium text-sm">
+					<div className="bg-tint rounded-lg p-3">
+						<p className="text-sm font-medium">
 							{changing} of {countLabel(rows.length, "selected item")} will
 							change
 						</p>
@@ -249,7 +249,7 @@ export function BulkDialog({
 									{"change" in plan ? (
 										<span className="shrink-0 tabular-nums">{plan.change}</span>
 									) : (
-										<span className="shrink-0 text-muted-foreground">
+										<span className="text-muted-foreground shrink-0">
 											Skipped: {plan.skip}
 										</span>
 									)}
@@ -307,13 +307,13 @@ export function BulkBar({
 	return (
 		<div
 			aria-label="Actions for the selected items"
-			className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 rounded-xl bg-tint-strong p-3 md:bottom-3"
+			className="bg-tint-strong sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 rounded-xl p-3 md:bottom-3"
 			role="toolbar"
 		>
-			<span className="mr-auto font-medium text-sm tabular-nums">
+			<span className="mr-auto text-sm font-medium tabular-nums">
 				{countLabel(count, "item")} selected
 				{over ? (
-					<span className="block font-normal text-muted-foreground text-xs">
+					<span className="text-muted-foreground block text-xs font-normal">
 						One action changes at most {STAFF_ITEM_BULK_MAX} items. Select
 						fewer.
 					</span>

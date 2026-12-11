@@ -44,8 +44,8 @@ function OwnerTools({
 }) {
 	const name = nameOf(item);
 	return (
-		<div className="flex items-center justify-between gap-1 rounded-lg bg-tint p-1">
-			<span className="px-1.5 font-semibold text-muted-foreground text-xs tabular-nums">
+		<div className="bg-tint flex items-center justify-between gap-1 rounded-lg p-1">
+			<span className="text-muted-foreground px-1.5 text-xs font-semibold tabular-nums">
 				<span className="sr-only">Position </span>
 				{index + 1}
 				<span className="sr-only"> of {total}</span>
@@ -87,12 +87,12 @@ function OwnerTools({
 /** A row the owner still holds for a submission that was deleted. */
 function GoneCard({ children }: { children: ReactNode }) {
 	return (
-		<article className="flex flex-col overflow-hidden rounded-xl bg-card">
-			<div className="relative aspect-square bg-muted">
-				<LibraryIcon className="absolute inset-0 m-auto size-8 text-muted-foreground" />
+		<article className="bg-card flex flex-col overflow-hidden rounded-xl">
+			<div className="bg-muted relative aspect-square">
+				<LibraryIcon className="text-muted-foreground absolute inset-0 m-auto size-8" />
 			</div>
 			<div className="flex-1 space-y-1 p-3">
-				<h2 className="font-medium text-sm">Deleted submission</h2>
+				<h2 className="text-sm font-medium">Deleted submission</h2>
 				<p className="text-muted-foreground text-xs">
 					It was removed from the workshop. Visitors do not see this slot.
 				</p>
@@ -184,12 +184,12 @@ export function CollectionItems({
 
 	if (detail.items.length === 0) {
 		return (
-			<div className="space-y-3 rounded-xl bg-tint px-4 py-8 text-center">
-				<LibraryIcon className="mx-auto size-8 text-muted-foreground" />
+			<div className="bg-tint space-y-3 rounded-xl px-4 py-8 text-center">
+				<LibraryIcon className="text-muted-foreground mx-auto size-8" />
 				<p className="font-medium">
 					{owner ? "This collection is empty" : "Nothing in here yet"}
 				</p>
-				<p className="mx-auto max-w-prose text-muted-foreground text-sm">
+				<p className="text-muted-foreground mx-auto max-w-prose text-sm">
 					{owner
 						? "Open a submission in the workshop and choose Add to collection. It lands at the end of this list."
 						: "The owner has not added any submissions yet."}

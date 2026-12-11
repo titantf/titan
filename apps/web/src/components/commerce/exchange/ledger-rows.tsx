@@ -35,18 +35,18 @@ export function LedgerRows({
 	showBalance?: boolean;
 }) {
 	return (
-		<ul className="rounded-xl bg-card p-1.5">
+		<ul className="bg-card rounded-xl p-1.5">
 			{items.map((item) => (
 				<li
-					className="flex items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-tint"
+					className="hover:bg-tint flex items-center gap-3 rounded-lg px-2.5 py-2"
 					key={item.id}
 				>
 					<div className="min-w-0 flex-1">
-						<p className="truncate font-medium text-sm" title={item.text}>
+						<p className="truncate text-sm font-medium" title={item.text}>
 							{item.text}
 						</p>
-						<p className="flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs">
-							<span className="rounded-md bg-tint px-1.5 py-0.5">
+						<p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
+							<span className="bg-tint rounded-md px-1.5 py-0.5">
 								{LEDGER_GROUP_LABELS[item.group]}
 							</span>
 							<RelativeTime date={item.createdAt} withTitle />
@@ -55,7 +55,7 @@ export function LedgerRows({
 					<div className="shrink-0 text-right">
 						<p
 							className={cn(
-								"flex items-center justify-end gap-1 font-medium text-sm tabular-nums",
+								"flex items-center justify-end gap-1 text-sm font-medium tabular-nums",
 								signTone(item.delta)
 							)}
 						>

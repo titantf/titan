@@ -25,7 +25,7 @@ function Counts({ row }: { row: StaffContentRow }) {
 		<>
 			<span className="block">{countLabel(row.likeCount, "like")}</span>
 			{row.kind === "post" ? (
-				<span className="block text-muted-foreground text-xs">
+				<span className="text-muted-foreground block text-xs">
 					{countLabel(row.commentCount, "comment")}
 				</span>
 			) : null}
@@ -102,16 +102,16 @@ export function PostRow({
 			</TableCell>
 			<TableCell
 				className={cn(
-					"w-full max-w-0 whitespace-normal py-2.5",
+					"w-full max-w-0 py-2.5 whitespace-normal",
 					selectable ? null : "pl-3 md:pl-2"
 				)}
 			>
 				{/* Phone: the author and the time have no column of their own. */}
-				<span className="block truncate text-muted-foreground text-xs tabular-nums md:hidden">
+				<span className="text-muted-foreground block truncate text-xs tabular-nums md:hidden">
 					{name}, {formatUtcDateTime(row.createdAt)}
 				</span>
 				<button
-					className="block w-full rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					className="focus-visible:ring-ring block w-full rounded-sm text-left outline-none hover:underline focus-visible:ring-2"
 					onClick={onOpen}
 					title="Open the details"
 					type="button"
@@ -121,7 +121,7 @@ export function PostRow({
 					</span>
 				</button>
 				{row.system || where ? (
-					<span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-xs">
+					<span className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
 						{row.system ? (
 							<StatusPill tone="accent">Site post</StatusPill>
 						) : null}

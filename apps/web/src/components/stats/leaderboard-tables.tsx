@@ -48,7 +48,7 @@ const player = <T extends PlayerRow>(steamId: string | null): Column<T> => ({
 		steamId && r.player.steamId === steamId ? (
 			<span className="flex min-w-0 items-center gap-2">
 				<PlayerCell player={r.player} />
-				<span className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 font-bold text-[10px] text-brand-foreground uppercase leading-none">
+				<span className="bg-brand text-brand-foreground shrink-0 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-bold uppercase">
 					You
 				</span>
 			</span>

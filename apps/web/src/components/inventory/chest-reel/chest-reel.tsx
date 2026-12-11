@@ -121,7 +121,7 @@ export function ChestReel<T extends ReelItem>({
 		<div
 			aria-hidden="true"
 			className={cn(
-				"relative overflow-hidden rounded-xl bg-tint py-3 [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]",
+				"bg-tint relative overflow-hidden rounded-xl [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)] py-3",
 				className
 			)}
 			ref={viewport}
@@ -174,13 +174,13 @@ export function ChestReel<T extends ReelItem>({
 			</div>
 			{/* The marker: a bar through the middle with a notch above and below. */}
 			<span
-				className="pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
+				className="bg-foreground pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 rounded-full"
 				style={
 					stopped ? { backgroundColor: qualityColor(won.quality) } : undefined
 				}
 			/>
-			<span className="pointer-events-none absolute top-0 left-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] bg-foreground" />
-			<span className="pointer-events-none absolute bottom-0 left-1/2 size-3 -translate-x-1/2 translate-y-1/2 rotate-45 rounded-[2px] bg-foreground" />
+			<span className="bg-foreground pointer-events-none absolute top-0 left-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px]" />
+			<span className="bg-foreground pointer-events-none absolute bottom-0 left-1/2 size-3 -translate-x-1/2 translate-y-1/2 rotate-45 rounded-[2px]" />
 		</div>
 	);
 }

@@ -131,7 +131,7 @@ export function StaffActionCard({ action }: { action: StaffAction }) {
 					pending ? (
 						<span className="block space-y-1">
 							{pending.recipient ? (
-								<span className="block font-medium text-foreground">
+								<span className="text-foreground block font-medium">
 									Recipient: {pending.recipient.name || "Unnamed"} (
 									<span className="font-mono">{pending.recipient.steamId}</span>
 									)

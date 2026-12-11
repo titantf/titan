@@ -37,13 +37,13 @@ export function VoteHeader({
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="min-w-0 space-y-1.5">
 					<div className="flex flex-wrap items-center gap-2">
-						<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+						<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase">
 							{vote.title}
 						</h1>
 						{vote.official ? <Badge variant="secondary">Featured</Badge> : null}
 						{vote.deleted ? <Badge variant="destructive">Deleted</Badge> : null}
 					</div>
-					<p className="text-[15px] text-muted-foreground">
+					<p className="text-muted-foreground text-[15px]">
 						{vote.endsAt ? (
 							<RelativeTime
 								date={vote.endsAt}
@@ -83,7 +83,7 @@ export function VoteHeader({
 				// biome-ignore lint/performance/noImgElement: arbitrary user-provided banner hosts
 				<img
 					alt=""
-					className="h-48 w-full rounded-2xl bg-card object-cover"
+					className="bg-card h-48 w-full rounded-2xl object-cover"
 					height={400}
 					src={vote.banner}
 					width={1200}

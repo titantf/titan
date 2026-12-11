@@ -50,7 +50,7 @@ export function GuildTag({
 			aria-label={label}
 			className={cn(
 				CHIP,
-				"hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+				"hover:text-foreground focus-visible:outline-ring focus-visible:outline-2",
 				className
 			)}
 			href={`/guilds/${encodeURIComponent(guild.tag)}` as Route}

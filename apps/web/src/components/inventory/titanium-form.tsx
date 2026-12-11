@@ -154,7 +154,7 @@ export function TitaniumForm({
 							<div className="max-h-80 space-y-3 overflow-y-auto">
 								{[...groups.entries()].map(([group, rows]) => (
 									<div key={group}>
-										<p className="mb-1 text-muted-foreground text-xs uppercase">
+										<p className="text-muted-foreground mb-1 text-xs uppercase">
 											{group}
 										</p>
 										<div className="flex flex-wrap gap-2">

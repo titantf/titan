@@ -41,7 +41,7 @@ export function SerialLink({
 		return (
 			<span
 				className={cn(
-					"font-semibold text-muted-foreground tabular-nums",
+					"text-muted-foreground font-semibold tabular-nums",
 					className
 				)}
 			>
@@ -53,7 +53,7 @@ export function SerialLink({
 		<Link
 			aria-label={`History of item ${formatSerial(serial)}`}
 			className={cn(
-				"font-semibold text-brand-text tabular-nums hover:underline",
+				"text-brand-text font-semibold tabular-nums hover:underline",
 				className
 			)}
 			href={itemHref(serial)}
@@ -87,7 +87,7 @@ export function DropRowItem({
 	return (
 		<li
 			className={cn(
-				"grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-2xl bg-[linear-gradient(90deg,color-mix(in_srgb,var(--q)_16%,transparent),transparent_55%)] bg-card p-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:pr-4",
+				"bg-card grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-2xl bg-[linear-gradient(90deg,color-mix(in_srgb,var(--q)_16%,transparent),transparent_55%)] p-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:pr-4",
 				arrived &&
 					"motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:animate-in motion-safe:duration-300"
 			)}
@@ -106,7 +106,7 @@ export function DropRowItem({
 			</div>
 			<div className="min-w-0 flex-1 space-y-0.5">
 				<p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-					<span className="min-w-0 font-semibold leading-tight">
+					<span className="min-w-0 leading-tight font-semibold">
 						<ColouredText text={item.name} />
 						{row.quantity > 1 ? (
 							<span className="text-muted-foreground tabular-nums">

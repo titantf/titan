@@ -50,11 +50,11 @@ function Marker({
 	return (
 		<span
 			aria-hidden="true"
-			className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-text ring-2 ring-background"
+			className="bg-brand-text ring-background pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2"
 			style={{ left: pct(x), top: pct(y) }}
 		>
 			{live ? (
-				<span className="absolute inset-0 animate-ping rounded-full bg-brand-text opacity-60 motion-reduce:hidden" />
+				<span className="bg-brand-text absolute inset-0 animate-ping rounded-full opacity-60 motion-reduce:hidden" />
 			) : null}
 		</span>
 	);
@@ -129,7 +129,7 @@ export function PriceChart({
 					aria-valuemin={0}
 					aria-valuenow={shown}
 					aria-valuetext={`${label}: median ${formatCredits(point.median)}, ${point.volume} sold`}
-					className="relative cursor-crosshair touch-pan-y select-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+					className="focus-visible:ring-ring focus-visible:ring-offset-background relative cursor-crosshair touch-pan-y rounded-md outline-none select-none focus-visible:ring-2 focus-visible:ring-offset-4"
 					onBlur={() => onActiveChange(null)}
 					onKeyDown={onKeyDown}
 					onPointerDown={pick}
@@ -147,14 +147,14 @@ export function PriceChart({
 						{priceTicks.map((tick) => (
 							<span
 								aria-hidden="true"
-								className="absolute inset-x-0 h-px bg-foreground/10"
+								className="bg-foreground/10 absolute inset-x-0 h-px"
 								key={tick}
 								style={{ top: pct(yOf(tick)) }}
 							/>
 						))}
 						<svg
 							aria-hidden="true"
-							className="market-chart-reveal absolute inset-0 size-full overflow-visible text-brand-text"
+							className="market-chart-reveal text-brand-text absolute inset-0 size-full overflow-visible"
 							key={`${range}-${points.length}`}
 							preserveAspectRatio="none"
 							viewBox={VIEW}
@@ -223,12 +223,12 @@ export function PriceChart({
 					{active === null ? null : (
 						<span
 							aria-hidden="true"
-							className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-foreground/35"
+							className="bg-foreground/35 pointer-events-none absolute inset-y-0 w-px -translate-x-1/2"
 							style={{ left: pct(x) }}
 						/>
 					)}
 				</div>
-				<div aria-hidden="true" className="text-[11px] text-muted-foreground">
+				<div aria-hidden="true" className="text-muted-foreground text-[11px]">
 					<div className={cn("relative min-w-11", PRICE_H)}>
 						{priceTicks
 							// The price tag of the shown point covers a gridline label.
@@ -243,7 +243,7 @@ export function PriceChart({
 								</span>
 							))}
 						<span
-							className="absolute left-0 z-10 flex -translate-y-1/2 items-center gap-0.5 rounded-sm bg-brand px-1 py-px font-semibold text-brand-foreground tabular-nums"
+							className="bg-brand text-brand-foreground absolute left-0 z-10 flex -translate-y-1/2 items-center gap-0.5 rounded-sm px-1 py-px font-semibold tabular-nums"
 							style={{ top: pct(y) }}
 						>
 							<CreditsIcon className="size-3 scale-100" />
@@ -254,7 +254,7 @@ export function PriceChart({
 				</div>
 				<div
 					aria-hidden="true"
-					className="relative mt-1.5 h-4 text-[11px] text-muted-foreground"
+					className="text-muted-foreground relative mt-1.5 h-4 text-[11px]"
 				>
 					{ticks.map((tick, i) => (
 						<span
@@ -278,17 +278,17 @@ export function PriceChart({
 				className="text-xs"
 				onToggle={(event) => setDataOpen(event.currentTarget.open)}
 			>
-				<summary className="w-fit cursor-pointer rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+				<summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring w-fit cursor-pointer rounded-sm outline-none focus-visible:ring-2">
 					Show data
 				</summary>
 				{dataOpen ? (
-					<div className="mt-2 max-h-64 overflow-auto rounded-xl bg-muted">
+					<div className="bg-muted mt-2 max-h-64 overflow-auto rounded-xl">
 						<table className="w-full text-left tabular-nums">
 							<caption className="sr-only">
 								Median sale price and items sold per{" "}
 								{range === "7d" ? "hour" : "day"}
 							</caption>
-							<thead className="sticky top-0 bg-muted">
+							<thead className="bg-muted sticky top-0">
 								<tr>
 									<th className="px-2 py-1 font-medium" scope="col">
 										{range === "7d" ? "Hour" : "Day"}

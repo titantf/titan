@@ -44,7 +44,7 @@ export default function WornCardPreview() {
 	];
 	return (
 		<PageContainer className="max-w-5xl space-y-4">
-			<h1 className="font-bold font-display text-2xl">Worn in game card</h1>
+			<h1 className="font-display text-2xl font-bold">Worn in game card</h1>
 			<div className="w-full max-w-80" data-shot="card">
 				<WornInGameCard first="soldier" looks={looks} />
 			</div>

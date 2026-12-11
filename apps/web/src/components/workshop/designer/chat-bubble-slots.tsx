@@ -107,7 +107,7 @@ export function ChatBubbleSlots({
 	return (
 		<section aria-label="Chat bubble quick slots" className="space-y-2">
 			<p className="text-muted-foreground text-sm">
-				In game: type <span className="font-semibold text-foreground">!cb</span>
+				In game: type <span className="text-foreground font-semibold">!cb</span>
 				, then the number.
 			</p>
 			<ol className="space-y-1.5" ref={dragRows}>
@@ -117,7 +117,7 @@ export function ChatBubbleSlots({
 						<li
 							className={cn(
 								// On a phone the buttons wrap under the bubble.
-								"flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-tint py-2 pr-2 pl-3 transition-colors",
+								"bg-tint flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl py-2 pr-2 pl-3 transition-colors",
 								dragOver === i && dragFrom !== i && "bg-tint-strong",
 								dragFrom === i && "opacity-60"
 							)}
@@ -128,13 +128,13 @@ export function ChatBubbleSlots({
 							<span
 								aria-hidden="true"
 								className={cn(
-									"hidden text-muted-foreground sm:block",
+									"text-muted-foreground hidden sm:block",
 									slot ? "cursor-grab" : "invisible"
 								)}
 							>
 								<GripVerticalIcon className="size-4" />
 							</span>
-							<span className="w-6 shrink-0 text-center font-display font-extrabold text-xl tabular-nums">
+							<span className="font-display w-6 shrink-0 text-center text-xl font-extrabold tabular-nums">
 								{key}
 							</span>
 							<div className="min-w-[8rem] flex-1">

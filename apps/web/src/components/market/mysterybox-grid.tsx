@@ -68,7 +68,7 @@ export function MysteryboxGrid({
 	return (
 		<div className="space-y-3">
 			<a
-				className="inline-flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground"
+				className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
 				href="https://universe.titan.tf/items/black-market/mystery-boxes"
 				rel="noopener noreferrer"
 				target="_blank"
@@ -106,14 +106,14 @@ export function MysteryboxGrid({
 						const own = myId === box.seller.userId;
 						return (
 							<div
-								className="box-card arcade-row-in flex flex-col gap-3 rounded-2xl bg-muted/40 p-3"
+								className="box-card arcade-row-in bg-muted/40 flex flex-col gap-3 rounded-2xl p-3"
 								key={box.id}
 							>
 								<div className="flex gap-3">
 									<BoxArt shaking={buy.isPending && buy.variables === box.id} />
 									<div className="min-w-0 flex-1 space-y-1">
 										<p className="truncate font-medium">{box.name}</p>
-										<div className="flex items-center gap-2 text-muted-foreground text-xs">
+										<div className="text-muted-foreground flex items-center gap-2 text-xs">
 											<UserChip user={box.seller} />
 											<span>·</span>
 											<span>
@@ -126,7 +126,7 @@ export function MysteryboxGrid({
 									</div>
 								</div>
 								{box.message ? (
-									<p className="line-clamp-3 whitespace-pre-line text-muted-foreground text-sm">
+									<p className="text-muted-foreground line-clamp-3 text-sm whitespace-pre-line">
 										{box.message}
 									</p>
 								) : null}

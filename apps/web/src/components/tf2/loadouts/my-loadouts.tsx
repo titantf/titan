@@ -21,7 +21,7 @@ const MADE_TITLE = "Made by you";
 
 function ShelfTitle({ children }: { children: string }) {
 	return (
-		<h2 className="font-display font-extrabold text-xl uppercase leading-none">
+		<h2 className="font-display text-xl leading-none font-extrabold uppercase">
 			{children}
 		</h2>
 	);

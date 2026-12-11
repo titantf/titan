@@ -65,7 +65,7 @@ export function MapDbAdmin({ role }: { role: string }) {
 		>
 			<div className="space-y-1">
 				<h2
-					className="font-display font-extrabold text-xl uppercase"
+					className="font-display text-xl font-extrabold uppercase"
 					id="map-db-title"
 				>
 					Map database
@@ -91,7 +91,7 @@ export function MapDbAdmin({ role }: { role: string }) {
 						<div className="relative">
 							<SearchIcon
 								aria-hidden
-								className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+								className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
 							/>
 							<Input
 								aria-label="Search maps"
@@ -114,7 +114,7 @@ export function MapDbAdmin({ role }: { role: string }) {
 									<button
 										aria-pressed={on}
 										className={cn(
-											"rounded-md px-2 py-1 font-medium text-xs outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring",
+											"focus-visible:ring-ring rounded-md px-2 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-3",
 											on
 												? "bg-primary text-primary-foreground"
 												: "bg-tint hover:bg-tint-strong"

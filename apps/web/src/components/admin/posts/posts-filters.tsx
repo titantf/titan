@@ -159,12 +159,12 @@ export function PostsFilterBar({
 			</FilterBar>
 			<FilterBar>
 				<label
-					className="flex items-center gap-2 text-muted-foreground text-sm"
+					className="text-muted-foreground flex items-center gap-2 text-sm"
 					htmlFor={`from-${id}`}
 				>
 					Written from (UTC)
 					<Input
-						className="h-9 w-40 text-foreground tabular-nums"
+						className="text-foreground h-9 w-40 tabular-nums"
 						id={`from-${id}`}
 						max={to || undefined}
 						onChange={(e) => setFilters({ from: e.target.value })}
@@ -173,12 +173,12 @@ export function PostsFilterBar({
 					/>
 				</label>
 				<label
-					className="flex items-center gap-2 text-muted-foreground text-sm"
+					className="text-muted-foreground flex items-center gap-2 text-sm"
 					htmlFor={`to-${id}`}
 				>
 					to (UTC)
 					<Input
-						className="h-9 w-40 text-foreground tabular-nums"
+						className="text-foreground h-9 w-40 tabular-nums"
 						id={`to-${id}`}
 						min={from || undefined}
 						onChange={(e) => setFilters({ to: e.target.value })}

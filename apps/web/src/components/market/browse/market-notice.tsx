@@ -24,16 +24,16 @@ export function MarketNotice({
 	return (
 		<div
 			className={cn(
-				"flex flex-col items-center gap-2 rounded-2xl bg-card px-6 py-10 text-center",
+				"bg-card flex flex-col items-center gap-2 rounded-2xl px-6 py-10 text-center",
 				className
 			)}
 			role={alert ? "alert" : undefined}
 		>
-			<p className="font-display font-extrabold text-xl uppercase leading-tight">
+			<p className="font-display text-xl leading-tight font-extrabold uppercase">
 				{title}
 			</p>
 			{children ? (
-				<div className="max-w-prose text-muted-foreground text-sm">
+				<div className="text-muted-foreground max-w-prose text-sm">
 					{children}
 				</div>
 			) : null}

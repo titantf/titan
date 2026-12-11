@@ -50,7 +50,7 @@ function Tiles({
 						className="block aspect-video rounded-md"
 						style={{ background: standTile(stand, frames) }}
 					/>
-					<span className="mt-1.5 block truncate px-0.5 font-medium text-sm">
+					<span className="mt-1.5 block truncate px-0.5 text-sm font-medium">
 						{stand.place}
 					</span>
 				</Choice>
@@ -75,7 +75,7 @@ function Spots({
 		<fieldset aria-label={label} className="flex flex-wrap gap-1.5">
 			{stands.map((stand) => (
 				<Choice
-					className="h-9 px-3 font-medium text-sm"
+					className="h-9 px-3 text-sm font-medium"
 					key={stand.id}
 					on={stand.id === at.id}
 					onClick={() => onStand(stand.id)}
@@ -89,7 +89,7 @@ function Spots({
 
 function Heading({ children }: { children: string }) {
 	return (
-		<h3 className="font-display font-extrabold text-muted-foreground text-sm uppercase leading-none tracking-wide">
+		<h3 className="font-display text-muted-foreground text-sm leading-none font-extrabold tracking-wide uppercase">
 			{children}
 		</h3>
 	);

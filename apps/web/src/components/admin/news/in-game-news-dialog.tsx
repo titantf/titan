@@ -178,7 +178,7 @@ function NewsForm({
 						<span
 							className={cn(
 								"shrink-0 tabular-nums",
-								left <= 16 && "font-medium text-warning"
+								left <= 16 && "text-warning font-medium"
 							)}
 						>
 							{values.body.length}/{IN_GAME_NEWS_BODY_MAX}

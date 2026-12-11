@@ -138,7 +138,7 @@ function Status({ review }: { review: SponsorshipReview }) {
 	}
 	if (!review.steamId) {
 		return (
-			<p className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+			<p className="border-destructive/40 bg-destructive/5 rounded-lg border p-3 text-sm">
 				This request was sent without a Steam account, so approving it cannot
 				give a creator tag. Ask the player to sign in with Steam and send a new
 				request.
@@ -177,7 +177,7 @@ export function SponsorshipReviewPanel({
 		const missing =
 			query.error instanceof ApiError && query.error.status === 404;
 		return (
-			<p className="rounded-lg border p-3 text-muted-foreground text-sm">
+			<p className="text-muted-foreground rounded-lg border p-3 text-sm">
 				{missing
 					? "No sponsorship request is linked to this ticket."
 					: errorMessage(query.error)}
@@ -190,7 +190,7 @@ export function SponsorshipReviewPanel({
 		<section className="space-y-3 rounded-lg border p-4">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex items-center gap-2">
-					<h2 className="font-medium text-sm">Sponsorship request</h2>
+					<h2 className="text-sm font-medium">Sponsorship request</h2>
 					<Badge variant={approved ? "default" : "outline"}>
 						{approved ? "Approved" : "Pending"}
 					</Badge>

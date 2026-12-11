@@ -29,7 +29,7 @@ export function ItemCard({
 	return (
 		<div
 			className={cn(
-				"item-frame group relative flex flex-col gap-2 rounded-lg bg-card p-2",
+				"item-frame group bg-card relative flex flex-col gap-2 rounded-lg p-2",
 				className
 			)}
 			{...itemFrame(item.quality)}
@@ -43,7 +43,7 @@ export function ItemCard({
 				</Badge>
 			) : null}
 			<button
-				className="flex flex-col gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+				className="focus-visible:ring-ring focus-visible:ring-offset-card flex flex-col gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
 				disabled={!onInspect}
 				onClick={onInspect}
 				title={item.description || plainText(item.name)}
@@ -59,7 +59,7 @@ export function ItemCard({
 					type={item.type}
 				/>
 				<div className="min-w-0 space-y-0.5 px-0.5">
-					<p className="truncate font-medium text-sm">
+					<p className="truncate text-sm font-medium">
 						<ColouredText text={item.name} />
 					</p>
 					<QualityTag quality={item.quality} />

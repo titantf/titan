@@ -71,7 +71,7 @@ function ReadyLamp({
 			className={cn(
 				"inline-flex shrink-0 items-center gap-1.5",
 				lit
-					? "trade-stamp font-display font-extrabold text-xl uppercase leading-none sm:text-2xl"
+					? "trade-stamp font-display text-xl leading-none font-extrabold uppercase sm:text-2xl"
 					: "text-muted-foreground text-xs"
 			)}
 		>
@@ -117,7 +117,7 @@ export function TradeSide({
 		<section
 			aria-label={`${title}, team ${TEAM_NAME[seat]}`}
 			className={cn(
-				"trade-side flex flex-col rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring",
+				"trade-side focus-visible:ring-ring flex flex-col rounded-2xl outline-none focus-visible:ring-2",
 				className
 			)}
 			data-gone={grace === null ? undefined : ""}
@@ -136,7 +136,7 @@ export function TradeSide({
 						<span className="truncate font-semibold">
 							{mine ? "You" : player.name}
 						</span>
-						<span className="trade-team-text rounded border border-current/50 px-1 font-bold text-[10px] leading-4 tracking-wide">
+						<span className="trade-team-text rounded border border-current/50 px-1 text-[10px] leading-4 font-bold tracking-wide">
 							{TEAM_NAME[seat]}
 						</span>
 					</p>
@@ -153,7 +153,7 @@ export function TradeSide({
 				/>
 			</header>
 			{joined ? (
-				<p className="flex items-center gap-1.5 border-foreground/10 border-b px-3 py-1.5 text-warning text-xs sm:px-4">
+				<p className="border-foreground/10 text-warning flex items-center gap-1.5 border-b px-3 py-1.5 text-xs sm:px-4">
 					<UserPlusIcon aria-hidden="true" className="size-3.5 shrink-0" />
 					{joined}
 				</p>
@@ -174,26 +174,26 @@ export function TradeSide({
 					</>
 				)}
 				{empty && marks.ghosts.length === 0 ? (
-					<p className="pt-6 text-center text-muted-foreground text-sm">
+					<p className="text-muted-foreground pt-6 text-center text-sm">
 						{mine
 							? "Nothing on your side yet. Pick items from your inventory."
 							: `${player.name} has not put anything down yet.`}
 					</p>
 				) : null}
 			</div>
-			<footer className="flex items-end justify-between gap-3 border-foreground/10 border-t px-3 py-2.5 sm:px-4">
+			<footer className="border-foreground/10 flex items-end justify-between gap-3 border-t px-3 py-2.5 sm:px-4">
 				<div className="min-w-0 text-xs">
-					<p className="trade-team-text font-semibold uppercase tracking-wide">
+					<p className="trade-team-text font-semibold tracking-wide uppercase">
 						{mine ? "You give" : "You get"}
 					</p>
-					<p className="truncate text-muted-foreground">{describeSide(side)}</p>
+					<p className="text-muted-foreground truncate">{describeSide(side)}</p>
 				</div>
 				<div className="shrink-0 text-right">
-					<p className="flex items-center justify-end gap-1 font-display font-extrabold text-2xl tabular-nums leading-none">
+					<p className="font-display flex items-center justify-end gap-1 text-2xl leading-none font-extrabold tabular-nums">
 						<CreditsIcon className="size-6" />
 						{formatCredits(value.total)}
 					</p>
-					<p className="mt-0.5 text-muted-foreground text-xs">
+					<p className="text-muted-foreground mt-0.5 text-xs">
 						{value.unpriced > 0
 							? `estimate, ${countLabel(value.unpriced, "item")} not priced`
 							: "estimate"}

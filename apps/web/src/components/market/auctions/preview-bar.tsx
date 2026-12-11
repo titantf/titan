@@ -35,7 +35,7 @@ const PAGES: [string, string][] = [
 function Row({ label, children }: { label: string; children: ReactNode }) {
 	return (
 		<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-			<span className="font-medium text-foreground">{label}</span>
+			<span className="text-foreground font-medium">{label}</span>
 			{children}
 		</div>
 	);
@@ -60,7 +60,7 @@ export function PreviewBar({
 			className="mx-auto mb-8 w-full max-w-6xl px-4 md:px-6"
 			data-preview-bar
 		>
-			<div className="space-y-2 rounded-xl bg-tint p-3 text-muted-foreground text-xs">
+			<div className="bg-tint text-muted-foreground space-y-2 rounded-xl p-3 text-xs">
 				<p>Sample data, preview only. Nothing here touches the live market.</p>
 				{onRival && onJump ? (
 					<Row label="This auction">

@@ -85,14 +85,14 @@ export function ContractsHubPreview({
 
 	return (
 		<>
-			<div className="border-b bg-tint px-4 py-2 text-xs">
+			<div className="bg-tint border-b px-4 py-2 text-xs">
 				<div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2">
 					<span className="font-semibold">Sample data</span>
 					<span className="flex flex-wrap gap-1">
 						{STATES.map((s) => (
 							<Link
 								aria-current={s.id === state ? "page" : undefined}
-								className="rounded-full px-2 py-0.5 hover:bg-tint-strong aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+								className="hover:bg-tint-strong aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground rounded-full px-2 py-0.5"
 								href={`/contracts-hub-preview?state=${s.id}`}
 								key={s.id}
 							>

@@ -12,7 +12,7 @@ export function WaitDrawing() {
 	return (
 		<div aria-hidden="true" className="flex items-center gap-2">
 			<Figure className="text-foreground/25" />
-			<ArrowRightIcon className="size-3.5 text-muted-foreground" />
+			<ArrowRightIcon className="text-muted-foreground size-3.5" />
 			<svg
 				aria-hidden="true"
 				className="size-12"
@@ -46,7 +46,7 @@ export function WaitDrawing() {
 					24 H
 				</text>
 			</svg>
-			<ArrowRightIcon className="size-3.5 text-muted-foreground" />
+			<ArrowRightIcon className="text-muted-foreground size-3.5" />
 			<Figure className="text-(--guild)" />
 		</div>
 	);
@@ -57,11 +57,11 @@ export function LeaveDrawing({ flag }: { flag: GuildFlag }) {
 	return (
 		<div aria-hidden="true" className="flex items-center gap-2">
 			<GuildBanner className="w-7" flag={flag} size="sm" />
-			<span className="rounded bg-(--guild)/20 px-1.5 py-0.5 font-display font-extrabold text-sm tabular-nums leading-none">
+			<span className="font-display rounded bg-(--guild)/20 px-1.5 py-0.5 text-sm leading-none font-extrabold tabular-nums">
 				+1,200
 			</span>
-			<span className="ml-2 w-6 border-muted-foreground border-t border-dashed" />
-			<ArrowRightIcon className="-ml-2.5 size-3.5 text-muted-foreground" />
+			<span className="border-muted-foreground ml-2 w-6 border-t border-dashed" />
+			<ArrowRightIcon className="text-muted-foreground -ml-2.5 size-3.5" />
 			<Figure className="text-foreground/25" />
 		</div>
 	);

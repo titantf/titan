@@ -120,20 +120,20 @@ function Thumbnails({
 	return (
 		<Lightbox.ThumbnailGroup
 			aria-label="Pictures"
-			className="pointer-events-auto flex max-w-full gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]"
+			className="pointer-events-auto flex max-w-full [scrollbar-width:none] gap-1.5 overflow-x-auto px-1 pb-1"
 			ref={ref}
 		>
 			{items.map((item, index) => (
 				<Lightbox.Thumbnail
 					aria-label={item.alt || viewerCount(index + 1, items.length)}
-					className="group/thumb flex shrink-0 flex-col gap-1 rounded-md opacity-55 outline-none transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-brand data-active:opacity-100"
+					className="group/thumb focus-visible:ring-brand flex shrink-0 flex-col gap-1 rounded-md opacity-55 transition-opacity outline-none hover:opacity-80 focus-visible:ring-2 data-active:opacity-100"
 					index={index}
 					key={item.id}
 				>
 					{/* biome-ignore lint/performance/noImgElement: stored versions from the media host; no next/image loader */}
 					<img
 						alt=""
-						className="h-14 w-auto min-w-10 max-w-28 rounded-md object-cover"
+						className="h-14 w-auto max-w-28 min-w-10 rounded-md object-cover"
 						decoding="async"
 						draggable={false}
 						height={56}
@@ -145,7 +145,7 @@ function Thumbnails({
 								: 75
 						}
 					/>
-					<span className="h-0.5 w-full rounded-full bg-brand opacity-0 group-data-active/thumb:opacity-100" />
+					<span className="bg-brand h-0.5 w-full rounded-full opacity-0 group-data-active/thumb:opacity-100" />
 				</Lightbox.Thumbnail>
 			))}
 		</Lightbox.ThumbnailGroup>
@@ -355,7 +355,7 @@ export function MediaViewer({
 						ref={measureBottomRow}
 					>
 						{/* Dark pills keep the text readable over a zoomed-in bright picture. */}
-						<Lightbox.Caption className="line-clamp-2 max-w-2xl text-pretty rounded-md bg-black/55 px-2 py-0.5 backdrop-blur-sm empty:hidden sm:line-clamp-3" />
+						<Lightbox.Caption className="line-clamp-2 max-w-2xl rounded-md bg-black/55 px-2 py-0.5 text-pretty backdrop-blur-sm empty:hidden sm:line-clamp-3" />
 						{count > 1 ? (
 							<Lightbox.Counter className="rounded-md bg-black/55 px-2 py-0.5 tabular-nums backdrop-blur-sm">
 								{({ current }) => viewerCount(current, count)}

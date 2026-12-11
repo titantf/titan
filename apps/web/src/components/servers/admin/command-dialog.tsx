@@ -101,7 +101,7 @@ export function CommandDialog({
 					)}
 				>
 					<DialogHeader>
-						<DialogTitle className="break-words leading-snug">
+						<DialogTitle className="leading-snug break-words">
 							{command ? `Edit ${command.command}` : "Add a command"}
 						</DialogTitle>
 						<DialogDescription>

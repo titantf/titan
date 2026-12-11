@@ -106,13 +106,13 @@ export function SlotPicker({
 							render={
 								<button
 									aria-label="Empty slot"
-									className="flex size-20 items-center justify-center rounded-md border-2 border-dashed bg-muted/40 hover:bg-muted"
+									className="bg-muted/40 hover:bg-muted flex size-20 items-center justify-center rounded-md border-2 border-dashed"
 									onClick={() => change.mutate(null)}
 									type="button"
 								/>
 							}
 						>
-							<CircleSlashIcon className="size-6 text-muted-foreground" />
+							<CircleSlashIcon className="text-muted-foreground size-6" />
 						</TooltipTrigger>
 						<TooltipContent>Empty Slot</TooltipContent>
 					</Tooltip>
@@ -142,7 +142,7 @@ export function SlotPicker({
 					/>
 				) : null}
 				{options.data && !options.data.items.some((row) => row.favourite) ? (
-					<p className="text-sm text-warning">
+					<p className="text-warning text-sm">
 						Random Item: {EMPTY_POOL_WARNING}
 					</p>
 				) : null}

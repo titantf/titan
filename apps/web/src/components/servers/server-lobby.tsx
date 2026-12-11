@@ -127,7 +127,7 @@ export function ServerLobby({
 
 	if (!browser.data) {
 		return browser.isError ? (
-			<Empty className="rounded-2xl bg-card">
+			<Empty className="bg-card rounded-2xl">
 				<EmptyHeader>
 					<EmptyTitle>The server list did not load</EmptyTitle>
 					<EmptyDescription>
@@ -163,7 +163,7 @@ export function ServerLobby({
 				stockClass={stockClass}
 				view={view === "list" ? "list" : "shelves"}
 			/>
-			<p className="mt-6 flex items-center justify-center gap-1.5 text-center text-muted-foreground text-xs">
+			<p className="text-muted-foreground mt-6 flex items-center justify-center gap-1.5 text-center text-xs">
 				<LiveStatus pollingText="Refreshed every 5 seconds" /> · updated{" "}
 				<RelativeTime date={browser.dataUpdatedAt || browser.data.updatedAt} />
 			</p>

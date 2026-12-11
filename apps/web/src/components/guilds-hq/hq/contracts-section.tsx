@@ -40,11 +40,11 @@ function OfferSlot({
 					const Icon = METRIC_ICONS[option.metric];
 					return (
 						<li
-							className="flex w-24 flex-col items-center gap-1.5 rounded-xl bg-tint px-2 py-3"
+							className="bg-tint flex w-24 flex-col items-center gap-1.5 rounded-xl px-2 py-3"
 							key={option.id}
 						>
 							<Icon aria-hidden="true" className="size-5" />
-							<span className="font-semibold text-xs leading-tight">
+							<span className="text-xs leading-tight font-semibold">
 								{option.title}
 							</span>
 						</li>
@@ -52,10 +52,10 @@ function OfferSlot({
 				})}
 			</ul>
 			<div>
-				<h3 className="font-display font-extrabold text-xl uppercase leading-none">
+				<h3 className="font-display text-xl leading-none font-extrabold uppercase">
 					{leader ? "Your pick: the third contract" : "Officers are choosing"}
 				</h3>
-				<p className="mt-1.5 text-muted-foreground text-sm">
+				<p className="text-muted-foreground mt-1.5 text-sm">
 					{left > 0 ? `${formatLeft(left)} left. ` : ""}
 					{fallback ? `After that, ${fallback.title} is taken.` : ""}
 				</p>
@@ -105,7 +105,7 @@ export function ContractsSection({
 		>
 			<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
 				<h2
-					className="font-display font-extrabold text-2xl uppercase leading-none"
+					className="font-display text-2xl leading-none font-extrabold uppercase"
 					id="contracts-title"
 				>
 					Guild contracts

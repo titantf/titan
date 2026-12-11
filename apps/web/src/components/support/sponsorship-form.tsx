@@ -88,8 +88,8 @@ export function YoutubeSponsorshipForm() {
 						value={description}
 					/>
 				</Field>
-				<div className="rounded-xl bg-tint p-3 text-muted-foreground text-xs">
-					<p className="mb-1 font-medium text-foreground">Submission</p>
+				<div className="bg-tint text-muted-foreground rounded-xl p-3 text-xs">
+					<p className="text-foreground mb-1 font-medium">Submission</p>
 					By requesting a sponsorship, you acknowledge that the information
 					submitted is written to the best of your knowledge, and does not
 					contain false or misleading information. If you are found to be

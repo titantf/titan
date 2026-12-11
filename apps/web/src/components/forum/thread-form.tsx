@@ -277,7 +277,7 @@ export function ThreadForm({
 			<div className="space-y-1.5">
 				<Label>
 					Tags{" "}
-					<span className="font-normal text-muted-foreground">
+					<span className="text-muted-foreground font-normal">
 						({tagIds.length}/{MAX_TAGS})
 					</span>
 				</Label>
@@ -311,10 +311,10 @@ export function ThreadForm({
 					onOpenChange={setPollOpen}
 					open={pollOpen}
 				>
-					<CollapsibleTrigger className="flex w-full items-center gap-2 px-3 py-2.5 text-left font-medium text-sm">
+					<CollapsibleTrigger className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium">
 						<ListChecksIcon className="size-4" />
 						Poll
-						<span className="font-normal text-muted-foreground text-xs">
+						<span className="text-muted-foreground text-xs font-normal">
 							(optional)
 						</span>
 						<ChevronDownIcon

@@ -54,7 +54,7 @@ export function HomeSidePanel({ data }: { data: HomePanel }) {
 							{news.map((n) => (
 								<li key={n.id}>
 									<Link className="group block" href={n.href}>
-										<p className="truncate font-medium text-sm group-hover:underline">
+										<p className="truncate text-sm font-medium group-hover:underline">
 											{n.title}
 										</p>
 										<p className="text-muted-foreground text-xs">
@@ -72,7 +72,7 @@ export function HomeSidePanel({ data }: { data: HomePanel }) {
 				<CardHeader>
 					<CardTitle>
 						Online{" "}
-						<span className="font-mono text-muted-foreground">
+						<span className="text-muted-foreground font-mono">
 							{formatNumber(data.online.total)}
 						</span>
 					</CardTitle>
@@ -141,7 +141,7 @@ export function HomeSidePanel({ data }: { data: HomePanel }) {
 						</tbody>
 					</table>
 					<Link
-						className="mt-2 block text-muted-foreground text-xs hover:underline"
+						className="text-muted-foreground mt-2 block text-xs hover:underline"
 						href="/stats"
 					>
 						More statistics →

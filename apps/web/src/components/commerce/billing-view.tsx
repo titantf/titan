@@ -240,7 +240,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 							</Section>
 						) : null}
 						<Section empty="" title="Sponsored servers">
-							<p className="p-3 text-muted-foreground text-sm">
+							<p className="text-muted-foreground p-3 text-sm">
 								Sponsored server invoices are listed on the{" "}
 								<Link className="underline" href={"/startups" as never}>
 									Sponsored servers
@@ -291,7 +291,7 @@ function Section({
 			<h2 className="font-semibold">{title}</h2>
 			<div className="rounded-lg border">
 				{children ?? (
-					<p className="p-3 text-muted-foreground text-sm">{empty}</p>
+					<p className="text-muted-foreground p-3 text-sm">{empty}</p>
 				)}
 			</div>
 		</section>

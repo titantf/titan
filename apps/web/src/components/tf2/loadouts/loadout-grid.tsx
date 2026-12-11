@@ -23,8 +23,8 @@ const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4";
 /** Nothing to hang: one line and the way to the builder. */
 export function NoLoadouts({ title }: { title: string }) {
 	return (
-		<div className="flex flex-col items-start gap-3 rounded-2xl bg-card p-5">
-			<h2 className="font-display font-extrabold text-xl uppercase leading-none">
+		<div className="bg-card flex flex-col items-start gap-3 rounded-2xl p-5">
+			<h2 className="font-display text-xl leading-none font-extrabold uppercase">
 				{title}
 			</h2>
 			<Link
@@ -105,7 +105,7 @@ export function LoadoutGrid({
 	if (query.error) {
 		return (
 			<QueryError
-				className="rounded-2xl bg-tint"
+				className="bg-tint rounded-2xl"
 				error={query.error}
 				onRetry={() => query.refetch()}
 				title={errorTitle}

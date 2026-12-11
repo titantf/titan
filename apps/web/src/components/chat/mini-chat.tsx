@@ -109,8 +109,8 @@ export function MiniChat() {
 	return (
 		<div ref={root}>
 			{floating ? (
-				<div className="flex items-center justify-between gap-3 rounded-2xl bg-muted/60 px-4 py-3">
-					<p className="min-w-0 text-muted-foreground text-sm">
+				<div className="bg-muted/60 flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
+					<p className="text-muted-foreground min-w-0 text-sm">
 						Chat is open in the corner.
 					</p>
 					<Button
@@ -124,7 +124,7 @@ export function MiniChat() {
 				</div>
 			) : null}
 			{dock === "collapsed" ? (
-				<div className="fixed right-4 bottom-4 z-40 flex items-center gap-1 rounded-full bg-popover p-1 shadow-xl">
+				<div className="bg-popover fixed right-4 bottom-4 z-40 flex items-center gap-1 rounded-full p-1 shadow-xl">
 					<Button
 						aria-label={`Open chat: ${name}`}
 						className="h-10 gap-2 rounded-full pr-4 pl-1.5"
@@ -133,7 +133,7 @@ export function MiniChat() {
 						variant="ghost"
 					>
 						<ChannelAvatar channel={channel} size="sm" />
-						<span className="font-bold text-[15px]">Chat · {name}</span>
+						<span className="text-[15px] font-bold">Chat · {name}</span>
 					</Button>
 					<PutBackButton act={act} />
 				</div>
@@ -143,14 +143,14 @@ export function MiniChat() {
 				className={cn(
 					"flex flex-col overflow-hidden",
 					floating
-						? "fixed right-4 bottom-4 z-40 h-[520px] max-h-[calc(100svh-2rem)] w-[380px] rounded-3xl bg-popover shadow-2xl"
-						: "h-[440px] rounded-2xl bg-muted/60",
+						? "bg-popover fixed right-4 bottom-4 z-40 h-[520px] max-h-[calc(100svh-2rem)] w-[380px] rounded-3xl shadow-2xl"
+						: "bg-muted/60 h-[440px] rounded-2xl",
 					dock === "collapsed" && "hidden"
 				)}
 				data-mini-chat={dock}
 			>
 				<header className="flex items-center gap-1.5 px-3 pt-3 pb-1.5">
-					<h2 className="mr-1 pl-1 font-display font-extrabold text-[22px] uppercase leading-none">
+					<h2 className="font-display mr-1 pl-1 text-[22px] leading-none font-extrabold uppercase">
 						Chat
 					</h2>
 					<div className="min-w-0 flex-1">

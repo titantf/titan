@@ -59,7 +59,7 @@ export function SupportMeter({
 				<span className="flex items-baseline gap-1.5">
 					<span
 						className={cn(
-							"font-display font-extrabold tabular-nums leading-none",
+							"font-display leading-none font-extrabold tabular-nums",
 							large ? "text-5xl" : "text-3xl"
 						)}
 					>
@@ -70,11 +70,11 @@ export function SupportMeter({
 						{large ? candidate.person.name : "them"}
 					</span>
 				</span>
-				<span className="shrink-0 text-muted-foreground text-xs">
+				<span className="text-muted-foreground shrink-0 text-xs">
 					{closesLabel(candidate)}
 				</span>
 			</div>
-			<div className="h-2 overflow-hidden rounded-full bg-tint-strong">
+			<div className="bg-tint-strong h-2 overflow-hidden rounded-full">
 				<div
 					className={cn("h-full rounded-full", role?.tone.fill)}
 					style={{ width: `${share}%` }}
@@ -93,7 +93,7 @@ export function PositionChip({
 	return (
 		<span
 			className={cn(
-				"inline-flex rounded-full px-2 py-0.5 font-display font-extrabold text-[11px] uppercase tracking-wide",
+				"font-display inline-flex rounded-full px-2 py-0.5 text-[11px] font-extrabold tracking-wide uppercase",
 				role?.tone.fill
 			)}
 		>
@@ -119,10 +119,10 @@ export function CandidateCard({
 		? `#${c.person.nameColor}`
 		: undefined;
 	return (
-		<article className="flex flex-col gap-4 overflow-hidden rounded-2xl bg-card">
+		<article className="bg-card flex flex-col gap-4 overflow-hidden rounded-2xl">
 			<Link
 				className={cn(
-					"flex items-center gap-3 p-4 pb-3 transition-colors hover:bg-tint",
+					"hover:bg-tint flex items-center gap-3 p-4 pb-3 transition-colors",
 					role?.tone.soft
 				)}
 				href={href}
@@ -131,12 +131,12 @@ export function CandidateCard({
 				<div className="min-w-0 space-y-1">
 					<PositionChip position={c.position} />
 					<p
-						className="truncate font-display font-extrabold text-xl uppercase leading-none"
+						className="font-display truncate text-xl leading-none font-extrabold uppercase"
 						style={{ color }}
 					>
 						{c.person.name}
 					</p>
-					<p className="truncate text-muted-foreground text-xs">
+					<p className="text-muted-foreground truncate text-xs">
 						{candidateFacts(c).join(" · ")}
 					</p>
 				</div>
@@ -158,7 +158,7 @@ export function CandidateCard({
 						vote={c.viewerVote}
 					/>
 					<Link
-						className="text-muted-foreground text-sm hover:text-foreground"
+						className="text-muted-foreground hover:text-foreground text-sm"
 						href={href}
 					>
 						Read more

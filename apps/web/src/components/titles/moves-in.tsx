@@ -61,7 +61,7 @@ export function MovesIn({
 		tail = due ? ", any minute now" : `, in ${timeLeftText(left)}`;
 	}
 	return (
-		<p className="text-[13px] text-muted-foreground tabular-nums">
+		<p className="text-muted-foreground text-[13px] tabular-nums">
 			{children}
 			{tail}.
 		</p>

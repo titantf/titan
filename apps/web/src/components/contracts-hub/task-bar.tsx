@@ -11,7 +11,7 @@ export function ClassMark({ tfClass }: { tfClass: TfClassName }) {
 	return (
 		<span
 			aria-hidden="true"
-			className="inline-block size-5 shrink-0 overflow-hidden rounded-full bg-tint-strong text-foreground/80"
+			className="bg-tint-strong text-foreground/80 inline-block size-5 shrink-0 overflow-hidden rounded-full"
 		>
 			<svg aria-hidden="true" className="block size-full" focusable="false">
 				<use href={`/avatars/class/${tfClass}.svg#s`} />
@@ -41,7 +41,7 @@ export function FillBar({
 			aria-valuemin={0}
 			aria-valuenow={Math.min(value, max)}
 			className={cn(
-				"h-2.5 overflow-hidden rounded-[3px] bg-tint-strong",
+				"bg-tint-strong h-2.5 overflow-hidden rounded-[3px]",
 				className
 			)}
 			role="progressbar"
@@ -69,15 +69,15 @@ export function Count({
 }) {
 	const done = max > 0 && value >= max;
 	return (
-		<span className="inline-flex shrink-0 items-center gap-1 font-semibold text-xs tabular-nums">
+		<span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold tabular-nums">
 			{done ? (
 				<>
-					<CheckIcon aria-hidden="true" className="size-3.5 text-success" />
+					<CheckIcon aria-hidden="true" className="text-success size-3.5" />
 					<span className="sr-only">Done: </span>
 				</>
 			) : null}
 			{formatNumber(Math.min(value, max))}
-			<span className="font-normal text-muted-foreground">
+			<span className="text-muted-foreground font-normal">
 				/ {formatNumber(max)}
 				{unit ? ` ${unit}` : ""}
 			</span>

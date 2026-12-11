@@ -83,7 +83,7 @@ function StepView({
 				key={`${item.id}-name`}
 			>
 				<p
-					className="font-display font-extrabold text-2xl leading-tight"
+					className="font-display text-2xl leading-tight font-extrabold"
 					style={{ color: qualityColor(item.quality) }}
 				>
 					<ColouredText text={item.name} />
@@ -202,7 +202,7 @@ export function ItemFoundDialog({
 						{last ? "OK" : "Next"}
 					</button>
 				</div>
-				<p className="text-center text-[#a89c86] text-[11px]">
+				<p className="text-center text-[11px] text-[#a89c86]">
 					Seen here, so the game won't show{" "}
 					{grid || items.length > 1 ? "these" : "it"} again when you join.
 				</p>

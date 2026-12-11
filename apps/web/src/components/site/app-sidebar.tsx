@@ -59,13 +59,13 @@ function RailFooter({ onNavigate }: { onNavigate?: () => void }) {
 		<div className="flex flex-col gap-2">
 			<RailPlay onNavigate={onNavigate} />
 			<SteamSignInButton
-				className="h-12 w-full justify-start gap-0 rounded-full bg-foreground p-0 font-bold text-[15px] text-background hover:bg-foreground/85 [&>svg]:mx-3.5 [&>svg]:size-5"
+				className="bg-foreground text-background hover:bg-foreground/85 h-12 w-full justify-start gap-0 rounded-full p-0 text-[15px] font-bold [&>svg]:mx-3.5 [&>svg]:size-5"
 				label="Sign in with Steam"
 				labelClassName="rail-label"
 				size="lg"
 			/>
 			<span
-				className="rail-label -mt-0.5 px-3.5 text-muted-foreground text-xs"
+				className="rail-label text-muted-foreground -mt-0.5 px-3.5 text-xs"
 				style={LATE}
 			>
 				Free. Uses your Steam account.
@@ -156,7 +156,7 @@ export function AppSidebar() {
 			<div className="flex h-20 shrink-0 items-center">
 				<Link
 					aria-label="titan home"
-					className="flex items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					className="focus-visible:ring-ring flex items-center rounded-xl outline-none focus-visible:ring-2"
 					href="/"
 				>
 					<span className="grid size-12 shrink-0 place-items-center">
@@ -164,7 +164,7 @@ export function AppSidebar() {
 					</span>
 					<span
 						aria-hidden="true"
-						className="rail-label pr-2 pl-2.5 font-black font-display text-[1.4rem] text-foreground uppercase leading-none"
+						className="rail-label font-display text-foreground pr-2 pl-2.5 text-[1.4rem] leading-none font-black uppercase"
 					>
 						titan
 					</span>
@@ -174,7 +174,7 @@ export function AppSidebar() {
 			    keeps its top reachable when a short window makes it scroll. The
 			    Quiet look is a plain list and stays at the top. `rail-scroll` fades
 			    the edge that has more rows past it, so a cut row reads as "scroll". */}
-			<div className="rail-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain">
+			<div className="rail-scroll flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain">
 				<div className="my-auto [[data-quiet]_&]:my-0">
 					<NavList
 						mode="rail"

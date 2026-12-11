@@ -72,16 +72,16 @@ export function OrderRow({
 	const travelling = order.status === "queued" || order.status === "delivered";
 	const amount = chargeLabel(order.currency, order.price);
 	return (
-		<li className="space-y-3 rounded-xl bg-card p-3 sm:p-4">
+		<li className="bg-card space-y-3 rounded-xl p-3 sm:p-4">
 			<div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
 				<div className="min-w-0 space-y-0.5">
-					<p className="font-display font-extrabold text-lg uppercase leading-none">
+					<p className="font-display text-lg leading-none font-extrabold uppercase">
 						{order.title}
 					</p>
 					<p className="text-muted-foreground text-sm">
 						{linesLabel(order.items)}
 					</p>
-					<p className="flex items-center gap-1 text-muted-foreground text-sm">
+					<p className="text-muted-foreground flex items-center gap-1 text-sm">
 						{order.currency === "credits" ? (
 							<CreditsIcon className="size-3.5" />
 						) : null}
@@ -92,7 +92,7 @@ export function OrderRow({
 				<div className="flex items-center gap-2">
 					<span
 						className={cn(
-							"rounded-full px-2 py-0.5 font-medium text-xs",
+							"rounded-full px-2 py-0.5 text-xs font-medium",
 							STATUS_TONE[order.status]
 						)}
 					>
@@ -135,7 +135,7 @@ export function OrderRow({
 								<span className="sr-only"> ({utcLabel(order.deliverAt)})</span>
 							</p>
 						) : (
-							<p className="text-right font-medium text-success">
+							<p className="text-success text-right font-medium">
 								<RelativeTime
 									date={order.deliveredAt ?? order.deliverAt}
 									prefix="Arrived"

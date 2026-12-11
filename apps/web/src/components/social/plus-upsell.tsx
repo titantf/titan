@@ -14,16 +14,16 @@ export function PlusUpsell() {
 		return null;
 	}
 	return (
-		<section className="rounded-2xl bg-brand p-4 text-brand-foreground">
-			<h2 className="font-black font-display text-[28px] uppercase leading-none">
+		<section className="bg-brand text-brand-foreground rounded-2xl p-4">
+			<h2 className="font-display text-[28px] leading-none font-black uppercase">
 				Titan+
 			</h2>
-			<p className="mt-2 font-medium text-sm">
+			<p className="mt-2 text-sm font-medium">
 				Support the servers and unlock cosmetic perks in game and on the
 				website, including a profile badge.
 			</p>
 			<Link
-				className="mt-3 inline-flex h-9 items-center rounded-full bg-brand-foreground px-4 font-bold text-brand text-sm outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-brand"
+				className="bg-brand-foreground text-brand focus-visible:ring-brand-foreground focus-visible:ring-offset-brand mt-3 inline-flex h-9 items-center rounded-full px-4 text-sm font-bold transition-opacity outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2"
 				href="/plus"
 			>
 				Get Titan+

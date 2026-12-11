@@ -76,13 +76,13 @@ export function RecipientPicker({
 			{debounced.length >= 3 && data ? (
 				<div className="max-h-48 overflow-y-auto rounded-lg border">
 					{data.items.length === 0 ? (
-						<p className="p-2 text-muted-foreground text-xs">
+						<p className="text-muted-foreground p-2 text-xs">
 							No players found.
 						</p>
 					) : (
 						data.items.map((r) => (
 							<button
-								className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm hover:bg-muted"
+								className="hover:bg-muted flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm"
 								key={r.id}
 								onClick={() => {
 									onChange(r);
@@ -95,7 +95,7 @@ export function RecipientPicker({
 									<ClassAvatarFallback seed={r.name} />
 								</Avatar>
 								<span className="truncate">{r.name}</span>
-								<span className="ml-auto font-mono text-muted-foreground text-xs">
+								<span className="text-muted-foreground ml-auto font-mono text-xs">
 									{r.steamId}
 								</span>
 							</button>

@@ -53,7 +53,7 @@ export function Print({
 				width={1200}
 			/>
 			{caption ? (
-				<figcaption className="px-2 pt-1.5 pb-0.5 font-semibold text-xs">
+				<figcaption className="px-2 pt-1.5 pb-0.5 text-xs font-semibold">
 					{caption}
 				</figcaption>
 			) : null}
@@ -73,7 +73,7 @@ export function TextLink({
 	return (
 		<Link
 			className={cn(
-				"group inline-flex h-12 items-center gap-2 rounded-full border-2 border-current px-5 font-bold text-[15px] outline-none transition-colors hover:bg-current/10 focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
+				"group inline-flex h-12 items-center gap-2 rounded-full border-2 border-current px-5 text-[15px] font-bold transition-colors outline-none hover:bg-current/10 focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-2 focus-visible:ring-offset-transparent",
 				className
 			)}
 			href={href}

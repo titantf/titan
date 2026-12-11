@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 function Column({ title, votes }: { title: string; votes: VoteCardData[] }) {
 	return (
 		<section className="space-y-3">
-			<h2 className="font-medium text-sm">
+			<h2 className="text-sm font-medium">
 				{title} <span className="text-muted-foreground">({votes.length})</span>
 			</h2>
 			{votes.length === 0 ? (
@@ -92,7 +92,7 @@ export default async function VotesPage({
 			</form>
 			{board.featured.length > 0 ? (
 				<section className="mb-8 space-y-3">
-					<h2 className="font-medium text-sm">Featured</h2>
+					<h2 className="text-sm font-medium">Featured</h2>
 					<div className="grid gap-3 md:grid-cols-2">
 						{board.featured.map((v) => (
 							<VoteCard key={v.id} vote={v} />

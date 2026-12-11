@@ -105,7 +105,7 @@ export function CoinToss({
 			{side === null ? null : (
 				<p
 					aria-atomic="true"
-					className="max-w-56 text-center font-medium text-sm"
+					className="max-w-56 text-center text-sm font-medium"
 					role="status"
 				>
 					{caption}

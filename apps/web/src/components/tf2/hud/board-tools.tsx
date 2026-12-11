@@ -18,7 +18,7 @@ export function BoardTools({ state }: { state: BuilderState }) {
 	const { history, layout } = state;
 	const gridId = useId();
 	return (
-		<div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-muted/50 p-1.5 text-sm">
+		<div className="bg-muted/50 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl p-1.5 text-sm">
 			<div className="flex gap-1">
 				<Button
 					aria-label="Undo"

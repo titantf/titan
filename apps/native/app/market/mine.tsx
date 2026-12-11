@@ -66,7 +66,7 @@ export default function MyListingsScreen() {
 
 	return (
 		<FlatList
-			className="flex-1 bg-background"
+			className="bg-background flex-1"
 			data={list.items}
 			keyExtractor={(item) => item.id}
 			ListEmptyComponent={
@@ -100,11 +100,11 @@ export default function MyListingsScreen() {
 				<Refresh onRefresh={list.refresh} refreshing={list.refreshing} />
 			}
 			renderItem={({ item: listing }) => (
-				<View className="flex-row items-center gap-3 border-border border-b px-4 py-3">
+				<View className="border-border flex-row items-center gap-3 border-b px-4 py-3">
 					<ItemThumb uri={listing.item?.image} />
 					<View className="flex-1">
 						<Text
-							className="font-medium text-foreground text-sm"
+							className="text-foreground text-sm font-medium"
 							numberOfLines={1}
 						>
 							{listing.item?.name ?? "Unknown item"}

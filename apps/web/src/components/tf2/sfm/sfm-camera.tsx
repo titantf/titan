@@ -69,10 +69,10 @@ export function SfmCamera({
 	return (
 		<fieldset
 			aria-label={`Camera of shot ${at + 1}`}
-			className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-muted/50 p-1.5 pr-3"
+			className="bg-muted/50 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl p-1.5 pr-3"
 		>
 			<span className="flex items-center gap-2">
-				<b className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary font-display font-extrabold text-primary-foreground">
+				<b className="bg-primary font-display text-primary-foreground grid size-9 shrink-0 place-items-center rounded-lg font-extrabold">
 					{at + 1}
 				</b>
 				<NativeSelect
@@ -104,7 +104,7 @@ export function SfmCamera({
 				<input
 					aria-label="Zoom"
 					aria-valuetext={zoomLabel(shot.zoom)}
-					className="h-1.5 min-w-0 flex-1 cursor-pointer accent-primary disabled:cursor-default"
+					className="accent-primary h-1.5 min-w-0 flex-1 cursor-pointer disabled:cursor-default"
 					disabled={disabled}
 					max={3}
 					min={-2}
@@ -122,18 +122,18 @@ export function SfmCamera({
 				>
 					<PlusIcon aria-hidden />
 				</Button>
-				<output className="w-10 shrink-0 text-right text-muted-foreground text-sm tabular-nums">
+				<output className="text-muted-foreground w-10 shrink-0 text-right text-sm tabular-nums">
 					{zoomLabel(shot.zoom)}
 				</output>
 			</span>
 
 			<fieldset
 				aria-label="Lens"
-				className="flex gap-1 rounded-lg bg-card p-0.5"
+				className="bg-card flex gap-1 rounded-lg p-0.5"
 			>
 				{LENSES.map((lens) => (
 					<Choice
-						className="h-8 bg-transparent px-2.5 font-medium text-sm"
+						className="h-8 bg-transparent px-2.5 text-sm font-medium"
 						disabled={disabled}
 						key={lens.id}
 						on={shot.lens === lens.id}

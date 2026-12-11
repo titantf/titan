@@ -102,12 +102,12 @@ export default async function UserProfilePage({
 					follows={follows}
 					guildLink={switches.guilds}
 				/>
-				<div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-6 py-14 text-center">
-					<LockIcon className="size-8 text-muted-foreground" />
+				<div className="bg-card flex flex-col items-center gap-2 rounded-2xl px-6 py-14 text-center">
+					<LockIcon className="text-muted-foreground size-8" />
 					<p className="font-medium">
 						{data.user.name}'s profile is set to private.
 					</p>
-					<p className="max-w-sm text-muted-foreground text-sm">
+					<p className="text-muted-foreground max-w-sm text-sm">
 						Their stats, items and activity are hidden. You can still follow
 						them.
 					</p>

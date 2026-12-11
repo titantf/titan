@@ -100,7 +100,7 @@ export function WantsEditor({
 				<ul aria-label="Wanted items" className="space-y-1">
 					{draft.wantItems.map((item) => (
 						<li
-							className="flex items-center gap-2 rounded-lg bg-tint p-1.5"
+							className="bg-tint flex items-center gap-2 rounded-lg p-1.5"
 							key={item.id}
 						>
 							<ItemImage className="size-9 shrink-0" item={item} />
@@ -157,7 +157,7 @@ export function WantsEditor({
 					value={draft.wantGems}
 				/>
 			</div>
-			<div className="flex items-start gap-3 rounded-lg bg-tint p-3">
+			<div className="bg-tint flex items-start gap-3 rounded-lg p-3">
 				<Switch
 					checked={draft.wantOffers}
 					id={fieldIds.offers}

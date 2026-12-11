@@ -52,7 +52,7 @@ export function UserChip({
 			<UserAvatar user={user} />
 			<PlayerName
 				birthday={user.birthday}
-				className="truncate font-medium text-sm"
+				className="truncate text-sm font-medium"
 				flair={user.flair}
 				nameColor={user.nameColor}
 				steamId={user.steamId}
@@ -61,7 +61,7 @@ export function UserChip({
 				{user.name || user.steamId}
 			</PlayerName>
 			{showLevel ? (
-				<span className="shrink-0 font-mono text-muted-foreground text-xs">
+				<span className="text-muted-foreground shrink-0 font-mono text-xs">
 					Lvl {user.level}
 				</span>
 			) : null}

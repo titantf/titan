@@ -46,10 +46,10 @@ export function ItemPicker({
 				placeholder="Search your inventory…"
 				value={search}
 			/>
-			<ScrollArea className="h-44 rounded-md bg-tint sm:h-52">
+			<ScrollArea className="bg-tint h-44 rounded-md sm:h-52">
 				{status}
 				{!status && filtered.length === 0 ? (
-					<p className="p-6 text-center text-muted-foreground text-sm">
+					<p className="text-muted-foreground p-6 text-center text-sm">
 						No items found.{" "}
 						<Link className="underline" href="/inventory">
 							Open inventory
@@ -77,8 +77,8 @@ export function ItemPicker({
 										aria-label={`${entry.item.quality} ${plainText(entry.item.name)}`}
 										aria-pressed={isSelected}
 										className={cn(
-											"relative rounded-md p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:opacity-40",
-											isSelected && "bg-foreground/10 ring-2 ring-foreground"
+											"focus-visible:ring-ring relative rounded-md p-0.5 outline-none focus-visible:ring-2 aria-disabled:opacity-40",
+											isSelected && "bg-foreground/10 ring-foreground ring-2"
 										)}
 										onClick={() => {
 											if (!entry.favourite) {

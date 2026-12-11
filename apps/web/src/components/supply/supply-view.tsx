@@ -38,7 +38,7 @@ function WaitingStrip({
 }) {
 	if (!signedIn) {
 		return (
-			<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-3">
+			<div className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3">
 				<p className="text-sm">
 					Anyone can look around. Sign in to order and to follow your
 					deliveries.
@@ -56,10 +56,10 @@ function WaitingStrip({
 	const { waiting } = page;
 	if (!waiting || waiting.count === 0) {
 		return (
-			<div className="flex items-center gap-3 rounded-xl bg-card px-4 py-3">
+			<div className="bg-card flex items-center gap-3 rounded-xl px-4 py-3">
 				<PackageCheckIcon
 					aria-hidden
-					className="size-5 shrink-0 text-muted-foreground"
+					className="text-muted-foreground size-5 shrink-0"
 				/>
 				<p className="text-sm">
 					Nothing is on its way to you. Orders you place show up here until they
@@ -70,7 +70,7 @@ function WaitingStrip({
 	}
 	return (
 		<Link
-			className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-brand px-4 py-3 text-brand-foreground outline-none transition-colors hover:bg-brand/85 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+			className="bg-brand text-brand-foreground hover:bg-brand/85 focus-visible:ring-ring focus-visible:ring-offset-background flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-4 py-3 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
 			href={ORDERS}
 		>
 			<TruckIcon aria-hidden className="size-5 shrink-0" />
@@ -143,12 +143,12 @@ function SectionTitle({
 	return (
 		<div className="space-y-1">
 			<h2
-				className="font-display font-extrabold text-2xl uppercase leading-none"
+				className="font-display text-2xl leading-none font-extrabold uppercase"
 				id={id}
 			>
 				{title}
 			</h2>
-			<p className="max-w-prose text-muted-foreground text-sm">{lead}</p>
+			<p className="text-muted-foreground max-w-prose text-sm">{lead}</p>
 		</div>
 	);
 }
@@ -222,7 +222,7 @@ export function SupplyView({ initial }: { initial?: SupplyPage }) {
 								page={page}
 							/>
 						) : (
-							<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
+							<p className="bg-card text-muted-foreground rounded-xl p-4 text-sm">
 								No exclusive drops right now. The next one shows up here a week
 								before it opens.
 							</p>
@@ -262,7 +262,7 @@ export function SupplyView({ initial }: { initial?: SupplyPage }) {
 							/>
 							<MyOrders
 								empty={
-									<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
+									<p className="bg-card text-muted-foreground rounded-xl p-4 text-sm">
 										You have not ordered anything yet. Pick a crate above and it
 										is tracked here until it arrives.
 									</p>

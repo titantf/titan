@@ -49,7 +49,7 @@ export function ServerGlobe({
 		<section
 			aria-labelledby="server-globe-title"
 			className={cn(
-				"grid overflow-hidden rounded-2xl bg-card md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]",
+				"bg-card grid overflow-hidden rounded-2xl md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]",
 				className
 			)}
 		>
@@ -65,7 +65,7 @@ export function ServerGlobe({
 				<div>
 					<p className={EYEBROW}>Where Titan plays</p>
 					<h2
-						className="mt-1 font-display font-extrabold text-2xl uppercase leading-tight"
+						className="font-display mt-1 text-2xl leading-tight font-extrabold uppercase"
 						id="server-globe-title"
 					>
 						{players > 0
@@ -81,7 +81,7 @@ export function ServerGlobe({
 								<button
 									aria-pressed={on}
 									className={cn(
-										"flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring",
+										"hover:bg-tint focus-visible:ring-ring flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors outline-none focus-visible:ring-2",
 										on && "bg-tint-strong hover:bg-tint-strong"
 									)}
 									onClick={() => toggle(p.code)}
@@ -95,19 +95,19 @@ export function ServerGlobe({
 										)}
 									/>
 									<span className="min-w-0 flex-1">
-										<span className="block truncate font-semibold text-sm">
+										<span className="block truncate text-sm font-semibold">
 											{p.location.label}
 										</span>
-										<span className="block text-muted-foreground text-xs">
+										<span className="text-muted-foreground block text-xs">
 											{countLabel(p.servers, "server")}
 											{p.players > 0 ? `, ${p.players} playing` : ""}
 										</span>
 									</span>
 									<PingBars ping={p.ping} />
 									{p.ping.state === "ok" ? (
-										<span className="w-12 text-right font-semibold text-sm tabular-nums">
+										<span className="w-12 text-right text-sm font-semibold tabular-nums">
 											{p.ping.ms}
-											<span className="font-normal text-muted-foreground">
+											<span className="text-muted-foreground font-normal">
 												{" "}
 												ms
 											</span>
@@ -122,7 +122,7 @@ export function ServerGlobe({
 				</ul>
 				{picked ? (
 					<button
-						className="self-start rounded-lg px-2 py-1 font-semibold text-muted-foreground text-xs hover:bg-tint hover:text-foreground"
+						className="text-muted-foreground hover:bg-tint hover:text-foreground self-start rounded-lg px-2 py-1 text-xs font-semibold"
 						onClick={() => onPick(null)}
 						type="button"
 					>

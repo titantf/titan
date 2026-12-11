@@ -67,14 +67,14 @@ function MiniPage({ dark }: { dark: number }) {
 			className={cn("flex h-full w-full gap-1.5 p-2", tile?.page)}
 		>
 			<span className="flex w-3 flex-col items-center gap-1 pt-0.5">
-				<span className="size-2 rounded-full bg-brand" />
+				<span className="bg-brand size-2 rounded-full" />
 				<span className={cn("h-1 w-2 rounded-full", tile?.line)} />
 				<span className={cn("h-1 w-2 rounded-full", tile?.line)} />
 			</span>
 			<span className="flex flex-1 flex-col gap-1">
 				<span className={cn("h-1.5 w-2/3 rounded-full", tile?.line)} />
 				<span className={cn("flex-1 rounded-md p-1", tile?.card)}>
-					<span className="block h-1.5 w-1/2 rounded-full bg-brand" />
+					<span className="bg-brand block h-1.5 w-1/2 rounded-full" />
 				</span>
 			</span>
 		</span>
@@ -95,15 +95,15 @@ function ModeTile({
 	return (
 		<button
 			aria-pressed={active}
-			className="group/mode flex flex-col gap-2 rounded-2xl p-1.5 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-muted"
+			className="group/mode hover:bg-muted focus-visible:ring-ring aria-pressed:bg-muted flex flex-col gap-2 rounded-2xl p-1.5 text-left transition-colors outline-none focus-visible:ring-2"
 			disabled={disabled}
 			onClick={onPick}
 			type="button"
 		>
 			<span
 				className={cn(
-					"relative block aspect-[4/3] overflow-hidden rounded-xl ring-1 ring-foreground/10 transition-shadow",
-					active && "ring-2 ring-foreground"
+					"ring-foreground/10 relative block aspect-[4/3] overflow-hidden rounded-xl ring-1 transition-shadow",
+					active && "ring-foreground ring-2"
 				)}
 			>
 				{mode.dark === 0 ? (
@@ -125,7 +125,7 @@ function ModeTile({
 					</span>
 				)}
 			</span>
-			<span className="px-1 pb-0.5 font-semibold text-sm">{mode.label}</span>
+			<span className="px-1 pb-0.5 text-sm font-semibold">{mode.label}</span>
 		</button>
 	);
 }
@@ -137,41 +137,41 @@ function Preview() {
 	return (
 		<div
 			aria-label="Preview"
-			className="flex gap-3 overflow-hidden rounded-2xl bg-background p-3 sm:p-4"
+			className="bg-background flex gap-3 overflow-hidden rounded-2xl p-3 sm:p-4"
 			role="img"
 		>
 			<div className="flex w-10 shrink-0 flex-col items-center gap-2.5 pt-0.5">
 				<LogoMark className="size-8" small />
-				<span className="grid size-10 place-items-center rounded-full bg-muted">
-					<span className="h-2.5 w-4 rounded-sm bg-foreground" />
+				<span className="bg-muted grid size-10 place-items-center rounded-full">
+					<span className="bg-foreground h-2.5 w-4 rounded-sm" />
 				</span>
-				<span className="h-2.5 w-4 rounded-sm bg-foreground/30" />
-				<span className="h-2.5 w-4 rounded-sm bg-foreground/30" />
+				<span className="bg-foreground/30 h-2.5 w-4 rounded-sm" />
+				<span className="bg-foreground/30 h-2.5 w-4 rounded-sm" />
 			</div>
 			<div className="min-w-0 flex-1 space-y-3">
 				<div className="flex flex-wrap items-baseline justify-between gap-x-3">
-					<p className="font-display font-extrabold text-2xl uppercase leading-tight">
+					<p className="font-display text-2xl leading-tight font-extrabold uppercase">
 						Payload race
 					</p>
-					<span className="font-semibold text-brand-text text-sm">
+					<span className="text-brand-text text-sm font-semibold">
 						{accent?.name}
 					</span>
 				</div>
-				<div className="rounded-xl bg-card p-3">
+				<div className="bg-card rounded-xl p-3">
 					<div className="flex items-center justify-between gap-3 text-sm">
 						<span className="font-semibold">Badwater Basin</span>
-						<span className="rounded-full bg-brand px-2 py-0.5 font-bold text-[11px] text-brand-foreground">
+						<span className="bg-brand text-brand-foreground rounded-full px-2 py-0.5 text-[11px] font-bold">
 							2X XP
 						</span>
 					</div>
-					<div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-tint">
-						<div className="h-full w-2/3 rounded-full bg-brand" />
+					<div className="bg-tint mt-2.5 h-1.5 overflow-hidden rounded-full">
+						<div className="bg-brand h-full w-2/3 rounded-full" />
 					</div>
 					<div className="mt-3 flex items-center gap-3">
-						<span className="inline-flex h-8 items-center rounded-full bg-brand px-3.5 font-bold text-brand-foreground text-xs">
+						<span className="bg-brand text-brand-foreground inline-flex h-8 items-center rounded-full px-3.5 text-xs font-bold">
 							Join server
 						</span>
-						<span className="font-semibold text-brand-text text-xs underline underline-offset-4">
+						<span className="text-brand-text text-xs font-semibold underline underline-offset-4">
 							View players
 						</span>
 					</div>
@@ -214,7 +214,7 @@ export function CustomizationSettings() {
 				</div>
 				<div className="space-y-3 py-4">
 					<div className="space-y-0.5">
-						<p className="font-medium text-sm">Accent colour</p>
+						<p className="text-sm font-medium">Accent colour</p>
 						<p className="text-muted-foreground text-xs">
 							Buttons, links, badges and highlights. The first four are the TF2
 							team colours.
@@ -224,7 +224,7 @@ export function CustomizationSettings() {
 				</div>
 				<div className="space-y-3 py-4">
 					<div className="space-y-0.5">
-						<p className="font-medium text-sm">Appearance</p>
+						<p className="text-sm font-medium">Appearance</p>
 						<p className="text-muted-foreground text-xs">
 							Dark is a soft graphite. Lights out is pure black, best on OLED
 							screens.

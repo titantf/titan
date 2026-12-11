@@ -50,7 +50,7 @@ export function Panel({
 	return (
 		<section
 			className={cn(
-				"rounded-xl bg-card",
+				"bg-card rounded-xl",
 				flush ? "overflow-hidden" : "p-4 md:p-5",
 				className
 			)}
@@ -84,12 +84,12 @@ export function PanelTitle({
 		>
 			<div className="flex min-w-0 items-center gap-3">
 				{Icon ? (
-					<span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand-text">
+					<span className="bg-brand/15 text-brand-text flex size-9 shrink-0 items-center justify-center rounded-lg">
 						<Icon aria-hidden className="size-[18px]" />
 					</span>
 				) : null}
 				<div className="min-w-0">
-					<h2 className="font-semibold text-base leading-tight">{title}</h2>
+					<h2 className="text-base leading-tight font-semibold">{title}</h2>
 					{hint ? (
 						<p className="text-muted-foreground text-sm">{hint}</p>
 					) : null}
@@ -129,14 +129,14 @@ export function StatTile({
 			<div className="text-muted-foreground text-sm">{label}</div>
 			<div
 				className={cn(
-					"mt-1 font-display font-extrabold text-3xl tabular-nums leading-none",
+					"font-display mt-1 text-3xl leading-none font-extrabold tabular-nums",
 					tone === "attention" && "text-warning"
 				)}
 			>
 				{value}
 			</div>
 			{hint ? (
-				<div className="mt-1.5 text-muted-foreground text-xs">{hint}</div>
+				<div className="text-muted-foreground mt-1.5 text-xs">{hint}</div>
 			) : null}
 		</div>
 	);
@@ -159,18 +159,18 @@ export function EmptyState({
 	return (
 		<div
 			className={cn(
-				"flex flex-col items-center gap-2 rounded-xl bg-card px-6 py-12 text-center",
+				"bg-card flex flex-col items-center gap-2 rounded-xl px-6 py-12 text-center",
 				className
 			)}
 		>
 			{Icon ? (
-				<span className="mb-1 flex size-11 items-center justify-center rounded-full bg-tint text-muted-foreground">
+				<span className="bg-tint text-muted-foreground mb-1 flex size-11 items-center justify-center rounded-full">
 					<Icon aria-hidden className="size-5" />
 				</span>
 			) : null}
 			<p className="font-semibold">{title}</p>
 			{hint ? (
-				<p className="max-w-sm text-muted-foreground text-sm">{hint}</p>
+				<p className="text-muted-foreground max-w-sm text-sm">{hint}</p>
 			) : null}
 			{action ? <div className="mt-2">{action}</div> : null}
 		</div>

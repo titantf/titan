@@ -14,7 +14,7 @@ function OpeningPanel() {
 	return (
 		<LoadingPart label="Loading notifications" loading>
 			<div className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
-				<p className="font-bold font-display text-base">Notifications</p>
+				<p className="font-display text-base font-bold">Notifications</p>
 				<div className="h-6 w-24 rounded-md" {...SKULLET_BLOCK} />
 			</div>
 			<div className="mx-3.5 mb-2 h-8 rounded-full" {...SKULLET_BLOCK} />
@@ -34,7 +34,7 @@ function OpeningPanel() {
 					</div>
 				))}
 			</div>
-			<p className="border-t px-3 py-2.5 text-center font-medium text-sm">
+			<p className="border-t px-3 py-2.5 text-center text-sm font-medium">
 				View all notifications
 			</p>
 		</LoadingPart>

@@ -63,7 +63,7 @@ export default async function NameTagSlotPreviewPage({
 				{SAMPLE_STATES.map((s) => (
 					<Link
 						aria-current={s === picked ? "page" : undefined}
-						className="text-muted-foreground underline-offset-4 hover:underline aria-[current]:font-medium aria-[current]:text-foreground"
+						className="text-muted-foreground aria-[current]:text-foreground underline-offset-4 hover:underline aria-[current]:font-medium"
 						href={`/name-tag-slot-preview?state=${s}` as Route}
 						key={s}
 						prefetch={false}

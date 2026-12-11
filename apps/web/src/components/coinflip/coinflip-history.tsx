@@ -38,7 +38,7 @@ export function CoinflipHistory({
 							key={cf.id}
 						>
 							<div className="flex items-center gap-2 sm:w-48">
-								<CheckIcon className="size-4 text-success" />
+								<CheckIcon className="text-success size-4" />
 								<span className="font-medium">Coinflip #{cf.number}</span>
 							</div>
 							<span className="inline-flex items-center gap-1 font-mono tabular-nums sm:w-28">
@@ -46,7 +46,7 @@ export function CoinflipHistory({
 								{formatCredits(cf.total)}
 							</span>
 							<Link
-								className="min-w-0 truncate text-muted-foreground hover:underline sm:max-w-[16ch]"
+								className="text-muted-foreground min-w-0 truncate hover:underline sm:max-w-[16ch]"
 								href={`/arcade/coinflips/fair?hash=${cf.hash}` as Route}
 								title={cf.hash}
 							>
@@ -55,7 +55,7 @@ export function CoinflipHistory({
 							<div className="flex min-w-0 flex-1 items-center gap-2 sm:justify-end">
 								{cf.winningSide ? <SideDot side={cf.winningSide} /> : null}
 								<PlayerChip player={cf.winner} />
-								<span className="shrink-0 whitespace-nowrap text-muted-foreground text-xs">
+								<span className="text-muted-foreground shrink-0 text-xs whitespace-nowrap">
 									{cf.endedAt ? <RelativeTime date={cf.endedAt} /> : null}
 								</span>
 								<Button

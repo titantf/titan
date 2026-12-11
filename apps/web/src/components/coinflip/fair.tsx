@@ -54,7 +54,7 @@ export function FairRow({
 	return (
 		<div className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr]">
 			<dt className="text-muted-foreground text-sm">{label}</dt>
-			<dd className="min-w-0 break-all text-sm">{children}</dd>
+			<dd className="min-w-0 text-sm break-all">{children}</dd>
 		</div>
 	);
 }

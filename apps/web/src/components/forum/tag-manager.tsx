@@ -55,7 +55,7 @@ function Row({
 		>
 			<span
 				aria-hidden
-				className="size-3 rounded-full bg-muted-foreground"
+				className="bg-muted-foreground size-3 rounded-full"
 				style={{ backgroundColor: hexColor(draft.color) }}
 			/>
 			<Input

@@ -72,7 +72,7 @@ export function AddShelves({
 					Get a Shelf Expander
 				</Link>
 				{tooBig ? (
-					<span className="max-w-80 text-muted-foreground text-xs">
+					<span className="text-muted-foreground max-w-80 text-xs">
 						{tooBig}
 					</span>
 				) : null}
@@ -119,13 +119,13 @@ const MAX_PIPS = 12;
 export function ShelfLine({ usage }: { usage: ShelfUsage }) {
 	const free = freeShelves(usage) - 1;
 	return (
-		<p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-xs">
+		<p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
 			{usage.total <= MAX_PIPS ? (
 				<span aria-hidden="true" className="flex gap-0.5">
 					{Array.from({ length: usage.total }, (_, i) => (
 						<span
 							className={cn(
-								"size-2.5 rounded-[3px] bg-foreground/12",
+								"bg-foreground/12 size-2.5 rounded-[3px]",
 								i < usage.used && "bg-foreground/45",
 								i === usage.used && "bg-brand"
 							)}
@@ -160,9 +160,9 @@ export function ShelfFull({
 	const over = shelfState(usage) === "over";
 	const capped = usage.total >= SHELF_RULES.cap;
 	return (
-		<div className="space-y-3 rounded-xl bg-warning/12 p-4" role="status">
+		<div className="bg-warning/12 space-y-3 rounded-xl p-4" role="status">
 			<div className="space-y-1">
-				<p className="font-semibold text-sm">
+				<p className="text-sm font-semibold">
 					{over
 						? `You have ${usage.used} listings on ${shelfCount(usage.total)}`
 						: `All ${shelfCount(usage.total)} are in use`}

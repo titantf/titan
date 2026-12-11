@@ -49,20 +49,20 @@ const SAMPLE_RECENT: RecentHistory = {
 function Moves({ recent, serial }: { recent: RecentHistory; serial: number }) {
 	return (
 		<>
-			<p className="pb-2 text-muted-foreground text-sm">
+			<p className="text-muted-foreground pb-2 text-sm">
 				{countLabel(recent.movedThisWeek, "copy", "copies")} changed hands and{" "}
 				{countLabel(recent.droppedThisWeek, "copy", "copies")} were found in the
 				last 7 days.
 			</p>
 			<ul className="space-y-1">
 				{recent.items.map((move) => (
-					<li className="rounded-2xl bg-tint px-3 py-2 text-sm" key={move.id}>
+					<li className="bg-tint rounded-2xl px-3 py-2 text-sm" key={move.id}>
 						<p className="leading-relaxed">
 							{move.serial === serial ? (
 								<span className="font-semibold tabular-nums">This copy</span>
 							) : (
 								<Link
-									className="font-semibold text-brand-text tabular-nums hover:underline"
+									className="text-brand-text font-semibold tabular-nums hover:underline"
 									href={itemHref(move.serial)}
 								>
 									{formatSerial(move.serial)}
@@ -103,10 +103,10 @@ export function RecentMoves({
 	return (
 		<section
 			aria-labelledby="recent-moves-title"
-			className="rounded-3xl bg-card p-4 sm:p-6"
+			className="bg-card rounded-3xl p-4 sm:p-6"
 		>
 			<h2
-				className="pb-2 font-display font-extrabold text-2xl uppercase leading-none"
+				className="font-display pb-2 text-2xl leading-none font-extrabold uppercase"
 				id="recent-moves-title"
 			>
 				Other copies

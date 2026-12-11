@@ -30,12 +30,12 @@ function describe(item: ActivityItem): string {
 
 function ActivityRow({ item }: { item: ActivityItem }) {
 	return (
-		<View className="flex-row items-center gap-3 border-border border-b px-4 py-3">
+		<View className="border-border flex-row items-center gap-3 border-b px-4 py-3">
 			<Avatar size={28} uri={item.actor?.avatar} />
 			<View className="flex-1">
 				{item.actor ? (
 					<Text
-						className="font-medium text-foreground text-sm"
+						className="text-foreground text-sm font-medium"
 						numberOfLines={1}
 					>
 						{item.actor.name}
@@ -61,7 +61,7 @@ export default function HomeScreen() {
 		<View>
 			<UpdateNotice />
 			<View className="gap-1 px-4 pt-4">
-				<Text className="font-bold text-3xl text-foreground tracking-tight">
+				<Text className="text-foreground text-3xl font-bold tracking-tight">
 					titan.tf
 				</Text>
 				<Text className="text-muted text-sm">
@@ -92,7 +92,7 @@ export default function HomeScreen() {
 					value={home.data ? formatNumber(home.data.stats.newUsers.day) : "–"}
 				/>
 			</View>
-			<View className="mt-4 border-border border-t">
+			<View className="border-border mt-4 border-t">
 				<LinkRow
 					icon="checkmark-done-outline"
 					label="Daily rewards & quests"
@@ -125,7 +125,7 @@ export default function HomeScreen() {
 
 	return (
 		<FlatList
-			className="flex-1 bg-background"
+			className="bg-background flex-1"
 			data={home.data?.activities ?? []}
 			keyExtractor={(item) => item.id}
 			ListEmptyComponent={

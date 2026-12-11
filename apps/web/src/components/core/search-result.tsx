@@ -43,7 +43,7 @@ export function SearchResultBody({
 					{item.title}
 				</PlayerName>
 				{item.description ? (
-					<span className="block truncate font-mono text-muted-foreground text-xs">
+					<span className="text-muted-foreground block truncate font-mono text-xs">
 						{item.description}
 					</span>
 				) : null}

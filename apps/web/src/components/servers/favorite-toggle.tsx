@@ -79,7 +79,7 @@ export function SeedingAlertSwitch({
 				}
 			/>
 			<div className="min-w-0 space-y-0.5">
-				<label className="font-medium text-sm" htmlFor={id}>
+				<label className="text-sm font-medium" htmlFor={id}>
 					Tell me when it starts filling
 				</label>
 				<p className="text-muted-foreground text-xs" id={`${id}-note`}>

@@ -59,12 +59,12 @@ export function PostingRulesDialog({
 						const Icon = RULE_ICONS[rule.id];
 						return (
 							<li className="flex items-center gap-3" key={rule.id}>
-								<span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand-text">
+								<span className="bg-brand/15 text-brand-text flex size-9 shrink-0 items-center justify-center rounded-lg">
 									<Icon aria-hidden className="size-4.5" />
 								</span>
 								<span className="min-w-0">
 									<span className="block font-medium">{rule.title}</span>
-									<span className="block text-muted-foreground text-xs">
+									<span className="text-muted-foreground block text-xs">
 										{rule.detail}
 									</span>
 								</span>
@@ -75,7 +75,7 @@ export function PostingRulesDialog({
 				<p className="text-muted-foreground text-xs">
 					Breaking them can get you muted or banned.{" "}
 					<Link
-						className="whitespace-nowrap underline underline-offset-3 hover:text-foreground"
+						className="hover:text-foreground whitespace-nowrap underline underline-offset-3"
 						href="/rules"
 						target="_blank"
 					>
@@ -91,7 +91,7 @@ export function PostingRulesDialog({
 						Cancel
 					</Button>
 					<Button
-						className="rounded-full bg-brand px-5 font-bold text-brand-foreground hover:bg-brand/90"
+						className="bg-brand text-brand-foreground hover:bg-brand/90 rounded-full px-5 font-bold"
 						disabled={pending}
 						onClick={() => {
 							onOpenChange(false);

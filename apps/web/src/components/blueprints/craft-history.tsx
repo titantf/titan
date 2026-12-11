@@ -16,7 +16,7 @@ export function CraftHistory({ history }: { history: CraftRecord[] }) {
 			title="Your last crafts"
 		>
 			{history.length === 0 ? (
-				<p className="px-4 py-6 text-muted-foreground text-sm">
+				<p className="text-muted-foreground px-4 py-6 text-sm">
 					Nothing crafted yet. Your crafts show up here.
 				</p>
 			) : (
@@ -35,15 +35,15 @@ export function CraftHistory({ history }: { history: CraftRecord[] }) {
 								/>
 							</span>
 							<span className="min-w-0 flex-1">
-								<span className="block truncate font-medium text-sm">
+								<span className="block truncate text-sm font-medium">
 									{craft.quantity > 1 ? `${craft.quantity} × ` : ""}
 									{craft.result.quality} {craft.result.name}
 								</span>
-								<span className="block truncate text-muted-foreground text-xs">
+								<span className="text-muted-foreground block truncate text-xs">
 									{craft.blueprintName}
 								</span>
 							</span>
-							<span className="shrink-0 text-right text-muted-foreground text-xs">
+							<span className="text-muted-foreground shrink-0 text-right text-xs">
 								<RelativeTime
 									className="block"
 									date={craft.craftedAt}

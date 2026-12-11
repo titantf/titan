@@ -134,7 +134,7 @@ export function TradeActions({
 			data-team={you}
 		>
 			{notice && folded !== notice ? (
-				<div className="mb-2 rounded-xl bg-card shadow-lg">
+				<div className="bg-card mb-2 rounded-xl shadow-lg">
 					<UrgentNotices
 						now={now}
 						onDismiss={() => setFolded(notice)}
@@ -145,15 +145,15 @@ export function TradeActions({
 			) : null}
 			<div
 				className={cn(
-					"flex gap-3 rounded-2xl border bg-card p-3 shadow-lg sm:flex-row sm:items-center sm:gap-4 sm:px-4",
+					"bg-card flex gap-3 rounded-2xl border p-3 shadow-lg sm:flex-row sm:items-center sm:gap-4 sm:px-4",
 					review ? "flex-col" : "items-center"
 				)}
 			>
 				<div className="min-w-0 flex-1 space-y-0.5">
-					<p aria-live="polite" className="font-medium text-sm" role="status">
+					<p aria-live="polite" className="text-sm font-medium" role="status">
 						{statusLine(trade, you, partner, now)}
 					</p>
-					<p className="truncate text-muted-foreground text-xs max-sm:hidden">
+					<p className="text-muted-foreground truncate text-xs max-sm:hidden">
 						You give {describeSide(me)}. You get{" "}
 						{describeSide(trade.sides[them])}.
 					</p>

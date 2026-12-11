@@ -18,7 +18,7 @@ const usageColumns: Column<ServerUsageRow>[] = [
 		cell: (r) => (
 			<span className="flex flex-col">
 				<span className="font-medium">{r.server}</span>
-				<span className="font-mono text-[11px] text-muted-foreground">
+				<span className="text-muted-foreground font-mono text-[11px]">
 					{r.ip}
 				</span>
 			</span>
@@ -51,7 +51,7 @@ const sessionColumns: Column<ServerSessionRow>[] = [
 				{r.live ? <Badge variant="outline">live</Badge> : null}
 				<span className="flex flex-col">
 					<span className="font-medium">{r.name}</span>
-					<span className="font-mono text-[11px] text-muted-foreground">
+					<span className="text-muted-foreground font-mono text-[11px]">
 						{r.country ? `${r.country} · ` : ""}
 						{r.ip}
 					</span>

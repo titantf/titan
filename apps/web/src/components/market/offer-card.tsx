@@ -66,7 +66,7 @@ function SideColumn({
 				>
 					<UserChip user={side.user} />
 				</Link>
-				<span className="shrink-0 text-muted-foreground text-xs">{label}</span>
+				<span className="text-muted-foreground shrink-0 text-xs">{label}</span>
 			</div>
 			<div className="flex min-h-12 flex-wrap gap-1.5">
 				{side.credits > 0 ? (
@@ -143,12 +143,12 @@ export function OfferCard({
 		<article className="rounded-lg border" id={`trade-${offer.id}`}>
 			<header className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
 				<div className="flex min-w-0 items-center gap-2 text-sm">
-					<RepeatIcon className="size-4 shrink-0 text-muted-foreground" />
+					<RepeatIcon className="text-muted-foreground size-4 shrink-0" />
 					<span className="font-medium">
 						{offer.role === "sender" ? "To" : "From"}{" "}
 						<Highlight text={theirs.user.name} words={words} />
 					</span>
-					<span className="font-mono text-muted-foreground text-xs">
+					<span className="text-muted-foreground font-mono text-xs">
 						#{offer.ref}
 					</span>
 					<Badge variant={STATUS_VARIANT[offer.status]}>
@@ -212,12 +212,12 @@ export function OfferCard({
 			</header>
 			<div className="flex flex-col gap-4 p-3 sm:flex-row">
 				<SideColumn gives label="You give" side={mine} />
-				<div className="hidden w-px bg-border sm:block" />
+				<div className="bg-border hidden w-px sm:block" />
 				<SideColumn gives={false} label="You get" side={theirs} />
 			</div>
 			<footer className="border-t px-3 py-2 text-sm">
 				{offer.message ? (
-					<p className="whitespace-pre-line break-words">
+					<p className="break-words whitespace-pre-line">
 						<Highlight text={offer.message} words={words} />
 					</p>
 				) : (

@@ -36,7 +36,7 @@ export function DownloadPreview({
 		>
 			<ViewerTrigger
 				aria-label={`Open the ${name} preview`}
-				className="relative size-28 shrink-0 overflow-hidden rounded-lg bg-white outline-none ring-1 ring-border focus-visible:ring-2 focus-visible:ring-ring"
+				className="ring-border focus-visible:ring-ring relative size-28 shrink-0 overflow-hidden rounded-lg bg-white ring-1 outline-none focus-visible:ring-2"
 				itemId={id}
 			>
 				{(imageRef) => (

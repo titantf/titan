@@ -104,7 +104,7 @@ function GameStatus() {
 		label = "TF2 not found";
 	}
 	return (
-		<div className="flex items-center gap-2 text-muted-foreground text-xs">
+		<div className="text-muted-foreground flex items-center gap-2 text-xs">
 			<Dot tone={tone} />
 			<span className="truncate">{label}</span>
 		</div>
@@ -136,16 +136,16 @@ export function App() {
 	useEvent("auth://error", onAuthError);
 
 	return (
-		<div className="flex h-full flex-col bg-background text-foreground">
+		<div className="bg-background text-foreground flex h-full flex-col">
 			<div className="flex min-h-0 flex-1">
-				<aside className="flex w-60 shrink-0 flex-col bg-sidebar">
+				<aside className="bg-sidebar flex w-60 shrink-0 flex-col">
 					<div className="flex items-center gap-2.5 px-5 pt-6 pb-5">
 						<TitanMark className="h-9" small />
 						<div className="leading-none">
-							<div className="font-display font-extrabold text-[15px] uppercase tracking-tight">
+							<div className="font-display text-[15px] font-extrabold tracking-tight uppercase">
 								titan
 							</div>
-							<div className="mt-1 font-semibold text-[10px] text-muted-foreground uppercase tracking-[0.14em]">
+							<div className="text-muted-foreground mt-1 text-[10px] font-semibold tracking-[0.14em] uppercase">
 								Launcher
 							</div>
 						</div>
@@ -157,7 +157,7 @@ export function App() {
 								className={cn(
 									"ln-nav-row flex h-10 items-center gap-3 rounded-full px-4 text-left text-[15px] transition-colors",
 									page === item.id
-										? "bg-sidebar-accent font-semibold text-foreground"
+										? "bg-sidebar-accent text-foreground font-semibold"
 										: "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground"
 								)}
 								key={item.id}
@@ -176,11 +176,11 @@ export function App() {
 							onClick={() => launch.mutate(undefined)}
 							type="button"
 						>
-							<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-foreground text-brand">
+							<span className="bg-brand-foreground text-brand flex size-9 shrink-0 items-center justify-center rounded-full">
 								<PlayIcon className="size-4 translate-x-px fill-current" />
 							</span>
 							<span className="min-w-0">
-								<span className="block font-display font-extrabold text-lg uppercase leading-none tracking-tight">
+								<span className="font-display block text-lg leading-none font-extrabold tracking-tight uppercase">
 									Launch TF2
 								</span>
 								<span className="mt-1 block text-[12px] opacity-80">
@@ -203,7 +203,7 @@ export function App() {
 							</Button>
 						</div>
 						{isTauri() ? null : (
-							<p className="px-1 text-[11px] text-muted-foreground">
+							<p className="text-muted-foreground px-1 text-[11px]">
 								Browser preview · mocked backend
 							</p>
 						)}

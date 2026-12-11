@@ -62,32 +62,32 @@ export function CommandsList({
 					<TableBody key={group.category}>
 						<TableRow className="hover:bg-transparent">
 							<th
-								className="px-4 pt-6 pb-2 text-left font-semibold text-base"
+								className="px-4 pt-6 pb-2 text-left text-base font-semibold"
 								colSpan={canEdit ? 4 : 3}
 								scope="rowgroup"
 							>
 								{group.category}{" "}
-								<span className="ml-1 font-normal text-muted-foreground text-sm tabular-nums">
+								<span className="text-muted-foreground ml-1 text-sm font-normal tabular-nums">
 									{countLabel(group.items.length, "command")}
 								</span>
 							</th>
 						</TableRow>
 						{group.items.map((command) => (
 							<TableRow key={command.id}>
-								<TableCell className="whitespace-normal break-words py-2.5 pl-4 align-top">
+								<TableCell className="py-2.5 pl-4 align-top break-words whitespace-normal">
 									<span className="font-semibold tabular-nums">
 										{command.command}
 									</span>
 									{command.alias ? (
-										<span className="block text-muted-foreground text-xs tabular-nums md:hidden">
+										<span className="text-muted-foreground block text-xs tabular-nums md:hidden">
 											{command.alias}
 										</span>
 									) : null}
 								</TableCell>
-								<TableCell className="hidden whitespace-normal break-words py-2.5 align-top text-muted-foreground tabular-nums md:table-cell">
+								<TableCell className="text-muted-foreground hidden py-2.5 align-top break-words whitespace-normal tabular-nums md:table-cell">
 									{command.alias}
 								</TableCell>
-								<TableCell className="whitespace-normal break-words py-2.5 align-top">
+								<TableCell className="py-2.5 align-top break-words whitespace-normal">
 									{command.description || (
 										<span className="text-muted-foreground">
 											No description

@@ -152,14 +152,14 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 				<CardHeader className="border-b py-3">
 					<CardTitle className="text-sm">
 						Players{" "}
-						<span className="font-normal text-muted-foreground text-xs">
+						<span className="text-muted-foreground text-xs font-normal">
 							{server.players.length}
 						</span>
 					</CardTitle>
 				</CardHeader>
 				<CardContent className="px-0">
 					{server.players.length === 0 ? (
-						<p className="px-4 py-6 text-center text-muted-foreground text-sm">
+						<p className="text-muted-foreground px-4 py-6 text-center text-sm">
 							No registered players on this server right now.
 						</p>
 					) : (

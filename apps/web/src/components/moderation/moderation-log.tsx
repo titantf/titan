@@ -72,7 +72,7 @@ const withArticle = (noun: string) =>
 export function ModerationLog({ entries }: { entries: ModLogEntry[] }) {
 	if (entries.length === 0) {
 		return (
-			<p className="rounded-xl border px-4 py-12 text-center text-muted-foreground text-sm">
+			<p className="text-muted-foreground rounded-xl border px-4 py-12 text-center text-sm">
 				No moderation actions yet.
 			</p>
 		);
@@ -86,7 +86,7 @@ export function ModerationLog({ entries }: { entries: ModLogEntry[] }) {
 					<li className="flex gap-3 px-4 py-3" key={e.id}>
 						<span
 							className={cn(
-								"mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-muted",
+								"bg-muted mt-0.5 grid size-7 shrink-0 place-items-center rounded-full",
 								a.tone
 							)}
 						>
@@ -113,13 +113,13 @@ export function ModerationLog({ entries }: { entries: ModLogEntry[] }) {
 								)}
 							</p>
 							{e.detail ? (
-								<p className="mt-0.5 text-muted-foreground text-xs">
+								<p className="text-muted-foreground mt-0.5 text-xs">
 									{e.detail}
 								</p>
 							) : null}
 						</div>
 						<RelativeTime
-							className="shrink-0 text-muted-foreground text-xs"
+							className="text-muted-foreground shrink-0 text-xs"
 							date={e.at}
 							withTitle
 						/>

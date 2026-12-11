@@ -46,11 +46,11 @@ export function ChannelHeader({
 			<div className="min-w-0 flex-1">
 				{/* A `?channel=` link opens before the list has the name. */}
 				<LoadingPart label="Loading the channel name" loading={!name}>
-					<h2 className="truncate font-bold text-[17px] leading-tight">
+					<h2 className="truncate text-[17px] leading-tight font-bold">
 						{name || SAMPLE_CHANNEL_NAME}
 					</h2>
 				</LoadingPart>
-				<p className="truncate text-muted-foreground text-sm">
+				<p className="text-muted-foreground truncate text-sm">
 					{channelSubline(channel)}
 				</p>
 			</div>

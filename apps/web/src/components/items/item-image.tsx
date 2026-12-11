@@ -77,7 +77,7 @@ export function ItemImg({
 		return (
 			<PackageIcon
 				aria-label={alt}
-				className={cn("size-1/3 text-muted-foreground", iconClassName)}
+				className={cn("text-muted-foreground size-1/3", iconClassName)}
 				role="img"
 			/>
 		);
@@ -139,7 +139,7 @@ export function QualityTag({
 	return (
 		<span
 			className={cn(
-				"inline-flex items-center gap-1.5 text-muted-foreground text-xs",
+				"text-muted-foreground inline-flex items-center gap-1.5 text-xs",
 				className
 			)}
 		>

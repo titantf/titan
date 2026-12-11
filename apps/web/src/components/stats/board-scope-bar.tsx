@@ -139,15 +139,15 @@ export function ScopeBarView({
 					selected={activeCountry}
 				/>
 			</nav>
-			<p className="max-w-prose text-[13px] text-muted-foreground">
-				<span className="font-medium text-foreground">
+			<p className="text-muted-foreground max-w-prose text-[13px]">
+				<span className="text-foreground font-medium">
 					{scopeName(scope)}: {countLabel(scope.players, "player")}.
 				</span>{" "}
 				{scope.kind === "country" && scope.region ? (
 					<>
 						Part of{" "}
 						<Link
-							className="font-medium text-foreground underline underline-offset-2"
+							className="text-foreground font-medium underline underline-offset-2"
 							href={href({ region: scope.region.id }) as Route}
 						>
 							{scope.region.name}

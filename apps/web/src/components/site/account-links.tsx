@@ -172,7 +172,7 @@ export function AccountSubmenus({
 			<DropdownMenuSubContent className="w-56 p-1.5" sideOffset={6}>
 				{menu.links.map((link) => (
 					<DropdownMenuItem
-						className="gap-2.5 rounded-lg px-2 py-1.5 [&_svg]:text-muted-foreground"
+						className="[&_svg]:text-muted-foreground gap-2.5 rounded-lg px-2 py-1.5"
 						key={link.href}
 						onClick={() => {
 							if (link.external) {
@@ -213,17 +213,17 @@ export function AccountSections({
 }) {
 	const menus = useAccountMenus(viewer, only);
 	return (
-		<div className="flex flex-col gap-0.5 rounded-2xl bg-muted/70 p-1">
+		<div className="bg-muted/70 flex flex-col gap-0.5 rounded-2xl p-1">
 			{menus.map((menu) => (
 				<Collapsible key={menu.id}>
-					<CollapsibleTrigger className="group/section flex h-12 w-full items-center gap-3 rounded-xl px-2 text-left font-medium text-sm outline-none hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring data-panel-open:bg-background/70 dark:data-panel-open:bg-background/40">
+					<CollapsibleTrigger className="group/section hover:bg-foreground/[0.05] focus-visible:ring-ring data-panel-open:bg-background/70 dark:data-panel-open:bg-background/40 flex h-12 w-full items-center gap-3 rounded-xl px-2 text-left text-sm font-medium outline-none focus-visible:ring-2">
 						<span className={MENU_TILE}>
 							<MenuIcon id={menu.id} />
 						</span>
 						<span className="flex-1">{menu.title}</span>
 						<ChevronRightIcon
 							aria-hidden="true"
-							className="size-4 text-muted-foreground transition-transform group-data-panel-open/section:rotate-90"
+							className="text-muted-foreground size-4 transition-transform group-data-panel-open/section:rotate-90"
 						/>
 					</CollapsibleTrigger>
 					<CollapsibleContent>
@@ -288,7 +288,7 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 	const trigger = (
 		<Button
 			aria-label="Help and more"
-			className="h-12 w-full justify-start gap-0 rounded-full p-0 font-normal text-muted-foreground hover:text-foreground"
+			className="text-muted-foreground hover:text-foreground h-12 w-full justify-start gap-0 rounded-full p-0 font-normal"
 			variant="ghost"
 		/>
 	);
@@ -310,7 +310,7 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 					className={cn("gap-3 px-3 pt-5", SHEET_GRIP_FILL)}
 					showCloseButton={false}
 				>
-					<DialogTitle className="px-2 font-bold text-lg">
+					<DialogTitle className="px-2 text-lg font-bold">
 						Help and more
 					</DialogTitle>
 					<AccountSections onNavigate={() => setOpen(false)} viewer={null} />

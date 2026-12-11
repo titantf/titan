@@ -75,13 +75,13 @@ export default async function CandidatePage({
 				All candidates
 			</BackLink>
 			<div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-				<section className="overflow-hidden rounded-3xl bg-card">
+				<section className="bg-card overflow-hidden rounded-3xl">
 					<div className={`space-y-4 p-6 sm:p-8 ${role?.tone.soft ?? ""}`}>
 						<div className="flex items-center gap-4">
 							<PersonAvatar className="size-20 sm:size-24" person={c.person} />
 							<div className="min-w-0 space-y-1.5">
 								<PositionChip position={c.position} />
-								<h1 className="text-balance font-display font-extrabold text-[clamp(1.9rem,7vw,3rem)] uppercase leading-[0.95]">
+								<h1 className="font-display text-[clamp(1.9rem,7vw,3rem)] leading-[0.95] font-extrabold text-balance uppercase">
 									<PlayerName context="profile" nameColor={c.person.nameColor}>
 										{c.person.name}
 									</PlayerName>
@@ -91,7 +91,7 @@ export default async function CandidatePage({
 								</p>
 							</div>
 						</div>
-						<blockquote className="whitespace-pre-line text-lg leading-relaxed">
+						<blockquote className="text-lg leading-relaxed whitespace-pre-line">
 							{c.pitch}
 						</blockquote>
 					</div>
@@ -118,9 +118,9 @@ export default async function CandidatePage({
 
 				<div className="space-y-4">
 					{ticketNumber !== null || concerns.length > 0 ? (
-						<section className="space-y-3 rounded-3xl bg-destructive/10 p-5">
+						<section className="bg-destructive/10 space-y-3 rounded-3xl p-5">
 							<h2 className={`flex items-center gap-2 ${SIDE_TITLE}`}>
-								<ShieldAlertIcon className="size-4 text-destructive" /> Staff
+								<ShieldAlertIcon className="text-destructive size-4" /> Staff
 								only
 							</h2>
 							{ticketNumber === null ? null : (
@@ -135,16 +135,16 @@ export default async function CandidatePage({
 								<ul className="space-y-3">
 									{concerns.map((k) => (
 										<li
-											className="space-y-1 rounded-2xl bg-tint p-3"
+											className="bg-tint space-y-1 rounded-2xl p-3"
 											key={`${k.person.id}-${k.createdAt}`}
 										>
-											<p className="font-medium text-sm">
+											<p className="text-sm font-medium">
 												{k.person.name}{" "}
-												<span className="font-normal text-muted-foreground text-xs">
+												<span className="text-muted-foreground text-xs font-normal">
 													{WHEN.format(new Date(k.createdAt))}
 												</span>
 											</p>
-											<p className="whitespace-pre-line text-sm">{k.reason}</p>
+											<p className="text-sm whitespace-pre-line">{k.reason}</p>
 										</li>
 									))}
 								</ul>
@@ -156,7 +156,7 @@ export default async function CandidatePage({
 						</section>
 					) : null}
 
-					<section className="space-y-3 rounded-3xl bg-card p-5">
+					<section className="bg-card space-y-3 rounded-3xl p-5">
 						<h2 className={SIDE_TITLE}>Who backs {c.person.name}</h2>
 						{supporterList.length > 0 ? (
 							<ul className="space-y-3">
@@ -164,9 +164,9 @@ export default async function CandidatePage({
 									<li className="flex gap-3" key={s.person.id}>
 										<PersonAvatar person={s.person} />
 										<div className="min-w-0">
-											<p className="truncate font-medium text-sm">
+											<p className="truncate text-sm font-medium">
 												{s.person.name}{" "}
-												<span className="font-normal text-muted-foreground text-xs">
+												<span className="text-muted-foreground text-xs font-normal">
 													Level {s.person.level}
 												</span>
 											</p>

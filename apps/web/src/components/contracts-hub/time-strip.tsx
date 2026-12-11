@@ -34,7 +34,7 @@ function Fuse({ share, tone }: { share: number; tone: string }) {
 	return (
 		<div
 			aria-hidden="true"
-			className="h-1 overflow-hidden rounded-full bg-tint-strong"
+			className="bg-tint-strong h-1 overflow-hidden rounded-full"
 		>
 			<div
 				className={cn("h-full rounded-full", tone)}
@@ -59,7 +59,7 @@ function Lead({
 		<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
 			<p
 				className={cn(
-					"flex items-center gap-1.5 font-semibold text-sm tabular-nums [&>svg]:size-4 [&>svg]:shrink-0",
+					"flex items-center gap-1.5 text-sm font-semibold tabular-nums [&>svg]:size-4 [&>svg]:shrink-0",
 					tone
 				)}
 			>
@@ -94,7 +94,7 @@ function PaceRow({
 	}
 	return (
 		<p
-			className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground text-xs"
+			className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs"
 			title={line.detail ?? undefined}
 		>
 			<GaugeIcon aria-hidden="true" className="size-3.5 shrink-0" />

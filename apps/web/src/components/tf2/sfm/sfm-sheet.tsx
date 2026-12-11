@@ -108,7 +108,7 @@ function MomentChoices({
 				<fieldset aria-label="Kind of clip" className="flex flex-wrap gap-1.5">
 					{categories.map((id) => (
 						<Choice
-							className="h-8 rounded-full px-3 font-medium text-sm"
+							className="h-8 rounded-full px-3 text-sm font-medium"
 							key={id}
 							on={id === open}
 							onClick={() => setPicked(id)}
@@ -190,7 +190,7 @@ export function SfmSheet({
 							on={id === look}
 							onClick={() => onLook(id)}
 						>
-							<span className="block font-display font-extrabold text-base uppercase leading-tight">
+							<span className="font-display block text-base leading-tight font-extrabold uppercase">
 								{LOOKS[id].name}
 							</span>
 							<span className="block text-xs opacity-80">{LOOKS[id].note}</span>

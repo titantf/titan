@@ -68,10 +68,10 @@ function GameCard({
 }) {
 	return (
 		<Link className="group" href={href}>
-			<Card className="h-full transition-colors group-hover:bg-tint-strong">
+			<Card className="group-hover:bg-tint-strong h-full transition-colors">
 				<CardHeader>
 					<div className="flex items-center gap-2">
-						<Icon className="size-4 text-muted-foreground" />
+						<Icon className="text-muted-foreground size-4" />
 						<CardTitle>{title}</CardTitle>
 					</div>
 					<CardDescription>{description}</CardDescription>
@@ -79,7 +79,7 @@ function GameCard({
 				{stat || footer ? (
 					<CardContent className="space-y-1">
 						{stat ? (
-							<p className="flex items-center gap-2 font-mono font-semibold text-2xl tabular-nums">
+							<p className="flex items-center gap-2 font-mono text-2xl font-semibold tabular-nums">
 								{credits ? <CreditsIcon className="size-6" /> : null}
 								{stat}
 								{credits ? <span className="sr-only"> credits</span> : null}
@@ -186,7 +186,7 @@ export default async function ArcadePage() {
 				</CardHeader>
 				<CardContent className="px-0">
 					{leaderboard.items.length === 0 ? (
-						<p className="px-6 py-8 text-center text-muted-foreground text-sm">
+						<p className="text-muted-foreground px-6 py-8 text-center text-sm">
 							No players yet.
 						</p>
 					) : (
@@ -207,7 +207,7 @@ export default async function ArcadePage() {
 							<TableBody>
 								{leaderboard.items.map((row) => (
 									<TableRow key={row.user.id}>
-										<TableCell className="pl-6 font-mono text-muted-foreground text-xs">
+										<TableCell className="text-muted-foreground pl-6 font-mono text-xs">
 											{row.rank}
 										</TableCell>
 										<TableCell>

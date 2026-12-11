@@ -32,15 +32,15 @@ export function UnlockArt({
 			<TagPlate
 				className={
 					unlock.tagStyle === "solid"
-						? "border-transparent bg-foreground text-background"
-						: "border-(--guild) border-2 text-foreground"
+						? "bg-foreground text-background border-transparent"
+						: "text-foreground border-2 border-(--guild)"
 				}
 				tag={flag.tag}
 			/>
 		);
 	}
 	return (
-		<span className="flex h-9 w-7 items-center justify-center rounded-md bg-tint-strong">
+		<span className="bg-tint-strong flex h-9 w-7 items-center justify-center rounded-md">
 			<LibraryIcon aria-hidden="true" className="size-4" />
 		</span>
 	);
@@ -70,7 +70,7 @@ export function LevelCard({
 			title="Guild level"
 		>
 			<div className="flex items-center gap-4">
-				<span className="font-display font-extrabold text-6xl tabular-nums leading-[0.8]">
+				<span className="font-display text-6xl leading-[0.8] font-extrabold tabular-nums">
 					{level}
 				</span>
 				<div className="min-w-0 flex-1">
@@ -79,7 +79,7 @@ export function LevelCard({
 						aria-valuemax={need}
 						aria-valuemin={0}
 						aria-valuenow={into}
-						className="h-3 overflow-hidden rounded-[4px] bg-tint-strong"
+						className="bg-tint-strong h-3 overflow-hidden rounded-[4px]"
 						role="progressbar"
 					>
 						<div
@@ -87,8 +87,8 @@ export function LevelCard({
 							style={{ width: `${need > 0 ? (into / need) * 100 : 100}%` }}
 						/>
 					</div>
-					<p className="mt-1.5 text-muted-foreground text-xs tabular-nums">
-						<span className="font-semibold text-foreground">
+					<p className="text-muted-foreground mt-1.5 text-xs tabular-nums">
+						<span className="text-foreground font-semibold">
 							{formatNumber(into)}
 						</span>{" "}
 						/ {formatNumber(need)} guild XP
@@ -96,13 +96,13 @@ export function LevelCard({
 				</div>
 			</div>
 			{next ? (
-				<div className="mt-4 flex items-center gap-3 rounded-xl bg-tint p-3">
+				<div className="bg-tint mt-4 flex items-center gap-3 rounded-xl p-3">
 					<UnlockArt flag={flag} unlock={next} />
 					<div className="min-w-0">
 						<p className="text-muted-foreground text-xs">
 							Next, at level {next.level}
 						</p>
-						<p className="font-semibold text-sm">{next.label}</p>
+						<p className="text-sm font-semibold">{next.label}</p>
 					</div>
 				</div>
 			) : null}
@@ -110,7 +110,7 @@ export function LevelCard({
 				<ul className="mt-3 space-y-1.5 text-xs">
 					{later.map((u) => (
 						<li
-							className="flex items-center gap-2 text-muted-foreground"
+							className="text-muted-foreground flex items-center gap-2"
 							key={u.level}
 						>
 							<span className="w-14 font-semibold tabular-nums">

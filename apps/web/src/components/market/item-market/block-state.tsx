@@ -21,10 +21,10 @@ export function BlockError({
 }) {
 	return (
 		<div
-			className="mx-2 flex flex-col items-center gap-2 rounded-xl bg-muted px-4 py-6 text-center"
+			className="bg-muted mx-2 flex flex-col items-center gap-2 rounded-xl px-4 py-6 text-center"
 			role="alert"
 		>
-			<p className="font-medium text-sm">Couldn't load {what}</p>
+			<p className="text-sm font-medium">Couldn't load {what}</p>
 			<p className="text-muted-foreground text-xs">
 				{error instanceof ApiError || error instanceof Error
 					? error.message

@@ -149,7 +149,7 @@ export function ServerCard({
 			</div>
 
 			<div className="server-card-body">
-				<h3 className="font-display font-extrabold text-lg uppercase leading-tight">
+				<h3 className="font-display text-lg leading-tight font-extrabold uppercase">
 					<button
 						className="server-card-pick"
 						onClick={() => onPick(row)}

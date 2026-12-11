@@ -30,28 +30,28 @@ export function ExpanderPreview({
 	const after = total + add;
 	const share = Math.min(1, after / SHELF_RULES.cap);
 	return (
-		<div className="space-y-4 rounded-xl bg-tint p-4">
+		<div className="bg-tint space-y-4 rounded-xl p-4">
 			{/* The dialog's text already says "from 5 to 7 shelves". */}
 			<div aria-hidden="true" className="flex items-center gap-3">
 				<ItemImage className="size-14 shrink-0" item={expander.item} />
 				<ArrowRightIcon
 					aria-hidden="true"
-					className="size-4 shrink-0 text-muted-foreground"
+					className="text-muted-foreground size-4 shrink-0"
 				/>
-				<p className="flex items-baseline gap-2 font-display font-extrabold text-3xl uppercase tabular-nums leading-none">
+				<p className="font-display flex items-baseline gap-2 text-3xl leading-none font-extrabold uppercase tabular-nums">
 					<span className="text-muted-foreground">{total}</span>
 					<ArrowRightIcon aria-hidden="true" className="size-5 self-center" />
 					<span className="text-brand">{after}</span>
-					<span className="font-sans font-semibold text-muted-foreground text-sm normal-case">
+					<span className="text-muted-foreground font-sans text-sm font-semibold normal-case">
 						shelves
 					</span>
 				</p>
 			</div>
 			<StallRack added={add} entries={entries} total={total} used={used} />
 			<div className="space-y-1.5">
-				<div className="h-1.5 overflow-hidden rounded-full bg-foreground/10">
+				<div className="bg-foreground/10 h-1.5 overflow-hidden rounded-full">
 					<div
-						className="h-full rounded-full bg-brand"
+						className="bg-brand h-full rounded-full"
 						style={{ width: `${share * 100}%` }}
 					/>
 				</div>

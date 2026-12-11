@@ -43,7 +43,7 @@ export function DevicesCard({
 			title="Remembered devices"
 		>
 			{devices.length === 0 ? (
-				<p className="py-4 text-muted-foreground text-sm">
+				<p className="text-muted-foreground py-4 text-sm">
 					No device is remembered. Tick "Remember this device" when you enter a
 					code at sign-in, on a device that is yours.
 				</p>
@@ -56,7 +56,7 @@ export function DevicesCard({
 						className="flex flex-wrap items-center gap-3 py-3"
 						key={device.id}
 					>
-						<div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-tint text-muted-foreground">
+						<div className="bg-tint text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-md">
 							{device.mobile ? (
 								<SmartphoneIcon aria-label="Phone" className="size-4" />
 							) : (
@@ -64,7 +64,7 @@ export function DevicesCard({
 							)}
 						</div>
 						<div className="min-w-0 flex-1 space-y-0.5">
-							<div className="flex items-center gap-2 font-medium text-sm">
+							<div className="flex items-center gap-2 text-sm font-medium">
 								<span className="truncate">{title}</span>
 								{device.current ? (
 									<Badge variant="secondary">This device</Badge>

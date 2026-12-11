@@ -73,7 +73,7 @@ export default function GiveawayScreen() {
 	const g = detail.data;
 	if (!g) {
 		return (
-			<View className="flex-1 bg-background">
+			<View className="bg-background flex-1">
 				<StateView
 					error={detail.error}
 					loading={detail.loading}
@@ -97,7 +97,7 @@ export default function GiveawayScreen() {
 
 	return (
 		<ScrollView
-			className="flex-1 bg-background"
+			className="bg-background flex-1"
 			contentContainerClassName="pb-10"
 			refreshControl={
 				<Refresh onRefresh={detail.refresh} refreshing={detail.refreshing} />
@@ -106,7 +106,7 @@ export default function GiveawayScreen() {
 			<Stack.Screen options={{ title: `Giveaway #${g.number}` }} />
 			<View className="gap-2 px-4 pt-5">
 				<Pill inverted={active}>{active ? "Active" : "Ended"}</Pill>
-				<Text className="font-bold text-foreground text-xl">{g.title}</Text>
+				<Text className="text-foreground text-xl font-bold">{g.title}</Text>
 				{g.host ? (
 					<View className="flex-row items-center gap-2">
 						<Avatar size={20} uri={g.host.avatar} />
@@ -115,7 +115,7 @@ export default function GiveawayScreen() {
 				) : null}
 			</View>
 
-			<View className="mt-4 border-border border-t">
+			<View className="border-border mt-4 border-t">
 				<InfoRow label="Worth" value={formatCredits(g.pot)} />
 				<InfoRow
 					label="Entries"
@@ -139,7 +139,7 @@ export default function GiveawayScreen() {
 			{active ? (
 				<View className="gap-2 px-4 pt-4">
 					{cta ? (
-						<Text className="text-center text-muted text-sm">{cta}</Text>
+						<Text className="text-muted text-center text-sm">{cta}</Text>
 					) : (
 						<Button
 							accessibilityHint="Enters you into the draw for free"
@@ -153,7 +153,7 @@ export default function GiveawayScreen() {
 			) : null}
 
 			{g.messageHtml ? (
-				<Text className="px-4 pt-4 text-foreground text-sm">
+				<Text className="text-foreground px-4 pt-4 text-sm">
 					{htmlToText(g.messageHtml)}
 				</Text>
 			) : null}
@@ -163,7 +163,7 @@ export default function GiveawayScreen() {
 				{keyedByOccurrence(g.items).map(({ item, key }) => (
 					<View
 						accessible
-						className="flex-row items-center gap-3 border-border border-b px-4 py-2.5"
+						className="border-border flex-row items-center gap-3 border-b px-4 py-2.5"
 						key={key}
 					>
 						<ItemThumb size={40} uri={item.image} />

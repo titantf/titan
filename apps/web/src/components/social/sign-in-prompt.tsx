@@ -7,7 +7,7 @@ import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 export function SignInPrompt({ action }: { action: string }) {
 	const pathname = usePathname();
 	return (
-		<div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-muted/60 px-4 py-3">
+		<div className="bg-muted/60 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3">
 			<span className="text-muted-foreground text-sm">
 				Sign in with Steam to {action}.
 			</span>

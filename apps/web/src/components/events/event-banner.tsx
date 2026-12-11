@@ -31,7 +31,7 @@ export function EventBanner({
 	return (
 		<div
 			className={cn(
-				"relative overflow-hidden bg-center bg-cover bg-muted",
+				"bg-muted relative overflow-hidden bg-cover bg-center",
 				className
 			)}
 			style={style}
@@ -45,7 +45,7 @@ export function LiveBadge({ className }: { className?: string }) {
 	return (
 		<span
 			className={cn(
-				"inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2 py-0.5 font-semibold text-[10px] text-white uppercase tracking-wider",
+				"inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-white uppercase",
 				className
 			)}
 		>

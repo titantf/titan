@@ -116,7 +116,7 @@ function MapRequests() {
 									{r.mapName}
 									{r.link ? (
 										<a
-											className="block truncate text-muted-foreground underline-offset-4 hover:underline"
+											className="text-muted-foreground block truncate underline-offset-4 hover:underline"
 											href={r.link}
 											rel="noopener noreferrer nofollow"
 											target="_blank"
@@ -132,7 +132,7 @@ function MapRequests() {
 										<RelativeTime date={r.createdAt} />
 									</div>
 								</TableCell>
-								<TableCell className="max-w-80 whitespace-normal text-xs">
+								<TableCell className="max-w-80 text-xs whitespace-normal">
 									{r.reason}
 								</TableCell>
 								<TableCell className="pr-4">

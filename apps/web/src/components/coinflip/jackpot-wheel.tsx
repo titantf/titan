@@ -195,7 +195,7 @@ export function JackpotDraw({
 	return (
 		<div
 			className={cn(
-				"relative flex flex-col items-center gap-4 rounded-2xl bg-muted/50 p-4 sm:flex-row",
+				"bg-muted/50 relative flex flex-col items-center gap-4 rounded-2xl p-4 sm:flex-row",
 				landed && result.youWon && "bg-success/15"
 			)}
 		>
@@ -220,12 +220,12 @@ export function JackpotDraw({
 				className="min-w-0 flex-1 space-y-1 text-center sm:text-left"
 				role="status"
 			>
-				<p className="text-muted-foreground text-xs uppercase tracking-wide">
+				<p className="text-muted-foreground text-xs tracking-wide uppercase">
 					Super Jackpot #{result.round}
 				</p>
 				{landed ? (
 					<div className="pot-winner space-y-1">
-						<p className="flex items-center justify-center gap-2 font-bold font-display text-2xl tabular-nums sm:justify-start">
+						<p className="font-display flex items-center justify-center gap-2 text-2xl font-bold tabular-nums sm:justify-start">
 							<CreditsIcon className="size-6" />
 							{formatCredits(result.sum)}
 						</p>
@@ -238,7 +238,7 @@ export function JackpotDraw({
 						</p>
 					</div>
 				) : (
-					<p className="font-bold font-display text-2xl">Drawing…</p>
+					<p className="font-display text-2xl font-bold">Drawing…</p>
 				)}
 			</div>
 			{landed ? (

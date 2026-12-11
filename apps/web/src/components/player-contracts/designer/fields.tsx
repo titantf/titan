@@ -33,8 +33,8 @@ function Block({
 	title: string;
 }) {
 	return (
-		<section className="space-y-3 rounded-xl bg-card p-4">
-			<h2 className="font-semibold text-sm">{title}</h2>
+		<section className="bg-card space-y-3 rounded-xl p-4">
+			<h2 className="text-sm font-semibold">{title}</h2>
 			{children}
 		</section>
 	);
@@ -109,7 +109,7 @@ export function DesignerFields({
 					/>
 				))}
 				{options.modules.length === 0 ? (
-					<p className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">
+					<p className="bg-warning/10 text-warning rounded-md px-3 py-2 text-sm">
 						No objectives are open for jobs right now, so a job cannot be
 						posted. Try again later.
 					</p>

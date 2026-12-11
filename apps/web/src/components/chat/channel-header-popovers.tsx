@@ -37,7 +37,7 @@ export function ChannelPlayersPopover({
 		<Popover defaultOpen>
 			<PopoverTrigger render={trigger}>{label}</PopoverTrigger>
 			<PopoverContent align="end" className="w-72 rounded-xl p-3">
-				<p className="font-bold text-sm">In this channel</p>
+				<p className="text-sm font-bold">In this channel</p>
 				{players.length === 0 ? (
 					<p className="text-muted-foreground text-sm">
 						Nobody is playing here right now.
@@ -90,7 +90,7 @@ export function ChannelInfoPopover({
 				<InfoIcon />
 			</PopoverTrigger>
 			<PopoverContent align="end" className="w-72 rounded-xl p-3">
-				<p className="font-bold text-sm">
+				<p className="text-sm font-bold">
 					{global ? "Global chat" : "Server details"}
 				</p>
 				{global ? (

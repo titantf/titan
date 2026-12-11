@@ -21,13 +21,13 @@ export function IdentityGuide() {
 	return (
 		<AccordionItem value="identity">
 			<AccordionTrigger>Getting the offender(s) identity</AccordionTrigger>
-			<AccordionContent className="space-y-3 text-muted-foreground text-sm">
+			<AccordionContent className="text-muted-foreground space-y-3 text-sm">
 				<p>
 					You will need to submit either the offender's Steam profile link or
 					their Steam IDs in the report. Here's how.
 				</p>
 				<div>
-					<h4 className="font-medium text-foreground">
+					<h4 className="text-foreground font-medium">
 						Method 1: Steam profile
 					</h4>
 					<ol className="list-decimal space-y-1 pl-5">
@@ -42,7 +42,7 @@ export function IdentityGuide() {
 					</ol>
 				</div>
 				<div>
-					<h4 className="font-medium text-foreground">
+					<h4 className="text-foreground font-medium">
 						Method 2: <code>status</code> screenshot
 					</h4>
 					<ol className="list-decimal space-y-1 pl-5">
@@ -60,7 +60,7 @@ export function IdentityGuide() {
 					</ol>
 				</div>
 				<div>
-					<h4 className="font-medium text-foreground">
+					<h4 className="text-foreground font-medium">
 						Method 3: copy the Steam ID
 					</h4>
 					<p>
@@ -82,9 +82,9 @@ export function EvidenceGuide() {
 	return (
 		<AccordionItem value="evidence">
 			<AccordionTrigger>How to document evidence</AccordionTrigger>
-			<AccordionContent className="space-y-3 text-muted-foreground text-sm">
+			<AccordionContent className="text-muted-foreground space-y-3 text-sm">
 				<div>
-					<h4 className="font-medium text-foreground">Screenshots</h4>
+					<h4 className="text-foreground font-medium">Screenshots</h4>
 					<ol className="list-decimal space-y-1 pl-5">
 						<li>Press F5 or F12 in game to capture a screenshot.</li>
 						<li>
@@ -97,7 +97,7 @@ export function EvidenceGuide() {
 					</ol>
 				</div>
 				<div>
-					<h4 className="font-medium text-foreground">Videos</h4>
+					<h4 className="text-foreground font-medium">Videos</h4>
 					<ol className="list-decimal space-y-1 pl-5">
 						<li>
 							Use any screen recorder (for example{" "}
@@ -121,7 +121,7 @@ export function EvidenceGuide() {
 
 export function Guides({ identity = false }: { identity?: boolean }) {
 	return (
-		<Accordion className="rounded-2xl bg-card px-4">
+		<Accordion className="bg-card rounded-2xl px-4">
 			{identity ? <IdentityGuide /> : null}
 			<EvidenceGuide />
 		</Accordion>

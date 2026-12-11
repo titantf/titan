@@ -71,7 +71,7 @@ export function MarkdownEditor({
 					rows={rows}
 					value={value}
 				/>
-				<p className="mt-1 text-right font-mono text-muted-foreground text-xs tabular-nums">
+				<p className="text-muted-foreground mt-1 text-right font-mono text-xs tabular-nums">
 					{value.length}/{maxLength}
 				</p>
 			</TabsContent>

@@ -125,17 +125,17 @@ export function LegacyPlaque({
 	return (
 		<div
 			className={cn(
-				"flex h-10 items-center gap-2 rounded-xl bg-tint-strong pr-3.5 pl-2",
+				"bg-tint-strong flex h-10 items-center gap-2 rounded-xl pr-3.5 pl-2",
 				className
 			)}
 		>
 			{/* 40px tall, so in the profile header it ends at the banner's edge. */}
 			<LegacyMedal at={at} generation={generation} size={36} />
 			<div className="min-w-0 leading-tight">
-				<p className="font-display font-extrabold text-[13px] uppercase tracking-wide">
+				<p className="font-display text-[13px] font-extrabold tracking-wide uppercase">
 					Titan {generation} Legacy
 				</p>
-				<p className="text-[11px] text-muted-foreground">{line}</p>
+				<p className="text-muted-foreground text-[11px]">{line}</p>
 			</div>
 		</div>
 	);

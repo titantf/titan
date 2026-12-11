@@ -44,7 +44,7 @@ export function EmptyPoolNote({ slots }: { slots: LoadoutSlotView[] }) {
 		return null;
 	}
 	return (
-		<p className="mt-2 text-warning text-xs" role="status">
+		<p className="text-warning mt-2 text-xs" role="status">
 			{empty.map((s) => s.label).join(", ")}: {emptyPoolWarning(empty.length)}
 		</p>
 	);
@@ -52,11 +52,11 @@ export function EmptyPoolNote({ slots }: { slots: LoadoutSlotView[] }) {
 
 function RandomHint({ slot }: { slot: LoadoutSlotView }) {
 	if (isEmptyRandom(slot)) {
-		return <p className="mt-1 text-warning text-xs">{EMPTY_POOL_WARNING}</p>;
+		return <p className="text-warning mt-1 text-xs">{EMPTY_POOL_WARNING}</p>;
 	}
 	const count = slot.poolSize ?? 0;
 	return (
-		<p className="mt-1 text-muted-foreground text-xs">
+		<p className="text-muted-foreground mt-1 text-xs">
 			Picks one of your {count} favourite {count === 1 ? "item" : "items"} that
 			fit, again every time you connect.
 		</p>
@@ -71,12 +71,12 @@ function SlotBody({ slot }: { slot: LoadoutSlotView }) {
 		);
 	}
 	if (isEmptyRandom(slot)) {
-		return <TriangleAlertIcon className="size-6 text-warning" />;
+		return <TriangleAlertIcon className="text-warning size-6" />;
 	}
 	if (slot.random) {
-		return <ShuffleIcon className="size-6 text-muted-foreground" />;
+		return <ShuffleIcon className="text-muted-foreground size-6" />;
 	}
-	return <PlusIcon className="size-5 text-muted-foreground" />;
+	return <PlusIcon className="text-muted-foreground size-5" />;
 }
 
 /** One in-game loadout slot: its item, its current random roll, or empty. */
@@ -100,7 +100,7 @@ export function SlotTile({
 								"relative flex size-20 items-center justify-center p-1.5",
 								shown
 									? "item-frame overflow-hidden"
-									: "rounded-[13px] border-2 border-dashed hover:bg-muted",
+									: "hover:bg-muted rounded-[13px] border-2 border-dashed",
 								!shown &&
 									(isEmptyRandom(slot)
 										? "border-warning/70 bg-warning/5"
@@ -114,7 +114,7 @@ export function SlotTile({
 				>
 					<SlotBody slot={slot} />
 					{slot.random && shown ? (
-						<span className="absolute top-1 right-1 rounded-full bg-background/90 p-0.5 shadow-sm">
+						<span className="bg-background/90 absolute top-1 right-1 rounded-full p-0.5 shadow-sm">
 							<ShuffleIcon aria-hidden className="size-3" />
 						</span>
 					) : null}
@@ -123,7 +123,7 @@ export function SlotTile({
 					<p className="font-medium">{label}</p>
 					{slot.random ? <RandomHint slot={slot} /> : null}
 					{!slot.random && slot.item?.description ? (
-						<p className="mt-1 whitespace-pre-line text-muted-foreground text-xs">
+						<p className="text-muted-foreground mt-1 text-xs whitespace-pre-line">
 							{slot.item.description}
 						</p>
 					) : null}

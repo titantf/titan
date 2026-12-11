@@ -76,12 +76,12 @@ function Bars({
 						</span>
 						<div
 							aria-hidden
-							className="w-full rounded-sm bg-foreground/80"
+							className="bg-foreground/80 w-full rounded-sm"
 							style={{ height: `${(v / max) * 100}%`, minHeight: v ? 2 : 0 }}
 						/>
 						<span
 							aria-hidden
-							className="font-mono text-[10px] text-muted-foreground"
+							className="text-muted-foreground font-mono text-[10px]"
 						>
 							{shortLabel(b.label)}
 						</span>
@@ -105,7 +105,7 @@ function TeamSplit({ playtime }: { playtime: ProfileAnalysis["playtime"] }) {
 	];
 	return (
 		<div className="space-y-2">
-			<p className="font-mono font-semibold text-2xl tabular-nums">
+			<p className="font-mono text-2xl font-semibold tabular-nums">
 				{formatNumber(hours(playtime.total))} h
 			</p>
 			{rows.map((r) => (
@@ -116,9 +116,9 @@ function TeamSplit({ playtime }: { playtime: ProfileAnalysis["playtime"] }) {
 							{formatNumber(hours(r.seconds))} h
 						</span>
 					</div>
-					<div className="h-1.5 rounded-full bg-muted">
+					<div className="bg-muted h-1.5 rounded-full">
 						<div
-							className="h-full rounded-full bg-foreground/80"
+							className="bg-foreground/80 h-full rounded-full"
 							style={{ width: `${(r.seconds / playtime.total) * 100}%` }}
 						/>
 					</div>
@@ -223,7 +223,7 @@ export function ProfileAnalysisTab({ steamId }: { steamId: string }) {
 												key={s.ip || s.server}
 											>
 												<span className="truncate">{s.server}</span>
-												<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
+												<span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
 													{formatNumber(s.sessions)} ·{" "}
 													{formatNumber(hours(s.seconds))} h
 												</span>

@@ -115,11 +115,11 @@ const NewEventLink = ({ primary = true }: { primary?: boolean }) => (
 /** "Host: Nia" with a button that lifts the filter. */
 function HostChip({ name, onClear }: { name: string; onClear: () => void }) {
 	return (
-		<span className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-brand/15 pr-1.5 pl-3.5 font-medium text-brand-text text-sm">
+		<span className="bg-brand/15 text-brand-text flex h-9 shrink-0 items-center gap-1 rounded-full pr-1.5 pl-3.5 text-sm font-medium">
 			<span className="max-w-40 truncate">Host: {name}</span>
 			<button
 				aria-label="Show the events of every host"
-				className="flex size-6 items-center justify-center rounded-full outline-none hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
+				className="hover:bg-tint-strong focus-visible:ring-ring flex size-6 items-center justify-center rounded-full outline-none focus-visible:ring-2"
 				onClick={onClear}
 				type="button"
 			>

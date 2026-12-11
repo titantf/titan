@@ -36,7 +36,7 @@ export function LoadoutCard({
 	viewerId: string | undefined;
 }) {
 	return (
-		<article className="flex h-full min-w-0 flex-col gap-2 rounded-2xl bg-card p-2">
+		<article className="bg-card flex h-full min-w-0 flex-col gap-2 rounded-2xl p-2">
 			<LoadoutFace name={row.name} payload={row.payload} slug={row.slug} />
 			<footer className="mt-auto flex min-w-0 items-center gap-2 pl-1">
 				<OwnerChip owner={row.owner} />

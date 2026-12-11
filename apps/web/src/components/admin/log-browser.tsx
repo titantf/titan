@@ -72,7 +72,7 @@ export function LogBrowser({ actor }: { actor?: string }) {
 		<div className="space-y-3">
 			<div className="flex flex-wrap items-center gap-2">
 				<div className="relative min-w-60 flex-1">
-					<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+					<SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
 					<Input
 						aria-label="Search logs"
 						className="pl-8"
@@ -105,7 +105,7 @@ export function LogBrowser({ actor }: { actor?: string }) {
 				<p className="text-destructive text-sm">{errorMessage(logs.error)}</p>
 			) : null}
 			{logs.isSuccess && rows.length === 0 ? (
-				<Empty className="rounded-xl bg-card">
+				<Empty className="bg-card rounded-xl">
 					<EmptyHeader>
 						<EmptyTitle>No logs</EmptyTitle>
 						<EmptyDescription>Nothing matches these filters.</EmptyDescription>
@@ -113,7 +113,7 @@ export function LogBrowser({ actor }: { actor?: string }) {
 				</Empty>
 			) : null}
 			{rows.length > 0 ? (
-				<div className="overflow-x-auto rounded-xl bg-card">
+				<div className="bg-card overflow-x-auto rounded-xl">
 					<Table>
 						<TableHeader>
 							<TableRow>
@@ -129,7 +129,7 @@ export function LogBrowser({ actor }: { actor?: string }) {
 						<TableBody>
 							{rows.map((r) => (
 								<TableRow key={r.id}>
-									<TableCell className="font-mono text-muted-foreground text-xs">
+									<TableCell className="text-muted-foreground font-mono text-xs">
 										{r.legacyId ?? r.id.slice(-6)}
 									</TableCell>
 									<TableCell>
@@ -150,10 +150,10 @@ export function LogBrowser({ actor }: { actor?: string }) {
 									<TableCell className="max-w-32 truncate font-mono text-xs">
 										{r.hostname}
 									</TableCell>
-									<TableCell className="min-w-64 whitespace-normal break-words text-xs">
+									<TableCell className="min-w-64 text-xs break-words whitespace-normal">
 										{r.message}
 									</TableCell>
-									<TableCell className="min-w-40 whitespace-normal break-words text-muted-foreground text-xs">
+									<TableCell className="text-muted-foreground min-w-40 text-xs break-words whitespace-normal">
 										{r.explanation || "None"}
 									</TableCell>
 									<TableCell>

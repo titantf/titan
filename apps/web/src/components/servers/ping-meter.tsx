@@ -75,7 +75,7 @@ export function PingMeter({
 					render={
 						<span
 							className={cn(
-								"inline-flex items-center gap-2 text-muted-foreground text-sm",
+								"text-muted-foreground inline-flex items-center gap-2 text-sm",
 								className
 							)}
 						/>

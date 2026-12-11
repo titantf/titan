@@ -17,7 +17,7 @@ export function FaqAccordion({
 		return null;
 	}
 	return (
-		<Accordion className="rounded-2xl bg-card px-4">
+		<Accordion className="bg-card rounded-2xl px-4">
 			{items.map((a) => (
 				<AccordionItem key={a.number} value={String(a.number)}>
 					<AccordionTrigger>{a.title}</AccordionTrigger>

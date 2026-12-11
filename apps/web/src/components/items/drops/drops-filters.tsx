@@ -33,7 +33,7 @@ export function DropsFilters({
 						<button
 							aria-pressed={active}
 							className={cn(
-								"rounded-full px-3.5 py-1.5 font-semibold text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring",
+								"focus-visible:ring-ring rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors focus-visible:ring-3",
 								active
 									? "bg-foreground text-background"
 									: "bg-tint text-foreground hover:bg-tint-strong"
@@ -49,7 +49,7 @@ export function DropsFilters({
 			</fieldset>
 			<div className="flex min-w-0 items-center gap-2">
 				<label
-					className="shrink-0 text-muted-foreground text-sm"
+					className="text-muted-foreground shrink-0 text-sm"
 					htmlFor={qualityId}
 				>
 					Show

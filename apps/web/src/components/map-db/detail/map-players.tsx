@@ -44,17 +44,17 @@ export function MapTopPlayers({
 				<ol className="space-y-1">
 					{players.slice(0, 10).map((p, i) => (
 						<li
-							className="flex items-center gap-3 rounded-lg px-2 py-1.5 odd:bg-muted/40"
+							className="odd:bg-muted/40 flex items-center gap-3 rounded-lg px-2 py-1.5"
 							key={p.steamId}
 						>
-							<span className="w-5 shrink-0 text-right font-display font-extrabold text-muted-foreground tabular-nums">
+							<span className="font-display text-muted-foreground w-5 shrink-0 text-right font-extrabold tabular-nums">
 								{i + 1}
 							</span>
 							<div className="min-w-0 flex-1">
 								<PlayerLink player={p} />
 							</div>
 							<div className="shrink-0 text-right text-xs tabular-nums">
-								<p className="font-semibold text-sm">
+								<p className="text-sm font-semibold">
 									{formatHours(p.secondsPlayed)}
 								</p>
 								<p className="text-muted-foreground">
@@ -81,9 +81,9 @@ export function MapRecords({ records }: { records: MapDetail["records"] }) {
 					{records.map((r) => {
 						const text = recordText(r.kind, r.value);
 						return (
-							<li className="rounded-lg bg-muted/50 p-3" key={r.kind}>
+							<li className="bg-muted/50 rounded-lg p-3" key={r.kind}>
 								<p className="text-muted-foreground text-xs">{text.title}</p>
-								<p className="font-display font-extrabold text-2xl tabular-nums leading-tight">
+								<p className="font-display text-2xl leading-tight font-extrabold tabular-nums">
 									{text.value}
 								</p>
 								<div className="mt-1 flex items-center justify-between gap-2 text-xs">
@@ -93,7 +93,7 @@ export function MapRecords({ records }: { records: MapDetail["records"] }) {
 										<span className="text-muted-foreground">Team record</span>
 									)}
 									{r.at ? (
-										<span className="shrink-0 text-muted-foreground">
+										<span className="text-muted-foreground shrink-0">
 											{formatDate(r.at)}
 										</span>
 									) : null}

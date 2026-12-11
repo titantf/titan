@@ -57,7 +57,7 @@ function Identity({ data }: { data: Detail }) {
 				<ClassAvatarFallback seed={name} />
 			</Avatar>
 			<div className="min-w-0 space-y-1.5">
-				<h1 className="break-words font-display font-extrabold text-2xl leading-tight md:text-3xl">
+				<h1 className="font-display text-2xl leading-tight font-extrabold break-words md:text-3xl">
 					{name}
 				</h1>
 				<div className="flex flex-wrap items-center gap-1.5">
@@ -70,7 +70,7 @@ function Identity({ data }: { data: Detail }) {
 					<PlusPill profile={profile} />
 				</div>
 				{user.steamId ? (
-					<div className="flex items-center gap-1 text-muted-foreground text-sm">
+					<div className="text-muted-foreground flex items-center gap-1 text-sm">
 						<span className="tabular-nums">SteamID {user.steamId}</span>
 						<CopyButton label="Copy SteamID" value={user.steamId} />
 					</div>
@@ -197,8 +197,8 @@ function BanNotice({ user }: { user: Detail["user"] }) {
 		return null;
 	}
 	return (
-		<div className="rounded-xl bg-destructive/12 p-4 text-sm" role="status">
-			<p className="font-semibold text-destructive">
+		<div className="bg-destructive/12 rounded-xl p-4 text-sm" role="status">
+			<p className="text-destructive font-semibold">
 				{user.banExpires
 					? `Banned until ${formatUtcDateTime(user.banExpires)}`
 					: "Banned for good"}

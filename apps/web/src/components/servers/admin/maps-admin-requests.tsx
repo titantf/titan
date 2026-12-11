@@ -127,11 +127,11 @@ export function MapRequests() {
 						<TableBody>
 							{requests.data?.items.map((r) => (
 								<TableRow key={r.id}>
-									<TableCell className="pl-4 font-medium text-xs">
+									<TableCell className="pl-4 text-xs font-medium">
 										{r.mapName}
 										{r.link ? (
 											<a
-												className="block max-w-64 truncate font-normal text-muted-foreground underline-offset-4 hover:underline"
+												className="text-muted-foreground block max-w-64 truncate font-normal underline-offset-4 hover:underline"
 												href={r.link}
 												rel="noopener noreferrer nofollow"
 												target="_blank"
@@ -147,7 +147,7 @@ export function MapRequests() {
 											<RelativeTime date={r.createdAt} />
 										</div>
 									</TableCell>
-									<TableCell className="max-w-80 whitespace-normal text-xs">
+									<TableCell className="max-w-80 text-xs whitespace-normal">
 										{r.reason}
 									</TableCell>
 									<TableCell className="pr-4">

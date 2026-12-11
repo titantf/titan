@@ -52,8 +52,8 @@ function Nothing({
 	children: string;
 }) {
 	return (
-		<div className="flex flex-col items-center gap-3 rounded-xl bg-card p-8 text-center">
-			<p className="font-display font-extrabold text-xl uppercase leading-none">
+		<div className="bg-card flex flex-col items-center gap-3 rounded-xl p-8 text-center">
+			<p className="font-display text-xl leading-none font-extrabold uppercase">
 				{children}
 			</p>
 			{action}
@@ -103,7 +103,7 @@ function OpenTrades({
 				<div className="relative min-w-0 flex-1 basis-56">
 					<SearchIcon
 						aria-hidden
-						className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+						className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
 					/>
 					<Input
 						aria-label="Search trades by item"
@@ -227,7 +227,7 @@ function OneTrade({
 				error={
 					trade.error ? (
 						<QueryError
-							className="rounded-xl bg-card"
+							className="bg-card rounded-xl"
 							error={trade.error}
 							onRetry={() => trade.refetch()}
 							title="Couldn't load this trade"
@@ -292,7 +292,7 @@ export function Outpost() {
 	return (
 		<section aria-label="The Outpost" className="space-y-4">
 			<div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-				<h2 className="mr-2 font-display font-extrabold text-2xl uppercase leading-none">
+				<h2 className="font-display mr-2 text-2xl leading-none font-extrabold uppercase">
 					The Outpost
 				</h2>
 				<nav aria-label="Outpost lists" className="flex flex-wrap gap-1.5">

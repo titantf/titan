@@ -64,7 +64,7 @@ function WantSlot({ want }: { want: DraftWant }) {
 		return <TradeItem className={IN_SLOT} item={shown.item} />;
 	}
 	return (
-		<span className="flex aspect-square w-full items-center justify-center rounded-[min(16%,15px)] bg-muted p-1.5 text-center font-semibold text-xs leading-tight">
+		<span className="bg-muted flex aspect-square w-full items-center justify-center rounded-[min(16%,15px)] p-1.5 text-center text-xs leading-tight font-semibold">
 			<span className="line-clamp-3 break-words">
 				{shown.kind === "currency" ? formatPrice(shown.price) : shown.text}
 			</span>
@@ -125,7 +125,7 @@ export function PostTrade({
 		<>
 			<form
 				aria-label="Post a trade"
-				className="space-y-5 rounded-xl bg-card p-3 sm:p-5"
+				className="bg-card space-y-5 rounded-xl p-3 sm:p-5"
 				onSubmit={(event) => {
 					event.preventDefault();
 					submit();
@@ -156,7 +156,7 @@ export function PostTrade({
 					</div>
 					<span
 						aria-hidden
-						className="flex size-10 shrink-0 items-center justify-center self-center rounded-full bg-brand text-brand-foreground md:mt-12 md:self-start"
+						className="bg-brand text-brand-foreground flex size-10 shrink-0 items-center justify-center self-center rounded-full md:mt-12 md:self-start"
 					>
 						<ArrowRightIcon className="hidden size-5 md:block" />
 						<ArrowDownIcon className="size-5 md:hidden" />
@@ -220,7 +220,7 @@ export function PostTrade({
 							value={draft.tradeOfferUrl}
 						/>
 						<a
-							className="font-medium text-sm underline-offset-4 hover:underline"
+							className="text-sm font-medium underline-offset-4 hover:underline"
 							href={STEAM_LINK_HELP}
 							rel="noopener noreferrer"
 							target="_blank"

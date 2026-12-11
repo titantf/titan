@@ -30,7 +30,7 @@ function StaffRefs({ staff }: { staff: NonNullable<HistoryEvent["staff"]> }) {
 		return null;
 	}
 	return (
-		<p className="break-all text-muted-foreground text-xs tabular-nums">
+		<p className="text-muted-foreground text-xs break-all tabular-nums">
 			Staff: {refs.join(", ")}
 		</p>
 	);
@@ -48,7 +48,7 @@ function EventRow({
 	return (
 		<li className="relative flex gap-3 py-2.5">
 			{/* The card colour under the tint keeps the rail from showing through. */}
-			<span className="relative size-10 shrink-0 rounded-full bg-card">
+			<span className="bg-card relative size-10 shrink-0 rounded-full">
 				<span
 					className={cn(
 						"flex size-full items-center justify-center rounded-full",
@@ -97,11 +97,11 @@ export function HistoryTimeline({
 	return (
 		<section
 			aria-labelledby="item-history-title"
-			className="rounded-3xl bg-card p-4 sm:p-6"
+			className="bg-card rounded-3xl p-4 sm:p-6"
 		>
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3 pb-2">
 				<h2
-					className="font-display font-extrabold text-2xl uppercase leading-none"
+					className="font-display text-2xl leading-none font-extrabold uppercase"
 					id="item-history-title"
 				>
 					History
@@ -113,14 +113,14 @@ export function HistoryTimeline({
 			<ol className="relative">
 				<span
 					aria-hidden="true"
-					className="absolute top-6 bottom-6 left-[19px] w-0.5 rounded-full bg-tint-strong"
+					className="bg-tint-strong absolute top-6 bottom-6 left-[19px] w-0.5 rounded-full"
 				/>
 				{events.map((event) => (
 					<EventRow event={event} key={event.id} quality={quality} />
 				))}
 			</ol>
 			{more.error && !more.isFetchingNextPage ? (
-				<p className="pt-2 text-destructive text-sm" role="alert">
+				<p className="text-destructive pt-2 text-sm" role="alert">
 					The older events could not be loaded. Try again.
 				</p>
 			) : null}

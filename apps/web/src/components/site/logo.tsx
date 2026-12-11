@@ -139,7 +139,7 @@ export function LogoMark({
 	return (
 		<span
 			aria-hidden="true"
-			className={cn("block size-9 shrink-0 text-foreground", className)}
+			className={cn("text-foreground block size-9 shrink-0", className)}
 		>
 			<svg
 				aria-hidden="true"
@@ -166,7 +166,7 @@ export function Logo({ className }: { className?: string }) {
 			)}
 		>
 			<LogoMark className="size-[1em]" small />
-			<span className="font-display font-extrabold text-[0.5em] text-foreground uppercase leading-none">
+			<span className="font-display text-foreground text-[0.5em] leading-none font-extrabold uppercase">
 				titan
 			</span>
 		</span>

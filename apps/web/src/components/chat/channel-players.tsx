@@ -34,9 +34,9 @@ export function ChannelPlayers({ players }: { players: ChatAuthor[] }) {
 				<UsersIcon /> {count}
 			</PopoverTrigger>
 			<PopoverContent align="end" className="w-72 p-0">
-				<p className="px-3 pt-3 font-bold text-sm">In this channel</p>
+				<p className="px-3 pt-3 text-sm font-bold">In this channel</p>
 				{count === 0 ? (
-					<p className="px-3 pb-3 text-muted-foreground text-sm">
+					<p className="text-muted-foreground px-3 pb-3 text-sm">
 						Nobody is currently in this channel.
 					</p>
 				) : (

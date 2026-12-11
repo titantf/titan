@@ -58,7 +58,7 @@ function TypeChip({ type }: { type: ContentType }) {
 	return (
 		<span
 			className={cn(
-				"inline-block rounded-full px-2.5 py-0.5 font-semibold text-xs",
+				"inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold",
 				team && "ln-team",
 				!team && type === "titan_pack" && "bg-brand text-brand-foreground",
 				!team && type !== "titan_pack" && "bg-muted text-muted-foreground"
@@ -85,7 +85,7 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 	const open = useCommand("open_custom_folder");
 	const Icon = KIND_ICON[entry.kind];
 	return (
-		<tr className="transition-colors hover:bg-tint">
+		<tr className="hover:bg-tint transition-colors">
 			<td className="py-2 pr-3 pl-4">
 				<Switch
 					aria-label={
@@ -100,24 +100,24 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 			</td>
 			<td className="max-w-0 py-2 pr-3">
 				<div className="flex items-center gap-2">
-					<Icon className="size-4 shrink-0 text-muted-foreground" />
+					<Icon className="text-muted-foreground size-4 shrink-0" />
 					<span
 						className={
 							entry.enabled
 								? "truncate"
-								: "truncate text-muted-foreground line-through"
+								: "text-muted-foreground truncate line-through"
 						}
 					>
 						{entry.name}
 					</span>
 					{entry.chunks.length > 0 ? (
-						<span className="shrink-0 whitespace-nowrap text-muted-foreground text-xs max-lg:hidden">
+						<span className="text-muted-foreground shrink-0 text-xs whitespace-nowrap max-lg:hidden">
 							+{entry.chunks.length} chunks
 						</span>
 					) : null}
 					{entry.conflicts > 0 ? (
 						<span
-							className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 font-semibold text-warning text-xs [&_svg]:size-3"
+							className="bg-warning/15 text-warning inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold [&_svg]:size-3"
 							title="Files also provided by another entry"
 						>
 							<TriangleAlertIcon />
@@ -129,10 +129,10 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 			<td className="py-2 pr-3">
 				<TypeChip type={entry.contentType} />
 			</td>
-			<td className="py-2 pr-3 text-right font-mono text-muted-foreground text-xs tabular-nums">
+			<td className="text-muted-foreground py-2 pr-3 text-right font-mono text-xs tabular-nums">
 				{formatBytes(entry.size)}
 			</td>
-			<td className="py-2 pr-3 text-right font-mono text-muted-foreground text-xs tabular-nums max-lg:hidden">
+			<td className="text-muted-foreground py-2 pr-3 text-right font-mono text-xs tabular-nums max-lg:hidden">
 				{entry.modified ? timeAgo(entry.modified) : "-"}
 			</td>
 			<td className="py-2 pr-4">
@@ -151,7 +151,7 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 						// Titan packs are removed from the Content page
 						// (uninstall), so installs and updates stay consistent.
 						<span
-							className="flex size-7 items-center justify-center text-muted-foreground"
+							className="text-muted-foreground flex size-7 items-center justify-center"
 							title="Uninstall from the Content page"
 						>
 							<PackageIcon className="size-4" />
@@ -382,7 +382,7 @@ export function CustomPage() {
 							<button
 								aria-pressed={filter === value}
 								className={cn(
-									"h-8 rounded-full px-3.5 font-semibold text-sm transition-colors",
+									"h-8 rounded-full px-3.5 text-sm font-semibold transition-colors",
 									filter === value
 										? "bg-foreground text-background"
 										: "bg-card text-foreground hover:bg-tint-strong"
@@ -405,9 +405,9 @@ export function CustomPage() {
 				</div>
 				{custom.isPending ? <Skeleton className="h-64" /> : null}
 				{custom.isPending || unavailable ? null : (
-					<div className="overflow-hidden rounded-2xl bg-card">
+					<div className="bg-card overflow-hidden rounded-2xl">
 						<table className="w-full table-fixed text-sm">
-							<thead className="text-left font-semibold text-[11px] text-muted-foreground uppercase tracking-[0.08em]">
+							<thead className="text-muted-foreground text-left text-[11px] font-semibold tracking-[0.08em] uppercase">
 								<tr>
 									<th className="w-14 pt-3.5 pb-1 pl-4 font-semibold">On</th>
 									<th className="pt-3.5 pr-3 pb-1 font-semibold">Name</th>
@@ -431,7 +431,7 @@ export function CustomPage() {
 								{entries.length === 0 ? (
 									<tr>
 										<td
-											className="py-10 text-center text-muted-foreground"
+											className="text-muted-foreground py-10 text-center"
 											colSpan={6}
 										>
 											Nothing here.
@@ -446,21 +446,21 @@ export function CustomPage() {
 				data.conflicts.length > 0 &&
 				(filter === "conflicts" || filter === "all") ? (
 					<section className="space-y-2">
-						<h2 className="px-1 font-semibold text-muted-foreground text-xs uppercase tracking-[0.14em]">
+						<h2 className="text-muted-foreground px-1 text-xs font-semibold tracking-[0.14em] uppercase">
 							Conflicts
 						</h2>
 						<p className="text-muted-foreground text-xs">
 							These files exist in more than one enabled entry; TF2 loads the
 							first one alphabetically.
 						</p>
-						<ul className="divide-y divide-border rounded-2xl bg-card text-xs">
+						<ul className="divide-border bg-card divide-y rounded-2xl text-xs">
 							{data.conflicts.slice(0, 100).map((c) => (
 								<li
 									className="flex justify-between gap-4 px-4 py-2"
 									key={c.path}
 								>
 									<span className="selectable truncate">{c.path}</span>
-									<span className="shrink-0 text-muted-foreground">
+									<span className="text-muted-foreground shrink-0">
 										{c.entries.join(" · ")}
 									</span>
 								</li>

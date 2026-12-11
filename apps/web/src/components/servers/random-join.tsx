@@ -146,7 +146,7 @@ export function RandomJoin() {
 					)}
 				</CardContent>
 			</Card>
-			<pre className="max-h-80 overflow-auto rounded-lg border bg-muted/30 p-3 font-mono text-xs">
+			<pre className="bg-muted/30 max-h-80 overflow-auto rounded-lg border p-3 font-mono text-xs">
 				{log.length === 0 ? "No connections yet." : log.join("\n")}
 			</pre>
 		</div>

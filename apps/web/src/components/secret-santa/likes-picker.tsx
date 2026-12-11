@@ -40,7 +40,7 @@ export function LikeChip({
 	onRemove?: () => void;
 }) {
 	return (
-		<span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-tint py-1 pr-2.5 pl-1.5 font-medium text-sm">
+		<span className="bg-tint inline-flex max-w-full items-center gap-1.5 rounded-full py-1 pr-2.5 pl-1.5 text-sm font-medium">
 			{like.kind === "item" ? (
 				<span
 					className="item-frame flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full"
@@ -51,14 +51,14 @@ export function LikeChip({
 			) : (
 				<span
 					aria-hidden="true"
-					className="ml-1 size-2 shrink-0 rounded-full bg-brand"
+					className="bg-brand ml-1 size-2 shrink-0 rounded-full"
 				/>
 			)}
 			<span className="truncate">{like.label}</span>
 			{onRemove ? (
 				<button
 					aria-label={`Remove ${like.label}`}
-					className="-mr-1 rounded-full p-0.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+					className="text-muted-foreground hover:text-foreground focus-visible:ring-ring -mr-1 rounded-full p-0.5 outline-none focus-visible:ring-2"
 					onClick={onRemove}
 					type="button"
 				>
@@ -104,7 +104,7 @@ export function LikesPicker({
 	return (
 		<div className="space-y-3">
 			<div className="flex items-baseline justify-between gap-3">
-				<p className="font-semibold text-sm" id={`${id}-label`}>
+				<p className="text-sm font-semibold" id={`${id}-label`}>
 					What you like
 				</p>
 				<p className="text-muted-foreground text-xs tabular-nums">
@@ -137,7 +137,7 @@ export function LikesPicker({
 						<button
 							aria-pressed={on}
 							className={cn(
-								"rounded-full px-3 py-1.5 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+								"focus-visible:ring-ring rounded-full px-3 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2",
 								on
 									? "bg-brand text-brand-foreground"
 									: "bg-tint hover:bg-tint-strong",
@@ -189,7 +189,7 @@ export function LikesPicker({
 									<button
 										aria-pressed={on}
 										className={cn(
-											"flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+											"focus-visible:ring-ring flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm transition-colors outline-none focus-visible:ring-2",
 											on ? "bg-brand/15" : "bg-tint hover:bg-tint-strong"
 										)}
 										disabled={full && !on}
@@ -210,7 +210,7 @@ export function LikesPicker({
 										<span className="min-w-0 flex-1 truncate">
 											{item.quality} <ColouredText text={item.name} />
 										</span>
-										<span className="shrink-0 font-semibold text-muted-foreground text-xs">
+										<span className="text-muted-foreground shrink-0 text-xs font-semibold">
 											{on ? "Picked" : "Pick"}
 										</span>
 									</button>

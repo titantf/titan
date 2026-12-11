@@ -40,7 +40,7 @@ function PaneSwitch({
 		<button
 			aria-pressed={pane === value}
 			className={cn(
-				"flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg font-medium text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+				"focus-visible:ring-ring flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium outline-none focus-visible:ring-2",
 				pane === value ? "bg-card shadow-sm" : "text-muted-foreground"
 			)}
 			onClick={() => onChange(value)}
@@ -48,7 +48,7 @@ function PaneSwitch({
 		>
 			{label}
 			{badge > 0 ? (
-				<span className="rounded-full bg-foreground px-1.5 text-[11px] text-background tabular-nums">
+				<span className="bg-foreground text-background rounded-full px-1.5 text-[11px] tabular-nums">
 					{badge}
 					<span className="sr-only"> new</span>
 				</span>
@@ -56,7 +56,7 @@ function PaneSwitch({
 		</button>
 	);
 	return (
-		<div className="flex gap-1 rounded-xl bg-tint p-1 lg:hidden">
+		<div className="bg-tint flex gap-1 rounded-xl p-1 lg:hidden">
 			{tab("main", mainLabel)}
 			{tab("chat", "Chat", unread)}
 		</div>
@@ -120,7 +120,7 @@ export function LiveTradeView({
 			<BackLink href="/trading">Trade offers</BackLink>
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="min-w-0 space-y-1">
-					<h1 className="font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+					<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold uppercase">
 						Live trade
 					</h1>
 					<p className="text-muted-foreground text-sm">

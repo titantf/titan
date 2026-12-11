@@ -71,7 +71,7 @@ function BidItemLine({
 						? `Starts at ${formatCredits(auction.startPrice)}`
 						: `Current bid ${formatCredits(auction.currentBid)}`}
 					,{" "}
-					<span className={cn(closing && "font-semibold text-warning")}>
+					<span className={cn(closing && "text-warning font-semibold")}>
 						{clockText(msLeft(auction, now))} left
 					</span>
 				</p>
@@ -93,7 +93,7 @@ function BidHoldFacts({
 	buysOut: boolean;
 }) {
 	return (
-		<dl className="space-y-1.5 rounded-xl bg-muted px-3 py-2.5 text-sm">
+		<dl className="bg-muted space-y-1.5 rounded-xl px-3 py-2.5 text-sm">
 			<div className="flex justify-between gap-3">
 				<dt className="text-muted-foreground">
 					{stake?.leading
@@ -189,7 +189,7 @@ export function BidDialog({
 				<BidItemLine auction={auction} closing={closing} now={now} />
 				{min === seenMin ? null : (
 					<p
-						className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-warning/10 px-3 py-2 text-sm"
+						className="bg-warning/10 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm"
 						role="status"
 					>
 						Someone just bid. The minimum is now {formatCredits(min)}.

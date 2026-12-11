@@ -47,7 +47,7 @@ function SideCard({
 	children: React.ReactNode;
 }) {
 	return (
-		<section className="space-y-3 rounded-2xl bg-card p-4">
+		<section className="bg-card space-y-3 rounded-2xl p-4">
 			<h2 className={`flex items-center gap-2 ${SIDE_TITLE}`}>
 				{icon}
 				{title}
@@ -67,7 +67,7 @@ function ServerStatusLine({
 	const players = `${server.players}${server.connecting > 0 ? ` (+${server.connecting})` : ""}/${server.slots} players${server.map ? ` · ${server.map}` : ""}`;
 	return (
 		<p className="flex items-center gap-2 text-sm">
-			<ServerIcon className="size-4 text-muted-foreground" />
+			<ServerIcon className="text-muted-foreground size-4" />
 			<span
 				className={cn(
 					"size-2 rounded-full",
@@ -86,9 +86,9 @@ function ServerStatusLine({
 
 function StatsRow({ event }: { event: EventDetail["event"] }) {
 	return (
-		<div className="flex flex-wrap gap-6 rounded-xl bg-tint px-4 py-3">
+		<div className="bg-tint flex flex-wrap gap-6 rounded-xl px-4 py-3">
 			<div className="flex items-center gap-1.5">
-				<EyeIcon className="size-4 text-muted-foreground" />
+				<EyeIcon className="text-muted-foreground size-4" />
 				<Stat label="Views" value={event.views} />
 			</div>
 			{event.canRegister ? (
@@ -137,7 +137,7 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 				</BackLink>
 				<div className="flex flex-wrap items-end justify-between gap-3">
 					<div className="flex min-w-0 flex-wrap items-center gap-2">
-						<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+						<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase">
 							{event.title}
 						</h1>
 						{event.live ? <LiveBadge /> : null}
@@ -168,7 +168,7 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 
 			<div className="grid gap-5 lg:grid-cols-[1fr_280px]">
 				<div className="min-w-0 space-y-5">
-					<article className="overflow-hidden rounded-2xl bg-card">
+					<article className="bg-card overflow-hidden rounded-2xl">
 						<EventBanner className="h-56" event={event} priority>
 							<div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
 							<div className="absolute right-3 bottom-3 left-3 flex flex-wrap items-end justify-between gap-2 text-white">
@@ -177,7 +177,7 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 										<CalendarIcon className="size-4" />{" "}
 										{formatEventRange(event)}
 									</p>
-									<p className="text-white/80 text-xs" suppressHydrationWarning>
+									<p className="text-xs text-white/80" suppressHydrationWarning>
 										{countdown(event)}
 									</p>
 								</div>
@@ -236,7 +236,7 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 							<ul className="space-y-2">
 								{boosts.map((b) => (
 									<li className="flex items-center gap-2 text-sm" key={b.id}>
-										<span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-foreground text-background">
+										<span className="bg-foreground text-background flex size-6 shrink-0 items-center justify-center rounded-md">
 											<GiftIcon className="size-3.5" />
 										</span>
 										{b.text}
@@ -255,7 +255,7 @@ export function EventDetailView({ detail }: { detail: EventDetail }) {
 									<li key={s.id}>
 										<Link
 											className={cn(
-												"block rounded-md px-2 py-1 text-sm hover:bg-muted",
+												"hover:bg-muted block rounded-md px-2 py-1 text-sm",
 												s.deleted && "text-muted-foreground line-through"
 											)}
 											href={`/events/${s.id}`}

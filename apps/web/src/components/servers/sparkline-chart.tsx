@@ -43,7 +43,7 @@ export function LineChart({
 		return (
 			<div
 				className={cn(
-					"flex items-center justify-center rounded-md bg-tint text-muted-foreground text-xs",
+					"bg-tint text-muted-foreground flex items-center justify-center rounded-md text-xs",
 					className
 				)}
 				style={{ height }}
@@ -66,7 +66,7 @@ export function LineChart({
 			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: hover only drives a decorative readout; the values are also summarised as text below */}
 			<svg
 				aria-label={`Chart of ${unit}`}
-				className="w-full text-foreground"
+				className="text-foreground w-full"
 				onMouseLeave={() => setHover(null)}
 				onMouseMove={(event) => {
 					const rect = event.currentTarget.getBoundingClientRect();
@@ -106,7 +106,7 @@ export function LineChart({
 					/>
 				) : null}
 			</svg>
-			<div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
+			<div className="text-muted-foreground mt-1 flex items-center justify-between text-[11px] tabular-nums">
 				<span>{points[0]?.label}</span>
 				<span className="text-foreground">
 					{active

@@ -140,7 +140,7 @@ export function ServerBrowser({
 						2X gems and 2X experience points!
 					</span>
 					<Link
-						className="ml-auto text-muted-foreground text-xs underline-offset-4 hover:underline"
+						className="text-muted-foreground ml-auto text-xs underline-offset-4 hover:underline"
 						href={data.dailyRaid.href as Route}
 					>
 						{data.dailyRaid.postId ? "Daily raid post" : "Daily raids"}
@@ -167,7 +167,7 @@ export function ServerBrowser({
 					/>
 				))
 			)}
-			<p className="flex items-center justify-center gap-1.5 text-center text-muted-foreground text-xs">
+			<p className="text-muted-foreground flex items-center justify-center gap-1.5 text-center text-xs">
 				<LiveStatus pollingText="Refreshed every 5 seconds" /> · updated{" "}
 				<RelativeTime date={dataUpdatedAt || data.updatedAt} />
 			</p>
@@ -197,7 +197,7 @@ function RegionCards({
 				return (
 					<Link
 						className={cn(
-							"group rounded-lg border p-3 transition-colors hover:bg-muted/50",
+							"group hover:bg-muted/50 rounded-lg border p-3 transition-colors",
 							isActive && "bg-brand/15 hover:bg-brand/20"
 						)}
 						href={(r.slug ? `/servers/${r.slug}` : "/servers") as Route}
@@ -208,13 +208,13 @@ function RegionCards({
 								<span aria-hidden="true">{r.flag}</span>
 								{r.label}
 							</span>
-							<span className="font-mono text-muted-foreground text-xs tabular-nums">
+							<span className="text-muted-foreground font-mono text-xs tabular-nums">
 								{agg ? `${agg.players}/${agg.slots}` : "-"}
 							</span>
 						</div>
-						<div className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
+						<div className="bg-muted mt-2 h-1 overflow-hidden rounded-full">
 							<div
-								className="h-full rounded-full bg-foreground transition-[width]"
+								className="bg-foreground h-full rounded-full transition-[width]"
 								style={{ width: `${Math.min(100, agg?.width ?? 5)}%` }}
 							/>
 						</div>
@@ -237,9 +237,9 @@ function ServerSection({
 		<Card className="gap-0 py-0">
 			<CardHeader className="border-b py-3">
 				<CardTitle className="flex items-center gap-2 text-sm">
-					{Icon ? <Icon className="size-4 text-muted-foreground" /> : null}
+					{Icon ? <Icon className="text-muted-foreground size-4" /> : null}
 					{section.title}
-					<span className="font-normal text-muted-foreground text-xs">
+					<span className="text-muted-foreground text-xs font-normal">
 						{servers.filter((s) => s.live).length} online
 					</span>
 				</CardTitle>
@@ -293,7 +293,7 @@ function ServerRow({ server }: { server: ServerView }) {
 					{s?.locked ? (
 						<Tooltip>
 							<TooltipTrigger render={<span />}>
-								<LockIcon className="size-3.5 text-warning" />
+								<LockIcon className="text-warning size-3.5" />
 							</TooltipTrigger>
 							<TooltipContent>
 								This server is locked with a password
@@ -352,12 +352,12 @@ function ServerRow({ server }: { server: ServerView }) {
 					? `${s.currentWave} / ${s.totalWaves}`
 					: "-"}
 			</TableCell>
-			<TableCell className="hidden text-muted-foreground text-xs xl:table-cell">
+			<TableCell className="text-muted-foreground hidden text-xs xl:table-cell">
 				{s?.status || "-"}
 			</TableCell>
 			<TableCell
 				className={cn(
-					"whitespace-nowrap font-mono text-xs tabular-nums",
+					"font-mono text-xs whitespace-nowrap tabular-nums",
 					full && "font-semibold"
 				)}
 			>
@@ -442,7 +442,7 @@ function PlayerIcons({ players }: { players: LivePlayer[] }) {
 								<ClassAvatarFallback seed={p.name} />
 							</Avatar>
 							<div className="min-w-0 space-y-0.5 text-xs">
-								<div className="flex items-center gap-1.5 font-medium text-sm">
+								<div className="flex items-center gap-1.5 text-sm font-medium">
 									<Flag code={p.country} />
 									<span className="truncate">{p.name}</span>
 									{p.plus ? <Badge variant="secondary">Titan+</Badge> : null}

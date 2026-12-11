@@ -32,7 +32,7 @@ export function RailPlay({ onNavigate }: { onNavigate?: () => void }) {
 	return (
 		<Link
 			aria-current={active ? "page" : undefined}
-			className="group flex h-12 w-full items-center rounded-full bg-brand font-bold text-[17px] text-brand-foreground outline-none transition-colors hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+			className="group bg-brand text-brand-foreground hover:bg-brand/90 focus-visible:ring-ring focus-visible:ring-offset-background flex h-12 w-full items-center rounded-full text-[17px] font-bold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
 			data-quiet-play=""
 			href={PLAY_HREF}
 			onClick={onNavigate}

@@ -151,7 +151,7 @@ function AdventView({
 				/>
 			) : null}
 			{calendar.phase === "keepsake" ? (
-				<p className="mb-3 rounded-2xl bg-tint px-4 py-3 text-[15px]">
+				<p className="bg-tint mb-3 rounded-2xl px-4 py-3 text-[15px]">
 					The calendar is over. This wall shows what each door gave you, until{" "}
 					{lastShownDay(calendar.closesAt)}.
 				</p>
@@ -172,7 +172,7 @@ function AdventView({
 					/>
 				) : null}
 			</AdventScene>
-			<p className="mt-2 text-muted-foreground text-xs md:hidden">
+			<p className="text-muted-foreground mt-2 text-xs md:hidden">
 				Swipe sideways to see the whole town.
 			</p>
 			<div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -233,7 +233,7 @@ export function AdventCalendar({ initial }: { initial: AdventState | null }) {
 	const { calendar, viewer } = query.data;
 	if (!calendar) {
 		return (
-			<p className="rounded-3xl bg-card p-6 text-[15px] text-muted-foreground">
+			<p className="bg-card text-muted-foreground rounded-3xl p-6 text-[15px]">
 				There is no advent calendar right now.
 			</p>
 		);

@@ -37,7 +37,7 @@ function Seller({
 }) {
 	if (own) {
 		return (
-			<span className="rounded-full bg-brand/15 px-2 py-0.5 font-medium text-brand-text text-xs">
+			<span className="bg-brand/15 text-brand-text rounded-full px-2 py-0.5 text-xs font-medium">
 				Your listing
 			</span>
 		);
@@ -127,7 +127,7 @@ export function ListingRow({
 	return (
 		<li
 			className={cn(
-				"flex flex-col gap-x-3 gap-y-2 rounded-xl px-2 py-2.5 transition-colors hover:bg-tint sm:flex-row sm:items-center",
+				"hover:bg-tint flex flex-col gap-x-3 gap-y-2 rounded-xl px-2 py-2.5 transition-colors sm:flex-row sm:items-center",
 				className
 			)}
 		>

@@ -14,13 +14,13 @@ export function StatTile({
 	className?: string;
 }) {
 	return (
-		<div className={cn("rounded-lg border bg-card px-3 py-2.5", className)}>
-			<div className="font-semibold text-lg tabular-nums tracking-tight">
+		<div className={cn("bg-card rounded-lg border px-3 py-2.5", className)}>
+			<div className="text-lg font-semibold tracking-tight tabular-nums">
 				{value}
 			</div>
-			<div className="truncate text-muted-foreground text-xs">{label}</div>
+			<div className="text-muted-foreground truncate text-xs">{label}</div>
 			{hint ? (
-				<div className="mt-0.5 text-muted-foreground text-xs">{hint}</div>
+				<div className="text-muted-foreground mt-0.5 text-xs">{hint}</div>
 			) : null}
 		</div>
 	);
@@ -60,7 +60,7 @@ export function Section({
 		<section className="space-y-2">
 			<div className="flex items-end justify-between gap-2">
 				<div>
-					<h2 className="font-medium text-sm">{title}</h2>
+					<h2 className="text-sm font-medium">{title}</h2>
 					{description ? (
 						<p className="text-muted-foreground text-xs">{description}</p>
 					) : null}

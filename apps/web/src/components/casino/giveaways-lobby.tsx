@@ -142,7 +142,7 @@ export function GiveawaysLobby({ initial }: { initial: GiveawayRow[] | null }) {
 				<CardContent className="px-0">
 					<QueryState
 						empty={
-							<p className="px-6 py-8 text-center text-muted-foreground text-sm">
+							<p className="text-muted-foreground px-6 py-8 text-center text-sm">
 								No active giveaways. Be the first to share some items!
 							</p>
 						}
@@ -168,7 +168,7 @@ export function GiveawaysLobby({ initial }: { initial: GiveawayRow[] | null }) {
 				<CardContent className="space-y-3 px-0">
 					<QueryState
 						empty={
-							<p className="px-6 py-6 text-center text-muted-foreground text-sm">
+							<p className="text-muted-foreground px-6 py-6 text-center text-sm">
 								No ended giveaways yet.
 							</p>
 						}

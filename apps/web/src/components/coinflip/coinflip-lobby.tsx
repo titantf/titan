@@ -71,7 +71,7 @@ function CoinflipRow({
 					<CreditsIcon className="size-4" />
 					{formatCredits(cf.hostSum)}
 				</p>
-				<p className="inline-flex items-center gap-1 font-mono text-muted-foreground text-xs tabular-nums">
+				<p className="text-muted-foreground inline-flex items-center gap-1 font-mono text-xs tabular-nums">
 					<ScaleIcon className="size-3" />
 					{formatCredits(cf.joinRange.min)} – {formatCredits(cf.joinRange.max)}
 				</p>
@@ -207,7 +207,7 @@ function CoinflipRows({
 			) : null}
 			{recent.length > 0 ? (
 				<>
-					<h3 className="border-y bg-muted/40 px-4 py-1.5 font-medium text-muted-foreground text-xs">
+					<h3 className="bg-muted/40 text-muted-foreground border-y px-4 py-1.5 text-xs font-medium">
 						Recently closed
 					</h3>
 					<ul aria-label="Recently closed coinflips" className="divide-y">
@@ -370,7 +370,7 @@ export function CoinflipLobbyView({
 					<CardHeader className="border-b py-3">
 						<CardTitle className="flex items-center justify-between text-sm">
 							<span>Coinflips</span>
-							<span className="font-normal text-muted-foreground text-xs">
+							<span className="text-muted-foreground text-xs font-normal">
 								{data
 									? `${data.open.length} open · ${data.recent.length} recently closed`
 									: null}

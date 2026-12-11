@@ -81,7 +81,7 @@ export function QueueTiles() {
 	const { data, isError } = useStaffQueues();
 	if (isError) {
 		return (
-			<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
+			<p className="bg-card text-muted-foreground rounded-xl p-4 text-sm">
 				The queue counts could not be loaded. The managers still work.
 			</p>
 		);
@@ -105,7 +105,7 @@ function Tiles({ counts }: { counts: StaffQueues }) {
 					return (
 						<Link
 							className={cn(
-								"group/tile flex min-h-[104px] flex-col justify-between rounded-xl p-4 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+								"group/tile focus-visible:ring-ring flex min-h-[104px] flex-col justify-between rounded-xl p-4 transition-colors outline-none focus-visible:ring-2",
 								busy
 									? "bg-warning/15 hover:bg-warning/22"
 									: "bg-card hover:bg-tint-strong"
@@ -126,12 +126,12 @@ function Tiles({ counts }: { counts: StaffQueues }) {
 								</span>
 								<ArrowRightIcon
 									aria-hidden
-									className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover/tile:opacity-100 group-focus-visible/tile:opacity-100"
+									className="text-muted-foreground size-4 opacity-0 transition-opacity group-hover/tile:opacity-100 group-focus-visible/tile:opacity-100"
 								/>
 							</span>
 							{busy ? (
 								<span className="flex items-baseline gap-2">
-									<span className="font-display font-extrabold text-4xl text-warning tabular-nums leading-none">
+									<span className="font-display text-warning text-4xl leading-none font-extrabold tabular-nums">
 										{formatNumber(n)}
 									</span>
 									<span className="text-sm">{q.waiting(n)}</span>
@@ -144,8 +144,8 @@ function Tiles({ counts }: { counts: StaffQueues }) {
 				})}
 			</div>
 			{total === 0 ? (
-				<p className="flex items-center gap-2 text-muted-foreground text-sm">
-					<CircleCheckIcon aria-hidden className="size-4 text-success" />
+				<p className="text-muted-foreground flex items-center gap-2 text-sm">
+					<CircleCheckIcon aria-hidden className="text-success size-4" />
 					Nothing is waiting for staff right now.
 				</p>
 			) : null}

@@ -68,7 +68,7 @@ export function AppCodeForm({
 		>
 			<label
 				className={cn(
-					"block font-medium text-sm",
+					"block text-sm font-medium",
 					!start && "text-center",
 					hideLabel && "sr-only"
 				)}
@@ -96,7 +96,7 @@ export function AppCodeForm({
 				id={`${id}-note`}
 			>
 				{pending ? (
-					<p className="inline-flex items-center gap-2 text-muted-foreground">
+					<p className="text-muted-foreground inline-flex items-center gap-2">
 						<Spinner aria-hidden="true" role="presentation" />
 						Checking the code…
 					</p>
@@ -138,7 +138,7 @@ export function BackupCodeForm({
 				})
 			)}
 		>
-			<label className="block font-medium text-sm" htmlFor={id}>
+			<label className="block text-sm font-medium" htmlFor={id}>
 				One of your backup codes
 			</label>
 			<Input
@@ -146,7 +146,7 @@ export function BackupCodeForm({
 				autoComplete="off"
 				autoCorrect="off"
 				autoFocus
-				className="h-12 text-center font-display font-extrabold text-xl uppercase tabular-nums tracking-widest placeholder:font-normal placeholder:text-base placeholder:tracking-normal md:text-xl"
+				className="font-display h-12 text-center text-xl font-extrabold tracking-widest uppercase tabular-nums placeholder:text-base placeholder:font-normal placeholder:tracking-normal md:text-xl"
 				disabled={pending}
 				id={id}
 				onChange={(e) => {

@@ -74,13 +74,13 @@ export function BackpackCosmeticsView({
 	}
 	return (
 		<div className="space-y-3">
-			<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
+			<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
 				<span>
 					{items.length} cosmetics · {worn} worn. Click one to wear it or take
 					it off.
 				</span>
 				<Link
-					className="font-medium text-foreground underline-offset-4 hover:underline"
+					className="text-foreground font-medium underline-offset-4 hover:underline"
 					href="/loadout#look"
 				>
 					See your look in Loadout
@@ -109,7 +109,7 @@ export function BackpackCosmeticsView({
 												className={cn(
 													"item-frame relative flex size-20 items-center justify-center overflow-hidden p-1.5 disabled:cursor-not-allowed disabled:opacity-50",
 													on &&
-														"ring-2 ring-foreground ring-offset-2 ring-offset-background"
+														"ring-foreground ring-offset-background ring-2 ring-offset-2"
 												)}
 												disabled={pending}
 												onClick={() => onWear(item.kind, on ? null : item.id)}
@@ -122,7 +122,7 @@ export function BackpackCosmeticsView({
 											<Swatch item={item} kind={item.kind} owner={owner} />
 										</span>
 										{on ? (
-											<span className="absolute top-1 left-1 rounded bg-foreground px-1 font-semibold text-[9px] text-background uppercase">
+											<span className="bg-foreground text-background absolute top-1 left-1 rounded px-1 text-[9px] font-semibold uppercase">
 												Worn
 											</span>
 										) : null}
@@ -131,12 +131,12 @@ export function BackpackCosmeticsView({
 										<p className="font-medium" style={{ color }}>
 											{item.quality} <ColouredText text={item.name} />
 										</p>
-										<p className="mt-1 text-muted-foreground text-xs">
+										<p className="text-muted-foreground mt-1 text-xs">
 											{FLAIR_KIND_LABEL[item.kind]}. {item.blurb}
 										</p>
 									</TooltipContent>
 								</Tooltip>
-								<span className="w-full truncate text-center text-[11px] text-muted-foreground">
+								<span className="text-muted-foreground w-full truncate text-center text-[11px]">
 									<ColouredText text={item.name} />
 								</span>
 							</div>

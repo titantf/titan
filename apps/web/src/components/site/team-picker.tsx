@@ -43,9 +43,9 @@ export function TeamPicker({
 						aria-label={option.name}
 						aria-pressed={active}
 						className={cn(
-							"group/accent flex items-center rounded-full outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+							"group/accent focus-visible:ring-ring focus-visible:ring-offset-background flex items-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
 							all
-								? "h-11 gap-2.5 pr-4 pl-2 text-left font-semibold text-muted-foreground text-sm hover:bg-muted aria-pressed:bg-muted aria-pressed:text-foreground"
+								? "text-muted-foreground hover:bg-muted aria-pressed:bg-muted aria-pressed:text-foreground h-11 gap-2.5 pr-4 pl-2 text-left text-sm font-semibold"
 								: "size-7 justify-center"
 						)}
 						key={option.id}
@@ -61,7 +61,7 @@ export function TeamPicker({
 								"block shrink-0 rounded-full transition-transform group-hover/accent:scale-110",
 								all ? "size-7" : "size-5",
 								active &&
-									"ring-2 ring-foreground ring-offset-2 ring-offset-background",
+									"ring-foreground ring-offset-background ring-2 ring-offset-2",
 								all && active && "ring-offset-muted",
 								option.swatch
 							)}
@@ -70,7 +70,7 @@ export function TeamPicker({
 							<span className="min-w-0 truncate">
 								{option.name}
 								{option.team ? (
-									<span className="ml-1.5 font-bold text-[10px] text-muted-foreground tracking-wider">
+									<span className="text-muted-foreground ml-1.5 text-[10px] font-bold tracking-wider">
 										{option.team}
 									</span>
 								) : null}

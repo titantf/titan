@@ -24,16 +24,16 @@ export function CommunityStats({
 	return (
 		<dl className="grid grid-cols-2 gap-x-3 gap-y-4" data-community-stats="">
 			<div className="col-span-2 flex min-w-0 flex-col-reverse">
-				<dt className="mt-1 text-muted-foreground text-xs">players</dt>
-				<dd className="font-black font-display text-[40px] leading-none [overflow-wrap:anywhere]">
+				<dt className="text-muted-foreground mt-1 text-xs">players</dt>
+				<dd className="font-display text-[40px] leading-none font-black [overflow-wrap:anywhere]">
 					{formatNumber(players)}
 				</dd>
 			</div>
 			{today.map((stat) => (
 				<div className="flex min-w-0 flex-col-reverse" key={stat.label}>
-					<dt className="mt-1 text-muted-foreground text-xs">{stat.label}</dt>
+					<dt className="text-muted-foreground mt-1 text-xs">{stat.label}</dt>
 					<dd
-						className="font-black font-display text-[28px] leading-none [overflow-wrap:anywhere]"
+						className="font-display text-[28px] leading-none font-black [overflow-wrap:anywhere]"
 						title={formatNumber(stat.value)}
 					>
 						{formatCompact(stat.value)}

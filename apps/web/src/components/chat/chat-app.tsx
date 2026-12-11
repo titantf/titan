@@ -17,15 +17,15 @@ import { findChannel, useChatChannels } from "./use-chat-channels";
 function Welcome({ onStart }: { onStart: () => void }) {
 	return (
 		<div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
-			<h2 className="max-w-md font-display font-extrabold text-[clamp(2rem,4vw,3rem)] uppercase leading-[0.95]">
+			<h2 className="font-display max-w-md text-[clamp(2rem,4vw,3rem)] leading-[0.95] font-extrabold uppercase">
 				Chat with every server
 			</h2>
-			<p className="max-w-sm text-muted-foreground">
+			<p className="text-muted-foreground max-w-sm">
 				Global reaches players on all servers. Pick a server on the left to talk
 				to just its players.
 			</p>
 			<Button
-				className="mt-2 h-11 rounded-full bg-brand px-6 font-bold text-[15px] text-brand-foreground hover:bg-brand/85"
+				className="bg-brand text-brand-foreground hover:bg-brand/85 mt-2 h-11 rounded-full px-6 text-[15px] font-bold"
 				onClick={onStart}
 			>
 				Start chatting
@@ -75,7 +75,7 @@ export function ChatApp({
 			<h1 className="sr-only">Chat</h1>
 			<aside
 				className={cn(
-					"min-h-0 w-full shrink-0 md:block md:w-[340px] md:rounded-3xl md:bg-card lg:w-[372px]",
+					"md:bg-card min-h-0 w-full shrink-0 md:block md:w-[340px] md:rounded-3xl lg:w-[372px]",
 					activeId ? "hidden" : "block"
 				)}
 			>

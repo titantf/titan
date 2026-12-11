@@ -149,13 +149,13 @@ export function FeedsManager({
 	return (
 		<div className="space-y-8">
 			{source.notice ? (
-				<p className="rounded-2xl bg-brand/10 px-4 py-2.5 text-sm">
+				<p className="bg-brand/10 rounded-2xl px-4 py-2.5 text-sm">
 					{source.notice}
 				</p>
 			) : null}
 			<QueryState
 				empty={
-					<Empty className="rounded-2xl bg-card">
+					<Empty className="bg-card rounded-2xl">
 						<EmptyHeader>
 							<EmptyTitle>No feeds yet</EmptyTitle>
 							<EmptyDescription>

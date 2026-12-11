@@ -32,7 +32,7 @@ const ON =
 function Stat({ value, label }: { value: number; label: string }) {
 	return (
 		<div>
-			<p className="font-display font-extrabold text-4xl tabular-nums leading-none">
+			<p className="font-display text-4xl leading-none font-extrabold tabular-nums">
 				{value}
 			</p>
 			<p className="bp-label mt-1.5">{label}</p>
@@ -94,10 +94,10 @@ export function BlueprintsView({
 		<PageContainer className="space-y-4">
 			<header className="bp bp-sheet flex flex-wrap items-end justify-between gap-x-10 gap-y-5 px-5 py-6 sm:px-7">
 				<div className="relative min-w-0 space-y-1.5">
-					<h1 className="font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+					<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold uppercase">
 						Blueprints
 					</h1>
-					<p className="max-w-prose text-[15px] text-muted-foreground">
+					<p className="text-muted-foreground max-w-prose text-[15px]">
 						Put items in, get an item out. What you put in is destroyed, so
 						every blueprint shows the full list before you confirm.
 					</p>
@@ -109,7 +109,7 @@ export function BlueprintsView({
 			</header>
 
 			{state ? null : (
-				<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4">
+				<div className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
 					<p className="text-sm">
 						<span className="font-medium">
 							Sign in to see what you can craft.
@@ -175,7 +175,7 @@ export function BlueprintsView({
 					</div>
 
 					{state && readyCount === 0 && !onlyReady ? (
-						<p className="rounded-2xl bg-card p-4 text-sm">
+						<p className="bg-card rounded-2xl p-4 text-sm">
 							<span className="font-medium">
 								You cannot craft anything yet.
 							</span>{" "}
@@ -222,7 +222,7 @@ export function BlueprintsView({
 						<p className="text-muted-foreground text-xs">
 							Showing {shown.length} of {blueprints.length} blueprints.{" "}
 							<button
-								className="underline underline-offset-2 hover:text-foreground"
+								className="hover:text-foreground underline underline-offset-2"
 								onClick={reset}
 								type="button"
 							>

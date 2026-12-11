@@ -70,7 +70,7 @@ export default async function QuestsPage({
 			<PageHeader
 				actions={
 					<Link
-						className="text-muted-foreground text-sm underline-offset-4 hover:text-foreground hover:underline"
+						className="text-muted-foreground hover:text-foreground text-sm underline-offset-4 hover:underline"
 						href="/contracts"
 					>
 						Your contracts and quests →

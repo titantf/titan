@@ -84,7 +84,7 @@ export function LobbyPicker({
 	return (
 		<div className="space-y-8" id={PICKER_ID}>
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<h2 className="font-display font-extrabold text-3xl uppercase leading-none">
+				<h2 className="font-display text-3xl leading-none font-extrabold uppercase">
 					Pick a server
 				</h2>
 				<fieldset aria-label="Show servers as" className="flex gap-1.5">
@@ -104,7 +104,7 @@ export function LobbyPicker({
 				</>
 			) : null}
 			{view === "shelves" && shelves.length === 0 ? (
-				<Empty className="rounded-2xl bg-card">
+				<Empty className="bg-card rounded-2xl">
 					<EmptyHeader>
 						<EmptyTitle>
 							{place ? "Nothing up in this place" : "No server is up"}

@@ -46,7 +46,7 @@ function ItemFilter({
 	const [open, setOpen] = useState(false);
 	if (value) {
 		return (
-			<span className="inline-flex h-8 max-w-full items-center gap-1 rounded-lg bg-brand/15 pr-1 pl-2.5 text-sm">
+			<span className="bg-brand/15 inline-flex h-8 max-w-full items-center gap-1 rounded-lg pr-1 pl-2.5 text-sm">
 				<span className="text-muted-foreground">{label}:</span>
 				<span className="truncate font-medium">{value.label}</span>
 				<Button
@@ -103,7 +103,7 @@ export function BoardFilterBar({
 	return (
 		<section
 			aria-label="Filters"
-			className="space-y-3 rounded-xl bg-card p-3 sm:p-4"
+			className="bg-card space-y-3 rounded-xl p-3 sm:p-4"
 		>
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-end">
 				<div className="min-w-0 flex-1 space-y-1.5">

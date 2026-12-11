@@ -80,7 +80,7 @@ export function ElementsStep({
 				}
 				return (
 					<div className="space-y-1.5" key={group.name}>
-						<h3 className="font-medium text-muted-foreground text-xs uppercase">
+						<h3 className="text-muted-foreground text-xs font-medium uppercase">
 							{group.name}
 						</h3>
 						<div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">

@@ -29,7 +29,7 @@ function ApplyAction({ role, state }: { role: RoleInfo; state: RoleState }) {
 	}
 	if (!state.canApply) {
 		return (
-			<p className="rounded-xl bg-tint px-3 py-2 text-muted-foreground text-sm">
+			<p className="bg-tint text-muted-foreground rounded-xl px-3 py-2 text-sm">
 				{state.reason}
 			</p>
 		);
@@ -60,27 +60,27 @@ function RoleCard({
 	return (
 		<section
 			className={cn(
-				"flex flex-col overflow-hidden rounded-2xl bg-card",
+				"bg-card flex flex-col overflow-hidden rounded-2xl",
 				wide && "md:col-span-2 md:flex-row"
 			)}
 		>
 			<div className={cn("space-y-2 p-5", r.tone.soft, wide && "md:w-1/2")}>
 				<span
 					className={cn(
-						"inline-flex rounded-full px-2.5 py-1 font-display font-extrabold text-xs uppercase tracking-wide",
+						"font-display inline-flex rounded-full px-2.5 py-1 text-xs font-extrabold tracking-wide uppercase",
 						r.tone.fill
 					)}
 				>
 					{r.apply}
 				</span>
-				<h2 className="font-display font-extrabold text-4xl uppercase leading-none">
+				<h2 className="font-display text-4xl leading-none font-extrabold uppercase">
 					{r.title}
 				</h2>
 				<p className="text-[15px]">{r.focus}</p>
 			</div>
 			<div className={cn("flex flex-1 flex-col gap-4 p-5", wide && "md:w-1/2")}>
 				<div className="space-y-2">
-					<p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+					<p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
 						A good fit if
 					</p>
 					<ul className="space-y-1.5 text-sm">
@@ -148,8 +148,8 @@ export function HowItWorks() {
 	return (
 		<ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 			{STEPS.map((s, i) => (
-				<li className="space-y-1.5 rounded-2xl bg-tint p-4" key={s.title}>
-					<span className="font-display font-extrabold text-3xl text-muted-foreground/50 leading-none">
+				<li className="bg-tint space-y-1.5 rounded-2xl p-4" key={s.title}>
+					<span className="font-display text-muted-foreground/50 text-3xl leading-none font-extrabold">
 						{i + 1}
 					</span>
 					<p className="font-semibold">{s.title}</p>

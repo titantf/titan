@@ -148,7 +148,7 @@ export function Workbench({
 	return (
 		<PageContainer className="space-y-4">
 			<button
-				className="inline-flex items-center gap-1 text-muted-foreground text-sm hover:text-foreground"
+				className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
 				onClick={onBack}
 				type="button"
 			>

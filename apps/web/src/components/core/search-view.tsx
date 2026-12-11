@@ -40,7 +40,7 @@ export function SearchView({ initialQuery }: { initialQuery: string }) {
 	return (
 		<div className="space-y-4">
 			<div className="relative">
-				<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+				<SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
 				<Input
 					aria-label="Search"
 					autoFocus
@@ -80,7 +80,7 @@ export function SearchView({ initialQuery }: { initialQuery: string }) {
 							<CardContent className="space-y-1">
 								{section.items.map((item) => (
 									<Link
-										className="flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted"
+										className="hover:bg-muted flex items-center gap-2.5 rounded-md px-2 py-1.5"
 										href={item.href as Route}
 										key={`${section.key}-${item.id}`}
 									>

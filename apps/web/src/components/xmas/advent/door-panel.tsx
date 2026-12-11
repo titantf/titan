@@ -49,7 +49,7 @@ function PlayProgress({ seconds }: { seconds: number }) {
 	const minutes = Math.min(PLAY_MINUTES, adventMinutes(seconds));
 	return (
 		<div>
-			<p className="font-semibold text-[15px]">
+			<p className="text-[15px] font-semibold">
 				<span className="tabular-nums">{minutes}</span> of {PLAY_MINUTES}{" "}
 				minutes played today
 			</p>
@@ -58,15 +58,15 @@ function PlayProgress({ seconds }: { seconds: number }) {
 				aria-valuemax={PLAY_MINUTES}
 				aria-valuemin={0}
 				aria-valuenow={minutes}
-				className="mt-2 h-2.5 overflow-hidden rounded-full bg-tint-strong"
+				className="bg-tint-strong mt-2 h-2.5 overflow-hidden rounded-full"
 				role="progressbar"
 			>
 				<div
-					className="h-full rounded-full bg-brand transition-[width] duration-500 motion-reduce:transition-none"
+					className="bg-brand h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none"
 					style={{ width: `${(minutes / PLAY_MINUTES) * 100}%` }}
 				/>
 			</div>
-			<p className="mt-2 text-muted-foreground text-sm">
+			<p className="text-muted-foreground mt-2 text-sm">
 				Play on any Titan server. This updates about every{" "}
 				{ADVENT_REFRESH_SECONDS === 60
 					? "minute"
@@ -84,7 +84,7 @@ function FiveHourNote({ viewer }: { viewer: AdventViewer }) {
 	}
 	const hours = Math.floor((viewer.totalPlaySeconds / 3600) * 10) / 10;
 	return (
-		<p className="rounded-xl bg-warning/10 px-3 py-2 text-sm">
+		<p className="bg-warning/10 rounded-xl px-3 py-2 text-sm">
 			Your account has {hours} of the {TOTAL_HOURS} hours of play that unlock
 			full rewards. Until then a door pays its credits, plus{" "}
 			{formatCredits(ADVENT_CONSOLATION_CENTS, { unit: true })} in place of
@@ -97,11 +97,11 @@ function OpenedBody({ door }: { door: AdventDoor }) {
 	return (
 		<>
 			{door.flavour ? (
-				<p className="text-[15px] text-muted-foreground">{door.flavour}</p>
+				<p className="text-muted-foreground text-[15px]">{door.flavour}</p>
 			) : null}
 			<RewardList parts={door.reward ?? []} />
 			{door.reduced ? (
-				<p className="rounded-xl bg-warning/10 px-3 py-2 text-sm">
+				<p className="bg-warning/10 rounded-xl px-3 py-2 text-sm">
 					Your account was under {TOTAL_HOURS} hours of play, so this door paid
 					credits in place of its other rewards.
 				</p>
@@ -287,18 +287,18 @@ export function DoorPanel({
 	return (
 		<section
 			aria-labelledby="advent-door-title"
-			className="space-y-4 rounded-3xl bg-card p-5"
+			className="bg-card space-y-4 rounded-3xl p-5"
 			id="advent-door"
 		>
 			<header className="flex flex-wrap items-center gap-x-3 gap-y-1">
 				<h2
-					className="font-display font-extrabold text-3xl uppercase tabular-nums leading-none"
+					className="font-display text-3xl leading-none font-extrabold uppercase tabular-nums"
 					id="advent-door-title"
 				>
 					Door {door.day}
 				</h2>
 				<span
-					className={`rounded-full px-2.5 py-0.5 font-semibold text-xs ${STATE_TONE[door.state]}`}
+					className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATE_TONE[door.state]}`}
 				>
 					{STATE_WORD[door.state]}
 				</span>

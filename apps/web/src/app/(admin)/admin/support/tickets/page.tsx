@@ -36,7 +36,7 @@ export default async function AdminTicketsPage({
 			{res.ok ? (
 				<div className="space-y-3">
 					<div className="flex flex-wrap items-center justify-between gap-2">
-						<div className="flex gap-1 rounded-lg bg-muted p-[3px]">
+						<div className="bg-muted flex gap-1 rounded-lg p-[3px]">
 							{TABS.map((t) => (
 								<Link
 									className={cn(
@@ -67,7 +67,7 @@ export default async function AdminTicketsPage({
 						</form>
 					</div>
 					{res.data.items.length === 0 ? (
-						<p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground text-sm">
+						<p className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">
 							There are no support tickets. All clear.
 						</p>
 					) : (

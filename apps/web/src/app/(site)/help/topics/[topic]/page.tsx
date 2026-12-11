@@ -55,7 +55,7 @@ function TopicEmpty({
 }) {
 	const copy = emptyCopy(search, topic);
 	return (
-		<Empty className="rounded-2xl bg-card">
+		<Empty className="bg-card rounded-2xl">
 			<EmptyHeader>
 				<EmptyTitle>{copy.title}</EmptyTitle>
 				<EmptyDescription>{copy.text}</EmptyDescription>

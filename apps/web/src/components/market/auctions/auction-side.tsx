@@ -74,7 +74,7 @@ export function YourBidPanel({
 					value={formatCredits(nextMinBid(auction))}
 				/>
 			</dl>
-			<p className="mx-3 mb-3 rounded-lg bg-tint px-3 py-2 text-muted-foreground text-xs">
+			<p className="bg-tint text-muted-foreground mx-3 mb-3 rounded-lg px-3 py-2 text-xs">
 				{HELD_NOTE[state]}
 			</p>
 		</Panel>
@@ -87,7 +87,7 @@ export function PayoutPanel({ auction }: { auction: Auction }) {
 	return (
 		<Panel id="payout" title="If it ended now">
 			{bid === null ? (
-				<p className="px-4 py-3 text-muted-foreground text-sm">
+				<p className="text-muted-foreground px-4 py-3 text-sm">
 					No bids yet. If nobody bids, the item comes back to your inventory and
 					there is no fee.
 				</p>

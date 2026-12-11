@@ -57,7 +57,7 @@ function Blocked({
 	return (
 		<PageContainer>
 			<PageHeader title="New trade offer" />
-			<Empty className="rounded-xl bg-card">
+			<Empty className="bg-card rounded-xl">
 				<EmptyHeader>
 					<EmptyTitle>{title}</EmptyTitle>
 					<EmptyDescription>{text}</EmptyDescription>

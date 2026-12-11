@@ -20,7 +20,7 @@ const REASON_NOTE: Record<string, string> = {
 
 function SaleSummary({ price }: { price: number }) {
 	return (
-		<div className="flex items-center gap-3 rounded-xl bg-tint p-3">
+		<div className="bg-tint flex items-center gap-3 rounded-xl p-3">
 			<span
 				className="item-frame flex size-14 shrink-0 items-center justify-center overflow-hidden"
 				{...itemFrame(SAMPLE_SALE.quality)}
@@ -34,10 +34,10 @@ function SaleSummary({ price }: { price: number }) {
 				/>
 			</span>
 			<div className="min-w-0 flex-1 space-y-0.5">
-				<p className="truncate font-medium text-sm">{SAMPLE_SALE.name}</p>
+				<p className="truncate text-sm font-medium">{SAMPLE_SALE.name}</p>
 				<QualityTag quality={SAMPLE_SALE.quality} />
 			</div>
-			<p className="font-display font-extrabold text-2xl tabular-nums">
+			<p className="font-display text-2xl font-extrabold tabular-nums">
 				{formatCredits(price)}
 			</p>
 		</div>
@@ -111,10 +111,10 @@ export function PreviewActions({
 	return (
 		<section
 			aria-labelledby="sample-actions-title"
-			className="space-y-4 rounded-xl bg-card p-4 sm:p-5"
+			className="bg-card space-y-4 rounded-xl p-4 sm:p-5"
 		>
 			<div className="space-y-1">
-				<h2 className="font-semibold text-base" id="sample-actions-title">
+				<h2 className="text-base font-semibold" id="sample-actions-title">
 					Sell on the market
 				</h2>
 				<p className="text-muted-foreground text-sm">

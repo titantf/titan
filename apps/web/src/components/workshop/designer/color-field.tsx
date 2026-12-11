@@ -39,8 +39,8 @@ export function SwatchRow({
 					aria-label={`${label}: ${swatch.name}`}
 					aria-pressed={selected === swatch.hex}
 					className={cn(
-						"size-7 rounded-full outline-none ring-offset-2 ring-offset-background focus-visible:ring-3 focus-visible:ring-ring",
-						selected === swatch.hex && "ring-2 ring-foreground"
+						"ring-offset-background focus-visible:ring-ring size-7 rounded-full ring-offset-2 outline-none focus-visible:ring-3",
+						selected === swatch.hex && "ring-foreground ring-2"
 					)}
 					key={swatch.hex}
 					onClick={() => onPick(swatch.hex)}
@@ -78,7 +78,7 @@ export function ColorField({
 			<div className="flex flex-wrap items-center gap-3">
 				<input
 					aria-describedby={warning ? `${id}-warning` : undefined}
-					className="h-9 w-14 cursor-pointer rounded-lg bg-tint p-1 outline-none focus-visible:ring-3 focus-visible:ring-ring"
+					className="bg-tint focus-visible:ring-ring h-9 w-14 cursor-pointer rounded-lg p-1 outline-none focus-visible:ring-3"
 					id={id}
 					onChange={(event) => onChange(event.target.value.replace("#", ""))}
 					type="color"
@@ -91,7 +91,7 @@ export function ColorField({
 			<SwatchRow label={label} onPick={onChange} selected={value} />
 			{warning ? (
 				<p
-					className="flex items-center gap-1.5 text-sm text-warning"
+					className="text-warning flex items-center gap-1.5 text-sm"
 					id={`${id}-warning`}
 					role="status"
 				>

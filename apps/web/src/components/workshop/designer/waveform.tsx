@@ -255,7 +255,7 @@ export function Waveform({
 	return (
 		<div
 			className={cn(
-				"relative w-full select-none rounded-xl bg-tint outline-none focus-visible:ring-3 focus-visible:ring-ring",
+				"bg-tint focus-visible:ring-ring relative w-full rounded-xl outline-none select-none focus-visible:ring-3",
 				cut && "cursor-grab touch-pan-y active:cursor-grabbing",
 				className
 			)}

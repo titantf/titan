@@ -177,7 +177,7 @@ export function OpenedBy({
 		return null;
 	}
 	return (
-		<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-muted/50 px-3 py-2">
+		<div className="bg-muted/50 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2">
 			{detail.owner.name === null ? null : (
 				<span className="text-muted-foreground text-sm">Made by</span>
 			)}

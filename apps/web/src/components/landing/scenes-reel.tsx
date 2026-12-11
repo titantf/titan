@@ -114,11 +114,11 @@ function Row({ scenes, reverse }: { scenes: Scene[]; reverse?: boolean }) {
 						key={String(copy)}
 					>
 						{scenes.map((scene, index) => (
-							<li className="@2xl:pr-7 pr-4" key={scene.file}>
+							<li className="pr-4 @2xl:pr-7" key={scene.file}>
 								<Print
 									alt={copy ? "" : scene.alt}
 									caption={scene.caption}
-									className={cn("@2xl:w-[22rem] w-[16.5rem]", TILT[index % 4])}
+									className={cn("w-[16.5rem] @2xl:w-[22rem]", TILT[index % 4])}
 									settle={false}
 									sizes="(min-width: 672px) 352px, 264px"
 									src={`/landing/scenes/${scene.file}.webp`}
@@ -142,11 +142,11 @@ export function ScenesReel({ wallHref }: { wallHref?: Route }) {
 	return (
 		<section
 			aria-labelledby="scenes-title"
-			className="scroll-mt-16 @2xl:px-5 px-3 @2xl:pt-5 pt-3"
+			className="scroll-mt-16 px-3 pt-3 @2xl:px-5 @2xl:pt-5"
 			id="scenes"
 		>
-			<div className="overflow-hidden rounded-[28px] bg-[var(--tl-ink)] @2xl:pt-10 pt-7 @2xl:pb-7 pb-4 text-[var(--tl-cream)]">
-				<div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 @2xl:px-9 px-5">
+			<div className="overflow-hidden rounded-[28px] bg-[var(--tl-ink)] pt-7 pb-4 text-[var(--tl-cream)] @2xl:pt-10 @2xl:pb-7">
+				<div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5 px-5 @2xl:px-9">
 					<div>
 						<p className={KICKER}>
 							Made by players <span className="opacity-50">/</span> Since 2017
@@ -160,7 +160,7 @@ export function ScenesReel({ wallHref }: { wallHref?: Route }) {
 						>
 							This is Titan
 						</h2>
-						<p className="mt-5 max-w-2xl font-medium text-[clamp(1.05rem,2.4cqw,1.3rem)] leading-snug">
+						<p className="mt-5 max-w-2xl text-[clamp(1.05rem,2.4cqw,1.3rem)] leading-snug font-medium">
 							Movie nights, Halloween in the lava, the whole crew on the
 							bleachers. Players have sent in 4,273 screenshots and artworks so
 							far.
@@ -172,7 +172,7 @@ export function ScenesReel({ wallHref }: { wallHref?: Route }) {
 						) : null}
 						<button
 							aria-pressed={paused}
-							className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-current px-5 font-bold text-[15px] outline-none transition-colors hover:bg-current/10 focus-visible:ring-2 focus-visible:ring-current motion-reduce:hidden"
+							className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-current px-5 text-[15px] font-bold transition-colors outline-none hover:bg-current/10 focus-visible:ring-2 focus-visible:ring-current motion-reduce:hidden"
 							onClick={() => setPaused((value) => !value)}
 							type="button"
 						>
@@ -186,7 +186,7 @@ export function ScenesReel({ wallHref }: { wallHref?: Route }) {
 					</div>
 				</div>
 				<div
-					className="tl-reel-box @2xl:mt-6 mt-4"
+					className="tl-reel-box mt-4 @2xl:mt-6"
 					data-paused={paused ? "" : undefined}
 				>
 					<Row scenes={TOP} />

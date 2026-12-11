@@ -85,7 +85,7 @@ function Socket({ slot }: { slot: Slot }) {
 					: "text-muted-foreground ring-border"
 			)}
 		>
-			<span className="font-display font-extrabold text-base tabular-nums leading-none sm:text-xl">
+			<span className="font-display text-base leading-none font-extrabold tabular-nums sm:text-xl">
 				{slot.number}
 			</span>
 		</span>
@@ -121,16 +121,16 @@ export function WeekCard({
 	return (
 		<section
 			aria-labelledby="week-card-title"
-			className="flex flex-col rounded-2xl bg-card p-4 sm:p-5"
+			className="bg-card flex flex-col rounded-2xl p-4 sm:p-5"
 		>
 			<div className="flex items-baseline justify-between gap-3">
 				<h2
-					className="font-display font-extrabold text-[22px] uppercase leading-none"
+					className="font-display text-[22px] leading-none font-extrabold uppercase"
 					id="week-card-title"
 				>
 					Your week
 				</h2>
-				<p className="font-semibold text-brand-text text-xs tabular-nums">
+				<p className="text-brand-text text-xs font-semibold tabular-nums">
 					{stamped} of {week.size} stamps
 					{daysInRow > 1 ? ` · ${daysInRow} days in a row` : ""}
 				</p>
@@ -138,7 +138,7 @@ export function WeekCard({
 			<div className="relative mt-4">
 				<span
 					aria-hidden="true"
-					className="absolute inset-x-[7.14%] top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-muted"
+					className="bg-muted absolute inset-x-[7.14%] top-1/2 h-1.5 -translate-y-1/2 rounded-full"
 				>
 					<span
 						className="block h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none"
@@ -163,7 +163,7 @@ export function WeekCard({
 						className={cn(
 							"truncate",
 							slot.state === "today"
-								? "font-semibold text-brand-text"
+								? "text-brand-text font-semibold"
 								: "text-muted-foreground",
 							slot.state === "stamped" && "text-foreground"
 						)}
@@ -174,7 +174,7 @@ export function WeekCard({
 				))}
 			</div>
 			<p className="mt-4 text-sm">{note}</p>
-			<p className="mt-1 text-muted-foreground text-sm">
+			<p className="text-muted-foreground mt-1 text-sm">
 				The 7th stamp opens the bonus crate: {describeRewards(week.bonus)}. One
 				week in {week.bonusCosmeticOneIn} it also holds a cosmetic.
 			</p>

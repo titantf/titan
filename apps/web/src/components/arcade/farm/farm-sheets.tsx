@@ -56,7 +56,7 @@ export function FarmSheet({
 			>
 				<FarmArtDefs />
 				<DialogHeader className="tf-sheet-head gap-1.5 py-4 pr-14 pl-5">
-					<DialogTitle className="font-display font-extrabold text-2xl uppercase leading-none">
+					<DialogTitle className="font-display text-2xl leading-none font-extrabold uppercase">
 						{title}
 					</DialogTitle>
 					<DialogDescription className="text-[13px] text-inherit opacity-90">
@@ -143,7 +143,7 @@ export function FarmShopSheet({
 				) : (
 					<>
 						<span className="tf-sheet-soft">{creditsLabel}</span>
-						<span className="flex items-center gap-1.5 font-display font-extrabold text-lg tabular-nums">
+						<span className="font-display flex items-center gap-1.5 text-lg font-extrabold tabular-nums">
 							<CreditsIcon />
 							{formatCredits(credits)}
 						</span>
@@ -171,7 +171,7 @@ export function FarmShopSheet({
 								cropId={item.id}
 							/>
 							<div className="min-w-0 flex-1 space-y-1">
-								<p className="font-display font-extrabold text-base uppercase leading-none">
+								<p className="font-display text-base leading-none font-extrabold uppercase">
 									{item.name}
 									{item.owned ? (
 										<span className="tf-sheet-owned tabular-nums">
@@ -190,7 +190,7 @@ export function FarmShopSheet({
 								) : null}
 							</div>
 							<div className="flex shrink-0 flex-col items-end gap-1.5">
-								<span className="flex items-center gap-1 font-display font-extrabold text-base tabular-nums">
+								<span className="font-display flex items-center gap-1 text-base font-extrabold tabular-nums">
 									<CreditsIcon className="size-3.5" />
 									{formatCredits(item.price)}
 								</span>
@@ -203,7 +203,7 @@ export function FarmShopSheet({
 									{pendingId === item.id ? "Buying" : "Buy seed"}
 								</Button>
 								{short ? (
-									<span className="tf-sheet-accent font-medium text-[11px]">
+									<span className="tf-sheet-accent text-[11px] font-medium">
 										Not enough credits
 									</span>
 								) : null}

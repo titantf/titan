@@ -181,7 +181,7 @@ export function MapDetailsForm({
 				</Field>
 				<div className="flex flex-wrap items-center justify-end gap-2 md:col-span-2">
 					{detail.updatedAt ? (
-						<p className="mr-auto text-muted-foreground text-xs">
+						<p className="text-muted-foreground mr-auto text-xs">
 							<RelativeTime date={detail.updatedAt} prefix="Saved" withTitle />
 							{detail.updatedBy ? ` by ${detail.updatedBy.name}` : ""}
 						</p>

@@ -100,11 +100,11 @@ export function AlertForm({
 			description={description}
 			title={title}
 		>
-			<div className="space-y-4 rounded-xl bg-card p-4">
+			<div className="bg-card space-y-4 rounded-xl p-4">
 				{active ? (
 					<SiteAlertCard alert={previewAlert} className="max-w-80" />
 				) : (
-					<div className="rounded-lg bg-tint p-4 text-center text-muted-foreground text-sm">
+					<div className="bg-tint text-muted-foreground rounded-lg p-4 text-center text-sm">
 						Hidden. Set a title and a message to show this alert.
 					</div>
 				)}

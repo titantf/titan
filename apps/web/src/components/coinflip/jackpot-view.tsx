@@ -95,7 +95,7 @@ function ParticipantRow({
 					aria-hidden="true"
 					className={cn(
 						"size-3 shrink-0 rounded-sm border",
-						mine && "outline-1 outline-foreground outline-offset-1"
+						mine && "outline-foreground outline-1 outline-offset-1"
 					)}
 					data-slice-swatch={index}
 					style={{ background: shadeAt(index) }}
@@ -113,7 +113,7 @@ function ParticipantRow({
 					{formatCredits(p.deposit)}
 				</p>
 				<p
-					className="font-mono text-muted-foreground text-xs tabular-nums"
+					className="text-muted-foreground font-mono text-xs tabular-nums"
 					title={`Tickets ${p.tickets.from}–${p.tickets.to}`}
 				>
 					{p.chance.toFixed(2)}%
@@ -230,7 +230,7 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 			<div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
 				<Card>
 					<CardContent className="flex flex-col items-center gap-3 text-center">
-						<p className="flex items-center gap-2.5 font-mono font-semibold text-3xl tabular-nums">
+						<p className="flex items-center gap-2.5 font-mono text-3xl font-semibold tabular-nums">
 							<Coin3D size={30} />
 							<RollingNumber format={formatCredits} value={round.sum} />
 							<span className="sr-only"> credits</span>
@@ -243,7 +243,7 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 								aria-label="Pot items"
 								value={(round.itemCount / round.maxItems) * 100}
 							/>
-							<p className="flex items-center justify-center gap-1 font-mono text-muted-foreground text-xs tabular-nums">
+							<p className="text-muted-foreground flex items-center justify-center gap-1 font-mono text-xs tabular-nums">
 								{round.itemCount}/{round.maxItems} items ·{" "}
 								<DrawStatus
 									done={countdown.done}
@@ -259,7 +259,7 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 							viewerId={viewerId}
 						/>
 						<div
-							className="w-full space-y-1 text-left text-muted-foreground text-xs"
+							className="text-muted-foreground w-full space-y-1 text-left text-xs"
 							title="Generated at the start of every round to verify its integrity"
 						>
 							<p>

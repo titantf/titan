@@ -93,10 +93,10 @@ export function ProfileSessions({ steamId }: { steamId: string }) {
 									<TableCell className="text-right font-mono tabular-nums">
 										{formatSessionLength(s.seconds)}
 									</TableCell>
-									<TableCell className="hidden max-w-48 truncate text-muted-foreground sm:table-cell">
+									<TableCell className="text-muted-foreground hidden max-w-48 truncate sm:table-cell">
 										{s.reason || "—"}
 									</TableCell>
-									<TableCell className="text-right text-muted-foreground text-xs">
+									<TableCell className="text-muted-foreground text-right text-xs">
 										<RelativeTime date={s.endedAt} />
 									</TableCell>
 								</TableRow>

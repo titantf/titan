@@ -200,7 +200,7 @@ export function CommentsSection({
 	const comments = query.data?.pages.flatMap((page) => page.items);
 	return (
 		<section className="space-y-4">
-			<h2 className="font-medium text-sm">
+			<h2 className="text-sm font-medium">
 				Discussion <span className="text-muted-foreground">({count})</span>
 			</h2>
 			<QueryView
@@ -228,7 +228,7 @@ export function CommentsSection({
 										subtitle={`Level ${c.author.level}`}
 									/>
 									<time
-										className="shrink-0 text-muted-foreground text-xs"
+										className="text-muted-foreground shrink-0 text-xs"
 										dateTime={c.createdAt}
 										suppressHydrationWarning
 									>
@@ -349,7 +349,7 @@ export function StringListInput({
 				<div className="flex gap-2" key={index}>
 					<input
 						aria-label={placeholder?.(index) || `Option ${index + 1}`}
-						className="h-8 w-full rounded-lg border border-transparent bg-input px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-50 dark:bg-input/30"
+						className="bg-input focus-visible:border-ring focus-visible:ring-ring dark:bg-input/30 h-8 w-full rounded-lg border border-transparent px-2.5 text-sm outline-none focus-visible:ring-3 disabled:opacity-50"
 						disabled={disabled}
 						onChange={(e) =>
 							onChange(values.map((v, i) => (i === index ? e.target.value : v)))
@@ -402,10 +402,10 @@ export function TagsInput({
 		setDraft("");
 	};
 	return (
-		<div className="flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-transparent bg-input px-1.5 py-1">
+		<div className="bg-input flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-transparent px-1.5 py-1">
 			{value.map((tag) => (
 				<button
-					className="rounded-md bg-secondary px-1.5 py-0.5 text-xs hover:line-through"
+					className="bg-secondary rounded-md px-1.5 py-0.5 text-xs hover:line-through"
 					key={tag}
 					onClick={() => onChange(value.filter((t) => t !== tag))}
 					type="button"

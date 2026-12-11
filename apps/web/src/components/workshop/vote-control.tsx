@@ -115,7 +115,7 @@ export function VoteControl({
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset would add a border and legend to a three-control pill
 		<div
 			aria-label={`Votes: ${formatNumber(state.upvotes)} up, ${formatNumber(state.downvotes)} down`}
-			className={cn("inline-flex items-center rounded-lg bg-tint", className)}
+			className={cn("bg-tint inline-flex items-center rounded-lg", className)}
 			role="group"
 		>
 			<Button
@@ -134,7 +134,7 @@ export function VoteControl({
 			</Button>
 			<span
 				className={cn(
-					"min-w-7 px-0.5 text-center font-semibold text-sm tabular-nums",
+					"min-w-7 px-0.5 text-center text-sm font-semibold tabular-nums",
 					state.myVote === 1 && "text-success",
 					state.myVote === -1 && "text-destructive"
 				)}

@@ -27,12 +27,12 @@ export function FeaturedCollectionsRow({
 	return (
 		<section
 			aria-labelledby="featured-collections"
-			className="rounded-2xl bg-brand/10 p-3 sm:p-4"
+			className="bg-brand/10 rounded-2xl p-3 sm:p-4"
 		>
 			<div className="mb-3 flex flex-wrap items-end justify-between gap-2 px-1">
 				<div className="space-y-1">
 					<h2
-						className="font-display font-extrabold text-2xl uppercase leading-none"
+						className="font-display text-2xl leading-none font-extrabold uppercase"
 						id="featured-collections"
 					>
 						Featured collections

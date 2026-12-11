@@ -30,21 +30,21 @@ export function ExplainerSteps({
 					{i < steps.length - 1 ? (
 						<span
 							aria-hidden="true"
-							className="absolute top-[4.75rem] bottom-0 left-9 w-0.5 rounded-full bg-foreground/10"
+							className="bg-foreground/10 absolute top-[4.75rem] bottom-0 left-9 w-0.5 rounded-full"
 						/>
 					) : null}
 					<div
 						aria-hidden="true"
-						className="relative flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-tint"
+						className="bg-tint relative flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-xl"
 					>
 						{step.art}
-						<span className="absolute top-1 left-1 flex size-4 items-center justify-center rounded-full bg-foreground font-semibold text-[0.625rem] text-background tabular-nums">
+						<span className="bg-foreground text-background absolute top-1 left-1 flex size-4 items-center justify-center rounded-full text-[0.625rem] font-semibold tabular-nums">
 							{i + 1}
 						</span>
 					</div>
 					<div className="min-w-0 self-center pb-3">
-						<p className="font-semibold text-sm leading-tight">{step.title}</p>
-						<p className="mt-0.5 text-muted-foreground text-xs leading-snug">
+						<p className="text-sm leading-tight font-semibold">{step.title}</p>
+						<p className="text-muted-foreground mt-0.5 text-xs leading-snug">
 							{step.text}
 						</p>
 					</div>
@@ -72,7 +72,7 @@ export function ExplainerFigure({
 }) {
 	return (
 		<figure className={cn("space-y-2", className)}>
-			<div className="flex justify-center rounded-xl bg-tint px-3 py-4">
+			<div className="bg-tint flex justify-center rounded-xl px-3 py-4">
 				{children}
 			</div>
 			<figcaption className="text-muted-foreground text-xs leading-snug">
@@ -100,7 +100,7 @@ export function ExplainerFacts({
 	return (
 		<div className="space-y-1.5">
 			{label ? (
-				<p className="font-medium text-muted-foreground text-xs">{label}</p>
+				<p className="text-muted-foreground text-xs font-medium">{label}</p>
 			) : null}
 			<ul className="flex flex-wrap gap-1.5">
 				{facts.map(({ icon: Icon, text, tone = "muted" }) => (

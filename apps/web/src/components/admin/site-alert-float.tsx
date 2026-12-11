@@ -102,17 +102,17 @@ export function SiteAlertFloat({ initial }: { initial?: SiteAlerts | null }) {
 		>
 			{open ? (
 				<div
-					className="fade-in slide-in-from-bottom-2 pointer-events-auto max-h-[min(70svh,34rem)] w-80 max-w-full animate-in overflow-y-auto overscroll-contain rounded-2xl shadow-[0_18px_50px_-12px_rgb(0_0_0/0.45)] duration-200"
+					className="fade-in slide-in-from-bottom-2 animate-in pointer-events-auto max-h-[min(70svh,34rem)] w-80 max-w-full overflow-y-auto overscroll-contain rounded-2xl shadow-[0_18px_50px_-12px_rgb(0_0_0/0.45)] duration-200"
 					id={cardId}
 				>
 					<AnnouncementDeck alerts={alerts} deck={deck} onDismiss={dismiss} />
 				</div>
 			) : null}
-			<div className="pointer-events-auto flex h-10 max-w-full items-center rounded-full bg-foreground px-1 text-background shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)]">
+			<div className="bg-foreground text-background pointer-events-auto flex h-10 max-w-full items-center rounded-full px-1 shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)]">
 				<button
 					aria-controls={open ? cardId : undefined}
 					aria-expanded={open}
-					className="flex h-8 min-w-0 items-center gap-2 rounded-full pr-2 pl-2.5 font-bold text-sm outline-none transition-colors hover:bg-background/15 focus-visible:ring-2 focus-visible:ring-background"
+					className="hover:bg-background/15 focus-visible:ring-background flex h-8 min-w-0 items-center gap-2 rounded-full pr-2 pl-2.5 text-sm font-bold transition-colors outline-none focus-visible:ring-2"
 					onClick={() => setOpen((value) => !value)}
 					onFocus={preloadDeck}
 					onPointerEnter={preloadDeck}
@@ -125,7 +125,7 @@ export function SiteAlertFloat({ initial }: { initial?: SiteAlerts | null }) {
 						{announcementTitle(current)}
 					</span>
 					{alerts.length > 1 ? (
-						<span className="shrink-0 rounded-full bg-background/20 px-1.5 text-xs">
+						<span className="bg-background/20 shrink-0 rounded-full px-1.5 text-xs">
 							<span aria-hidden="true">+{alerts.length - 1}</span>
 							<span className="sr-only">and {alerts.length - 1} more</span>
 						</span>
@@ -141,7 +141,7 @@ export function SiteAlertFloat({ initial }: { initial?: SiteAlerts | null }) {
 				{open ? null : (
 					<button
 						aria-label={`Dismiss announcement: ${announcementTitle(current)}`}
-						className="grid size-8 shrink-0 place-items-center rounded-full outline-none transition-colors hover:bg-background/15 focus-visible:ring-2 focus-visible:ring-background"
+						className="hover:bg-background/15 focus-visible:ring-background grid size-8 shrink-0 place-items-center rounded-full transition-colors outline-none focus-visible:ring-2"
 						onClick={() => dismiss(current)}
 						type="button"
 					>

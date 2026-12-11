@@ -77,9 +77,9 @@ export function TaskLine({
 	const problem = goalProblem(task, runLimitHours);
 	const set = (patch: Partial<TaskDraft>) => onChange({ ...task, ...patch });
 	return (
-		<div className="rounded-lg bg-muted/50 p-3">
+		<div className="bg-muted/50 rounded-lg p-3">
 			<div className="flex items-start gap-2">
-				<span className="pt-1.5 font-semibold text-muted-foreground text-sm">
+				<span className="text-muted-foreground pt-1.5 text-sm font-semibold">
 					{index + 1}.
 				</span>
 				<div className="flex flex-1 flex-wrap items-center gap-x-1.5 gap-y-2 text-sm leading-8">

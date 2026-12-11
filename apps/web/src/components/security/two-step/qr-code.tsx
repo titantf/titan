@@ -22,7 +22,7 @@ export function QrCode({
 		return (
 			<p
 				className={cn(
-					"flex aspect-square items-center rounded-xl bg-tint p-4 text-center text-muted-foreground text-sm",
+					"bg-tint text-muted-foreground flex aspect-square items-center rounded-xl p-4 text-center text-sm",
 					className
 				)}
 			>

@@ -104,7 +104,7 @@ export function AddMapsDialog({
 					</Field>
 					{text.trim() ? (
 						<div aria-live="polite" className="space-y-2 text-sm" role="status">
-							<p className="rounded-lg bg-tint px-3 py-2">
+							<p className="bg-tint rounded-lg px-3 py-2">
 								<span className="font-semibold tabular-nums">
 									{countLabel(ready, "map name")}
 								</span>{" "}
@@ -115,8 +115,8 @@ export function AddMapsDialog({
 								.
 							</p>
 							{parsed.invalid.length > 0 ? (
-								<div className="rounded-lg bg-destructive/10 px-3 py-2">
-									<p className="font-medium text-destructive">
+								<div className="bg-destructive/10 rounded-lg px-3 py-2">
+									<p className="text-destructive font-medium">
 										{parsed.invalid.length === 1
 											? "1 line is not a map name and will be left out:"
 											: `${parsed.invalid.length} lines are not map names and will be left out:`}
@@ -212,7 +212,7 @@ export function EditMapDialog({
 					)}
 				>
 					<DialogHeader>
-						<DialogTitle className="break-all leading-snug">
+						<DialogTitle className="leading-snug break-all">
 							Edit {map.map}
 						</DialogTitle>
 						<DialogDescription>
@@ -258,7 +258,7 @@ export function EditMapDialog({
 						</FieldDescription>
 					</Field>
 					<div className="space-y-1.5">
-						<p className="font-medium text-sm">Preview</p>
+						<p className="text-sm font-medium">Preview</p>
 						<MapThumb
 							className="rounded-lg"
 							map={cleanName || map.map}

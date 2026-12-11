@@ -88,13 +88,13 @@ export function StatCard({
 	hint?: ReactNode;
 }) {
 	return (
-		<div className="rounded-xl bg-card p-4">
+		<div className="bg-card rounded-xl p-4">
 			<div className="text-muted-foreground text-xs">{label}</div>
-			<div className="mt-1 font-display font-extrabold text-3xl tabular-nums leading-none">
+			<div className="font-display mt-1 text-3xl leading-none font-extrabold tabular-nums">
 				{value}
 			</div>
 			{hint ? (
-				<div className="mt-1 text-muted-foreground text-xs">{hint}</div>
+				<div className="text-muted-foreground mt-1 text-xs">{hint}</div>
 			) : null}
 		</div>
 	);
@@ -134,7 +134,7 @@ export function Section({
 		<section className={cn("space-y-3", className)}>
 			<div className="flex flex-wrap items-end justify-between gap-2">
 				<div>
-					<h2 className="font-medium text-sm">{title}</h2>
+					<h2 className="text-sm font-medium">{title}</h2>
 					{description ? (
 						<p className="text-muted-foreground text-xs">{description}</p>
 					) : null}

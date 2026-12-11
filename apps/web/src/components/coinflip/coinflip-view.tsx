@@ -69,12 +69,12 @@ function SideColumn({
 }) {
 	return (
 		<div
-			className="versus-side flex flex-col items-center gap-2 rounded-2xl bg-muted/40 p-4"
+			className="versus-side bg-muted/40 flex flex-col items-center gap-2 rounded-2xl p-4"
 			data-live={live ? "" : undefined}
 			data-outcome={outcome ?? undefined}
 			data-side={side}
 		>
-			<p className="text-muted-foreground text-xs uppercase tracking-wide">
+			<p className="text-muted-foreground text-xs tracking-wide uppercase">
 				{label}
 			</p>
 			<PlayerAvatar player={player} size="lg" />
@@ -90,7 +90,7 @@ function SideColumn({
 				) : null}
 			</div>
 			{value === null && waitingRange ? (
-				<p className="inline-flex items-center gap-1 font-mono text-muted-foreground text-sm tabular-nums">
+				<p className="text-muted-foreground inline-flex items-center gap-1 font-mono text-sm tabular-nums">
 					<ScaleIcon className="size-3.5" />
 					{formatCredits(waitingRange.min)} – {formatCredits(waitingRange.max)}
 				</p>
@@ -201,7 +201,7 @@ function LobbyHeader({ cf }: { cf: CoinflipDetail }) {
 					</Link>
 				</p>
 			</div>
-			<div className="flex items-center gap-2 text-muted-foreground text-xs">
+			<div className="text-muted-foreground flex items-center gap-2 text-xs">
 				<span>
 					<RelativeTime date={cf.createdAt} />
 				</span>
@@ -344,7 +344,7 @@ export function CoinflipView({
 		}
 		return (
 			<Card>
-				<CardContent className="py-10 text-center text-muted-foreground">
+				<CardContent className="text-muted-foreground py-10 text-center">
 					Coinflip lobby not found.
 				</CardContent>
 			</Card>
@@ -395,7 +395,7 @@ export function CoinflipView({
 					/>
 
 					{cf.ended && cf.serverSeed ? (
-						<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
+						<p className="text-muted-foreground flex items-center gap-1.5 text-xs">
 							<ShieldCheckIcon className="size-3.5" />
 							Server seed revealed: <Mono>{cf.serverSeed}</Mono>
 						</p>

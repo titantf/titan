@@ -251,7 +251,7 @@ export function PostsList({
 
 	return (
 		<>
-			<p className="rounded-lg bg-tint px-3 py-2 text-muted-foreground text-sm">
+			<p className="bg-tint text-muted-foreground rounded-lg px-3 py-2 text-sm">
 				{canManage
 					? "There is no delete. Unpublish a post to take it down: the text is kept as a draft."
 					: "You can read this list. Publishing, pinning and editing need an admin."}

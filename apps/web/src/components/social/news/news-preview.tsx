@@ -94,14 +94,14 @@ function Columns({
 			<div className="relative min-w-0 flex-1">{children}</div>
 			<aside className="hidden w-[380px] shrink-0 xl:block">
 				<div className="sticky top-(--page-top) pr-4 pl-5">
-					<div className="rounded-2xl bg-card p-4">
-						<h2 className="font-bold text-[15px]">Try on this page</h2>
-						<ul className="mt-2 list-disc space-y-1.5 pl-4 text-muted-foreground text-sm">
+					<div className="bg-card rounded-2xl p-4">
+						<h2 className="text-[15px] font-bold">Try on this page</h2>
+						<ul className="text-muted-foreground mt-2 list-disc space-y-1.5 pl-4 text-sm">
 							{notes.map((note) => (
 								<li key={note}>{note}</li>
 							))}
 						</ul>
-						<p className="mt-3 text-muted-foreground text-xs">
+						<p className="text-muted-foreground mt-3 text-xs">
 							Sample data. Nothing is sent to the site, and a reload starts
 							over.
 						</p>
@@ -164,7 +164,7 @@ export function NewsPreview({
 		body = (
 			<Columns notes={TRY.feed}>
 				<div className="px-4 pt-5 pb-3">
-					<h1 className="font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+					<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold uppercase">
 						Public activity
 					</h1>
 				</div>

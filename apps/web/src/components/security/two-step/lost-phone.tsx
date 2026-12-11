@@ -33,9 +33,9 @@ export function RecoveryWaiting({
 }) {
 	const days = recoveryDaysLeft(request.removesAt, now);
 	return (
-		<div className="space-y-3 rounded-xl bg-warning/10 p-3">
+		<div className="bg-warning/10 space-y-3 rounded-xl p-3">
 			<div className="space-y-1">
-				<p className="font-medium text-sm">
+				<p className="text-sm font-medium">
 					Two-step verification will be removed on{" "}
 					{formatDateTime(request.removesAt)}
 				</p>
@@ -80,7 +80,7 @@ export function LostPhone({
 }) {
 	return (
 		<div className="space-y-4">
-			<h3 className="font-semibold text-base">Lost your phone?</h3>
+			<h3 className="text-base font-semibold">Lost your phone?</h3>
 			{recovery.request ? (
 				<>
 					<RecoveryWaiting
@@ -97,7 +97,7 @@ export function LostPhone({
 			) : (
 				<ol className="space-y-4">
 					<li className="space-y-2">
-						<p className="font-medium text-sm">1. Use a backup code</p>
+						<p className="text-sm font-medium">1. Use a backup code</p>
 						<p className="text-muted-foreground text-sm">
 							You saved 10 of them when you turned this on. Each one works once.
 							After that, turn two-step verification off and on again in
@@ -108,7 +108,7 @@ export function LostPhone({
 						</Button>
 					</li>
 					<li className="space-y-2">
-						<p className="font-medium text-sm">2. No backup codes either</p>
+						<p className="text-sm font-medium">2. No backup codes either</p>
 						<p className="text-muted-foreground text-sm">
 							Ask support to remove two-step verification. It is removed after{" "}
 							{RECOVERY_WAIT_DAYS} days, not sooner. Every device signed in to

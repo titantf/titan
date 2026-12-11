@@ -46,7 +46,7 @@ export function BoardControls({
 		router.push(`/workshop/contracts?${qs.toString()}` as Route);
 	};
 	return (
-		<div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 p-2">
+		<div className="bg-muted/50 flex flex-wrap items-center gap-2 rounded-xl p-2">
 			<ToggleGroup
 				aria-label="Sort"
 				onValueChange={(v) => {

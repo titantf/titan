@@ -212,7 +212,7 @@ export function CollectionDetailView({
 						<ShareButton />
 					</div>
 					{collection.visibility === "unlisted" ? (
-						<p className="max-w-prose text-muted-foreground text-sm">
+						<p className="text-muted-foreground max-w-prose text-sm">
 							Unlisted: only people with the link can open this collection. It
 							is not shown in lists or on profiles.
 						</p>
@@ -227,7 +227,7 @@ export function CollectionDetailView({
 			) : null}
 			<section className="space-y-3">
 				<div className="flex flex-wrap items-baseline justify-between gap-2">
-					<h2 className="font-display font-extrabold text-2xl uppercase leading-none">
+					<h2 className="font-display text-2xl leading-none font-extrabold uppercase">
 						Items
 					</h2>
 					{detail.permissions.canEdit && detail.items.length > 1 ? (

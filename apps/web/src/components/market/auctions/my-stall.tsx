@@ -93,7 +93,7 @@ export function MyStall({
 				<p
 					className={cn(
 						"text-xs",
-						blocked ? "font-medium text-foreground" : "text-muted-foreground"
+						blocked ? "text-foreground font-medium" : "text-muted-foreground"
 					)}
 				>
 					{NOTE[state](
@@ -105,14 +105,14 @@ export function MyStall({
 				<div className="sm:hidden">{addShelves}</div>
 			</div>
 			{stall.entries.length === 0 ? (
-				<p className="px-4 py-6 text-center text-muted-foreground text-sm">
+				<p className="text-muted-foreground px-4 py-6 text-center text-sm">
 					Nothing on your shelves. Sell an item or start an auction.
 				</p>
 			) : (
 				<ul className="space-y-0.5 px-2 pb-2">
 					{rows.map((entry) => (
 						<li
-							className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-tint"
+							className="hover:bg-tint flex items-center gap-3 rounded-lg px-2 py-2"
 							key={stallIdOf(entry)}
 						>
 							<ItemImage
@@ -137,7 +137,7 @@ export function MyStall({
 										: "Fixed price"}
 								</p>
 							</div>
-							<span className="inline-flex items-center gap-1 font-semibold text-sm tabular-nums">
+							<span className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums">
 								<CreditsIcon className="size-3.5" />
 								{formatCredits(
 									entry.kind === "auction"

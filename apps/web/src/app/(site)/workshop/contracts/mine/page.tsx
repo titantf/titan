@@ -46,14 +46,14 @@ export default async function MyJobsPage() {
 			<div className="space-y-4">
 				<div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
 					{stats.map(([label, value]) => (
-						<div className="rounded-lg bg-card px-3 py-2" key={label}>
+						<div className="bg-card rounded-lg px-3 py-2" key={label}>
 							<p className="text-muted-foreground text-xs">{label}</p>
 							<p className="font-semibold">{value}</p>
 						</div>
 					))}
 				</div>
 				{mine.author.eligibility.ok ? null : (
-					<div className="rounded-xl bg-muted/50 p-4 text-sm">
+					<div className="bg-muted/50 rounded-xl p-4 text-sm">
 						<p className="font-medium">You cannot post a job yet</p>
 						<ul className="text-muted-foreground">
 							{mine.author.eligibility.reasons.map((r) => (
@@ -63,7 +63,7 @@ export default async function MyJobsPage() {
 					</div>
 				)}
 				{mine.items.length === 0 ? (
-					<p className="rounded-xl bg-muted/40 p-6 text-center text-muted-foreground text-sm">
+					<p className="bg-muted/40 text-muted-foreground rounded-xl p-6 text-center text-sm">
 						You have not posted a job yet.
 					</p>
 				) : (
@@ -71,7 +71,7 @@ export default async function MyJobsPage() {
 						{mine.items.map((job) => (
 							<div className="space-y-1" key={job.id}>
 								<JobCard job={job} />
-								<p className="px-1 text-muted-foreground text-xs">
+								<p className="text-muted-foreground px-1 text-xs">
 									In escrow {formatCredits(job.ledger.escrowCents)}, paid{" "}
 									{formatCredits(job.ledger.paidCents)}, refunded{" "}
 									{formatCredits(job.ledger.refundedCents)}

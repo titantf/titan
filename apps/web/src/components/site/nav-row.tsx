@@ -71,7 +71,7 @@ export function RowIcon({
 			{badge ? (
 				<span
 					aria-hidden="true"
-					className="badge-pop absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 font-bold text-[10px] text-brand-foreground leading-none"
+					className="badge-pop bg-brand text-brand-foreground absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold"
 					data-pop={rises > 0 ? "" : undefined}
 					// A new key pops the badge again for each new notification.
 					key={rises}
@@ -91,7 +91,7 @@ export function QuietCount({ count, rail }: { count?: number; rail: boolean }) {
 	}
 	return (
 		<span
-			className="rail-label ml-2 text-brand-text tabular-nums"
+			className="rail-label text-brand-text ml-2 tabular-nums"
 			data-quiet-word=""
 		>
 			{count > 99 ? "99+" : String(count)}

@@ -226,7 +226,7 @@ export function ChallengesHub({
 					</TabsContent>
 				</div>
 			</Tabs>
-			<p className="pt-6 text-center text-muted-foreground text-xs">
+			<p className="text-muted-foreground pt-6 text-center text-xs">
 				Type <span className="font-mono">!challenges</span> in-game and perform
 				a force sync after activating challenges.
 			</p>

@@ -64,7 +64,7 @@ export function StallRack({
 						{entry ? (
 							<div className="relative">
 								<ItemImage className={box} item={stallItemOf(entry)} />
-								<span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-foreground text-background">
+								<span className="bg-foreground text-background absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full">
 									<Kind className="size-2.5" />
 								</span>
 							</div>

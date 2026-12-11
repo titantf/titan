@@ -117,7 +117,7 @@ export function MyLoadoutCard({ row }: { row: LoadoutSummary }) {
 	const { name } = row;
 
 	return (
-		<article className="flex h-full min-w-0 flex-col gap-2 rounded-2xl bg-card p-2">
+		<article className="bg-card flex h-full min-w-0 flex-col gap-2 rounded-2xl p-2">
 			<LoadoutFace
 				name={name}
 				payload={row.payload}
@@ -138,7 +138,7 @@ export function MyLoadoutCard({ row }: { row: LoadoutSummary }) {
 				/>
 			) : (
 				<div className="flex min-w-0 items-center gap-1 pl-1">
-					<b className="min-w-0 flex-1 truncate font-semibold text-[15px]">
+					<b className="min-w-0 flex-1 truncate text-[15px] font-semibold">
 						{name}
 					</b>
 					<Button

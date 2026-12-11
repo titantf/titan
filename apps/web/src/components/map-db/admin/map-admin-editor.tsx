@@ -56,7 +56,7 @@ function EditorBody({
 		<div className="min-w-0 space-y-4">
 			<header className="flex items-center gap-4">
 				<div
-					className="aspect-video w-36 shrink-0 overflow-hidden rounded-lg bg-tint-strong"
+					className="bg-tint-strong aspect-video w-36 shrink-0 overflow-hidden rounded-lg"
 					style={cover?.tint ? { backgroundColor: cover.tint } : undefined}
 				>
 					{cover ? (
@@ -71,10 +71,10 @@ function EditorBody({
 					) : null}
 				</div>
 				<div className="min-w-0 space-y-1">
-					<h3 className="truncate font-display font-extrabold text-2xl uppercase leading-none">
+					<h3 className="font-display truncate text-2xl leading-none font-extrabold uppercase">
 						{d.title}
 					</h3>
-					<p className="truncate text-muted-foreground text-sm">
+					<p className="text-muted-foreground truncate text-sm">
 						{d.name}, {MODE_LABEL[d.mode]}
 					</p>
 					<Link

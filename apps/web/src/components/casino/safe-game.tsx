@@ -188,7 +188,7 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 							ref={safe3d}
 						/>
 						<div className="space-y-2">
-							<p className="flex items-center gap-3 font-semibold text-5xl text-success tabular-nums">
+							<p className="text-success flex items-center gap-3 text-5xl font-semibold tabular-nums">
 								<Coin3D size={44} />
 								{formatCredits(view.safe.pot)}
 								<span className="sr-only"> credits</span>
@@ -273,7 +273,7 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 						</div>
 						<section
 							aria-label="Codes"
-							className="grid max-h-[28rem] grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-1 overflow-y-auto pr-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							className="focus-visible:ring-ring grid max-h-[28rem] grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-1 overflow-y-auto pr-1 outline-none focus-visible:ring-2"
 							// biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard-reachable
 							tabIndex={0}
 						>
@@ -286,7 +286,7 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 										className={cn(
 											"h-7 rounded border text-xs tabular-nums transition-colors",
 											isTried
-												? "cursor-not-allowed border-transparent text-muted-foreground/40 line-through"
+												? "text-muted-foreground/40 cursor-not-allowed border-transparent line-through"
 												: "hover:border-foreground hover:bg-accent",
 											isMine && "text-destructive"
 										)}
@@ -358,7 +358,7 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 					<CardHeader>
 						<CardTitle>Tutorial</CardTitle>
 					</CardHeader>
-					<CardContent className="space-y-3 text-muted-foreground text-sm">
+					<CardContent className="text-muted-foreground space-y-3 text-sm">
 						<p>
 							A frantic attempt by everyone to open a safe full of money. Use
 							your lucky coins to guess the 4-digit PIN; each try costs{" "}
@@ -367,11 +367,11 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 							failed attempt adds {formatCredits(view.rules.failIncrement)}.
 						</p>
 						<p>
-							<span className="font-medium text-success">Opened: </span>the
+							<span className="text-success font-medium">Opened: </span>the
 							person who cracks it takes the entire pot.
 						</p>
 						<p>
-							<span className="font-medium text-destructive">Not opened: </span>
+							<span className="text-destructive font-medium">Not opened: </span>
 							the safe explodes at {formatCredits(view.rules.explodeAt)} and a
 							new {formatCredits(view.rules.basePot)} safe spawns.
 						</p>

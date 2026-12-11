@@ -153,7 +153,7 @@ function ViewSwitch({
 	return (
 		<div
 			aria-label="View"
-			className="flex shrink-0 gap-1 rounded-full bg-tint p-1"
+			className="bg-tint flex shrink-0 gap-1 rounded-full p-1"
 			role="radiogroup"
 		>
 			{VIEWS.map((option) => (
@@ -161,7 +161,7 @@ function ViewSwitch({
 				<button
 					aria-checked={view === option.value}
 					aria-label={`${option.label} view`}
-					className="flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-checked:bg-foreground aria-checked:text-background"
+					className="text-muted-foreground hover:text-foreground focus-visible:ring-ring aria-checked:bg-foreground aria-checked:text-background flex size-8 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2"
 					key={option.value}
 					onClick={() => onView(option.value)}
 					role="radio"

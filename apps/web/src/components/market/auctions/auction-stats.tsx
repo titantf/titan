@@ -19,9 +19,9 @@ function Stat({
 	note?: ReactNode;
 }) {
 	return (
-		<div className="rounded-xl bg-card px-4 py-3">
+		<div className="bg-card rounded-xl px-4 py-3">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
-			<dd className="mt-0.5 font-semibold text-lg tabular-nums leading-tight">
+			<dd className="mt-0.5 text-lg leading-tight font-semibold tabular-nums">
 				{value}
 			</dd>
 			{note ? <dd className="text-muted-foreground text-xs">{note}</dd> : null}

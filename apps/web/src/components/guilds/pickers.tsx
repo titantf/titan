@@ -45,7 +45,7 @@ export function ColorPicker({
 }) {
 	return (
 		<fieldset className="space-y-2">
-			<legend className="font-medium text-sm">Colour</legend>
+			<legend className="text-sm font-medium">Colour</legend>
 			<div className="flex flex-wrap gap-2">
 				{GUILD_COLORS.map((color) => (
 					<label className="cursor-pointer" key={color}>
@@ -60,7 +60,7 @@ export function ColorPicker({
 						<span className="sr-only">{COLOR_NAMES[color]}</span>
 						<span
 							aria-hidden
-							className="block size-7 rounded-full border-2 border-transparent ring-offset-2 ring-offset-background peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-4"
+							className="ring-offset-background peer-checked:ring-foreground peer-focus-visible:outline-ring block size-7 rounded-full border-2 border-transparent ring-offset-2 peer-checked:ring-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4"
 							style={{ backgroundColor: color }}
 						/>
 					</label>
@@ -83,7 +83,7 @@ export function EmblemPicker({
 }) {
 	return (
 		<fieldset className="space-y-2">
-			<legend className="font-medium text-sm">Emblem</legend>
+			<legend className="text-sm font-medium">Emblem</legend>
 			<div className="flex flex-wrap gap-2">
 				{GUILD_EMBLEMS.map((emblem) => {
 					const Icon = EMBLEM_ICONS[emblem];
@@ -102,7 +102,7 @@ export function EmblemPicker({
 							<span
 								aria-hidden
 								className={cn(
-									"flex size-9 items-center justify-center rounded-lg bg-tint text-muted-foreground hover:bg-tint-strong peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2",
+									"bg-tint text-muted-foreground hover:bg-tint-strong peer-focus-visible:outline-ring flex size-9 items-center justify-center rounded-lg peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2",
 									active && "text-white"
 								)}
 								style={active ? { backgroundColor: color } : undefined}
@@ -128,13 +128,13 @@ export function JoinModePicker({
 }) {
 	return (
 		<fieldset className="space-y-2">
-			<legend className="font-medium text-sm">Who can join</legend>
+			<legend className="text-sm font-medium">Who can join</legend>
 			<div className="grid gap-1.5">
 				{GUILD_JOIN_MODES.map((mode) => (
 					<label className="flex items-center gap-2 text-sm" key={mode}>
 						<input
 							checked={value === mode}
-							className="size-4 accent-foreground"
+							className="accent-foreground size-4"
 							name={name}
 							onChange={() => onChange(mode)}
 							type="radio"

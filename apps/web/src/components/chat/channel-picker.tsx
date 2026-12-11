@@ -61,13 +61,13 @@ export function ChannelPicker({
 				render={
 					<Button
 						aria-label={`Channel: ${name}. Change channel`}
-						className="h-9 min-w-0 max-w-full gap-1.5 rounded-full pr-2.5 pl-1"
+						className="h-9 max-w-full min-w-0 gap-1.5 rounded-full pr-2.5 pl-1"
 						variant="outline"
 					/>
 				}
 			>
 				<ChannelAvatar channel={value} size="sm" />
-				<span className="min-w-0 truncate font-bold text-sm">{name}</span>
+				<span className="min-w-0 truncate text-sm font-bold">{name}</span>
 				<ChevronDownIcon aria-hidden="true" />
 			</PopoverTrigger>
 			<PopoverContent align="start" className="w-80 gap-2 rounded-2xl p-2">
@@ -84,7 +84,7 @@ export function ChannelPicker({
 						activeId={value.id}
 						compact
 						empty={
-							<p className="px-2 py-4 text-center text-muted-foreground text-sm">
+							<p className="text-muted-foreground px-2 py-4 text-center text-sm">
 								{search
 									? "No server matches that search."
 									: "No channels right now. Try again in a minute."}

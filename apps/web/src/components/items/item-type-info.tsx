@@ -26,7 +26,7 @@ export function TypeExplanation({ text }: { text?: string | null }) {
 		return null;
 	}
 	return (
-		<p className="flex gap-2 rounded-md bg-muted/60 p-2.5 text-muted-foreground text-xs">
+		<p className="bg-muted/60 text-muted-foreground flex gap-2 rounded-md p-2.5 text-xs">
 			<InfoIcon aria-hidden className="mt-0.5 size-3.5 shrink-0" />
 			<span>{text}</span>
 		</p>

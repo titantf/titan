@@ -60,14 +60,14 @@ export function ProfileLookView({
 		<>
 			<section
 				aria-label="How other players see you on the site"
-				className="scroll-mt-24 rounded-lg bg-tint p-3"
+				className="bg-tint scroll-mt-24 rounded-lg p-3"
 				id="look"
 			>
 				<GroupTitle title="Your look" />
 				<FlairPreview loadout={equipped} self={self} />
 			</section>
 			{LOOK_GROUPS.map((group) => (
-				<section className="rounded-lg bg-tint p-3" key={group.title}>
+				<section className="bg-tint rounded-lg p-3" key={group.title}>
 					<GroupTitle title={group.title} />
 					<div className="flex flex-wrap gap-2">
 						{group.slots.map((slot) => {
@@ -81,7 +81,7 @@ export function ProfileLookView({
 										onClick={() => setPicking(slot)}
 										tip="Sold in the Shop's cosmetics."
 									>
-										<PlusIcon className="size-5 text-muted-foreground" />
+										<PlusIcon className="text-muted-foreground size-5" />
 									</SlotTile>
 								);
 							}
@@ -107,7 +107,7 @@ export function ProfileLookView({
 											owner={self.steamId}
 										/>
 									) : (
-										<PlusIcon className="size-5 text-muted-foreground" />
+										<PlusIcon className="text-muted-foreground size-5" />
 									)}
 								</SlotTile>
 							);
@@ -139,14 +139,14 @@ export function ProfileLookView({
 function GroupTitle({ title }: { title: string }) {
 	return (
 		<div className="mb-2 flex items-center justify-between gap-2">
-			<h3 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+			<h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
 				{title}
 			</h3>
 			<span
-				className="inline-flex items-center gap-1 rounded-full bg-brand/15 px-2 py-0.5 font-medium text-[10px] text-foreground/80"
+				className="bg-brand/15 text-foreground/80 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
 				title="Shows on the website. The same for every preset."
 			>
-				<span aria-hidden className="size-1.5 rounded-full bg-brand" />
+				<span aria-hidden className="bg-brand size-1.5 rounded-full" />
 				Site, every preset
 			</span>
 		</div>
@@ -163,7 +163,7 @@ export function ProfileLook() {
 	}
 	if (mine.isError) {
 		return (
-			<section className="rounded-lg bg-tint p-3 text-muted-foreground text-sm">
+			<section className="bg-tint text-muted-foreground rounded-lg p-3 text-sm">
 				Your look on the site could not be loaded. Try again in a moment.
 			</section>
 		);

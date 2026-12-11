@@ -22,8 +22,8 @@ const THANKS =
 
 function Disclaimer({ children }: { children: string }) {
 	return (
-		<div className="rounded-xl bg-tint p-3 text-muted-foreground text-xs">
-			<p className="mb-1 font-medium text-foreground">Submission</p>
+		<div className="bg-tint text-muted-foreground rounded-xl p-3 text-xs">
+			<p className="text-foreground mb-1 font-medium">Submission</p>
 			{children}
 		</div>
 	);

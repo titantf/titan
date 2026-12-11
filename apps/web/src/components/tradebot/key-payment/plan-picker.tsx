@@ -64,7 +64,7 @@ export function PlanPicker({
 					{config.plans.map((plan) => (
 						<button
 							className={cn(
-								"rounded-lg border p-3 text-left transition-colors hover:bg-muted/50",
+								"hover:bg-muted/50 rounded-lg border p-3 text-left transition-colors",
 								months === plan.months && "border-foreground bg-muted/40"
 							)}
 							key={plan.months}
@@ -78,7 +78,7 @@ export function PlanPicker({
 								{countLabel(plan.keys, "key")}
 							</p>
 							{planSavings(config, plan) > 0 ? (
-								<p className="mt-1 text-success text-xs">
+								<p className="text-success mt-1 text-xs">
 									Save {countLabel(planSavings(config, plan), "key")}
 								</p>
 							) : null}

@@ -32,11 +32,11 @@ export function PickedLine({
 	}
 	const place = placementText(panel.defaults, panel.style?.placement);
 	return (
-		<div className="flex items-center gap-3 rounded-xl bg-muted/50 py-1.5 pr-1.5 pl-3 text-sm">
+		<div className="bg-muted/50 flex items-center gap-3 rounded-xl py-1.5 pr-1.5 pl-3 text-sm">
 			<span className="min-w-0 flex-1 truncate font-medium">
 				{panelName(panel)}
 			</span>
-			<span className="hidden shrink-0 gap-3 text-muted-foreground tabular-nums sm:flex">
+			<span className="text-muted-foreground hidden shrink-0 gap-3 tabular-nums sm:flex">
 				<span>x {place.xpos}</span>
 				<span>y {place.ypos}</span>
 				<span>

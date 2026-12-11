@@ -44,7 +44,7 @@ function StandingPanel({
 	if (!rank) {
 		return (
 			<div
-				className={`${PANEL} flex flex-wrap items-center justify-between gap-2 bg-tint text-sm`}
+				className={`${PANEL} bg-tint flex flex-wrap items-center justify-between gap-2 text-sm`}
 			>
 				<p>{elsewhere?.text}</p>
 				{elsewhere ? (
@@ -68,16 +68,16 @@ function StandingPanel({
 	return (
 		<section
 			aria-label="Your rank"
-			className={`${PANEL} flex flex-wrap items-center gap-x-4 gap-y-1 bg-brand/10`}
+			className={`${PANEL} bg-brand/10 flex flex-wrap items-center gap-x-4 gap-y-1`}
 		>
-			<p className="font-display font-extrabold text-3xl uppercase tabular-nums leading-none">
+			<p className="font-display text-3xl leading-none font-extrabold uppercase tabular-nums">
 				<span className="sr-only">Your rank: </span>#{formatNumber(rank.rank)}
 			</p>
 			<div className="min-w-0 text-sm">
 				<p className="font-medium">
 					{scope.kind === "global" ? "You, overall" : `You, in ${where}`}
 				</p>
-				<p className="text-[13px] text-muted-foreground tabular-nums">
+				<p className="text-muted-foreground text-[13px] tabular-nums">
 					of {countLabel(rank.total, "player")}, with{" "}
 					{formatNumber(standing.score)} XP. Players with the same XP share a
 					rank.
@@ -120,9 +120,9 @@ export function YourStanding({
 	}
 	if (!signedIn) {
 		return (
-			<p className={`${PANEL} bg-tint text-[13px] text-muted-foreground`}>
+			<p className={`${PANEL} bg-tint text-muted-foreground text-[13px]`}>
 				<a
-					className="font-medium text-foreground underline underline-offset-2"
+					className="text-foreground font-medium underline underline-offset-2"
 					href={steamSignInUrl(callbackURL)}
 				>
 					Sign in with Steam
@@ -134,7 +134,7 @@ export function YourStanding({
 	if (standing.isError) {
 		return (
 			<div
-				className={`${PANEL} flex flex-wrap items-center justify-between gap-2 bg-tint text-sm`}
+				className={`${PANEL} bg-tint flex flex-wrap items-center justify-between gap-2 text-sm`}
 				role="alert"
 			>
 				<p>Your rank could not be loaded.</p>

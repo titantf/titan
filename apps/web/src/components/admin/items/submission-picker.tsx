@@ -70,7 +70,7 @@ function SubmissionRow({
 	isSample: boolean;
 }) {
 	return (
-		<li className="flex items-center gap-3 rounded-lg bg-tint p-2.5">
+		<li className="bg-tint flex items-center gap-3 rounded-lg p-2.5">
 			{isSample ? (
 				<span className="size-11 shrink-0 rounded-md" {...SKULLET_BLOCK} />
 			) : (
@@ -82,8 +82,8 @@ function SubmissionRow({
 				/>
 			)}
 			<div className="min-w-0 flex-1">
-				<p className="truncate font-medium text-sm">{submission.title}</p>
-				<p className="truncate text-muted-foreground text-xs">
+				<p className="truncate text-sm font-medium">{submission.title}</p>
+				<p className="text-muted-foreground truncate text-xs">
 					{cleanItemName(submission.itemName) || "No item name"},{" "}
 					{submission.itemRarity || "no rarity"} {submission.itemType || "item"}
 					, by {submission.author}
@@ -99,7 +99,7 @@ function SubmissionRow({
 						relative={false}
 					/>
 					<Link
-						className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground hover:underline"
+						className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 hover:underline"
 						href={`/workshop/${submission.id}` as Route}
 						prefetch={false}
 						target="_blank"
@@ -176,7 +176,7 @@ export function SubmissionPicker() {
 					<QueryView
 						data={data}
 						empty={
-							<p className="rounded-lg bg-tint p-4 text-muted-foreground text-sm">
+							<p className="bg-tint text-muted-foreground rounded-lg p-4 text-sm">
 								{q
 									? "No pending or accepted item submission has this in its title."
 									: "There are no pending or accepted item submissions."}

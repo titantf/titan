@@ -107,7 +107,7 @@ function PinMark({
 		);
 	}
 	return contract.pinned ? (
-		<span className="inline-flex h-6 items-center gap-1 rounded-md bg-tint-strong px-1.5 font-semibold text-xs">
+		<span className="bg-tint-strong inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-xs font-semibold">
 			<PinIcon aria-hidden="true" className="size-3 fill-current" />
 			Focus
 		</span>
@@ -146,7 +146,7 @@ export function ContractCard({
 		<article
 			aria-label={contract.title}
 			className={cn(
-				"relative flex flex-col gap-3.5 rounded-2xl border bg-card p-4",
+				"bg-card relative flex flex-col gap-3.5 rounded-2xl border p-4",
 				wide &&
 					"lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-x-8",
 				reached === "gold" && "ring-2 ring-[#f2c14e]/70"
@@ -154,14 +154,14 @@ export function ContractCard({
 		>
 			<div className="flex flex-col gap-3.5">
 				<div className="flex items-start gap-3">
-					<span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-tint-strong">
+					<span className="bg-tint-strong flex size-9 shrink-0 items-center justify-center rounded-lg">
 						<Icon aria-hidden="true" className="size-5" />
 					</span>
 					<div className="min-w-0 flex-1">
-						<h3 className="font-display font-extrabold text-xl uppercase leading-none">
+						<h3 className="font-display text-xl leading-none font-extrabold uppercase">
 							{contract.title}
 						</h3>
-						<p className="mt-1 text-muted-foreground text-sm">
+						<p className="text-muted-foreground mt-1 text-sm">
 							{contractSentence(contract)}
 						</p>
 					</div>
@@ -194,14 +194,14 @@ export function ContractCard({
 					/>
 					<div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3">
 						<p className="text-sm">
-							<span className="font-display font-extrabold text-2xl tabular-nums leading-none">
+							<span className="font-display text-2xl leading-none font-extrabold tabular-nums">
 								{formatNumber(contract.progress)}
 							</span>{" "}
 							<span className="text-muted-foreground">
 								/ {formatNumber(contract.goal)} {contract.unit}
 							</span>
 						</p>
-						<p className="font-medium text-sm">
+						<p className="text-sm font-medium">
 							{next
 								? `${MEDAL_NAMES[next.medal]} in ${amount(next.missing)}`
 								: "All three medals earned"}

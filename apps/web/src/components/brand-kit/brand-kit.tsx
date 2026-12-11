@@ -36,7 +36,7 @@ export function BrandKit() {
 					["#wallpapers", "Wallpapers"],
 				].map(([href, label]) => (
 					<a
-						className="rounded-full bg-tint px-3 py-1.5 font-medium text-sm transition-colors hover:bg-tint-strong"
+						className="bg-tint hover:bg-tint-strong rounded-full px-3 py-1.5 text-sm font-medium transition-colors"
 						href={href}
 						key={href}
 					>
@@ -81,7 +81,7 @@ export function BrandKit() {
 					it takes ink on top, never white. The team colours are for highlights
 					and charts. Click a colour to copy it.
 				</SectionTitle>
-				<div className="rounded-3xl bg-card p-1.5">
+				<div className="bg-card rounded-3xl p-1.5">
 					<div className="grid auto-rows-fr grid-cols-2 gap-1.5 md:grid-cols-4">
 						<Swatch big k="titan" />
 						<Swatch k="ink" />
@@ -101,8 +101,8 @@ export function BrandKit() {
 					Both are free under the SIL Open Font License.
 				</SectionTitle>
 				<div className="grid gap-3 md:grid-cols-[1.3fr_1fr]">
-					<div className="flex flex-col justify-between gap-8 rounded-2xl bg-card p-6 md:p-8">
-						<p className="font-display font-extrabold text-[clamp(2.75rem,10vw,6rem)] uppercase leading-[0.85]">
+					<div className="bg-card flex flex-col justify-between gap-8 rounded-2xl p-6 md:p-8">
+						<p className="font-display text-[clamp(2.75rem,10vw,6rem)] leading-[0.85] font-extrabold uppercase">
 							Titan
 							<br />
 							<span className="text-brand-text">.TF</span>
@@ -116,7 +116,7 @@ export function BrandKit() {
 								</p>
 							</div>
 							<a
-								className="inline-flex h-7 items-center gap-1 rounded-md bg-tint px-2 font-medium text-xs hover:bg-tint-strong"
+								className="bg-tint hover:bg-tint-strong inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium"
 								href="https://github.com/github/mona-sans"
 								rel="noopener noreferrer"
 								target="_blank"
@@ -126,7 +126,7 @@ export function BrandKit() {
 							</a>
 						</div>
 					</div>
-					<div className="flex flex-col justify-between gap-8 rounded-2xl bg-card p-6 md:p-8">
+					<div className="bg-card flex flex-col justify-between gap-8 rounded-2xl p-6 md:p-8">
 						<p className="text-[clamp(1.25rem,3vw,1.6rem)] leading-snug">
 							Join a server, find your squad, climb the board. Body text,
 							buttons and anything you read for longer than a glance.
@@ -139,7 +139,7 @@ export function BrandKit() {
 								</p>
 							</div>
 							<a
-								className="inline-flex h-7 items-center gap-1 rounded-md bg-tint px-2 font-medium text-xs hover:bg-tint-strong"
+								className="bg-tint hover:bg-tint-strong inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium"
 								href="https://fonts.google.com/specimen/Hanken+Grotesk"
 								rel="noopener noreferrer"
 								target="_blank"
@@ -220,7 +220,7 @@ export function BrandKit() {
 				<div className="grid grid-cols-2 items-end gap-3 md:grid-cols-[2fr_2fr_1fr_1fr]">
 					{WALLS.map((w) => (
 						<a
-							className="group col-span-2 overflow-hidden rounded-2xl bg-card p-1.5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring data-[phone=true]:col-span-1 md:col-span-1"
+							className="group bg-card focus-visible:ring-ring col-span-2 overflow-hidden rounded-2xl p-1.5 focus-visible:ring-3 focus-visible:outline-none data-[phone=true]:col-span-1 md:col-span-1"
 							data-phone={w.phone}
 							download
 							href={w.href}
@@ -242,7 +242,7 @@ export function BrandKit() {
 								<span className="font-medium">{w.name}</span>
 								<DownloadIcon
 									aria-hidden="true"
-									className="size-4 text-muted-foreground"
+									className="text-muted-foreground size-4"
 								/>
 							</div>
 						</a>
@@ -251,8 +251,8 @@ export function BrandKit() {
 			</section>
 
 			<section className="grid gap-3 md:grid-cols-2">
-				<div className="flex flex-col gap-3 rounded-2xl bg-card p-6">
-					<p className="font-display font-extrabold text-lg uppercase">
+				<div className="bg-card flex flex-col gap-3 rounded-2xl p-6">
+					<p className="font-display text-lg font-extrabold uppercase">
 						Using it
 					</p>
 					<p className="text-muted-foreground text-sm">
@@ -262,14 +262,14 @@ export function BrandKit() {
 						asking us first.
 					</p>
 					<Link
-						className="mt-auto inline-flex h-8 w-fit items-center gap-1.5 rounded-lg bg-tint px-3 font-medium text-sm hover:bg-tint-strong"
+						className="bg-tint hover:bg-tint-strong mt-auto inline-flex h-8 w-fit items-center gap-1.5 rounded-lg px-3 text-sm font-medium"
 						href="/support"
 					>
 						Ask us about something else
 					</Link>
 				</div>
-				<div className="flex flex-col gap-3 rounded-2xl bg-card p-6">
-					<p className="font-display font-extrabold text-lg uppercase">
+				<div className="bg-card flex flex-col gap-3 rounded-2xl p-6">
+					<p className="font-display text-lg font-extrabold uppercase">
 						Older logos
 					</p>
 					<p className="text-muted-foreground text-sm">
@@ -277,7 +277,7 @@ export function BrandKit() {
 						are kept in the old press kit.
 					</p>
 					<a
-						className="mt-auto inline-flex h-8 w-fit items-center gap-1.5 rounded-lg bg-tint px-3 font-medium text-sm hover:bg-tint-strong"
+						className="bg-tint hover:bg-tint-strong mt-auto inline-flex h-8 w-fit items-center gap-1.5 rounded-lg px-3 text-sm font-medium"
 						href="https://www.dropbox.com/sh/7tz5o6cy5912kkv/AACzrSHxziykO98DD8uYliT1a?dl=0"
 						rel="noopener noreferrer"
 						target="_blank"

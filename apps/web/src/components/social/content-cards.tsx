@@ -38,7 +38,7 @@ function Banner({
 			// biome-ignore lint/performance/noImgElement: staff banners on arbitrary https hosts (no next/image loader)
 			<img
 				alt={label}
-				className="aspect-[16/7] w-full rounded-t-lg bg-muted object-cover"
+				className="bg-muted aspect-[16/7] w-full rounded-t-lg object-cover"
 				decoding="async"
 				fetchPriority={priority ? "high" : undefined}
 				height={350}
@@ -49,8 +49,8 @@ function Banner({
 		);
 	}
 	return (
-		<div className="flex aspect-[16/7] w-full items-end rounded-t-lg bg-gradient-to-br from-muted to-background p-3">
-			<span className="font-mono text-muted-foreground text-xs">{label}</span>
+		<div className="from-muted to-background flex aspect-[16/7] w-full items-end rounded-t-lg bg-gradient-to-br p-3">
+			<span className="text-muted-foreground font-mono text-xs">{label}</span>
 		</div>
 	);
 }
@@ -83,21 +83,21 @@ function CardShell({
 }) {
 	return (
 		<Link
-			className="group relative block rounded-lg border bg-card transition-colors hover:bg-muted/40"
+			className="group bg-card hover:bg-muted/40 relative block rounded-lg border transition-colors"
 			href={href}
 		>
 			<SnowCap />
 			<Banner label={bannerLabel} priority={priority} src={banner} />
 			<div className="space-y-1 p-3">
-				<p className="line-clamp-2 font-medium text-sm group-hover:underline">
+				<p className="line-clamp-2 text-sm font-medium group-hover:underline">
 					<Highlight text={title} words={words} />
 				</p>
 				{snippet ? (
-					<p className="line-clamp-3 text-muted-foreground text-xs">
+					<p className="text-muted-foreground line-clamp-3 text-xs">
 						<Highlight text={snippet} words={words} />
 					</p>
 				) : null}
-				<div className="flex items-center gap-1.5 text-muted-foreground text-xs">
+				<div className="text-muted-foreground flex items-center gap-1.5 text-xs">
 					<span>{fmtDate(date)}</span>
 					{pinned ? <Badge variant="outline">Pinned</Badge> : null}
 					{draft ? <Badge variant="secondary">Draft</Badge> : null}

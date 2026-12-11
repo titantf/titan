@@ -46,7 +46,7 @@ export function AdminMoreSheet({
 				<nav aria-label="More staff pages" className="grid gap-2">
 					{sections.map((section) => (
 						<section key={section.title}>
-							<h3 className="flex h-8 items-center px-3 text-[13px] text-foreground/45">
+							<h3 className="text-foreground/45 flex h-8 items-center px-3 text-[13px]">
 								{section.title}
 							</h3>
 							<ul className="grid">
@@ -60,20 +60,20 @@ export function AdminMoreSheet({
 												className={cn(
 													ROW,
 													active &&
-														"bg-foreground/[0.07] font-medium text-foreground"
+														"bg-foreground/[0.07] text-foreground font-medium"
 												)}
 												href={item.href}
 												onClick={close}
 											>
 												<item.icon
 													aria-hidden="true"
-													className="size-4 shrink-0 text-foreground/55"
+													className="text-foreground/55 size-4 shrink-0"
 												/>
 												<span className="min-w-0 flex-1 truncate">
 													{item.title}
 												</span>
 												{waiting > 0 ? (
-													<span className="font-semibold text-[13px] text-warning tabular-nums">
+													<span className="text-warning text-[13px] font-semibold tabular-nums">
 														<span className="sr-only">Waiting: </span>
 														{waiting > 99 ? "99+" : String(waiting)}
 													</span>
@@ -87,7 +87,7 @@ export function AdminMoreSheet({
 					))}
 				</nav>
 				<Link
-					className={cn(ROW, "mt-2 text-foreground/55")}
+					className={cn(ROW, "text-foreground/55 mt-2")}
 					href="/"
 					onClick={close}
 				>

@@ -52,7 +52,7 @@ export default function ForumLoading() {
 							))}
 						</div>
 						<div className="flex items-center justify-between">
-							<h2 className="font-medium text-sm">Overview</h2>
+							<h2 className="text-sm font-medium">Overview</h2>
 							<LiveBadge />
 						</div>
 						<ThreadRows threads={SAMPLE_THREADS} />

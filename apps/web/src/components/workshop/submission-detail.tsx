@@ -145,7 +145,7 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 		<div className="space-y-6">
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="flex min-w-0 flex-wrap items-center gap-2">
-					<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+					<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase">
 						{s.title}
 					</h1>
 					{s.deleted ? <Badge variant="destructive">Deleted</Badge> : null}
@@ -191,8 +191,8 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 							<h2 className={SIDE_TITLE}>Changelog</h2>
 							<ol className="space-y-2">
 								{detail.changelogs.map((c) => (
-									<li className="space-y-2 rounded-2xl bg-card p-4" key={c.id}>
-										<p className="font-medium text-sm">{c.title}</p>
+									<li className="bg-card space-y-2 rounded-2xl p-4" key={c.id}>
+										<p className="text-sm font-medium">{c.title}</p>
 										{c.description ? (
 											<p className="text-muted-foreground text-sm">
 												{c.description}
@@ -218,13 +218,13 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 						// biome-ignore lint/performance/noImgElement: arbitrary user-provided image hosts
 						<img
 							alt=""
-							className="aspect-square w-full rounded-2xl bg-card object-cover"
+							className="bg-card aspect-square w-full rounded-2xl object-cover"
 							height={280}
 							src={s.thumbnail}
 							width={280}
 						/>
 					) : null}
-					<div className="space-y-4 rounded-2xl bg-card p-4">
+					<div className="bg-card space-y-4 rounded-2xl p-4">
 						<AuthorChip
 							author={s.author}
 							size="default"

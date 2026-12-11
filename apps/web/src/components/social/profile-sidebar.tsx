@@ -19,8 +19,8 @@ function PresenceText({ presence }: { presence: Presence }) {
 	if (presence.state === "playing") {
 		return (
 			<>
-				<p className="font-medium text-sm">Playing</p>
-				<p className="truncate text-muted-foreground text-xs">
+				<p className="text-sm font-medium">Playing</p>
+				<p className="text-muted-foreground truncate text-xs">
 					on {presence.country ? `[${presence.country}] ` : ""}
 					{presence.server}
 				</p>
@@ -30,7 +30,7 @@ function PresenceText({ presence }: { presence: Presence }) {
 	if (presence.state === "online") {
 		return (
 			<>
-				<p className="font-medium text-sm">Online</p>
+				<p className="text-sm font-medium">Online</p>
 				<p className="text-muted-foreground text-xs">
 					<TimeAgo date={presence.lastSeenWebAt} />
 				</p>
@@ -39,7 +39,7 @@ function PresenceText({ presence }: { presence: Presence }) {
 	}
 	return (
 		<>
-			<p className="font-medium text-sm">Offline</p>
+			<p className="text-sm font-medium">Offline</p>
 			<p className="text-muted-foreground text-xs">
 				{presence.lastSeenWebAt ? (
 					<>
@@ -147,7 +147,7 @@ export function ProfileSidebar({ profile }: { profile: ProfileView }) {
 				</CardHeader>
 				<CardContent>
 					{profile.statusText ? (
-						<p className="whitespace-pre-line text-sm">{profile.statusText}</p>
+						<p className="text-sm whitespace-pre-line">{profile.statusText}</p>
 					) : (
 						<p className="text-muted-foreground text-sm">No status</p>
 					)}

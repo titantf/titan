@@ -249,13 +249,13 @@ function FeedBar({
 		<div
 			className={cn(
 				"flex items-center gap-1 py-2 pr-2 pl-4",
-				showScope && "sticky top-0 z-10 bg-background/85 backdrop-blur"
+				showScope && "bg-background/85 sticky top-0 z-10 backdrop-blur"
 			)}
 		>
 			{showScope ? (
 				<ScopeToggle onChange={onScope} scopes={scopes} value={scope} />
 			) : (
-				<span className="flex h-11 flex-1 items-center font-bold text-[15px]">
+				<span className="flex h-11 flex-1 items-center text-[15px] font-bold">
 					Posts
 				</span>
 			)}
@@ -308,7 +308,7 @@ function FeedEnd({
 				</div>
 			) : null}
 			{hasPosts && !hasMore ? (
-				<p className="py-8 text-center text-muted-foreground text-sm">
+				<p className="text-muted-foreground py-8 text-center text-sm">
 					You reached the first post.
 				</p>
 			) : null}

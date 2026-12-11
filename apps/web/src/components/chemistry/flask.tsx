@@ -84,7 +84,7 @@ export function Flask({
 					: null}
 			</g>
 			<path
-				className="fill-none stroke-foreground/70"
+				className="stroke-foreground/70 fill-none"
 				d={FLASK_PATH}
 				strokeLinejoin="round"
 				strokeWidth="3"

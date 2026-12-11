@@ -13,9 +13,9 @@ export function SfmStep({
 	title: string;
 }) {
 	return (
-		<section className="space-y-3 rounded-2xl bg-muted/50 p-3 sm:p-4">
-			<h2 className="flex items-center gap-2.5 font-display font-extrabold text-lg uppercase leading-none">
-				<span className="grid size-7 place-items-center rounded-full bg-primary text-primary-foreground text-sm">
+		<section className="bg-muted/50 space-y-3 rounded-2xl p-3 sm:p-4">
+			<h2 className="font-display flex items-center gap-2.5 text-lg leading-none font-extrabold uppercase">
+				<span className="bg-primary text-primary-foreground grid size-7 place-items-center rounded-full text-sm">
 					{n}
 				</span>
 				{title}

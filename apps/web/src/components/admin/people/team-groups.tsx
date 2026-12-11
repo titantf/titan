@@ -42,7 +42,7 @@ function RoleEnds({ expiresAt }: { expiresAt: string | null }) {
 				<StatusPill tone="wait">Ends in {dayCount(end.daysLeft)}</StatusPill>
 			) : null}
 			{end.kind === "later" ? (
-				<span className="block text-muted-foreground text-xs">
+				<span className="text-muted-foreground block text-xs">
 					{dayCount(end.daysLeft)} left
 				</span>
 			) : null}
@@ -176,14 +176,14 @@ export function TeamGroups({
 				}
 				return (
 					<section className="space-y-2" key={group.role}>
-						<h2 className="flex items-center gap-2 font-semibold text-base">
+						<h2 className="flex items-center gap-2 text-base font-semibold">
 							{group.title}
-							<span className="rounded-full bg-tint px-2 py-0.5 font-medium text-muted-foreground text-xs tabular-nums">
+							<span className="bg-tint text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
 								{formatNumber(inGroup.length)}
 							</span>
 						</h2>
 						{inGroup.length === 0 ? (
-							<p className="rounded-xl bg-card px-4 py-3 text-muted-foreground text-sm">
+							<p className="bg-card text-muted-foreground rounded-xl px-4 py-3 text-sm">
 								{group.empty}
 							</p>
 						) : (

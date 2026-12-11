@@ -44,7 +44,7 @@ export function HostAvatar({
 				<ClassAvatarFallback seed={profile.name} />
 			</Avatar>
 			{showName ? (
-				<span className="truncate font-medium text-sm" style={{ color }}>
+				<span className="truncate text-sm font-medium" style={{ color }}>
 					{profile.name || "Unknown"}
 				</span>
 			) : null}

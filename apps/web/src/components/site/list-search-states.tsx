@@ -31,14 +31,14 @@ export function SearchSummary({
 	return (
 		<p
 			aria-live="polite"
-			className="flex flex-wrap items-center gap-x-2 text-muted-foreground text-sm"
+			className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm"
 			role="status"
 		>
 			<span>
 				{count} {count === 1 ? noun[0] : noun[1]} match “{query.trim()}”
 			</span>
 			<Link
-				className="underline underline-offset-4 hover:text-foreground"
+				className="hover:text-foreground underline underline-offset-4"
 				href={clearHref}
 			>
 				Show all

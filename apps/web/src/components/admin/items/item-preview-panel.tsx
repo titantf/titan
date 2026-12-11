@@ -56,7 +56,7 @@ export function ItemPreviewPanel({
 									{priceLabel(salePrice, values.function)}
 								</div>
 							) : (
-								<p className="px-0.5 text-muted-foreground text-xs">
+								<p className="text-muted-foreground px-0.5 text-xs">
 									{retired
 										? "Retired: not in the shop."
 										: "Price 0: not in the shop."}
@@ -89,7 +89,7 @@ export function ItemPreviewPanel({
 						tooltip={false}
 					/>
 					{description ? (
-						<p className="whitespace-pre-line text-muted-foreground text-xs">
+						<p className="text-muted-foreground text-xs whitespace-pre-line">
 							{description}
 						</p>
 					) : null}

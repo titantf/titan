@@ -124,7 +124,7 @@ function PlusForm({ data }: { data: SettingsResponse }) {
 				<div className="grid gap-4 py-3 sm:grid-cols-2">
 					<div className="space-y-1.5">
 						<Label htmlFor="custom-url">Profile URL</Label>
-						<div className="flex items-center gap-1 text-muted-foreground text-sm">
+						<div className="text-muted-foreground flex items-center gap-1 text-sm">
 							<span className="font-mono text-xs">/p/</span>
 							<Input
 								id="custom-url"

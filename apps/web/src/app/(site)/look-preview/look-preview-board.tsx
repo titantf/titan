@@ -117,7 +117,7 @@ export function LookPreviewBoard() {
 				title="Look preview"
 			/>
 			<section className="space-y-3" data-shot="loadout">
-				<h2 className="font-semibold text-lg">Loadout</h2>
+				<h2 className="text-lg font-semibold">Loadout</h2>
 				<LoadoutManager
 					look={
 						<ProfileLookView
@@ -131,7 +131,7 @@ export function LookPreviewBoard() {
 				/>
 			</section>
 			<section className="space-y-3" data-shot="season-reward">
-				<h2 className="font-semibold text-lg">Contracts, season reward</h2>
+				<h2 className="text-lg font-semibold">Contracts, season reward</h2>
 				<SeasonRewardsView
 					mine={{ owned: [...OWNED], seasonProgress: SEASON_PROGRESS }}
 					steamId={SELF.steamId}
@@ -152,7 +152,7 @@ export function LookPreviewBoard() {
 				/>
 			</section>
 			<section className="space-y-3" data-shot="backpack">
-				<h2 className="font-semibold text-lg">Backpack, Cosmetics</h2>
+				<h2 className="text-lg font-semibold">Backpack, Cosmetics</h2>
 				<BackpackCosmeticsView
 					equipped={equipped}
 					onWear={wear}
@@ -161,7 +161,7 @@ export function LookPreviewBoard() {
 				/>
 			</section>
 			<section className="space-y-3" data-shot="settings">
-				<h2 className="font-semibold text-lg">Settings</h2>
+				<h2 className="text-lg font-semibold">Settings</h2>
 				<FlairSettings />
 			</section>
 		</PageContainer>

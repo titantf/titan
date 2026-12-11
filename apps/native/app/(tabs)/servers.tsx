@@ -86,7 +86,7 @@ export default function ServersScreen() {
 
 	return (
 		<SectionList
-			className="flex-1 bg-background"
+			className="bg-background flex-1"
 			keyExtractor={(item, index) => `${item.serverId}:${index}`}
 			ListEmptyComponent={
 				<StateView

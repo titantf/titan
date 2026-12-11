@@ -652,7 +652,7 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 		return (
 			<Empty className="border">
 				<EmptyHeader>
-					<GemIcon className="mx-auto size-8 text-muted-foreground" />
+					<GemIcon className="text-muted-foreground mx-auto size-8" />
 					<EmptyTitle>No Gems</EmptyTitle>
 					<EmptyDescription>
 						You need {GEMS_REQUIRED} gems to submit a workshop item.

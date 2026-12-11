@@ -29,10 +29,10 @@ export function MapRatingPanel({
 		<Panel id="map-db-rating" title="Rating">
 			{rated ? (
 				<div className="flex items-end gap-3">
-					<p className="font-display font-extrabold text-4xl uppercase tabular-nums leading-none">
+					<p className="font-display text-4xl leading-none font-extrabold uppercase tabular-nums">
 						{ratingAverageText(rating)}
 					</p>
-					<p className="pb-0.5 text-muted-foreground text-sm">
+					<p className="text-muted-foreground pb-0.5 text-sm">
 						from {countLabel(rating.count, "player")}
 					</p>
 				</div>
@@ -51,7 +51,7 @@ export function MapRatingPanel({
 							{r.stars}
 							<StarIcon
 								aria-hidden
-								className="size-3 fill-current text-muted-foreground"
+								className="text-muted-foreground size-3 fill-current"
 							/>
 							<span className="sr-only">
 								{r.stars === 1 ? "star" : "stars"}
@@ -59,14 +59,14 @@ export function MapRatingPanel({
 						</span>
 						<span
 							aria-hidden
-							className="h-2 overflow-hidden rounded-full bg-tint-strong"
+							className="bg-tint-strong h-2 overflow-hidden rounded-full"
 						>
 							<span
-								className="block h-full rounded-full bg-brand"
+								className="bg-brand block h-full rounded-full"
 								style={{ width: `${r.share}%` }}
 							/>
 						</span>
-						<span className="text-right text-muted-foreground tabular-nums">
+						<span className="text-muted-foreground text-right tabular-nums">
 							{formatNumber(r.count)}
 						</span>
 					</li>

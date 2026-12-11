@@ -65,7 +65,7 @@ export function EditorField({
 				{def.label}
 				{locked ? (
 					<>
-						<LockIcon aria-hidden className="size-3 text-muted-foreground" />
+						<LockIcon aria-hidden className="text-muted-foreground size-3" />
 						<span className="sr-only">(only the owner can change this)</span>
 					</>
 				) : null}
@@ -162,16 +162,16 @@ export function FlagRow({
 	const def = STAFF_ITEM_FIELD_BY_KEY[field];
 	const id = fieldId(field);
 	return (
-		<div className="flex items-start justify-between gap-4 rounded-lg bg-tint p-3 sm:col-span-2">
+		<div className="bg-tint flex items-start justify-between gap-4 rounded-lg p-3 sm:col-span-2">
 			<div className="min-w-0">
 				<label
-					className="flex items-center gap-1.5 font-medium text-sm"
+					className="flex items-center gap-1.5 text-sm font-medium"
 					htmlFor={id}
 				>
 					{def.label}
 					{locked ? (
 						<>
-							<LockIcon aria-hidden className="size-3 text-muted-foreground" />
+							<LockIcon aria-hidden className="text-muted-foreground size-3" />
 							<span className="sr-only">(only the owner can change this)</span>
 						</>
 					) : null}

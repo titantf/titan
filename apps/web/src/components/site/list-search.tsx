@@ -30,7 +30,7 @@ function SearchStatus({
 	return (
 		<button
 			aria-label="Clear search"
-			className="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+			className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-6 items-center justify-center rounded-md"
 			onClick={onClear}
 			type="button"
 		>
@@ -108,7 +108,7 @@ export function ListSearch({
 			}}
 		>
 			<div className="relative">
-				<SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+				<SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
 				<Input
 					aria-label={label}
 					autoComplete="off"

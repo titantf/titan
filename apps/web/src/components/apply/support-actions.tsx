@@ -136,7 +136,7 @@ function CurrentVote({
 	if (vote === "support") {
 		return (
 			<div className="flex flex-wrap items-center gap-2">
-				<span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-3 py-1.5 font-medium text-sm text-success">
+				<span className="bg-success/15 text-success inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium">
 					<HandHeartIcon className="size-4" /> You back {name}
 				</span>
 				{supportOpen ? withdrawButton : null}
@@ -230,7 +230,7 @@ function VoteButtons({
 				</Button>
 			)}
 			{notice.text ? (
-				<p className="w-full text-muted-foreground text-xs">{notice.text}</p>
+				<p className="text-muted-foreground w-full text-xs">{notice.text}</p>
 			) : null}
 			<NoteDialog
 				confirm="Back them"

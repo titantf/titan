@@ -20,7 +20,7 @@ function Frame({
 	line: string;
 }) {
 	return (
-		<div className="flex w-[var(--width,356px)] items-center gap-4 rounded-2xl border bg-popover p-4 text-popover-foreground shadow-lg">
+		<div className="bg-popover text-popover-foreground flex w-[var(--width,356px)] items-center gap-4 rounded-2xl border p-4 shadow-lg">
 			<span className="relative inline-flex">
 				<ConfettiBurst count={18} spread={70} />
 				{art}

@@ -24,12 +24,12 @@ export function OfflineBanner() {
 		<View
 			accessibilityLiveRegion="polite"
 			accessibilityRole="alert"
-			className="flex-row items-center justify-center gap-2 bg-foreground px-4 pt-2"
+			className="bg-foreground flex-row items-center justify-center gap-2 px-4 pt-2"
 			style={{ paddingBottom: 8 + insets.bottom }}
 			testID="offline-banner"
 		>
 			<Ionicons color={background} name="cloud-offline-outline" size={16} />
-			<Text className="font-medium text-background text-xs">
+			<Text className="text-background text-xs font-medium">
 				You're offline. Showing saved data; changes send when you reconnect.
 			</Text>
 		</View>

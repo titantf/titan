@@ -223,7 +223,7 @@ export function VoteForm({
 		return (
 			<Empty className="border">
 				<EmptyHeader>
-					<TicketIcon className="mx-auto size-8 text-muted-foreground" />
+					<TicketIcon className="text-muted-foreground mx-auto size-8" />
 					<EmptyTitle>No Voting Tickets</EmptyTitle>
 					<EmptyDescription>
 						You need 1 voting ticket to create a vote. Get these from the item

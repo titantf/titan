@@ -92,22 +92,22 @@ export function ItemSearch({
 			{active && !query.error ? (
 				<ul
 					aria-label={`${label}: results`}
-					className="max-h-56 space-y-0.5 overflow-y-auto rounded-lg bg-tint p-1"
+					className="bg-tint max-h-56 space-y-0.5 overflow-y-auto rounded-lg p-1"
 				>
 					{query.isPending ? (
-						<li className="px-2 py-1.5 text-muted-foreground text-sm">
+						<li className="text-muted-foreground px-2 py-1.5 text-sm">
 							Searching…
 						</li>
 					) : null}
 					{query.data && results.length === 0 ? (
-						<li className="px-2 py-1.5 text-muted-foreground text-sm">
+						<li className="text-muted-foreground px-2 py-1.5 text-sm">
 							No item with that name. Try fewer letters.
 						</li>
 					) : null}
 					{results.map((item) => (
 						<li key={item.id}>
 							<button
-								className="flex w-full items-center gap-2 rounded-md p-1 text-left text-sm outline-none hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
+								className="hover:bg-tint-strong focus-visible:ring-ring flex w-full items-center gap-2 rounded-md p-1 text-left text-sm outline-none focus-visible:ring-2"
 								onClick={() => {
 									onPick(item);
 									setText("");

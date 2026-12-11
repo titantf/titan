@@ -9,10 +9,10 @@ export function BlueprintsSkeleton() {
 	return (
 		<PageContainer className="space-y-4">
 			<div className="bp bp-sheet px-5 py-6 sm:px-7">
-				<h1 className="relative font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+				<h1 className="font-display relative text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold uppercase">
 					Blueprints
 				</h1>
-				<p className="relative mt-1.5 text-[15px] text-muted-foreground">
+				<p className="text-muted-foreground relative mt-1.5 text-[15px]">
 					Loading the blueprints and your items.
 				</p>
 			</div>
@@ -21,7 +21,7 @@ export function BlueprintsSkeleton() {
 					<Skeleton className="h-7 w-72 max-w-full" />
 					<ul aria-hidden="true" className="grid gap-3 sm:grid-cols-2">
 						{CARDS.map((key) => (
-							<li className="space-y-4 rounded-2xl bg-card p-4" key={key}>
+							<li className="bg-card space-y-4 rounded-2xl p-4" key={key}>
 								<Skeleton className="h-4 w-40" />
 								<div className="flex items-center justify-between">
 									<Skeleton className="size-11" />

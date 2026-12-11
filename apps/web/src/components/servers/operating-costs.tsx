@@ -101,7 +101,7 @@ export function OperatingCostsView({
 						</TableFooter>
 					</Table>
 				</div>
-				<h3 className="font-medium text-sm">Revenue for Mar 2023</h3>
+				<h3 className="text-sm font-medium">Revenue for Mar 2023</h3>
 				<Table>
 					<TableHeader>
 						<TableRow>
@@ -118,10 +118,10 @@ export function OperatingCostsView({
 						</TableRow>
 						<TableRow>
 							<TableCell className="font-sans">PnL</TableCell>
-							<TableCell className="text-right text-destructive">
+							<TableCell className="text-destructive text-right">
 								-$126.71
 							</TableCell>
-							<TableCell className="text-right text-destructive">
+							<TableCell className="text-destructive text-right">
 								-$168.53
 							</TableCell>
 						</TableRow>

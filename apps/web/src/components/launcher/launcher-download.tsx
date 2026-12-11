@@ -109,7 +109,7 @@ export function OtherPlatforms({
 	return (
 		<div className={cn("flex flex-col items-start gap-2", className)}>
 			<span
-				className="font-bold text-[11px] uppercase tracking-[0.14em] opacity-80"
+				className="text-[11px] font-bold tracking-[0.14em] uppercase opacity-80"
 				id={labelId}
 			>
 				{LAUNCHER_COPY.others}

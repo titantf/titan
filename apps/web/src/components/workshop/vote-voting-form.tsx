@@ -82,7 +82,7 @@ export function VotingForm({
 				}
 			}}
 		>
-			<h2 className="font-medium text-sm">
+			<h2 className="text-sm font-medium">
 				{responded ? "Use voting tickets" : "Cast your vote"}
 			</h2>
 			{vote.allowMultiple ? (
@@ -122,7 +122,7 @@ export function VotingForm({
 					ticketBalance={ticketBalance}
 				/>
 				{!responded && vote.allowVotingTickets && ticketBalance > 0 ? (
-					<Label className="flex items-center gap-2 font-normal text-xs">
+					<Label className="flex items-center gap-2 text-xs font-normal">
 						<Checkbox
 							checked={useTicket}
 							onCheckedChange={(c) => setUseTicket(Boolean(c))}
@@ -154,7 +154,7 @@ function TicketHint({
 }) {
 	if (canUseTickets) {
 		return (
-			<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
+			<p className="text-muted-foreground flex items-center gap-1.5 text-xs">
 				<TicketIcon className="size-3.5" />
 				{ticketBalance} voting ticket{ticketBalance === 1 ? "" : "s"}. Each
 				selected option uses one ticket and counts separately.

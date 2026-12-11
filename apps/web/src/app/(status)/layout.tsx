@@ -10,7 +10,7 @@ export default function StatusLayout({ children }: { children: ReactNode }) {
 					className="flex items-center gap-2 font-semibold tracking-tight"
 					href="/"
 				>
-					<span className="flex size-6 items-center justify-center rounded-sm bg-foreground font-mono text-background text-xs">
+					<span className="bg-foreground text-background flex size-6 items-center justify-center rounded-sm font-mono text-xs">
 						H
 					</span>
 					hype

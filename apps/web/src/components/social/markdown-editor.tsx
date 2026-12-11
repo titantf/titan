@@ -101,10 +101,10 @@ function LivePreview({ value }: { value: string }) {
 	return (
 		<section
 			aria-label="Preview"
-			className="mt-2 rounded-xl bg-muted/60 px-3 py-2.5"
+			className="bg-muted/60 mt-2 rounded-xl px-3 py-2.5"
 			data-live-preview=""
 		>
-			<p className="mb-1 font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
+			<p className="text-muted-foreground mb-1 text-[11px] font-semibold tracking-wider uppercase">
 				Preview
 			</p>
 			<MarkdownPreview content={value} />
@@ -202,7 +202,7 @@ export function MarkdownEditor({
 		<span
 			className={cn(
 				"tabular-nums",
-				over ? "font-semibold text-destructive" : "text-muted-foreground",
+				over ? "text-destructive font-semibold" : "text-muted-foreground",
 				className_
 			)}
 		>
@@ -273,7 +273,7 @@ export function MarkdownEditor({
 										: "hidden opacity-0 group-focus-within/editor:flex group-focus-within/editor:opacity-100 group-focus-within/editor:starting:opacity-0"
 								)}
 							>
-								<div className="-ml-1.5 flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]">
+								<div className="-ml-1.5 flex min-w-0 [scrollbar-width:none] items-center overflow-x-auto">
 									{toolButtons}
 								</div>
 							</div>
@@ -293,7 +293,7 @@ export function MarkdownEditor({
 
 	return (
 		<div className={cn("space-y-2", className)}>
-			<div className="-ml-1.5 flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]">
+			<div className="-ml-1.5 flex min-w-0 [scrollbar-width:none] items-center overflow-x-auto">
 				{toolButtons}
 			</div>
 			<div
@@ -306,7 +306,7 @@ export function MarkdownEditor({
 					aria-invalid={over || undefined}
 					autoFocus={autoFocus}
 					// The same box as a Textarea.
-					className="min-h-(--editor-min) w-full rounded-lg border border-transparent bg-input px-2.5 py-2 text-base leading-6 transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+					className="bg-input focus-visible:border-ring focus-visible:ring-ring aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 min-h-(--editor-min) w-full rounded-lg border border-transparent px-2.5 py-2 text-base leading-6 transition-colors focus-visible:ring-3 aria-invalid:ring-3 md:text-sm"
 					id={id}
 					onChange={onChange}
 					onReady={setEditor}

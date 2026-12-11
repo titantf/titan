@@ -151,7 +151,7 @@ export function ShopView({
 			/>
 			<div className="space-y-3">
 				<div className="relative">
-					<SearchIcon className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
+					<SearchIcon className="text-muted-foreground absolute top-2.5 left-3 size-4" />
 					<Input
 						aria-label="Search items"
 						className="h-10 pl-9"

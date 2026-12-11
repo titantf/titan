@@ -83,7 +83,7 @@ export function GiftsShelf() {
 		);
 	} else if (data && goods.length === 0) {
 		body = (
-			<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
+			<p className="bg-card text-muted-foreground rounded-xl p-4 text-sm">
 				The gift shop has nothing on its shelves right now.
 			</p>
 		);

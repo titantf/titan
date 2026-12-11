@@ -136,7 +136,7 @@ export function SeasonLevelCard({
 					<p className="text-muted-foreground text-xs">
 						{frozen ? "Your final season level" : "Your season level"}
 					</p>
-					<p className="font-semibold text-3xl tabular-nums tracking-tight">
+					<p className="text-3xl font-semibold tracking-tight tabular-nums">
 						{level}
 					</p>
 				</div>
@@ -151,7 +151,7 @@ export function SeasonLevelCard({
 				aria-label={`Progress to level ${level + 1}`}
 				value={Math.min(100, (into / need) * 100)}
 			/>
-			<div className="flex flex-wrap justify-between gap-2 text-muted-foreground text-xs">
+			<div className="text-muted-foreground flex flex-wrap justify-between gap-2 text-xs">
 				<span className="tabular-nums">
 					{formatNumber(into)} / {formatNumber(need)} XP to level {level + 1}
 				</span>
@@ -191,7 +191,7 @@ export function SeasonTable({
 		{
 			align: "right",
 			cell: (r) => (
-				<span className="font-mono text-muted-foreground tabular-nums">
+				<span className="text-muted-foreground font-mono tabular-nums">
 					{r.rank}
 				</span>
 			),

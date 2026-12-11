@@ -21,7 +21,7 @@ export function FormattingPlayground() {
 	return (
 		<section aria-labelledby="playground" className="mt-10 space-y-4">
 			<SectionTitle id="playground">Try it</SectionTitle>
-			<div className="rounded-2xl bg-card p-4">
+			<div className="bg-card rounded-2xl p-4">
 				<MarkdownEditor
 					aria-label="Formatting playground"
 					onChange={setValue}

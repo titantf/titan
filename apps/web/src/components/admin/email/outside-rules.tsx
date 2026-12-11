@@ -210,10 +210,10 @@ function RuleRow({
 		() => `${rule.address} is linked to ${suggestion?.name ?? "the member"}`
 	);
 	return (
-		<li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-tint p-3">
+		<li className="bg-tint flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg p-3">
 			<div className="min-w-0 flex-1 space-y-0.5">
 				<div className="flex flex-wrap items-center gap-2">
-					<span className="break-all font-medium font-mono">
+					<span className="font-mono font-medium break-all">
 						{rule.address}
 					</span>
 					{rule.enabled ? null : <StatusPill tone="bad">Off</StatusPill>}
@@ -222,7 +222,7 @@ function RuleRow({
 					)}
 				</div>
 				<p className="text-muted-foreground text-sm">{actionLine(rule)}</p>
-				<p className="truncate text-muted-foreground text-xs">{rule.name}</p>
+				<p className="text-muted-foreground truncate text-xs">{rule.name}</p>
 			</div>
 			<div className="flex flex-wrap items-center gap-2">
 				{rule.linkable && suggestion ? (
@@ -266,7 +266,7 @@ export function OutsideRules({
 				title="Set up outside hype"
 			/>
 			{rules.length === 0 ? (
-				<p className="px-4 pb-4 text-muted-foreground text-sm md:px-5">
+				<p className="text-muted-foreground px-4 pb-4 text-sm md:px-5">
 					Every rule on {domain} is a hype address.
 				</p>
 			) : (

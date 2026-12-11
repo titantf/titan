@@ -16,7 +16,7 @@ export function SnowFooterToggle({ className }: { className?: string }) {
 		<button
 			aria-pressed={enabled}
 			className={cn(
-				"inline-flex items-center gap-1.5 rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring",
+				"hover:text-foreground focus-visible:ring-ring inline-flex items-center gap-1.5 rounded-sm outline-none hover:underline focus-visible:ring-2",
 				className
 			)}
 			onClick={() => setEnabled(!enabled)}

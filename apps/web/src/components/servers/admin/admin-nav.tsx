@@ -26,8 +26,8 @@ export function AdminServersNav({ role }: { role: string }) {
 			{LINKS.filter((l) => hasRole(role, l.role)).map((l) => (
 				<Link
 					className={cn(
-						"whitespace-nowrap rounded-md px-2.5 py-1 text-muted-foreground hover:bg-muted hover:text-foreground",
-						pathname === l.href && "bg-muted font-medium text-foreground"
+						"text-muted-foreground hover:bg-muted hover:text-foreground rounded-md px-2.5 py-1 whitespace-nowrap",
+						pathname === l.href && "bg-muted text-foreground font-medium"
 					)}
 					href={l.href as Route}
 					key={l.href}

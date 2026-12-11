@@ -20,12 +20,12 @@ export function LiveBoard({ servers }: { servers: BrowserResponse | null }) {
 	return (
 		<div>
 			<div className="flex items-center justify-between gap-3">
-				<h3 className="flex items-center gap-2.5 font-display font-extrabold text-2xl uppercase leading-none">
+				<h3 className="font-display flex items-center gap-2.5 text-2xl leading-none font-extrabold uppercase">
 					<LiveDot />
 					{formatNumber(totals.players)} playing now
 				</h3>
 				<Link
-					className="shrink-0 rounded-full font-bold text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					className="focus-visible:ring-ring shrink-0 rounded-full text-sm font-bold underline-offset-4 outline-none hover:underline focus-visible:ring-2"
 					href="/servers"
 				>
 					All servers
@@ -39,7 +39,7 @@ export function LiveBoard({ servers }: { servers: BrowserResponse | null }) {
 						const fill = slots > 0 ? Math.min(100, (players / slots) * 100) : 0;
 						return (
 							<li
-								className="flex items-center gap-3 border-foreground/10 border-t py-2.5"
+								className="border-foreground/10 flex items-center gap-3 border-t py-2.5"
 								key={server.id}
 							>
 								<Flag
@@ -47,10 +47,10 @@ export function LiveBoard({ servers }: { servers: BrowserResponse | null }) {
 									code={server.flagId || server.countryId}
 								/>
 								<span className="min-w-0 flex-1">
-									<span className="block truncate font-semibold text-sm">
+									<span className="block truncate text-sm font-semibold">
 										{server.state?.hostname || server.address}
 									</span>
-									<span className="block truncate text-muted-foreground text-xs">
+									<span className="text-muted-foreground block truncate text-xs">
 										{server.state?.mapName ||
 											server.state?.map ||
 											"Loading map"}
@@ -58,16 +58,16 @@ export function LiveBoard({ servers }: { servers: BrowserResponse | null }) {
 								</span>
 								<span
 									aria-hidden="true"
-									className="@md:block hidden h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-foreground/10"
+									className="bg-foreground/10 hidden h-1.5 w-24 shrink-0 overflow-hidden rounded-full @md:block"
 								>
 									<span
 										className="block h-full rounded-full bg-[var(--tl-blu)]"
 										style={{ width: `${fill}%` }}
 									/>
 								</span>
-								<span className="w-14 shrink-0 text-right font-bold font-mono text-sm">
+								<span className="w-14 shrink-0 text-right font-mono text-sm font-bold">
 									{players}
-									<span className="font-normal text-muted-foreground">
+									<span className="text-muted-foreground font-normal">
 										/{slots}
 									</span>
 								</span>
@@ -76,7 +76,7 @@ export function LiveBoard({ servers }: { servers: BrowserResponse | null }) {
 					})}
 				</ul>
 			) : (
-				<p className="mt-3 border-foreground/10 border-t pt-3 text-muted-foreground text-sm">
+				<p className="border-foreground/10 text-muted-foreground mt-3 border-t pt-3 text-sm">
 					No server is reporting right now. The server list shows every server
 					and when it last answered.
 				</p>

@@ -43,7 +43,7 @@ export function PersonChip({
 			<PersonAvatar person={person} />
 			<div className="min-w-0 leading-tight">
 				<div className="flex items-center gap-1.5">
-					<span className="truncate font-medium text-sm" style={{ color }}>
+					<span className="truncate text-sm font-medium" style={{ color }}>
 						{person.name}
 					</span>
 					{staff ? (

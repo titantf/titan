@@ -34,7 +34,7 @@ function PlusFact({ profile }: { profile: NonNullable<Detail["profile"]> }) {
 			return (
 				<>
 					<StaffTime date={plus.until} dateOnly relative={false} />
-					<span className="block text-muted-foreground text-xs">
+					<span className="text-muted-foreground block text-xs">
 						{dayCount(plus.daysLeft)} left
 					</span>
 				</>
@@ -123,7 +123,7 @@ export function StaffRolePanel({ data }: { data: Detail }) {
 						) : (
 							<>
 								<StaffTime date={staff.expiresAt} relative={false} />
-								<span className="block text-muted-foreground text-xs">
+								<span className="text-muted-foreground block text-xs">
 									{end.kind === "ended"
 										? "Ended"
 										: `${dayCount(end.daysLeft)} left`}
@@ -137,10 +137,10 @@ export function StaffRolePanel({ data }: { data: Detail }) {
 						</dt>
 						<dd className="mt-0.5 break-words">
 							{staffFlagsSummary(staff.flags)}
-							<span className="block text-muted-foreground text-xs">
+							<span className="text-muted-foreground block text-xs">
 								{immunitySummary(staff.flags)}
 							</span>
-							<span className="block text-muted-foreground text-xs tabular-nums">
+							<span className="text-muted-foreground block text-xs tabular-nums">
 								Flags {staff.flags || "none"}
 							</span>
 						</dd>

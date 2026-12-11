@@ -29,7 +29,7 @@ export function EventsNav() {
 							<Link
 								aria-current={active ? "page" : undefined}
 								className={cn(
-									"whitespace-nowrap border-b-2 px-2 py-2 text-muted-foreground transition-colors hover:text-foreground",
+									"text-muted-foreground hover:text-foreground border-b-2 px-2 py-2 whitespace-nowrap transition-colors",
 									active
 										? "border-foreground text-foreground"
 										: "border-transparent"

@@ -60,13 +60,13 @@ function PreviewPost({
 			<div className="min-w-0 flex-1">
 				<div className="flex items-center justify-between gap-2">
 					<span className="inline-flex min-w-0 items-center gap-1.5">
-						<span className="truncate font-medium text-sm">
+						<span className="truncate text-sm font-medium">
 							{bot.name.trim() || "Unnamed feed"}
 						</span>
 						<BotTag />
 					</span>
 					<RelativeTime
-						className="shrink-0 text-muted-foreground text-xs"
+						className="text-muted-foreground shrink-0 text-xs"
 						date={item.publishedAt}
 					/>
 				</div>
@@ -77,7 +77,7 @@ function PreviewPost({
 					item={item}
 				/>
 				{item.seen ? (
-					<p className="mt-1.5 text-muted-foreground text-xs">
+					<p className="text-muted-foreground mt-1.5 text-xs">
 						Posted before. A real check skips it.
 					</p>
 				) : null}
@@ -145,10 +145,10 @@ function TestPassed({
 	const fresh = result.items.filter((item) => !item.seen).length;
 	return (
 		<div className="space-y-3">
-			<div className="flex gap-2.5 rounded-xl bg-success/10 px-3.5 py-3">
+			<div className="bg-success/10 flex gap-2.5 rounded-xl px-3.5 py-3">
 				<CheckCircle2Icon
 					aria-hidden="true"
-					className="mt-0.5 size-4 shrink-0 text-success"
+					className="text-success mt-0.5 size-4 shrink-0"
 				/>
 				<div className="min-w-0 text-sm" role="status">
 					<p className="font-semibold">
@@ -160,7 +160,7 @@ function TestPassed({
 						KB in {(result.ms / 1000).toFixed(1)} s
 					</p>
 					{result.notes.length > 0 ? (
-						<ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-muted-foreground">
+						<ul className="text-muted-foreground mt-1.5 list-disc space-y-0.5 pl-4">
 							{result.notes.map((note) => (
 								<li key={note}>{note}</li>
 							))}
@@ -169,20 +169,20 @@ function TestPassed({
 				</div>
 			</div>
 			<div>
-				<h3 className="font-medium text-sm">As they would be posted</h3>
+				<h3 className="text-sm font-medium">As they would be posted</h3>
 				<p className="text-muted-foreground text-xs">
 					A preview only. A new feed posts nothing old: the bot starts with the
 					next item the source publishes.
 				</p>
 			</div>
 			{result.items.length > 0 ? (
-				<ul className="space-y-4 rounded-xl bg-background p-3">
+				<ul className="bg-background space-y-4 rounded-xl p-3">
 					{result.items.map((item, index) => (
 						<PreviewPost bot={bot} index={index} item={item} key={item.link} />
 					))}
 				</ul>
 			) : (
-				<p className="rounded-xl bg-tint px-3.5 py-3 text-muted-foreground text-sm">
+				<p className="bg-tint text-muted-foreground rounded-xl px-3.5 py-3 text-sm">
 					The feed is valid and has no items yet.
 				</p>
 			)}

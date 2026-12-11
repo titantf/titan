@@ -97,10 +97,10 @@ function Desk({
 		<header className="overflow-hidden rounded-3xl">
 			<div className="sd-desk grid items-end gap-6 px-5 pt-7 sm:px-8 sm:pt-9 md:grid-cols-[minmax(0,1fr)_15rem]">
 				<div className="min-w-0 pb-2 md:pb-20">
-					<p className="sd-desk-soft font-semibold text-sm">
+					<p className="sd-desk-soft text-sm font-semibold">
 						titan.tf, December {event.year}
 					</p>
-					<h1 className="mt-1 text-balance font-display font-extrabold text-[clamp(2.5rem,12vw,4.5rem)] uppercase leading-[0.9]">
+					<h1 className="font-display mt-1 text-[clamp(2.5rem,12vw,4.5rem)] leading-[0.9] font-extrabold text-balance uppercase">
 						Secret Santa
 					</h1>
 					<p className="mt-3 max-w-md text-[15px]">{stageLine(event)}</p>
@@ -124,7 +124,7 @@ function Desk({
 function Note({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<Panel title={title}>
-			<div className="max-w-prose space-y-2 text-muted-foreground">
+			<div className="text-muted-foreground max-w-prose space-y-2">
 				{children}
 			</div>
 		</Panel>
@@ -141,7 +141,7 @@ function outcomeNote(viewer: SantaViewer): ReactNode {
 					You were matched and wrapped nothing before gift submissions closed,
 					so there is no gift for you this year.
 				</p>
-				<p className="font-semibold text-foreground">
+				<p className="text-foreground font-semibold">
 					{viewer.banUntil
 						? `You cannot take part in Secret Santa until ${utcDate(viewer.banUntil)}.`
 						: "Staff lifted your Secret Santa ban: you can join the next event."}
@@ -292,7 +292,7 @@ function SantaBody({
 		return (
 			<Panel title="Secret Santa">
 				<h1 className="sr-only">Secret Santa</h1>
-				<p className="max-w-prose text-muted-foreground">
+				<p className="text-muted-foreground max-w-prose">
 					There is no Secret Santa event right now. It runs every December:
 					sign-ups open on 1 December.
 				</p>

@@ -82,11 +82,11 @@ function Template({
 /** How the website shows the same colours next to a name (both themes). */
 function OnTheWebsite({ children }: { children: ReactNode }) {
 	return (
-		<div className="rounded-xl bg-tint px-3 py-2.5">
-			<p className="font-display font-extrabold text-[11px] text-muted-foreground uppercase tracking-wide">
+		<div className="bg-tint rounded-xl px-3 py-2.5">
+			<p className="font-display text-muted-foreground text-[11px] font-extrabold tracking-wide uppercase">
 				On the website
 			</p>
-			<p className="mt-1 break-words font-medium text-sm">{children}</p>
+			<p className="mt-1 text-sm font-medium break-words">{children}</p>
 		</div>
 	);
 }

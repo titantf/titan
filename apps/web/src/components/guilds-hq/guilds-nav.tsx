@@ -42,7 +42,7 @@ export function GuildsNav({
 					<Link
 						aria-current={item.id === current ? "page" : undefined}
 						className={cn(
-							"-mb-px whitespace-nowrap border-b-2 px-2 py-2 text-muted-foreground transition-colors hover:text-foreground",
+							"text-muted-foreground hover:text-foreground -mb-px border-b-2 px-2 py-2 whitespace-nowrap transition-colors",
 							item.id === current
 								? "border-foreground text-foreground"
 								: "border-transparent"

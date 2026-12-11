@@ -42,7 +42,7 @@ export function CommentBox({
 		return (
 			<div
 				className={cn(
-					"flex min-h-11 items-end rounded-3xl bg-muted py-1 pr-1.5 pl-4",
+					"bg-muted flex min-h-11 items-end rounded-3xl py-1 pr-1.5 pl-4",
 					className
 				)}
 				data-comment-composer=""
@@ -55,7 +55,7 @@ export function CommentBox({
 	return (
 		<div
 			className={cn(
-				"flex scroll-mt-24 gap-3 rounded-2xl bg-muted/60",
+				"bg-muted/60 flex scroll-mt-24 gap-3 rounded-2xl",
 				compact ? "p-2.5" : "p-3",
 				className
 			)}
@@ -96,7 +96,7 @@ export function CommentSendArrow({
 			aria-disabled={!ready || undefined}
 			aria-label={label}
 			className={cn(
-				"relative mb-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-[opacity,transform] duration-150 ease-out after:absolute after:-inset-1.5 motion-reduce:transition-none",
+				"bg-foreground text-background relative mb-0.5 flex size-8 shrink-0 items-center justify-center rounded-full transition-[opacity,transform] duration-150 ease-out after:absolute after:-inset-1.5 motion-reduce:transition-none",
 				ready ? "active:scale-90" : "pointer-events-none opacity-40"
 			)}
 			onClick={ready ? onSend : undefined}
@@ -143,7 +143,7 @@ export function CommentBoxActions({
 				</Button>
 			) : null}
 			<Button
-				className="rounded-full bg-brand px-4 font-bold text-brand-foreground hover:bg-brand/90"
+				className="bg-brand text-brand-foreground hover:bg-brand/90 rounded-full px-4 font-bold"
 				disabled={!canSend || pending}
 				onClick={submit ? undefined : onSend}
 				size="sm"

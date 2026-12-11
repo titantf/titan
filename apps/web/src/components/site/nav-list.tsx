@@ -63,7 +63,7 @@ function Children({
 									"rail-row h-8 text-sm transition-colors",
 									FOCUS,
 									active
-										? "font-semibold text-foreground"
+										? "text-foreground font-semibold"
 										: "text-muted-foreground hover:text-foreground"
 								)}
 								href={child.href}
@@ -77,8 +77,8 @@ function Children({
 										className={cn(
 											"rounded-full",
 											active
-												? "size-2 bg-foreground"
-												: "size-1.5 bg-foreground/25"
+												? "bg-foreground size-2"
+												: "bg-foreground/25 size-1.5"
 										)}
 									/>
 								</span>
@@ -99,10 +99,10 @@ function Children({
 						<Link
 							aria-current={active ? "page" : undefined}
 							className={cn(
-								"block truncate rounded-full px-3 py-1.5 text-sm transition-colors hover:bg-muted",
+								"hover:bg-muted block truncate rounded-full px-3 py-1.5 text-sm transition-colors",
 								FOCUS,
 								active
-									? "font-semibold text-foreground"
+									? "text-foreground font-semibold"
 									: "text-muted-foreground hover:text-foreground"
 							)}
 							href={child.href}
@@ -169,7 +169,7 @@ function Row({
 		);
 	} else {
 		rowClass = cn(
-			"group flex items-center rounded-full transition-colors hover:bg-muted",
+			"group hover:bg-muted flex items-center rounded-full transition-colors",
 			FOCUS,
 			small
 				? "gap-3.5 px-3 py-2 text-[15px]"
@@ -386,7 +386,7 @@ export function NavList({
 								<ChevronDownIcon
 									aria-hidden="true"
 									className={cn(
-										"size-4 text-muted-foreground transition-transform",
+										"text-muted-foreground size-4 transition-transform",
 										moreOpen && "rotate-180"
 									)}
 								/>
@@ -411,7 +411,7 @@ export function NavList({
 							    leaves is what sets the groups of icons apart. */}
 							<h2
 								className={cn(
-									"pt-4 pb-1 font-bold font-display text-[13px] text-muted-foreground uppercase tracking-[0.1em]",
+									"font-display text-muted-foreground pt-4 pb-1 text-[13px] font-bold tracking-[0.1em] uppercase",
 									mode === "rail" ? "rail-label px-3.5" : "px-4"
 								)}
 								style={mode === "rail" ? order(at) : undefined}

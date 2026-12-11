@@ -120,7 +120,7 @@ export function DataTable<T>({
 		<div className="space-y-2">
 			{search ? (
 				<div className="relative max-w-xs">
-					<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+					<SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
 					<Input
 						aria-label={searchPlaceholder}
 						className="h-8 pl-8"
@@ -134,7 +134,7 @@ export function DataTable<T>({
 				</div>
 			) : null}
 			{/* A container, so the empty line below can take the visible width. */}
-			<div className="@container overflow-x-auto rounded-lg bg-card">
+			<div className="bg-card @container overflow-x-auto rounded-lg">
 				<Table className="text-[13px]">
 					<caption className="sr-only">{caption}</caption>
 					<TableHeader>
@@ -145,7 +145,7 @@ export function DataTable<T>({
 									<TableHead
 										aria-sort={ariaSort(c, sort)}
 										className={cn(
-											"h-8 whitespace-nowrap px-2 text-xs",
+											"h-8 px-2 text-xs whitespace-nowrap",
 											c.align === "right" && "text-right",
 											c.align === "center" && "text-center",
 											c.className
@@ -155,7 +155,7 @@ export function DataTable<T>({
 										{c.sort ? (
 											<button
 												className={cn(
-													"inline-flex items-center gap-1 hover:text-foreground",
+													"hover:text-foreground inline-flex items-center gap-1",
 													active && "text-foreground"
 												)}
 												onClick={() => toggle(c.id)}
@@ -181,13 +181,13 @@ export function DataTable<T>({
 						{visible.length === 0 ? (
 							<TableRow className="hover:bg-transparent">
 								<TableCell
-									className="p-0 text-muted-foreground"
+									className="text-muted-foreground p-0"
 									colSpan={columns.length}
 								>
 									{/* A wide board scrolls sideways on a phone. The line stays
 									    in the part on screen and wraps there, instead of being
 									    centred across every column and cut off at the edge. */}
-									<div className="sticky left-0 w-[100cqw] max-w-full whitespace-normal text-balance px-4 py-8 text-center">
+									<div className="sticky left-0 w-[100cqw] max-w-full px-4 py-8 text-center text-balance whitespace-normal">
 										{empty}
 									</div>
 								</TableCell>
@@ -201,7 +201,7 @@ export function DataTable<T>({
 									{columns.map((c) => (
 										<TableCell
 											className={cn(
-												"whitespace-nowrap px-2 py-1.5 tabular-nums",
+												"px-2 py-1.5 whitespace-nowrap tabular-nums",
 												c.align === "right" && "text-right",
 												c.align === "center" && "text-center",
 												c.className
@@ -223,7 +223,7 @@ export function DataTable<T>({
 				{statusText(filtered.length, current, pages)}
 			</p>
 			{pages > 1 ? (
-				<div className="flex items-center justify-between text-muted-foreground text-xs">
+				<div className="text-muted-foreground flex items-center justify-between text-xs">
 					<span>
 						{filtered.length.toLocaleString("en-US")} rows · page {current + 1}{" "}
 						of {pages}

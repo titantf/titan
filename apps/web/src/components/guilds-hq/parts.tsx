@@ -29,12 +29,12 @@ export function Panel({
 	return (
 		<section
 			aria-labelledby={id ? `${id}-title` : undefined}
-			className={cn("rounded-2xl border bg-card p-4 sm:p-5", className)}
+			className={cn("bg-card rounded-2xl border p-4 sm:p-5", className)}
 			id={id}
 		>
 			<div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
 				<h2
-					className="font-display font-extrabold text-xl uppercase leading-none"
+					className="font-display text-xl leading-none font-extrabold uppercase"
 					id={id ? `${id}-title` : undefined}
 				>
 					{title}
@@ -74,7 +74,7 @@ export function TagPlate({
 	return (
 		<span
 			className={cn(
-				"inline-flex h-5 shrink-0 items-center rounded border px-1 font-semibold text-[11px] text-muted-foreground uppercase leading-none tracking-wide",
+				"text-muted-foreground inline-flex h-5 shrink-0 items-center rounded border px-1 text-[11px] leading-none font-semibold tracking-wide uppercase",
 				className
 			)}
 		>
@@ -198,7 +198,7 @@ export function Moved({
 }) {
 	if (yesterday === null) {
 		return (
-			<span className="rounded bg-tint-strong px-1 font-semibold text-[10px] uppercase tracking-wide">
+			<span className="bg-tint-strong rounded px-1 text-[10px] font-semibold tracking-wide uppercase">
 				New
 			</span>
 		);
@@ -206,7 +206,7 @@ export function Moved({
 	const moved = placesMoved(position, yesterday);
 	if (moved === 0) {
 		return (
-			<span className="inline-flex items-center text-muted-foreground">
+			<span className="text-muted-foreground inline-flex items-center">
 				<MinusIcon aria-hidden="true" className="size-3.5" />
 				<span className="sr-only">Same place as {since}</span>
 			</span>
@@ -216,7 +216,7 @@ export function Moved({
 	return (
 		<span
 			className={cn(
-				"inline-flex items-center gap-0.5 font-semibold text-xs tabular-nums",
+				"inline-flex items-center gap-0.5 text-xs font-semibold tabular-nums",
 				up ? "text-success" : "text-destructive"
 			)}
 		>

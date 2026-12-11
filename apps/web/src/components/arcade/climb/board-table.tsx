@@ -18,14 +18,14 @@ import { classTitle } from "@/components/tf2/classes";
 function Row({ mine, row }: { mine: boolean; row: ClimbBoardRow }) {
 	return (
 		<TableRow className={cn(mine && "[&>td]:bg-brand/15")}>
-			<TableCell className="w-10 text-right text-muted-foreground tabular-nums">
+			<TableCell className="text-muted-foreground w-10 text-right tabular-nums">
 				{row.rank}
 			</TableCell>
 			<TableCell className="max-w-0">
 				<span className="flex min-w-0 items-center gap-2">
 					<PlayerCell player={row.player} />
 					{mine ? (
-						<span className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 font-bold text-[10px] text-brand-foreground uppercase leading-none">
+						<span className="bg-brand text-brand-foreground shrink-0 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-bold uppercase">
 							You
 						</span>
 					) : null}
@@ -37,7 +37,7 @@ function Row({ mine, row }: { mine: boolean; row: ClimbBoardRow }) {
 					<span className="sr-only sm:not-sr-only">{classTitle(row.cls)}</span>
 				</span>
 			</TableCell>
-			<TableCell className="w-16 text-right font-display font-extrabold text-base tabular-nums">
+			<TableCell className="font-display w-16 text-right text-base font-extrabold tabular-nums">
 				{row.floor}
 			</TableCell>
 		</TableRow>
@@ -64,7 +64,7 @@ export function BoardTable({
 		board.rows.some((r) => r.player.steamId === me.player.steamId);
 	if (board.rows.length === 0) {
 		return (
-			<p className="rounded-xl border border-dashed px-4 py-8 text-center text-muted-foreground text-sm">
+			<p className="text-muted-foreground rounded-xl border border-dashed px-4 py-8 text-center text-sm">
 				{empty}
 			</p>
 		);

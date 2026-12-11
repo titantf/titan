@@ -34,7 +34,7 @@ export function Prose({
 				proseClassName(size),
 				"[&_.embed]:aspect-video [&_.embed_iframe]:size-full [&_iframe]:rounded-md",
 				// [color: x] of legacy posts (the rich-text dialect, see RichText)
-				"[&_.text-danger]:text-destructive [&_.text-dark]:text-foreground [&_.text-info]:text-blue-500 [&_.text-light]:text-muted-foreground",
+				"[&_.text-danger]:text-destructive [&_.text-dark]:text-foreground [&_.text-light]:text-muted-foreground [&_.text-info]:text-blue-500",
 				SPOILER_CLASSES,
 				className
 			)}

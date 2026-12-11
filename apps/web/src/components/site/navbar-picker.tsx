@@ -42,7 +42,7 @@ export function NavbarPicker() {
 	return (
 		<div className="space-y-3 py-4">
 			<div className="space-y-0.5">
-				<p className="font-medium text-sm">Navigation bar</p>
+				<p className="text-sm font-medium">Navigation bar</p>
 				<p className="text-muted-foreground text-xs">
 					The menu down the side, and the bar at the bottom on a phone. Its
 					words and icons turn light or dark to stay readable on the colour.
@@ -64,7 +64,7 @@ export function NavbarPicker() {
 						aria-hidden="true"
 						className={cn(
 							SWATCH,
-							"border border-foreground/30 bg-background",
+							"border-foreground/30 bg-background border",
 							current === null && ACTIVE_SWATCH
 						)}
 					/>
@@ -99,7 +99,7 @@ export function NavbarPicker() {
 			{current ? (
 				<>
 					<div className="space-y-2 pt-2">
-						<p className="font-medium text-sm">Shade</p>
+						<p className="text-sm font-medium">Shade</p>
 						{/* biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own box and legend layout into the row. */}
 						<div
 							aria-label="Shade"
@@ -112,7 +112,7 @@ export function NavbarPicker() {
 									<button
 										aria-label={`Shade ${value}`}
 										aria-pressed={active}
-										className="group/nav flex flex-col items-center gap-1.5 rounded-2xl p-1.5 font-semibold text-muted-foreground text-xs tabular-nums outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-muted aria-pressed:text-foreground"
+										className="group/nav text-muted-foreground hover:bg-muted focus-visible:ring-ring aria-pressed:bg-muted aria-pressed:text-foreground flex flex-col items-center gap-1.5 rounded-2xl p-1.5 text-xs font-semibold tabular-nums transition-colors outline-none focus-visible:ring-2"
 										key={value}
 										onClick={() => pick({ shade: value })}
 										type="button"

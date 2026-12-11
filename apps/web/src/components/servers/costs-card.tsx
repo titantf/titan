@@ -81,9 +81,9 @@ export function CostsCard({ costs }: { costs: CostsResponse | null }) {
 						{others.map((o) => formatMoney(o.amount, o.currency)).join(", ")}
 					</p>
 				) : null}
-				<div className="h-2 overflow-hidden rounded-full bg-muted">
+				<div className="bg-muted h-2 overflow-hidden rounded-full">
 					<div
-						className="h-full rounded-full bg-foreground"
+						className="bg-foreground h-full rounded-full"
 						style={{ width: `${costs?.width ?? 5}%` }}
 					/>
 				</div>

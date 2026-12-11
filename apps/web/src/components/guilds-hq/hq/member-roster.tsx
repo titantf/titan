@@ -34,7 +34,7 @@ export function MemberRoster({
 						<PlayerFace player={member.player} />
 						<span className="min-w-0 flex-1">
 							<Link
-								className="block truncate font-medium text-sm hover:underline"
+								className="block truncate text-sm font-medium hover:underline"
 								href={`/u/${member.player.steamId}` as Route}
 								prefetch={false}
 							>
@@ -43,7 +43,7 @@ export function MemberRoster({
 									<span className="text-muted-foreground"> (you)</span>
 								) : null}
 							</Link>
-							<span className="block truncate text-muted-foreground text-xs">
+							<span className="text-muted-foreground block truncate text-xs">
 								{RANK_NAMES[member.rank]} · Joined{" "}
 								<time dateTime={member.joinedAt}>
 									{formatDate(member.joinedAt)}

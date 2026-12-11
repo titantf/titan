@@ -43,7 +43,7 @@ export function CollectionMosaic({
 }) {
 	const { cover, thumbnails } = card;
 	const frame = cn(
-		"relative aspect-square overflow-hidden rounded-lg bg-muted",
+		"bg-muted relative aspect-square overflow-hidden rounded-lg",
 		className
 	);
 	const ownCover = cover && cover !== thumbnails[0] ? cover : "";
@@ -58,7 +58,7 @@ export function CollectionMosaic({
 	if (thumbnails.length === 0) {
 		return (
 			<div className={frame}>
-				<LibraryIcon className="absolute inset-0 m-auto size-8 text-muted-foreground" />
+				<LibraryIcon className="text-muted-foreground absolute inset-0 m-auto size-8" />
 			</div>
 		);
 	}
@@ -89,7 +89,7 @@ export function CollectionCounts({
 	return (
 		<p
 			className={cn(
-				"flex items-center gap-3 text-muted-foreground text-xs tabular-nums",
+				"text-muted-foreground flex items-center gap-3 text-xs tabular-nums",
 				className
 			)}
 		>
@@ -155,7 +155,7 @@ export function CollectionCard({
 	const Title = level === 2 ? "h2" : "h3";
 	return (
 		<Link
-			className="group flex flex-col gap-2 rounded-xl bg-card p-2 transition-colors hover:bg-tint-strong"
+			className="group bg-card hover:bg-tint-strong flex flex-col gap-2 rounded-xl p-2 transition-colors"
 			href={`/workshop/collections/${card.id}` as Route}
 		>
 			<div className="relative">
@@ -165,8 +165,8 @@ export function CollectionCard({
 				</div>
 			</div>
 			<div className="min-w-0 space-y-1 px-1 pb-1">
-				<Title className="truncate font-medium text-sm">{card.title}</Title>
-				<p className="truncate text-muted-foreground text-xs">
+				<Title className="truncate text-sm font-medium">{card.title}</Title>
+				<p className="text-muted-foreground truncate text-xs">
 					by {card.author.name}
 				</p>
 				<CollectionCounts card={card} />

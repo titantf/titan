@@ -192,10 +192,10 @@ export function LobbyView(props: LobbyViewProps) {
 				view={props.view}
 			/>
 
-			<p className="text-center text-muted-foreground text-sm">
+			<p className="text-muted-foreground text-center text-sm">
 				Looking for Mann vs. Machine? It now runs on{" "}
 				<a
-					className="font-medium text-foreground underline-offset-4 hover:underline"
+					className="text-foreground font-medium underline-offset-4 hover:underline"
 					href={RENOWN_URL}
 					rel="noopener"
 					target="_blank"

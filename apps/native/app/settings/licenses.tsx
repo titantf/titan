@@ -12,11 +12,11 @@ export default function LicensesScreen() {
 	const [open, setOpen] = useState<string | null>(null);
 	return (
 		<FlatList
-			className="flex-1 bg-background"
+			className="bg-background flex-1"
 			data={entries}
 			keyExtractor={(e) => `${e.name}@${e.version}`}
 			ListHeaderComponent={
-				<Text className="px-4 pt-4 pb-2 text-muted text-sm">
+				<Text className="text-muted px-4 pt-4 pb-2 text-sm">
 					titan.tf includes the following open-source packages. Tap one to read
 					its license.
 				</Text>
@@ -33,14 +33,14 @@ export default function LicensesScreen() {
 							className="px-4 py-3 active:opacity-60"
 							onPress={() => setOpen(expanded ? null : id)}
 						>
-							<Text className="font-medium text-foreground">
+							<Text className="text-foreground font-medium">
 								{item.name} {item.version}
 							</Text>
 							<Text className="text-muted text-xs">{item.license}</Text>
 						</Pressable>
 						{expanded ? (
 							<Text
-								className="px-4 pb-4 font-mono text-foreground text-xs"
+								className="text-foreground px-4 pb-4 font-mono text-xs"
 								selectable
 							>
 								{item.texts.length > 0

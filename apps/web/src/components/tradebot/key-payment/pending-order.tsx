@@ -72,11 +72,11 @@ export function PendingOrder({
 		>
 			<CardContent className="space-y-4">
 				<div>
-					<p className="mb-1 text-muted-foreground text-xs uppercase tracking-wide">
+					<p className="text-muted-foreground mb-1 text-xs tracking-wide uppercase">
 						Your order code
 					</p>
-					<div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2">
-						<span className="flex-1 font-mono font-semibold text-lg tracking-wider">
+					<div className="bg-muted/40 flex items-center gap-2 rounded-lg border px-3 py-2">
+						<span className="flex-1 font-mono text-lg font-semibold tracking-wider">
 							{order.code}
 						</span>
 						<CopyButton label="Copy order code" value={order.code} />

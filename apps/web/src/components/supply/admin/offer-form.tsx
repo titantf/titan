@@ -196,7 +196,7 @@ export function OfferForm({
 					<div className="grid gap-4 sm:grid-cols-2">
 						{editing ? null : (
 							<fieldset className="space-y-1">
-								<legend className="font-medium text-sm">Paid in</legend>
+								<legend className="text-sm font-medium">Paid in</legend>
 								<div className="flex gap-2">
 									{(["credits", "gems"] as const).map((currency) => (
 										<Button

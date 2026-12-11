@@ -51,7 +51,7 @@ export function RoleCrest({
 	return (
 		<span
 			className={cn(
-				"inline-flex h-4 shrink-0 items-center gap-[3px] rounded-[5px] pr-[5px] pl-[3px] font-semibold text-[10px] uppercase leading-none tracking-wide",
+				"inline-flex h-4 shrink-0 items-center gap-[3px] rounded-[5px] pr-[5px] pl-[3px] text-[10px] leading-none font-semibold tracking-wide uppercase",
 				CHIP[kind],
 				className
 			)}

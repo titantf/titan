@@ -86,7 +86,7 @@ export function RemoveDialog({
 							value={note}
 						/>
 					</div>
-					<div className="flex items-center justify-between gap-3 rounded-lg bg-muted/60 px-3 py-2.5">
+					<div className="bg-muted/60 flex items-center justify-between gap-3 rounded-lg px-3 py-2.5">
 						<Label htmlFor="mod-remove-notify">
 							Tell the author why it was removed
 						</Label>

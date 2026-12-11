@@ -100,7 +100,7 @@ export function ItemTile({
 				size === "lg" && "size-28",
 				missing && "border-dashed opacity-40 grayscale",
 				selected &&
-					"ring-2 ring-foreground ring-offset-2 ring-offset-background",
+					"ring-foreground ring-offset-background ring-2 ring-offset-2",
 				!onClick && "cursor-default"
 			)}
 			{...(interactive
@@ -115,7 +115,7 @@ export function ItemTile({
 				src={item.image}
 			/>
 			{item.limited ? (
-				<span className="absolute top-0.5 left-0.5 rounded bg-foreground px-1 font-mono text-[9px] text-background uppercase">
+				<span className="bg-foreground text-background absolute top-0.5 left-0.5 rounded px-1 font-mono text-[9px] uppercase">
 					Ltd
 				</span>
 			) : null}
@@ -127,7 +127,7 @@ export function ItemTile({
 				{favourite ? <HeartIcon className="size-full fill-current" /> : null}
 			</PopIcon>
 			{count && count > 1 ? (
-				<span className="absolute top-0.5 right-0.5 rounded bg-background/90 px-1 font-mono text-[10px] tabular-nums">
+				<span className="bg-background/90 absolute top-0.5 right-0.5 rounded px-1 font-mono text-[10px] tabular-nums">
 					x{count}
 				</span>
 			) : null}
@@ -145,7 +145,7 @@ export function ItemTile({
 					{item.quality} <ColouredText text={item.name} />
 				</p>
 				{item.description ? (
-					<p className="mt-1 whitespace-pre-line text-muted-foreground text-xs">
+					<p className="text-muted-foreground mt-1 text-xs whitespace-pre-line">
 						{item.description}
 					</p>
 				) : null}
@@ -169,7 +169,7 @@ export function RandomTile({
 					<button
 						aria-label="Random Item"
 						className={cn(
-							"flex aspect-square items-center justify-center rounded-md border-2 border-dashed bg-muted/40 hover:bg-muted",
+							"bg-muted/40 hover:bg-muted flex aspect-square items-center justify-center rounded-md border-2 border-dashed",
 							size === "sm" ? "size-14" : "size-20"
 						)}
 						onClick={onClick}
@@ -177,11 +177,11 @@ export function RandomTile({
 					/>
 				}
 			>
-				<ShuffleIcon className="size-6 text-muted-foreground" />
+				<ShuffleIcon className="text-muted-foreground size-6" />
 			</TooltipTrigger>
 			<TooltipContent className="max-w-64">
 				<p className="font-medium">Random Item</p>
-				<p className="mt-1 text-muted-foreground text-xs">
+				<p className="text-muted-foreground mt-1 text-xs">
 					This loadout slot picks one of your favourite items that fit it right
 					away, and again every time you connect. You can favourite items from
 					your inventory.

@@ -54,8 +54,8 @@ export function DownloadCard({ item }: { item: Download }) {
 						) : null}
 						{item.install ? (
 							<div className="min-w-0 space-y-1.5">
-								<h3 className="font-medium text-sm">How to install</h3>
-								<ol className="list-decimal space-y-1 pl-5 text-muted-foreground text-sm">
+								<h3 className="text-sm font-medium">How to install</h3>
+								<ol className="text-muted-foreground list-decimal space-y-1 pl-5 text-sm">
 									{item.install.map((step, i) => (
 										// biome-ignore lint/suspicious/noArrayIndexKey: fixed steps that never reorder
 										<li key={i}>{step}</li>

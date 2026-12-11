@@ -72,10 +72,10 @@ function Locker({
 			aria-disabled={locked || matched || first}
 			aria-label={`Locker ${index + 1}: ${spoken}`}
 			className={cn(
-				"relative aspect-[3/4] overflow-hidden rounded-lg bg-[#e9dfc8] outline-none [perspective:500px] focus-visible:ring-3 focus-visible:ring-ring",
-				matched && "ring-2 ring-success",
-				first && "ring-2 ring-brand",
-				missed && "ring-2 ring-destructive"
+				"focus-visible:ring-ring relative aspect-[3/4] overflow-hidden rounded-lg bg-[#e9dfc8] outline-none [perspective:500px] focus-visible:ring-3",
+				matched && "ring-success ring-2",
+				first && "ring-brand ring-2",
+				missed && "ring-destructive ring-2"
 			)}
 			data-autofocus={index === 0 ? "" : undefined}
 			data-locker={index}
@@ -93,7 +93,7 @@ function Locker({
 							src={itemImageUrl(KINDS[kind].image)}
 							width={96}
 						/>
-						<span className="font-semibold text-[#2a2f36] text-[11px] leading-tight sm:text-xs">
+						<span className="text-[11px] leading-tight font-semibold text-[#2a2f36] sm:text-xs">
 							{KINDS[kind].name}
 						</span>
 					</>
@@ -106,7 +106,7 @@ function Locker({
 				<LockerDoor number={index + 1} team={index < COLUMNS ? "red" : "blu"} />
 			</span>
 			{matched ? (
-				<span className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-success text-background">
+				<span className="bg-success text-background absolute top-1 right-1 flex size-5 items-center justify-center rounded-full">
 					<CheckIcon aria-hidden="true" className="size-3.5" />
 				</span>
 			) : null}
@@ -166,13 +166,13 @@ export function LockerMatchBoard({
 			<dl className="flex justify-center gap-8 text-center">
 				<div>
 					<dt className="text-muted-foreground text-xs">Pairs found</dt>
-					<dd className="font-display font-extrabold text-2xl tabular-nums leading-none">
+					<dd className="font-display text-2xl leading-none font-extrabold tabular-nums">
 						{board.pairs} of {PAIRS}
 					</dd>
 				</div>
 				<div>
 					<dt className="text-muted-foreground text-xs">Tries left</dt>
-					<dd className="font-display font-extrabold text-2xl tabular-nums leading-none">
+					<dd className="font-display text-2xl leading-none font-extrabold tabular-nums">
 						{board.triesLeft}
 					</dd>
 				</div>

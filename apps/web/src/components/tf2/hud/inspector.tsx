@@ -90,7 +90,7 @@ function PartList({
 	}
 	return (
 		<div className="space-y-1.5">
-			<h4 className="font-medium text-muted-foreground text-xs uppercase">
+			<h4 className="text-muted-foreground text-xs font-medium uppercase">
 				Parts
 			</h4>
 			<div className="flex flex-wrap gap-1.5">
@@ -135,7 +135,7 @@ export function Inspector({
 				: resetElement(current, panel.target.screen, panel.target.element)
 		);
 	return (
-		<div className="space-y-3 rounded-xl bg-card p-3">
+		<div className="bg-card space-y-3 rounded-xl p-3">
 			<div className="flex items-center gap-2">
 				{isPart ? (
 					<Button
@@ -148,7 +148,7 @@ export function Inspector({
 						<ArrowLeftIcon />
 					</Button>
 				) : null}
-				<h3 className="min-w-0 flex-1 truncate font-display font-extrabold uppercase">
+				<h3 className="font-display min-w-0 flex-1 truncate font-extrabold uppercase">
 					{panelName(panel)}
 				</h3>
 				<Button disabled={!changed} onClick={reset} size="sm" variant="outline">

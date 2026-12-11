@@ -329,17 +329,17 @@ export function FunctionPicker({
 	return (
 		<>
 			<fieldset className="space-y-3 sm:col-span-2" disabled={locked}>
-				<legend className="font-medium text-sm">Kind</legend>
+				<legend className="text-sm font-medium">Kind</legend>
 				{ITEM_KIND_GROUPS.map((group) => (
 					<div className="flex flex-wrap items-center gap-1.5" key={group}>
-						<span className="w-full text-muted-foreground text-xs sm:w-28">
+						<span className="text-muted-foreground w-full text-xs sm:w-28">
 							{ITEM_KIND_GROUP_LABEL[group]}
 						</span>
 						{ITEM_KINDS.filter((kind) => kind.group === group).map((kind) => (
 							<button
 								aria-pressed={form.kind === kind.id}
 								className={cn(
-									"h-8 rounded-full px-3 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
+									"focus-visible:ring-ring h-8 rounded-full px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60",
 									form.kind === kind.id
 										? "bg-foreground text-background"
 										: "bg-tint text-muted-foreground hover:bg-tint-strong hover:text-foreground"
@@ -381,15 +381,15 @@ export function FunctionPicker({
 				</Field>
 			) : null}
 			{path ? (
-				<div className="rounded-lg bg-tint p-3 text-sm sm:col-span-2">
+				<div className="bg-tint rounded-lg p-3 text-sm sm:col-span-2">
 					<p className="font-medium">The game plays this file</p>
 					<p className="mt-0.5 break-all tabular-nums">{path}</p>
-					<p className="mt-1 text-muted-foreground">
+					<p className="text-muted-foreground mt-1">
 						The file must be in the content pack. Nothing is uploaded from here.
 					</p>
 				</div>
 			) : null}
-			<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs sm:col-span-2">
+			<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs sm:col-span-2">
 				<span className="min-w-0 break-all">
 					Function:{" "}
 					<span className="text-foreground tabular-nums">

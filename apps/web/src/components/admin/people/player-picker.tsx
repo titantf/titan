@@ -67,7 +67,7 @@ function Results({
 	});
 	if (!(data || isPending)) {
 		return (
-			<div className="space-y-2 rounded-lg bg-tint p-3 text-sm">
+			<div className="bg-tint space-y-2 rounded-lg p-3 text-sm">
 				<p>{errorMessage(error, "The search did not work.")}</p>
 				<Button onClick={() => refetch()} size="sm" variant="outline">
 					Try again
@@ -79,7 +79,7 @@ function Results({
 		<QueryView
 			data={data}
 			empty={
-				<p className="rounded-lg bg-tint p-3 text-muted-foreground text-sm">
+				<p className="bg-tint text-muted-foreground rounded-lg p-3 text-sm">
 					No players found. Check the spelling, or paste the SteamID.
 				</p>
 			}
@@ -95,7 +95,7 @@ function Results({
 						return (
 							<li key={u.id}>
 								<button
-									className="flex w-full items-center justify-between gap-3 rounded-lg p-2 text-left outline-none hover:bg-tint focus-visible:bg-tint focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60"
+									className="hover:bg-tint focus-visible:bg-tint focus-visible:ring-ring flex w-full items-center justify-between gap-3 rounded-lg p-2 text-left outline-none focus-visible:ring-2 disabled:pointer-events-none disabled:opacity-60"
 									disabled={self}
 									onClick={() => onPick(u)}
 									type="button"

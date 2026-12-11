@@ -26,9 +26,9 @@ export function SupportTabs() {
 			{LINKS.map((l) => (
 				<Link
 					className={cn(
-						"relative whitespace-nowrap rounded-md px-2.5 py-1.5 text-muted-foreground text-sm transition-colors hover:text-foreground",
+						"text-muted-foreground hover:text-foreground relative rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap transition-colors",
 						active?.href === l.href &&
-							"text-foreground after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:bg-foreground"
+							"text-foreground after:bg-foreground after:absolute after:inset-x-2 after:-bottom-px after:h-0.5"
 					)}
 					href={l.href}
 					key={l.href}

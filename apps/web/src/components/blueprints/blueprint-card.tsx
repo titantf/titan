@@ -36,8 +36,8 @@ function StatusLine({ status }: { status: BlueprintStatus }) {
 	}
 	if (status.times > 0) {
 		return (
-			<span className="flex items-center gap-1.5 text-foreground">
-				<CheckIcon aria-hidden="true" className="size-3.5 text-success" />
+			<span className="text-foreground flex items-center gap-1.5">
+				<CheckIcon aria-hidden="true" className="text-success size-3.5" />
 				You have everything
 				{status.limit === null ? "" : `, ${status.limit} left today`}
 			</span>
@@ -77,13 +77,13 @@ export function BlueprintCard({
 	const ready = Boolean(status && status.times > 0);
 	return (
 		<button
-			className="flex h-full w-full flex-col rounded-2xl bg-card p-4 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring"
+			className="bg-card hover:bg-muted focus-visible:ring-ring flex h-full w-full flex-col rounded-2xl p-4 text-left transition-colors outline-none focus-visible:ring-3"
 			onClick={onOpen}
 			type="button"
 		>
 			<span className="flex w-full items-start justify-between gap-3">
 				<span className="min-w-0">
-					<span className="block text-muted-foreground text-xs">
+					<span className="text-muted-foreground block text-xs">
 						{sheetNumber(blueprint.number)} ·{" "}
 						{CATEGORY_LABEL[blueprint.category]}
 					</span>
@@ -91,10 +91,10 @@ export function BlueprintCard({
 				</span>
 				{ready && status ? (
 					<span className="shrink-0 text-right">
-						<span className="block font-display font-extrabold text-2xl text-brand-text tabular-nums leading-none">
+						<span className="font-display text-brand-text block text-2xl leading-none font-extrabold tabular-nums">
 							× {status.times}
 						</span>
-						<span className="block text-[11px] text-muted-foreground">
+						<span className="text-muted-foreground block text-[11px]">
 							craftable now
 						</span>
 					</span>
@@ -114,7 +114,7 @@ export function BlueprintCard({
 								{input.item ? (
 									<ItemImg alt="" image={input.item.image} size={44} />
 								) : (
-									<span className="font-semibold text-[10px] uppercase">
+									<span className="text-[10px] font-semibold uppercase">
 										{input.same ? "Same" : "Any"}
 									</span>
 								)}
@@ -136,7 +136,7 @@ export function BlueprintCard({
 						<ItemImg alt="" image={output.item.image} size={56} />
 					) : (
 						<span
-							className="font-display font-extrabold text-3xl leading-none"
+							className="font-display text-3xl leading-none font-extrabold"
 							style={{ color: qualityColor(quality) }}
 						>
 							?
@@ -153,7 +153,7 @@ export function BlueprintCard({
 				{outputPhrase(output)}
 			</span>
 			{status ? (
-				<span className="mt-auto block pt-3 text-muted-foreground text-xs">
+				<span className="text-muted-foreground mt-auto block pt-3 text-xs">
 					<StatusLine status={status} />
 				</span>
 			) : null}

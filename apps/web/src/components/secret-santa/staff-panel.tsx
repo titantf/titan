@@ -51,9 +51,9 @@ function Numbers({ numbers }: { numbers: SantaNumbers }) {
 	return (
 		<dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
 			{NUMBER_LABELS.map(([key, label]) => (
-				<div className="rounded-xl bg-tint p-3" key={key}>
+				<div className="bg-tint rounded-xl p-3" key={key}>
 					<dt className="text-muted-foreground text-xs">{label}</dt>
-					<dd className="font-display font-extrabold text-3xl tabular-nums leading-none">
+					<dd className="font-display text-3xl leading-none font-extrabold tabular-nums">
 						{formatNumber(numbers[key])}
 					</dd>
 				</div>
@@ -88,7 +88,7 @@ function Grinches({ canLift }: { canLift: boolean }) {
 			<QueryView
 				data={list.data}
 				empty={
-					<p className="rounded-xl bg-tint p-3 text-muted-foreground text-sm">
+					<p className="bg-tint text-muted-foreground rounded-xl p-3 text-sm">
 						Nobody is banned from Secret Santa. Bans appear here when gift
 						submissions close.
 					</p>
@@ -104,7 +104,7 @@ function Grinches({ canLift }: { canLift: boolean }) {
 					<ul className="space-y-1.5">
 						{items.map((row) => (
 							<li
-								className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-tint px-3 py-2"
+								className="bg-tint flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl px-3 py-2"
 								key={row.id}
 							>
 								<div className="min-w-0">
@@ -180,7 +180,7 @@ function ReportedThread({ threadId }: { threadId: string }) {
 			<QueryView
 				data={thread.data}
 				empty={
-					<p className="rounded-xl bg-tint p-3 text-muted-foreground text-sm">
+					<p className="bg-tint text-muted-foreground rounded-xl p-3 text-sm">
 						This chat has no messages.
 					</p>
 				}
@@ -196,23 +196,23 @@ function ReportedThread({ threadId }: { threadId: string }) {
 					<div className="space-y-2">
 						<p className="text-muted-foreground text-sm">
 							Santa:{" "}
-							<span className="font-semibold text-foreground">
+							<span className="text-foreground font-semibold">
 								{chat.santa}
 							</span>
 							. Recipient:{" "}
-							<span className="font-semibold text-foreground">
+							<span className="text-foreground font-semibold">
 								{chat.recipient}
 							</span>
 							.
 						</p>
 						<ol className="space-y-1.5">
 							{chat.items.map((m) => (
-								<li className="rounded-xl bg-tint px-3 py-2" key={m.id}>
+								<li className="bg-tint rounded-xl px-3 py-2" key={m.id}>
 									<p className="text-muted-foreground text-xs">
 										{m.author} ({m.from === "santa" ? "Santa" : "recipient"}),{" "}
 										{formatDateTime(m.createdAt)}
 									</p>
-									<p className="whitespace-pre-wrap break-words">{m.text}</p>
+									<p className="break-words whitespace-pre-wrap">{m.text}</p>
 								</li>
 							))}
 						</ol>
@@ -245,16 +245,16 @@ export function StaffPanel({
 	return (
 		<section
 			aria-labelledby="sd-staff"
-			className="space-y-5 rounded-2xl bg-card p-4 sm:p-6"
+			className="bg-card space-y-5 rounded-2xl p-4 sm:p-6"
 		>
 			<div>
 				<h2
-					className="font-display font-extrabold text-2xl uppercase leading-none"
+					className="font-display text-2xl leading-none font-extrabold uppercase"
 					id="sd-staff"
 				>
 					Staff
 				</h2>
-				<p className="mt-1 text-muted-foreground text-sm">
+				<p className="text-muted-foreground mt-1 text-sm">
 					Only staff see this part. Every change here is written to the staff
 					log with your reason.
 				</p>
@@ -282,7 +282,7 @@ export function StaffPanel({
 					<div className="space-y-5">
 						{numbers ? <Numbers numbers={numbers} /> : null}
 						{seed ? (
-							<p className="break-all text-muted-foreground text-xs">
+							<p className="text-muted-foreground text-xs break-all">
 								Match seed (replays the draw): {seed}
 							</p>
 						) : null}

@@ -82,7 +82,7 @@ export default async function CandidatesPage({
 				))}
 			</nav>
 			{viewer ? (
-				<p className="mb-4 text-muted-foreground text-sm">
+				<p className="text-muted-foreground mb-4 text-sm">
 					{viewer.canSupport
 						? `You're backing ${viewer.activeSupports} of the ${SUPPORT_RULES.maxActiveSupports} candidates you can back at once.`
 						: viewer.reason}
@@ -101,9 +101,9 @@ export default async function CandidatesPage({
 					))}
 				</div>
 			) : (
-				<p className="rounded-2xl bg-tint p-5 text-muted-foreground text-sm">
+				<p className="bg-tint text-muted-foreground rounded-2xl p-5 text-sm">
 					Nobody is running right now.{" "}
-					<Link className="font-medium text-foreground underline" href="/apply">
+					<Link className="text-foreground font-medium underline" href="/apply">
 						Be the first.
 					</Link>
 				</p>

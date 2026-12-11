@@ -25,12 +25,12 @@ export function DailyCard() {
 	const streak =
 		typeof profile.activityStreak === "number" ? profile.activityStreak : 0;
 	return (
-		<section className="rounded-2xl bg-muted/60 p-4">
+		<section className="bg-muted/60 rounded-2xl p-4">
 			<div className="mb-3 flex items-baseline justify-between gap-3">
-				<h2 className="font-display font-extrabold text-[22px] uppercase leading-none">
+				<h2 className="font-display text-[22px] leading-none font-extrabold uppercase">
 					Daily tasks
 				</h2>
-				<span className="shrink-0 font-semibold text-brand-text text-xs">
+				<span className="text-brand-text shrink-0 text-xs font-semibold">
 					Streak day {Math.max(1, streak)} of 7
 				</span>
 			</div>
@@ -49,9 +49,9 @@ export function DailyCard() {
 							>
 								{t.label}
 							</span>
-							<span className="flex items-center gap-1 text-muted-foreground text-xs">
+							<span className="text-muted-foreground flex items-center gap-1 text-xs">
 								{done ? (
-									<CheckIcon className="size-4 text-success" />
+									<CheckIcon className="text-success size-4" />
 								) : (
 									t.reward
 								)}
@@ -61,7 +61,7 @@ export function DailyCard() {
 				})}
 			</ul>
 			<Link
-				className="mt-3 inline-block font-semibold text-brand-text text-xs hover:underline"
+				className="text-brand-text mt-3 inline-block text-xs font-semibold hover:underline"
 				href={"/dailies" as Route}
 			>
 				All daily tasks

@@ -23,10 +23,10 @@ import { slotLabel, slotShortLabel } from "./types";
 /** The picture of what a slot holds: the tag in its own colour, or a mark. */
 export function TagPicture({ value }: { value: SlotValue }) {
 	if (value === null) {
-		return <PlusIcon className="size-5 text-muted-foreground" />;
+		return <PlusIcon className="text-muted-foreground size-5" />;
 	}
 	if (value === "random") {
-		return <ShuffleIcon className="size-6 text-muted-foreground" />;
+		return <ShuffleIcon className="text-muted-foreground size-6" />;
 	}
 	return (
 		<ItemImg
@@ -97,21 +97,21 @@ export function NameCard({
 	return (
 		<section
 			aria-label="Your name and its tags"
-			className="min-w-0 scroll-mt-24 space-y-3 rounded-lg bg-tint p-3 md:col-span-2"
+			className="bg-tint min-w-0 scroll-mt-24 space-y-3 rounded-lg p-3 md:col-span-2"
 			id="name"
 		>
 			<div className="flex items-center justify-between gap-2">
-				<h3 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+				<h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
 					Name
 				</h3>
-				<span className="rounded-full bg-tint px-2 py-0.5 font-medium text-[10px] text-muted-foreground">
+				<span className="bg-tint text-muted-foreground rounded-full px-2 py-0.5 text-[10px] font-medium">
 					In game and on the site, preset {PRESETS[preset]}
 				</span>
 			</div>
 			<div className="flex flex-wrap items-start gap-x-6 gap-y-3">
 				<div className="flex min-w-0 items-start gap-3">
 					{tile("front")}
-					<p className="flex h-20 min-w-0 items-center font-semibold text-xl tracking-tight">
+					<p className="flex h-20 min-w-0 items-center text-xl font-semibold tracking-tight">
 						<span className="truncate" style={nameColorStyle(self.nameColor)}>
 							{self.name}
 						</span>
@@ -122,7 +122,7 @@ export function NameCard({
 					// The page's own tiles: the same label line height as the tag tiles.
 					<div className="flex flex-wrap gap-2 leading-tight">{children}</div>
 				) : null}
-				<p className="max-w-sm text-muted-foreground text-xs lg:ml-auto lg:text-right">
+				<p className="text-muted-foreground max-w-sm text-xs lg:ml-auto lg:text-right">
 					{hasBackSlot
 						? "One tag before your name, one after it. The same tag cannot be in both."
 						: "A name tag goes before your name. A starred tag goes after it."}

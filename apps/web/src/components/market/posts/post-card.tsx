@@ -30,7 +30,7 @@ export function PostState({ post }: { post: TradePost }) {
 	return (
 		<span
 			className={cn(
-				"inline-flex h-6 items-center rounded-full px-2.5 font-medium text-xs",
+				"inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium",
 				traded
 					? "bg-success/15 text-success"
 					: "bg-tint-strong text-muted-foreground"
@@ -51,7 +51,7 @@ function Seam() {
 			aria-hidden="true"
 			className="z-10 -my-3 flex shrink-0 items-center justify-center md:-mx-3 md:my-0"
 		>
-			<span className="flex size-9 items-center justify-center rounded-full bg-brand text-brand-foreground">
+			<span className="bg-brand text-brand-foreground flex size-9 items-center justify-center rounded-full">
 				<ArrowRightIcon className="hidden size-5 md:block" />
 				<ArrowDownIcon className="size-5 md:hidden" />
 			</span>
@@ -117,7 +117,7 @@ export function PostCard({
 	return (
 		<article
 			aria-label={`Trade post by ${post.user.name}`}
-			className="space-y-3 rounded-xl bg-card p-3 sm:p-4"
+			className="bg-card space-y-3 rounded-xl p-3 sm:p-4"
 		>
 			<PostHalves
 				emptyHas={preview ? "Nothing picked yet." : undefined}
@@ -125,11 +125,11 @@ export function PostCard({
 				post={post}
 			/>
 			{post.notes ? (
-				<p className="line-clamp-3 whitespace-pre-line break-words text-sm">
+				<p className="line-clamp-3 text-sm break-words whitespace-pre-line">
 					{post.notes}
 				</p>
 			) : null}
-			<footer className="flex flex-wrap items-center gap-x-3 gap-y-2 text-muted-foreground text-xs">
+			<footer className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
 				<UserChip className="text-foreground" user={post.user} />
 				{preview ? (
 					<span>Bumped just now</span>
@@ -138,7 +138,7 @@ export function PostCard({
 				)}
 				<PostState post={post} />
 				{post.isOwner && post.offerCount ? (
-					<span className="inline-flex h-6 items-center rounded-full bg-brand/15 px-2.5 font-medium text-brand-text tabular-nums">
+					<span className="bg-brand/15 text-brand-text inline-flex h-6 items-center rounded-full px-2.5 font-medium tabular-nums">
 						{countLabel(post.offerCount, "offer")} waiting
 					</span>
 				) : null}

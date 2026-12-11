@@ -76,8 +76,8 @@ function PostAvatar({ post }: { post: FeedPost }) {
 	// System events without a person (or announcements) show an icon.
 	if (event && !(author && event.icon !== "newspaper")) {
 		return (
-			<div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/15">
-				<SystemIcon className="size-5 text-brand-text" name={event.icon} />
+			<div className="bg-brand/15 flex size-10 shrink-0 items-center justify-center rounded-full">
+				<SystemIcon className="text-brand-text size-5" name={event.icon} />
 			</div>
 		);
 	}
@@ -111,7 +111,7 @@ function PostHeading({ post }: { post: FeedPost }) {
 	if (event) {
 		return (
 			<Link
-				className="block font-bold text-[15px] leading-5 hover:underline"
+				className="block text-[15px] leading-5 font-bold hover:underline"
 				href={event.href as Route}
 			>
 				{event.title}
@@ -173,7 +173,7 @@ function PostActions({
 }) {
 	return (
 		<div
-			className="mt-1.5 -ml-2 flex items-center gap-1 text-muted-foreground"
+			className="text-muted-foreground mt-1.5 -ml-2 flex items-center gap-1"
 			data-post-actions=""
 		>
 			<LikeButton
@@ -232,7 +232,7 @@ function PostCorner({
 	timeClassName?: string;
 }) {
 	return (
-		<div className="flex shrink-0 items-center gap-1 text-muted-foreground text-xs">
+		<div className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">
 			<span className={cn("contents", timeClassName)}>
 				<PostWhen post={post} />
 			</span>
@@ -377,7 +377,7 @@ function PlainPostCard(props: PostCardProps) {
 	return (
 		<article
 			className={cn(
-				"rounded-2xl transition-colors hover:bg-muted/50",
+				"hover:bg-muted/50 rounded-2xl transition-colors",
 				className
 			)}
 			id={`post-${post.id}`}
@@ -389,7 +389,7 @@ function PlainPostCard(props: PostCardProps) {
 						<div className="min-w-0">
 							<PostHeading post={post} />
 							{stacked && author ? (
-								<p className="flex items-center gap-1 text-muted-foreground text-xs sm:hidden">
+								<p className="text-muted-foreground flex items-center gap-1 text-xs sm:hidden">
 									<span className="tabular-nums">Lv {author.level} ·</span>
 									<PostWhen post={post} />
 								</p>
@@ -402,12 +402,12 @@ function PlainPostCard(props: PostCardProps) {
 						/>
 					</div>
 					{event?.subtitle ? (
-						<p className="mt-0.5 text-[15px] text-muted-foreground leading-snug">
+						<p className="text-muted-foreground mt-0.5 text-[15px] leading-snug">
 							{event.subtitle}
 						</p>
 					) : null}
 					{DELETED_TEXT[deleted] ? (
-						<p className="mt-1 text-muted-foreground text-sm italic">
+						<p className="text-muted-foreground mt-1 text-sm italic">
 							{DELETED_TEXT[deleted]}
 						</p>
 					) : null}
@@ -440,7 +440,7 @@ function PlainPostCard(props: PostCardProps) {
 							tabIndex={-1}
 						>
 							<div
-								className="aspect-[16/7] bg-center bg-cover"
+								className="aspect-[16/7] bg-cover bg-center"
 								style={{
 									backgroundImage: `url(${JSON.stringify(event.banner)})`,
 								}}

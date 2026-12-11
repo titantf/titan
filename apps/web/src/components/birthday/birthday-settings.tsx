@@ -159,7 +159,7 @@ function Card({ settings }: { settings: BirthdaySettings }) {
 					</Button>
 				) : null}
 				{confirm ? (
-					<p className="mr-auto text-muted-foreground text-xs">
+					<p className="text-muted-foreground mr-auto text-xs">
 						{formatBirthday(draft)}? You can't change it for a year.
 					</p>
 				) : null}

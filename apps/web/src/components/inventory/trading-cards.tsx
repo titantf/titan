@@ -205,14 +205,14 @@ export function TradingCards({ query }: { query: string }) {
 							) : (
 								<button
 									aria-label={`Mystery Item ${r.slot}`}
-									className="flex size-28 items-center justify-center rounded-md border-2 border-dashed bg-muted/40 hover:bg-muted"
+									className="bg-muted/40 hover:bg-muted flex size-28 items-center justify-center rounded-md border-2 border-dashed"
 									key={r.slot}
 									onClick={() =>
 										setRevealed((prev) => new Set(prev).add(r.slot))
 									}
 									type="button"
 								>
-									<GiftIcon className="size-8 text-muted-foreground" />
+									<GiftIcon className="text-muted-foreground size-8" />
 								</button>
 							)
 						)}

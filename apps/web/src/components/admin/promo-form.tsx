@@ -43,7 +43,7 @@ export function RenownPromoForm({ initial }: { initial: SitePromo }) {
 			<div className="space-y-4 rounded-lg border p-4">
 				<div className="flex items-center justify-between gap-4">
 					<div className="space-y-0.5">
-						<label className="font-medium text-sm" htmlFor={switchId}>
+						<label className="text-sm font-medium" htmlFor={switchId}>
 							Show the Renown promo
 						</label>
 						<p className="text-muted-foreground text-xs">

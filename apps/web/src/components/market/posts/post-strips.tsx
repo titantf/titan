@@ -21,7 +21,7 @@ function StripRow({ post }: { post: TradePost }) {
 	return (
 		<li>
 			<Link
-				className="flex items-center gap-2 rounded-lg bg-tint p-2 text-sm outline-none hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
+				className="bg-tint hover:bg-tint-strong focus-visible:ring-ring flex items-center gap-2 rounded-lg p-2 text-sm outline-none focus-visible:ring-2"
 				href={postHref(post)}
 				prefetch={false}
 			>
@@ -39,7 +39,7 @@ function StripRow({ post }: { post: TradePost }) {
 					))}
 					<ArrowRightIcon
 						aria-label="wants"
-						className="size-4 text-muted-foreground"
+						className="text-muted-foreground size-4"
 						role="img"
 					/>
 					{wants.map((want, i) => (
@@ -87,9 +87,9 @@ function Strip({
 		return null;
 	}
 	return (
-		<section aria-label={title} className="space-y-2 rounded-xl bg-card p-3">
+		<section aria-label={title} className="bg-card space-y-2 rounded-xl p-3">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
-				<h2 className="font-semibold text-sm">{title}</h2>
+				<h2 className="text-sm font-semibold">{title}</h2>
 				<Link className="text-sm underline underline-offset-2" href={href}>
 					{posts.data.nextCursor ? "See all on the board" : "Open the board"}
 				</Link>

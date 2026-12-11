@@ -63,7 +63,7 @@ export function CountedFigures({
 			</svg>
 			{showText ? (
 				<span className="whitespace-nowrap tabular-nums">
-					<span className="font-semibold text-foreground">{counted}</span> of{" "}
+					<span className="text-foreground font-semibold">{counted}</span> of{" "}
 					{total} count
 				</span>
 			) : (

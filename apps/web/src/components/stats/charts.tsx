@@ -51,13 +51,13 @@ export function ChartData({
 }) {
 	return (
 		<details className="text-xs">
-			<summary className="w-fit cursor-pointer rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+			<summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring w-fit cursor-pointer rounded-sm outline-none focus-visible:ring-2">
 				Show data
 			</summary>
 			<div className="mt-2 max-h-64 overflow-auto rounded-md border">
 				<table className="w-full text-left">
 					<caption className="sr-only">{caption}</caption>
-					<thead className="sticky top-0 bg-card">
+					<thead className="bg-card sticky top-0">
 						<tr>
 							<th className="px-2 py-1 font-medium" scope="col">
 								Period
@@ -118,7 +118,7 @@ export function BarChart({
 		return (
 			<div
 				className={cn(
-					"flex items-center justify-center rounded-lg border border-dashed text-muted-foreground text-xs",
+					"text-muted-foreground flex items-center justify-center rounded-lg border border-dashed text-xs",
 					className
 				)}
 				style={{ height }}
@@ -167,7 +167,7 @@ export function BarChart({
 					</div>
 				))}
 			</div>
-			<div className="flex justify-between gap-2 text-[10px] text-muted-foreground">
+			<div className="text-muted-foreground flex justify-between gap-2 text-[10px]">
 				<span className="truncate">{data[0]?.label}</span>
 				<span className="truncate">{data.at(-1)?.label}</span>
 			</div>
@@ -195,7 +195,7 @@ export function AreaChart({
 	if (data.length < 2) {
 		return (
 			<div
-				className="flex items-center justify-center rounded-lg border border-dashed text-muted-foreground text-xs"
+				className="text-muted-foreground flex items-center justify-center rounded-lg border border-dashed text-xs"
 				style={{ height }}
 			>
 				No data
@@ -249,7 +249,7 @@ export function AreaChart({
 					);
 				})}
 			</svg>
-			<div className="flex justify-between gap-2 text-[10px] text-muted-foreground">
+			<div className="text-muted-foreground flex justify-between gap-2 text-[10px]">
 				<span>{formatLabel(data[0]?.label ?? "")}</span>
 				<span>peak {fmt(max)}</span>
 				<span>{formatLabel(data.at(-1)?.label ?? "")}</span>
@@ -270,7 +270,7 @@ function Legend({ series }: { series: Series[] }) {
 		return null;
 	}
 	return (
-		<div className="flex gap-3 text-[11px] text-muted-foreground">
+		<div className="text-muted-foreground flex gap-3 text-[11px]">
 			{series.map((s) => (
 				<span className="inline-flex items-center gap-1" key={s.key}>
 					<span

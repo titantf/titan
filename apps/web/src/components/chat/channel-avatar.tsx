@@ -57,7 +57,7 @@ export function ChannelAvatar({
 	const mark = channelMark(channel);
 	const s = SIZES[size];
 	const base = cn(
-		"grid shrink-0 place-items-center overflow-hidden rounded-full font-bold font-display leading-none",
+		"font-display grid shrink-0 place-items-center overflow-hidden rounded-full leading-none font-bold",
 		s.circle,
 		className
 	);

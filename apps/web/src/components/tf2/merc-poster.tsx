@@ -60,7 +60,7 @@ export function MercPoster({
 	return (
 		<div
 			className={cn(
-				"relative isolate aspect-square max-h-[min(76svh,40rem)] w-full overflow-hidden rounded-2xl bg-brand text-brand-foreground sm:aspect-[4/5]",
+				"bg-brand text-brand-foreground relative isolate aspect-square max-h-[min(76svh,40rem)] w-full overflow-hidden rounded-2xl sm:aspect-[4/5]",
 				className
 			)}
 			style={BACKDROP}
@@ -86,12 +86,12 @@ export function MercPoster({
 				</>
 			) : null}
 			<div className="pointer-events-none absolute inset-x-0 top-0 p-4 sm:p-5">
-				<p className="font-display font-extrabold text-[clamp(2.25rem,9vw,3.5rem)] uppercase leading-[0.9]">
+				<p className="font-display text-[clamp(2.25rem,9vw,3.5rem)] leading-[0.9] font-extrabold uppercase">
 					{title}
 				</p>
 				{name ? (
 					// On a plate of its own: a raised weapon often crosses this line.
-					<p className="mt-2 inline-block max-w-full truncate rounded-lg bg-brand-foreground px-2.5 py-1 font-semibold text-[15px] text-brand leading-tight">
+					<p className="bg-brand-foreground text-brand mt-2 inline-block max-w-full truncate rounded-lg px-2.5 py-1 text-[15px] leading-tight font-semibold">
 						{name}
 					</p>
 				) : null}
@@ -102,7 +102,7 @@ export function MercPoster({
 						className="pointer-events-none absolute inset-x-0 top-[24%] h-[58%] w-full"
 						tfClass={spec.cls}
 					/>
-					<p className="absolute inset-x-4 bottom-4 max-w-xs font-medium text-sm">
+					<p className="absolute inset-x-4 bottom-4 max-w-xs text-sm font-medium">
 						The 3D merc could not be drawn here. Your picks still work, and the
 						link still opens this loadout.
 					</p>

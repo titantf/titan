@@ -52,7 +52,7 @@ export function AdventBand({
 	return (
 		<Link
 			className={cn(
-				"group flex items-center gap-3 rounded-2xl bg-tint px-4 py-2 outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+				"group bg-tint hover:bg-tint-strong focus-visible:ring-ring flex items-center gap-3 rounded-2xl px-4 py-2 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset",
 				className
 			)}
 			href="/advent"
@@ -64,7 +64,7 @@ export function AdventBand({
 			</span>
 			<ArrowRightIcon
 				aria-hidden="true"
-				className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+				className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
 			/>
 		</Link>
 	);

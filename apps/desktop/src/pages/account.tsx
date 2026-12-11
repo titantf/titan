@@ -110,7 +110,7 @@ export function AccountPage() {
 						</div>
 						<div>
 							<h2 className="font-medium">Sign in with Steam</h2>
-							<p className="mt-1 text-muted-foreground text-sm">
+							<p className="text-muted-foreground mt-1 text-sm">
 								Opens titan.tf in your browser. Your session is stored in the
 								system keychain, never in plain files.
 							</p>
@@ -150,13 +150,13 @@ export function AccountPage() {
 					</Avatar>
 					<div>
 						<div className="flex items-center gap-2">
-							<h2 className="font-semibold text-lg">{me.user.name}</h2>
+							<h2 className="text-lg font-semibold">{me.user.name}</h2>
 							{me.plus ? <Badge>Titan+</Badge> : null}
 							{me.user.role === "user" ? null : (
 								<Badge variant="outline">{me.user.role}</Badge>
 							)}
 						</div>
-						<p className="selectable font-mono text-muted-foreground text-xs">
+						<p className="selectable text-muted-foreground font-mono text-xs">
 							{me.user.steamId}
 						</p>
 					</div>
@@ -171,7 +171,7 @@ export function AccountPage() {
 					<Stat label="Tokens" value={formatNumber(balances.tokens ?? 0)} />
 				</div>
 				<section className="space-y-2">
-					<h2 className="flex items-center gap-2 font-medium text-sm">
+					<h2 className="flex items-center gap-2 text-sm font-medium">
 						<BellIcon className="size-4" />
 						Unread notifications
 						<Badge variant="secondary">{me.unreadNotifications}</Badge>
@@ -183,12 +183,12 @@ export function AccountPage() {
 								key={n.id}
 							>
 								<div className="min-w-0">
-									<div className="font-medium text-sm">{n.title}</div>
-									<div className="truncate text-muted-foreground text-sm">
+									<div className="text-sm font-medium">{n.title}</div>
+									<div className="text-muted-foreground truncate text-sm">
 										{n.message}
 									</div>
 								</div>
-								<span className="shrink-0 text-muted-foreground text-xs">
+								<span className="text-muted-foreground shrink-0 text-xs">
 									{timeAgo(n.createdAt)}
 								</span>
 							</li>
@@ -213,7 +213,7 @@ export function AccountPage() {
 							</li>
 						) : null}
 						{notifications.data?.length === 0 ? (
-							<li className="px-4 py-6 text-center text-muted-foreground text-sm">
+							<li className="text-muted-foreground px-4 py-6 text-center text-sm">
 								You're all caught up.
 							</li>
 						) : null}

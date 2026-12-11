@@ -33,7 +33,7 @@ export function MarkdownField({
 	});
 	return (
 		<div className="overflow-hidden rounded-lg border">
-			<div className="flex gap-1 border-b bg-muted/40 p-1">
+			<div className="bg-muted/40 flex gap-1 border-b p-1">
 				{(["write", "preview"] as const).map((t) => (
 					<Button
 						key={t}

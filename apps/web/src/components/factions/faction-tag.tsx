@@ -50,7 +50,7 @@ export function FactionTag({
 			aria-label={label}
 			className={cn(
 				CHIP,
-				"hover:border-foreground/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
+				"hover:border-foreground/40 hover:text-foreground focus-visible:outline-ring focus-visible:outline-2",
 				className
 			)}
 			href={`/factions/${encodeURIComponent(faction.tag)}` as Route}

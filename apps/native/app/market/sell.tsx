@@ -109,11 +109,11 @@ function PriceForm({
 	};
 
 	return (
-		<View className="gap-3 rounded-lg border border-border bg-surface p-3">
+		<View className="border-border bg-surface gap-3 rounded-lg border p-3">
 			<View className="flex-row items-center gap-3">
 				<ItemThumb uri={entry.item.image} />
 				<View className="flex-1">
-					<Text className="font-medium text-foreground" numberOfLines={1}>
+					<Text className="text-foreground font-medium" numberOfLines={1}>
 						{entry.item.name}
 					</Text>
 					<Text className="text-muted text-xs">
@@ -171,7 +171,7 @@ function EntryRow({
 			accessibilityRole="radio"
 			accessibilityState={{ checked: selected, disabled: !listable }}
 			className={cn(
-				"flex-row items-center gap-3 border-border border-b px-4 py-3 active:opacity-60",
+				"border-border flex-row items-center gap-3 border-b px-4 py-3 active:opacity-60",
 				selected && "bg-surface",
 				!listable && "opacity-50"
 			)}
@@ -192,7 +192,7 @@ function EntryRow({
 			</View>
 			<View
 				className={cn(
-					"h-4 w-4 rounded-full border border-foreground",
+					"border-foreground h-4 w-4 rounded-full border",
 					selected && "bg-foreground"
 				)}
 			/>
@@ -228,7 +228,7 @@ export default function SellScreen() {
 
 	return (
 		<FlatList
-			className="flex-1 bg-background"
+			className="bg-background flex-1"
 			data={visible}
 			keyboardShouldPersistTaps="handled"
 			keyExtractor={(entry) => entry.inventoryItemId}

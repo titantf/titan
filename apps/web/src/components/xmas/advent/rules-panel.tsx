@@ -43,8 +43,8 @@ export function NextDoor({
 		: calendar.nextDoorAt;
 	if (calendar.phase === "keepsake" || !target) {
 		return (
-			<section className="rounded-3xl bg-card p-5">
-				<h2 className="font-semibold text-muted-foreground text-sm">
+			<section className="bg-card rounded-3xl p-5">
+				<h2 className="text-muted-foreground text-sm font-semibold">
 					{calendar.phase === "keepsake" ? "The calendar is over" : "Last door"}
 				</h2>
 				<p className="mt-1 text-[15px]">
@@ -56,14 +56,14 @@ export function NextDoor({
 		);
 	}
 	return (
-		<section className="rounded-3xl bg-card p-5">
-			<h2 className="font-semibold text-muted-foreground text-sm">
+		<section className="bg-card rounded-3xl p-5">
+			<h2 className="text-muted-foreground text-sm font-semibold">
 				{upcoming ? "The first door opens in" : "Next door in"}
 			</h2>
-			<p className="mt-1 font-display font-extrabold text-4xl uppercase leading-none">
+			<p className="font-display mt-1 text-4xl leading-none font-extrabold uppercase">
 				<Countdown onDone={onDue} to={target} />
 			</p>
-			<p className="mt-2 text-muted-foreground text-sm">
+			<p className="text-muted-foreground mt-2 text-sm">
 				A new door opens every day at 00:00 UTC.
 			</p>
 		</section>
@@ -74,8 +74,8 @@ export function NextDoor({
 export function RulesPanel({ calendar }: { calendar: AdventCalendarView }) {
 	const range = utcDayRange(calendar.firstDate, calendar.lastDate);
 	return (
-		<section className="rounded-3xl bg-card p-5">
-			<h2 className="font-display font-extrabold text-xl uppercase leading-none">
+		<section className="bg-card rounded-3xl p-5">
+			<h2 className="font-display text-xl leading-none font-extrabold uppercase">
 				How it works
 			</h2>
 			<ol className="mt-3 space-y-2 text-[15px]">
@@ -95,7 +95,7 @@ export function RulesPanel({ calendar }: { calendar: AdventCalendarView }) {
 				</li>
 			</ol>
 			{calendar.snow ? (
-				<p className="mt-3 rounded-xl bg-tint px-3 py-2 text-sm">
+				<p className="bg-tint mt-3 rounded-xl px-3 py-2 text-sm">
 					We started late, so the {calendar.snow.doors} doors before{" "}
 					{utcDayLabel(calendar.liveAt.slice(0, 10))} are snowed in: until{" "}
 					{utcDayLabel(calendar.snow.lastDate)}, each day you play{" "}
@@ -104,7 +104,7 @@ export function RulesPanel({ calendar }: { calendar: AdventCalendarView }) {
 			) : null}
 			<p className="mt-3 text-sm">
 				<a
-					className="font-semibold text-brand-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					className="text-brand-text focus-visible:ring-ring font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-2"
 					href={docsUrl("community/advent-calendar")}
 				>
 					Advent calendar rules in the docs

@@ -56,11 +56,11 @@ export function SlotTile({
 				<TooltipContent className="max-w-64">
 					<p className="font-medium">{ariaLabel}</p>
 					{tip ? (
-						<p className="mt-1 text-muted-foreground text-xs">{tip}</p>
+						<p className="text-muted-foreground mt-1 text-xs">{tip}</p>
 					) : null}
 				</TooltipContent>
 			</Tooltip>
-			<span className="line-clamp-2 w-full text-center text-[11px] text-muted-foreground leading-tight">
+			<span className="text-muted-foreground line-clamp-2 w-full text-center text-[11px] leading-tight">
 				{label}
 			</span>
 		</div>
@@ -112,7 +112,7 @@ export function ChoiceTile({
 					"disabled:cursor-not-allowed",
 					locked && "opacity-55 saturate-50",
 					selected &&
-						"ring-2 ring-foreground ring-offset-2 ring-offset-background"
+						"ring-foreground ring-offset-background ring-2 ring-offset-2"
 				)}
 				disabled={disabled}
 				onClick={onClick}
@@ -122,16 +122,16 @@ export function ChoiceTile({
 			>
 				{children}
 				{locked ? (
-					<span className="absolute top-1 right-1 grid size-4 place-items-center rounded-full bg-background/90">
+					<span className="bg-background/90 absolute top-1 right-1 grid size-4 place-items-center rounded-full">
 						<LockIcon aria-hidden className="size-2.5" />
 					</span>
 				) : null}
 			</button>
-			<span className="line-clamp-2 w-full text-center font-medium text-[11px] leading-tight">
+			<span className="line-clamp-2 w-full text-center text-[11px] leading-tight font-medium">
 				{name}
 			</span>
 			{sub ? (
-				<span className="-mt-1 w-full truncate text-center text-[10px] text-muted-foreground">
+				<span className="text-muted-foreground -mt-1 w-full truncate text-center text-[10px]">
 					{sub}
 				</span>
 			) : null}

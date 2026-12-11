@@ -49,14 +49,14 @@ export function ConvertRow({
 	return (
 		<div className="space-y-2">
 			{input}
-			<div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg bg-tint p-3 text-sm">
+			<div className="bg-tint grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg p-3 text-sm">
 				<div>
 					<p className="text-muted-foreground text-xs">You give</p>
 					<p className="tabular-nums">{give}</p>
 				</div>
 				<ArrowRightIcon
 					aria-hidden="true"
-					className="size-4 text-muted-foreground"
+					className="text-muted-foreground size-4"
 				/>
 				<div className="text-right">
 					<p className="text-muted-foreground text-xs">You get</p>
@@ -75,9 +75,9 @@ function SuccessNote({
 	label: string;
 }) {
 	return (
-		<div className="rounded-lg bg-tint p-3 text-sm" role="status">
+		<div className="bg-tint rounded-lg p-3 text-sm" role="status">
 			<p className="font-medium">{label}</p>
-			<p className="mt-1 break-all text-muted-foreground text-xs">
+			<p className="text-muted-foreground mt-1 text-xs break-all">
 				Reference {order.txHash}
 			</p>
 		</div>

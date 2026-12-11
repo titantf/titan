@@ -76,7 +76,7 @@ function AuthorRecordCard({ item }: { item: ModItem }) {
 							{author.name}
 						</Link>
 						{author.role ? (
-							<span className="rounded-full bg-sky-500/12 px-2 py-0.5 font-medium text-sky-700 text-xs capitalize dark:text-sky-300">
+							<span className="rounded-full bg-sky-500/12 px-2 py-0.5 text-xs font-medium text-sky-700 capitalize dark:text-sky-300">
 								{author.role}
 							</span>
 						) : null}
@@ -96,11 +96,11 @@ function AuthorRecordCard({ item }: { item: ModItem }) {
 			</div>
 			<dl className="mt-4 grid grid-cols-4 gap-2 text-center">
 				{stats.map((s) => (
-					<div className="rounded-lg bg-muted/60 px-1 py-2" key={s.label}>
-						<dt className="text-[11px] text-muted-foreground">{s.label}</dt>
+					<div className="bg-muted/60 rounded-lg px-1 py-2" key={s.label}>
+						<dt className="text-muted-foreground text-[11px]">{s.label}</dt>
 						<dd
 							className={cn(
-								"font-semibold text-base tabular-nums",
+								"text-base font-semibold tabular-nums",
 								s.tone ? "text-amber-700 dark:text-amber-300" : ""
 							)}
 						>
@@ -110,7 +110,7 @@ function AuthorRecordCard({ item }: { item: ModItem }) {
 				))}
 			</dl>
 			{r.banned || muted ? (
-				<p className="mt-3 rounded-lg bg-rose-500/10 px-3 py-2 text-rose-700 text-sm dark:text-rose-300">
+				<p className="mt-3 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-700 dark:text-rose-300">
 					{r.banned
 						? "Banned from the site."
 						: `Muted until ${formatDate(r.mutedUntil as string)}.`}
@@ -148,7 +148,7 @@ function Reports({ item }: { item: ModItem }) {
 							) : null}
 						</div>
 						{r.note ? (
-							<p className="mt-1 text-muted-foreground text-sm">{r.note}</p>
+							<p className="text-muted-foreground mt-1 text-sm">{r.note}</p>
 						) : null}
 					</div>
 				</li>
@@ -190,7 +190,7 @@ function RemoveMenu({
 						>
 							{REASON_LABEL[r]}
 							{r === top ? (
-								<span className="ml-auto text-muted-foreground text-xs">
+								<span className="text-muted-foreground ml-auto text-xs">
 									Most reported
 								</span>
 							) : null}
@@ -328,9 +328,9 @@ export function ModerationDetail({
 }) {
 	return (
 		<article aria-label={`${KIND_LABEL[item.kind]} by ${item.author.name}`}>
-			<header className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-sm">
+			<header className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
 				<KindIcon kind={item.kind} />
-				<span className="font-medium text-foreground">
+				<span className="text-foreground font-medium">
 					{KIND_LABEL[item.kind]}
 				</span>
 				<span aria-hidden="true">·</span>
@@ -349,8 +349,8 @@ export function ModerationDetail({
 			</header>
 
 			{item.status === "removed" && item.removal ? (
-				<div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-foreground/6 px-4 py-3 text-sm">
-					<Trash2Icon className="size-4 text-muted-foreground" />
+				<div className="bg-foreground/6 mt-3 flex flex-wrap items-center gap-2 rounded-xl px-4 py-3 text-sm">
+					<Trash2Icon className="text-muted-foreground size-4" />
 					<span>
 						Removed by <b>{item.removal.by.name}</b> for{" "}
 						<b>{REASON_LABEL[item.removal.reason]}</b>{" "}
@@ -362,7 +362,7 @@ export function ModerationDetail({
 
 			<div
 				className={cn(
-					"mt-3 rounded-xl border bg-card p-4 sm:p-5",
+					"bg-card mt-3 rounded-xl border p-4 sm:p-5",
 					item.status === "removed" ? "opacity-70" : ""
 				)}
 			>
@@ -375,12 +375,12 @@ export function ModerationDetail({
 					</span>
 				</div>
 				{item.title ? (
-					<h2 className="mb-2 font-bold text-lg leading-snug">{item.title}</h2>
+					<h2 className="mb-2 text-lg leading-snug font-bold">{item.title}</h2>
 				) : null}
-				<p className="whitespace-pre-wrap text-[15px] leading-relaxed">
+				<p className="text-[15px] leading-relaxed whitespace-pre-wrap">
 					{item.body}
 				</p>
-				<div className="mt-3 flex gap-4 text-muted-foreground text-xs">
+				<div className="text-muted-foreground mt-3 flex gap-4 text-xs">
 					<span>{formatNumber(item.stats.likes)} likes</span>
 					<span>{formatNumber(item.stats.replies)} replies</span>
 					{item.locked ? <span>Locked</span> : null}
@@ -394,15 +394,15 @@ export function ModerationDetail({
 
 			<div className="mt-2 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
 				<section aria-label="Reports" className="rounded-xl border p-4">
-					<h3 className="mb-3 font-semibold text-sm">
+					<h3 className="mb-3 text-sm font-semibold">
 						Reports
 						{item.reports.length > 0 ? (
-							<span className="ml-1.5 text-muted-foreground tabular-nums">
+							<span className="text-muted-foreground ml-1.5 tabular-nums">
 								{item.reports.length}
 							</span>
 						) : null}
 						{item.reportsDismissed ? (
-							<span className="ml-2 font-normal text-emerald-700 text-xs dark:text-emerald-300">
+							<span className="ml-2 text-xs font-normal text-emerald-700 dark:text-emerald-300">
 								Kept by staff
 							</span>
 						) : null}

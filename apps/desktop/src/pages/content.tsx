@@ -82,7 +82,7 @@ function ProgressRow({ event, name }: { event: ProgressEvent; name: string }) {
 		event.bytesTotal > 0 ? (event.bytesDone / event.bytesTotal) * 100 : null;
 	return (
 		<div className="space-y-1.5">
-			<div className="flex justify-between font-mono text-muted-foreground text-xs tabular-nums">
+			<div className="text-muted-foreground flex justify-between font-mono text-xs tabular-nums">
 				<span>
 					{PHASE_LABEL[event.phase]}
 					{event.filesTotal > 0
@@ -109,17 +109,17 @@ function ProgressRow({ event, name }: { event: ProgressEvent; name: string }) {
 function PackMeta({ pack }: { pack: PackView }) {
 	const { local, remote } = pack;
 	return (
-		<dl className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1 font-mono text-muted-foreground text-xs tabular-nums">
+		<dl className="text-muted-foreground mt-2.5 flex flex-wrap gap-x-6 gap-y-1 font-mono text-xs tabular-nums">
 			{remote ? (
 				<div>
 					<dt className="inline">latest </dt>
-					<dd className="inline text-foreground">{remote.version}</dd>
+					<dd className="text-foreground inline">{remote.version}</dd>
 				</div>
 			) : null}
 			{local ? (
 				<div>
 					<dt className="inline">installed </dt>
-					<dd className="inline text-foreground">{local.version}</dd>
+					<dd className="text-foreground inline">{local.version}</dd>
 				</div>
 			) : null}
 			<div>
@@ -208,7 +208,7 @@ function PackRow({
 
 	return (
 		<div
-			className="ln-pack rounded-2xl bg-card p-4"
+			className="ln-pack bg-card rounded-2xl p-4"
 			style={
 				{
 					"--ln-team-fill": packFill(pack.key),
@@ -219,17 +219,17 @@ function PackRow({
 				<PackIcon name={pack.name} pack={pack.key} />
 				<div className="min-w-0 flex-1">
 					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-						<h3 className="font-display font-extrabold text-lg uppercase leading-tight tracking-tight">
+						<h3 className="font-display text-lg leading-tight font-extrabold tracking-tight uppercase">
 							{pack.name}
 						</h3>
 						<span
-							className={`rounded-full px-2.5 py-0.5 font-semibold text-xs ${status.className}`}
+							className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${status.className}`}
 						>
 							{status.label}
 						</span>
 					</div>
 					{pack.description ? (
-						<p className="mt-1 text-muted-foreground text-sm">
+						<p className="text-muted-foreground mt-1 text-sm">
 							{pack.description}
 						</p>
 					) : null}
@@ -345,10 +345,10 @@ function HeroFigures({ figures }: { figures: [string, string][] }) {
 		<dl className="mt-7 flex flex-wrap gap-x-10 gap-y-4">
 			{figures.map(([label, value]) => (
 				<div className="flex flex-col-reverse" key={label}>
-					<dt className="mt-1.5 font-semibold text-[11px] uppercase tracking-[0.08em]">
+					<dt className="mt-1.5 text-[11px] font-semibold tracking-[0.08em] uppercase">
 						{label}
 					</dt>
-					<dd className="ln-figure font-display font-extrabold text-[1.75rem]">
+					<dd className="ln-figure font-display text-[1.75rem] font-extrabold">
 						{value}
 					</dd>
 				</div>
@@ -413,10 +413,10 @@ export function ContentPage() {
 		<PageBody className="space-y-4 pt-6">
 			<section className="ln-hero rounded-3xl px-7 pt-6 pb-7">
 				<TitanMark className="ln-hero-mark" />
-				<h1 className="font-semibold text-xs uppercase tracking-[0.14em]">
+				<h1 className="text-xs font-semibold tracking-[0.14em] uppercase">
 					Content
 				</h1>
-				<p className="mt-3 font-display font-extrabold text-[2.75rem] uppercase leading-[0.95] tracking-tight">
+				<p className="font-display mt-3 text-[2.75rem] leading-[0.95] font-extrabold tracking-tight uppercase">
 					{headline}
 				</p>
 				<p className="mt-3 max-w-md text-[15px] leading-snug">{blurb}</p>
@@ -426,14 +426,14 @@ export function ContentPage() {
 							aria-label="All downloads"
 							value={(bytesDone / bytesTotal) * 100}
 						/>
-						<p className="font-mono font-semibold text-xs tabular-nums">
+						<p className="font-mono text-xs font-semibold tabular-nums">
 							{formatBytes(bytesDone)} of {formatBytes(bytesTotal)}
 						</p>
 					</div>
 				) : null}
 				<div className="mt-6 flex flex-wrap items-center gap-2">
 					<Button
-						className="h-10 rounded-full bg-brand-foreground px-5 text-brand hover:bg-brand-foreground/90"
+						className="bg-brand-foreground text-brand hover:bg-brand-foreground/90 h-10 rounded-full px-5"
 						disabled={!tf2Found || outdated.length === 0 || anyRunning}
 						onClick={updateAll}
 					>
@@ -441,7 +441,7 @@ export function ContentPage() {
 						Install all ({outdated.length})
 					</Button>
 					<Button
-						className="h-10 rounded-full border-2 border-brand-foreground bg-transparent px-5 text-brand-foreground hover:bg-brand-foreground/10"
+						className="border-brand-foreground text-brand-foreground hover:bg-brand-foreground/10 h-10 rounded-full border-2 bg-transparent px-5"
 						onClick={() => content.refetch()}
 						variant="outline"
 					>
@@ -472,7 +472,7 @@ export function ContentPage() {
 					</AlertDescription>
 				</Alert>
 			) : null}
-			<h2 className="px-1 pt-2 font-semibold text-muted-foreground text-xs uppercase tracking-[0.14em]">
+			<h2 className="text-muted-foreground px-1 pt-2 text-xs font-semibold tracking-[0.14em] uppercase">
 				Packs
 			</h2>
 			{content.isPending ? (
@@ -491,7 +491,7 @@ export function ContentPage() {
 				))
 			)}
 			{data && data.packs.length === 0 && !data.offlineReason ? (
-				<p className="rounded-2xl bg-card py-10 text-center text-muted-foreground text-sm">
+				<p className="bg-card text-muted-foreground rounded-2xl py-10 text-center text-sm">
 					{NO_PACKS}
 				</p>
 			) : null}

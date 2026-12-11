@@ -31,7 +31,7 @@ export function ChannelFilterMenu({
 	const trigger = (
 		<Button
 			aria-label={`Show: ${labelOf(value)}`}
-			className="h-9 rounded-full px-3.5 font-bold text-[15px]"
+			className="h-9 rounded-full px-3.5 text-[15px] font-bold"
 			variant="outline"
 		/>
 	);

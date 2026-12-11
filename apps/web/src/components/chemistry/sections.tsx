@@ -30,12 +30,12 @@ export function UnopenedSets({ sets }: { sets: ChemistrySetView[] }) {
 		<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{sets.map((s) => (
 				<li
-					className="flex items-center gap-3 rounded-lg bg-muted/50 p-3"
+					className="bg-muted/50 flex items-center gap-3 rounded-lg p-3"
 					key={s.inventoryId}
 				>
 					<ItemTile item={s.target} size="sm" tooltip={false} />
 					<div className="min-w-0 flex-1 space-y-1">
-						<p className="truncate font-medium text-sm">
+						<p className="truncate text-sm font-medium">
 							<span style={{ color: qualityColor(s.rarity) }}>{s.rarity}</span>{" "}
 							Chemistry Set: <ColouredText text={s.target.name} />
 						</p>
@@ -69,7 +69,7 @@ export function Shelf({ crafts }: { crafts: ChemistryCraftView[] }) {
 					</li>
 				))}
 			</ul>
-			<div aria-hidden="true" className="mt-2 h-2 rounded-sm bg-muted" />
+			<div aria-hidden="true" className="bg-muted mt-2 h-2 rounded-sm" />
 		</div>
 	);
 }

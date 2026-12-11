@@ -82,7 +82,7 @@ export default async function ProfilesPage({ searchParams }: Props) {
 									</Link>
 									<AuthorLine author={p} className="flex-1" />
 									{p.country ? (
-										<span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs">
+										<span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
 											<Flag code={p.countryCode} />
 											<span className="hidden sm:inline">{p.country}</span>
 										</span>

@@ -39,7 +39,7 @@ export function WeekBonusDialog({
 					<span className="block size-28">
 						<Crate haul="big" number={7} />
 					</span>
-					<DialogTitle className="font-display font-extrabold text-2xl uppercase">
+					<DialogTitle className="font-display text-2xl font-extrabold uppercase">
 						Week complete
 					</DialogTitle>
 					<DialogDescription>

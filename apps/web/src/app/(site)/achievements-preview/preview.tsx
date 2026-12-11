@@ -132,11 +132,11 @@ export function AchievementsPreview() {
 	return (
 		<PageContainer className="space-y-10">
 			<section className="space-y-4" data-shot="shelves">
-				<h2 className="font-bold text-lg">Profile header shelf</h2>
+				<h2 className="text-lg font-bold">Profile header shelf</h2>
 				<div className="flex flex-wrap items-center gap-4">
 					{[veteran, regular, recruit, firstGen].map((p) => (
 						<div className="flex items-center gap-3" key={p.user.name}>
-							<span className="font-semibold text-sm">{p.user.name}</span>
+							<span className="text-sm font-semibold">{p.user.name}</span>
 							<BadgeShelf profile={p} steamId={p.user.steamId} />
 						</div>
 					))}
@@ -144,12 +144,12 @@ export function AchievementsPreview() {
 			</section>
 
 			<section className="space-y-4" data-shot="veteran">
-				<h2 className="font-bold text-lg">Veteran, 7 years</h2>
+				<h2 className="text-lg font-bold">Veteran, 7 years</h2>
 				<AchievementsBoard profile={veteran} />
 			</section>
 
 			<section className="space-y-4" data-shot="kit">
-				<h2 className="font-bold text-lg">Coins and patches</h2>
+				<h2 className="text-lg font-bold">Coins and patches</h2>
 				<div className="flex flex-wrap items-end gap-4">
 					{[-1, 0, 1, 2, 3].map((t) => (
 						<AchievementCoin achievement={kills} key={t} size="xl" tier={t} />
@@ -189,7 +189,7 @@ export function AchievementsPreview() {
 			</section>
 
 			<section className="space-y-4" data-shot="toasts">
-				<h2 className="font-bold text-lg">Toasts</h2>
+				<h2 className="text-lg font-bold">Toasts</h2>
 				<div className="flex flex-wrap gap-4">
 					{mounted ? (
 						<>
@@ -201,17 +201,17 @@ export function AchievementsPreview() {
 			</section>
 
 			<section className="space-y-4" data-shot="regular">
-				<h2 className="font-bold text-lg">Regular, 3 years</h2>
+				<h2 className="text-lg font-bold">Regular, 3 years</h2>
 				<AchievementsBoard profile={regular} />
 			</section>
 
 			<section className="space-y-4" data-shot="recruit">
-				<h2 className="font-bold text-lg">New recruit</h2>
+				<h2 className="text-lg font-bold">New recruit</h2>
 				<AchievementsBoard profile={recruit} />
 			</section>
 
 			<section className="space-y-4" data-shot="firstgen">
-				<h2 className="font-bold text-lg">First Generation</h2>
+				<h2 className="text-lg font-bold">First Generation</h2>
 				<AchievementsBoard profile={firstGen} />
 			</section>
 		</PageContainer>

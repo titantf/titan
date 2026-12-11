@@ -14,7 +14,7 @@ export function Highlight({
 	return splitMatches(text, words).map((part, i) =>
 		part.hit ? (
 			<mark
-				className="rounded-sm bg-primary/15 px-0.5 text-foreground"
+				className="bg-primary/15 text-foreground rounded-sm px-0.5"
 				// biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string, never reordered
 				key={i}
 			>

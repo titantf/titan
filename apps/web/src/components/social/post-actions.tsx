@@ -40,7 +40,7 @@ export function PostActions({
 }) {
 	return (
 		<div
-			className={cn("flex items-center gap-1 text-muted-foreground", className)}
+			className={cn("text-muted-foreground flex items-center gap-1", className)}
 			data-post-actions=""
 		>
 			<LikeButton

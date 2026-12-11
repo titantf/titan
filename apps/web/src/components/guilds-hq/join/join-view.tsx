@@ -39,14 +39,14 @@ function Gives({
 	title: string;
 }) {
 	return (
-		<li className="flex flex-col rounded-2xl border bg-card p-4">
-			<div className="flex h-24 items-center justify-center rounded-xl bg-tint px-4">
+		<li className="bg-card flex flex-col rounded-2xl border p-4">
+			<div className="bg-tint flex h-24 items-center justify-center rounded-xl px-4">
 				{children}
 			</div>
-			<h3 className="mt-4 font-display font-extrabold text-xl uppercase leading-none">
+			<h3 className="font-display mt-4 text-xl leading-none font-extrabold uppercase">
 				{title}
 			</h3>
-			<p className="mt-1.5 text-muted-foreground text-sm">{line}</p>
+			<p className="text-muted-foreground mt-1.5 text-sm">{line}</p>
 		</li>
 	);
 }
@@ -77,16 +77,16 @@ export function JoinView({
 	const [first, second] = board.rows;
 	return (
 		<PageContainer className="space-y-10">
-			<header className="relative overflow-hidden rounded-3xl border bg-card">
+			<header className="bg-card relative overflow-hidden rounded-3xl border">
 				<div className="flex flex-col-reverse items-center gap-x-8 gap-y-6 px-5 pb-7 md:flex-row md:items-start md:px-9 md:pb-0">
 					<div className="min-w-0 flex-1 text-center md:py-10 md:text-left">
-						<p className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+						<p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
 							Guilds
 						</p>
-						<h1 className="mt-2 text-balance font-display font-extrabold text-[clamp(2.5rem,11vw,4.25rem)] uppercase leading-[0.9]">
+						<h1 className="font-display mt-2 text-[clamp(2.5rem,11vw,4.25rem)] leading-[0.9] font-extrabold text-balance uppercase">
 							Fly a flag
 						</h1>
-						<p className="mx-auto mt-3 max-w-sm text-[15px] text-muted-foreground md:mx-0">
+						<p className="text-muted-foreground mx-auto mt-3 max-w-sm text-[15px] md:mx-0">
 							Join a guild and every round you play counts for it.
 						</p>
 						<div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
@@ -128,7 +128,7 @@ export function JoinView({
 
 			<section aria-labelledby="gives-title">
 				<h2
-					className="mb-4 font-display font-extrabold text-2xl uppercase leading-none"
+					className="font-display mb-4 text-2xl leading-none font-extrabold uppercase"
 					id="gives-title"
 				>
 					What a guild gives you
@@ -166,7 +166,7 @@ export function JoinView({
 						line="Cups, medals and levels that dress your banner. Looks only."
 						title="A shelf to fill"
 					>
-						<div className="flex items-end border-foreground/20 border-b-[5px] px-2">
+						<div className="border-foreground/20 flex items-end border-b-[5px] px-2">
 							<TrophyArt kind="week-1" />
 							<TrophyArt kind="rival-cup" />
 							<TrophyArt kind="gold-contract" />
@@ -179,7 +179,7 @@ export function JoinView({
 			<section aria-labelledby="open-title" id="open-guilds">
 				<div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
 					<h2
-						className="font-display font-extrabold text-2xl uppercase leading-none"
+						className="font-display text-2xl leading-none font-extrabold uppercase"
 						id="open-title"
 					>
 						Open now
@@ -206,13 +206,13 @@ export function JoinView({
 			<section aria-labelledby="board-title" className="space-y-4">
 				<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
 					<h2
-						className="font-display font-extrabold text-2xl uppercase leading-none"
+						className="font-display text-2xl leading-none font-extrabold uppercase"
 						id="board-title"
 					>
 						This week's board
 					</h2>
 					<Link
-						className="font-medium text-sm underline-offset-4 hover:underline"
+						className="text-sm font-medium underline-offset-4 hover:underline"
 						href={links.board as Route}
 					>
 						See the whole board

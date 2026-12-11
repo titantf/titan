@@ -19,10 +19,10 @@ function Stat({
 	return (
 		<div className="min-w-0">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
-			<dd className="mt-1 flex items-baseline justify-center gap-1.5 font-display font-extrabold text-3xl uppercase tabular-nums leading-none md:justify-start">
+			<dd className="font-display mt-1 flex items-baseline justify-center gap-1.5 text-3xl leading-none font-extrabold uppercase tabular-nums md:justify-start">
 				{children}
 			</dd>
-			<dd className="mt-1.5 text-muted-foreground text-xs">{note}</dd>
+			<dd className="text-muted-foreground mt-1.5 text-xs">{note}</dd>
 		</div>
 	);
 }

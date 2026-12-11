@@ -112,7 +112,7 @@ export function StreakChip({
 			<button
 				aria-label={`Play streak: ${streakLabel(days)}. Show the streak tiers`}
 				className={cn(
-					"streak-chip inline-flex h-6 items-center gap-1 rounded-full px-2 font-bold text-xs tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+					"streak-chip focus-visible:ring-ring inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-bold tabular-nums transition-colors outline-none focus-visible:ring-2",
 					className
 				)}
 				data-streak-tier={tier.id}

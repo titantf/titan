@@ -22,13 +22,13 @@ export function SubmissionTable({
 }) {
 	if (items.length === 0) {
 		return (
-			<p className="rounded-2xl bg-card p-5 text-muted-foreground text-sm">
+			<p className="bg-card text-muted-foreground rounded-2xl p-5 text-sm">
 				{empty}
 			</p>
 		);
 	}
 	return (
-		<div className="overflow-hidden rounded-2xl bg-card">
+		<div className="bg-card overflow-hidden rounded-2xl">
 			<Table>
 				<TableHeader>
 					<TableRow>
@@ -54,7 +54,7 @@ export function SubmissionTable({
 								)}
 							</TableCell>
 							<TableCell className="max-w-0 truncate">{r.type}</TableCell>
-							<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
+							<TableCell className="text-muted-foreground hidden text-xs sm:table-cell">
 								{formatDate(r.createdAt)}
 							</TableCell>
 							<TableCell className="text-right">

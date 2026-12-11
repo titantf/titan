@@ -32,12 +32,12 @@ export async function SantaBand() {
 	const left = band.at ? countdownText(countdownTo(band.at, Date.now())) : null;
 	return (
 		<Link
-			className="mx-4 mb-2 flex items-center gap-3 rounded-2xl bg-tint px-4 py-2 text-sm outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+			className="bg-tint hover:bg-tint-strong focus-visible:ring-ring mx-4 mb-2 flex items-center gap-3 rounded-2xl px-4 py-2 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
 			href={"/secret-santa" as Route}
 		>
 			<svg
 				aria-hidden="true"
-				className="size-6 shrink-0 text-brand-text"
+				className="text-brand-text size-6 shrink-0"
 				viewBox="0 0 24 24"
 			>
 				<path
@@ -57,7 +57,7 @@ export async function SantaBand() {
 			</span>
 			<ArrowRightIcon
 				aria-hidden="true"
-				className="size-4 text-muted-foreground"
+				className="text-muted-foreground size-4"
 			/>
 		</Link>
 	);

@@ -119,7 +119,7 @@ export function AuctionForm({
 				{form.error("auction-buyout")}
 			</div>
 			<div className="space-y-1.5 sm:col-span-2">
-				<p className="font-medium text-sm" id="auction-duration">
+				<p className="text-sm font-medium" id="auction-duration">
 					Runs for
 				</p>
 				<ToggleGroup
@@ -145,7 +145,7 @@ export function AuctionForm({
 					))}
 				</ToggleGroup>
 			</div>
-			<dl className="space-y-1.5 rounded-xl bg-muted px-3 py-2.5 text-sm sm:col-span-2">
+			<dl className="bg-muted space-y-1.5 rounded-xl px-3 py-2.5 text-sm sm:col-span-2">
 				<div className="flex justify-between gap-3">
 					<dt className="text-muted-foreground">Ends</dt>
 					<dd>

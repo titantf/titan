@@ -124,18 +124,18 @@ export function MentionSearch({
 				/>
 				<div className="max-h-56 overflow-y-auto">
 					{isError ? (
-						<p className="p-2 text-destructive text-xs">
+						<p className="text-destructive p-2 text-xs">
 							Couldn't search users. Try again.
 						</p>
 					) : null}
 					{debounced.length >= MENTION_MIN &&
 					!isFetching &&
 					data?.items.length === 0 ? (
-						<p className="p-2 text-muted-foreground text-xs">No users found.</p>
+						<p className="text-muted-foreground p-2 text-xs">No users found.</p>
 					) : null}
 					{data?.items.map((s) => (
 						<button
-							className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
+							className="hover:bg-muted flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm"
 							key={s.steamId}
 							onClick={() => {
 								onPick(s);

@@ -37,13 +37,13 @@ function PlayerAvatar({
 function InviteClock({ left }: { left: number }) {
 	return (
 		<div className="flex items-center gap-3">
-			<div className="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/10">
+			<div className="bg-foreground/10 h-1.5 flex-1 overflow-hidden rounded-full">
 				<div
 					className="trade-countdown trade-team-fill h-full rounded-full"
 					style={{ width: `${(left / INVITE_TTL_MS) * 100}%` }}
 				/>
 			</div>
-			<span className="font-semibold text-sm tabular-nums">
+			<span className="text-sm font-semibold tabular-nums">
 				{formatClock(left)}
 			</span>
 		</div>
@@ -74,10 +74,10 @@ function SeatCard({
 				player={player}
 			/>
 			<div className="min-w-0 space-y-1">
-				<p className="trade-team-text font-bold text-xs tracking-wide">
+				<p className="trade-team-text text-xs font-bold tracking-wide">
 					{TEAM_NAME[seat]}
 				</p>
-				<p className="truncate font-display font-extrabold text-2xl uppercase leading-none sm:text-3xl">
+				<p className="font-display truncate text-2xl leading-none font-extrabold uppercase sm:text-3xl">
 					{name}
 				</p>
 				<p className="text-muted-foreground text-sm">{caption}</p>
@@ -116,7 +116,7 @@ export function InviteWaiting({
 				/>
 				<span
 					aria-hidden="true"
-					className="trade-seam z-10 mx-auto -my-6 flex size-9 items-center justify-center rounded-full text-muted-foreground sm:absolute sm:top-1/2 sm:left-1/2 sm:m-0 sm:-translate-x-1/2 sm:-translate-y-1/2"
+					className="trade-seam text-muted-foreground z-10 mx-auto -my-6 flex size-9 items-center justify-center rounded-full sm:absolute sm:top-1/2 sm:left-1/2 sm:m-0 sm:-translate-x-1/2 sm:-translate-y-1/2"
 				>
 					<ArrowUpDownIcon className="size-4 sm:hidden" />
 					<ArrowLeftRightIcon className="hidden size-4 sm:block" />
@@ -130,7 +130,7 @@ export function InviteWaiting({
 				/>
 			</div>
 			<div
-				className="space-y-3 rounded-2xl border bg-card p-4"
+				className="bg-card space-y-3 rounded-2xl border p-4"
 				data-team={them}
 			>
 				<div className="flex flex-wrap items-center justify-between gap-3">
@@ -176,7 +176,7 @@ export function IncomingInvite({
 	return (
 		<section
 			aria-label={`Live trade invite from ${from.name}`}
-			className="trade-notice-in fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 overflow-hidden rounded-2xl border bg-card shadow-xl md:inset-x-auto md:right-6 md:bottom-6 md:w-96"
+			className="trade-notice-in bg-card fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 overflow-hidden rounded-2xl border shadow-xl md:inset-x-auto md:right-6 md:bottom-6 md:w-96"
 			data-team={otherSeat(session.you)}
 		>
 			<div className="trade-team-fill h-1" />
@@ -184,7 +184,7 @@ export function IncomingInvite({
 				<div className="flex items-center gap-3">
 					<PlayerAvatar className="size-11 shrink-0" player={from} />
 					<div className="min-w-0">
-						<p className="font-semibold leading-tight">
+						<p className="leading-tight font-semibold">
 							{from.name} invites you to a live trade
 						</p>
 						<p className="text-muted-foreground text-sm">
@@ -194,7 +194,7 @@ export function IncomingInvite({
 					</div>
 				</div>
 				{note ? (
-					<p className="flex items-center gap-1.5 text-warning text-xs">
+					<p className="text-warning flex items-center gap-1.5 text-xs">
 						<UserPlusIcon aria-hidden="true" className="size-3.5 shrink-0" />
 						{note}
 					</p>

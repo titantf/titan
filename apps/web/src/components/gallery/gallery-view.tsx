@@ -208,11 +208,11 @@ export function GalleryView({
 						? groups.map((group, index) => (
 								<section aria-labelledby={`month-${group.key}`} key={group.key}>
 									<h2
-										className="flex items-baseline gap-2 pb-2 font-display font-extrabold text-xl uppercase"
+										className="font-display flex items-baseline gap-2 pb-2 text-xl font-extrabold uppercase"
 										id={`month-${group.key}`}
 									>
 										{group.label}
-										<span className="font-medium font-sans text-muted-foreground text-xs normal-case tabular-nums">
+										<span className="text-muted-foreground font-sans text-xs font-medium normal-case tabular-nums">
 											{countLabel(group.images.length, "picture")}
 										</span>
 									</h2>

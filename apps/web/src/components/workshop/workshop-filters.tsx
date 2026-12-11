@@ -72,12 +72,12 @@ function CheckGroup({
 	const active = list(listKey);
 	return (
 		<fieldset className="space-y-2">
-			<legend className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+			<legend className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
 				{title}
 			</legend>
 			{options.map((o) => (
 				<Label
-					className="flex items-center gap-2 font-normal text-sm"
+					className="flex items-center gap-2 text-sm font-normal"
 					key={o.value}
 				>
 					<Checkbox

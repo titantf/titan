@@ -37,9 +37,9 @@ export function SettingsNav({
 					<Link
 						aria-current={active ? "page" : undefined}
 						className={cn(
-							"shrink-0 rounded-md px-2.5 py-1.5 text-sm transition-colors hover:bg-muted",
+							"hover:bg-muted shrink-0 rounded-md px-2.5 py-1.5 text-sm transition-colors",
 							active
-								? "bg-muted font-medium text-foreground"
+								? "bg-muted text-foreground font-medium"
 								: "text-muted-foreground"
 						)}
 						href={tab.href as Route}

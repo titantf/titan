@@ -46,7 +46,7 @@ export function Panel({
 	title: string;
 }) {
 	return (
-		<section className="min-w-0 space-y-4 rounded-xl border bg-card p-4">
+		<section className="bg-card min-w-0 space-y-4 rounded-xl border p-4">
 			<div>
 				<h2 className="font-semibold">{title}</h2>
 				<p className="text-muted-foreground text-sm">{description}</p>

@@ -92,7 +92,7 @@ export function SwapRow({
 				<ItemImage className="size-9" item={now?.item ?? null} />
 				<span className="font-medium">{fullName(now)}</span>
 			</span>
-			<span className="basis-full text-muted-foreground text-xs">
+			<span className="text-muted-foreground basis-full text-xs">
 				{SWAP_TEXT[swap.reason]}
 				{swap.drop === null
 					? " The new one has no market price."

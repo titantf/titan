@@ -90,7 +90,7 @@ export function LfgForm({ options }: { options: LfgTagsResponse }) {
 							<div className="space-y-3">
 								{options.groups.map((group) => (
 									<div className="space-y-1.5" key={group.label}>
-										<p className="font-medium text-muted-foreground text-xs">
+										<p className="text-muted-foreground text-xs font-medium">
 											{group.label}
 										</p>
 										<div className="flex flex-wrap gap-1.5">

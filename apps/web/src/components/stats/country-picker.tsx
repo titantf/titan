@@ -68,9 +68,9 @@ export function CountryPicker({
 				render={
 					<button
 						className={cn(
-							"inline-flex h-9 w-full items-center gap-1.5 rounded-full px-3.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto",
+							"focus-visible:ring-ring focus-visible:ring-offset-background inline-flex h-9 w-full items-center gap-1.5 rounded-full px-3.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 sm:w-auto",
 							selected
-								? "bg-brand font-semibold text-brand-foreground"
+								? "bg-brand text-brand-foreground font-semibold"
 								: "bg-tint text-foreground hover:bg-tint-strong"
 						)}
 						type="button"
@@ -98,7 +98,7 @@ export function CountryPicker({
 				<form className="relative" onSubmit={openFirst}>
 					<SearchIcon
 						aria-hidden
-						className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+						className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2"
 					/>
 					<Input
 						aria-label="Search countries"
@@ -115,7 +115,7 @@ export function CountryPicker({
 						: `${formatNumber(matches.length)} countries`}
 				</p>
 				{matches.length === 0 ? (
-					<p className="px-2 py-6 text-center text-muted-foreground text-sm">
+					<p className="text-muted-foreground px-2 py-6 text-center text-sm">
 						{countries.length === 0
 							? "No country has ranked players yet."
 							: "No country with players matches that search."}
@@ -124,7 +124,7 @@ export function CountryPicker({
 					<>
 						<div
 							aria-hidden
-							className="flex justify-between px-2 text-muted-foreground text-xs"
+							className="text-muted-foreground flex justify-between px-2 text-xs"
 						>
 							<span>Country</span>
 							<span>Players</span>
@@ -140,7 +140,7 @@ export function CountryPicker({
 										<Link
 											aria-current={active ? "page" : undefined}
 											className={cn(
-												"flex min-h-10 items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring",
+												"hover:bg-tint-strong focus-visible:ring-ring flex min-h-10 items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors outline-none focus-visible:ring-2",
 												active && "bg-brand/15 font-semibold"
 											)}
 											href={hrefOf(country.code)}
@@ -155,7 +155,7 @@ export function CountryPicker({
 											{active ? (
 												<CheckIcon aria-hidden className="size-3.5 shrink-0" />
 											) : null}
-											<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+											<span className="text-muted-foreground shrink-0 text-xs tabular-nums">
 												{formatNumber(country.players)}
 												<span className="sr-only"> players</span>
 											</span>

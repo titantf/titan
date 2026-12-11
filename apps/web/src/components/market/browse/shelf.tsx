@@ -36,13 +36,13 @@ export function Shelf({
 			<div className="flex items-end justify-between gap-3 pb-2">
 				<div className="min-w-0">
 					<h2
-						className="font-display font-extrabold text-xl uppercase leading-none"
+						className="font-display text-xl leading-none font-extrabold uppercase"
 						id={`${id}-title`}
 					>
 						{title}
 					</h2>
 					{hint ? (
-						<p className="pt-1 text-muted-foreground text-xs">{hint}</p>
+						<p className="text-muted-foreground pt-1 text-xs">{hint}</p>
 					) : null}
 				</div>
 				{action}
@@ -78,7 +78,7 @@ export function ShelfCard({
 	return (
 		<li className="w-36 shrink-0 snap-start sm:w-40">
 			<Link
-				className="item-frame group flex h-full flex-col bg-card p-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className="item-frame group bg-card focus-visible:ring-ring flex h-full flex-col p-2 outline-none focus-visible:ring-2"
 				href={itemHref(item.id)}
 				prefetch={false}
 				{...itemFrame(item.quality)}
@@ -94,18 +94,18 @@ export function ShelfCard({
 					{tag ? <div className="absolute top-0 left-0">{tag}</div> : null}
 				</div>
 				<p
-					className="truncate pt-1 font-medium text-sm"
+					className="truncate pt-1 text-sm font-medium"
 					title={plainText(item.name)}
 				>
 					<ColouredText text={item.name} />
 				</p>
 				<QualityTag quality={item.quality} />
-				<p className="flex items-center gap-1 pt-2 font-display font-extrabold text-lg uppercase tabular-nums leading-none">
+				<p className="font-display flex items-center gap-1 pt-2 text-lg leading-none font-extrabold uppercase tabular-nums">
 					{credits ? <CreditsIcon className="size-4.5" /> : null}
 					<span className="truncate">{value}</span>
 				</p>
 				{note ? (
-					<p className="line-clamp-2 pt-1 text-muted-foreground text-xs tabular-nums">
+					<p className="text-muted-foreground line-clamp-2 pt-1 text-xs tabular-nums">
 						{note}
 					</p>
 				) : null}

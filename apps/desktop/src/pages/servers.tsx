@@ -51,7 +51,7 @@ function ServerRow({
 		? server.state.players >= server.state.slots
 		: false;
 	return (
-		<tr className="transition-colors hover:bg-tint" key={server.serverId}>
+		<tr className="hover:bg-tint transition-colors" key={server.serverId}>
 			<td className="py-3 pl-4">
 				<button
 					aria-label={fav ? "Remove favorite" : "Add favorite"}
@@ -72,37 +72,37 @@ function ServerRow({
 				<div className="flex min-w-0 items-center gap-2">
 					<Dot tone={server.live ? "ok" : "off"} />
 					<span
-						className="min-w-0 truncate font-semibold text-[15px]"
+						className="min-w-0 truncate text-[15px] font-semibold"
 						data-part="server-name"
 						title={serverName(server)}
 					>
 						{serverName(server)}
 					</span>
 					{server.state?.locked ? (
-						<LockIcon className="size-3.5 shrink-0 text-muted-foreground" />
+						<LockIcon className="text-muted-foreground size-3.5 shrink-0" />
 					) : null}
 				</div>
 				<div className="flex min-w-0 items-center gap-2 pl-4">
 					<span
-						className="selectable min-w-0 truncate font-mono text-muted-foreground text-xs"
+						className="selectable text-muted-foreground min-w-0 truncate font-mono text-xs"
 						data-part="server-address"
 					>
 						{connectTarget(server)}
 					</span>
 					{server.featured ? (
-						<span className="shrink-0 rounded-full bg-brand/15 px-2 py-px font-semibold text-[11px] text-brand-text">
+						<span className="bg-brand/15 text-brand-text shrink-0 rounded-full px-2 py-px text-[11px] font-semibold">
 							Featured
 						</span>
 					) : null}
 				</div>
 			</td>
-			<td className="truncate py-3 pr-3 text-muted-foreground">
+			<td className="text-muted-foreground truncate py-3 pr-3">
 				{server.state?.mapName || server.state?.map || "-"}
 			</td>
-			<td className="hidden truncate py-3 pr-3 text-muted-foreground min-[1100px]:table-cell">
+			<td className="text-muted-foreground hidden truncate py-3 pr-3 min-[1100px]:table-cell">
 				{server.region || "-"}
 			</td>
-			<td className="py-3 pr-3 text-right font-display font-extrabold tabular-nums">
+			<td className="font-display py-3 pr-3 text-right font-extrabold tabular-nums">
 				{playersLabel(server)}
 			</td>
 			<td className="py-3 pr-4 text-right">
@@ -147,27 +147,27 @@ function RegionTile({
 			className={cn(
 				"flex min-w-0 flex-col gap-2.5 rounded-2xl px-4 py-3 text-left transition-colors",
 				active
-					? "bg-brand/15 ring-2 ring-brand"
+					? "bg-brand/15 ring-brand ring-2"
 					: "bg-card hover:bg-tint-strong"
 			)}
 			onClick={onSelect}
 			type="button"
 		>
 			<span className="flex items-center justify-between gap-2">
-				<span className="flex min-w-0 items-center gap-1.5 truncate font-semibold text-sm">
+				<span className="flex min-w-0 items-center gap-1.5 truncate text-sm font-semibold">
 					{children}
 					{label}
 				</span>
-				<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
+				<span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
 					{players}/{slots}
 				</span>
 			</span>
 			<span
 				aria-hidden="true"
-				className="block h-1 overflow-hidden rounded-full bg-tint-strong"
+				className="bg-tint-strong block h-1 overflow-hidden rounded-full"
 			>
 				<span
-					className="block h-full rounded-full bg-brand"
+					className="bg-brand block h-full rounded-full"
 					style={{ width: `${Math.max(fill, 4)}%` }}
 				/>
 			</span>
@@ -304,7 +304,7 @@ export function ServersPage() {
 							(servers.data ?? []).filter((s) => isFavoriteIn(favorites, s))
 						)}
 					>
-						<StarIcon className="size-3.5 fill-accent-yellow text-accent-yellow" />
+						<StarIcon className="fill-accent-yellow text-accent-yellow size-3.5" />
 					</RegionTile>
 					{regions.map((r) => (
 						<RegionTile
@@ -326,9 +326,9 @@ export function ServersPage() {
 				) : null}
 				{servers.isPending ? <Skeleton className="h-72" /> : null}
 				{showTable ? (
-					<div className="overflow-hidden rounded-2xl bg-card">
+					<div className="bg-card overflow-hidden rounded-2xl">
 						<table className="w-full table-fixed text-sm">
-							<thead className="text-left font-semibold text-[11px] text-muted-foreground uppercase tracking-[0.08em]">
+							<thead className="text-muted-foreground text-left text-[11px] font-semibold tracking-[0.08em] uppercase">
 								<tr>
 									<th className="w-10 pt-3.5 pb-1 pl-4" />
 									<th className="pt-3.5 pr-3 pb-1 font-semibold">Server</th>
@@ -361,7 +361,7 @@ export function ServersPage() {
 								{list.length === 0 ? (
 									<tr>
 										<td
-											className="py-10 text-center text-muted-foreground"
+											className="text-muted-foreground py-10 text-center"
 											colSpan={6}
 										>
 											{serversEmptyText({

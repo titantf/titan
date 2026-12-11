@@ -17,7 +17,7 @@ const SAMPLE_MESSAGE = "gg";
 
 function Line({ children }: { children: ReactNode }) {
 	return (
-		<p className="font-semibold text-[13px] leading-snug [text-shadow:1px_1px_0_rgb(0_0_0/0.6)]">
+		<p className="text-[13px] leading-snug font-semibold [text-shadow:1px_1px_0_rgb(0_0_0/0.6)]">
 			{children}
 		</p>
 	);
@@ -59,7 +59,7 @@ export function EffectPreview({ item }: { item: EffectItem }) {
 					<Line>
 						<You />
 					</Line>
-					<p className="font-semibold text-[12px]" style={{ color }}>
+					<p className="text-[12px] font-semibold" style={{ color }}>
 						{text}
 					</p>
 				</div>
@@ -71,7 +71,7 @@ export function EffectPreview({ item }: { item: EffectItem }) {
 					<p className="text-[11px]" style={{ color: CHAT_TEXT }}>
 						You were killed by <span style={{ color: RED_NAME }}>Player</span>
 					</p>
-					<p className="mt-1 font-semibold text-[13px]" style={{ color }}>
+					<p className="mt-1 text-[13px] font-semibold" style={{ color }}>
 						"{text}"
 					</p>
 				</div>
@@ -102,7 +102,7 @@ export function EffectPreview({ item }: { item: EffectItem }) {
 	}
 	return (
 		<figure className="space-y-2 rounded-lg bg-[#2a241e] p-3 text-[#fbeccb]">
-			<figcaption className="text-[#a59a86] text-[11px]">
+			<figcaption className="text-[11px] text-[#a59a86]">
 				{spec.where}
 			</figcaption>
 			<div className="rounded-md bg-black/40 px-3 py-2">{scene}</div>

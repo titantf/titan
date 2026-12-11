@@ -645,7 +645,7 @@ export function LevelChip({
 	return (
 		<span
 			className={cn(
-				"inline-flex items-center gap-1 font-semibold text-muted-foreground text-xs tabular-nums leading-none",
+				"text-muted-foreground inline-flex items-center gap-1 text-xs leading-none font-semibold tabular-nums",
 				className
 			)}
 		>

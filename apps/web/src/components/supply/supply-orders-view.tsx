@@ -29,7 +29,7 @@ export function SupplyOrdersView() {
 			/>
 			<MyOrders
 				empty={
-					<div className="space-y-3 rounded-xl bg-card p-5">
+					<div className="bg-card space-y-3 rounded-xl p-5">
 						<p className="font-medium">No supply orders yet</p>
 						<p className="text-muted-foreground text-sm">
 							Order a crate in the Supply Store. It is listed here with its

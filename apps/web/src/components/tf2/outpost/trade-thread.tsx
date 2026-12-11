@@ -57,7 +57,7 @@ function Comment({
 			<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
 				<TraderChip trader={comment.author} />
 				{comment.byOwner ? (
-					<span className="inline-flex h-5 items-center rounded-full bg-brand px-2 font-semibold text-brand-foreground text-xs">
+					<span className="bg-brand text-brand-foreground inline-flex h-5 items-center rounded-full px-2 text-xs font-semibold">
 						Poster
 					</span>
 				) : null}
@@ -94,7 +94,7 @@ function Comment({
 					) : null}
 				</span>
 			</div>
-			<p className="whitespace-pre-line break-words pl-9 text-sm">
+			<p className="pl-9 text-sm break-words whitespace-pre-line">
 				{comment.body}
 			</p>
 			{reporting ? (
@@ -202,7 +202,7 @@ export function TradeThread({
 	const open = listing.status !== "closed";
 
 	return (
-		<div className="space-y-4 rounded-lg bg-muted/50 p-3 sm:p-4" id={id}>
+		<div className="bg-muted/50 space-y-4 rounded-lg p-3 sm:p-4" id={id}>
 			{query.error ? (
 				<QueryError
 					error={query.error}

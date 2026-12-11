@@ -44,7 +44,7 @@ function Bubble({ message, other }: { message: SantaMessage; other: string }) {
 			</span>
 			<span
 				className={cn(
-					"whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[15px]",
+					"rounded-2xl px-3.5 py-2 text-[15px] break-words whitespace-pre-wrap",
 					message.mine ? "bg-brand/20" : "bg-tint-strong"
 				)}
 			>
@@ -77,14 +77,14 @@ function MessageList({
 	return (
 		<ol
 			aria-label={`Messages with ${other}`}
-			className="my-3 flex max-h-72 min-h-24 flex-col gap-2.5 overflow-y-auto rounded-lg pr-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			className="focus-visible:ring-ring my-3 flex max-h-72 min-h-24 flex-col gap-2.5 overflow-y-auto rounded-lg pr-1 outline-none focus-visible:ring-2"
 			ref={listRef}
 			role="log"
 			// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
 			tabIndex={0}
 		>
 			{items.length === 0 ? (
-				<li className="m-auto text-center text-muted-foreground text-sm">
+				<li className="text-muted-foreground m-auto text-center text-sm">
 					{empty}
 				</li>
 			) : null}
@@ -193,7 +193,7 @@ function ReportForm({
 	};
 	return (
 		<form
-			className="space-y-2 rounded-xl bg-tint p-3"
+			className="bg-tint space-y-2 rounded-xl p-3"
 			noValidate
 			onSubmit={submit}
 		>
@@ -255,7 +255,7 @@ export function ChatThread({ thread }: { thread: SantaThreadRef }) {
 	return (
 		<section
 			aria-labelledby={`${id}-title`}
-			className="flex flex-col rounded-2xl bg-card p-4"
+			className="bg-card flex flex-col rounded-2xl p-4"
 		>
 			<div className="mb-1 flex items-start justify-between gap-3">
 				<div className="min-w-0">
@@ -291,7 +291,7 @@ export function ChatThread({ thread }: { thread: SantaThreadRef }) {
 				/>
 			)}
 			{view.closed ? (
-				<p className="rounded-xl bg-tint px-3 py-2 text-muted-foreground text-sm">
+				<p className="bg-tint text-muted-foreground rounded-xl px-3 py-2 text-sm">
 					This chat is closed. You can still read it.
 				</p>
 			) : (

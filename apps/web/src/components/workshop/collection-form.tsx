@@ -158,7 +158,7 @@ export function CollectionForm({ initial }: { initial?: CollectionDetail }) {
 				</FieldDescription>
 			</Field>
 			<fieldset className="space-y-2">
-				<legend className="mb-2 font-medium text-sm">Who can find it</legend>
+				<legend className="mb-2 text-sm font-medium">Who can find it</legend>
 				<RadioGroup
 					onValueChange={(value) =>
 						setVisibility(value === "unlisted" ? "unlisted" : "public")
@@ -167,13 +167,13 @@ export function CollectionForm({ initial }: { initial?: CollectionDetail }) {
 				>
 					{VISIBILITY.map((option) => (
 						<Label
-							className="flex items-start gap-3 rounded-lg bg-tint p-3 font-normal has-data-checked:bg-tint-strong"
+							className="bg-tint has-data-checked:bg-tint-strong flex items-start gap-3 rounded-lg p-3 font-normal"
 							key={option.value}
 						>
 							<RadioGroupItem className="mt-0.5" value={option.value} />
 							<span className="space-y-0.5">
 								<span className="block font-medium">{option.label}</span>
-								<span className="block text-muted-foreground text-xs">
+								<span className="text-muted-foreground block text-xs">
 									{option.hint}
 								</span>
 							</span>

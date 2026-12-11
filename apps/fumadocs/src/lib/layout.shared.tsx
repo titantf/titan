@@ -8,7 +8,7 @@ function Wordmark() {
 		<span className="flex items-center gap-2 font-semibold tracking-tight">
 			<span
 				aria-hidden
-				className="grid size-6 place-items-center rounded-md bg-fd-foreground font-bold font-mono text-[11px] text-fd-background"
+				className="bg-fd-foreground text-fd-background grid size-6 place-items-center rounded-md font-mono text-[11px] font-bold"
 			>
 				T
 			</span>

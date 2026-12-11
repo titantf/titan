@@ -46,7 +46,7 @@ function Row({
 }) {
 	return (
 		<tr className={leader ? "bg-muted/40" : undefined}>
-			<td className="px-2 py-1.5 text-muted-foreground">{icon}</td>
+			<td className="text-muted-foreground px-2 py-1.5">{icon}</td>
 			<td className={leader ? "px-2 py-1.5 font-medium" : "px-2 py-1.5"}>
 				{row.server || row.ip}
 			</td>
@@ -73,7 +73,7 @@ export function MassDisconnects() {
 			<QueryView
 				data={query.data}
 				empty={
-					<div className="rounded-lg border border-dashed px-4 py-10 text-center text-muted-foreground text-sm">
+					<div className="text-muted-foreground rounded-lg border border-dashed px-4 py-10 text-center text-sm">
 						No mass disconnects in the last 24 hours.
 					</div>
 				}
@@ -88,7 +88,7 @@ export function MassDisconnects() {
 				{(data) => (
 					<div className="overflow-x-auto rounded-lg border">
 						<table className="w-full text-[13px]">
-							<thead className="border-b text-muted-foreground text-xs">
+							<thead className="text-muted-foreground border-b text-xs">
 								<tr>
 									<th className="px-2 py-1.5 text-left" />
 									<th className="px-2 py-1.5 text-left">Server</th>

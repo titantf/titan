@@ -67,7 +67,7 @@ export function BotAvatarLink({ bot }: { bot: NewsBotSummary }) {
 	return (
 		<Link
 			aria-label={bot.name}
-			className="shrink-0 self-start rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			className="focus-visible:ring-ring shrink-0 self-start rounded-[10px] outline-none focus-visible:ring-2"
 			href={links.bot(bot.slug) as Route}
 			prefetch={false}
 		>
@@ -88,7 +88,7 @@ export function BotLine({
 	return (
 		<span className={cn("flex min-w-0 items-center gap-1.5", className)}>
 			<Link
-				className="truncate font-medium text-sm hover:underline"
+				className="truncate text-sm font-medium hover:underline"
 				href={links.bot(bot.slug) as Route}
 				prefetch={false}
 			>

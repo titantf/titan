@@ -199,7 +199,7 @@ export function StaffApplicationForm({
 				</FieldSet>
 			) : null}
 
-			<FieldSet className="rounded-2xl bg-tint p-4 sm:p-5">
+			<FieldSet className="bg-tint rounded-2xl p-4 sm:p-5">
 				<FieldLegend>Your public pitch</FieldLegend>
 				<FieldDescription>
 					Players read this on the candidates board and can back you for{" "}
@@ -281,8 +281,8 @@ export function StaffApplicationForm({
 				</FieldSet>
 			))}
 
-			<div className="space-y-3 rounded-2xl bg-tint p-4 text-muted-foreground text-sm">
-				<p className="font-medium text-foreground">Submission</p>
+			<div className="bg-tint text-muted-foreground space-y-3 rounded-2xl p-4 text-sm">
+				<p className="text-foreground font-medium">Submission</p>
 				<p>
 					By submitting, I confirm this application is true to the best of my
 					knowledge and has no false or misleading information. I have read what{" "}

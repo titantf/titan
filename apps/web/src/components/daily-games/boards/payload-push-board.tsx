@@ -42,7 +42,7 @@ function Sign({ board, index }: { board: Board; index: number }) {
 		>
 			<span
 				className={cn(
-					"flex size-9 items-center justify-center rounded-full font-display font-extrabold text-lg tabular-nums leading-none ring-2 sm:size-11 sm:text-xl",
+					"font-display flex size-9 items-center justify-center rounded-full text-lg leading-none font-extrabold tabular-nums ring-2 sm:size-11 sm:text-xl",
 					reached && `${CREAM} ring-[#5885a2]`,
 					miss && "bg-destructive/15 text-destructive ring-destructive",
 					value === undefined && "bg-muted text-muted-foreground ring-border"
@@ -50,7 +50,7 @@ function Sign({ board, index }: { board: Board; index: number }) {
 			>
 				{value ?? "?"}
 			</span>
-			<span className="whitespace-nowrap text-[11px] text-muted-foreground">
+			<span className="text-muted-foreground text-[11px] whitespace-nowrap">
 				{index === 0 ? "Start" : null}
 				{index === board.checkpoints ? "End" : null}
 				{miss ? <span className="text-destructive">Stopped</span> : null}
@@ -87,7 +87,7 @@ export function PayloadPushBoard({
 	return (
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: arrow keys are a shortcut for the two buttons inside
 		<fieldset
-			className="mx-auto min-w-0 max-w-2xl space-y-6"
+			className="mx-auto max-w-2xl min-w-0 space-y-6"
 			onKeyDown={(event) => {
 				if (event.key === "ArrowUp" || event.key === "ArrowDown") {
 					event.preventDefault();
@@ -105,7 +105,7 @@ export function PayloadPushBoard({
 						<Cart lit={!board.stopped} />
 					</span>
 				</div>
-				<div className="relative h-1.5 rounded-full bg-muted">
+				<div className="bg-muted relative h-1.5 rounded-full">
 					<span
 						className="block h-full rounded-full bg-[#5885a2] transition-[width] duration-700 ease-out motion-reduce:transition-none"
 						style={{ width: `${progress}%` }}
@@ -127,13 +127,13 @@ export function PayloadPushBoard({
 					</p>
 					<p
 						className={cn(
-							"flex size-24 items-center justify-center rounded-2xl font-display font-extrabold text-6xl tabular-nums leading-none ring-4 ring-[#5885a2]",
+							"font-display flex size-24 items-center justify-center rounded-2xl text-6xl leading-none font-extrabold tabular-nums ring-4 ring-[#5885a2]",
 							CREAM
 						)}
 					>
 						{current}
 					</p>
-					<p className="font-semibold text-sm">The next sign will be</p>
+					<p className="text-sm font-semibold">The next sign will be</p>
 					<div className="grid w-full max-w-sm grid-cols-2 gap-3">
 						<Button
 							className="h-12 text-base"
@@ -155,7 +155,7 @@ export function PayloadPushBoard({
 							Higher
 						</Button>
 					</div>
-					<p className="hidden text-muted-foreground text-xs md:block">
+					<p className="text-muted-foreground hidden text-xs md:block">
 						Keyboard: Up arrow for higher, Down arrow for lower.
 					</p>
 				</div>

@@ -65,8 +65,8 @@ export function PerkGrid({ perks }: { perks: Perk[] }) {
 					)}
 					key={p.title}
 				>
-					<p className="font-medium text-sm">{p.title}</p>
-					<p className="mt-1 text-muted-foreground text-xs">{p.description}</p>
+					<p className="text-sm font-medium">{p.title}</p>
+					<p className="text-muted-foreground mt-1 text-xs">{p.description}</p>
 					{p.command ? (
 						<p className="mt-1.5 font-mono text-xs">{p.command}</p>
 					) : null}
@@ -84,12 +84,12 @@ export function TopSubscribers({ rows }: { rows: PlusPage["topSubscribers"] }) {
 		<div className="divide-y rounded-lg border">
 			{rows.map((r) => (
 				<Link
-					className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50"
+					className="hover:bg-muted/50 flex items-center gap-3 px-3 py-2"
 					href={`/u/${r.steamId}` as never}
 					key={r.userId}
 					prefetch={false}
 				>
-					<span className="w-6 text-center font-mono text-muted-foreground text-sm">
+					<span className="text-muted-foreground w-6 text-center font-mono text-sm">
 						{r.rank <= 3 ? <TrophyIcon className="mx-auto size-4" /> : r.rank}
 					</span>
 					<Avatar className="size-8">
@@ -97,7 +97,7 @@ export function TopSubscribers({ rows }: { rows: PlusPage["topSubscribers"] }) {
 						<ClassAvatarFallback seed={r.name} />
 					</Avatar>
 					<span
-						className="flex-1 truncate font-medium text-sm"
+						className="flex-1 truncate text-sm font-medium"
 						style={nameColorStyle(r.nameColor)}
 					>
 						{r.name}

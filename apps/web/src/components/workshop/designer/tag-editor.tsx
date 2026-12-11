@@ -24,7 +24,7 @@ function SpaceMeter({ used }: { used: number }) {
 	const share = Math.min(100, Math.round((used / TAG_MAX_BYTES) * 100));
 	return (
 		<div className="grid gap-1">
-			<div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-tint">
+			<div aria-hidden className="bg-tint h-1.5 overflow-hidden rounded-full">
 				<div
 					className={cn(
 						"h-full rounded-full",
@@ -116,9 +116,9 @@ export function TagEditor({
 				value={state.color}
 			/>
 
-			<fieldset className="grid gap-2 rounded-xl bg-tint p-3">
+			<fieldset className="bg-tint grid gap-2 rounded-xl p-3">
 				<legend className="sr-only">Colour part of the text</legend>
-				<p aria-hidden className="font-medium text-sm">
+				<p aria-hidden className="text-sm font-medium">
 					Colour part of the text
 				</p>
 				<p className="text-muted-foreground text-sm" role="status">
@@ -135,7 +135,7 @@ export function TagEditor({
 								htmlFor={customId}
 							>
 								<input
-									className="h-8 w-12 cursor-pointer rounded-lg bg-card p-1 outline-none focus-visible:ring-3 focus-visible:ring-ring"
+									className="bg-card focus-visible:ring-ring h-8 w-12 cursor-pointer rounded-lg p-1 outline-none focus-visible:ring-3"
 									id={customId}
 									onChange={(event) => paint(event.target.value)}
 									type="color"

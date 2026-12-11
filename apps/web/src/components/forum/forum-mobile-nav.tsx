@@ -43,7 +43,7 @@ export function ForumMobileNav({
 			<div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1">
 				<Link
 					aria-label="New Thread"
-					className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3 font-medium text-primary-foreground text-sm"
+					className="bg-primary text-primary-foreground inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium"
 					href={"/forum/new" as Route}
 				>
 					<PlusIcon className="size-4" />
@@ -55,7 +55,7 @@ export function ForumMobileNav({
 						className={cn(
 							"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors",
 							activeFeed === feed
-								? "bg-brand/15 font-medium text-foreground"
+								? "bg-brand/15 text-foreground font-medium"
 								: "text-muted-foreground"
 						)}
 						href={feedHref(feed, activeCategory)}

@@ -38,7 +38,7 @@ function Approval({ up, down }: { up: number; down: number }) {
 		<div className="space-y-1.5">
 			<div
 				aria-hidden="true"
-				className="flex h-2 overflow-hidden rounded-full bg-destructive/30"
+				className="bg-destructive/30 flex h-2 overflow-hidden rounded-full"
 			>
 				<div className="bg-success" style={{ width: `${share}%` }} />
 			</div>
@@ -133,21 +133,21 @@ export function SubmissionSocialPanel({ detail }: { detail: WorkshopDetail }) {
 	return (
 		<section
 			aria-labelledby="submission-vote-title"
-			className="space-y-4 rounded-xl bg-card p-4"
+			className="bg-card space-y-4 rounded-xl p-4"
 		>
-			<h2 className="font-medium text-sm" id="submission-vote-title">
+			<h2 className="text-sm font-medium" id="submission-vote-title">
 				Should this be accepted into titan.tf?
 			</h2>
 			<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
 				<p
 					className={cn(
-						"font-display font-extrabold text-5xl tabular-nums leading-none",
+						"font-display text-5xl leading-none font-extrabold tabular-nums",
 						state.myVote === 1 && "text-success",
 						state.myVote === -1 && "text-destructive"
 					)}
 				>
 					{formatNumber(score)}
-					<span className="ml-2 font-medium font-sans text-muted-foreground text-sm normal-case">
+					<span className="text-muted-foreground ml-2 font-sans text-sm font-medium normal-case">
 						{score === 1 || score === -1 ? "point" : "points"}
 					</span>
 				</p>

@@ -50,8 +50,8 @@ import { AmountField, WantsEditor } from "./wants-editor";
 
 function Step({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<section className="space-y-4 rounded-xl bg-card p-4">
-			<h2 className="font-display font-extrabold text-lg uppercase leading-none">
+		<section className="bg-card space-y-4 rounded-xl p-4">
+			<h2 className="font-display text-lg leading-none font-extrabold uppercase">
 				{title}
 			</h2>
 			{children}
@@ -155,7 +155,7 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 	const openPosts = usage.data?.openPosts ?? 0;
 	if (!initialPost && usage.data && openPosts >= usage.data.maxOpenPosts) {
 		return (
-			<Empty className="rounded-xl bg-card">
+			<Empty className="bg-card rounded-xl">
 				<EmptyHeader>
 					<EmptyTitle>You have {openPosts} open trade posts</EmptyTitle>
 					<EmptyDescription>
@@ -298,7 +298,7 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 						posts are closed by moderators.
 					</p>
 				</div>
-				<div className="flex items-start gap-3 rounded-lg bg-tint p-3">
+				<div className="bg-tint flex items-start gap-3 rounded-lg p-3">
 					<Switch
 						checked={draft.allowOffers}
 						id={ids.offers}
@@ -318,7 +318,7 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 
 			<Step title="4. Preview">
 				{user ? (
-					<div className="rounded-xl bg-tint p-2">
+					<div className="bg-tint rounded-xl p-2">
 						<PostCard post={draftToPreview(draft, byId, user)} preview />
 					</div>
 				) : null}

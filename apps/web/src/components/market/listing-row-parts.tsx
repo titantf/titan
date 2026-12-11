@@ -68,13 +68,13 @@ export function RowItem({
 }) {
 	return (
 		<Link
-			className="flex min-w-0 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-56 sm:shrink-0"
+			className="focus-visible:ring-ring flex min-w-0 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 sm:w-56 sm:shrink-0"
 			href={href}
 			prefetch={false}
 		>
 			<ItemImage className="size-11 shrink-0" item={item} />
 			<span className="min-w-0">
-				<span className="block truncate font-medium text-sm">
+				<span className="block truncate text-sm font-medium">
 					{item ? <ColouredText text={item.name} /> : "Unknown item"}
 				</span>
 				{item ? <QualityTag quality={item.quality} /> : null}
@@ -99,12 +99,12 @@ export function RowAttributes({
 	return (
 		<p className="flex flex-wrap gap-1.5 text-xs">
 			{stack ? (
-				<span className="rounded-md bg-tint-strong px-1.5 py-0.5 font-medium">
+				<span className="bg-tint-strong rounded-md px-1.5 py-0.5 font-medium">
 					{stack}
 				</span>
 			) : null}
 			{serial ? (
-				<span className="rounded-md bg-tint px-1.5 py-0.5 text-muted-foreground tabular-nums">
+				<span className="bg-tint text-muted-foreground rounded-md px-1.5 py-0.5 tabular-nums">
 					Copy #{serial}
 				</span>
 			) : null}
@@ -129,7 +129,7 @@ function WantTile({ want }: { want: Wants[number] }) {
 			{many ? (
 				<span
 					aria-hidden="true"
-					className="absolute -right-1 -bottom-1 rounded-md bg-foreground px-1 font-semibold text-[11px] text-background tabular-nums"
+					className="bg-foreground text-background absolute -right-1 -bottom-1 rounded-md px-1 text-[11px] font-semibold tabular-nums"
 				>
 					×{formatNumber(want.quantity)}
 				</span>
@@ -170,7 +170,7 @@ export function RowWants({
 				<span
 					className={cn(
 						"text-xs",
-						complete ? "font-medium text-success" : "text-muted-foreground"
+						complete ? "text-success font-medium" : "text-muted-foreground"
 					)}
 				>
 					{progress.label}
@@ -193,7 +193,7 @@ export function RowPrice({
 	const at = price.indexOf("$");
 	return (
 		<div className="sm:text-right">
-			<p className="flex items-center gap-1 font-semibold text-base tabular-nums leading-tight sm:justify-end">
+			<p className="flex items-center gap-1 text-base leading-tight font-semibold tabular-nums sm:justify-end">
 				{at < 0 ? (
 					price
 				) : (
@@ -209,7 +209,7 @@ export function RowPrice({
 					className={cn(
 						"text-xs tabular-nums",
 						compare.kind === "lowest"
-							? "font-medium text-success"
+							? "text-success font-medium"
 							: "text-muted-foreground"
 					)}
 				>

@@ -12,7 +12,7 @@ import { DISPLAY, KICKER, LANDING_BAND, TextLink } from "./parts";
 function HeroFigure({ label, value }: { label: string; value: number }) {
 	return (
 		<div className="flex flex-col-reverse items-center justify-end">
-			<dt className="font-semibold @md:text-xs text-[11px] uppercase leading-tight tracking-wider">
+			<dt className="text-[11px] leading-tight font-semibold tracking-wider uppercase @md:text-xs">
 				{label}
 			</dt>
 			<dd
@@ -57,10 +57,10 @@ export function Hero({
 			<div aria-hidden="true" className="tl-stripe h-2" />
 			<SeasonalSeparator drift={false} edge="top" />
 			{/* The mark, oversized and cropped by the edge. Decoration only. */}
-			<TitanMark className="tl-float pointer-events-none absolute top-8 -right-16 -z-10 @3xl:block hidden h-[38rem] text-white/45" />
+			<TitanMark className="tl-float pointer-events-none absolute top-8 -right-16 -z-10 hidden h-[38rem] text-white/45 @3xl:block" />
 			{/* One centred column at every width; the lead and the figures keep a
 			    readable width, the headline takes the room it needs. */}
-			<div className="flex flex-col items-center @2xl:px-10 px-5 @2xl:pt-7 pt-3 text-center">
+			<div className="flex flex-col items-center px-5 pt-3 text-center @2xl:px-10 @2xl:pt-7">
 				<p
 					className={cn(
 						KICKER,
@@ -69,8 +69,8 @@ export function Hero({
 				>
 					<TitanMark className="h-10" />
 					<span>titan.tf</span>
-					<span className="@lg:inline hidden opacity-50">/</span>
-					<span className="@lg:inline hidden">Team Fortress 2</span>
+					<span className="hidden opacity-50 @lg:inline">/</span>
+					<span className="hidden @lg:inline">Team Fortress 2</span>
 					<span className="opacity-50">/</span>
 					<span>Since 2015</span>
 				</p>
@@ -88,7 +88,7 @@ export function Hero({
 						have fun.
 					</span>
 				</h1>
-				<p className="mt-7 max-w-xl font-medium text-[clamp(1.05rem,2.4cqw,1.3rem)] leading-snug">
+				<p className="mt-7 max-w-xl text-[clamp(1.05rem,2.4cqw,1.3rem)] leading-snug font-medium">
 					A diverse range of original, custom and continuously evolving Team
 					Fortress 2 experiences. You need better time management, because you
 					will be having too much fun.
@@ -96,7 +96,7 @@ export function Hero({
 				<div className="mt-7 flex flex-wrap items-center justify-center gap-3">
 					<SteamSignInButton
 						callbackURL="/"
-						className="h-12 gap-2.5 rounded-full bg-[var(--tl-on-titan)] px-6 font-bold text-[15px] text-[var(--tl-titan)] hover:bg-[var(--tl-on-titan)]/85"
+						className="h-12 gap-2.5 rounded-full bg-[var(--tl-on-titan)] px-6 text-[15px] font-bold text-[var(--tl-titan)] hover:bg-[var(--tl-on-titan)]/85"
 						size="lg"
 					/>
 					{serversOpen ? (
@@ -106,14 +106,14 @@ export function Hero({
 				{figures.length > 0 ? (
 					// Each figure is as wide as its own number and label, and the row
 					// wraps: three equal columns could not hold "295,910".
-					<dl className="mt-9 flex w-full max-w-3xl flex-wrap justify-center @2xl:gap-x-12 gap-x-6 gap-y-4">
+					<dl className="mt-9 flex w-full max-w-3xl flex-wrap justify-center gap-x-6 gap-y-4 @2xl:gap-x-12">
 						{figures.map((figure) => (
 							<HeroFigure key={figure.label} {...figure} />
 						))}
 					</dl>
 				) : null}
 			</div>
-			<figure className="relative @2xl:mx-10 mx-3 mt-9">
+			<figure className="relative mx-3 mt-9 @2xl:mx-10">
 				<Image
 					alt="A cinema full of Team Fortress 2 mercenaries in 3D glasses, with popcorn and drinks, watching a film together."
 					className="h-auto w-full rounded-t-[26px]"
@@ -123,7 +123,7 @@ export function Hero({
 					src="/landing/movie-night.webp"
 					width={1800}
 				/>
-				<figcaption className="absolute @2xl:bottom-4 bottom-3 @2xl:left-4 left-3 rounded-full bg-black/75 px-3 py-1 font-semibold text-white text-xs">
+				<figcaption className="absolute bottom-3 left-3 rounded-full bg-black/75 px-3 py-1 text-xs font-semibold text-white @2xl:bottom-4 @2xl:left-4">
 					Movie night at Titan. Community SFM art.
 				</figcaption>
 			</figure>

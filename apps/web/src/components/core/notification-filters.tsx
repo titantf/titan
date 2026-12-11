@@ -43,7 +43,7 @@ export function NotificationToolbar({
 }) {
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			<fieldset className="flex shrink-0 gap-0.5 rounded-full border-0 bg-muted p-0.5">
+			<fieldset className="bg-muted flex shrink-0 gap-0.5 rounded-full border-0 p-0.5">
 				<legend className="sr-only">Show</legend>
 				<Segment
 					active={!view.unread}
@@ -57,7 +57,7 @@ export function NotificationToolbar({
 				>
 					Unread
 					{unread > 0 ? (
-						<span className="rounded-full bg-brand px-1.5 font-bold text-[10px] text-brand-foreground tabular-nums leading-4">
+						<span className="bg-brand text-brand-foreground rounded-full px-1.5 text-[10px] leading-4 font-bold tabular-nums">
 							{formatCount(unread)}
 						</span>
 					) : null}
@@ -138,14 +138,14 @@ export function ResultCount({ summary }: { summary?: NotificationSummary }) {
 		<p className="text-muted-foreground text-sm" role="status">
 			{summary ? (
 				<>
-					<span className="font-medium text-foreground tabular-nums">
+					<span className="text-foreground font-medium tabular-nums">
 						{summary.total.toLocaleString()}
 					</span>{" "}
 					{summary.total === 1 ? "notification" : "notifications"}
 					{summary.unread > 0 ? (
 						<>
 							{", "}
-							<span className="font-medium text-brand-text tabular-nums">
+							<span className="text-brand-text font-medium tabular-nums">
 								{summary.unread.toLocaleString()} unread
 							</span>
 						</>
@@ -177,10 +177,10 @@ export function RailItem({
 		<button
 			aria-current={active ? "page" : undefined}
 			className={cn(
-				"flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm outline-none transition-colors",
-				"focus-visible:ring-2 focus-visible:ring-ring",
+				"flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm transition-colors outline-none",
+				"focus-visible:ring-ring focus-visible:ring-2",
 				active
-					? "bg-muted font-semibold text-foreground"
+					? "bg-muted text-foreground font-semibold"
 					: "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
 			)}
 			onClick={onSelect}
@@ -194,7 +194,7 @@ export function RailItem({
 			</span>
 			<span className="flex-1 truncate">{meta.label}</span>
 			{count > 0 ? (
-				<span className="rounded-full bg-brand px-1.5 font-bold text-[11px] text-brand-foreground tabular-nums leading-5">
+				<span className="bg-brand text-brand-foreground rounded-full px-1.5 text-[11px] leading-5 font-bold tabular-nums">
 					<span className="sr-only">Unread: </span>
 					{formatCount(count)}
 				</span>
@@ -225,10 +225,10 @@ export function Chip({
 		<button
 			aria-current={active ? "page" : undefined}
 			className={cn(
-				"flex h-9 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-1 text-sm outline-none transition-colors",
-				"focus-visible:ring-2 focus-visible:ring-ring",
+				"flex h-9 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-1 text-sm transition-colors outline-none",
+				"focus-visible:ring-ring focus-visible:ring-2",
 				active
-					? "bg-foreground font-semibold text-background"
+					? "bg-foreground text-background font-semibold"
 					: "bg-muted text-foreground"
 			)}
 			onClick={onSelect}
@@ -242,7 +242,7 @@ export function Chip({
 			</span>
 			{meta.label}
 			{count > 0 ? (
-				<span className="rounded-full bg-brand px-1.5 font-bold text-[10px] text-brand-foreground tabular-nums leading-4">
+				<span className="bg-brand text-brand-foreground rounded-full px-1.5 text-[10px] leading-4 font-bold tabular-nums">
 					<span className="sr-only">Unread: </span>
 					{formatCount(count)}
 				</span>
@@ -264,8 +264,8 @@ function Segment({
 		<button
 			aria-pressed={active}
 			className={cn(
-				"flex h-8 items-center gap-1.5 rounded-full px-3.5 font-medium text-sm outline-none transition-colors",
-				"focus-visible:ring-2 focus-visible:ring-ring",
+				"flex h-8 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors outline-none",
+				"focus-visible:ring-ring focus-visible:ring-2",
 				active
 					? "bg-background text-foreground shadow-sm"
 					: "text-muted-foreground hover:text-foreground"

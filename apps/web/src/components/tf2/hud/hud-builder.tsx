@@ -32,7 +32,7 @@ export function HudBuilder() {
 	}
 	if (defaults.isError) {
 		return (
-			<div className="space-y-3 rounded-2xl bg-muted/50 p-4" role="alert">
+			<div className="bg-muted/50 space-y-3 rounded-2xl p-4" role="alert">
 				<p className="text-sm">{defaultsError(defaults.error)}</p>
 				<Button onClick={() => defaults.refetch()} size="sm" variant="outline">
 					Try again

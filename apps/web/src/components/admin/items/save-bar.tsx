@@ -55,13 +55,13 @@ export function SaveBar({
 	const dirty = changes.length > 0;
 	return (
 		<div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 pb-3 md:bottom-0">
-			<div className="flex flex-col gap-3 rounded-xl bg-popover/95 p-3 shadow-lg ring-1 ring-foreground/10 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+			<div className="bg-popover/95 ring-foreground/10 flex flex-col gap-3 rounded-xl p-3 shadow-lg ring-1 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
 				<p
 					aria-live="polite"
 					className={
 						problem
-							? "min-w-0 text-sm text-warning"
-							: "min-w-0 text-muted-foreground text-sm"
+							? "text-warning min-w-0 text-sm"
+							: "text-muted-foreground min-w-0 text-sm"
 					}
 					role="status"
 				>

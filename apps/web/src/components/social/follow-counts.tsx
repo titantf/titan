@@ -34,7 +34,7 @@ function Count({
 		<>
 			{/* 1.2K like X; the exact count is in the tooltip. */}
 			<span
-				className="font-bold text-foreground tabular-nums"
+				className="text-foreground font-bold tabular-nums"
 				title={formatNumber(count)}
 			>
 				{formatCompact(count)}
@@ -47,7 +47,7 @@ function Count({
 	}
 	return (
 		<button
-			className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+			className="focus-visible:ring-ring rounded-sm outline-none hover:underline focus-visible:ring-2"
 			onClick={onOpen}
 			onFocus={preloadListDialog}
 			onPointerEnter={preloadListDialog}
@@ -81,7 +81,7 @@ export function FollowCountsLine({
 	const open = (next: FollowListKind) =>
 		listable ? () => setKind(next) : undefined;
 	return (
-		<div className="flex flex-wrap gap-x-5 text-muted-foreground text-sm">
+		<div className="text-muted-foreground flex flex-wrap gap-x-5 text-sm">
 			<Count count={following} label="Following" onOpen={open("following")} />
 			<Count
 				count={followers}

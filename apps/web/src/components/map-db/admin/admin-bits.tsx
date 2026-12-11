@@ -21,10 +21,10 @@ export function Panel({
 	return (
 		<section
 			aria-labelledby={id}
-			className={cn("space-y-3 rounded-xl bg-tint p-4", className)}
+			className={cn("bg-tint space-y-3 rounded-xl p-4", className)}
 		>
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<h3 className="font-semibold text-sm" id={id}>
+				<h3 className="text-sm font-semibold" id={id}>
 					{title}
 				</h3>
 				{actions}
@@ -38,12 +38,12 @@ export function Panel({
 export function NotLiveNote({ children }: { children?: ReactNode }) {
 	return (
 		<div
-			className="flex items-start gap-2 rounded-lg bg-tint px-3 py-2.5 text-sm"
+			className="bg-tint flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm"
 			role="status"
 		>
 			<InfoIcon
 				aria-hidden
-				className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+				className="text-muted-foreground mt-0.5 size-4 shrink-0"
 			/>
 			<div className="space-y-0.5">
 				<p className="font-medium">{ROUTES_NOT_LIVE}</p>
@@ -64,7 +64,7 @@ export function QuietEmpty({
 	return (
 		<p
 			className={cn(
-				"rounded-lg bg-tint px-3 py-4 text-center text-muted-foreground text-sm",
+				"bg-tint text-muted-foreground rounded-lg px-3 py-4 text-center text-sm",
 				className
 			)}
 		>

@@ -88,7 +88,7 @@ export function NotificationList({
 			>
 				{groups.map((group) => (
 					<section aria-label={group.label} key={group.label}>
-						<h2 className="mb-2 px-1 font-display font-extrabold text-[11px] text-muted-foreground uppercase tracking-[0.08em]">
+						<h2 className="font-display text-muted-foreground mb-2 px-1 text-[11px] font-extrabold tracking-[0.08em] uppercase">
 							{group.label}
 						</h2>
 						<ul className="space-y-1">
@@ -125,7 +125,7 @@ export function NotificationList({
 				</div>
 			) : null}
 			{list.isSuccess && items.length > 0 && !list.hasNextPage ? (
-				<p className="py-2 text-center text-muted-foreground text-xs">
+				<p className="text-muted-foreground py-2 text-center text-xs">
 					That's everything.
 				</p>
 			) : null}
@@ -193,7 +193,7 @@ function NotificationRow({
 					<span
 						className={cn(
 							"min-w-0 truncate text-[15px]",
-							n.read ? "font-medium text-foreground/80" : "font-semibold"
+							n.read ? "text-foreground/80 font-medium" : "font-semibold"
 						)}
 					>
 						{n.read ? null : <span className="sr-only">Unread: </span>}
@@ -201,13 +201,13 @@ function NotificationRow({
 					</span>
 				</span>
 				{n.message ? (
-					<span className="mt-0.5 line-clamp-2 block text-muted-foreground text-sm leading-snug">
+					<span className="text-muted-foreground mt-0.5 line-clamp-2 block text-sm leading-snug">
 						<Highlight query={query} text={n.message} />
 					</span>
 				) : null}
-				<span className="mt-1.5 flex items-center gap-2 text-muted-foreground text-xs">
+				<span className="text-muted-foreground mt-1.5 flex items-center gap-2 text-xs">
 					<span
-						className="font-display font-extrabold text-[10px] text-[oklch(0.52_0.17_var(--tile-h))] uppercase tracking-[0.08em] dark:text-[oklch(0.84_0.13_var(--tile-h))]"
+						className="font-display text-[10px] font-extrabold tracking-[0.08em] text-[oklch(0.52_0.17_var(--tile-h))] uppercase dark:text-[oklch(0.84_0.13_var(--tile-h))]"
 						style={tileStyle(meta.hue)}
 					>
 						{meta.label}
@@ -240,9 +240,9 @@ function NotificationRow({
 				<button
 					aria-label={n.read ? "Mark as unread" : "Mark as read"}
 					className={cn(
-						"flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-[opacity,background-color,color]",
-						"hover:bg-background hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring",
-						"md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+						"text-muted-foreground flex size-8 items-center justify-center rounded-full transition-[opacity,background-color,color] outline-none",
+						"hover:bg-background hover:text-foreground focus-visible:ring-ring focus-visible:opacity-100 focus-visible:ring-2",
+						"md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"
 					)}
 					onClick={onToggleRead}
 					title={n.read ? "Mark as unread" : "Mark as read"}
@@ -257,7 +257,7 @@ function NotificationRow({
 				{n.read ? (
 					<span aria-hidden="true" className="size-2" />
 				) : (
-					<span aria-hidden="true" className="size-2 rounded-full bg-brand" />
+					<span aria-hidden="true" className="bg-brand size-2 rounded-full" />
 				)}
 			</div>
 		</div>
@@ -278,7 +278,7 @@ function Highlight({ text, query }: { text: string; query?: string }) {
 	while (at !== -1) {
 		parts.push(text.slice(from, at));
 		parts.push(
-			<mark className="rounded-sm bg-brand/30 px-0.5 text-foreground" key={at}>
+			<mark className="bg-brand/30 text-foreground rounded-sm px-0.5" key={at}>
 				{text.slice(at, at + q.length)}
 			</mark>
 		);
@@ -301,7 +301,7 @@ function EmptyState({
 	action?: ReactNode;
 }) {
 	return (
-		<div className="flex flex-col items-center gap-3 rounded-2xl bg-muted/40 px-6 py-14 text-center">
+		<div className="bg-muted/40 flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
 			<span
 				aria-hidden="true"
 				className={cn(TILE, "size-14 rounded-2xl")}
@@ -310,9 +310,9 @@ function EmptyState({
 				<Icon className="size-7" />
 			</span>
 			<div className="space-y-1">
-				<p className="font-bold font-display text-lg">{title}</p>
+				<p className="font-display text-lg font-bold">{title}</p>
 				{description ? (
-					<p className="max-w-sm text-muted-foreground text-sm">
+					<p className="text-muted-foreground max-w-sm text-sm">
 						{description}
 					</p>
 				) : null}

@@ -112,7 +112,7 @@ export function FollowsYouBadge({
 	}
 	return (
 		<Badge
-			className={cn("h-4 shrink-0 px-1.5 font-normal text-[10px]", className)}
+			className={cn("h-4 shrink-0 px-1.5 text-[10px] font-normal", className)}
 			variant="secondary"
 		>
 			Follows you

@@ -378,7 +378,7 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 						</Avatar>
 						<div className="flex-1">
 							<p className="font-medium">{shown.user.name}</p>
-							<p className="font-mono text-muted-foreground text-xs">
+							<p className="text-muted-foreground font-mono text-xs">
 								{shown.user.steamId}
 							</p>
 						</div>

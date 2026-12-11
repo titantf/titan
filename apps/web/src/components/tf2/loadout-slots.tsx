@@ -43,7 +43,7 @@ export function LoadoutSlots({
 					<button
 						aria-label={`${slot.name}: ${item?.n ?? "empty"}${inHand ? ", in hand" : ""}`}
 						aria-pressed={slot.id === at}
-						className="group/slot flex min-w-0 flex-col gap-1.5 rounded-xl p-1.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring aria-pressed:bg-brand/15"
+						className="group/slot hover:bg-accent focus-visible:ring-ring aria-pressed:bg-brand/15 flex min-w-0 flex-col gap-1.5 rounded-xl p-1.5 text-left transition-colors outline-none focus-visible:ring-3"
 						key={slot.id}
 						onClick={() => onOpen(slot.id)}
 						type="button"
@@ -57,16 +57,16 @@ export function LoadoutSlots({
 								</Tf2EmptyTile>
 							)}
 							{inHand ? (
-								<span className="absolute top-1 left-1 rounded-md bg-foreground px-1.5 py-0.5 font-semibold text-[10px] text-background leading-none">
+								<span className="bg-foreground text-background absolute top-1 left-1 rounded-md px-1.5 py-0.5 text-[10px] leading-none font-semibold">
 									In hand
 								</span>
 							) : null}
 						</span>
 						<span className="min-w-0">
-							<span className="block truncate font-medium text-[11px] text-muted-foreground uppercase tracking-wide group-aria-pressed/slot:text-brand-text">
+							<span className="text-muted-foreground group-aria-pressed/slot:text-brand-text block truncate text-[11px] font-medium tracking-wide uppercase">
 								{slot.name}
 							</span>
-							<span className="block truncate font-medium text-sm">
+							<span className="block truncate text-sm font-medium">
 								{item?.n ?? "Empty"}
 							</span>
 						</span>

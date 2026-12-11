@@ -56,7 +56,7 @@ export function ReviewTable({
 	);
 	if (rows.length === 0) {
 		return (
-			<p className="rounded-lg border border-dashed p-4 text-muted-foreground text-sm">
+			<p className="text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
 				{empty}
 			</p>
 		);
@@ -241,7 +241,7 @@ export function TopicManager({ topics }: { topics: HelpCategory[] }) {
 									/>
 								</TableCell>
 								<TableCell className="font-medium">{t.name}</TableCell>
-								<TableCell className="hidden max-w-0 truncate text-muted-foreground text-xs md:table-cell">
+								<TableCell className="text-muted-foreground hidden max-w-0 truncate text-xs md:table-cell">
 									{t.description}
 								</TableCell>
 								<TableCell>

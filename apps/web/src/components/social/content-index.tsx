@@ -111,7 +111,7 @@ export function ContentIndex<T extends DatedCard>({
 				<>
 					{drafts.length > 0 ? (
 						<section className="space-y-3">
-							<h2 className="font-medium text-muted-foreground text-sm">
+							<h2 className="text-muted-foreground text-sm font-medium">
 								Drafts
 							</h2>
 							{grid(drafts, words)}
@@ -123,7 +123,7 @@ export function ContentIndex<T extends DatedCard>({
 						<h2
 							className={
 								data.canEdit
-									? "font-medium text-muted-foreground text-sm"
+									? "text-muted-foreground text-sm font-medium"
 									: "sr-only"
 							}
 						>

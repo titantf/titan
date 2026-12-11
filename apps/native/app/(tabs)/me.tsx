@@ -39,10 +39,10 @@ function LicensesRow() {
 
 function SignedOut() {
 	return (
-		<View className="flex-1 justify-center gap-4 bg-background p-6">
+		<View className="bg-background flex-1 justify-center gap-4 p-6">
 			<Text
 				accessibilityRole="header"
-				className="font-bold text-3xl text-foreground tracking-tight"
+				className="text-foreground text-3xl font-bold tracking-tight"
 			>
 				titan.tf
 			</Text>
@@ -68,7 +68,7 @@ export default function MeScreen() {
 
 	if (me.sessionPending) {
 		return (
-			<View className="flex-1 items-center justify-center bg-background">
+			<View className="bg-background flex-1 items-center justify-center">
 				<Spinner />
 			</View>
 		);
@@ -104,7 +104,7 @@ export default function MeScreen() {
 
 	return (
 		<ScrollView
-			className="flex-1 bg-background"
+			className="bg-background flex-1"
 			contentContainerClassName="pb-6"
 			refreshControl={
 				<Refresh onRefresh={pull.refresh} refreshing={pull.refreshing} />
@@ -121,7 +121,7 @@ export default function MeScreen() {
 						<Avatar size={56} uri={data.profile?.avatar || data.user.image} />
 						<View className="flex-1">
 							<Text
-								className="font-bold text-foreground text-xl"
+								className="text-foreground text-xl font-bold"
 								numberOfLines={1}
 							>
 								{data.profile?.name || data.user.name}

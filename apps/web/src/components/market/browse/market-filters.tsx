@@ -43,7 +43,7 @@ function Field({
 		<div className={cn("min-w-0 space-y-1", className)}>
 			{htmlFor ? (
 				<label
-					className="block text-muted-foreground text-xs"
+					className="text-muted-foreground block text-xs"
 					htmlFor={htmlFor}
 				>
 					{label}
@@ -264,9 +264,9 @@ export function FilterControls({
 						</Chip>
 					</div>
 				) : (
-					<p className="flex h-8 items-center text-muted-foreground text-sm">
+					<p className="text-muted-foreground flex h-8 items-center text-sm">
 						<a
-							className="font-medium text-foreground underline-offset-4 hover:underline"
+							className="text-foreground font-medium underline-offset-4 hover:underline"
 							href={steamSignInUrl("/market")}
 						>
 							Sign in

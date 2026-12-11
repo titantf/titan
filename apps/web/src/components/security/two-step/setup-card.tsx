@@ -25,11 +25,11 @@ function Step({
 		<li className="grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
 			<span
 				aria-hidden="true"
-				className="flex size-8 items-center justify-center rounded-full bg-brand font-display font-extrabold text-brand-foreground tabular-nums"
+				className="bg-brand font-display text-brand-foreground flex size-8 items-center justify-center rounded-full font-extrabold tabular-nums"
 			>
 				{n}
 			</span>
-			<h3 className="font-semibold text-sm">{title}</h3>
+			<h3 className="text-sm font-semibold">{title}</h3>
 			{/* Phone: the content uses the full width under the number. */}
 			<div className="col-span-2 space-y-2 sm:col-span-1 sm:col-start-2">
 				{children}
@@ -41,9 +41,9 @@ function Step({
 /** The setup key in groups of four, large enough to copy by eye. */
 function SetupKey({ value }: { value: string }) {
 	return (
-		<div className="flex items-start gap-2 rounded-lg bg-tint p-3">
+		<div className="bg-tint flex items-start gap-2 rounded-lg p-3">
 			<p
-				className="flex min-w-0 flex-1 select-all flex-wrap gap-x-2.5 gap-y-1 font-bold font-display text-lg tabular-nums leading-tight tracking-wide"
+				className="font-display flex min-w-0 flex-1 flex-wrap gap-x-2.5 gap-y-1 text-lg leading-tight font-bold tracking-wide tabular-nums select-all"
 				translate="no"
 			>
 				{groupSetupKey(value).map((group, i) => (
@@ -92,13 +92,13 @@ export function SetupCard({
 	return (
 		<section
 			aria-labelledby="two-step-setup-title"
-			className="space-y-5 rounded-xl bg-card p-4 sm:p-5"
+			className="bg-card space-y-5 rounded-xl p-4 sm:p-5"
 		>
 			<div className="flex items-start justify-between gap-3">
 				<div className="space-y-1">
 					<p className="text-muted-foreground text-xs">Part 1 of 2</p>
 					<h2
-						className="font-display font-extrabold text-2xl uppercase leading-none"
+						className="font-display text-2xl leading-none font-extrabold uppercase"
 						id="two-step-setup-title"
 					>
 						Connect your authenticator app
@@ -110,7 +110,7 @@ export function SetupCard({
 			</div>
 			<ol className="space-y-6">
 				<Step n={1} title="Install an authenticator app on your phone">
-					<p className="max-w-prose text-muted-foreground text-sm">
+					<p className="text-muted-foreground max-w-prose text-sm">
 						An authenticator app shows a new 6-digit code every 30 seconds, also
 						without internet. Google Authenticator, Microsoft Authenticator,
 						2FAS and Aegis are free and all work. Already have one? Use it.
@@ -129,7 +129,7 @@ export function SetupCard({
 							</p>
 						</div>
 						<div className="order-1 space-y-3 sm:order-2">
-							<p className="hidden text-muted-foreground text-sm sm:block">
+							<p className="text-muted-foreground hidden text-sm sm:block">
 								In the app, choose to add an account and scan this QR code. The
 								app will list it as titan.tf ({accountName}).
 							</p>
@@ -143,7 +143,7 @@ export function SetupCard({
 							</Button>
 							{key ? (
 								<div className="space-y-1.5">
-									<p className="font-medium text-sm">
+									<p className="text-sm font-medium">
 										Cannot scan? Type this setup key into the app
 									</p>
 									<SetupKey value={key} />

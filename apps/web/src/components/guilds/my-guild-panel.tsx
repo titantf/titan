@@ -34,7 +34,7 @@ function PendingRow({ row }: { row: MyGuildPending }) {
 	);
 	const busy = accept.isPending || drop.isPending;
 	return (
-		<li className="flex flex-wrap items-center gap-3 rounded-lg bg-tint p-3">
+		<li className="bg-tint flex flex-wrap items-center gap-3 rounded-lg p-3">
 			<GuildEmblem
 				className="size-8"
 				color={row.guild.color}
@@ -85,7 +85,7 @@ function PendingList({
 	}
 	return (
 		<section className="space-y-2">
-			<h2 className="font-medium text-sm">{title}</h2>
+			<h2 className="text-sm font-medium">{title}</h2>
 			<ul className="space-y-1">
 				{rows.map((row) => (
 					<PendingRow key={row.id} row={row} />
@@ -99,7 +99,7 @@ function PendingList({
 export function MyGuildPanel({ mine }: { mine: MyGuilds | null }) {
 	if (!mine) {
 		return (
-			<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tint p-4">
+			<div className="bg-tint flex flex-wrap items-center justify-between gap-3 rounded-xl p-4">
 				<p className="text-muted-foreground text-sm">
 					Sign in to create or join a guild.
 				</p>
@@ -111,7 +111,7 @@ export function MyGuildPanel({ mine }: { mine: MyGuilds | null }) {
 	return (
 		<div className="space-y-4">
 			{membership ? (
-				<div className="flex flex-wrap items-center gap-3 rounded-xl bg-tint p-4">
+				<div className="bg-tint flex flex-wrap items-center gap-3 rounded-xl p-4">
 					<GuildEmblem
 						color={membership.guild.color}
 						emblem={membership.guild.emblem}
@@ -143,7 +143,7 @@ export function MyGuildPanel({ mine }: { mine: MyGuilds | null }) {
 					</Button>
 				</div>
 			) : (
-				<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tint p-4">
+				<div className="bg-tint flex flex-wrap items-center justify-between gap-3 rounded-xl p-4">
 					<p className="text-muted-foreground text-sm">
 						You are not in a guild. Join one below or start your own.
 					</p>

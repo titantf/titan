@@ -43,7 +43,7 @@ function PresetCard({
 	);
 	return (
 		<button
-			className="group min-w-0 overflow-hidden rounded-xl bg-card text-left outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring"
+			className="group bg-card hover:bg-accent focus-visible:ring-ring min-w-0 overflow-hidden rounded-xl text-left transition-colors outline-none focus-visible:ring-3"
 			onClick={onPick}
 			type="button"
 		>
@@ -55,10 +55,10 @@ function PresetCard({
 				screen={GAME}
 			/>
 			<span className="block p-2.5">
-				<span className="block font-display font-extrabold uppercase leading-tight">
+				<span className="font-display block leading-tight font-extrabold uppercase">
 					{layout.name}
 				</span>
-				<span className="mt-0.5 line-clamp-2 block text-muted-foreground text-xs">
+				<span className="text-muted-foreground mt-0.5 line-clamp-2 block text-xs">
 					{preset.description}
 				</span>
 			</span>
@@ -95,7 +95,7 @@ function OpenLayout({ onOpen }: { onOpen: BuilderState["load"] }) {
 				Open layout
 			</Button>
 			{problem ? (
-				<p className="w-full text-destructive text-sm" role="alert">
+				<p className="text-destructive w-full text-sm" role="alert">
 					{problem}
 				</p>
 			) : null}

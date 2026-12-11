@@ -14,7 +14,7 @@ export function RelatedThreads({
 }) {
 	return (
 		<section className="space-y-2">
-			<h2 className="flex items-center gap-2 font-medium text-sm">
+			<h2 className="flex items-center gap-2 text-sm font-medium">
 				{related.kind === "tag" && related.tag ? (
 					<>
 						Similar from <TagPill tag={related.tag} />

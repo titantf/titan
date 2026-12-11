@@ -40,13 +40,13 @@ export function UpdatePrompt() {
 		<section
 			aria-label="Update ready"
 			aria-live="polite"
-			className="fixed right-5 bottom-5 z-50 flex w-[340px] gap-3 rounded-2xl border bg-popover p-4 text-popover-foreground shadow-lg"
+			className="bg-popover text-popover-foreground fixed right-5 bottom-5 z-50 flex w-[340px] gap-3 rounded-2xl border p-4 shadow-lg"
 		>
-			<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground">
+			<span className="bg-brand text-brand-foreground flex size-9 shrink-0 items-center justify-center rounded-full">
 				<DownloadIcon className="size-4" />
 			</span>
 			<div className="min-w-0 flex-1">
-				<h2 className="font-semibold text-sm leading-9">Update ready</h2>
+				<h2 className="text-sm leading-9 font-semibold">Update ready</h2>
 				<p className="text-muted-foreground text-xs">
 					Titan Desktop {status.version} is downloaded. Restart to update, it
 					takes a few seconds.

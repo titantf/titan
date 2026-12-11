@@ -21,8 +21,8 @@ export function CasinoSubNav({
 						className={cn(
 							"-mb-px border-b-2 px-3 py-2 text-sm transition-colors",
 							active
-								? "border-foreground font-medium text-foreground"
-								: "border-transparent text-muted-foreground hover:text-foreground"
+								? "border-foreground text-foreground font-medium"
+								: "text-muted-foreground hover:text-foreground border-transparent"
 						)}
 						href={link.href as Route}
 						key={link.href}

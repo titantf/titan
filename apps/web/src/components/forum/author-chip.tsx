@@ -29,7 +29,7 @@ export function RoleBadge({ badge }: { badge: ForumBadge | null }) {
 	return (
 		<span
 			className={cn(
-				"inline-flex h-4 items-center rounded px-1 font-medium text-[10px] uppercase tracking-wide",
+				"inline-flex h-4 items-center rounded px-1 text-[10px] font-medium tracking-wide uppercase",
 				badge === "plus"
 					? "bg-tint-strong text-muted-foreground"
 					: "bg-foreground text-background"
@@ -85,7 +85,7 @@ export function AuthorChip({
 			/>
 			<PlayerName
 				birthday={author.birthday}
-				className="truncate font-medium text-sm"
+				className="truncate text-sm font-medium"
 				flair={author.flair}
 				nameColor={author.nameColor}
 				steamId={author.steamId}

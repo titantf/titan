@@ -64,16 +64,16 @@ export function ContentDetail({
 	return (
 		<article className="space-y-5">
 			<header
-				className="relative overflow-hidden rounded-xl border bg-center bg-cover bg-muted"
+				className="bg-muted relative overflow-hidden rounded-xl border bg-cover bg-center"
 				style={
 					banner
 						? { backgroundImage: `url(${JSON.stringify(banner)})` }
 						: undefined
 				}
 			>
-				<div className="bg-gradient-to-t from-background via-background/80 to-background/20 px-5 pt-24 pb-5">
-					<h1 className="font-semibold text-2xl tracking-tight">{title}</h1>
-					<p className="mt-1 text-muted-foreground text-sm">
+				<div className="from-background via-background/80 to-background/20 bg-gradient-to-t px-5 pt-24 pb-5">
+					<h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+					<p className="text-muted-foreground mt-1 text-sm">
 						{fmtDate(publishedAt)}
 					</p>
 				</div>
@@ -93,7 +93,7 @@ export function ContentDetail({
 						</>
 					) : null}
 				</div>
-				<div className="flex items-center gap-3 text-muted-foreground text-xs">
+				<div className="text-muted-foreground flex items-center gap-3 text-xs">
 					<span className="inline-flex items-center gap-1">
 						<EyeIcon className="size-3.5" />
 						<span className="font-mono tabular-nums">
@@ -170,11 +170,11 @@ export function RelatedCard({
 }) {
 	return (
 		<Link
-			className="flex items-center gap-3 rounded-lg border p-2 transition-colors hover:bg-muted/40"
+			className="hover:bg-muted/40 flex items-center gap-3 rounded-lg border p-2 transition-colors"
 			href={href}
 		>
 			<div
-				className="size-14 shrink-0 rounded-md bg-center bg-cover bg-muted"
+				className="bg-muted size-14 shrink-0 rounded-md bg-cover bg-center"
 				style={
 					banner
 						? { backgroundImage: `url(${JSON.stringify(banner)})` }
@@ -183,7 +183,7 @@ export function RelatedCard({
 			/>
 			<div className="min-w-0">
 				<p className="text-muted-foreground text-xs">{kicker}</p>
-				<p className="truncate font-medium text-sm">{title}</p>
+				<p className="truncate text-sm font-medium">{title}</p>
 			</div>
 		</Link>
 	);

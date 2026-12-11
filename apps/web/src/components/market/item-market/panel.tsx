@@ -22,16 +22,16 @@ export function Panel({
 	return (
 		<section
 			aria-labelledby={`${id}-title`}
-			className="overflow-hidden rounded-2xl bg-card pb-2"
+			className="bg-card overflow-hidden rounded-2xl pb-2"
 			id={id}
 		>
 			<div className="flex min-h-12 items-center justify-between gap-3 px-4 pt-3 pb-1">
 				<div className="flex min-w-0 items-baseline gap-2">
-					<h2 className="font-semibold text-sm" id={`${id}-title`}>
+					<h2 className="text-sm font-semibold" id={`${id}-title`}>
 						{title}
 					</h2>
 					{aside ? (
-						<span className="truncate text-muted-foreground text-xs">
+						<span className="text-muted-foreground truncate text-xs">
 							{aside}
 						</span>
 					) : null}

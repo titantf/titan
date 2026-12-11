@@ -52,7 +52,7 @@ export function GameSettings() {
 			<p className="text-muted-foreground text-sm">
 				These settings are used by the game servers. You can also change them
 				in-game by typing{" "}
-				<code className="rounded bg-muted px-1 font-mono text-xs">
+				<code className="bg-muted rounded px-1 font-mono text-xs">
 					!settings
 				</code>{" "}
 				in chat. Changes apply after reconnecting.

@@ -114,12 +114,12 @@ export function ItemsTable({
 										{item.featured ? (
 											<StarIcon
 												aria-label="Featured"
-												className="size-3.5 shrink-0 fill-current text-brand-text"
+												className="text-brand-text size-3.5 shrink-0 fill-current"
 											/>
 										) : null}
 									</Link>
 									{/* The phone's second line: what the hidden columns say. */}
-									<div className="flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs md:hidden">
+									<div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs md:hidden">
 										<QualityTag quality={item.quality} />
 										<span>{item.type}</span>
 										<ItemPrice
@@ -133,7 +133,7 @@ export function ItemsTable({
 								</div>
 							</div>
 						</TableCell>
-						<TableCell className="hidden text-muted-foreground md:table-cell">
+						<TableCell className="text-muted-foreground hidden md:table-cell">
 							{item.type}
 						</TableCell>
 						<TableCell className="hidden md:table-cell">

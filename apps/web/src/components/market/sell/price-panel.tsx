@@ -68,11 +68,11 @@ function Quote({
 	note?: ReactNode;
 }) {
 	return (
-		<div className="min-w-0 rounded-xl bg-tint px-3 py-2">
+		<div className="bg-tint min-w-0 rounded-xl px-3 py-2">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
-			<dd className="truncate font-semibold text-base tabular-nums">{value}</dd>
+			<dd className="truncate text-base font-semibold tabular-nums">{value}</dd>
 			{note ? (
-				<dd className="truncate text-muted-foreground text-xs">{note}</dd>
+				<dd className="text-muted-foreground truncate text-xs">{note}</dd>
 			) : null}
 		</div>
 	);
@@ -159,7 +159,7 @@ export function SellPricePanel({
 				/>
 			</dl>
 			{sellNow === null ? null : (
-				<div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-brand/15 px-3 py-2.5">
+				<div className="bg-brand/15 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2.5">
 					<ConfirmButton
 						confirmLabel={`Sell now for ${formatCredits(sellNow)}`}
 						description={`${item.quality} ${plainText(item.name)} leaves your inventory and ${formatCredits(sellNow, { unit: true })} is added to your balance right away. ${feeNote}. This cannot be undone.`}
@@ -216,7 +216,7 @@ export function PriceChips({
 					<button
 						aria-pressed={current === chip.cents}
 						className={cn(
-							"inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+							"focus-visible:ring-ring inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm transition-colors outline-none focus-visible:ring-2",
 							current === chip.cents
 								? "bg-foreground text-background"
 								: "bg-tint hover:bg-tint-strong"

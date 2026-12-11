@@ -67,7 +67,7 @@ export function CommandMenu({
 				// It is a button that opens the palette, so it does not look like a
 				// field to type in.
 				<button
-					className="rail-row rail-search h-12 text-[19px] leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+					className="rail-row rail-search focus-visible:ring-ring h-12 text-[19px] leading-6 outline-none focus-visible:ring-2 focus-visible:ring-inset"
 					onClick={show}
 					onFocus={warm}
 					onPointerEnter={warm}
@@ -77,7 +77,7 @@ export function CommandMenu({
 					<span className="grid w-12 shrink-0 place-items-center self-stretch">
 						<SearchIcon
 							aria-hidden="true"
-							className="size-6 text-foreground/85"
+							className="text-foreground/85 size-6"
 							strokeWidth={1.8}
 						/>
 					</span>
@@ -88,7 +88,7 @@ export function CommandMenu({
 				// The phone top bar: a button with the icon and the word, as wide as
 				// its content. It opens the palette; it is not a field.
 				<Button
-					className="h-9 gap-2 rounded-full border-transparent bg-muted px-3.5 font-semibold text-foreground dark:border-transparent dark:bg-muted"
+					className="bg-muted text-foreground dark:bg-muted h-9 gap-2 rounded-full border-transparent px-3.5 font-semibold dark:border-transparent"
 					onClick={show}
 					onFocus={warm}
 					onPointerEnter={warm}

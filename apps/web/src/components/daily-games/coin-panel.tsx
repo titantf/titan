@@ -67,13 +67,13 @@ function copyOf(status: CoinStatus | null, maxCoins: number): PanelCopy {
 /** Three small slots: the coins in the pocket and the room that is left. */
 function Pocket({ coins, maxCoins }: { coins: number; maxCoins: number }) {
 	return (
-		<div className="flex items-center gap-2 text-muted-foreground text-xs">
+		<div className="text-muted-foreground flex items-center gap-2 text-xs">
 			<span aria-hidden="true" className="flex gap-1">
 				{Array.from({ length: maxCoins }, (_, i) => (
 					<span
 						className={cn(
 							"block size-5 rounded-full",
-							i < coins ? "" : "ring-2 ring-border ring-inset"
+							i < coins ? "" : "ring-border ring-2 ring-inset"
 						)}
 						// biome-ignore lint/suspicious/noArrayIndexKey: fixed slots, the position is the identity
 						key={i}
@@ -110,7 +110,7 @@ export function CoinPanel({
 	return (
 		<section
 			aria-labelledby="coin-panel-title"
-			className="flex items-center gap-4 rounded-2xl bg-card p-4 sm:gap-6 sm:p-5"
+			className="bg-card flex items-center gap-4 rounded-2xl p-4 sm:gap-6 sm:p-5"
 		>
 			<div className="relative size-24 shrink-0 sm:size-36">
 				{copy.coin ? (
@@ -118,29 +118,29 @@ export function CoinPanel({
 				) : (
 					<span
 						aria-hidden="true"
-						className="block size-full rounded-full border-[3px] border-border border-dashed bg-muted"
+						className="border-border bg-muted block size-full rounded-full border-[3px] border-dashed"
 					/>
 				)}
 				{status?.kind === "play" && status.coins > 1 ? (
 					<span
 						aria-hidden="true"
-						className="absolute -right-1 -bottom-1 flex h-8 min-w-8 items-center justify-center rounded-full bg-foreground px-2 font-display font-extrabold text-background text-sm tabular-nums"
+						className="bg-foreground font-display text-background absolute -right-1 -bottom-1 flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-sm font-extrabold tabular-nums"
 					>
 						×{status.coins}
 					</span>
 				) : null}
 			</div>
 			<div className="min-w-0 flex-1 space-y-2.5">
-				<p className="font-semibold text-brand-text text-xs">Daily coin</p>
+				<p className="text-brand-text text-xs font-semibold">Daily coin</p>
 				<h2
-					className="text-balance font-display font-extrabold text-[26px] uppercase leading-[0.95] sm:text-[32px]"
+					className="font-display text-[26px] leading-[0.95] font-extrabold text-balance uppercase sm:text-[32px]"
 					id="coin-panel-title"
 				>
 					{copy.title}
 				</h2>
 				<p
 					aria-live="polite"
-					className="max-w-prose text-muted-foreground text-sm"
+					className="text-muted-foreground max-w-prose text-sm"
 					role="status"
 				>
 					{copy.body}

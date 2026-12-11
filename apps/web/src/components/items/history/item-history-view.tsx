@@ -28,7 +28,7 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 			<BackLink href="/drops">Recent drops</BackLink>
 			<ItemPapers history={initial} />
 			{initial.item.description ? (
-				<p className="max-w-prose whitespace-pre-line px-1 text-muted-foreground text-sm">
+				<p className="text-muted-foreground max-w-prose px-1 text-sm whitespace-pre-line">
 					{initial.item.description.replaceAll("\n", "\n")}
 				</p>
 			) : null}
@@ -41,7 +41,7 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 				/>
 				<div className="space-y-4">
 					<RecentMoves item={initial.item} serial={initial.serial} />
-					<section className="rounded-3xl bg-card p-4 sm:p-6">
+					<section className="bg-card rounded-3xl p-4 sm:p-6">
 						<SerialLookup example={initial.serial} />
 					</section>
 				</div>

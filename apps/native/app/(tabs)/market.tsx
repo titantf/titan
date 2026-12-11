@@ -19,7 +19,7 @@ function ListingRow({ group }: { group: ListingGroup }) {
 			accessibilityHint="Shows every listing of this item"
 			accessibilityLabel={`${group.item.name}, from ${formatCredits(group.minPrice)}, ${group.count} listings`}
 			accessibilityRole="button"
-			className="flex-row items-center gap-3 border-border border-b px-4 py-3 active:opacity-60"
+			className="border-border flex-row items-center gap-3 border-b px-4 py-3 active:opacity-60"
 			onPress={() =>
 				router.push({
 					params: { ref: group.item.id },
@@ -29,7 +29,7 @@ function ListingRow({ group }: { group: ListingGroup }) {
 		>
 			<ItemThumb uri={group.item.image} />
 			<View className="flex-1">
-				<Text className="font-medium text-foreground text-sm" numberOfLines={1}>
+				<Text className="text-foreground text-sm font-medium" numberOfLines={1}>
 					{group.item.name}
 				</Text>
 				<Text className="text-muted text-xs" numberOfLines={1}>
@@ -37,7 +37,7 @@ function ListingRow({ group }: { group: ListingGroup }) {
 				</Text>
 			</View>
 			<View className="items-end">
-				<Text className="font-mono text-foreground text-sm tabular-nums">
+				<Text className="text-foreground font-mono text-sm tabular-nums">
 					{formatCredits(group.minPrice)}
 				</Text>
 				<Text className="text-muted text-xs">
@@ -59,7 +59,7 @@ export default function MarketScreen() {
 
 	return (
 		<FlatList
-			className="flex-1 bg-background"
+			className="bg-background flex-1"
 			data={items}
 			keyboardShouldPersistTaps="handled"
 			keyExtractor={(item) => item.item.id}

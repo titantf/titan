@@ -15,7 +15,7 @@ export function HelpSearch({
 }) {
 	return (
 		<form action={`/help/topics/${scope}`} className="relative" method="get">
-			<SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+			<SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
 			<Input
 				aria-label="Search help articles"
 				className={size === "lg" ? "h-11 pl-9 text-base" : "pl-9"}

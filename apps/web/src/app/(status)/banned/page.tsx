@@ -56,7 +56,7 @@ export default async function BannedPage({
 						{ban.reason ?? "This account is banned from the website."}{" "}
 						<span className="font-mono text-xs">(ID {ban.id})</span>
 					</p>
-					<p className="font-medium text-destructive">
+					<p className="text-destructive font-medium">
 						{ban.permanent || !ban.expiresAt
 							? "Permanent Ban"
 							: `Expires ${formatDateTime(ban.expiresAt)}`}

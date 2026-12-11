@@ -72,7 +72,7 @@ export function ProfileThreads({ steamId }: { steamId: string }) {
 							Load more
 						</Button>
 					) : (
-						<p className="text-center text-muted-foreground text-xs">
+						<p className="text-muted-foreground text-center text-xs">
 							No more threads found.
 						</p>
 					)}

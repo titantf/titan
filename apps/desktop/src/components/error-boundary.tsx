@@ -56,8 +56,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 				className="flex h-screen flex-col items-center justify-center gap-3 p-6 text-center"
 				role="alert"
 			>
-				<h1 className="font-semibold text-lg">Something went wrong</h1>
-				<p className="max-w-md text-muted-foreground text-sm">
+				<h1 className="text-lg font-semibold">Something went wrong</h1>
+				<p className="text-muted-foreground max-w-md text-sm">
 					Titan Desktop hit an unexpected error. Your files were not changed.
 				</p>
 				<div className="flex gap-2">

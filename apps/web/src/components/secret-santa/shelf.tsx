@@ -44,7 +44,7 @@ export function PersonLine({
 	);
 	return person.profileHref ? (
 		<Link
-			className={`rounded-md outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring ${className ?? ""}`}
+			className={`focus-visible:ring-ring rounded-md outline-none hover:underline focus-visible:ring-2 ${className ?? ""}`}
 			href={person.profileHref as Route}
 			prefetch={false}
 		>
@@ -114,7 +114,7 @@ function UntieParcel({
 	};
 	return (
 		<div className="sd-desk flex flex-col items-center rounded-2xl px-4 pt-6 pb-16">
-			<p className="font-display font-extrabold text-2xl uppercase leading-none">
+			<p className="font-display text-2xl leading-none font-extrabold uppercase">
 				Your parcel is ready
 			</p>
 			<p className="sd-desk-soft mt-2 max-w-sm text-center text-sm">
@@ -125,7 +125,7 @@ function UntieParcel({
 				<ParcelArt className="w-full" paper={incoming.paper} />
 				<button
 					aria-label="Pull the ribbon to open your parcel"
-					className="sd-ribbon absolute top-[46%] left-1/2 -ml-5 flex w-10 cursor-grab flex-col items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+					className="sd-ribbon focus-visible:ring-ring absolute top-[46%] left-1/2 -ml-5 flex w-10 cursor-grab flex-col items-center rounded-full outline-none focus-visible:ring-2 active:cursor-grabbing"
 					data-dragging={dragging}
 					disabled={pending}
 					onClick={() => {
@@ -217,7 +217,7 @@ function Revealed({
 				Say thank you in your chat with them, on this page.
 			</p>
 			{incoming.card ? (
-				<blockquote className="sd-sheet whitespace-pre-wrap rounded-2xl p-5 font-medium">
+				<blockquote className="sd-sheet rounded-2xl p-5 font-medium whitespace-pre-wrap">
 					{incoming.card}
 				</blockquote>
 			) : null}
@@ -226,7 +226,7 @@ function Revealed({
 					? "This parcel was delivered to your inventory after the open window ended."
 					: "The items are in your inventory."}{" "}
 				<Link
-					className="rounded-sm font-semibold text-brand-text outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					className="text-brand-text focus-visible:ring-ring rounded-sm font-semibold outline-none hover:underline focus-visible:ring-2"
 					href="/inventory"
 				>
 					Open inventory
@@ -257,7 +257,7 @@ export function IncomingShelf({
 	useRefocusOnChange(incoming?.state, revealRef);
 	if (!incoming) {
 		return (
-			<p className="rounded-2xl bg-tint p-5 text-muted-foreground">
+			<p className="bg-tint text-muted-foreground rounded-2xl p-5">
 				{event.relinked
 					? "There is no parcel for you in this event."
 					: "Gift submissions are closed. Parcels are being sorted; yours shows up here in a moment."}
@@ -268,7 +268,7 @@ export function IncomingShelf({
 		return (
 			<fieldset
 				aria-label="Your opened gift"
-				className="min-w-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className="focus-visible:ring-ring min-w-0 rounded-2xl outline-none focus-visible:ring-2"
 				ref={revealRef}
 				tabIndex={-1}
 			>
@@ -288,7 +288,7 @@ export function IncomingShelf({
 	const left = countdownText(countdownTo(event.schedule.opensAt, now));
 	return (
 		<div className="sd-desk flex flex-col items-center rounded-2xl px-4 pt-6">
-			<p className="font-display font-extrabold text-2xl uppercase leading-none">
+			<p className="font-display text-2xl leading-none font-extrabold uppercase">
 				A parcel is waiting for you
 			</p>
 			<p className="sd-desk-soft mt-2 max-w-sm text-center text-sm">

@@ -115,7 +115,7 @@ export function ActivityLog({
 								<p className="min-w-0 flex-1 leading-snug">
 									{text}
 									<time
-										className="block text-muted-foreground text-xs"
+										className="text-muted-foreground block text-xs"
 										dateTime={entry.at}
 									>
 										{ago(entry.at, now)}

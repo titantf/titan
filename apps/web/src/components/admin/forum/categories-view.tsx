@@ -66,22 +66,22 @@ function CategoryRow({
 }) {
 	const described = category.description !== "No description.";
 	return (
-		<li className="flex items-center gap-3 px-3 py-2.5 even:bg-tint">
+		<li className="even:bg-tint flex items-center gap-3 px-3 py-2.5">
 			<span
 				aria-hidden
-				className="size-4 shrink-0 rounded-full bg-muted-foreground"
+				className="bg-muted-foreground size-4 shrink-0 rounded-full"
 				style={{ backgroundColor: hexColor(category.color) }}
 			/>
 			<div className="min-w-0 flex-1">
 				<p className="truncate font-medium">{category.name}</p>
-				<p className="line-clamp-2 break-words text-muted-foreground text-sm">
+				<p className="text-muted-foreground line-clamp-2 text-sm break-words">
 					{described ? category.description : "No description"}
 				</p>
 				<p className="text-muted-foreground text-xs tabular-nums sm:hidden">
 					{countLabel(category.threadCount, "thread")}
 				</p>
 			</div>
-			<span className="hidden shrink-0 text-muted-foreground text-sm tabular-nums sm:block">
+			<span className="text-muted-foreground hidden shrink-0 text-sm tabular-nums sm:block">
 				{countLabel(category.threadCount, "thread")}
 			</span>
 			{canManage ? (
@@ -210,7 +210,7 @@ export function CategoriesView({ canManage }: { canManage: boolean }) {
 	return (
 		<>
 			<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-				<p className="max-w-prose text-muted-foreground text-sm">
+				<p className="text-muted-foreground max-w-prose text-sm">
 					{canManage
 						? "Players pick up to three categories for a thread. The order here is the order they see."
 						: "Players pick up to three categories for a thread. Admins add, edit and reorder them."}

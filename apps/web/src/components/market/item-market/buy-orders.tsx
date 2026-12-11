@@ -25,7 +25,7 @@ function MyOrder({
 	onCancel: (order: BuyOrder) => void;
 }) {
 	return (
-		<div className="mx-2 mb-1 flex items-center gap-3 rounded-xl bg-brand/15 px-3 py-2.5 text-sm">
+		<div className="bg-brand/15 mx-2 mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm">
 			<p className="min-w-0 flex-1">
 				<span className="font-semibold">Your order:</span>{" "}
 				{countLabel(order.remaining, "item")} at{" "}
@@ -33,7 +33,7 @@ function MyOrder({
 					<CreditsIcon className="size-3.5" />
 					{formatCredits(order.price)}
 				</span>
-				<span className="block text-muted-foreground text-xs">
+				<span className="text-muted-foreground block text-xs">
 					{formatCredits(order.held)} is held.{" "}
 					{order.filled > 0
 						? `${formatNumber(order.filled)} bought so far. `
@@ -98,13 +98,13 @@ export function BuyOrders({
 				{({ levels }) => {
 					const peak = Math.max(1, ...levels.map((l) => l.quantity));
 					return levels.length === 0 ? (
-						<p className="px-4 py-8 text-center text-muted-foreground text-sm">
+						<p className="text-muted-foreground px-4 py-8 text-center text-sm">
 							No buy orders. Place one and the item is yours as soon as someone
 							sells at your price.
 						</p>
 					) : (
 						<table className="w-full text-sm">
-							<thead className="text-left text-muted-foreground text-xs">
+							<thead className="text-muted-foreground text-left text-xs">
 								<tr>
 									<th className="px-4 py-2 font-medium" scope="col">
 										Price
@@ -141,10 +141,10 @@ export function BuyOrders({
 					);
 				}}
 			</BlockBody>
-			<div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-2 text-muted-foreground text-xs">
+			<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 px-4 pt-2 text-xs">
 				{signedIn ? (
 					<Link
-						className="underline-offset-2 hover:text-foreground hover:underline"
+						className="hover:text-foreground underline-offset-2 hover:underline"
 						href="/market/orders"
 					>
 						All your orders and held credits

@@ -56,7 +56,7 @@ export default async function SiteLayout({
 }) {
 	const alerts = await loadAlerts();
 	return (
-		<SidebarProvider className="[--page-top:1.5rem] [--rail-pad:1rem] [--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] md:[--page-top:2.5rem] md:[--shell-chrome:0rem] min-[1700px]:[--rail-pad:2.5rem]">
+		<SidebarProvider className="[--page-top:1.5rem] [--rail-pad:1rem] [--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] min-[1700px]:[--rail-pad:2.5rem] md:[--page-top:2.5rem] md:[--shell-chrome:0rem]">
 			<SkipLink />
 			<PageBackgroundLayer />
 			<AppSidebar />

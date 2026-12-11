@@ -175,7 +175,7 @@ function InspectBody({
 				<ItemImage alt={plainText(item.name)} item={item} src={item.image} />
 			</div>
 			{item.description ? (
-				<p className="whitespace-pre-line text-muted-foreground text-sm">
+				<p className="text-muted-foreground text-sm whitespace-pre-line">
 					{item.description}
 				</p>
 			) : null}

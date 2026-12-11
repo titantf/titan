@@ -29,7 +29,7 @@ function GameButton({
 		<button
 			aria-busy={busy || undefined}
 			className={cn(
-				"inline-flex h-11 items-center justify-center gap-2 rounded-xl px-3 font-semibold text-sm transition-transform hover:-translate-y-px focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-white/60 active:translate-y-px disabled:cursor-wait disabled:opacity-70 sm:px-4 sm:text-[15px]",
+				"inline-flex h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition-transform hover:-translate-y-px focus-visible:ring-3 focus-visible:ring-white/60 focus-visible:outline-none active:translate-y-px disabled:cursor-wait disabled:opacity-70 sm:px-4 sm:text-[15px]",
 				primary
 					? "bg-white text-[#141a2e] shadow-[0_4px_0_rgba(0,0,0,0.35)]"
 					: "bg-black/35 text-white hover:bg-black/45"
@@ -60,7 +60,7 @@ function PhoneStageNote({ text }: { text: string | null }) {
 	}
 	return (
 		<p
-			className="font-semibold text-white/80 text-xs tabular-nums sm:hidden"
+			className="text-xs font-semibold text-white/80 tabular-nums sm:hidden"
 			role="status"
 		>
 			{text}
@@ -95,13 +95,13 @@ export function ReadyPanel({
 		<div className={SCRIM}>
 			<div className="max-w-md space-y-5">
 				<div className="space-y-3">
-					<p className="font-semibold text-[11px] text-white/80 uppercase tracking-[0.25em]">
+					<p className="text-[11px] font-semibold tracking-[0.25em] text-white/80 uppercase">
 						Titan arcade, daily #{day}
 					</p>
 					<h2 className={TITLE} style={{ textShadow: titleShadow(look.team) }}>
 						The Climb
 					</h2>
-					<p className="text-[15px] text-white/85 leading-relaxed">
+					<p className="text-[15px] leading-relaxed text-white/85">
 						One tower, the same for everyone today. Step to the side the next
 						crate is on. Miss and you drop. Keep moving, the clock only refills
 						when you climb.
@@ -110,7 +110,7 @@ export function ReadyPanel({
 				<LookPicker look={look} onPick={onLook} />
 				{blocked ? (
 					<p
-						className="w-fit rounded-xl bg-black/45 px-3.5 py-2 font-semibold text-sm"
+						className="w-fit rounded-xl bg-black/45 px-3.5 py-2 text-sm font-semibold"
 						role="status"
 					>
 						{blocked}
@@ -135,7 +135,7 @@ export function ReadyPanel({
 						<PhoneStageNote text={loading} />
 						<p
 							className={cn(
-								"text-white/70 text-xs",
+								"text-xs text-white/70",
 								loading && "hidden sm:block"
 							)}
 						>
@@ -194,7 +194,7 @@ export function OverPanel({
 		<div className={SCRIM}>
 			<div className="max-w-md space-y-5">
 				<div className="space-y-2">
-					<p className="font-semibold text-[11px] text-white/80 uppercase tracking-[0.25em]">
+					<p className="text-[11px] font-semibold tracking-[0.25em] text-white/80 uppercase">
 						{hud.death === "time" ? "Out of time" : "Wrong way"}
 						{record ? ", new best" : ""}
 					</p>
@@ -213,7 +213,7 @@ export function OverPanel({
 					].map(([label, value]) => (
 						<div className="rounded-xl bg-black/35 px-2 py-2.5" key={label}>
 							<dt className="text-[11px] text-white/70">{label}</dt>
-							<dd className="font-display font-extrabold text-xl tabular-nums">
+							<dd className="font-display text-xl font-extrabold tabular-nums">
 								{value}
 							</dd>
 						</div>

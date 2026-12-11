@@ -99,8 +99,8 @@ export function ImageField({
 				aria-live="polite"
 				className={
 					check === "failed"
-						? "flex items-center gap-1.5 text-destructive text-sm"
-						: "flex items-center gap-1.5 text-muted-foreground text-sm"
+						? "text-destructive flex items-center gap-1.5 text-sm"
+						: "text-muted-foreground flex items-center gap-1.5 text-sm"
 				}
 				id={`${id}-check`}
 				role="status"
@@ -111,7 +111,7 @@ export function ImageField({
 				{check === "ok" ? (
 					<CircleCheckIcon
 						aria-hidden
-						className="size-4 shrink-0 text-success"
+						className="text-success size-4 shrink-0"
 					/>
 				) : null}
 				{check === "loading" ? (

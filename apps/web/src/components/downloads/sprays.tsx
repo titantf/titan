@@ -12,7 +12,7 @@ export const SPRAY_FOLDER = "materials/vgui/logos";
 
 function Path({ children }: { children: string }) {
 	return (
-		<code className="break-all rounded bg-tint px-1 py-0.5 font-mono text-[0.85em]">
+		<code className="bg-tint rounded px-1 py-0.5 font-mono text-[0.85em] break-all">
 			{children}
 		</code>
 	);

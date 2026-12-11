@@ -132,7 +132,7 @@ function OfferRow({
 					{formatNumber(offer.sold)} ordered
 				</p>
 			</TableCell>
-			<TableCell className="whitespace-normal text-xs tabular-nums">
+			<TableCell className="text-xs whitespace-normal tabular-nums">
 				<p>{utcLabel(offer.startsAt)}</p>
 				<p className="text-muted-foreground">
 					{offer.endsAt ? `to ${utcLabel(offer.endsAt)}` : "No end"}
@@ -145,7 +145,7 @@ function OfferRow({
 			</TableCell>
 			<TableCell>
 				<span
-					className={`rounded-full px-2 py-0.5 font-medium text-xs ${STATE_TONE[offer.state]}`}
+					className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATE_TONE[offer.state]}`}
 				>
 					{STATE_LABEL[offer.state]}
 				</span>
@@ -218,14 +218,14 @@ export function OffersTable({ isRoot }: { isRoot: boolean }) {
 				/>
 			) : null}
 			{data && data.items.length === 0 ? (
-				<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
+				<p className="bg-card text-muted-foreground rounded-xl p-4 text-sm">
 					{state === "all"
 						? "No supply offers yet. Create the first one with New offer."
 						: "No offer is in this state."}
 				</p>
 			) : null}
 			{data && data.items.length > 0 ? (
-				<div className="rounded-xl bg-card p-2">
+				<div className="bg-card rounded-xl p-2">
 					<Table aria-label="Supply offers">
 						<TableHeader>
 							<TableRow>

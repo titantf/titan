@@ -92,7 +92,7 @@ export function MapRequestDialog({
 					)}
 				>
 					<DialogHeader>
-						<DialogTitle className="break-words leading-snug">
+						<DialogTitle className="leading-snug break-words">
 							{copy.title(request.mapName)}
 						</DialogTitle>
 						<DialogDescription>{copy.description}</DialogDescription>

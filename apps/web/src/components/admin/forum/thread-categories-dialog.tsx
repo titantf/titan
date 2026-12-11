@@ -73,7 +73,7 @@ function Picker({
 				</DialogDescription>
 			</DialogHeader>
 			{error && !data ? (
-				<div className="space-y-2 rounded-lg bg-tint p-3">
+				<div className="bg-tint space-y-2 rounded-lg p-3">
 					<p className="font-medium">Could not load the categories</p>
 					<p className="text-muted-foreground">
 						{errorMessage(error, "Check your connection and try again.")}
@@ -91,7 +91,7 @@ function Picker({
 				<QueryView
 					data={data}
 					empty={
-						<p className="rounded-lg bg-tint p-3 text-muted-foreground">
+						<p className="bg-tint text-muted-foreground rounded-lg p-3">
 							There are no categories yet. An admin can add one under
 							Categories.
 						</p>
@@ -108,7 +108,7 @@ function Picker({
 								const checked = picked.includes(c.id);
 								return (
 									<label
-										className="flex min-h-9 cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-tint has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60"
+										className="hover:bg-tint flex min-h-9 cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60"
 										htmlFor={`thread-category-${c.id}`}
 										key={c.id}
 									>
@@ -120,7 +120,7 @@ function Picker({
 										/>
 										<span
 											aria-hidden
-											className="size-2.5 shrink-0 rounded-full bg-muted-foreground"
+											className="bg-muted-foreground size-2.5 shrink-0 rounded-full"
 											style={{ backgroundColor: hexColor(c.color) }}
 										/>
 										<span className="min-w-0 truncate">{c.name}</span>

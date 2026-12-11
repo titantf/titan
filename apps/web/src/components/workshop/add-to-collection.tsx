@@ -160,7 +160,7 @@ export function AddToCollectionDialog({
 				<QueryView
 					data={query.data}
 					empty={
-						<p className="rounded-lg bg-tint px-3 py-4 text-muted-foreground text-sm">
+						<p className="bg-tint text-muted-foreground rounded-lg px-3 py-4 text-sm">
 							You have no collections yet. Name one below and this submission
 							becomes its first item.
 						</p>
@@ -183,7 +183,7 @@ export function AddToCollectionDialog({
 								return (
 									<li key={c.id}>
 										<label
-											className="flex cursor-pointer items-center gap-3 rounded-lg bg-tint px-3 py-2 hover:bg-tint-strong has-disabled:cursor-not-allowed"
+											className="bg-tint hover:bg-tint-strong flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 has-disabled:cursor-not-allowed"
 											htmlFor={`collection-${c.id}`}
 										>
 											<Checkbox
@@ -201,7 +201,7 @@ export function AddToCollectionDialog({
 												<span className="block truncate font-medium">
 													{c.title}
 												</span>
-												<span className="block text-muted-foreground text-xs">
+												<span className="text-muted-foreground block text-xs">
 													{full
 														? `Full: it holds ${WORKSHOP_COLLECTION_ITEMS_MAX} submissions, the most a collection can`
 														: countLabel(c.itemCount, "submission")}

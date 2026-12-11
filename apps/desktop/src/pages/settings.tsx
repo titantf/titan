@@ -62,7 +62,7 @@ function Row({
 					{label}
 				</Label>
 				{description ? (
-					<p className="mt-1 text-muted-foreground text-xs">{description}</p>
+					<p className="text-muted-foreground mt-1 text-xs">{description}</p>
 				) : null}
 			</div>
 			<div className="flex shrink-0 items-center gap-2">{children}</div>
@@ -121,7 +121,7 @@ export function SettingsPage() {
 		<>
 			<PageHeader title="Settings" />
 			<PageBody className="max-w-3xl">
-				<h2 className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
+				<h2 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
 					Game
 				</h2>
 				<Row
@@ -158,7 +158,7 @@ export function SettingsPage() {
 					</Button>
 				</Row>
 				{g && g.steamRoots.length > 0 ? (
-					<p className="-mt-2 pb-2 text-muted-foreground text-xs">
+					<p className="text-muted-foreground -mt-2 pb-2 text-xs">
 						Steam: {g.steamRoots.join(", ")} · {g.libraries.length} libraries
 					</p>
 				) : null}
@@ -186,7 +186,7 @@ export function SettingsPage() {
 				</Row>
 				<Separator />
 
-				<h2 className="mt-6 font-medium text-muted-foreground text-xs uppercase tracking-wider">
+				<h2 className="text-muted-foreground mt-6 text-xs font-medium tracking-wider uppercase">
 					Content
 				</h2>
 				<Row
@@ -230,7 +230,7 @@ export function SettingsPage() {
 				</Row>
 				<Separator />
 
-				<h2 className="mt-6 font-medium text-muted-foreground text-xs uppercase tracking-wider">
+				<h2 className="text-muted-foreground mt-6 text-xs font-medium tracking-wider uppercase">
 					App
 				</h2>
 				<Row

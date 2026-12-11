@@ -204,7 +204,7 @@ export function HistoryView({ initial }: { initial: HistoryParams }) {
 				title="Wallet history"
 			/>
 			<form
-				className="mb-4 grid grid-cols-2 gap-3 rounded-xl bg-card p-4 md:grid-cols-[1fr_1fr_1fr_1fr_auto] md:items-end"
+				className="bg-card mb-4 grid grid-cols-2 gap-3 rounded-xl p-4 md:grid-cols-[1fr_1fr_1fr_1fr_auto] md:items-end"
 				onSubmit={(e) => e.preventDefault()}
 			>
 				<div className="space-y-1">
@@ -278,7 +278,7 @@ export function HistoryView({ initial }: { initial: HistoryParams }) {
 				</Button>
 				{invalidRange ? (
 					<p
-						className="col-span-full text-destructive text-sm"
+						className="text-destructive col-span-full text-sm"
 						id="history-range-error"
 						role="alert"
 					>
@@ -289,7 +289,7 @@ export function HistoryView({ initial }: { initial: HistoryParams }) {
 			<QueryView
 				data={loaded}
 				empty={
-					<p className="rounded-xl bg-card px-4 py-8 text-center text-muted-foreground text-sm">
+					<p className="bg-card text-muted-foreground rounded-xl px-4 py-8 text-center text-sm">
 						{filtered
 							? "Nothing matches these filters. Widen the dates or clear the filters."
 							: "Nothing has moved in your wallets yet. Rewards, purchases, market sales, trades and conversions are listed here as they happen."}

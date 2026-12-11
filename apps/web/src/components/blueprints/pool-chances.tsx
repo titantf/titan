@@ -29,11 +29,11 @@ function ItemRow({
 				<ItemImg alt="" image={item.image} quality={item.quality} size={40} />
 			</span>
 			<span className="min-w-0 flex-1">
-				<span className="block font-medium text-sm">
+				<span className="block text-sm font-medium">
 					<ColouredText text={item.name} />
 				</span>
 				{note ? (
-					<span className="block text-muted-foreground text-xs">{note}</span>
+					<span className="text-muted-foreground block text-xs">{note}</span>
 				) : null}
 			</span>
 			{children}
@@ -66,12 +66,12 @@ export function PoolChances({
 						item={output.item}
 						note={`${output.item.quality} ${output.item.type.toLowerCase()}`}
 					>
-						<span className="font-display font-extrabold text-xl tabular-nums">
+						<span className="font-display text-xl font-extrabold tabular-nums">
 							× {output.quantity}
 						</span>
 					</ItemRow>
 				</ul>
-				<p className="px-4 pb-3 text-muted-foreground text-xs">
+				<p className="text-muted-foreground px-4 pb-3 text-xs">
 					No chance involved: this blueprint always makes this item.
 				</p>
 			</Panel>
@@ -96,7 +96,7 @@ export function PoolChances({
 					>
 						<span
 							aria-hidden="true"
-							className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-muted sm:w-48"
+							className="bg-muted h-1.5 w-16 shrink-0 overflow-hidden rounded-full sm:w-48"
 						>
 							<span
 								className="block h-full rounded-full"
@@ -106,7 +106,7 @@ export function PoolChances({
 								}}
 							/>
 						</span>
-						<span className="w-14 text-right font-semibold text-sm tabular-nums">
+						<span className="w-14 text-right text-sm font-semibold tabular-nums">
 							{formatChance(row.tenths)}
 						</span>
 					</ItemRow>
@@ -118,13 +118,13 @@ export function PoolChances({
 						key={entry.item.itemId}
 						note="You put this in, so it cannot come out"
 					>
-						<span className="w-14 text-right font-semibold text-sm tabular-nums">
+						<span className="w-14 text-right text-sm font-semibold tabular-nums">
 							0%
 						</span>
 					</ItemRow>
 				))}
 			</ul>
-			<p className="px-4 pb-3 text-muted-foreground text-xs">
+			<p className="text-muted-foreground px-4 pb-3 text-xs">
 				The chances add up to 100%. The server rolls the result when you
 				confirm.
 				{output.noRepeat && out.length === 0

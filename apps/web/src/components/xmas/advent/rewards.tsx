@@ -37,7 +37,7 @@ export function RewardArt({
 	return (
 		<span
 			className={cn(
-				"item-frame flex shrink-0 items-center justify-center overflow-hidden bg-tint p-1.5",
+				"item-frame bg-tint flex shrink-0 items-center justify-center overflow-hidden p-1.5",
 				SIZES[size],
 				className
 			)}
@@ -62,10 +62,10 @@ export function RewardList({
 				<li className="flex items-center gap-3" key={rewardText(part)}>
 					<RewardArt part={part} size={size} />
 					<span className="min-w-0">
-						<span className="block font-semibold text-[15px] leading-tight">
+						<span className="block text-[15px] leading-tight font-semibold">
 							{rewardText(part)}
 						</span>
-						<span className="mt-0.5 block text-muted-foreground text-sm leading-snug">
+						<span className="text-muted-foreground mt-0.5 block text-sm leading-snug">
 							{rewardHelp(part)}
 						</span>
 					</span>
@@ -106,14 +106,14 @@ export function CollectedStrip({
 	const opened = doors.filter((d) => d.state === "opened" && d.reward);
 	if (opened.length === 0) {
 		return (
-			<p className="rounded-2xl bg-tint px-4 py-5 text-muted-foreground text-sm">
+			<p className="bg-tint text-muted-foreground rounded-2xl px-4 py-5 text-sm">
 				Nothing yet. What you get from each door is kept here.
 			</p>
 		);
 	}
 	return (
 		<ul
-			className="flex gap-2 overflow-x-auto rounded-2xl bg-tint p-3"
+			className="bg-tint flex gap-2 overflow-x-auto rounded-2xl p-3"
 			ref={strip}
 		>
 			{opened.map((door) => {
@@ -125,7 +125,7 @@ export function CollectedStrip({
 							aria-current={selected === door.day ? "true" : undefined}
 							aria-label={`Door ${door.day}, ${utcDayLabel(door.date)}: ${rewardListText(parts)}`}
 							className={cn(
-								"flex w-24 flex-col items-center gap-1.5 rounded-xl px-2 pt-2 pb-2.5 outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring",
+								"hover:bg-tint-strong focus-visible:ring-ring flex w-24 flex-col items-center gap-1.5 rounded-xl px-2 pt-2 pb-2.5 transition-colors outline-none focus-visible:ring-2",
 								selected === door.day && "bg-tint-strong",
 								landed === door.day && "adv-landed"
 							)}
@@ -135,15 +135,15 @@ export function CollectedStrip({
 							<span className="relative">
 								{first ? <RewardArt part={first} size="md" /> : null}
 								{parts.length > 1 ? (
-									<span className="absolute -right-2 -bottom-1 rounded-full bg-background px-1.5 font-bold text-[11px] tabular-nums">
+									<span className="bg-background absolute -right-2 -bottom-1 rounded-full px-1.5 text-[11px] font-bold tabular-nums">
 										+{parts.length - 1}
 									</span>
 								) : null}
 							</span>
-							<span className="font-display font-extrabold text-sm uppercase tabular-nums leading-none">
+							<span className="font-display text-sm leading-none font-extrabold uppercase tabular-nums">
 								Door {door.day}
 							</span>
-							<span className="line-clamp-2 text-center text-muted-foreground text-xs leading-tight">
+							<span className="text-muted-foreground line-clamp-2 text-center text-xs leading-tight">
 								{first ? rewardText(first) : ""}
 							</span>
 						</button>

@@ -22,17 +22,17 @@ const percent = (share: number): string => `${Math.round(share * 100)}%`;
 function ShareDrawing() {
 	return (
 		<div aria-hidden="true" className="w-full max-w-44">
-			<div className="relative mb-1 h-4 text-[10px] text-muted-foreground leading-4">
-				<span className="absolute left-[10%] -translate-x-1/2 font-semibold text-foreground">
+			<div className="text-muted-foreground relative mb-1 h-4 text-[10px] leading-4">
+				<span className="text-foreground absolute left-[10%] -translate-x-1/2 font-semibold">
 					{percent(MINIMUM_SHARE)}
 				</span>
-				<span className="absolute right-0 font-semibold text-foreground">
+				<span className="text-foreground absolute right-0 font-semibold">
 					{percent(CAP_SHARE)}
 				</span>
 			</div>
-			<div className="relative h-2.5 rounded-l-[3px] border-foreground/70 border-r-2 bg-tint-strong">
-				<div className="h-full w-[38%] rounded-l-[3px] bg-success" />
-				<span className="absolute -inset-y-1 left-[10%] w-0.5 bg-foreground/70" />
+			<div className="border-foreground/70 bg-tint-strong relative h-2.5 rounded-l-[3px] border-r-2">
+				<div className="bg-success h-full w-[38%] rounded-l-[3px]" />
+				<span className="bg-foreground/70 absolute -inset-y-1 left-[10%] w-0.5" />
 			</div>
 		</div>
 	);
@@ -40,11 +40,11 @@ function ShareDrawing() {
 
 function Tile({ children, line }: { children: ReactNode; line: string }) {
 	return (
-		<li className="flex flex-col items-center gap-3 rounded-xl bg-tint px-3 py-4 text-center">
+		<li className="bg-tint flex flex-col items-center gap-3 rounded-xl px-3 py-4 text-center">
 			<div className="flex h-16 w-full items-center justify-center">
 				{children}
 			</div>
-			<p className="text-balance text-muted-foreground text-xs leading-snug">
+			<p className="text-muted-foreground text-xs leading-snug text-balance">
 				{line}
 			</p>
 		</li>
@@ -68,7 +68,7 @@ export function RuleTiles({
 	return (
 		<section aria-labelledby="rules-title" id="rules">
 			<h2
-				className="mb-4 font-display font-extrabold text-2xl uppercase leading-none"
+				className="font-display mb-4 text-2xl leading-none font-extrabold uppercase"
 				id="rules-title"
 			>
 				How the week works

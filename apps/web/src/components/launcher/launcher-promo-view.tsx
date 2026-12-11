@@ -65,11 +65,11 @@ const DOCK =
  */
 function Eyebrow({ version }: { version: string }) {
 	return (
-		<p className="flex flex-wrap items-center gap-x-1.5 font-bold text-[11px] uppercase tracking-[0.14em]">
+		<p className="flex flex-wrap items-center gap-x-1.5 text-[11px] font-bold tracking-[0.14em] uppercase">
 			<MonitorDownIcon aria-hidden="true" className="size-3.5 shrink-0" />
 			{LAUNCHER_COPY.eyebrow}
 			<a
-				className="font-medium normal-case tracking-normal underline underline-offset-2 opacity-80 hover:opacity-100"
+				className="font-medium tracking-normal normal-case underline underline-offset-2 opacity-80 hover:opacity-100"
 				href={docsUrl(launcherNotesPath(version))}
 			>
 				v{version} {LAUNCHER_COPY.releaseNotes}
@@ -93,7 +93,7 @@ function DocsLink() {
 function Shot({ shot }: { shot: LauncherShot }) {
 	return (
 		<div aria-hidden="true" className="relative hidden min-h-72 lg:block">
-			<div className="absolute top-1 left-0 w-[118%] -rotate-2 overflow-hidden rounded-xl bg-brand-foreground p-1.5 shadow-2xl">
+			<div className="bg-brand-foreground absolute top-1 left-0 w-[118%] -rotate-2 overflow-hidden rounded-xl p-1.5 shadow-2xl">
 				<Image
 					alt={shot.alt}
 					className="block h-auto w-full rounded-lg"
@@ -147,7 +147,7 @@ function Banner({
 				<div className="min-w-0">
 					<Eyebrow version={release.version} />
 					<h2
-						className="mt-3 font-display font-extrabold text-[34px] uppercase leading-[0.92] [overflow-wrap:anywhere] sm:text-[46px]"
+						className="font-display mt-3 text-[34px] leading-[0.92] font-extrabold [overflow-wrap:anywhere] uppercase sm:text-[46px]"
 						id={titleId}
 					>
 						{LAUNCHER_COPY.title}
@@ -198,13 +198,13 @@ function Strip({
 		>
 			<div className="flex flex-col gap-x-8 gap-y-3 sm:flex-row sm:items-center">
 				<div className="flex min-w-0 flex-1 items-center gap-3.5">
-					<span className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-foreground text-brand">
+					<span className="bg-brand-foreground text-brand grid size-12 shrink-0 place-items-center rounded-xl">
 						<TitanMark className="h-8" small />
 					</span>
 					<div className="min-w-0 space-y-1.5">
 						<Eyebrow version={release.version} />
 						<h2
-							className="font-display font-extrabold text-xl uppercase leading-none [overflow-wrap:anywhere]"
+							className="font-display text-xl leading-none font-extrabold [overflow-wrap:anywhere] uppercase"
 							id={titleId}
 						>
 							{LAUNCHER_COPY.title}
@@ -224,7 +224,7 @@ function Strip({
 			</div>
 			{/* Closed, the strip has one height before and after hydration. */}
 			<details className="group mt-3">
-				<summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md font-medium text-xs [&::-webkit-details-marker]:hidden">
+				<summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md text-xs font-medium [&::-webkit-details-marker]:hidden">
 					{LAUNCHER_COPY.checksSummary}
 					<ChevronDownIcon
 						aria-hidden="true"
@@ -234,7 +234,7 @@ function Strip({
 				<div className="mt-3 flex flex-col gap-x-10 gap-y-4 sm:flex-row sm:items-start">
 					{choice.picked ? (
 						<div className="flex flex-col items-start gap-2">
-							<span className="font-bold text-[11px] uppercase tracking-[0.14em] opacity-80">
+							<span className="text-[11px] font-bold tracking-[0.14em] uppercase opacity-80">
 								{LAUNCHER_COPY.yourFile}
 							</span>
 							<BuildChecks build={choice.picked} />

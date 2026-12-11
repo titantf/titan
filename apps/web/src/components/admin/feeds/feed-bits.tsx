@@ -28,7 +28,7 @@ export function HealthBadge({ health }: { health: FeedHealth }) {
 	return (
 		<span
 			className={cn(
-				"inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full pr-2.5 pl-1.5 font-semibold text-xs",
+				"inline-flex h-6 items-center gap-1 rounded-full pr-2.5 pl-1.5 text-xs font-semibold whitespace-nowrap",
 				tone.className
 			)}
 		>
@@ -48,18 +48,18 @@ export function CapMeter({
 	const percent = Math.min(100, (feed.postsToday / feed.dailyCap) * 100);
 	return (
 		<div className="min-w-24">
-			<p className="whitespace-nowrap text-sm tabular-nums">
+			<p className="text-sm whitespace-nowrap tabular-nums">
 				<span className="font-semibold">{feed.postsToday}</span>
 				<span className="text-muted-foreground"> of {feed.dailyCap}</span>
 				{full ? (
-					<span className="ml-1.5 font-semibold text-warning text-xs">
+					<span className="text-warning ml-1.5 text-xs font-semibold">
 						Cap reached
 					</span>
 				) : null}
 			</p>
 			<div
 				aria-hidden="true"
-				className="mt-1 h-1 overflow-hidden rounded-full bg-tint-strong"
+				className="bg-tint-strong mt-1 h-1 overflow-hidden rounded-full"
 			>
 				<div
 					className={cn(
@@ -70,7 +70,7 @@ export function CapMeter({
 				/>
 			</div>
 			{feed.skippedToday > 0 ? (
-				<p className="mt-1 text-muted-foreground text-xs">
+				<p className="text-muted-foreground mt-1 text-xs">
 					{feed.skippedToday} skipped today
 				</p>
 			) : null}
@@ -92,11 +92,11 @@ export function StatTile({
 	alert?: boolean;
 }) {
 	return (
-		<div className="rounded-2xl bg-card px-3 py-3 sm:px-4">
+		<div className="bg-card rounded-2xl px-3 py-3 sm:px-4">
 			<div className="text-muted-foreground text-xs">{label}</div>
 			<div
 				className={cn(
-					"mt-1 font-display font-extrabold text-3xl tabular-nums leading-none",
+					"font-display mt-1 text-3xl leading-none font-extrabold tabular-nums",
 					alert && "text-warning"
 				)}
 			>
@@ -104,7 +104,7 @@ export function StatTile({
 			</div>
 			{hint ? (
 				// On a phone the three tiles sit side by side: numbers only.
-				<div className="mt-1.5 hidden text-muted-foreground text-xs sm:block">
+				<div className="text-muted-foreground mt-1.5 hidden text-xs sm:block">
 					{hint}
 				</div>
 			) : null}

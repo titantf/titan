@@ -96,7 +96,7 @@ function Stepper({
 			accessibilityRole="adjustable"
 			accessibilityValue={{ max, min, now: value }}
 			accessible
-			className="flex-row items-center justify-between rounded-lg border border-border bg-surface"
+			className="border-border bg-surface flex-row items-center justify-between rounded-lg border"
 			onAccessibilityAction={(event) =>
 				step(event.nativeEvent.actionName === "increment" ? 1 : -1)
 			}
@@ -106,9 +106,9 @@ function Stepper({
 				className="px-5 py-3 active:opacity-60"
 				onPress={() => step(-1)}
 			>
-				<Text className="font-semibold text-foreground text-lg">−</Text>
+				<Text className="text-foreground text-lg font-semibold">−</Text>
 			</Pressable>
-			<Text className="font-mono text-foreground text-lg tabular-nums">
+			<Text className="text-foreground font-mono text-lg tabular-nums">
 				{value}
 			</Text>
 			<Pressable
@@ -116,7 +116,7 @@ function Stepper({
 				className="px-5 py-3 active:opacity-60"
 				onPress={() => step(1)}
 			>
-				<Text className="font-semibold text-foreground text-lg">+</Text>
+				<Text className="text-foreground text-lg font-semibold">+</Text>
 			</Pressable>
 		</View>
 	);
@@ -138,7 +138,7 @@ export default function LotteryScreen() {
 	const { data } = view;
 	if (!data) {
 		return (
-			<View className="flex-1 bg-background">
+			<View className="bg-background flex-1">
 				<StateView
 					error={view.error}
 					loading={view.loading}
@@ -176,7 +176,7 @@ export default function LotteryScreen() {
 
 	return (
 		<ScrollView
-			className="flex-1 bg-background"
+			className="bg-background flex-1"
 			contentContainerClassName="pb-10"
 			keyboardShouldPersistTaps="handled"
 			refreshControl={
@@ -184,17 +184,17 @@ export default function LotteryScreen() {
 			}
 		>
 			<View className="items-center gap-1 px-4 pt-6">
-				<Text className="text-muted text-xs uppercase tracking-wider">
+				<Text className="text-muted text-xs tracking-wider uppercase">
 					Lottery #{lottery.number}
 				</Text>
-				<Text className="font-bold text-4xl text-foreground tabular-nums">
+				<Text className="text-foreground text-4xl font-bold tabular-nums">
 					{formatCredits(lottery.pot)}
 				</Text>
 				<Text className="text-muted text-sm">
 					Draw in {formatCountdown(lottery.drawAt)}
 				</Text>
 			</View>
-			<View className="mt-4 border-border border-t">
+			<View className="border-border mt-4 border-t">
 				<InfoRow
 					label="Tickets sold"
 					value={formatNumber(lottery.ticketCount)}
@@ -208,7 +208,7 @@ export default function LotteryScreen() {
 
 			{userId && lottery.status === "open" ? (
 				<View className="gap-3 px-4 pt-5">
-					<Text className="font-semibold text-foreground">Buy tickets</Text>
+					<Text className="text-foreground font-semibold">Buy tickets</Text>
 					<Stepper
 						label="tickets"
 						max={Math.max(1, maxAmount)}
@@ -240,7 +240,7 @@ export default function LotteryScreen() {
 				</View>
 			) : null}
 			{userId ? null : (
-				<Text className="px-4 pt-4 text-center text-muted text-sm">
+				<Text className="text-muted px-4 pt-4 text-center text-sm">
 					Sign in on the Me tab to buy tickets.
 				</Text>
 			)}
@@ -250,8 +250,8 @@ export default function LotteryScreen() {
 					<SectionTitle>Your numbers</SectionTitle>
 					<View className="flex-row flex-wrap gap-1.5 px-4">
 						{mine.data?.items.slice(0, 200).map((n) => (
-							<View className="rounded border border-border px-2 py-1" key={n}>
-								<Text className="font-mono text-foreground text-xs">#{n}</Text>
+							<View className="border-border rounded border px-2 py-1" key={n}>
+								<Text className="text-foreground font-mono text-xs">#{n}</Text>
 							</View>
 						))}
 					</View>
@@ -265,12 +265,12 @@ export default function LotteryScreen() {
 						{keyedByOccurrence(data.items).map(({ item, key }) => (
 							<View
 								accessible
-								className="flex-row items-center gap-3 border-border border-b px-4 py-2.5"
+								className="border-border flex-row items-center gap-3 border-b px-4 py-2.5"
 								key={key}
 							>
 								<ItemThumb size={36} uri={item.image} />
 								<Text
-									className="flex-1 text-foreground text-sm"
+									className="text-foreground flex-1 text-sm"
 									numberOfLines={1}
 								>
 									{item.name}

@@ -12,7 +12,7 @@ function OpeningOutpost() {
 	return (
 		<LoadingPart className="space-y-4" label="Opening the Outpost" loading>
 			<div className="flex items-center gap-2">
-				<h2 className="font-display font-extrabold text-2xl uppercase leading-none">
+				<h2 className="font-display text-2xl leading-none font-extrabold uppercase">
 					The Outpost
 				</h2>
 			</div>
@@ -36,11 +36,11 @@ const Outpost = dynamic(() => import("./outpost").then((m) => m.Outpost), {
 /** What an old Outpost link shows while the server holds the board off. */
 function OutpostClosed({ onLeave }: { onLeave: () => void }) {
 	return (
-		<div className="flex flex-col items-center gap-3 rounded-xl bg-card p-8 text-center">
-			<p className="font-display font-extrabold text-xl uppercase leading-none">
+		<div className="bg-card flex flex-col items-center gap-3 rounded-xl p-8 text-center">
+			<p className="font-display text-xl leading-none font-extrabold uppercase">
 				The Outpost is closed
 			</p>
-			<p className="max-w-md text-muted-foreground text-sm">
+			<p className="text-muted-foreground max-w-md text-sm">
 				TF2 trading is switched off on titan.tf right now.
 			</p>
 			<Button onClick={onLeave} variant="outline">

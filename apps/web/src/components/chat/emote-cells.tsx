@@ -13,7 +13,7 @@ import { EmoteImage } from "./emote-text";
 export function When({ iso }: { iso: string }) {
 	return (
 		<span
-			className="whitespace-nowrap text-muted-foreground"
+			className="text-muted-foreground whitespace-nowrap"
 			suppressHydrationWarning
 			title={formatDateTime(iso)}
 		>
@@ -34,10 +34,10 @@ export function EmoteCell({
 		<div className="flex items-start gap-2.5">
 			<EmoteImage className="size-8" name={emote.name} src={emote.image} />
 			<div className="min-w-0">
-				<p className="font-medium font-mono text-sm">
+				<p className="font-mono text-sm font-medium">
 					:<Highlight text={emote.name} words={words} />:
 				</p>
-				<p className="line-clamp-2 whitespace-pre-wrap text-muted-foreground text-xs">
+				<p className="text-muted-foreground line-clamp-2 text-xs whitespace-pre-wrap">
 					{emote.description ? (
 						<Highlight text={emote.description} words={words} />
 					) : (
@@ -77,7 +77,7 @@ export function Section({
 }) {
 	return (
 		<section className="space-y-2">
-			<h2 className={cn("font-semibold text-sm", className)}>{title}</h2>
+			<h2 className={cn("text-sm font-semibold", className)}>{title}</h2>
 			<div className="overflow-x-auto rounded-lg border">{children}</div>
 		</section>
 	);

@@ -59,12 +59,12 @@ export function WorldMap({
 
 	return (
 		<div className="grid gap-4 lg:grid-cols-[1fr_280px]">
-			<div className="relative overflow-hidden rounded-2xl bg-card">
+			<div className="bg-card relative overflow-hidden rounded-2xl">
 				<GlobeMap
 					className="aspect-square max-h-[640px] w-full sm:aspect-[4/3]"
 					countries={series.countries}
 					fallback={
-						<p className="flex aspect-[4/3] items-center justify-center p-6 text-center text-muted-foreground text-sm">
+						<p className="text-muted-foreground flex aspect-[4/3] items-center justify-center p-6 text-center text-sm">
 							Your browser can't draw the map. Every country is in the list.
 						</p>
 					}
@@ -97,26 +97,26 @@ export function WorldMap({
 					))}
 				</nav>
 			</div>
-			<div className="overflow-hidden rounded-2xl bg-card">
-				<p className="px-3 pt-3 pb-2 font-medium text-xs">
+			<div className="bg-card overflow-hidden rounded-2xl">
+				<p className="px-3 pt-3 pb-2 text-xs font-medium">
 					{view === "24h"
 						? "Active in the last 24 hours"
 						: "Registered players"}
 				</p>
 				<ol
 					aria-label="Players by country"
-					className="max-h-[560px] overflow-y-auto px-1.5 pb-1.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					className="focus-visible:ring-ring max-h-[560px] overflow-y-auto px-1.5 pb-1.5 text-[13px] outline-none focus-visible:ring-2"
 					// biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable list must be keyboard-reachable
 					tabIndex={0}
 				>
 					{ranked.length === 0 ? (
-						<li className="px-3 py-6 text-center text-muted-foreground text-xs">
+						<li className="text-muted-foreground px-3 py-6 text-center text-xs">
 							No players yet.
 						</li>
 					) : (
 						ranked.map(([code, n]) => (
 							<li
-								className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 even:bg-tint"
+								className="even:bg-tint flex items-center justify-between gap-2 rounded-lg px-2 py-1.5"
 								key={code}
 							>
 								<span className="flex min-w-0 items-center gap-2">

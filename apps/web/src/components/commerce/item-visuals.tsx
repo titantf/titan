@@ -31,7 +31,7 @@ export function ItemImage({
 	return (
 		<div
 			className={cn(
-				"flex aspect-square items-center justify-center overflow-hidden rounded-md bg-muted/40",
+				"bg-muted/40 flex aspect-square items-center justify-center overflow-hidden rounded-md",
 				className
 			)}
 		>

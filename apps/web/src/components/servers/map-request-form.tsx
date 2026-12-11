@@ -61,12 +61,12 @@ function MyRequests() {
 	}
 	return (
 		<div className="space-y-2">
-			<h3 className="font-medium text-sm">Your requests</h3>
+			<h3 className="text-sm font-medium">Your requests</h3>
 			<ul className="space-y-1.5 text-sm">
 				{data.items.map((r) => (
-					<li className="space-y-1 rounded-lg bg-muted/60 p-3" key={r.id}>
+					<li className="bg-muted/60 space-y-1 rounded-lg p-3" key={r.id}>
 						<div className="flex items-center justify-between gap-2">
-							<span className="truncate font-medium text-xs">{r.mapName}</span>
+							<span className="truncate text-xs font-medium">{r.mapName}</span>
 							<Badge variant={r.status === "open" ? "outline" : "secondary"}>
 								{r.status}
 							</Badge>

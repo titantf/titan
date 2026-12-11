@@ -35,7 +35,7 @@ export function MomentPicks({
 	value: PreviewState;
 }) {
 	return (
-		<div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 p-1.5 text-sm">
+		<div className="bg-muted/50 flex flex-wrap items-center gap-2 rounded-xl p-1.5 text-sm">
 			<NativeSelect
 				aria-label="Class you play"
 				className="h-8 w-32"

@@ -26,7 +26,7 @@ export function ChemistryInventoryLink({
 	}
 	return (
 		<Link
-			className="flex items-center gap-2 rounded-lg bg-muted/60 px-3 py-2 text-sm hover:bg-muted"
+			className="bg-muted/60 hover:bg-muted flex items-center gap-2 rounded-lg px-3 py-2 text-sm"
 			href="/chemistry"
 		>
 			<FlaskConicalIcon className="size-4 shrink-0" />

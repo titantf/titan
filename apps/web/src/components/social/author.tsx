@@ -37,7 +37,7 @@ export function AuthorAvatar({
 			steamId={author.steamId}
 		>
 			<Avatar
-				className={cn(author.plus && "ring-1 ring-foreground/40", className)}
+				className={cn(author.plus && "ring-foreground/40 ring-1", className)}
 				size={size}
 			>
 				<AvatarImage alt="" src={smallAvatar(author.avatar)} />
@@ -80,13 +80,13 @@ export function AuthorLine({
 		// line past its column instead of being cut with "…".
 		<span
 			className={cn(
-				"inline-flex min-w-0 max-w-full items-center gap-1.5",
+				"inline-flex max-w-full min-w-0 items-center gap-1.5",
 				className
 			)}
 		>
 			{author.steamId ? (
 				<Link
-					className="truncate font-medium text-sm hover:underline"
+					className="truncate text-sm font-medium hover:underline"
 					href={profileHref(author.steamId)}
 					prefetch={false}
 				>
@@ -101,13 +101,13 @@ export function AuthorLine({
 					</PlayerName>
 				</Link>
 			) : (
-				<span className="truncate font-medium text-sm">{author.name}</span>
+				<span className="truncate text-sm font-medium">{author.name}</span>
 			)}
 			<RoleBadge badge={author.badge} />
 			{showLevel ? (
 				<span
 					className={cn(
-						"shrink-0 text-muted-foreground text-xs tabular-nums",
+						"text-muted-foreground shrink-0 text-xs tabular-nums",
 						levelClassName
 					)}
 				>

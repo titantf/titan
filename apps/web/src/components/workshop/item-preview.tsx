@@ -31,7 +31,7 @@ export function ItemPreviewCard({
 	const quality = normalizeQuality(rarity);
 	return (
 		<div
-			className="item-frame w-full max-w-64 space-y-2 rounded-xl bg-card p-3"
+			className="item-frame bg-card w-full max-w-64 space-y-2 rounded-xl p-3"
 			data-quality={(quality ?? "Common").toLowerCase()}
 			style={{ "--q": qualityColor(rarity) } as CSSProperties}
 		>
@@ -49,8 +49,8 @@ export function ItemPreviewCard({
 					<span className="text-muted-foreground text-xs">No image</span>
 				)}
 			</div>
-			<p className="truncate font-semibold text-sm">{display}</p>
-			<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
+			<p className="truncate text-sm font-semibold">{display}</p>
+			<p className="text-muted-foreground flex items-center gap-1.5 text-xs">
 				<span
 					aria-hidden
 					className="inline-block size-2 shrink-0 rounded-full"
@@ -60,7 +60,7 @@ export function ItemPreviewCard({
 			</p>
 			{description ? <p className="text-xs">{description}</p> : null}
 			{price === undefined ? null : (
-				<div className="rounded-md bg-tint px-2 py-1 text-center text-xs tabular-nums">
+				<div className="bg-tint rounded-md px-2 py-1 text-center text-xs tabular-nums">
 					{formatCredits(price)}
 				</div>
 			)}

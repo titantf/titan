@@ -70,8 +70,8 @@ export default async function CoinflipFairPage({
 							<p
 								className={
 									result.matches
-										? "flex items-center gap-1.5 font-medium text-success"
-										: "flex items-center gap-1.5 font-medium text-destructive"
+										? "text-success flex items-center gap-1.5 font-medium"
+										: "text-destructive flex items-center gap-1.5 font-medium"
 								}
 							>
 								{result.matches ? (
@@ -125,7 +125,7 @@ export default async function CoinflipFairPage({
 					</p>
 					<section
 						aria-label="Verification code"
-						className="overflow-x-auto rounded-md border bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						className="bg-muted/40 focus-visible:ring-ring overflow-x-auto rounded-md border outline-none focus-visible:ring-2"
 						// biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard-reachable
 						tabIndex={0}
 					>

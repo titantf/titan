@@ -37,11 +37,11 @@ export function OrderList({
 			{[...groups].map(([month, list]) => (
 				<div className="space-y-1.5" key={month || "all"}>
 					{month ? (
-						<p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+						<p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
 							{month}
 						</p>
 					) : null}
-					<div className="rounded-xl bg-card p-1.5">
+					<div className="bg-card rounded-xl p-1.5">
 						{list.map((o) => (
 							<OrderRow key={o.id} order={o} words={words} />
 						))}
@@ -62,8 +62,8 @@ function OrderRow({
 	const { get, give } = describeOrder(order);
 	const incoming = order.type === "Buy Gems" || order.type === "Buy Credits";
 	return (
-		<div className="flex items-center gap-3 rounded-lg px-2.5 py-2.5 hover:bg-tint">
-			<div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-tint">
+		<div className="hover:bg-tint flex items-center gap-3 rounded-lg px-2.5 py-2.5">
+			<div className="bg-tint flex size-8 shrink-0 items-center justify-center rounded-full">
 				{incoming ? (
 					<ArrowDownLeftIcon className="size-4" />
 				) : (
@@ -72,7 +72,7 @@ function OrderRow({
 			</div>
 			<div className="min-w-0 flex-1">
 				<div className="flex items-center gap-2">
-					<p className="font-medium text-sm">
+					<p className="text-sm font-medium">
 						<Highlight text={order.type} words={words} />
 					</p>
 					<OrderStatusBadge status={order.status} />
@@ -94,7 +94,7 @@ function OrderRow({
 				) : null}
 			</div>
 			<div className="text-right">
-				<p className="font-medium text-sm tabular-nums">
+				<p className="text-sm font-medium tabular-nums">
 					{get.sign}
 					{get.label}
 				</p>
@@ -108,12 +108,12 @@ function OrderRow({
 			<Tooltip>
 				<TooltipTrigger
 					render={
-						<span className="hidden text-muted-foreground sm:inline-flex">
+						<span className="text-muted-foreground hidden sm:inline-flex">
 							<HashIcon className="size-3.5" />
 						</span>
 					}
 				/>
-				<TooltipContent className="max-w-xs break-all text-[10px]">
+				<TooltipContent className="max-w-xs text-[10px] break-all">
 					{order.txHash}
 				</TooltipContent>
 			</Tooltip>

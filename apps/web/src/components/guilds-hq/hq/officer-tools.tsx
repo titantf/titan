@@ -22,7 +22,7 @@ function Tool({
 	return (
 		<li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
 			<div className="min-w-0">
-				<p className="font-semibold text-sm">{label}</p>
+				<p className="text-sm font-semibold">{label}</p>
 				<p className="text-muted-foreground text-xs">{note}</p>
 			</div>
 			{children}
@@ -95,7 +95,7 @@ export function OfficerTools({
 							</Button>
 						))}
 						{pinned ? null : (
-							<span className="self-center text-muted-foreground text-xs">
+							<span className="text-muted-foreground self-center text-xs">
 								None pinned
 							</span>
 						)}

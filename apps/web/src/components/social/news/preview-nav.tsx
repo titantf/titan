@@ -56,9 +56,9 @@ export const PREVIEW_STATES: Record<PreviewView, StateLink[]> = {
 
 const pill = (active: boolean) =>
 	cn(
-		"rounded-full px-3 py-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+		"focus-visible:ring-ring rounded-full px-3 py-1 transition-colors outline-none focus-visible:ring-2",
 		active
-			? "bg-foreground font-semibold text-background"
+			? "bg-foreground text-background font-semibold"
 			: "text-muted-foreground hover:bg-muted hover:text-foreground"
 	);
 
@@ -71,7 +71,7 @@ export function PreviewNav({ view, state, bot }: PreviewTarget) {
 			data-preview-nav=""
 		>
 			<div className="flex flex-wrap items-center gap-1">
-				<span className="mr-1 font-display font-extrabold uppercase">
+				<span className="font-display mr-1 font-extrabold uppercase">
 					News bots preview
 				</span>
 				{VIEWS.map((v) => (
@@ -89,7 +89,7 @@ export function PreviewNav({ view, state, bot }: PreviewTarget) {
 				))}
 			</div>
 			<div className="flex flex-wrap items-center gap-1 text-xs">
-				<span className="mr-1 text-muted-foreground">State</span>
+				<span className="text-muted-foreground mr-1">State</span>
 				{PREVIEW_STATES[view].map((s) => {
 					const active = s.state === state && (s.bot ?? bot) === bot;
 					return (

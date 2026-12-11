@@ -49,8 +49,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 function Panel({ children, title }: { children: ReactNode; title: string }) {
 	return (
-		<section className="space-y-2 rounded-xl bg-card p-4">
-			<h2 className="font-semibold text-sm">{title}</h2>
+		<section className="bg-card space-y-2 rounded-xl p-4">
+			<h2 className="text-sm font-semibold">{title}</h2>
 			{children}
 		</section>
 	);
@@ -58,7 +58,7 @@ function Panel({ children, title }: { children: ReactNode; title: string }) {
 
 function Stat({ label, value }: { label: string; value: ReactNode }) {
 	return (
-		<div className="rounded-lg bg-muted/50 px-3 py-2">
+		<div className="bg-muted/50 rounded-lg px-3 py-2">
 			<p className="text-muted-foreground text-xs">{label}</p>
 			<p className="font-semibold">{value}</p>
 		</div>
@@ -116,7 +116,7 @@ export default async function PlayerJobPage({ params }: Props) {
 						<ol className="space-y-1.5">
 							{job.tasks.map((t) => (
 								<li
-									className="rounded-md bg-muted/50 px-3 py-2 text-sm"
+									className="bg-muted/50 rounded-md px-3 py-2 text-sm"
 									key={t.name}
 								>
 									{taskSentence(t)}
@@ -145,7 +145,7 @@ export default async function PlayerJobPage({ params }: Props) {
 										<Link className="hover:underline" href={`/u/${c.steamId}`}>
 											{c.name}
 										</Link>
-										<span className="inline-flex items-center gap-1 text-muted-foreground">
+										<span className="text-muted-foreground inline-flex items-center gap-1">
 											<CreditsIcon className="size-3.5" />
 											{dollars(c.cents)} <RelativeTime date={c.paidAt} />
 										</span>
@@ -171,7 +171,7 @@ export default async function PlayerJobPage({ params }: Props) {
 									{runLimitLabel(job.runLimitHours)} and turn it in.
 								</p>
 							) : (
-								<ul className="space-y-1 text-muted-foreground text-sm">
+								<ul className="text-muted-foreground space-y-1 text-sm">
 									{job.eligibility.reasons.map((r) => (
 										<li key={r}>{r}</li>
 									))}

@@ -148,7 +148,7 @@ export function FulfilledOrder({
 					Done
 				</Button>
 			}
-			icon={<CheckCircle2Icon className="size-5 text-success" />}
+			icon={<CheckCircle2Icon className="text-success size-5" />}
 			title="Titan Plus activated"
 		/>
 	);

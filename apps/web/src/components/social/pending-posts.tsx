@@ -67,7 +67,7 @@ export function PendingPosts({
 				)}
 			>
 				<button
-					className="new-posts-pill relative flex h-9 items-center gap-1.5 rounded-full bg-foreground px-4 font-semibold text-[13.5px] text-background shadow-lg outline-none after:absolute after:-inset-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+					className="new-posts-pill bg-foreground text-background focus-visible:ring-ring relative flex h-9 items-center gap-1.5 rounded-full px-4 text-[13.5px] font-semibold shadow-lg outline-none after:absolute after:-inset-1 focus-visible:ring-2 focus-visible:ring-offset-2"
 					data-shown={passed ? "" : undefined}
 					data-tap=""
 					onClick={showFromPill}
@@ -80,7 +80,7 @@ export function PendingPosts({
 			</div>
 			<div className="scroll-mt-20" ref={anchor}>
 				<button
-					className="mx-4 my-1 flex w-[calc(100%-2rem)] items-center justify-center gap-2 rounded-full bg-brand/10 py-2.5 font-semibold text-brand-text text-sm outline-none transition-colors hover:bg-brand/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+					className="bg-brand/10 text-brand-text hover:bg-brand/15 focus-visible:ring-ring mx-4 my-1 flex w-[calc(100%-2rem)] items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
 					onClick={onShow}
 					type="button"
 				>

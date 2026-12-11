@@ -91,20 +91,20 @@ export function KeysCard({ tradeUrl }: { tradeUrl: string }) {
 							)}
 							key={p.keys}
 						>
-							<p className="font-semibold text-lg">
+							<p className="text-lg font-semibold">
 								{p.months} month{p.months > 1 ? "s" : ""}
 							</p>
 							<p className="text-muted-foreground text-sm">
 								{p.keys} key{p.keys > 1 ? "s" : ""}
 							</p>
 							{p.note ? (
-								<p className="mt-1 text-muted-foreground text-xs">{p.note}</p>
+								<p className="text-muted-foreground mt-1 text-xs">{p.note}</p>
 							) : null}
 						</div>
 					))}
 				</div>
 				{me ? (
-					<div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 font-mono text-xs">
+					<div className="bg-muted/40 flex items-center gap-2 rounded-lg border px-3 py-2 font-mono text-xs">
 						<span className="min-w-0 flex-1 truncate">{note}</span>
 						<CopyButton
 							label="Copy trade message"

@@ -98,7 +98,7 @@ export function ContractDesigner({
 				</p>
 			) : null}
 			{problems.length > 0 ? (
-				<ul className="space-y-0.5 text-muted-foreground text-xs">
+				<ul className="text-muted-foreground space-y-0.5 text-xs">
 					{problems.map((p) => (
 						<li key={p}>{p}</li>
 					))}
@@ -137,14 +137,14 @@ export function ContractDesigner({
 				</Alert>
 			) : null}
 			<div
-				className="flex gap-1 rounded-lg bg-muted/60 p-1 lg:hidden"
+				className="bg-muted/60 flex gap-1 rounded-lg p-1 lg:hidden"
 				role="tablist"
 			>
 				{(["design", "preview"] as const).map((v) => (
 					<button
 						aria-selected={view === v}
 						className={cn(
-							"flex-1 rounded-md py-1.5 font-medium text-sm",
+							"flex-1 rounded-md py-1.5 text-sm font-medium",
 							view === v ? "bg-background shadow-sm" : "text-muted-foreground"
 						)}
 						key={v}

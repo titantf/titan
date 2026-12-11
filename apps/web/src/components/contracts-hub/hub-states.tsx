@@ -28,7 +28,7 @@ export function ZoneHeading({
 	return (
 		<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 pb-3">
 			<h2
-				className="font-display font-extrabold text-xl uppercase leading-none"
+				className="font-display text-xl leading-none font-extrabold uppercase"
 				id={id}
 			>
 				{title}
@@ -52,11 +52,11 @@ export function QuestSlots({
 		return null;
 	}
 	return (
-		<div className="rounded-2xl border border-border border-dashed px-4 py-5 text-center">
-			<p className="font-display font-extrabold text-lg uppercase leading-none">
+		<div className="border-border rounded-2xl border border-dashed px-4 py-5 text-center">
+			<p className="font-display text-lg leading-none font-extrabold uppercase">
 				{free === 1 ? "1 empty slot" : `${free} empty slots`}
 			</p>
-			<p className="mt-1.5 text-muted-foreground text-xs">
+			<p className="text-muted-foreground mt-1.5 text-xs">
 				{nextDropMs !== null && nextDropMs > nowMs
 					? `The next quest drops in ${formatSpan(nextDropMs - nowMs)}, while you are on a Titan server.`
 					: "A quest drops the next time you are on a Titan server."}
@@ -78,11 +78,11 @@ export function RestockTile({
 	nowMs: number;
 }) {
 	return (
-		<li className="flex flex-col justify-center rounded-2xl border border-border border-dashed px-4 py-5 text-center md:odd:col-span-2">
-			<p className="font-display font-extrabold text-lg uppercase leading-none">
+		<li className="border-border flex flex-col justify-center rounded-2xl border border-dashed px-4 py-5 text-center md:odd:col-span-2">
+			<p className="font-display text-lg leading-none font-extrabold uppercase">
 				Jobs restock in {formatSpan(restockMs - nowMs)}
 			</p>
-			<p className="mx-auto mt-1.5 max-w-sm text-muted-foreground text-xs">
+			<p className="text-muted-foreground mx-auto mt-1.5 max-w-sm text-xs">
 				The board restocks on <LocalTime date={restockMs} nowMs={nowMs} />. Each
 				job has its own chance to return, so a restock can bring nothing new.
 			</p>

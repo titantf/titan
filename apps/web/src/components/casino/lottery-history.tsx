@@ -103,7 +103,7 @@ export function LotteryHistory() {
 									) : null}
 									{l.serverSeed ? (
 										<Link
-											className="block break-all font-mono text-muted-foreground text-xs hover:underline"
+											className="text-muted-foreground block font-mono text-xs break-all hover:underline"
 											href={`/arcade/lottery/fair?hash=${l.serverSeedHash}`}
 										>
 											Verify {l.serverSeedHash}

@@ -78,7 +78,7 @@ export function AuctionActions({
 				Cancel auction
 			</ConfirmButton>
 		) : (
-			<p className="max-w-64 text-muted-foreground text-xs">
+			<p className="text-muted-foreground max-w-64 text-xs">
 				You cannot bid on your own auction, and an auction with bids cannot be
 				cancelled.
 			</p>
@@ -175,13 +175,13 @@ function BidderActions({
 				</ConfirmButton>
 			)}
 			{short > 0 ? (
-				<p className="basis-full text-muted-foreground text-xs">
+				<p className="text-muted-foreground basis-full text-xs">
 					You have {formatCredits(viewer.credits)}. You need{" "}
 					{formatCredits(short)} more for the next bid.
 				</p>
 			) : null}
 			{short <= 0 && buyoutCost > viewer.credits ? (
-				<p className="basis-full text-muted-foreground text-xs">
+				<p className="text-muted-foreground basis-full text-xs">
 					Buying now takes {formatCredits(buyoutCost)}. You have{" "}
 					{formatCredits(viewer.credits)}.
 				</p>

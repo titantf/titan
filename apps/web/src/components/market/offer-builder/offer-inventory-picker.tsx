@@ -134,7 +134,7 @@ export function OfferInventoryPicker({
 					</div>
 				) : null}
 				{source.data && available.length === 0 ? (
-					<p className="p-8 text-center text-muted-foreground text-sm">
+					<p className="text-muted-foreground p-8 text-center text-sm">
 						No items found.
 					</p>
 				) : null}
@@ -146,7 +146,7 @@ export function OfferInventoryPicker({
 							trigger={
 								<button
 									aria-label={`Add ${e.item.quality} ${plainText(e.item.name)}`}
-									className="rounded-md p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									className="focus-visible:ring-ring rounded-md p-0.5 outline-none focus-visible:ring-2"
 									onClick={() => addAt(e.inventoryItemId, i)}
 									type="button"
 								/>

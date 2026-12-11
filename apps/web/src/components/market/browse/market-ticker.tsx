@@ -43,7 +43,7 @@ function TapeEntries({
 			{sales.map((sale) => (
 				<li className="shrink-0 pr-2" key={sale.id}>
 					<Link
-						className="flex h-8 items-center gap-2 rounded-full pr-3 pl-1 text-sm outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
+						className="hover:bg-tint-strong focus-visible:ring-ring flex h-8 items-center gap-2 rounded-full pr-3 pl-1 text-sm transition-colors outline-none focus-visible:ring-2"
 						href={itemHref(sale.item.id)}
 						prefetch={false}
 						tabIndex={copy ? -1 : undefined}
@@ -102,10 +102,10 @@ export function MarketTicker({ sales }: { sales: PulseSale[] }) {
 	return (
 		<section
 			aria-label="Recent sales"
-			className="market-tape mb-4 flex h-10 items-center gap-1 rounded-full bg-card pr-1 pl-4"
+			className="market-tape bg-card mb-4 flex h-10 items-center gap-1 rounded-full pr-1 pl-4"
 			data-paused={paused}
 		>
-			<p className="shrink-0 pr-2 font-display font-extrabold text-xs uppercase tracking-wide">
+			<p className="font-display shrink-0 pr-2 text-xs font-extrabold tracking-wide uppercase">
 				Sold
 			</p>
 			<div className="market-tape-view min-w-0 flex-1 overflow-hidden">

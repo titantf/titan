@@ -107,11 +107,11 @@ function ThreadFilterChip({
 		title = "Loading";
 	}
 	return (
-		<span className="inline-flex h-9 max-w-full items-center gap-1 rounded-full bg-brand/15 pr-1 pl-3.5 font-medium text-brand-text text-sm">
+		<span className="bg-brand/15 text-brand-text inline-flex h-9 max-w-full items-center gap-1 rounded-full pr-1 pl-3.5 text-sm font-medium">
 			<span className="max-w-64 truncate">Thread: {title}</span>
 			<button
 				aria-label="Show replies of all threads"
-				className="flex size-7 shrink-0 items-center justify-center rounded-full outline-none hover:bg-brand/20 focus-visible:ring-2 focus-visible:ring-ring"
+				className="hover:bg-brand/20 focus-visible:ring-ring flex size-7 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2"
 				onClick={onClear}
 				type="button"
 			>

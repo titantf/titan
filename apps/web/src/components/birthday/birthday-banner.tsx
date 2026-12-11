@@ -94,10 +94,10 @@ export function BirthdayBanner({
 					<BirthdayCake className="bday-banner-cake" size={104} />
 				</span>
 				<div className="min-w-0 flex-1 space-y-3">
-					<p className="font-bold text-[13px] text-white/70 uppercase tracking-[0.18em]">
+					<p className="text-[13px] font-bold tracking-[0.18em] text-white/70 uppercase">
 						{own ? "It's your birthday" : "Birthday today"}
 					</p>
-					<h2 className="font-display font-extrabold text-[clamp(1.9rem,7vw,3rem)] uppercase leading-[0.9]">
+					<h2 className="font-display text-[clamp(1.9rem,7vw,3rem)] leading-[0.9] font-extrabold uppercase">
 						{own ? (
 							"Happy birthday!"
 						) : (

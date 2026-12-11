@@ -126,7 +126,7 @@ export function MapField({
 					/>
 				) : null}
 				{empty ? (
-					<p className="absolute inset-x-3 bottom-3 rounded-md bg-black/60 px-3 py-2 text-center text-white/85 text-xs">
+					<p className="absolute inset-x-3 bottom-3 rounded-md bg-black/60 px-3 py-2 text-center text-xs text-white/85">
 						{heat
 							? `No ${label.one}s recorded on this map yet.`
 							: "No kills, deaths or captures recorded on this map yet."}
@@ -247,7 +247,7 @@ function Legend({ kind, layer }: { kind: HeatKind; layer: HeatLayer }) {
 			</ul>
 			<div
 				aria-hidden="true"
-				className="flex items-center gap-2 text-muted-foreground"
+				className="text-muted-foreground flex items-center gap-2"
 			>
 				<span>Few</span>
 				<span className="h-2 w-20 rounded-full bg-gradient-to-r from-neutral-500/15 to-neutral-500" />

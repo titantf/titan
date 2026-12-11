@@ -33,7 +33,7 @@ export function HistoryPlayerChip({
 		return (
 			<span
 				className={cn(
-					"inline-flex items-center gap-1 align-bottom text-muted-foreground",
+					"text-muted-foreground inline-flex items-center gap-1 align-bottom",
 					className
 				)}
 			>
@@ -135,7 +135,7 @@ export function QualityChip({
 	return (
 		<span
 			className={cn(
-				"inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--q)_22%,transparent)] px-2.5 py-0.5 font-semibold text-xs",
+				"inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--q)_22%,transparent)] px-2.5 py-0.5 text-xs font-semibold",
 				className
 			)}
 			style={qualityVar(quality)}

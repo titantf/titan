@@ -37,7 +37,7 @@ function Chip({
 		<button
 			aria-pressed={pressed}
 			className={cn(
-				"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 font-medium text-sm outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring sm:px-3",
+				"focus-visible:ring-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] sm:px-3",
 				pressed
 					? "bg-primary text-primary-foreground"
 					: "bg-tint text-foreground hover:bg-tint-strong"
@@ -84,7 +84,7 @@ export function HubFilters({
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset will not shrink below its content, the chip row has to scroll */}
 			<div
 				aria-label="Kind"
-				className="sticky top-0 z-10 -mx-4 -my-2 flex gap-1.5 overflow-x-auto bg-background px-4 py-2 md:static md:m-0 md:flex-wrap md:overflow-visible md:bg-transparent md:p-0"
+				className="bg-background sticky top-0 z-10 -mx-4 -my-2 flex gap-1.5 overflow-x-auto px-4 py-2 md:static md:m-0 md:flex-wrap md:overflow-visible md:bg-transparent md:p-0"
 				role="group"
 			>
 				<Chip

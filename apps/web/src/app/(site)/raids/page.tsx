@@ -32,21 +32,21 @@ export default async function RaidsPage() {
 			<div className="grid gap-5 lg:grid-cols-[1fr_280px]">
 				<div className="space-y-5">
 					{data.current ? (
-						<section className="rounded-lg border bg-foreground p-6 text-background">
-							<p className="flex items-center gap-2 text-background/70 text-xs uppercase tracking-wider">
+						<section className="bg-foreground text-background rounded-lg border p-6">
+							<p className="text-background/70 flex items-center gap-2 text-xs tracking-wider uppercase">
 								<SwordsIcon className="size-4" /> Today's raid ·{" "}
 								{data.current.day}
 							</p>
-							<h2 className="mt-2 font-semibold text-4xl tracking-tight">
+							<h2 className="mt-2 text-4xl font-semibold tracking-tight">
 								{data.current.gamemode}
 							</h2>
-							<p className="mt-2 text-background/80 text-sm">
+							<p className="text-background/80 mt-2 text-sm">
 								2X gems and experience points on {data.current.gamemode}{" "}
 								servers.
 							</p>
 							<OpenSection href="/servers">
 								<Link
-									className="mt-4 inline-flex h-8 items-center rounded-lg bg-background px-3 font-medium text-foreground text-sm"
+									className="bg-background text-foreground mt-4 inline-flex h-8 items-center rounded-lg px-3 text-sm font-medium"
 									href="/servers"
 								>
 									Find a server
@@ -64,7 +64,7 @@ export default async function RaidsPage() {
 						</Empty>
 					)}
 					<section>
-						<h2 className="mb-2 font-semibold text-sm">Previous raids</h2>
+						<h2 className="mb-2 text-sm font-semibold">Previous raids</h2>
 						{data.history.length > 1 ? (
 							<ul className="divide-y rounded-lg border">
 								{data.history.slice(1).map((r) => (
@@ -73,7 +73,7 @@ export default async function RaidsPage() {
 										key={r.id}
 									>
 										<span>{r.gamemode}</span>
-										<span className="font-mono text-muted-foreground text-xs">
+										<span className="text-muted-foreground font-mono text-xs">
 											{r.day}
 										</span>
 									</li>
@@ -85,7 +85,7 @@ export default async function RaidsPage() {
 					</section>
 				</div>
 				<aside className="rounded-lg border p-3">
-					<h2 className="mb-2 font-semibold text-sm">Raid rotation</h2>
+					<h2 className="mb-2 text-sm font-semibold">Raid rotation</h2>
 					<div className="flex flex-wrap gap-1">
 						{data.pool.map((g) => (
 							<Badge
@@ -96,7 +96,7 @@ export default async function RaidsPage() {
 							</Badge>
 						))}
 					</div>
-					<p className="mt-2 text-muted-foreground text-xs">
+					<p className="text-muted-foreground mt-2 text-xs">
 						A random gamemode is picked daily; the same mode never runs twice in
 						a row.
 					</p>

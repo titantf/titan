@@ -89,7 +89,7 @@ export function Tf2Builder() {
 						/>
 						{nameMissing ? (
 							<p
-								className="order-last basis-full font-medium text-destructive text-sm"
+								className="text-destructive order-last basis-full text-sm font-medium"
 								id={NAME_ERROR_ID}
 								role="alert"
 							>
@@ -183,7 +183,7 @@ export function Tf2Builder() {
 
 function CatalogFailed() {
 	return (
-		<div className="flex min-h-48 items-center justify-center rounded-2xl bg-muted/50 p-6 text-muted-foreground text-sm">
+		<div className="bg-muted/50 text-muted-foreground flex min-h-48 items-center justify-center rounded-2xl p-6 text-sm">
 			The TF2 item list didn't load. Reload the page to try again.
 		</div>
 	);

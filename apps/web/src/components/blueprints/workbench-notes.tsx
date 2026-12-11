@@ -13,10 +13,10 @@ import type { Blueprint, GoneReason, OwnedItem } from "./types";
 /** A quiet note under the sheet: why crafting is not possible right now. */
 function Note({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<div className="flex gap-3 rounded-2xl bg-warning/10 p-4" role="status">
+		<div className="bg-warning/10 flex gap-3 rounded-2xl p-4" role="status">
 			<TriangleAlertIcon
 				aria-hidden="true"
-				className="mt-0.5 size-4 shrink-0 text-warning"
+				className="text-warning mt-0.5 size-4 shrink-0"
 			/>
 			<div className="min-w-0 space-y-1 text-sm">
 				<p className="font-medium">{title}</p>
@@ -115,7 +115,7 @@ export function WorkbenchActions({
 			</Button>
 			<p
 				aria-live="polite"
-				className="ml-auto text-muted-foreground text-sm max-sm:w-full"
+				className="text-muted-foreground ml-auto text-sm max-sm:w-full"
 				role="status"
 			>
 				{hint}
@@ -136,7 +136,7 @@ export function WorkbenchActions({
 /** Signed out: the sheet is read only, and this says how to start. */
 export function SignInToCraft() {
 	return (
-		<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4">
+		<div className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
 			<p className="text-sm">
 				<span className="font-medium">Sign in to craft.</span>{" "}
 				<span className="text-muted-foreground">

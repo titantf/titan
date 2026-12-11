@@ -135,7 +135,7 @@ export function ShopGroup({ form, isRoot }: GroupProps) {
 			</EditorField>
 			<p
 				aria-live="polite"
-				className="rounded-lg bg-tint p-3 text-sm sm:col-span-2"
+				className="bg-tint rounded-lg p-3 text-sm sm:col-span-2"
 				role="status"
 			>
 				{values.price <= 0 ? (

@@ -18,7 +18,7 @@ function Cell({ on, tone }: { on: boolean; tone: string }) {
 			) : (
 				<MinusIcon
 					aria-label="No"
-					className="mx-auto size-4 text-muted-foreground/60"
+					className="text-muted-foreground/60 mx-auto size-4"
 				/>
 			)}
 		</td>
@@ -39,28 +39,28 @@ export function RoleCompare() {
 		<section aria-labelledby="compare-title" className="space-y-3">
 			<div className="space-y-1">
 				<h2
-					className="font-display font-extrabold text-2xl uppercase leading-none"
+					className="font-display text-2xl leading-none font-extrabold uppercase"
 					id="compare-title"
 				>
 					Moderator or admin?
 				</h2>
-				<p className="max-w-prose text-muted-foreground text-sm">
+				<p className="text-muted-foreground max-w-prose text-sm">
 					Admins can do everything a moderator can, plus the tools that change
 					servers, the site and the shop. Every staff action is logged.
 				</p>
 			</div>
-			<div className="overflow-hidden rounded-2xl bg-card">
+			<div className="bg-card overflow-hidden rounded-2xl">
 				<table className="w-full text-sm">
 					<thead>
 						<tr>
-							<th className="px-4 py-3 text-left font-medium text-muted-foreground">
+							<th className="text-muted-foreground px-4 py-3 text-left font-medium">
 								<span className="sr-only">Tool</span>
 							</th>
 							{[mod, admin].map((r) => (
 								<th className="px-2 py-3" key={r.position} scope="col">
 									<span
 										className={cn(
-											"inline-flex rounded-full px-2.5 py-1 font-display font-extrabold text-xs uppercase tracking-wide",
+											"font-display inline-flex rounded-full px-2.5 py-1 text-xs font-extrabold tracking-wide uppercase",
 											r.tone.fill
 										)}
 									>
@@ -74,7 +74,7 @@ export function RoleCompare() {
 						<tbody key={group.title}>
 							<tr className="bg-tint">
 								<th
-									className="px-4 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wide"
+									className="text-muted-foreground px-4 py-2 text-left text-xs font-semibold tracking-wide uppercase"
 									colSpan={3}
 									scope="colgroup"
 								>
@@ -86,7 +86,7 @@ export function RoleCompare() {
 									<th className="px-4 py-2.5 text-left font-normal" scope="row">
 										{a.label}
 										{a.note ? (
-											<span className="block text-muted-foreground text-xs">
+											<span className="text-muted-foreground block text-xs">
 												{a.note}
 											</span>
 										) : null}

@@ -88,7 +88,7 @@ function ServerList({
 	onPick?: (row: Row) => void;
 }) {
 	return (
-		<div className="overflow-hidden rounded-2xl bg-card">
+		<div className="bg-card overflow-hidden rounded-2xl">
 			<ServerListHeader />
 			<ul className="space-y-0.5 p-1">
 				{rows.map((row) => (
@@ -129,13 +129,13 @@ export function DenseList({
 			/>
 			<p
 				aria-live="polite"
-				className="flex flex-wrap items-center gap-x-3 text-muted-foreground text-sm"
+				className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-sm"
 				role="status"
 			>
 				{countLabel(shown.length, "server")}, {playing} playing
 				{filtered ? (
 					<button
-						className="text-xs underline underline-offset-4 hover:text-foreground"
+						className="hover:text-foreground text-xs underline underline-offset-4"
 						onClick={clear}
 						type="button"
 					>
@@ -146,7 +146,7 @@ export function DenseList({
 			{shown.length > 0 ? (
 				<ServerList onPick={onPick} rows={shown} />
 			) : (
-				<Empty className="rounded-2xl bg-card">
+				<Empty className="bg-card rounded-2xl">
 					<EmptyHeader>
 						<EmptyTitle>{emptyTitle(rows.length, filtered)}</EmptyTitle>
 						<EmptyDescription>
@@ -161,8 +161,8 @@ export function DenseList({
 				</Empty>
 			)}
 			{offline.length > 0 ? (
-				<details className="group rounded-2xl bg-card">
-					<summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-muted-foreground text-sm [&::-webkit-details-marker]:hidden">
+				<details className="group bg-card rounded-2xl">
+					<summary className="text-muted-foreground flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm [&::-webkit-details-marker]:hidden">
 						<ChevronDownIcon className="size-4 transition-transform group-open:rotate-180" />
 						{countLabel(offline.length, "server")} down
 					</summary>

@@ -100,17 +100,17 @@ export function OpeningDialog({
 					{landed ? (
 						<>
 							<p
-								className="font-display font-extrabold text-2xl uppercase leading-tight"
+								className="font-display text-2xl leading-tight font-extrabold uppercase"
 								style={{ color }}
 							>
 								{featured.item.quality}{" "}
 								<ColouredText text={featured.item.name} />
 							</p>
-							<p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-muted-foreground text-sm">
+							<p className="text-muted-foreground mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm">
 								{many ? <span>Best pull of {results.length}</span> : null}
 								<span>{featured.item.type}</span>
 								{featured.upgraded ? (
-									<span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 font-medium text-success text-xs">
+									<span className="bg-success/15 text-success inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium">
 										<ArrowUpIcon aria-hidden className="size-3" />
 										Rarity upgrade
 									</span>
@@ -118,7 +118,7 @@ export function OpeningDialog({
 							</p>
 						</>
 					) : (
-						<p className="pt-3 text-muted-foreground text-sm">Rolling</p>
+						<p className="text-muted-foreground pt-3 text-sm">Rolling</p>
 					)}
 				</div>
 
@@ -128,7 +128,7 @@ export function OpeningDialog({
 							<ItemTile
 								badge={
 									r.upgraded ? (
-										<span className="absolute bottom-0.5 left-0.5 flex size-4 items-center justify-center rounded-full bg-success text-background">
+										<span className="bg-success text-background absolute bottom-0.5 left-0.5 flex size-4 items-center justify-center rounded-full">
 											<ArrowUpIcon
 												aria-label="Rarity upgrade"
 												className="size-3"

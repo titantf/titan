@@ -93,7 +93,7 @@ function TaskRow({
 				)}
 			</span>
 			<div className="min-w-0 flex-1">
-				<p className="font-medium text-sm">{title}</p>
+				<p className="text-sm font-medium">{title}</p>
 				<p className="text-muted-foreground text-xs">{status}</p>
 			</div>
 			{task.gems === null ? (

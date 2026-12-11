@@ -103,7 +103,7 @@ export function CodePrompt({
 	if (stage === "expired") {
 		return (
 			<div className="space-y-3 text-center" role="alert">
-				<p className="font-semibold text-base">This sign-in step ran out</p>
+				<p className="text-base font-semibold">This sign-in step ran out</p>
 				<p className="text-muted-foreground text-sm">
 					It took too long or had too many wrong codes. Nothing on your account
 					was changed. Start again with Steam.
@@ -121,7 +121,7 @@ export function CodePrompt({
 			<div className="flex flex-col items-center gap-3 text-center">
 				<TwoStepShield state="locked" />
 				<div className="space-y-1" role="alert">
-					<p className="font-display font-extrabold text-2xl uppercase leading-none">
+					<p className="font-display text-2xl leading-none font-extrabold uppercase">
 						Too many wrong codes
 					</p>
 					<p className="text-sm">
@@ -172,7 +172,7 @@ export function CodePrompt({
 				/>
 			)}
 			{context === "sign-in" ? (
-				<Label className="flex items-start gap-2 font-normal leading-snug">
+				<Label className="flex items-start gap-2 leading-snug font-normal">
 					<Checkbox
 						checked={remember}
 						className="mt-0.5"
@@ -180,7 +180,7 @@ export function CodePrompt({
 					/>
 					<span>
 						Remember this device for {REMEMBER_DAYS} days
-						<span className="block text-muted-foreground text-xs">
+						<span className="text-muted-foreground block text-xs">
 							Only on a device that is yours. Trades and withdrawals still ask
 							for a code.
 						</span>

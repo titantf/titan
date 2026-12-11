@@ -182,7 +182,7 @@ export function BirthdayBand({
 			</div>
 			<div className="flex items-center gap-3 px-4 pt-1.5 pb-3.5 sm:gap-5 sm:px-5">
 				<div className="min-w-0 flex-1">
-					<h2 className="font-display font-extrabold text-[22px] uppercase leading-none sm:text-[26px]">
+					<h2 className="font-display text-[22px] leading-none font-extrabold uppercase sm:text-[26px]">
 						{mine ? `Happy birthday, ${mine.name}!` : "Birthdays today"}
 					</h2>
 					<p className="mt-1.5 text-[13px] leading-snug sm:text-sm">{line}</p>
@@ -199,7 +199,7 @@ export function BirthdayBand({
 							</Link>
 						))}
 						{extra > 0 ? (
-							<span className="inline-flex h-8 min-w-8 items-center justify-center rounded-full bg-[color-mix(in_oklch,var(--birthday-ink)_14%,transparent)] px-2 font-bold text-xs">
+							<span className="inline-flex h-8 min-w-8 items-center justify-center rounded-full bg-[color-mix(in_oklch,var(--birthday-ink)_14%,transparent)] px-2 text-xs font-bold">
 								+{extra}
 							</span>
 						) : null}

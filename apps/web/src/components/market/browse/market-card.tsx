@@ -33,7 +33,7 @@ export function TradeTag({ className }: { className?: string }) {
 	return (
 		<span
 			className={cn(
-				"inline-flex h-5 items-center gap-1 rounded-full bg-background/85 px-1.5 font-medium text-[11px] text-foreground",
+				"bg-background/85 text-foreground inline-flex h-5 items-center gap-1 rounded-full px-1.5 text-[11px] font-medium",
 				className
 			)}
 		>
@@ -60,7 +60,7 @@ export function MarketCard({
 	const quiet = secondLine(group);
 	return (
 		<Link
-			className="item-frame group flex h-full flex-col bg-card p-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			className="item-frame group bg-card focus-visible:ring-ring flex h-full flex-col p-2.5 outline-none focus-visible:ring-2"
 			href={itemHref(item.id)}
 			prefetch={false}
 			{...itemFrame(item.quality)}
@@ -80,7 +80,7 @@ export function MarketCard({
 			</div>
 			<div className="min-w-0 space-y-0.5 pt-1">
 				<p
-					className="truncate font-medium text-sm"
+					className="truncate text-sm font-medium"
 					title={plainText(item.name)}
 				>
 					<ColouredText text={item.name} />
@@ -89,7 +89,7 @@ export function MarketCard({
 			</div>
 			<div className="mt-auto flex items-end justify-between gap-2 pt-3">
 				<div className="min-w-0">
-					<p className="flex items-center gap-1.5 font-display font-extrabold text-2xl uppercase tabular-nums leading-none">
+					<p className="font-display flex items-center gap-1.5 text-2xl leading-none font-extrabold uppercase tabular-nums">
 						{group.minPrice === null ? null : (
 							<CreditsIcon className="size-6 scale-100" />
 						)}
@@ -99,14 +99,14 @@ export function MarketCard({
 								: formatCredits(group.minPrice)}
 						</span>
 					</p>
-					<p className="pt-1 text-muted-foreground text-xs">
+					<p className="text-muted-foreground pt-1 text-xs">
 						{countLabel(group.count, "for sale", "for sale")}
 					</p>
 				</div>
 				<Sparkline days={BROWSE_SPARK_DAYS} values={group.spark} />
 			</div>
 			{quiet ? (
-				<p className="truncate pt-1.5 text-muted-foreground text-xs tabular-nums">
+				<p className="text-muted-foreground truncate pt-1.5 text-xs tabular-nums">
 					{quiet}
 				</p>
 			) : null}

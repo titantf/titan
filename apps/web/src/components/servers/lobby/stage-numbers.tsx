@@ -27,7 +27,7 @@ export function StageNumbers({
 }) {
 	return (
 		<div className="lobby-numbers">
-			<p className="font-display font-extrabold text-3xl uppercase leading-none md:text-4xl">
+			<p className="font-display text-3xl leading-none font-extrabold uppercase md:text-4xl">
 				<RollingNumber format={formatNumber} value={players} />{" "}
 				{players === 1 ? "player" : "players"}
 				<span className="opacity-75"> on </span>

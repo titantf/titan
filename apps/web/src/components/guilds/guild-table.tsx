@@ -18,7 +18,7 @@ import { GuildEst } from "./guild-est";
 /** Guild leaderboard rows (server-rendered; positions come from the API). */
 export function GuildTable({ items }: { items: GuildSummary[] }) {
 	return (
-		<div className="overflow-x-auto rounded-xl bg-tint">
+		<div className="bg-tint overflow-x-auto rounded-xl">
 			<Table>
 				<TableHeader>
 					<TableRow>
@@ -33,7 +33,7 @@ export function GuildTable({ items }: { items: GuildSummary[] }) {
 				<TableBody>
 					{items.map((g) => (
 						<TableRow key={g.id}>
-							<TableCell className="text-right text-muted-foreground tabular-nums">
+							<TableCell className="text-muted-foreground text-right tabular-nums">
 								{g.position ?? "-"}
 							</TableCell>
 							<TableCell>
@@ -47,19 +47,19 @@ export function GuildTable({ items }: { items: GuildSummary[] }) {
 										color={g.color}
 										emblem={g.emblem}
 									/>
-									<span className="font-semibold text-muted-foreground text-xs">
+									<span className="text-muted-foreground text-xs font-semibold">
 										[{g.tag}]
 									</span>
 									<span className="min-w-0">
 										<span className="block truncate font-medium">{g.name}</span>
 										<GuildEst
-											className="block font-normal text-muted-foreground text-xs sm:hidden"
+											className="text-muted-foreground block text-xs font-normal sm:hidden"
 											createdAt={g.createdAt}
 										/>
 									</span>
 								</Link>
 							</TableCell>
-							<TableCell className="whitespace-nowrap text-muted-foreground max-sm:hidden">
+							<TableCell className="text-muted-foreground whitespace-nowrap max-sm:hidden">
 								<GuildEst createdAt={g.createdAt} short />
 							</TableCell>
 							<TableCell className="text-right tabular-nums">

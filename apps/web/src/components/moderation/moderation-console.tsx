@@ -61,7 +61,7 @@ function QueueClear() {
 				<CheckIcon className="size-7 text-white" strokeWidth={2.5} />
 			</div>
 			<p className="mt-2 font-semibold">Queue is clear</p>
-			<p className="max-w-xs text-muted-foreground text-sm">
+			<p className="text-muted-foreground max-w-xs text-sm">
 				Nothing is waiting. New reports from the forum and the activity feed
 				land here.
 			</p>
@@ -73,7 +73,7 @@ function EmptyList({ clear }: { clear: boolean }) {
 	return clear ? (
 		<QueueClear />
 	) : (
-		<p className="px-4 py-12 text-center text-muted-foreground text-sm">
+		<p className="text-muted-foreground px-4 py-12 text-center text-sm">
 			Nothing matches these filters.
 		</p>
 	);
@@ -294,7 +294,7 @@ export function ModerationConsole({ source }: { source: ModerationSource }) {
 		return (
 			<div className="rounded-xl border p-8 text-center">
 				<p className="font-semibold">The moderation queue did not load</p>
-				<p className="mt-1 text-muted-foreground text-sm">{loadError}</p>
+				<p className="text-muted-foreground mt-1 text-sm">{loadError}</p>
 			</div>
 		);
 	}
@@ -311,7 +311,7 @@ export function ModerationConsole({ source }: { source: ModerationSource }) {
 	return (
 		<div className="space-y-4">
 			{source.notice ? (
-				<p className="rounded-lg bg-sky-500/10 px-3 py-2 text-sky-800 text-sm dark:text-sky-200">
+				<p className="rounded-lg bg-sky-500/10 px-3 py-2 text-sm text-sky-800 dark:text-sky-200">
 					{source.notice}
 				</p>
 			) : null}

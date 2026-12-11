@@ -190,14 +190,14 @@ export function OrdersQueue() {
 				/>
 			) : null}
 			{data && data.items.length === 0 ? (
-				<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
+				<p className="bg-card text-muted-foreground rounded-xl p-4 text-sm">
 					{player
 						? "No order of a player matching this search."
 						: "No order in this state."}
 				</p>
 			) : null}
 			{data && data.items.length > 0 ? (
-				<div className="rounded-xl bg-card p-2">
+				<div className="bg-card rounded-xl p-2">
 					<Table aria-label="Supply orders">
 						<TableHeader>
 							<TableRow>
@@ -236,12 +236,12 @@ export function OrdersQueue() {
 									</TableCell>
 									<TableCell>
 										<span
-											className={`rounded-full px-2 py-0.5 font-medium text-xs ${STATUS_TONE[order.status]}`}
+											className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONE[order.status]}`}
 										>
 											{ORDER_STATUS_LABEL[order.status]}
 										</span>
 									</TableCell>
-									<TableCell className="whitespace-normal text-xs tabular-nums">
+									<TableCell className="text-xs whitespace-normal tabular-nums">
 										<p>{formatDateTime(order.orderedAt)}</p>
 										<p className="text-muted-foreground">
 											{order.deliveredAt

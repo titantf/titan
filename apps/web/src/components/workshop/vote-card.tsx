@@ -34,7 +34,7 @@ export function Distribution({
 	}
 	return (
 		<div className="space-y-1">
-			<div className="flex h-1.5 overflow-hidden rounded-full bg-muted">
+			<div className="bg-muted flex h-1.5 overflow-hidden rounded-full">
 				{segments.map((s, i) => (
 					<div
 						className={cn(SHADES[i % SHADES.length])}
@@ -44,7 +44,7 @@ export function Distribution({
 					/>
 				))}
 			</div>
-			<div className="flex flex-wrap gap-x-3 gap-y-0.5 text-muted-foreground text-xs">
+			<div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
 				{segments.map((s) => (
 					<span className="inline-flex items-center gap-1" key={s.optionId}>
 						{s.winner ? <TrophyIcon className="size-3" /> : null}
@@ -60,7 +60,7 @@ export function Distribution({
 export function VoteCard({ vote }: { vote: VoteCardData }) {
 	return (
 		<Link
-			className="group relative flex min-h-40 flex-col justify-end overflow-hidden rounded-xl border bg-card transition-colors hover:bg-tint-strong"
+			className="group bg-card hover:bg-tint-strong relative flex min-h-40 flex-col justify-end overflow-hidden rounded-xl border transition-colors"
 			href={`/votes/${vote.id}`}
 		>
 			{vote.banner ? (
@@ -73,7 +73,7 @@ export function VoteCard({ vote }: { vote: VoteCardData }) {
 					width={640}
 				/>
 			) : null}
-			<div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent" />
+			<div className="from-background via-background/80 absolute inset-0 bg-gradient-to-t to-transparent" />
 			<div className="relative space-y-2 p-4">
 				<div className="flex flex-wrap items-center gap-1">
 					{vote.responded ? (
@@ -103,10 +103,10 @@ export function VoteCard({ vote }: { vote: VoteCardData }) {
 						</Badge>
 					))}
 				</div>
-				<h3 className="line-clamp-2 font-semibold leading-snug">
+				<h3 className="line-clamp-2 leading-snug font-semibold">
 					{vote.title}
 				</h3>
-				<div className="flex flex-wrap items-center gap-3 text-muted-foreground text-xs">
+				<div className="text-muted-foreground flex flex-wrap items-center gap-3 text-xs">
 					<span className="inline-flex items-center gap-1">
 						<EyeIcon className="size-3" />
 						{formatNumber(vote.views)}

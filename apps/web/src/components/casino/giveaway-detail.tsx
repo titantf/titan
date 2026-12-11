@@ -117,17 +117,17 @@ function FairCard({ g }: { g: GiveawayDetail }) {
 					bits / 2^52 × entries, over entries in join order.
 				</CardDescription>
 			</CardHeader>
-			<CardContent className="space-y-1 break-all font-mono text-xs">
+			<CardContent className="space-y-1 font-mono text-xs break-all">
 				<p>
-					<span className="font-sans text-muted-foreground">Hash </span>
+					<span className="text-muted-foreground font-sans">Hash </span>
 					{g.serverSeedHash}
 				</p>
 				<p>
-					<span className="font-sans text-muted-foreground">Client seed </span>
+					<span className="text-muted-foreground font-sans">Client seed </span>
 					{g.clientSeed}
 				</p>
 				<p>
-					<span className="font-sans text-muted-foreground">Server seed </span>
+					<span className="text-muted-foreground font-sans">Server seed </span>
 					{g.serverSeed ?? "revealed when the giveaway ends"}
 				</p>
 				{g.seedValid === null ? null : (
@@ -200,7 +200,7 @@ export function GiveawayDetailView({ initial }: { initial: GiveawayDetail }) {
 					<CardHeader>
 						<CardTitle>
 							Items{" "}
-							<span className="inline-flex items-center font-mono text-muted-foreground">
+							<span className="text-muted-foreground inline-flex items-center font-mono">
 								(<CreditsIcon className="mr-1 size-4" />
 								{formatCredits(g.pot)})
 							</span>

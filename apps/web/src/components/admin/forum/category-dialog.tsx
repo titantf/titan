@@ -94,7 +94,7 @@ function Form({
 				<div className="flex items-center gap-2">
 					<span
 						aria-hidden
-						className="size-8 shrink-0 rounded-lg bg-tint-strong"
+						className="bg-tint-strong size-8 shrink-0 rounded-lg"
 						style={{ backgroundColor: hexColor(cleanColor(draft.color)) }}
 					/>
 					<Input

@@ -247,7 +247,7 @@ function FeedForm({
 				</Field>
 			</div>
 			<DialogFooter className="items-center gap-3">
-				<p className="mr-auto text-muted-foreground text-xs">
+				<p className="text-muted-foreground mr-auto text-xs">
 					{feed ? "This change" : "Adding a feed"} is written to the staff audit
 					log.
 				</p>

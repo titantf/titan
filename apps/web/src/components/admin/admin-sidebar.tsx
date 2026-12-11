@@ -70,7 +70,7 @@ export function AdminSidebar({ role }: { role: string }) {
 
 	return (
 		<Sidebar
-			className="border-r-0 **:data-[sidebar=sidebar]:bg-background"
+			className="**:data-[sidebar=sidebar]:bg-background border-r-0"
 			collapsible="icon"
 			variant="sidebar"
 		>
@@ -78,15 +78,15 @@ export function AdminSidebar({ role }: { role: string }) {
 				<SidebarMenu>
 					<SidebarMenuItem>
 						<SidebarMenuButton
-							className="rounded-xl hover:bg-foreground/[0.04]"
+							className="hover:bg-foreground/[0.04] rounded-xl"
 							render={<Link href="/admin" />}
 							size="lg"
 							tooltip="Staff console"
 						>
 							<LogoMark className="size-7 shrink-0" small />
 							<span className="grid leading-tight">
-								<span className="font-semibold text-[15px]">Staff console</span>
-								<span className="text-[13px] text-foreground/45">
+								<span className="text-[15px] font-semibold">Staff console</span>
+								<span className="text-foreground/45 text-[13px]">
 									{ROLE_LABEL[role] ?? role}
 								</span>
 							</span>
@@ -94,12 +94,12 @@ export function AdminSidebar({ role }: { role: string }) {
 					</SidebarMenuItem>
 				</SidebarMenu>
 			</SidebarHeader>
-			<SidebarContent className="gap-0 px-1 pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)]">
+			<SidebarContent className="gap-0 [mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)] px-1 pb-6">
 				{/* Landmark for the menu groups; `contents` keeps the flex layout. */}
 				<nav aria-label="Staff console" className="contents">
 					{groups.map((group) => (
 						<SidebarGroup className="py-1.5" key={group.title}>
-							<SidebarGroupLabel className="h-7 px-3 font-normal text-[13px] text-foreground/45">
+							<SidebarGroupLabel className="text-foreground/45 h-7 px-3 text-[13px] font-normal">
 								{group.title}
 							</SidebarGroupLabel>
 							<SidebarMenu className="gap-0">
@@ -121,7 +121,7 @@ export function AdminSidebar({ role }: { role: string }) {
 												<span>{item.title}</span>
 											</SidebarMenuButton>
 											{waiting > 0 ? (
-												<SidebarMenuBadge className="top-1.5 right-2 font-semibold text-[13px] text-warning peer-hover/menu-button:text-warning peer-data-active/menu-button:text-warning">
+												<SidebarMenuBadge className="text-warning peer-hover/menu-button:text-warning peer-data-active/menu-button:text-warning top-1.5 right-2 text-[13px] font-semibold">
 													<span className="sr-only">Waiting: </span>
 													{waiting > 99 ? "99+" : String(waiting)}
 												</SidebarMenuBadge>
@@ -138,7 +138,7 @@ export function AdminSidebar({ role }: { role: string }) {
 				<SidebarMenu>
 					<SidebarMenuItem>
 						<SidebarMenuButton
-							className="h-8 rounded-lg px-3 text-[15px] text-foreground/55 hover:bg-transparent hover:text-foreground"
+							className="text-foreground/55 hover:text-foreground h-8 rounded-lg px-3 text-[15px] hover:bg-transparent"
 							render={<Link href="/" />}
 							tooltip="Back to site"
 						>

@@ -44,7 +44,7 @@ export function AuctionCard({
 	return (
 		<Link
 			className={cn(
-				"group relative flex flex-col gap-2 overflow-hidden rounded-xl bg-card p-2.5 transition-colors hover:bg-muted/50",
+				"group bg-card hover:bg-muted/50 relative flex flex-col gap-2 overflow-hidden rounded-xl p-2.5 transition-colors",
 				closing && "bg-warning/10 hover:bg-warning/15"
 			)}
 			href={href}
@@ -52,13 +52,13 @@ export function AuctionCard({
 		>
 			<div className="relative">
 				<ItemImage item={item} priority={priority} />
-				<span className="absolute top-1 left-1 rounded-full bg-card empty:hidden">
+				<span className="bg-card absolute top-1 left-1 rounded-full empty:hidden">
 					<StatePill quiet size="sm" state={viewerState(auction, now)} />
 				</span>
 			</div>
 			<div className="min-w-0 space-y-0.5">
 				<p
-					className="truncate font-medium text-sm"
+					className="truncate text-sm font-medium"
 					title={plainText(item.name)}
 				>
 					<ColouredText text={item.name} />
@@ -70,7 +70,7 @@ export function AuctionCard({
 					<p className="text-muted-foreground text-xs">
 						{auction.currentBid === null ? "Starts at" : "Current bid"}
 					</p>
-					<p className="flex items-center gap-1 font-display font-extrabold text-xl tabular-nums leading-none">
+					<p className="font-display flex items-center gap-1 text-xl leading-none font-extrabold tabular-nums">
 						<CreditsIcon className="size-5" />
 						{formatCredits(priceOf(auction))}
 					</p>
@@ -85,7 +85,7 @@ export function AuctionCard({
 				<span
 					className={cn(
 						"inline-flex items-center gap-1 tabular-nums",
-						closing ? "font-semibold text-warning" : "text-foreground"
+						closing ? "text-warning font-semibold" : "text-foreground"
 					)}
 				>
 					<ClockIcon aria-hidden="true" className="size-3.5" />
@@ -93,7 +93,7 @@ export function AuctionCard({
 					<span className="sr-only">{timeLeftWords(left)}</span>
 				</span>
 				{auction.buyout === null ? null : (
-					<span className="inline-flex min-w-0 items-center gap-1 text-muted-foreground">
+					<span className="text-muted-foreground inline-flex min-w-0 items-center gap-1">
 						Buyout
 						<CreditsIcon className="size-3 scale-100" />
 						<span className="truncate">{formatCredits(auction.buyout)}</span>
@@ -103,7 +103,7 @@ export function AuctionCard({
 			{closing ? (
 				<span
 					aria-hidden="true"
-					className="auction-fuse absolute inset-x-0 bottom-0 h-0.5 bg-warning"
+					className="auction-fuse bg-warning absolute inset-x-0 bottom-0 h-0.5"
 					style={{ "--share": closingShare(left) } as CSSProperties}
 				/>
 			) : null}

@@ -35,7 +35,7 @@ function Line({ line }: { line: RewardLine }) {
 				reached={line.medal !== null}
 			/>
 			<div className="min-w-0 flex-1">
-				<p className="font-semibold text-sm">{line.title}</p>
+				<p className="text-sm font-semibold">{line.title}</p>
 				<p className="text-muted-foreground text-xs">
 					{line.earned
 						? `You added ${amount(line.mine)} ${line.unit}`
@@ -43,7 +43,7 @@ function Line({ line }: { line: RewardLine }) {
 				</p>
 			</div>
 			{paid ? (
-				<p className="flex items-center gap-3 font-semibold text-sm tabular-nums">
+				<p className="flex items-center gap-3 text-sm font-semibold tabular-nums">
 					<span className="inline-flex items-center gap-1.5">
 						<CurrencyIcon className="size-4" currency="credits" />
 						{formatCredits(line.credits)}
@@ -99,10 +99,10 @@ export function ResultsView({
 							label
 							size="lg"
 						/>
-						<p className="mt-4 font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+						<p className="text-muted-foreground mt-4 text-xs font-semibold tracking-wider uppercase">
 							Week {results.week.number} is over · {guild.name}
 						</p>
-						<h1 className="mt-1 font-display font-extrabold text-[clamp(4rem,22vw,7rem)] uppercase leading-[0.85]">
+						<h1 className="font-display mt-1 text-[clamp(4rem,22vw,7rem)] leading-[0.85] font-extrabold uppercase">
 							{ordinal(placement.position)}
 						</h1>
 						<p className="mt-2 flex items-center justify-center gap-2 text-sm">
@@ -118,7 +118,7 @@ export function ResultsView({
 						{results.trophies.length > 0 ? (
 							<ul
 								aria-label="New on your shelf"
-								className="mx-auto mt-6 flex max-w-md justify-center border-foreground/20 border-b-[5px]"
+								className="border-foreground/20 mx-auto mt-6 flex max-w-md justify-center border-b-[5px]"
 							>
 								{results.trophies.map((trophy) => (
 									<li
@@ -135,7 +135,7 @@ export function ResultsView({
 							</ul>
 						) : null}
 						{results.trophies.length > 0 ? (
-							<p className="mt-2 text-muted-foreground text-xs">
+							<p className="text-muted-foreground mt-2 text-xs">
 								{results.trophies.length} new on your shelf
 							</p>
 						) : null}
@@ -153,8 +153,8 @@ export function ResultsView({
 				</Reveal>
 
 				<Reveal step={3}>
-					<section className="rounded-2xl border bg-card p-4 ring-2 ring-success/50 sm:p-5">
-						<h2 className="font-display font-extrabold text-xl uppercase leading-none">
+					<section className="bg-card ring-success/50 rounded-2xl border p-4 ring-2 sm:p-5">
+						<h2 className="font-display text-xl leading-none font-extrabold uppercase">
 							Your rewards
 						</h2>
 						<ul className="mt-2 divide-y">
@@ -163,7 +163,7 @@ export function ResultsView({
 							))}
 						</ul>
 						<div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t pt-4">
-							<p className="flex items-center gap-4 font-display font-extrabold text-3xl tabular-nums leading-none">
+							<p className="font-display flex items-center gap-4 text-3xl leading-none font-extrabold tabular-nums">
 								<span className="inline-flex items-center gap-2">
 									<CurrencyIcon className="size-6" currency="credits" />
 									{formatCredits(credits)}
@@ -171,13 +171,13 @@ export function ResultsView({
 								<span className="inline-flex items-center gap-2">
 									<CurrencyIcon className="size-6" currency="battlepass-xp" />
 									{formatNumber(xp)}
-									<span className="font-normal font-sans text-muted-foreground text-sm normal-case">
+									<span className="text-muted-foreground font-sans text-sm font-normal normal-case">
 										XP
 									</span>
 								</span>
 							</p>
 							{results.claimed ? (
-								<p className="inline-flex items-center gap-1.5 font-semibold text-sm text-success">
+								<p className="text-success inline-flex items-center gap-1.5 text-sm font-semibold">
 									<CheckIcon aria-hidden="true" className="size-4" />
 									Claimed: added to your credits and battle pass
 								</p>
@@ -193,7 +193,7 @@ export function ResultsView({
 							)}
 						</div>
 						{results.claimed ? null : (
-							<p className="mt-3 text-muted-foreground text-xs">
+							<p className="text-muted-foreground mt-3 text-xs">
 								Not claimed in 7 days? They are paid to you anyway.
 							</p>
 						)}
@@ -203,7 +203,7 @@ export function ResultsView({
 				{links.hq ? (
 					<p className="text-center">
 						<Link
-							className="font-medium text-sm underline-offset-4 hover:underline"
+							className="text-sm font-medium underline-offset-4 hover:underline"
 							href={links.hq as Route}
 						>
 							On to this week's contracts

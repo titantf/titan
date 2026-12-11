@@ -45,7 +45,7 @@ export function NotificationsBell({ unread }: { unread: number }) {
 				{unread > 0 ? (
 					<span
 						aria-hidden="true"
-						className="badge-pop absolute top-0.5 right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-foreground px-1 font-semibold text-[9px] text-background tabular-nums"
+						className="badge-pop bg-foreground text-background absolute top-0.5 right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-1 text-[9px] font-semibold tabular-nums"
 						data-pop={rises > 0 ? "" : undefined}
 						key={rises}
 					>

@@ -22,13 +22,13 @@ function EventRow({ event }: { event: EventItem }) {
 			accessibilityHint="Opens the event"
 			accessibilityLabel={`${event.title}. ${when}. ${event.counts.yes} going${event.myRsvp ? `. You: ${RSVP_LABEL[event.myRsvp]}` : ""}`}
 			accessibilityRole="button"
-			className="flex-row items-center gap-3 border-border border-b px-4 py-3 active:opacity-60"
+			className="border-border flex-row items-center gap-3 border-b px-4 py-3 active:opacity-60"
 			onPress={() =>
 				router.push({ params: { id: event.id }, pathname: "/events/[id]" })
 			}
 		>
 			<View className="flex-1 gap-0.5">
-				<Text className="font-medium text-foreground text-sm" numberOfLines={1}>
+				<Text className="text-foreground text-sm font-medium" numberOfLines={1}>
 					{event.title}
 				</Text>
 				<Text className="text-muted text-xs" numberOfLines={1}>
@@ -66,7 +66,7 @@ export default function EventsScreen() {
 
 	return (
 		<SectionList
-			className="flex-1 bg-background"
+			className="bg-background flex-1"
 			keyExtractor={(item) => item.id}
 			ListEmptyComponent={
 				<StateView

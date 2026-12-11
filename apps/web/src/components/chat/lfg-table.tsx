@@ -43,7 +43,7 @@ export function LfgTable({
 							<TableCell>
 								<a
 									aria-label="Join party: add the leader as a friend on Steam"
-									className="inline-flex size-7 items-center justify-center rounded-md border hover:bg-muted"
+									className="hover:bg-muted inline-flex size-7 items-center justify-center rounded-md border"
 									href={`steam://friends/add/${party.leader.steamId}`}
 									title="Join party: add as friend on Steam"
 								>
@@ -93,7 +93,7 @@ export function LfgTable({
 									))}
 								</div>
 							</TableCell>
-							<TableCell className="max-w-sm whitespace-pre-wrap text-muted-foreground">
+							<TableCell className="text-muted-foreground max-w-sm whitespace-pre-wrap">
 								<Highlight text={party.description} words={words} />
 							</TableCell>
 						</TableRow>

@@ -29,20 +29,20 @@ export function LoadoutSwitch({
 		<nav
 			aria-label="Loadout"
 			className={cn(
-				"grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 sm:inline-grid sm:min-w-[28rem]",
+				"bg-muted grid grid-cols-2 gap-1 rounded-2xl p-1 sm:inline-grid sm:min-w-[28rem]",
 				className
 			)}
 		>
 			{HALVES.map((half) => (
 				<Link
 					aria-current={half.id === at ? "page" : undefined}
-					className="min-w-0 rounded-xl px-3 py-2 outline-none transition-colors hover:bg-background/60 focus-visible:ring-3 focus-visible:ring-ring aria-[current=page]:bg-background aria-[current=page]:shadow-sm sm:px-4 sm:py-2.5"
+					className="hover:bg-background/60 focus-visible:ring-ring aria-[current=page]:bg-background min-w-0 rounded-xl px-3 py-2 transition-colors outline-none focus-visible:ring-3 aria-[current=page]:shadow-sm sm:px-4 sm:py-2.5"
 					href={half.href}
 					key={half.id}
 					prefetch={false}
 					scroll={false}
 				>
-					<span className="block truncate text-center font-display font-extrabold text-base uppercase leading-tight sm:text-lg">
+					<span className="font-display block truncate text-center text-base leading-tight font-extrabold uppercase sm:text-lg">
 						{half.name}
 					</span>
 				</Link>

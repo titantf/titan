@@ -39,7 +39,7 @@ function TierStamp({ contract }: { contract: HubContract }) {
 	return (
 		<span
 			aria-hidden="true"
-			className="mr-1.5 -rotate-6 rounded-md border-(--kind) border-2 px-1.5 py-0.5 font-display font-extrabold text-(--kind) text-lg uppercase leading-none"
+			className="font-display mr-1.5 -rotate-6 rounded-md border-2 border-(--kind) px-1.5 py-0.5 text-lg leading-none font-extrabold text-(--kind) uppercase"
 		>
 			{TIERS[contract.tier].stamp}
 		</span>
@@ -90,7 +90,7 @@ function ScoreBody({ contract }: { contract: HubContract }) {
 			<ul className="space-y-1 text-sm">
 				{contract.tasks.map((task) => (
 					<li className="flex items-baseline gap-2" key={task.id}>
-						<span className="w-16 shrink-0 font-semibold text-xs tabular-nums">
+						<span className="w-16 shrink-0 text-xs font-semibold tabular-nums">
 							+{task.goal} CP
 						</span>
 						<span className="min-w-0">
@@ -173,7 +173,7 @@ export function ContractCard({
 				<div>
 					<h3
 						className={cn(
-							"text-balance font-display font-extrabold uppercase leading-[1.05]",
+							"font-display leading-[1.05] font-extrabold text-balance uppercase",
 							solo ? "text-lg" : "text-xl"
 						)}
 					>

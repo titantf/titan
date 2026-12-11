@@ -105,7 +105,7 @@ export function MarketGrid({
 					/>
 				</div>
 			</PhoneBar>
-			<div className="hidden rounded-2xl bg-card p-3 md:block">
+			<div className="bg-card hidden rounded-2xl p-3 md:block">
 				<FilterControls {...controls} />
 			</div>
 			<div className="flex min-h-10 flex-wrap items-center justify-between gap-2 py-3">

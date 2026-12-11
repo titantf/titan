@@ -23,13 +23,13 @@ export function Section({
 }) {
 	return (
 		<section className="rounded-lg border">
-			<h2 className="flex items-center gap-2 border-b px-4 py-2.5 font-medium text-sm">
-				<span className="flex size-5 items-center justify-center rounded-full bg-foreground font-mono text-[11px] text-background">
+			<h2 className="flex items-center gap-2 border-b px-4 py-2.5 text-sm font-medium">
+				<span className="bg-foreground text-background flex size-5 items-center justify-center rounded-full font-mono text-[11px]">
 					{step}
 				</span>
 				{title}
 				{hint ? (
-					<span className="font-normal text-muted-foreground text-xs">
+					<span className="text-muted-foreground text-xs font-normal">
 						{hint}
 					</span>
 				) : null}

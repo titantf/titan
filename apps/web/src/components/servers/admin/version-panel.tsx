@@ -89,7 +89,7 @@ export function VersionPanel() {
 				<CardTitle className="text-sm">
 					Versioning{" "}
 					{data ? (
-						<span className="font-mono font-normal text-muted-foreground text-xs">
+						<span className="text-muted-foreground font-mono text-xs font-normal">
 							current {data.version}
 							{data.updatedAt ? (
 								<RelativeTime date={data.updatedAt} prefix=" · updated" />

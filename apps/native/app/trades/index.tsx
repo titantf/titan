@@ -46,7 +46,7 @@ export default function TradesScreen() {
 
 	return (
 		<FlatList
-			className="flex-1 bg-background"
+			className="bg-background flex-1"
 			data={list.items}
 			keyExtractor={(item) => item.id}
 			ListEmptyComponent={

@@ -281,7 +281,7 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 						</CardAction>
 					</CardHeader>
 					<CardContent className="space-y-4">
-						<p className="flex items-center gap-3 font-mono font-semibold text-5xl tabular-nums">
+						<p className="flex items-center gap-3 font-mono text-5xl font-semibold tabular-nums">
 							<Coin3D size={44} />
 							<RollingNumber format={formatCredits} value={view.lottery.pot} />
 							<span className="sr-only"> credits</span>
@@ -385,7 +385,7 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 											!mineAtOpen.current?.has(n) &&
 											"ticket-stamp",
 										owner === false &&
-											"cursor-not-allowed text-muted-foreground/40",
+											"text-muted-foreground/40 cursor-not-allowed",
 										!isTaken && "hover:border-foreground hover:bg-accent"
 									)}
 									disabled={

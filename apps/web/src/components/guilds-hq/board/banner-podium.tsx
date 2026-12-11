@@ -70,17 +70,17 @@ export function BannerPodium({
 						/>
 						<div
 							className={cn(
-								"mt-3 flex w-full flex-col items-center rounded-t-xl border border-b-0 bg-card px-1.5 pt-2 text-center sm:px-3",
+								"bg-card mt-3 flex w-full flex-col items-center rounded-t-xl border border-b-0 px-1.5 pt-2 text-center sm:px-3",
 								place.block
 							)}
 							style={{ borderTopColor: metal.face, borderTopWidth: 5 }}
 						>
-							<span className="font-display font-extrabold text-3xl leading-none sm:text-4xl">
+							<span className="font-display text-3xl leading-none font-extrabold sm:text-4xl">
 								<span className="sr-only">{ordinal(index + 1)} place: </span>
 								<span aria-hidden="true">{index + 1}</span>
 							</span>
 							<Link
-								className="mt-1.5 line-clamp-2 max-w-full shrink-0 font-semibold text-sm leading-tight hover:underline sm:text-base"
+								className="mt-1.5 line-clamp-2 max-w-full shrink-0 text-sm leading-tight font-semibold hover:underline sm:text-base"
 								href={hrefFor(row.guild.tag) as Route}
 								prefetch={false}
 							>
@@ -93,7 +93,7 @@ export function BannerPodium({
 									yesterday={row.positionYesterday}
 								/>
 							</span>
-							<span className="mt-auto pb-2 font-display font-extrabold text-lg tabular-nums leading-none sm:text-2xl">
+							<span className="font-display mt-auto pb-2 text-lg leading-none font-extrabold tabular-nums sm:text-2xl">
 								{formatNumber(row.score)}
 								<span className="sr-only"> {scoreLabel}</span>
 							</span>

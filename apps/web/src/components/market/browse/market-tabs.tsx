@@ -112,7 +112,7 @@ export function MarketTabs({
 						<ArrowLeftRightIcon aria-hidden="true" />
 						Trade posts
 						{open > 0 ? (
-							<span className="rounded-full bg-background/70 px-1.5 text-xs tabular-nums">
+							<span className="bg-background/70 rounded-full px-1.5 text-xs tabular-nums">
 								{formatNumber(open)}
 								<span className="sr-only"> open</span>
 							</span>

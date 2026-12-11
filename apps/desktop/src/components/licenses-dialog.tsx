@@ -60,7 +60,7 @@ export function LicensesDialog() {
 					</DialogHeader>
 					<pre
 						aria-busy={notices.isPending}
-						className="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-md border p-3 font-mono text-xs"
+						className="max-h-[60vh] overflow-auto rounded-md border p-3 font-mono text-xs whitespace-pre-wrap"
 					>
 						{notices.data ?? "Loading…"}
 					</pre>

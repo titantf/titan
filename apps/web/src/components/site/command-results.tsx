@@ -24,7 +24,7 @@ export function CommandResults({
 	if (searching) {
 		return (
 			<CommandGroup forceMount heading="Results">
-				<p className="px-2 py-1.5 text-muted-foreground text-sm">Searching…</p>
+				<p className="text-muted-foreground px-2 py-1.5 text-sm">Searching…</p>
 			</CommandGroup>
 		);
 	}

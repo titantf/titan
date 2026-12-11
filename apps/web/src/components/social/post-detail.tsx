@@ -96,7 +96,7 @@ export function PostDetail({
 				) : null}
 				{mode === "edit" ? <EditPost post={post} /> : null}
 				{mode === "source" ? (
-					<pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border bg-muted p-3 font-mono text-xs">
+					<pre className="bg-muted overflow-x-auto rounded-lg border p-3 font-mono text-xs whitespace-pre-wrap">
 						{post.message}
 					</pre>
 				) : null}
@@ -109,7 +109,7 @@ export function PostDetail({
 				) : null}
 				{mode === "view" && post.kind === "user" && post.deleted === 0 ? (
 					<Link
-						className="block px-4 text-muted-foreground text-xs hover:underline"
+						className="text-muted-foreground block px-4 text-xs hover:underline"
 						href={`/activity/${post.id}?source=1` as Route}
 					>
 						View source

@@ -46,9 +46,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 function Stat({ label, value }: { label: string; value: string }) {
 	return (
-		<div className="rounded-2xl bg-card p-4">
+		<div className="bg-card rounded-2xl p-4">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
-			<dd className="font-semibold text-lg tabular-nums">{value}</dd>
+			<dd className="text-lg font-semibold tabular-nums">{value}</dd>
 		</div>
 	);
 }
@@ -78,11 +78,11 @@ export default async function GuildManagePage({ params }: Props) {
 							emblem={guild.emblem}
 						/>
 						<div className="min-w-0 space-y-1.5">
-							<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+							<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase">
 								<span className="text-muted-foreground">[{guild.tag}]</span>{" "}
 								{guild.name}
 							</h1>
-							<p className="text-[15px] text-muted-foreground">
+							<p className="text-muted-foreground text-[15px]">
 								{JOIN_TEXT[guild.joinMode]}
 								{guild.owner ? (
 									<>
@@ -98,7 +98,7 @@ export default async function GuildManagePage({ params }: Props) {
 								) : null}
 							</p>
 							{guild.description ? (
-								<p className="max-w-prose whitespace-pre-line text-sm">
+								<p className="max-w-prose text-sm whitespace-pre-line">
 									{guild.description}
 								</p>
 							) : null}

@@ -19,10 +19,10 @@ export function ArticleList({
 			{articles.map((a) => (
 				<li key={a.id}>
 					<Link
-						className="flex gap-3 rounded-xl bg-card p-4 transition-colors hover:bg-muted"
+						className="bg-card hover:bg-muted flex gap-3 rounded-xl p-4 transition-colors"
 						href={`/help/article/${a.number}` as Route}
 					>
-						<FileTextIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+						<FileTextIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
 						<div className="min-w-0 flex-1 space-y-1">
 							<div className="flex flex-wrap items-center gap-2">
 								<span className="font-medium">{a.title}</span>
@@ -36,11 +36,11 @@ export function ArticleList({
 								)}
 							</div>
 							{a.excerpt ? (
-								<p className="line-clamp-2 text-muted-foreground text-sm">
+								<p className="text-muted-foreground line-clamp-2 text-sm">
 									{a.excerpt}
 								</p>
 							) : null}
-							<div className="flex items-center gap-3 text-muted-foreground text-xs">
+							<div className="text-muted-foreground flex items-center gap-3 text-xs">
 								<span>
 									Updated <RelativeTime date={a.editedAt} />
 								</span>

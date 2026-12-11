@@ -27,7 +27,7 @@ function Glyph({ name }: { name: keyof typeof GLYPHS }) {
 	return (
 		<svg
 			aria-hidden="true"
-			className="size-10 shrink-0 text-brand-text"
+			className="text-brand-text size-10 shrink-0"
 			viewBox="0 0 48 48"
 		>
 			<path
@@ -52,13 +52,13 @@ function Part({
 	children: ReactNode;
 }) {
 	return (
-		<li className="flex gap-4 rounded-2xl bg-card p-4 sm:p-5">
+		<li className="bg-card flex gap-4 rounded-2xl p-4 sm:p-5">
 			<Glyph name={glyph} />
 			<div className="min-w-0 space-y-2">
-				<h3 className="font-display font-extrabold text-lg uppercase leading-none">
+				<h3 className="font-display text-lg leading-none font-extrabold uppercase">
 					{title}
 				</h3>
-				<div className="space-y-2 text-[15px] text-muted-foreground">
+				<div className="text-muted-foreground space-y-2 text-[15px]">
 					{children}
 				</div>
 			</div>
@@ -93,13 +93,13 @@ export function HowItWorks({ event }: { event: SantaEventView }) {
 		<section aria-labelledby="sd-how" className="space-y-4">
 			<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 				<h2
-					className="font-display font-extrabold text-2xl uppercase leading-none"
+					className="font-display text-2xl leading-none font-extrabold uppercase"
 					id="sd-how"
 				>
 					How it works
 				</h2>
 				<a
-					className="rounded-sm font-semibold text-brand-text text-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					className="text-brand-text focus-visible:ring-ring rounded-sm text-sm font-semibold outline-none hover:underline focus-visible:ring-2"
 					href={docsUrl("community/secret-santa")}
 				>
 					Full rules in the docs
@@ -122,7 +122,7 @@ export function HowItWorks({ event }: { event: SantaEventView }) {
 					<ol className="space-y-1.5">
 						{timeline.map(([when, what]) => (
 							<li className="flex flex-col sm:flex-row sm:gap-3" key={what}>
-								<span className="shrink-0 font-semibold text-foreground tabular-nums sm:w-40">
+								<span className="text-foreground shrink-0 font-semibold tabular-nums sm:w-40">
 									{when}
 								</span>
 								<span>{what}</span>

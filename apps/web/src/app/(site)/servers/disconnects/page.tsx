@@ -63,7 +63,7 @@ export default async function DisconnectsPage() {
 										{d.id}
 									</TableCell>
 									<TableCell
-										className="whitespace-nowrap text-muted-foreground text-xs"
+										className="text-muted-foreground text-xs whitespace-nowrap"
 										title={formatDateTime(d.createdAt)}
 									>
 										<RelativeTime date={d.createdAt} />
@@ -73,7 +73,7 @@ export default async function DisconnectsPage() {
 									</TableCell>
 									<TableCell className="font-mono text-xs">{d.map}</TableCell>
 									<TableCell>{d.name}</TableCell>
-									<TableCell className="pr-4 text-muted-foreground text-xs">
+									<TableCell className="text-muted-foreground pr-4 text-xs">
 										{d.reason}
 									</TableCell>
 								</TableRow>

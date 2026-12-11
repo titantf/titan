@@ -63,7 +63,7 @@ export default async function ReportPage({
 				<div className="mb-6">
 					<Guides identity={type === "player"} />
 				</div>
-				<div className="rounded-2xl bg-card p-5 md:p-6">
+				<div className="bg-card rounded-2xl p-5 md:p-6">
 					{type === "player" ? <PlayerReportForm /> : <BugReportForm />}
 				</div>
 			</PageContainer>

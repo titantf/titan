@@ -27,7 +27,7 @@ export function PackList({ options }: { options: FactoryOptions }) {
 			{options.sets.map((s) => (
 				<li className="flex items-center gap-3 px-3 py-2" key={s.id}>
 					<div className="min-w-0 flex-1">
-						<p className="truncate font-medium text-sm">
+						<p className="truncate text-sm font-medium">
 							{s.name}{" "}
 							<span className="text-muted-foreground text-xs">
 								{s.categoryName}

@@ -36,12 +36,12 @@ export function CategoryChips({ categories }: { categories: CategoryLite[] }) {
 		<span className="flex flex-wrap gap-1">
 			{categories.map((c) => (
 				<span
-					className="inline-flex h-5 items-center gap-1.5 rounded-full bg-tint px-2 text-muted-foreground text-xs"
+					className="bg-tint text-muted-foreground inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-xs"
 					key={c.id}
 				>
 					<span
 						aria-hidden
-						className="size-1.5 rounded-full bg-muted-foreground"
+						className="bg-muted-foreground size-1.5 rounded-full"
 						style={{ backgroundColor: hexColor(c.color) }}
 					/>
 					{c.name}
@@ -61,7 +61,7 @@ export function ThreadPills({
 }) {
 	const removed = row.state !== "visible";
 	if (!(removed || row.pinned || row.locked)) {
-		return <span className="hidden text-muted-foreground md:inline">Open</span>;
+		return <span className="text-muted-foreground hidden md:inline">Open</span>;
 	}
 	return (
 		<span className="flex flex-col items-start gap-1">
@@ -168,9 +168,9 @@ export function ThreadRow({
 	};
 	return (
 		<TableRow className="cursor-pointer" onClick={open}>
-			<TableCell className="w-full max-w-0 whitespace-normal py-2.5 pl-3">
+			<TableCell className="w-full max-w-0 py-2.5 pl-3 whitespace-normal">
 				<button
-					className="block w-full rounded-sm text-left font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					className="focus-visible:ring-ring block w-full rounded-sm text-left font-medium outline-none hover:underline focus-visible:ring-2"
 					onClick={onOpen}
 					title="Open the details"
 					type="button"
@@ -178,7 +178,7 @@ export function ThreadRow({
 					<span className="line-clamp-2 break-words">{row.title}</span>
 				</button>
 				{/* Phone: the author and the last activity have no column of their own. */}
-				<span className="block truncate text-muted-foreground text-xs tabular-nums md:hidden">
+				<span className="text-muted-foreground block truncate text-xs tabular-nums md:hidden">
 					{row.author.name}, active {formatUtcDateTime(row.lastActivityAt)}
 				</span>
 				<span className="mt-1 block empty:hidden">
@@ -197,7 +197,7 @@ export function ThreadRow({
 				<span className="block">
 					{countLabel(row.commentCount, "reply", "replies")}
 				</span>
-				<span className="block text-muted-foreground text-xs">
+				<span className="text-muted-foreground block text-xs">
 					{countLabel(row.viewCount, "view")}
 				</span>
 			</TableCell>

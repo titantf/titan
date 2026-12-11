@@ -61,14 +61,14 @@ function StatusIcon({ status }: { status: ChallengeLeaderboardRow["status"] }) {
 		return (
 			<SkullIcon
 				aria-label="Disabled"
-				className="size-4 text-muted-foreground"
+				className="text-muted-foreground size-4"
 			/>
 		);
 	}
 	return (
 		<ClockIcon
 			aria-label="In progress"
-			className="size-4 text-muted-foreground"
+			className="text-muted-foreground size-4"
 		/>
 	);
 }
@@ -94,7 +94,7 @@ function ChallengeRows({ rows }: { rows: ChallengeLeaderboardRow[] }) {
 							<UserChip user={r.user} />
 						</TableCell>
 						<TableCell className="font-mono text-xs tabular-nums">
-							<span className="font-medium text-sm">
+							<span className="text-sm font-medium">
 								{r.percent.toFixed(2)}%
 							</span>
 							<br />
@@ -152,7 +152,7 @@ function SetRows({ rows }: { rows: SetLeaderboardRow[] }) {
 							<UserChip user={r.user} />
 						</TableCell>
 						<TableCell className="font-mono text-xs tabular-nums">
-							<span className="font-medium text-sm">
+							<span className="text-sm font-medium">
 								{r.percent.toFixed(2)}%
 							</span>
 							<br />

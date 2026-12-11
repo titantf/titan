@@ -58,7 +58,7 @@ export function RewardPicker({
 					{results.map((item) => (
 						<li key={item.id}>
 							<button
-								className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm hover:bg-muted"
+								className="hover:bg-muted flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm"
 								onClick={() => onChange([...value, { item, quantity: 1 }])}
 								type="button"
 							>

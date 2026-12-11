@@ -41,7 +41,7 @@ export function Person({
 					{name}
 				</span>
 				{sub ? (
-					<span className="block truncate text-muted-foreground text-xs tabular-nums">
+					<span className="text-muted-foreground block truncate text-xs tabular-nums">
 						{sub}
 					</span>
 				) : null}
@@ -49,7 +49,7 @@ export function Person({
 		</>
 	);
 	const classes = cn(
-		"group/person flex min-w-0 max-w-64 items-center gap-2.5",
+		"group/person flex max-w-64 min-w-0 items-center gap-2.5",
 		className
 	);
 	return id ? (

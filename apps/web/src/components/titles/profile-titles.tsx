@@ -26,13 +26,13 @@ export function ProfileTitles({ titles }: { titles: PlayerTitles | null }) {
 		return null;
 	}
 	return (
-		<section aria-label="Titles" className="space-y-2 rounded-xl bg-card p-4">
+		<section aria-label="Titles" className="bg-card space-y-2 rounded-xl p-4">
 			{titles.current.length > 0 ? (
 				<ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
 					{titles.current.map((held) => (
 						<li className="flex min-w-0 items-center gap-2" key={held.id}>
 							<TitleChip label title={{ id: held.id }} />
-							<span className="text-[13px] text-muted-foreground">
+							<span className="text-muted-foreground text-[13px]">
 								{held.text}
 								{held.boostPct > 0 ? `, +${held.boostPct}% XP in game` : ""}
 							</span>
@@ -41,17 +41,17 @@ export function ProfileTitles({ titles }: { titles: PlayerTitles | null }) {
 				</ul>
 			) : null}
 			{titles.history.length > 0 ? (
-				<p className="text-[13px] text-muted-foreground leading-relaxed">
+				<p className="text-muted-foreground text-[13px] leading-relaxed">
 					{titles.history.map((row, i) => (
 						<span key={row.id}>
 							{i > 0 ? ". " : ""}
-							<span className="font-medium text-foreground">{row.name}</span>{" "}
+							<span className="text-foreground font-medium">{row.name}</span>{" "}
 							{timesText(row.times)}, last on {formatDate(dayDate(row.lastDay))}
 						</span>
 					))}
 					.{" "}
 					<Link
-						className="font-medium text-brand-text underline-offset-2 hover:underline"
+						className="text-brand-text font-medium underline-offset-2 hover:underline"
 						href={"/titles" as Route}
 						prefetch={false}
 					>

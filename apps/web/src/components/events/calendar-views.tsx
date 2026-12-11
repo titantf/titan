@@ -65,7 +65,7 @@ export function CalendarList({
 			) : null}
 			<QueryState
 				empty={
-					<Empty className="rounded-2xl bg-card">
+					<Empty className="bg-card rounded-2xl">
 						<EmptyHeader>
 							<EmptyTitle>No posts yet</EmptyTitle>
 							<EmptyDescription>
@@ -91,7 +91,7 @@ export function CalendarList({
 						>
 							<EventBanner className="h-32 rounded-2xl" event={p}>
 								<div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 p-3 text-center text-white transition-colors group-hover:bg-black/40">
-									<h2 className="font-display font-extrabold text-xl uppercase leading-none">
+									<h2 className="font-display text-xl leading-none font-extrabold uppercase">
 										{p.title}
 									</h2>
 									<p className="text-sm text-white/80">
@@ -181,7 +181,7 @@ export function CalendarPostView({ detail }: { detail: CalendarDetail }) {
 						className="h-24 rounded-2xl"
 						event={{ banner: patch.banner, id: patch.id }}
 					>
-						<div className="absolute inset-0 flex items-center justify-center bg-black/50 font-display font-extrabold text-white text-xl uppercase">
+						<div className="font-display absolute inset-0 flex items-center justify-center bg-black/50 text-xl font-extrabold text-white uppercase">
 							v{patch.number} patch notes
 						</div>
 					</EventBanner>
@@ -190,7 +190,7 @@ export function CalendarPostView({ detail }: { detail: CalendarDetail }) {
 			<Prose html={post.contentHtml} />
 			{previous ? (
 				<Link
-					className="flex flex-col gap-0.5 rounded-2xl bg-card p-4 transition-colors hover:bg-muted"
+					className="bg-card hover:bg-muted flex flex-col gap-0.5 rounded-2xl p-4 transition-colors"
 					href={`/calendar/${previous.id}`}
 				>
 					<span className="text-muted-foreground text-xs">Previous post</span>

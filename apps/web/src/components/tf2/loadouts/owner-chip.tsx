@@ -30,7 +30,7 @@ export function OwnerChip({
 					...(owner.steamId ? { steamId: owner.steamId } : {}),
 				}}
 			/>
-			<span className="truncate font-medium text-sm">{owner.name}</span>
+			<span className="truncate text-sm font-medium">{owner.name}</span>
 		</>
 	);
 	return owner.steamId ? (

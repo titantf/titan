@@ -23,10 +23,10 @@ function Row({
 	return (
 		<li className="flex items-center gap-3 px-4 py-2.5">
 			{icon}
-			<div className="min-w-0 flex-1 font-semibold text-[15px] tabular-nums">
+			<div className="min-w-0 flex-1 text-[15px] font-semibold tabular-nums">
 				{title}
 			</div>
-			<div className="text-right text-muted-foreground text-xs tabular-nums">
+			<div className="text-muted-foreground text-right text-xs tabular-nums">
 				{where}
 			</div>
 		</li>
@@ -46,7 +46,7 @@ export function RewardRows({
 	balances?: { gems: number; xp: number };
 }) {
 	return (
-		<ul className="divide-y divide-border">
+		<ul className="divide-border divide-y">
 			{rewards.map((reward) => {
 				if (reward.kind === "item") {
 					return (
@@ -74,7 +74,7 @@ export function RewardRows({
 							where={
 								balances ? (
 									<Link
-										className="font-semibold text-brand-text hover:underline"
+										className="text-brand-text font-semibold hover:underline"
 										href={"/inventory" as Route}
 									>
 										In your inventory

@@ -8,7 +8,7 @@ export default function NotFoundScreen() {
 	return (
 		<>
 			<Stack.Screen options={{ title: "Not found" }} />
-			<View className="flex-1 items-center justify-center bg-background">
+			<View className="bg-background flex-1 items-center justify-center">
 				<StateView
 					empty={{
 						description: "This page does not exist in the app.",

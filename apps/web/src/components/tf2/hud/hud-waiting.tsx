@@ -41,8 +41,8 @@ function BuilderFrame() {
 			</div>
 			<div className="min-w-0 space-y-3">
 				{BUILDER_STEPS.map((step, index) => (
-					<section className="rounded-2xl bg-muted/50 p-3 sm:p-4" key={step}>
-						<h2 className="flex items-center gap-2.5 font-display font-extrabold text-lg uppercase leading-none">
+					<section className="bg-muted/50 rounded-2xl p-3 sm:p-4" key={step}>
+						<h2 className="font-display flex items-center gap-2.5 text-lg leading-none font-extrabold uppercase">
 							<span className="size-7 rounded-full" {...SKULLET_BLOCK} />
 							{`${index + 1} ${step}`}
 						</h2>

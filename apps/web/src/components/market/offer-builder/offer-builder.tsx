@@ -79,7 +79,7 @@ export function OfferBuilder({
 					title="You"
 					user={null}
 				/>
-				<ArrowLeftRightIcon className="mx-auto size-5 shrink-0 text-muted-foreground" />
+				<ArrowLeftRightIcon className="text-muted-foreground mx-auto size-5 shrink-0" />
 				<OfferSidePanel
 					entries={entriesOf("theirs")}
 					onClearCredits={() => setAmount("theirs", "credits", "")}

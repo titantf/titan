@@ -105,7 +105,7 @@ function Stats({
 	}
 	return (
 		<div className="space-y-1">
-			<p className="font-medium text-xs">{title}</p>
+			<p className="text-xs font-medium">{title}</p>
 			<div className="flex flex-wrap gap-2">
 				{keys.map((k) => (
 					<Badge className="font-mono" key={k} variant="outline">

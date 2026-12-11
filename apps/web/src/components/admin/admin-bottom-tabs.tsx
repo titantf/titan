@@ -53,7 +53,7 @@ function SlotFace({
 					<span
 						aria-hidden="true"
 						className={cn(
-							"absolute -top-0.5 -right-1 size-2 rounded-full bg-warning ring-2",
+							"bg-warning absolute -top-0.5 -right-1 size-2 rounded-full ring-2",
 							active ? "ring-background" : "ring-muted"
 						)}
 					/>
@@ -62,7 +62,7 @@ function SlotFace({
 			<span
 				className={cn(
 					"max-w-full truncate px-1 text-[11px] leading-none",
-					active ? "font-medium text-foreground" : "text-foreground/75"
+					active ? "text-foreground font-medium" : "text-foreground/75"
 				)}
 			>
 				{label}
@@ -110,7 +110,7 @@ export function AdminBottomTabs({ role }: { role: string }) {
 			>
 				{/* The nav colour from Settings paints this pill (src/navbar.css). */}
 				<div
-					className="pointer-events-auto relative flex h-14 w-full max-w-md items-center rounded-full bg-muted/55 px-1.5 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.28)] backdrop-blur-xl backdrop-saturate-150 dark:shadow-[0_12px_32px_-6px_rgb(0_0_0/0.7)]"
+					className="bg-muted/55 pointer-events-auto relative flex h-14 w-full max-w-md items-center rounded-full px-1.5 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.28)] backdrop-blur-xl backdrop-saturate-150 dark:shadow-[0_12px_32px_-6px_rgb(0_0_0/0.7)]"
 					data-navbar-surface="bar"
 				>
 					{bar.tabs.map((section) => {

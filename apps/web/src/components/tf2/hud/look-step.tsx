@@ -59,7 +59,7 @@ function RoleFont({ role, state }: { role: FontRole; state: BuilderState }) {
 
 function Heading({ children }: { children: string }) {
 	return (
-		<h3 className="pt-1 font-medium text-muted-foreground text-xs uppercase">
+		<h3 className="text-muted-foreground pt-1 text-xs font-medium uppercase">
 			{children}
 		</h3>
 	);

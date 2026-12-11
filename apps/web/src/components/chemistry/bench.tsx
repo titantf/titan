@@ -59,7 +59,7 @@ export function Bench({ runs }: { runs: ChemistryProgressView[] }) {
 								</div>
 							</div>
 							<div className="space-y-2 sm:text-center">
-								<p className="font-medium leading-tight">
+								<p className="leading-tight font-medium">
 									<span style={{ color: qualityColor(run.rarity) }}>
 										{run.rarity}
 									</span>{" "}
@@ -91,7 +91,7 @@ export function Bench({ runs }: { runs: ChemistryProgressView[] }) {
 			{/* The bench top the flasks stand on (desktop). */}
 			<div
 				aria-hidden="true"
-				className="mt-2 hidden h-3 rounded-sm bg-muted sm:block"
+				className="bg-muted mt-2 hidden h-3 rounded-sm sm:block"
 			/>
 
 			<AddCopiesDialog

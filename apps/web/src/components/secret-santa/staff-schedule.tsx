@@ -75,7 +75,7 @@ export function ScheduleEditor({
 				{SANTA_SCHEDULE_KEYS.map((key) => {
 					const open = editable.includes(key);
 					return (
-						<li className="space-y-1 rounded-xl bg-tint p-3" key={key}>
+						<li className="bg-tint space-y-1 rounded-xl p-3" key={key}>
 							<Label htmlFor={`${id}-${key}`}>
 								{SANTA_SCHEDULE_LABELS[key]}
 							</Label>
@@ -133,7 +133,7 @@ export function MinimumEditor({ event }: { event: SantaEventView }) {
 			<h3 className="font-semibold">Minimum per item</h3>
 			<p className="text-muted-foreground text-sm">
 				Each gift item must be worth more than{" "}
-				<span className="font-semibold text-foreground tabular-nums">
+				<span className="text-foreground font-semibold tabular-nums">
 					{formatCredits(event.minItemValueCents)}
 				</span>{" "}
 				at the shop price. After sign-ups close it can only be lowered.

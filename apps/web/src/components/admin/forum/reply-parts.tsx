@@ -56,13 +56,13 @@ export function ReplyRow({
 					sub={row.author.steamId}
 				/>
 			</TableCell>
-			<TableCell className="w-full max-w-0 whitespace-normal py-2.5 pl-3 md:pl-2">
+			<TableCell className="w-full max-w-0 py-2.5 pl-3 whitespace-normal md:pl-2">
 				{/* Phone: the author and the time have no column of their own. */}
-				<span className="block truncate text-muted-foreground text-xs tabular-nums md:hidden">
+				<span className="text-muted-foreground block truncate text-xs tabular-nums md:hidden">
 					{row.author.name}, {formatUtcDateTime(row.createdAt)}
 				</span>
 				<button
-					className="block w-full rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					className="focus-visible:ring-ring block w-full rounded-sm text-left outline-none hover:underline focus-visible:ring-2"
 					onClick={onOpen}
 					title="Open the details"
 					type="button"
@@ -71,7 +71,7 @@ export function ReplyRow({
 						{row.message || "No text"}
 					</span>
 				</button>
-				<span className="mt-0.5 block truncate text-muted-foreground text-xs">
+				<span className="text-muted-foreground mt-0.5 block truncate text-xs">
 					In “{row.thread.title}”
 				</span>
 			</TableCell>
@@ -158,10 +158,10 @@ function ReplyRemoval({ row }: { row: StaffReplyRow }) {
 		return null;
 	}
 	return (
-		<div className="rounded-lg bg-tint p-3">
+		<div className="bg-tint rounded-lg p-3">
 			<p className="font-medium tabular-nums">{removal}</p>
 			{row.state === "removedByStaff" ? (
-				<p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">
+				<p className="text-muted-foreground mt-1 break-words whitespace-pre-wrap">
 					Reason: {row.removalReason ?? "None given"}
 				</p>
 			) : null}

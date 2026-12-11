@@ -41,7 +41,7 @@ export function SiteFooter({
 		return (
 			<nav
 				aria-label="Help and legal"
-				className="flex flex-wrap gap-x-3 gap-y-1.5 px-4 pt-5 pb-2 text-muted-foreground text-xs"
+				className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1.5 px-4 pt-5 pb-2 text-xs"
 			>
 				{siteFooterColumns.flatMap((column) =>
 					column.links.map((link) => <FooterLink key={link.href} link={link} />)
@@ -52,7 +52,7 @@ export function SiteFooter({
 	return (
 		<footer
 			className={cn(
-				"mt-12 px-4 pt-6 pb-8 text-muted-foreground text-sm",
+				"text-muted-foreground mt-12 px-4 pt-6 pb-8 text-sm",
 				"group-has-[[data-shell-full]]/shell:hidden"
 			)}
 			data-site-footer=""
@@ -63,7 +63,7 @@ export function SiteFooter({
 			>
 				{siteFooterColumns.map((column) => (
 					<div key={column.title}>
-						<h2 className="mb-2 font-semibold text-foreground text-xs">
+						<h2 className="text-foreground mb-2 text-xs font-semibold">
 							{column.title}
 						</h2>
 						<ul className="space-y-1.5">

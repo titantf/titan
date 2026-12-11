@@ -37,10 +37,10 @@ export function RailBlock({
 	className?: string;
 }) {
 	return (
-		<section className={cn("relative rounded-2xl bg-muted/60 p-4", className)}>
+		<section className={cn("bg-muted/60 relative rounded-2xl p-4", className)}>
 			<SnowCap />
 			<div className="mb-3 flex items-baseline justify-between gap-3">
-				<h2 className="font-display font-extrabold text-[22px] uppercase leading-none">
+				<h2 className="font-display text-[22px] leading-none font-extrabold uppercase">
 					{title}
 				</h2>
 				{action}
@@ -69,8 +69,8 @@ export function liveTotals(data: BrowserResponse | null): {
 export function LiveDot() {
 	return (
 		<span aria-hidden="true" className="relative flex size-2.5 shrink-0">
-			<span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60" />
-			<span className="relative inline-flex size-2.5 rounded-full bg-success" />
+			<span className="bg-success absolute inline-flex size-full animate-ping rounded-full opacity-60" />
+			<span className="bg-success relative inline-flex size-2.5 rounded-full" />
 		</span>
 	);
 }
@@ -82,30 +82,30 @@ function ServerRow({ server }: { server: ServerView }) {
 	return (
 		<li>
 			<Link
-				className="-mx-2 block rounded-xl px-2 py-2 outline-none transition-colors hover:bg-background/70 focus-visible:ring-2 focus-visible:ring-ring"
+				className="hover:bg-background/70 focus-visible:ring-ring -mx-2 block rounded-xl px-2 py-2 transition-colors outline-none focus-visible:ring-2"
 				href={"/servers" as Route}
 				prefetch={false}
 			>
 				<div className="flex items-baseline justify-between gap-3">
-					<span className="min-w-0 truncate font-semibold text-sm">
+					<span className="min-w-0 truncate text-sm font-semibold">
 						<Flag className="mr-1.5" code={server.flagId || server.countryId} />
 						{server.state?.hostname || server.address}
 					</span>
-					<span className="shrink-0 font-bold font-mono text-sm">
+					<span className="shrink-0 font-mono text-sm font-bold">
 						{players}
-						<span className="font-normal text-muted-foreground">/{slots}</span>
+						<span className="text-muted-foreground font-normal">/{slots}</span>
 					</span>
 				</div>
 				<div className="mt-1 flex items-center gap-3">
-					<span className="min-w-0 flex-1 truncate text-muted-foreground text-xs">
+					<span className="text-muted-foreground min-w-0 flex-1 truncate text-xs">
 						{server.state?.mapName || server.state?.map || "Loading map"}
 					</span>
 					<span
 						aria-hidden="true"
-						className="h-1 w-20 shrink-0 overflow-hidden rounded-full bg-foreground/10"
+						className="bg-foreground/10 h-1 w-20 shrink-0 overflow-hidden rounded-full"
 					>
 						<span
-							className="block h-full rounded-full bg-brand"
+							className="bg-brand block h-full rounded-full"
 							style={{ width: `${fill}%` }}
 						/>
 					</span>
@@ -173,7 +173,7 @@ export function HomeRail({
 				<RailBlock
 					action={
 						<Link
-							className="flex shrink-0 items-center gap-1 font-semibold text-brand-text text-xs hover:underline"
+							className="text-brand-text flex shrink-0 items-center gap-1 text-xs font-semibold hover:underline"
 							href="/servers"
 						>
 							All servers{" "}
@@ -214,14 +214,14 @@ export function HomeRail({
 						{news.map((n) => (
 							<li key={n.id}>
 								<Link
-									className="group flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									className="group focus-visible:ring-ring flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2"
 									href={n.href}
 								>
 									<span className="min-w-0 flex-1">
-										<span className="block text-muted-foreground text-xs">
+										<span className="text-muted-foreground block text-xs">
 											{n.kind} · {fmtDate(n.date)}
 										</span>
-										<span className="line-clamp-2 font-semibold text-sm leading-snug group-hover:underline">
+										<span className="line-clamp-2 text-sm leading-snug font-semibold group-hover:underline">
 											{n.title}
 										</span>
 									</span>
@@ -252,7 +252,7 @@ export function HomeRail({
 					/>
 					{online.length > 0 ? (
 						<div className="mt-5">
-							<p className="mb-2 text-muted-foreground text-xs">
+							<p className="text-muted-foreground mb-2 text-xs">
 								{formatNumber(home.online.count)} on the website right now
 							</p>
 							<div className="flex flex-wrap gap-1.5">
@@ -271,7 +271,7 @@ export function HomeRail({
 						</div>
 					) : null}
 					<Link
-						className="mt-3 inline-flex items-center gap-1 font-semibold text-brand-text text-xs hover:underline"
+						className="text-brand-text mt-3 inline-flex items-center gap-1 text-xs font-semibold hover:underline"
 						href="/stats"
 					>
 						More statistics{" "}
@@ -282,7 +282,7 @@ export function HomeRail({
 
 			<nav
 				aria-label="Legal"
-				className="flex flex-wrap gap-x-3 gap-y-1 px-4 pb-6 text-muted-foreground text-xs"
+				className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 px-4 pb-6 text-xs"
 			>
 				{FOOTER_LINKS.map((link) => (
 					<Link

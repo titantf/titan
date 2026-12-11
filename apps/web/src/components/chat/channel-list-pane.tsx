@@ -67,7 +67,7 @@ export function ChannelListPane({
 			<div className="space-y-3 px-4 pb-3 md:pt-5">
 				<div className="flex items-center justify-between gap-3">
 					{/* The page's h1 is chat-app.tsx's (this pane is hidden on a phone in a channel). */}
-					<h2 className="font-display font-extrabold text-[28px] uppercase leading-none">
+					<h2 className="font-display text-[28px] leading-none font-extrabold uppercase">
 						Chat
 					</h2>
 					<ChannelFilterMenu

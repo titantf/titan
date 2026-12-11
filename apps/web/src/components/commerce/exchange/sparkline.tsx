@@ -37,7 +37,7 @@ export function Sparkline({
 	return (
 		<svg
 			aria-hidden="true"
-			className={cn("h-9 w-full text-brand-text", className)}
+			className={cn("text-brand-text h-9 w-full", className)}
 			preserveAspectRatio="none"
 			viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
 		>

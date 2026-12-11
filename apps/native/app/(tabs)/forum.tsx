@@ -33,7 +33,7 @@ function ThreadRow({ thread }: { thread: ThreadListItem }) {
 			accessibilityHint="Opens the thread"
 			accessibilityLabel={threadRowLabel(thread)}
 			accessibilityRole="button"
-			className="gap-1.5 border-border border-b px-4 py-3 active:opacity-60"
+			className="border-border gap-1.5 border-b px-4 py-3 active:opacity-60"
 			onPress={() =>
 				router.push({ params: { id: thread.id }, pathname: "/forum/[id]" })
 			}
@@ -44,7 +44,7 @@ function ThreadRow({ thread }: { thread: ThreadListItem }) {
 					<Ionicons color={muted} name="lock-closed" size={12} />
 				) : null}
 				<Text
-					className="flex-1 font-semibold text-foreground text-sm"
+					className="text-foreground flex-1 text-sm font-semibold"
 					numberOfLines={2}
 				>
 					{thread.title}
@@ -57,7 +57,7 @@ function ThreadRow({ thread }: { thread: ThreadListItem }) {
 			) : null}
 			<View className="flex-row items-center gap-2">
 				<Avatar size={16} uri={thread.author.avatar} />
-				<Text className="flex-1 text-muted text-xs" numberOfLines={1}>
+				<Text className="text-muted flex-1 text-xs" numberOfLines={1}>
 					{thread.author.name} · {timeAgo(thread.lastActivityAt)}
 				</Text>
 				<Ionicons color={muted} name="chatbubble-outline" size={12} />
@@ -86,7 +86,7 @@ export default function ForumScreen() {
 
 	return (
 		<FlatList
-			className="flex-1 bg-background"
+			className="bg-background flex-1"
 			data={feed.items}
 			keyExtractor={(item) => item.id}
 			ListEmptyComponent={

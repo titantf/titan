@@ -36,7 +36,7 @@ export function Section({
 
 export function SectionEmpty({ children }: { children: ReactNode }) {
 	return (
-		<p className="px-3 py-6 text-center text-muted-foreground text-sm">
+		<p className="text-muted-foreground px-3 py-6 text-center text-sm">
 			{children}
 		</p>
 	);

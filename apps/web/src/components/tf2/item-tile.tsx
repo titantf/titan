@@ -51,7 +51,7 @@ export function Tf2ItemTile({
 			{paint === undefined ? null : (
 				<span
 					aria-hidden
-					className="absolute top-1 right-1 size-3 rounded-full ring-2 ring-background"
+					className="ring-background absolute top-1 right-1 size-3 rounded-full ring-2"
 					style={{ backgroundColor: paintCss(paint) }}
 				/>
 			)}
@@ -62,7 +62,7 @@ export function Tf2ItemTile({
 /** The frame of a slot nothing is in. */
 export function Tf2EmptyTile({ children }: { children?: React.ReactNode }) {
 	return (
-		<span className="flex aspect-square w-full items-center justify-center rounded-[min(16%,15px)] bg-muted text-muted-foreground">
+		<span className="bg-muted text-muted-foreground flex aspect-square w-full items-center justify-center rounded-[min(16%,15px)]">
 			{children}
 		</span>
 	);

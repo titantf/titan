@@ -33,11 +33,11 @@ function Results({ poll }: { poll: PollView }) {
 								{mine ? <CheckIcon className="size-3.5 shrink-0" /> : null}
 								<span className="truncate">{o.name}</span>
 							</span>
-							<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
+							<span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
 								{o.votes} · {pct}%
 							</span>
 						</div>
-						<div className="h-1.5 overflow-hidden rounded-full bg-muted">
+						<div className="bg-muted h-1.5 overflow-hidden rounded-full">
 							<div
 								className={cn(
 									"h-full rounded-full",
@@ -80,7 +80,7 @@ export function PollCard({
 	const showResults = !signedIn || poll.myVote !== null || poll.expired;
 
 	return (
-		<section className="space-y-3 rounded-2xl bg-card p-4">
+		<section className="bg-card space-y-3 rounded-2xl p-4">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
 				<h2 className="inline-flex items-center gap-1.5 font-medium">
 					{poll.expired ? <LockIcon className="size-4" /> : null}
@@ -123,7 +123,7 @@ export function PollCard({
 						{poll.options.map((o) => (
 							<label
 								className={cn(
-									"flex cursor-pointer items-center gap-2 rounded-lg bg-tint px-3 py-2 text-sm transition-colors hover:bg-tint-strong",
+									"bg-tint hover:bg-tint-strong flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors",
 									choice === o.id && "bg-tint-strong font-medium"
 								)}
 								key={o.id}

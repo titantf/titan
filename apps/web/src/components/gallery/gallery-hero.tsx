@@ -37,7 +37,7 @@ export function GalleryHero({
 					<Link
 						aria-current={tab.current ? "page" : undefined}
 						className={cn(
-							"inline-flex h-8 items-center gap-2 rounded-lg px-3 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+							"focus-visible:ring-ring inline-flex h-8 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2",
 							tab.current
 								? "bg-foreground text-background"
 								: "bg-tint text-foreground hover:bg-tint-strong"
@@ -54,7 +54,7 @@ export function GalleryHero({
 				))}
 			</nav>
 			<h1
-				className="gallery-title w-fit max-w-full text-balance font-display font-extrabold text-[clamp(3.25rem,13.5vw,11rem)] uppercase leading-[0.95]"
+				className="gallery-title font-display w-fit max-w-full text-[clamp(3.25rem,13.5vw,11rem)] leading-[0.95] font-extrabold text-balance uppercase"
 				data-montage={montage ? "" : undefined}
 				style={
 					montage
@@ -64,7 +64,7 @@ export function GalleryHero({
 			>
 				{title}
 			</h1>
-			<div className="max-w-2xl space-y-1 text-[15px] text-muted-foreground">
+			<div className="text-muted-foreground max-w-2xl space-y-1 text-[15px]">
 				{children}
 			</div>
 		</header>

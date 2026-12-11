@@ -26,7 +26,7 @@ export function Field({
 }) {
 	return (
 		<div className={cn("flex min-h-8 items-center gap-3 text-sm", className)}>
-			<label className="w-28 shrink-0 text-muted-foreground" htmlFor={htmlFor}>
+			<label className="text-muted-foreground w-28 shrink-0" htmlFor={htmlFor}>
 				{label}
 			</label>
 			<div className="flex min-w-0 flex-1 items-center gap-1.5">{children}</div>
@@ -45,7 +45,7 @@ export function ResetButton({
 	return (
 		<button
 			aria-label={label}
-			className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
+			className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring grid size-7 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-3"
 			onClick={onReset}
 			title={label}
 			type="button"
@@ -121,7 +121,7 @@ export function ColourField({
 	return (
 		<Field htmlFor={id} label={label}>
 			<span
-				className="relative size-7 shrink-0 overflow-hidden rounded-lg ring-1 ring-border"
+				className="ring-border relative size-7 shrink-0 overflow-hidden rounded-lg ring-1"
 				style={{ background: shown }}
 			>
 				<input
@@ -145,7 +145,7 @@ export function ColourField({
 					<button
 						aria-label={swatch.name}
 						aria-pressed={value === swatch.hex}
-						className="size-5 rounded-full outline-none ring-1 ring-border focus-visible:ring-3 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-primary"
+						className="ring-border focus-visible:ring-ring aria-pressed:ring-primary size-5 rounded-full ring-1 outline-none focus-visible:ring-3 aria-pressed:ring-2"
 						key={swatch.hex}
 						onClick={() => onChange(swatch.hex)}
 						style={{ background: swatch.hex }}

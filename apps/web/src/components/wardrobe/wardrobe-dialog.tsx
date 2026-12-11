@@ -48,7 +48,7 @@ function UnlockAction({
 						label="Sign in to unlock"
 						size="lg"
 					/>
-					<p className="text-center text-muted-foreground text-xs">
+					<p className="text-muted-foreground text-center text-xs">
 						Credits come from playing on Titan servers.
 					</p>
 				</div>
@@ -146,7 +146,7 @@ export function PreviewDialog({
 						</div>
 						<div className="flex flex-col gap-5 p-6">
 							<DialogHeader className="text-left">
-								<DialogTitle className="font-display font-extrabold text-3xl uppercase leading-none">
+								<DialogTitle className="font-display text-3xl leading-none font-extrabold uppercase">
 									{item.name}
 								</DialogTitle>
 								<DialogDescription>{item.blurb}</DialogDescription>

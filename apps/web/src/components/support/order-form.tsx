@@ -72,14 +72,14 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 								<button
 									aria-pressed={plan === p.id}
 									className={cn(
-										"rounded-lg border p-3 text-left transition-colors hover:bg-muted/40",
+										"hover:bg-muted/40 rounded-lg border p-3 text-left transition-colors",
 										plan === p.id && "border-foreground bg-muted/50"
 									)}
 									key={p.id}
 									onClick={() => setPlan(p.id)}
 									type="button"
 								>
-									<div className="font-medium text-sm">{PLAN_LABEL[p.id]}</div>
+									<div className="text-sm font-medium">{PLAN_LABEL[p.id]}</div>
 									<div className="font-mono text-lg">{usd(p.cents)}</div>
 									<div className="text-muted-foreground text-xs">
 										or {p.keys} keys · {p.months}{" "}
@@ -144,7 +144,7 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 							{meta.suggestions.map((s, i) => (
 								<span key={s.name}>
 									<button
-										className="underline underline-offset-2 hover:text-foreground"
+										className="hover:text-foreground underline underline-offset-2"
 										onClick={() => setGamemode(s.name)}
 										type="button"
 									>

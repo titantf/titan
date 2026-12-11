@@ -79,15 +79,15 @@ export function Stats({ detail }: { detail: ThreadDetail }) {
 		{ icon: UsersIcon, label: "Commenters", value: stats.users },
 	];
 	return (
-		<section className="space-y-3 rounded-2xl bg-card p-4">
+		<section className="bg-card space-y-3 rounded-2xl p-4">
 			<dl className="grid grid-cols-4 gap-2 text-center">
 				{items.map(({ icon: Icon, label, value }) => (
 					<div key={label}>
-						<dt className="flex items-center justify-center gap-1 text-muted-foreground text-xs">
+						<dt className="text-muted-foreground flex items-center justify-center gap-1 text-xs">
 							<Icon className="size-3.5" />
 							<span className="hidden sm:inline">{label}</span>
 						</dt>
-						<dd className="font-semibold text-lg tabular-nums">
+						<dd className="text-lg font-semibold tabular-nums">
 							{formatNumber(value)}
 						</dd>
 					</div>
@@ -111,7 +111,7 @@ export function Stats({ detail }: { detail: ThreadDetail }) {
 								>
 									<AuthorAvatar author={author} className="size-7" />
 									{comments > 1 ? (
-										<span className="absolute -top-1 -right-1 rounded-full bg-foreground px-1 text-[9px] text-background tabular-nums">
+										<span className="bg-foreground text-background absolute -top-1 -right-1 rounded-full px-1 text-[9px] tabular-nums">
 											{comments}
 										</span>
 									) : null}

@@ -55,11 +55,11 @@ export function ItemPicker({
 						const qtyId = `${baseId}-${line.id}`;
 						return (
 							<li
-								className="flex items-center gap-2 rounded-lg bg-tint p-1.5"
+								className="bg-tint flex items-center gap-2 rounded-lg p-1.5"
 								key={line.id}
 							>
 								<span
-									className="item-frame flex size-9 shrink-0 items-center justify-center bg-background"
+									className="item-frame bg-background flex size-9 shrink-0 items-center justify-center"
 									{...itemFrame(line.quality)}
 								>
 									<ItemImg
@@ -133,24 +133,24 @@ export function ItemPicker({
 					: `Type at least 3 letters. Up to ${maxQuantity} copies of one item.`}
 			</p>
 			{q.length >= 3 && !full ? (
-				<ul className="max-h-48 space-y-0.5 overflow-y-auto rounded-lg bg-tint p-1">
+				<ul className="bg-tint max-h-48 space-y-0.5 overflow-y-auto rounded-lg p-1">
 					{search.isPending ? (
-						<li className="p-2 text-muted-foreground text-xs">Searching</li>
+						<li className="text-muted-foreground p-2 text-xs">Searching</li>
 					) : null}
 					{search.error ? (
-						<li className="p-2 text-destructive text-xs">
+						<li className="text-destructive p-2 text-xs">
 							The search failed. Type again to retry.
 						</li>
 					) : null}
 					{search.data && results.length === 0 ? (
-						<li className="p-2 text-muted-foreground text-xs">
+						<li className="text-muted-foreground p-2 text-xs">
 							No item you may sell matches.
 						</li>
 					) : null}
 					{results.map((item) => (
 						<li key={item.id}>
 							<button
-								className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
+								className="hover:bg-tint-strong focus-visible:ring-ring flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none focus-visible:ring-2"
 								onClick={() => {
 									onChange([...lines, { ...item, quantity: 1 }]);
 									setQuery("");
@@ -158,7 +158,7 @@ export function ItemPicker({
 								type="button"
 							>
 								<span className="min-w-0 flex-1 truncate">{item.name}</span>
-								<span className="shrink-0 text-muted-foreground text-xs">
+								<span className="text-muted-foreground shrink-0 text-xs">
 									{item.quality} {item.type}
 								</span>
 							</button>

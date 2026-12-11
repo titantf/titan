@@ -53,7 +53,7 @@ export function ProfileChat({ steamId }: { steamId: string }) {
 		<QueryView
 			data={chat.data}
 			empty={
-				<p className="py-6 text-center text-muted-foreground text-sm">
+				<p className="text-muted-foreground py-6 text-center text-sm">
 					No messages
 				</p>
 			}

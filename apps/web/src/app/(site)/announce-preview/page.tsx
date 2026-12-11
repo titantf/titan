@@ -19,7 +19,7 @@ export default function AnnouncePreview() {
 	const [first, second, ...rest] = SAMPLE_SYSTEM_POSTS;
 	return (
 		<PageContainer className="max-w-[40rem] space-y-4 px-0 md:px-0">
-			<h1 className="px-4 font-bold font-display text-2xl">
+			<h1 className="font-display px-4 text-2xl font-bold">
 				Announcement cards
 			</h1>
 			<div data-shot="feed">

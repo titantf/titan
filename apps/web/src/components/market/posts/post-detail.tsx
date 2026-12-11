@@ -86,7 +86,7 @@ function OffersReceived({ offers }: { offers: TradePostOffer[] }) {
 	return (
 		<section
 			aria-labelledby="post-offers"
-			className="space-y-3 rounded-xl bg-card p-4"
+			className="bg-card space-y-3 rounded-xl p-4"
 		>
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
 				<h2 className="font-semibold" id="post-offers">
@@ -107,14 +107,14 @@ function OffersReceived({ offers }: { offers: TradePostOffer[] }) {
 				<ul className="space-y-1">
 					{offers.map((offer) => (
 						<li
-							className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-tint px-3 py-2 text-sm"
+							className="bg-tint flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-sm"
 							key={offer.id}
 						>
 							<UserChip user={offer.sender} />
 							<span
 								className={
 									offer.status === "pending"
-										? "font-medium text-brand-text"
+										? "text-brand-text font-medium"
 										: "text-muted-foreground"
 								}
 							>
@@ -146,7 +146,7 @@ function OffersReceived({ offers }: { offers: TradePostOffer[] }) {
 
 function OpenChip() {
 	return (
-		<span className="inline-flex h-6 items-center rounded-full bg-success/15 px-2.5 font-medium text-success text-xs">
+		<span className="bg-success/15 text-success inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium">
 			Open
 		</span>
 	);
@@ -191,15 +191,15 @@ export function PostDetail({
 					<AlertDescription>Reason: {data.staffReason}</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="space-y-4 rounded-xl bg-card p-3 sm:p-4">
+			<div className="bg-card space-y-4 rounded-xl p-3 sm:p-4">
 				<PostHalves all post={post} size="lg" />
 				<ItemNames post={post} />
 				{post.notes ? (
-					<p className="whitespace-pre-line break-words text-[15px]">
+					<p className="text-[15px] break-words whitespace-pre-line">
 						{post.notes}
 					</p>
 				) : null}
-				<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs">
+				<div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
 					<PlayerChip className="text-foreground" user={post.user} />
 					<RelativeTime date={post.createdAt} prefix="Posted" withTitle />
 					<RelativeTime date={post.bumpedAt} prefix="Bumped" withTitle />
@@ -209,7 +209,7 @@ export function PostDetail({
 			<div className="grid gap-4 md:grid-cols-2">
 				<section
 					aria-label="Actions"
-					className="space-y-3 rounded-xl bg-card p-4"
+					className="bg-card space-y-3 rounded-xl p-4"
 				>
 					{post.isOwner ? (
 						<OwnerActions post={post} />

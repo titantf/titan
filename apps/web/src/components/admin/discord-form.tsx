@@ -66,7 +66,7 @@ export function DiscordForm({
 
 	return (
 		<div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-			<div className="space-y-4 rounded-xl bg-card p-4">
+			<div className="bg-card space-y-4 rounded-xl p-4">
 				<div className="grid gap-4 md:grid-cols-2">
 					<Field>
 						<FieldLabel htmlFor="dc-channel">Channel *</FieldLabel>
@@ -165,10 +165,10 @@ export function DiscordForm({
 						style={{ borderLeftColor: HEX.test(color) ? color : undefined }}
 					>
 						<div className="min-w-0 flex-1 space-y-1">
-							<div className="break-words font-semibold text-sm">
+							<div className="text-sm font-semibold break-words">
 								{title || "Title"}
 							</div>
-							<div className="whitespace-pre-wrap break-words text-neutral-300 text-xs">
+							<div className="text-xs break-words whitespace-pre-wrap text-neutral-300">
 								{message || "Message"}
 							</div>
 						</div>

@@ -104,7 +104,7 @@ export function EventsCard({ serverId }: { serverId: string | null }) {
 					<TableBody>
 						{items.map((e) => (
 							<TableRow key={e.id}>
-								<TableCell className="pl-4 text-muted-foreground text-xs">
+								<TableCell className="text-muted-foreground pl-4 text-xs">
 									<RelativeTime date={e.receivedAt} />
 								</TableCell>
 								<TableCell className="font-mono text-xs">{e.type}</TableCell>

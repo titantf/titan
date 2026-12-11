@@ -49,7 +49,7 @@ export function RoleBadge({ badge }: { badge: ChatBadge }) {
 	return (
 		<span
 			className={cn(
-				"inline-flex h-4 items-center rounded-sm px-1 font-medium text-[10px] uppercase tracking-wide",
+				"inline-flex h-4 items-center rounded-sm px-1 text-[10px] font-medium tracking-wide uppercase",
 				badge === "plus"
 					? "bg-tint-strong text-muted-foreground"
 					: "bg-foreground text-background"

@@ -20,7 +20,7 @@ const TEAMS: { dot: string; id: Team; label: string }[] = [
 
 function Label({ children }: { children: ReactNode }) {
 	return (
-		<h4 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+		<h4 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
 			{children}
 		</h4>
 	);
@@ -28,9 +28,9 @@ function Label({ children }: { children: ReactNode }) {
 
 function SiteRow({ children, place }: { children: ReactNode; place: string }) {
 	return (
-		<div className="flex items-center gap-2.5 rounded-lg bg-tint px-3 py-2.5">
+		<div className="bg-tint flex items-center gap-2.5 rounded-lg px-3 py-2.5">
 			{children}
-			<span className="ml-auto shrink-0 pl-2 text-[10px] text-muted-foreground uppercase tracking-wide">
+			<span className="text-muted-foreground ml-auto shrink-0 pl-2 text-[10px] tracking-wide uppercase">
 				{place}
 			</span>
 		</div>
@@ -80,7 +80,7 @@ export function NamePreview({
 							{TEAMS.map((option) => (
 								<button
 									aria-pressed={team === option.id}
-									className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 font-medium text-muted-foreground text-xs hover:bg-muted aria-pressed:bg-muted aria-pressed:text-foreground"
+									className="text-muted-foreground hover:bg-muted aria-pressed:bg-muted aria-pressed:text-foreground inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs font-medium"
 									key={option.id}
 									onClick={() => setTeam(option.id)}
 									type="button"
@@ -125,7 +125,7 @@ export function NamePreview({
 						<SiteRow place="Profile">
 							<UserAvatar className="size-10" user={self} />
 							<div className="min-w-0">
-								<p className="font-semibold text-lg leading-tight tracking-tight">
+								<p className="text-lg leading-tight font-semibold tracking-tight">
 									<PlayerName context="profile" {...name}>
 										{self.name}
 									</PlayerName>
@@ -142,7 +142,7 @@ export function NamePreview({
 								<SiteRow place="Post">
 									<UserAvatar user={self} />
 									<PlayerName
-										className="truncate font-medium text-sm"
+										className="truncate text-sm font-medium"
 										{...name}
 									>
 										{self.name}
@@ -152,12 +152,12 @@ export function NamePreview({
 									<UserAvatar className="size-6 self-start" user={self} />
 									<div className="min-w-0 space-y-1">
 										<PlayerName
-											className="block truncate font-medium text-xs"
+											className="block truncate text-xs font-medium"
 											{...name}
 										>
 											{self.name}
 										</PlayerName>
-										<p className="w-fit rounded-lg bg-muted px-3 py-1.5 text-sm">
+										<p className="bg-muted w-fit rounded-lg px-3 py-1.5 text-sm">
 											gg
 										</p>
 									</div>

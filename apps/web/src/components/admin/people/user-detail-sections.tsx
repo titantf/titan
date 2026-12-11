@@ -55,7 +55,7 @@ function ListPanel({
 		<Panel flush>
 			<PanelTitle className="p-4 md:px-5" hint={hint} title={title} />
 			{empty ? (
-				<p className="px-4 pb-5 text-muted-foreground text-sm md:px-5">
+				<p className="text-muted-foreground px-4 pb-5 text-sm md:px-5">
 					{empty}
 				</p>
 			) : (
@@ -92,7 +92,7 @@ export function LedgerPanel({ data }: { data: Detail }) {
 							<TableCell className="max-w-72 whitespace-normal">
 								<span className="block break-words">{e.reason}</span>
 								{e.meta?.note ? (
-									<span className="block break-words text-muted-foreground text-xs">
+									<span className="text-muted-foreground block text-xs break-words">
 										{e.meta.note}
 									</span>
 								) : null}
@@ -105,7 +105,7 @@ export function LedgerPanel({ data }: { data: Detail }) {
 							>
 								{e.delta > 0 ? "+" : "−"}
 								{formatBalance(e.currency, Math.abs(e.delta))}
-								<span className="block font-normal text-muted-foreground text-xs">
+								<span className="text-muted-foreground block text-xs font-normal">
 									{currencyLabel(e.currency)}
 								</span>
 							</TableCell>
@@ -251,7 +251,7 @@ export function StaffActivityPanel({ data }: { data: Detail }) {
 							)}
 							key={l.id}
 						>
-							<p className="min-w-0 flex-1 basis-64 break-words text-sm">
+							<p className="min-w-0 flex-1 basis-64 text-sm break-words">
 								{l.message}
 							</p>
 							<div className="flex items-center gap-3 text-sm">

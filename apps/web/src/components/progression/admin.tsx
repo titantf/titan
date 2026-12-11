@@ -206,9 +206,9 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 									key={c.id}
 								>
 									<div>
-										<p className="font-medium text-sm">
+										<p className="text-sm font-medium">
 											{c.name}{" "}
-											<span className="font-mono text-muted-foreground text-xs">
+											<span className="text-muted-foreground font-mono text-xs">
 												/{c.slug}
 											</span>
 										</p>

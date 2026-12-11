@@ -32,7 +32,7 @@ export function StaffTime({
 		return <span className="text-muted-foreground">{empty}</span>;
 	}
 	return (
-		<span className={cn("block whitespace-nowrap leading-tight", className)}>
+		<span className={cn("block leading-tight whitespace-nowrap", className)}>
 			<time
 				className="block tabular-nums"
 				dateTime={new Date(date).toISOString()}
@@ -43,7 +43,7 @@ export function StaffTime({
 			</time>
 			{relative ? (
 				<RelativeTime
-					className="block text-[0.8125em] text-muted-foreground"
+					className="text-muted-foreground block text-[0.8125em]"
 					date={date}
 				/>
 			) : null}

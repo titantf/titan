@@ -19,7 +19,7 @@ export function InvoiceDocument({ view }: { view: InvoiceView }) {
 				<div className="flex items-center gap-3">
 					<LogoMark className="size-12" small />
 					<div>
-						<div className="font-semibold text-lg tracking-tight">titan.tf</div>
+						<div className="text-lg font-semibold tracking-tight">titan.tf</div>
 						<div className="text-muted-foreground text-xs">
 							Sponsored Servers
 						</div>
@@ -33,7 +33,7 @@ export function InvoiceDocument({ view }: { view: InvoiceView }) {
 				</div>
 			</div>
 			<div className="text-sm">
-				<div className="text-muted-foreground text-xs uppercase tracking-wide">
+				<div className="text-muted-foreground text-xs tracking-wide uppercase">
 					Invoice to
 				</div>
 				<div className="font-medium">{owner.name}</div>
@@ -76,13 +76,13 @@ export function InvoiceDocument({ view }: { view: InvoiceView }) {
 				<dt className="text-muted-foreground">Tax</dt>
 				<dd className="text-right font-mono">{usd(invoice.totals.taxCents)}</dd>
 				<dt className="border-t pt-1 font-medium">Grand total</dt>
-				<dd className="border-t pt-1 text-right font-medium font-mono">
+				<dd className="border-t pt-1 text-right font-mono font-medium">
 					{usd(invoice.totals.totalCents)}
 				</dd>
 			</dl>
 			{transaction ? (
 				<div className="space-y-2">
-					<h3 className="font-medium text-sm">Transactions</h3>
+					<h3 className="text-sm font-medium">Transactions</h3>
 					<div className="overflow-hidden rounded-lg border">
 						<Table>
 							<TableHeader>

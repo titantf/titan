@@ -37,7 +37,7 @@ export function ChallengesFaq() {
 			{FAQ.map((item) => (
 				<AccordionItem key={item.q} value={item.q}>
 					<AccordionTrigger className="px-4">{item.q}</AccordionTrigger>
-					<AccordionContent className="space-y-2 px-4 text-muted-foreground">
+					<AccordionContent className="text-muted-foreground space-y-2 px-4">
 						<p>{item.a}</p>
 						{item.report ? (
 							<Link className="underline" href={"/support" as Route}>

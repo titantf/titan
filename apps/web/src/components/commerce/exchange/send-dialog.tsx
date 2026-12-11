@@ -220,9 +220,9 @@ export function SendDialog({
 					</DialogHeader>
 
 					<div className="space-y-1.5">
-						<p className="font-medium text-sm">To</p>
+						<p className="text-sm font-medium">To</p>
 						<div
-							className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+							className="focus-visible:ring-ring rounded-lg outline-none focus-visible:ring-2"
 							id={IDS.recipient}
 							tabIndex={-1}
 						>

@@ -47,7 +47,7 @@ export function MapClasses({ byClass }: { byClass: MapDetail["byClass"] }) {
 									<span className="flex items-center gap-2">
 										<svg
 											aria-hidden="true"
-											className="size-7 shrink-0 rounded-md bg-muted text-foreground/80"
+											className="bg-muted text-foreground/80 size-7 shrink-0 rounded-md"
 											focusable="false"
 										>
 											<use href={`/avatars/class/${row.class}.svg#s`} />
@@ -57,9 +57,9 @@ export function MapClasses({ byClass }: { byClass: MapDetail["byClass"] }) {
 								</th>
 								<td className="w-full py-1.5 pr-3">
 									<span className="flex items-center gap-2">
-										<span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+										<span className="bg-muted h-2 min-w-0 flex-1 overflow-hidden rounded-full">
 											<span
-												className="block h-full rounded-full bg-brand"
+												className="bg-brand block h-full rounded-full"
 												style={{ width: `${row.share}%` }}
 											/>
 										</span>

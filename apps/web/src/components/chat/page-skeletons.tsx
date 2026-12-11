@@ -40,7 +40,7 @@ export const CHAT_VIEW_OPEN =
 export function ChatSkeleton() {
 	return (
 		<div className={CHAT_VIEW}>
-			<div className="w-full shrink-0 space-y-3 px-4 md:w-[340px] md:rounded-3xl md:bg-card md:pt-5 lg:w-[372px]">
+			<div className="md:bg-card w-full shrink-0 space-y-3 px-4 md:w-[340px] md:rounded-3xl md:pt-5 lg:w-[372px]">
 				<Skeleton className="h-7 w-24" />
 				<Skeleton className="h-10 w-full rounded-full" />
 				<SkeletonList className="h-14 w-full rounded-2xl" count={7} />

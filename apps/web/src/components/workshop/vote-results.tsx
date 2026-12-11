@@ -14,14 +14,14 @@ export function Results({ detail }: { detail: VoteDetail }) {
 	const { me, results } = detail;
 	if (!results) {
 		return (
-			<p className="rounded-lg border border-dashed p-4 text-center text-muted-foreground text-sm">
+			<p className="text-muted-foreground rounded-lg border border-dashed p-4 text-center text-sm">
 				You must vote to see the results.
 			</p>
 		);
 	}
 	return (
 		<section className="space-y-3">
-			<h2 className="font-medium text-sm">Results</h2>
+			<h2 className="text-sm font-medium">Results</h2>
 			{me?.responded ? (
 				<p className="text-muted-foreground text-xs">
 					You voted for {me.votedFor.join(", ")}{" "}
@@ -39,13 +39,13 @@ export function Results({ detail }: { detail: VoteDetail }) {
 							<span
 								className={cn(
 									"flex min-w-0 items-center gap-1.5",
-									r.winner && "font-semibold text-base"
+									r.winner && "text-base font-semibold"
 								)}
 							>
 								{r.winner ? <TrophyIcon className="size-4 shrink-0" /> : null}
 								<span className="truncate">{r.text}</span>
 							</span>
-							<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
+							<span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
 								{formatNumber(r.count)} · {r.percentage}%
 								{r.ticketCount > 0 ? (
 									<span className="ml-2 inline-flex items-center gap-0.5">
@@ -55,7 +55,7 @@ export function Results({ detail }: { detail: VoteDetail }) {
 								) : null}
 							</span>
 						</div>
-						<div className="h-1.5 overflow-hidden rounded-full bg-muted">
+						<div className="bg-muted h-1.5 overflow-hidden rounded-full">
 							<div
 								className={cn(
 									"h-full rounded-full",

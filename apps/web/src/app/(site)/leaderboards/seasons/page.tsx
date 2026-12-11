@@ -48,7 +48,7 @@ export default async function SeasonsPage({
 					description="Season XP, season levels and season leaderboards."
 					title="Seasons"
 				/>
-				<p className="rounded-xl border border-dashed px-4 py-10 text-center text-muted-foreground text-sm">
+				<p className="text-muted-foreground rounded-xl border border-dashed px-4 py-10 text-center text-sm">
 					No season is running right now.
 				</p>
 			</>

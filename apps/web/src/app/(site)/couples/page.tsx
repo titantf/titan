@@ -55,7 +55,7 @@ function CouplesTable({ items }: { items: CouplesResponse["items"] }) {
 						const [a, b] = couple.partners;
 						return (
 							<TableRow key={couple.id}>
-								<TableCell className="font-mono text-muted-foreground tabular-nums">
+								<TableCell className="text-muted-foreground font-mono tabular-nums">
 									{couple.rank}
 								</TableCell>
 								<TableCell>

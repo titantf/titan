@@ -83,7 +83,7 @@ function NotificationRow({
 			}
 			accessibilityLabel={`${item.read ? "" : "Unread. "}${item.title}. ${item.message}. ${timeAgo(item.createdAt)}`}
 			accessibilityRole="button"
-			className="flex-row gap-3 border-border border-b px-4 py-3 active:opacity-60"
+			className="border-border flex-row gap-3 border-b px-4 py-3 active:opacity-60"
 			onPress={onPress}
 		>
 			<View
@@ -144,7 +144,7 @@ export default function NotificationsScreen() {
 
 	return (
 		<FlatList
-			className="flex-1 bg-background"
+			className="bg-background flex-1"
 			data={list.items}
 			keyExtractor={(item) => item.id}
 			ListEmptyComponent={

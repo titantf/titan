@@ -190,9 +190,9 @@ export function CutOutput({
 	onDownload: () => void;
 }) {
 	return (
-		<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tint px-3 py-2.5">
+		<div className="bg-tint flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-2.5">
 			<div className="space-y-0.5">
-				<p className="font-medium text-sm tabular-nums">
+				<p className="text-sm font-medium tabular-nums">
 					{facts.seconds.toFixed(2)} s, {facts.sampleRate / 1000} kHz, mono 16
 					bit WAV, {formatNumber(Math.ceil(facts.bytes / 1024))} KB
 				</p>

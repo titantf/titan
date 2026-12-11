@@ -49,7 +49,7 @@ export function SellItemPicker({
 			<div className="relative">
 				<SearchIcon
 					aria-hidden="true"
-					className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+					className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
 				/>
 				<Input
 					aria-label="Search your inventory"
@@ -59,7 +59,7 @@ export function SellItemPicker({
 					value={search}
 				/>
 			</div>
-			<ScrollArea className="h-56 rounded-2xl bg-tint">
+			<ScrollArea className="bg-tint h-56 rounded-2xl">
 				{loading ? (
 					<div aria-busy="true" className={GRID}>
 						{Array.from({ length: 12 }, (_, n) => `tile-${n}`).map((key) => (
@@ -72,14 +72,14 @@ export function SellItemPicker({
 						className="flex flex-col items-center gap-2 px-4 py-8 text-center"
 						role="alert"
 					>
-						<p className="font-medium text-sm">Couldn't load your inventory</p>
+						<p className="text-sm font-medium">Couldn't load your inventory</p>
 						<Button onClick={onRetry} size="sm" variant="outline">
 							Try again
 						</Button>
 					</div>
 				) : null}
 				{entries && filtered.length === 0 ? (
-					<p className="px-4 py-8 text-center text-muted-foreground text-sm">
+					<p className="text-muted-foreground px-4 py-8 text-center text-sm">
 						{entries.length === 0
 							? "Your inventory is empty, so there is nothing to sell yet."
 							: "No item in your inventory matches this search."}{" "}
@@ -114,7 +114,7 @@ export function SellItemPicker({
 										aria-label={`${entry.item.quality} ${plainText(entry.item.name)}`}
 										aria-pressed={isSelected}
 										className={cn(
-											"relative rounded-xl p-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring aria-disabled:opacity-40",
+											"focus-visible:ring-ring relative rounded-xl p-1 transition-colors outline-none focus-visible:ring-2 aria-disabled:opacity-40",
 											isSelected ? "bg-brand/30" : "hover:bg-tint-strong"
 										)}
 										onClick={() => {
@@ -130,7 +130,7 @@ export function SellItemPicker({
 								{isSelected ? (
 									<span
 										aria-hidden="true"
-										className="absolute right-0.5 bottom-0.5 flex size-5 items-center justify-center rounded-full bg-brand text-brand-foreground"
+										className="bg-brand text-brand-foreground absolute right-0.5 bottom-0.5 flex size-5 items-center justify-center rounded-full"
 									>
 										<CheckIcon className="size-3.5" />
 									</span>

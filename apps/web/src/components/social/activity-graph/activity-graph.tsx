@@ -89,10 +89,10 @@ export function ActivityGraph({ activity }: { activity: ProfileActivity }) {
 	return (
 		<section
 			aria-labelledby="activity-graph-title"
-			className="rounded-xl bg-card p-4 sm:p-5"
+			className="bg-card rounded-xl p-4 sm:p-5"
 		>
 			<div className="flex min-h-8 flex-wrap items-center justify-between gap-3 pb-2">
-				<h2 className="font-semibold text-sm" id="activity-graph-title">
+				<h2 className="text-sm font-semibold" id="activity-graph-title">
 					The last 12 months
 				</h2>
 				{xp ? (
@@ -119,7 +119,7 @@ export function ActivityGraph({ activity }: { activity: ProfileActivity }) {
 				) : null}
 			</div>
 			<div
-				className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]"
+				className="-mx-1 [scrollbar-width:none] overflow-x-auto px-1"
 				ref={scroller}
 			>
 				{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: the graph is one keyboard stop; arrows move the day, the line below reads it */}
@@ -133,7 +133,7 @@ export function ActivityGraph({ activity }: { activity: ProfileActivity }) {
 					// Fills the card on a wide screen (the blocks grow a little, like
 					// GitHub's own graph); never smaller than its drawn size, so on a
 					// phone it scrolls instead of shrinking to dots.
-					className="mx-auto block h-auto w-full max-w-[1000px] rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card"
+					className="focus-visible:ring-ring focus-visible:ring-offset-card mx-auto block h-auto w-full max-w-[1000px] rounded-md outline-none focus-visible:ring-2 focus-visible:ring-offset-4"
 					onBlur={() => setPicked(null)}
 					onKeyDown={onKeyDown}
 					onPointerDown={pick}
@@ -169,7 +169,7 @@ export function ActivityGraph({ activity }: { activity: ProfileActivity }) {
 						<rect
 							className={cn(
 								SHADE[c.level].fill,
-								index === picked && "stroke-2 stroke-foreground"
+								index === picked && "stroke-foreground stroke-2"
 							)}
 							data-day={index}
 							height={BLOCK}
@@ -196,7 +196,7 @@ export function ActivityGraph({ activity }: { activity: ProfileActivity }) {
 				</p>
 				<p
 					aria-hidden="true"
-					className="flex items-center gap-1 text-muted-foreground"
+					className="text-muted-foreground flex items-center gap-1"
 				>
 					Less
 					{([0, 1, 2, 3, 4] as const).map((level) => (

@@ -33,7 +33,7 @@ export function SellNowOffer({
 }) {
 	return (
 		<div
-			className="space-y-2 rounded-xl bg-brand/15 px-3 py-2.5 text-sm sm:col-span-2"
+			className="bg-brand/15 space-y-2 rounded-xl px-3 py-2.5 text-sm sm:col-span-2"
 			role="status"
 		>
 			<p>

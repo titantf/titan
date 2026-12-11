@@ -24,11 +24,11 @@ export function SeasonProfileCard({ data }: { data: PlayerSeasonsResponse }) {
 			className="space-y-3 rounded-xl border p-4"
 		>
 			<div className="flex items-center justify-between gap-2">
-				<h2 className="font-medium text-sm" id="profile-season-title">
+				<h2 className="text-sm font-medium" id="profile-season-title">
 					{current ? current.season.name : "Seasons"}
 				</h2>
 				<Link
-					className="text-muted-foreground text-xs hover:text-foreground hover:underline"
+					className="text-muted-foreground hover:text-foreground text-xs hover:underline"
 					href="/leaderboards/seasons"
 				>
 					Leaderboard

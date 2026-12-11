@@ -126,7 +126,7 @@ export function BuyOrderDialog({
 				>
 					<div className="flex items-center gap-3">
 						<ItemImage className="size-12 shrink-0" item={item} />
-						<p className="min-w-0 truncate font-medium text-sm">
+						<p className="min-w-0 truncate text-sm font-medium">
 							{item.quality} <ColouredText text={item.name} />
 						</p>
 					</div>
@@ -164,7 +164,7 @@ export function BuyOrderDialog({
 							{form.error("order-quantity")}
 						</div>
 					</div>
-					<dl className="space-y-1.5 rounded-xl bg-muted px-3 py-2.5 text-sm">
+					<dl className="bg-muted space-y-1.5 rounded-xl px-3 py-2.5 text-sm">
 						<div className="flex justify-between gap-3">
 							<dt className="text-muted-foreground">Held now</dt>
 							<dd
@@ -187,7 +187,7 @@ export function BuyOrderDialog({
 					{form.error("order-total")}
 					{crossing && told ? (
 						<div
-							className="space-y-2 rounded-xl bg-brand/15 px-3 py-2.5 text-sm"
+							className="bg-brand/15 space-y-2 rounded-xl px-3 py-2.5 text-sm"
 							role="status"
 						>
 							<p>

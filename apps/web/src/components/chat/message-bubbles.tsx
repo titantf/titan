@@ -70,7 +70,7 @@ function NameRow({
 			<LevelPill author={author} />
 			<RoleBadge badge={author.badge} />
 			{origin ? (
-				<span className="rounded-full bg-tint px-2 py-0.5 text-muted-foreground">
+				<span className="bg-tint text-muted-foreground rounded-full px-2 py-0.5">
 					{origin}
 				</span>
 			) : null}
@@ -140,7 +140,7 @@ export function MessageGroup({
 						>
 							<p
 								className={cn(
-									"min-w-0 whitespace-pre-wrap break-words rounded-[20px] leading-snug",
+									"min-w-0 rounded-[20px] leading-snug break-words whitespace-pre-wrap",
 									s.bubble,
 									CORNERS[side][bubblePosition(i, msgs.length)],
 									own ? "bg-brand text-brand-foreground" : "bg-tint-strong"
@@ -153,7 +153,7 @@ export function MessageGroup({
 							{canModerate ? (
 								<Button
 									aria-label="Delete message"
-									className="shrink-0 rounded-full text-muted-foreground opacity-0 focus-visible:opacity-100 group-hover/msg:opacity-100"
+									className="text-muted-foreground shrink-0 rounded-full opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100"
 									onClick={() => onDelete(m.id)}
 									size="icon-xs"
 									variant="ghost"
@@ -180,7 +180,7 @@ export function MessageGroup({
 export function PresenceLine({ ev }: { ev: ChatPresence }) {
 	const verb = ev.kind === "join" ? "joined" : "left";
 	return (
-		<p className="flex items-center justify-center gap-1.5 text-center text-muted-foreground text-xs">
+		<p className="text-muted-foreground flex items-center justify-center gap-1.5 text-center text-xs">
 			<span aria-hidden="true">
 				<AuthorAvatar author={ev.author} className="size-4" size="sm" />
 			</span>
@@ -193,7 +193,7 @@ export function PresenceLine({ ev }: { ev: ChatPresence }) {
 /** Where the unread messages start: a thin centred label, no rule. */
 export function NewMessagesMarker() {
 	return (
-		<p className="mx-auto w-fit rounded-full bg-brand/15 px-3 py-0.5 font-semibold text-brand-text text-xs">
+		<p className="bg-brand/15 text-brand-text mx-auto w-fit rounded-full px-3 py-0.5 text-xs font-semibold">
 			New messages
 		</p>
 	);

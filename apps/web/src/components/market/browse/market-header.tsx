@@ -55,7 +55,7 @@ function SearchField({
 			>
 				<SearchIcon
 					aria-hidden="true"
-					className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+					className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2"
 				/>
 				<Input
 					aria-label="Search the Marketplace"
@@ -88,9 +88,9 @@ function SearchField({
 
 function Fact({ value, label }: { value: number; label: string }) {
 	return (
-		<div className="flex min-w-36 flex-1 flex-col-reverse rounded-2xl bg-tint px-4 py-3">
-			<dt className="pt-1 text-muted-foreground text-xs">{label}</dt>
-			<dd className="font-display font-extrabold text-3xl tabular-nums leading-none">
+		<div className="bg-tint flex min-w-36 flex-1 flex-col-reverse rounded-2xl px-4 py-3">
+			<dt className="text-muted-foreground pt-1 text-xs">{label}</dt>
+			<dd className="font-display text-3xl leading-none font-extrabold tabular-nums">
 				{formatNumber(value)}
 			</dd>
 		</div>
@@ -166,11 +166,11 @@ export function MarketHeader({
 	children?: ReactNode;
 }) {
 	return (
-		<header className="rounded-3xl bg-card p-4 sm:p-6">
+		<header className="bg-card rounded-3xl p-4 sm:p-6">
 			<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pb-4">
 				<div className="min-w-0 space-y-1.5">
 					<h1 className={TITLE}>Marketplace</h1>
-					<p className="max-w-prose text-[15px] text-muted-foreground">
+					<p className="text-muted-foreground max-w-prose text-[15px]">
 						Buy from other players, sell what you do not use, or trade item for
 						item.
 					</p>

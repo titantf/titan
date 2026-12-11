@@ -88,7 +88,7 @@ const COLUMNS: Column<Placed>[] = [
 			r.topPlayer ? (
 				<span className="flex min-w-0 items-center gap-2">
 					<PlayerCell player={r.topPlayer.player} />
-					<span className="shrink-0 text-muted-foreground text-xs">
+					<span className="text-muted-foreground shrink-0 text-xs">
 						{fmt(r.topPlayer.score)} XP
 					</span>
 				</span>
@@ -129,7 +129,7 @@ export function CountryStandingsTable({ rows }: { rows: CountryRow[] }) {
 		<section aria-labelledby="country-standings" className="space-y-2">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<h2
-					className="font-display font-extrabold text-xl uppercase"
+					className="font-display text-xl font-extrabold uppercase"
 					id="country-standings"
 				>
 					Countries
@@ -147,9 +147,9 @@ export function CountryStandingsTable({ rows }: { rows: CountryRow[] }) {
 						<button
 							aria-pressed={by === ranking.id}
 							className={cn(
-								"inline-flex h-8 items-center gap-1 rounded-full px-3 text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+								"focus-visible:ring-ring focus-visible:ring-offset-background inline-flex h-8 items-center gap-1 rounded-full px-3 text-[13px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
 								by === ranking.id
-									? "bg-brand font-semibold text-brand-foreground"
+									? "bg-brand text-brand-foreground font-semibold"
 									: "bg-tint text-foreground hover:bg-tint-strong"
 							)}
 							key={ranking.id}

@@ -48,11 +48,11 @@ export function ReviewPanel({
 	return (
 		<section
 			aria-labelledby="trade-review-title"
-			className="overflow-hidden rounded-2xl border bg-card"
+			className="bg-card overflow-hidden rounded-2xl border"
 		>
 			<div className="flex min-h-12 items-center gap-2 border-b px-3 py-2 sm:px-4">
-				<LockIcon aria-hidden="true" className="size-4 text-muted-foreground" />
-				<h2 className="font-semibold text-sm" id="trade-review-title">
+				<LockIcon aria-hidden="true" className="text-muted-foreground size-4" />
+				<h2 className="text-sm font-semibold" id="trade-review-title">
 					Final review
 				</h2>
 				<span className="text-muted-foreground text-xs">
@@ -67,24 +67,24 @@ export function ReviewPanel({
 						key={row.label}
 					>
 						<div className="min-w-0">
-							<dt className="trade-team-text font-semibold text-xs uppercase tracking-wide">
+							<dt className="trade-team-text text-xs font-semibold tracking-wide uppercase">
 								{row.label}
 							</dt>
 							<dd className="font-medium">{row.text}</dd>
 						</div>
 						<dd className="shrink-0 text-right">
-							<span className="inline-flex items-center gap-1 font-display font-extrabold text-2xl tabular-nums leading-none">
+							<span className="font-display inline-flex items-center gap-1 text-2xl leading-none font-extrabold tabular-nums">
 								<CreditsIcon className="size-6" />
 								{formatCredits(row.value)}
 							</span>
-							<span className="block text-muted-foreground text-xs">
+							<span className="text-muted-foreground block text-xs">
 								estimate
 							</span>
 						</dd>
 					</div>
 				))}
 			</dl>
-			<ul className="list-disc space-y-1 border-t py-3 pr-4 pl-8 text-muted-foreground text-sm">
+			<ul className="text-muted-foreground list-disc space-y-1 border-t py-3 pr-4 pl-8 text-sm">
 				<li>Read the two lists above. Every item is named with its quality.</li>
 				<li>
 					When you and {partner} both confirm, everything moves at once. It

@@ -103,7 +103,7 @@ export function LoadoutManager({ look }: { look?: ReactNode } = {}) {
 							<TabsTrigger key={letter} value={String(i)}>
 								{letter}
 								{i === active ? (
-									<span className="ml-1 size-1.5 rounded-full bg-success" />
+									<span className="bg-success ml-1 size-1.5 rounded-full" />
 								) : null}
 							</TabsTrigger>
 						))}
@@ -173,13 +173,13 @@ export function LoadoutManager({ look }: { look?: ReactNode } = {}) {
 					/>
 				) : null}
 				{[...groups.entries()].map(([group, slots]) => (
-					<section className="rounded-lg bg-tint p-3" key={group}>
+					<section className="bg-tint rounded-lg p-3" key={group}>
 						<div className="mb-2 flex items-center justify-between gap-2">
-							<h3 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+							<h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
 								{group}
 							</h3>
 							{look ? (
-								<span className="rounded-full bg-tint px-2 py-0.5 font-medium text-[10px] text-muted-foreground">
+								<span className="bg-tint text-muted-foreground rounded-full px-2 py-0.5 text-[10px] font-medium">
 									In game, preset {PRESETS[preset]}
 								</span>
 							) : null}

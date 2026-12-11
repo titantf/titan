@@ -27,7 +27,7 @@ export function FeedPictureField({
 	const input = useRef<HTMLInputElement>(null);
 	return (
 		<fieldset className="space-y-2">
-			<legend className="mb-2 font-medium text-sm">Picture</legend>
+			<legend className="mb-2 text-sm font-medium">Picture</legend>
 			<div className="flex items-center gap-3">
 				<BotAvatar bot={{ picture }} size="lg" />
 				<div className="flex flex-wrap gap-2">

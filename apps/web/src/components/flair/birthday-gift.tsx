@@ -33,14 +33,14 @@ export function BirthdayGift({
 		return null;
 	}
 	return (
-		<div className="flex items-center gap-4 rounded-2xl bg-tint p-4">
+		<div className="bg-tint flex items-center gap-4 rounded-2xl p-4">
 			<span className="shrink-0 pt-4">
 				<PlayerAvatar context="profile" flair={{ hat: id }} steamId={steamId}>
 					{avatar}
 				</PlayerAvatar>
 			</span>
 			<div className="min-w-0 space-y-1.5">
-				<p className="font-display font-extrabold text-lg uppercase leading-none">
+				<p className="font-display text-lg leading-none font-extrabold uppercase">
 					A hat for your birthday
 				</p>
 				<p className="text-muted-foreground text-sm">

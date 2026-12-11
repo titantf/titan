@@ -25,7 +25,7 @@ export function DimPicker({ disabled }: { disabled?: boolean }) {
 		<fieldset aria-label="How dim" className="flex gap-1">
 			{DIMS.map((entry) => (
 				<Choice
-					className="h-8 px-2.5 font-medium text-sm"
+					className="h-8 px-2.5 text-sm font-medium"
 					disabled={disabled}
 					key={entry.id}
 					on={entry.id === dim}

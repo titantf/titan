@@ -85,7 +85,7 @@ export function FlairChoices({
 				onTry={(on) => onTry(on ? null : undefined)}
 				selected={equipped[kind] === undefined}
 			>
-				<CircleSlashIcon className="size-6 text-muted-foreground" />
+				<CircleSlashIcon className="text-muted-foreground size-6" />
 			</ChoiceTile>
 			{sorted.map((item) => {
 				const mine = owned.has(item.id);
@@ -178,7 +178,7 @@ export function LookPicker({
 			<>
 				<div className="flex max-h-[50vh] flex-wrap gap-2 overflow-y-auto">
 					<ChoiceTile name="Empty slot" onClick={close} selected>
-						<CircleSlashIcon className="size-6 text-muted-foreground" />
+						<CircleSlashIcon className="text-muted-foreground size-6" />
 					</ChoiceTile>
 					{items.map((item) => (
 						<ChoiceTile

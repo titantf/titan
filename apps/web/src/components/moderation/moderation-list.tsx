@@ -23,7 +23,7 @@ function RowChips({ item }: { item: ModItem }) {
 	return (
 		<div className="mt-2 flex flex-wrap items-center gap-1.5">
 			{removed ? (
-				<span className="rounded-full bg-foreground/8 px-2 py-0.5 font-medium text-xs">
+				<span className="bg-foreground/8 rounded-full px-2 py-0.5 text-xs font-medium">
 					Removed
 				</span>
 			) : null}
@@ -81,11 +81,11 @@ function ModerationRow({
 				onCheckedChange={() => onToggle(item.id)}
 			/>
 			<button
-				className="min-w-0 flex-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className="focus-visible:ring-ring min-w-0 flex-1 text-left outline-none focus-visible:ring-2"
 				onClick={() => onOpen(item.id)}
 				type="button"
 			>
-				<div className="flex items-center gap-1.5 text-muted-foreground text-xs">
+				<div className="text-muted-foreground flex items-center gap-1.5 text-xs">
 					<KindIcon className="size-3.5" kind={item.kind} />
 					<span>{KIND_LABEL[item.kind]}</span>
 					<span aria-hidden="true">·</span>

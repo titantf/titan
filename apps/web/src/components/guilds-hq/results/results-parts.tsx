@@ -44,8 +44,8 @@ export function Tile({
 	title: string;
 }) {
 	return (
-		<section className="flex h-full flex-col rounded-2xl border bg-card p-4">
-			<h2 className="mb-3 font-display font-extrabold text-lg uppercase leading-none">
+		<section className="bg-card flex h-full flex-col rounded-2xl border p-4">
+			<h2 className="font-display mb-3 text-lg leading-none font-extrabold uppercase">
 				{title}
 			</h2>
 			{children}
@@ -58,7 +58,7 @@ function RivalSide({ flag, score }: { flag: GuildFlag; score: number }) {
 		<div className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
 			<GuildBanner className="w-12" flag={flag} size="md" />
 			<TagPlate tag={flag.tag} />
-			<span className="font-display font-extrabold text-xl tabular-nums leading-none">
+			<span className="font-display text-xl leading-none font-extrabold tabular-nums">
 				{formatNumber(score)}
 			</span>
 		</div>
@@ -102,7 +102,7 @@ export function RivalResult({ results }: { results: WeekResults }) {
 			</div>
 			<p
 				className={cn(
-					"mt-auto pt-3 text-center font-semibold text-sm",
+					"mt-auto pt-3 text-center text-sm font-semibold",
 					won && "text-success",
 					!(won || level) && "text-muted-foreground"
 				)}
@@ -128,10 +128,10 @@ export function ContractMedals({ results }: { results: WeekResults }) {
 							reached={line.medal !== null}
 							ribbon
 						/>
-						<span className="font-semibold text-xs leading-tight">
+						<span className="text-xs leading-tight font-semibold">
 							{line.title}
 						</span>
-						<span className="text-[11px] text-muted-foreground">
+						<span className="text-muted-foreground text-[11px]">
 							{line.medal ? MEDAL_NAMES[line.medal] : "No medal"}
 						</span>
 					</li>
@@ -148,7 +148,7 @@ export function MvpTile({ results }: { results: WeekResults }) {
 			<div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
 				<span className="relative">
 					<PlayerFace className="size-16" player={mvp.player} />
-					<span className="absolute -right-3 -bottom-1 rounded bg-[#f2c14e] px-1 font-display font-extrabold text-[#3d2c05] text-xs uppercase leading-4">
+					<span className="font-display absolute -right-3 -bottom-1 rounded bg-[#f2c14e] px-1 text-xs leading-4 font-extrabold text-[#3d2c05] uppercase">
 						MVP
 					</span>
 				</span>
@@ -156,11 +156,11 @@ export function MvpTile({ results }: { results: WeekResults }) {
 					{mvp.player.name}
 					{mvp.isViewer ? " (you)" : ""}
 				</p>
-				<p className="font-display font-extrabold text-2xl tabular-nums leading-none">
+				<p className="font-display text-2xl leading-none font-extrabold tabular-nums">
 					{formatNumber(mvp.points)}
 				</p>
 			</div>
-			<p className="mt-3 border-t pt-3 text-center text-muted-foreground text-xs">
+			<p className="text-muted-foreground mt-3 border-t pt-3 text-center text-xs">
 				You: {ordinal(you.placeInGuild)} with {formatNumber(you.points)}
 				{you.counted ? ", counted" : ", outside the best 15"}
 			</p>
@@ -177,36 +177,36 @@ export function GuildXpGain({ results }: { results: WeekResults }) {
 		(u) => u.level > before.level && u.level <= after.level
 	);
 	return (
-		<section className="rounded-2xl border bg-card p-4 sm:p-5">
+		<section className="bg-card rounded-2xl border p-4 sm:p-5">
 			<div className="flex flex-wrap items-center gap-x-6 gap-y-4">
 				<div>
-					<h2 className="font-display font-extrabold text-lg uppercase leading-none">
+					<h2 className="font-display text-lg leading-none font-extrabold uppercase">
 						For the guild
 					</h2>
-					<p className="mt-2 font-display font-extrabold text-4xl tabular-nums leading-none">
+					<p className="font-display mt-2 text-4xl leading-none font-extrabold tabular-nums">
 						+{formatNumber(results.guildXp.gained)}
-						<span className="ml-1.5 font-normal font-sans text-muted-foreground text-sm">
+						<span className="text-muted-foreground ml-1.5 font-sans text-sm font-normal">
 							guild XP
 						</span>
 					</p>
 				</div>
 				<div className="min-w-48 flex-1">
-					<div className="mb-1.5 flex items-baseline justify-between font-semibold text-sm">
+					<div className="mb-1.5 flex items-baseline justify-between text-sm font-semibold">
 						<span>
 							Level {after.level}
 							{levelled ? (
-								<span className="ml-2 rounded bg-success/15 px-1.5 py-0.5 text-success text-xs">
+								<span className="bg-success/15 text-success ml-2 rounded px-1.5 py-0.5 text-xs">
 									Level up
 								</span>
 							) : null}
 						</span>
-						<span className="font-normal text-muted-foreground text-xs tabular-nums">
+						<span className="text-muted-foreground text-xs font-normal tabular-nums">
 							{formatNumber(after.into)} / {formatNumber(after.need)}
 						</span>
 					</div>
 					<div
 						aria-label={`Level ${after.level}: ${formatNumber(after.into)} of ${formatNumber(after.need)} guild XP`}
-						className="h-3 overflow-hidden rounded-[4px] bg-tint-strong"
+						className="bg-tint-strong h-3 overflow-hidden rounded-[4px]"
 						role="img"
 					>
 						<div
@@ -219,12 +219,12 @@ export function GuildXpGain({ results }: { results: WeekResults }) {
 				</div>
 				{unlocks.map((unlock) => (
 					<div
-						className="flex items-center gap-3 rounded-xl bg-tint p-3"
+						className="bg-tint flex items-center gap-3 rounded-xl p-3"
 						key={unlock.level}
 					>
 						<UnlockArt flag={results.guild} unlock={unlock} />
 						<p className="text-sm">
-							<span className="block text-muted-foreground text-xs">
+							<span className="text-muted-foreground block text-xs">
 								Unlocked
 							</span>
 							<span className="font-semibold">{unlock.label}</span>

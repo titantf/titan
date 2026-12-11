@@ -34,7 +34,7 @@ export function ProfileBanner({
 	return (
 		<div
 			className={cn(
-				"relative h-40 overflow-hidden bg-center bg-cover bg-muted md:h-56",
+				"bg-muted relative h-40 overflow-hidden bg-cover bg-center md:h-56",
 				className
 			)}
 			data-flair-context={banner || effect ? "profile" : undefined}

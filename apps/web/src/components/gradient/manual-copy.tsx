@@ -29,7 +29,7 @@ export function ManualCopy({
 	return (
 		<div className="w-full max-w-xl rounded-xl bg-(--paper) p-3 text-left text-(--ink)">
 			<div className="flex items-center justify-between gap-2">
-				<label className="font-medium text-sm" htmlFor="gradient-manual-copy">
+				<label className="text-sm font-medium" htmlFor="gradient-manual-copy">
 					Your browser blocked the clipboard. Press Ctrl + C (Cmd + C on a Mac)
 					to copy the {value.label}.
 				</label>

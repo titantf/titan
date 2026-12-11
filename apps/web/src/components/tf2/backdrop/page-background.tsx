@@ -47,9 +47,9 @@ export function PageBackgroundLayer() {
 				src={url}
 				width={2560}
 			/>
-			<div className={cn("absolute inset-0 bg-background", VEIL[dim])} />
+			<div className={cn("bg-background absolute inset-0", VEIL[dim])} />
 			{/* Deeper towards the foot of the window, where long pages run on. */}
-			<div className="absolute inset-0 bg-linear-to-b from-35% from-transparent to-background/85" />
+			<div className="to-background/85 absolute inset-0 bg-linear-to-b from-transparent from-35%" />
 		</div>
 	);
 }

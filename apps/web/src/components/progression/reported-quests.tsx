@@ -112,7 +112,7 @@ function ReportsTable({ questId }: { questId: string }) {
 											) : null}
 											{r.reporter.steamId}
 										</TableCell>
-										<TableCell className="whitespace-pre-wrap text-xs">
+										<TableCell className="text-xs whitespace-pre-wrap">
 											{r.description}
 										</TableCell>
 									</TableRow>
@@ -121,7 +121,7 @@ function ReportsTable({ questId }: { questId: string }) {
 						</Table>
 					</div>
 					{reports.pages > 1 ? (
-						<div className="flex items-center justify-between text-muted-foreground text-xs">
+						<div className="text-muted-foreground flex items-center justify-between text-xs">
 							<span>
 								Page {reports.page} of {reports.pages} · {reports.total} reports
 							</span>
@@ -181,7 +181,7 @@ export function ReportedQuests({
 									</span>
 								) : null}
 							</span>
-							<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
+							<span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
 								{q.reports} {q.reports === 1 ? "report" : "reports"}
 							</span>
 						</>
@@ -190,7 +190,7 @@ export function ReportedQuests({
 						<li key={q.id}>
 							{isStaff ? (
 								<button
-									className="flex w-full items-start justify-between gap-3 px-3 py-2.5 hover:bg-muted/50"
+									className="hover:bg-muted/50 flex w-full items-start justify-between gap-3 px-3 py-2.5"
 									onClick={() => setOpen(q)}
 									type="button"
 								>

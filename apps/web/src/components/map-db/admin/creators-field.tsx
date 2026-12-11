@@ -28,7 +28,7 @@ export function CreatorsField({
 }) {
 	return (
 		<fieldset className="space-y-2 md:col-span-2">
-			<legend className="mb-1.5 font-medium text-sm">Creators</legend>
+			<legend className="mb-1.5 text-sm font-medium">Creators</legend>
 			{creators.length === 0 ? (
 				<p className="text-muted-foreground text-sm">
 					No creators yet. The map page leaves the line out.
@@ -36,7 +36,7 @@ export function CreatorsField({
 			) : (
 				<div
 					aria-hidden
-					className="hidden grid-cols-[1fr_1fr_2rem] gap-2 text-muted-foreground text-xs sm:grid"
+					className="text-muted-foreground hidden grid-cols-[1fr_1fr_2rem] gap-2 text-xs sm:grid"
 				>
 					<span>Name</span>
 					<span>Steam id, optional</span>

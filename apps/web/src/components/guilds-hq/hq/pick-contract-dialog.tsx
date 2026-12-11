@@ -43,8 +43,8 @@ function OptionCard({
 	return (
 		<div
 			className={cn(
-				"relative flex flex-col gap-3 rounded-xl border bg-card p-3.5 has-focus-visible:ring-3 has-focus-visible:ring-ring",
-				checked ? "border-foreground ring-1 ring-foreground" : "hover:bg-tint"
+				"bg-card has-focus-visible:ring-ring relative flex flex-col gap-3 rounded-xl border p-3.5 has-focus-visible:ring-3",
+				checked ? "border-foreground ring-foreground ring-1" : "hover:bg-tint"
 			)}
 		>
 			{/* The radio covers the card: one click or arrow key takes the choice. */}
@@ -60,7 +60,7 @@ function OptionCard({
 			<span className="flex items-center justify-between gap-2">
 				<span
 					className={cn(
-						"inline-flex h-5 items-center rounded px-1.5 font-semibold text-[11px] uppercase tracking-wide",
+						"inline-flex h-5 items-center rounded px-1.5 text-[11px] font-semibold tracking-wide uppercase",
 						RISK[option.risk].tone
 					)}
 				>
@@ -74,17 +74,17 @@ function OptionCard({
 					)}
 				>
 					{checked ? (
-						<span className="size-2 rounded-full bg-foreground" />
+						<span className="bg-foreground size-2 rounded-full" />
 					) : null}
 				</span>
 			</span>
 			<span className="flex items-start gap-2.5">
 				<Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
 				<span className="min-w-0">
-					<span className="block font-display font-extrabold text-lg uppercase leading-none">
+					<span className="font-display block text-lg leading-none font-extrabold uppercase">
 						{option.title}
 					</span>
-					<span className="mt-1 block text-muted-foreground text-xs">
+					<span className="text-muted-foreground mt-1 block text-xs">
 						{contractSentence(option)}
 					</span>
 				</span>
@@ -146,7 +146,7 @@ export function PickContractDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-4xl" style={guildVars(color)}>
 				<DialogHeader>
-					<DialogTitle className="font-display font-extrabold text-2xl uppercase">
+					<DialogTitle className="font-display text-2xl font-extrabold uppercase">
 						Pick the third contract
 					</DialogTitle>
 					<DialogDescription>

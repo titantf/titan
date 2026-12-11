@@ -96,7 +96,7 @@ export function SellForSwitch({
 }) {
 	return (
 		<fieldset className="flex flex-wrap items-center gap-2">
-			<legend className="float-left mr-1 font-medium text-sm">Sell for</legend>
+			<legend className="float-left mr-1 text-sm font-medium">Sell for</legend>
 			{(
 				[
 					["credits", "Credits"],
@@ -114,7 +114,7 @@ export function SellForSwitch({
 					{label}
 				</Button>
 			))}
-			<span className="basis-full text-muted-foreground text-xs">
+			<span className="text-muted-foreground basis-full text-xs">
 				{mode === "credits"
 					? "A listing is instant and at a fixed price: the first buyer who pays gets the item."
 					: "A listing is instant and fixed: the first player who has every item you ask for gets yours. For open offers, write a trade post instead."}

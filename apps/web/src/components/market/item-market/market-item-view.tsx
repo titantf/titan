@@ -138,7 +138,7 @@ export function MarketItemView({
 							range={history.range}
 						/>
 					) : (
-						<section className="rounded-2xl bg-card py-4">
+						<section className="bg-card rounded-2xl py-4">
 							{history.error ? (
 								<BlockError
 									error={history.error}

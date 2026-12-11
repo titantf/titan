@@ -21,7 +21,7 @@ function GiveawayItem({ giveaway }: { giveaway: GiveawayRow }) {
 			accessibilityHint="Opens the giveaway"
 			accessibilityLabel={`${giveaway.title}, worth ${formatCredits(giveaway.pot)}, ${entries}, ends in ${formatCountdown(giveaway.endsAt)}`}
 			accessibilityRole="button"
-			className="flex-row items-center gap-3 border-border border-b px-4 py-3 active:opacity-60"
+			className="border-border flex-row items-center gap-3 border-b px-4 py-3 active:opacity-60"
 			onPress={() =>
 				router.push({
 					params: { id: giveaway.id },
@@ -31,7 +31,7 @@ function GiveawayItem({ giveaway }: { giveaway: GiveawayRow }) {
 		>
 			<Avatar size={36} uri={giveaway.host?.avatar} />
 			<View className="flex-1 gap-0.5">
-				<Text className="font-medium text-foreground text-sm" numberOfLines={1}>
+				<Text className="text-foreground text-sm font-medium" numberOfLines={1}>
 					{giveaway.title}
 				</Text>
 				<Text className="text-muted text-xs" numberOfLines={1}>
@@ -39,7 +39,7 @@ function GiveawayItem({ giveaway }: { giveaway: GiveawayRow }) {
 				</Text>
 			</View>
 			<View className="items-end">
-				<Text className="font-mono text-foreground text-sm tabular-nums">
+				<Text className="text-foreground font-mono text-sm tabular-nums">
 					{formatCredits(giveaway.pot)}
 				</Text>
 				<Text className="text-muted text-xs">
@@ -59,7 +59,7 @@ export default function GiveawaysScreen() {
 	);
 	return (
 		<FlatList
-			className="flex-1 bg-background"
+			className="bg-background flex-1"
 			data={list.data?.items ?? []}
 			keyExtractor={(item) => item.id}
 			ListEmptyComponent={
@@ -75,7 +75,7 @@ export default function GiveawaysScreen() {
 				/>
 			}
 			ListHeaderComponent={
-				<View className="mt-2 border-border border-t">
+				<View className="border-border mt-2 border-t">
 					<LinkRow
 						icon="ticket-outline"
 						label="Weekly lottery"

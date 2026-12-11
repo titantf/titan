@@ -36,7 +36,7 @@ function BanPill({ user }: { user: AdminUserRow }) {
 				Banned
 				<span className="hidden sm:inline">{rest}</span>
 			</StatusPill>
-			<span className="mt-0.5 block text-muted-foreground text-xs sm:hidden">
+			<span className="text-muted-foreground mt-0.5 block text-xs sm:hidden">
 				{rest}
 			</span>
 		</span>

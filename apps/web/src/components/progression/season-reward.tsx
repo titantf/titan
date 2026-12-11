@@ -85,7 +85,7 @@ export function SeasonRewardsView({
 							<Swatch item={item} kind={item.kind} owner={steamId} />
 						</div>
 						<div className="min-w-48 flex-1 space-y-1.5">
-							<p className="font-medium text-sm">
+							<p className="text-sm font-medium">
 								{season.label} reward: <ColouredText text={item.name} />
 							</p>
 							<p className="text-muted-foreground text-xs">{status}</p>
@@ -95,7 +95,7 @@ export function SeasonRewardsView({
 									className="w-full max-w-64"
 									value={(p.done / p.need) * 100}
 								/>
-								<span className="shrink-0 whitespace-nowrap text-muted-foreground text-xs tabular-nums">
+								<span className="text-muted-foreground shrink-0 text-xs whitespace-nowrap tabular-nums">
 									{p.done} of {p.need}
 								</span>
 							</div>

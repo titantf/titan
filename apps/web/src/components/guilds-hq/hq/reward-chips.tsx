@@ -31,7 +31,7 @@ export function RewardChips({
 			<li className={CHIP}>
 				<FlagIcon aria-hidden="true" className="size-3.5 text-(--guild)" />
 				{formatNumber(reward.guildXp)}
-				<span className="font-normal text-muted-foreground">guild XP</span>
+				<span className="text-muted-foreground font-normal">guild XP</span>
 			</li>
 			{reward.credits > 0 ? (
 				<li className={CHIP}>
@@ -44,7 +44,7 @@ export function RewardChips({
 				<li className={CHIP}>
 					<CurrencyIcon className="size-4" currency="battlepass-xp" />
 					{formatNumber(reward.battlepassXp)}
-					<span className="font-normal text-muted-foreground">XP</span>
+					<span className="text-muted-foreground font-normal">XP</span>
 					<span className="sr-only"> battle pass XP for each member</span>
 				</li>
 			) : null}

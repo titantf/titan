@@ -77,11 +77,11 @@ export function BackdropPicker({
 						team={team}
 					/>
 					<div className="min-w-0 space-y-1.5">
-						<p className="font-bold font-display text-xl leading-tight">
+						<p className="font-display text-xl leading-tight font-bold">
 							{choice.name}
 						</p>
 						{choice.quality ? (
-							<p className="flex items-center gap-1.5 font-semibold text-xs">
+							<p className="flex items-center gap-1.5 text-xs font-semibold">
 								<span
 									aria-hidden="true"
 									className="size-2 rounded-full"
@@ -89,13 +89,13 @@ export function BackdropPicker({
 								/>
 								{choice.quality}
 								{choice.animated ? (
-									<span className="font-medium text-muted-foreground">
+									<span className="text-muted-foreground font-medium">
 										Moves
 									</span>
 								) : null}
 							</p>
 						) : (
-							<p className="font-semibold text-muted-foreground text-xs">
+							<p className="text-muted-foreground text-xs font-semibold">
 								Free
 							</p>
 						)}
@@ -110,15 +110,15 @@ export function BackdropPicker({
 					wearing={wearing === choice.id}
 				/>
 
-				<div className="space-y-2 rounded-xl bg-muted/60 p-3">
-					<p className="font-medium text-muted-foreground text-xs">
+				<div className="bg-muted/60 space-y-2 rounded-xl p-3">
+					<p className="text-muted-foreground text-xs font-medium">
 						How others see you
 					</p>
 					<div
 						className="flex items-center gap-2.5 text-sm"
 						data-flair-context="list"
 					>
-						<span className="w-4 text-center font-semibold text-muted-foreground tabular-nums">
+						<span className="text-muted-foreground w-4 text-center font-semibold tabular-nums">
 							1
 						</span>
 						<WornAvatar
@@ -168,10 +168,10 @@ export function BackdropPicker({
 							<span
 								className={cn(
 									"relative block rounded-[20%] p-1 transition-shadow",
-									"group-focus-visible/tile:ring-2 group-focus-visible/tile:ring-ring",
+									"group-focus-visible/tile:ring-ring group-focus-visible/tile:ring-2",
 									picked === c.id
-										? "ring-2 ring-foreground"
-										: "ring-1 ring-border group-hover/tile:ring-foreground/40"
+										? "ring-foreground ring-2"
+										: "ring-border group-hover/tile:ring-foreground/40 ring-1"
 								)}
 							>
 								<WornAvatar
@@ -183,12 +183,12 @@ export function BackdropPicker({
 									team={team}
 								/>
 								{wearing === c.id ? (
-									<span className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-foreground text-background">
+									<span className="bg-foreground text-background absolute top-2 right-2 grid size-5 place-items-center rounded-full">
 										<CheckIcon aria-hidden="true" className="size-3.5" />
 									</span>
 								) : null}
 								{has(c.id) ? null : (
-									<span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-1.5 py-0.5 font-semibold text-[11px] text-white">
+									<span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-white">
 										<LockIcon aria-hidden="true" className="size-3" />
 										{BACKDROP_HOURS} h
 									</span>
@@ -202,7 +202,7 @@ export function BackdropPicker({
 										style={{ background: qualityColor(c.quality) }}
 									/>
 								) : null}
-								<span className="truncate font-medium text-[13px]">
+								<span className="truncate text-[13px] font-medium">
 									{c.name}
 								</span>
 							</span>
@@ -257,7 +257,7 @@ function PickerAction({
 			>
 				Get it in the Wardrobe
 			</Button>
-			<p className="text-center text-muted-foreground text-xs">
+			<p className="text-muted-foreground text-center text-xs">
 				{BACKDROP_HOURS} hours of play
 			</p>
 		</div>

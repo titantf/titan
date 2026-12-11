@@ -20,7 +20,7 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 	return (
 		<div className={TILE}>
 			<p className="text-muted-foreground text-xs">{label}</p>
-			<p className="font-semibold text-lg tabular-nums">{value}</p>
+			<p className="text-lg font-semibold tabular-nums">{value}</p>
 		</div>
 	);
 }
@@ -44,9 +44,9 @@ function RankStat({
 	const body = (
 		<>
 			<p className="text-muted-foreground text-xs">{label}</p>
-			<p className="font-semibold text-lg tabular-nums">
+			<p className="text-lg font-semibold tabular-nums">
 				#{formatNumber(rank.rank)}{" "}
-				<span className="font-normal text-muted-foreground text-xs">
+				<span className="text-muted-foreground text-xs font-normal">
 					of {formatNumber(rank.total)}
 				</span>
 			</p>
@@ -55,7 +55,7 @@ function RankStat({
 	);
 	return href ? (
 		<Link
-			className={`${TILE} block outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring`}
+			className={`${TILE} hover:bg-tint-strong focus-visible:ring-ring block transition-colors outline-none focus-visible:ring-2`}
 			href={href as Route}
 			prefetch={false}
 			title={`Open the ${where ?? "Global"} leaderboard`}

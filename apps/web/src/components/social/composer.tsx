@@ -87,7 +87,7 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 		<div
 			// One seamless card: the text sits straight on the card colour with no
 			// box of its own, and the toolbar fades in only while it has focus.
-			className="mx-4 mt-1 mb-3 flex scroll-mt-28 gap-3 rounded-2xl bg-muted/60 p-3 md:scroll-mt-20"
+			className="bg-muted/60 mx-4 mt-1 mb-3 flex scroll-mt-28 gap-3 rounded-2xl p-3 md:scroll-mt-20"
 			data-quiet-flat=""
 			id={COMPOSER_ID}
 		>
@@ -116,7 +116,7 @@ export function Composer({ onPosted }: { onPosted: (post: FeedPost) => void }) {
 								</Button>
 							) : null}
 							<Button
-								className="rounded-full bg-brand px-5 font-bold text-brand-foreground hover:bg-brand/90"
+								className="bg-brand text-brand-foreground hover:bg-brand/90 rounded-full px-5 font-bold"
 								disabled={!content.trim() || create.isPending}
 								onClick={submit}
 							>

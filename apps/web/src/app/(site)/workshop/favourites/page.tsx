@@ -50,9 +50,9 @@ const hrefFor = (collections: boolean, page: number): Route => {
 
 function Nothing({ collections }: { collections: boolean }) {
 	return (
-		<Empty className="rounded-xl bg-tint">
+		<Empty className="bg-tint rounded-xl">
 			<EmptyHeader>
-				<StarIcon className="mx-auto size-8 text-muted-foreground" />
+				<StarIcon className="text-muted-foreground mx-auto size-8" />
 				<EmptyTitle>
 					{collections ? "No favourite collections yet" : "No favourites yet"}
 				</EmptyTitle>
@@ -153,7 +153,7 @@ export default async function WorkshopFavouritesPage({
 					</CollectionGrid>
 				) : null}
 				{list ? (
-					<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
+					<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
 						<span className="tabular-nums">
 							{countLabel(list.total, "favourite")}
 						</span>

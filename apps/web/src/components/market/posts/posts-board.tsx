@@ -45,7 +45,7 @@ function EmptyBoard({
 		text = "Try another item name or remove a filter.";
 	}
 	return (
-		<Empty className="rounded-xl bg-card">
+		<Empty className="bg-card rounded-xl">
 			<EmptyHeader>
 				<EmptyTitle>{title}</EmptyTitle>
 				<EmptyDescription>{text}</EmptyDescription>

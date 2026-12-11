@@ -167,7 +167,7 @@ export function PullToRefresh({
 			<span
 				aria-hidden="true"
 				className={cn(
-					"grid size-9 place-items-center rounded-full bg-background text-foreground/70 shadow-black/10 shadow-md ring-1 ring-foreground/10",
+					"bg-background text-foreground/70 ring-foreground/10 grid size-9 place-items-center rounded-full shadow-md ring-1 shadow-black/10",
 					!dragging &&
 						"transition-[translate,opacity] duration-200 motion-reduce:transition-none"
 				)}

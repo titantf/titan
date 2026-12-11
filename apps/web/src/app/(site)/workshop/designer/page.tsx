@@ -20,11 +20,11 @@ export default function ItemDesignerPage() {
 				title="Item Designer"
 			/>
 			<ItemDesigner />
-			<p className="pt-6 text-muted-foreground text-sm">
+			<p className="text-muted-foreground pt-6 text-sm">
 				Sprays, trails and weapons need files made with Valve's tools. Submit
 				those with the{" "}
 				<Link
-					className="font-medium text-foreground underline underline-offset-4"
+					className="text-foreground font-medium underline underline-offset-4"
 					href="/workshop/new#submit-form"
 				>
 					normal form

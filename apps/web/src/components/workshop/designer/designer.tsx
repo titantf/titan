@@ -66,7 +66,7 @@ function KindGroup({
 }) {
 	return (
 		<fieldset>
-			<legend className="mb-2 font-medium text-muted-foreground text-sm">
+			<legend className="text-muted-foreground mb-2 text-sm font-medium">
 				{title}
 			</legend>
 			<div className="flex flex-wrap gap-1.5">
@@ -74,9 +74,9 @@ function KindGroup({
 					<button
 						aria-pressed={kind.id === current}
 						className={cn(
-							"rounded-lg px-3 py-1.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring",
+							"focus-visible:ring-ring rounded-lg px-3 py-1.5 text-sm outline-none focus-visible:ring-3",
 							kind.id === current
-								? "bg-brand font-semibold text-brand-foreground"
+								? "bg-brand text-brand-foreground font-semibold"
 								: "bg-tint hover:bg-tint-strong"
 						)}
 						key={kind.id}
@@ -179,7 +179,7 @@ export function ItemDesigner() {
 					aria-label={`Make your ${kind.label}`}
 					className={cn(
 						PANEL,
-						"space-y-6 outline-none focus-visible:ring-3 focus-visible:ring-ring"
+						"focus-visible:ring-ring space-y-6 outline-none focus-visible:ring-3"
 					)}
 					id={EDITOR_ID}
 					tabIndex={-1}
@@ -251,7 +251,7 @@ export function ItemDesigner() {
 			<section aria-label="Submit" className={cn(PANEL, "space-y-4")}>
 				<div className="space-y-1">
 					<h2 className={HEADING}>Submit to the workshop</h2>
-					<p className="max-w-prose text-muted-foreground text-sm">
+					<p className="text-muted-foreground max-w-prose text-sm">
 						Players vote on submissions and staff add the accepted ones to the
 						game by hand. Nothing here costs credits, gems or items.
 					</p>

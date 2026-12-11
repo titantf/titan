@@ -77,7 +77,7 @@ export default async function GuildsPage({ searchParams }: Props) {
 			<MyGuildPanel mine={mine} />
 			<section aria-labelledby="guild-board" className="space-y-3">
 				<div className="flex flex-wrap items-end justify-between gap-3">
-					<h2 className="font-semibold text-lg" id="guild-board">
+					<h2 className="text-lg font-semibold" id="guild-board">
 						{q ? `Guilds matching "${q}"` : "Leaderboard"}
 					</h2>
 					<search>
@@ -99,7 +99,7 @@ export default async function GuildsPage({ searchParams }: Props) {
 				{list.items.length > 0 ? (
 					<GuildTable items={list.items} />
 				) : (
-					<p className="rounded-xl bg-tint p-6 text-center text-muted-foreground text-sm">
+					<p className="bg-tint text-muted-foreground rounded-xl p-6 text-center text-sm">
 						{q
 							? "No guild matches that tag or name."
 							: "No guilds yet. Be the first to start one."}

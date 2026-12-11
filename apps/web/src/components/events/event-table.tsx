@@ -122,19 +122,19 @@ export function EventTable({
 										{e.recurring ? (
 											<RepeatIcon
 												aria-label="Recurring"
-												className="size-3.5 shrink-0 text-muted-foreground"
+												className="text-muted-foreground size-3.5 shrink-0"
 											/>
 										) : null}
 										{showRsvp ? <RsvpIcon response={e.myRsvp} /> : null}
 										<StatusBadge event={e} />
 									</div>
 								</TableCell>
-								<TableCell className="whitespace-nowrap text-muted-foreground text-xs">
+								<TableCell className="text-muted-foreground text-xs whitespace-nowrap">
 									{formatDateTime(e.startAt)} →{" "}
 									{e.endAt ? formatDateTime(e.endAt) : "-"}
 								</TableCell>
 								<TableCell
-									className="whitespace-nowrap text-muted-foreground text-xs"
+									className="text-muted-foreground text-xs whitespace-nowrap"
 									title={formatDateTime(e.createdAt)}
 								>
 									<RelativeTime date={e.createdAt} />

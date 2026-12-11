@@ -57,10 +57,10 @@ function PanelError({
 }) {
 	return (
 		<div
-			className="mx-2 flex flex-col items-center gap-2 rounded-xl bg-tint px-4 py-6 text-center"
+			className="bg-tint mx-2 flex flex-col items-center gap-2 rounded-xl px-4 py-6 text-center"
 			role="alert"
 		>
-			<p className="font-medium text-sm">Couldn't load {what}</p>
+			<p className="text-sm font-medium">Couldn't load {what}</p>
 			<p className="text-muted-foreground text-xs">{errorText(error)}</p>
 			<Button onClick={onRetry} size="sm" variant="outline">
 				Try again
@@ -70,7 +70,7 @@ function PanelError({
 }
 
 const Quiet = ({ children }: { children: ReactNode }) => (
-	<p className="px-4 py-6 text-center text-muted-foreground text-sm">
+	<p className="text-muted-foreground px-4 py-6 text-center text-sm">
 		{children}
 	</p>
 );
@@ -86,22 +86,22 @@ function ItemLine({
 }) {
 	const href = (item ? `/market/${item.id}` : "/market") as Route;
 	return (
-		<li className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-tint">
+		<li className="hover:bg-tint flex items-center gap-3 rounded-xl px-2 py-2 transition-colors">
 			<Link
-				className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className="focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2"
 				href={href}
 				prefetch={false}
 			>
 				<ItemImage className="size-10 shrink-0" item={item} />
 				<span className="min-w-0">
-					<span className="block truncate font-medium text-sm">
+					<span className="block truncate text-sm font-medium">
 						{item ? <ColouredText text={item.name} /> : "Unknown item"}
 					</span>
 					{item ? <QualityTag quality={item.quality} /> : null}
 				</span>
 			</Link>
 			<div className="shrink-0 text-right">
-				<p className="font-semibold text-sm tabular-nums">{value}</p>
+				<p className="text-sm font-semibold tabular-nums">{value}</p>
 				<p className="text-muted-foreground text-xs">{note}</p>
 			</div>
 		</li>

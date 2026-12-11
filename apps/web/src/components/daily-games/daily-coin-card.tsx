@@ -40,22 +40,22 @@ export function DailyCoinCard({ status }: { status: CoinStatus }) {
 	const line = lineOf(status);
 	const gone = status.kind === "empty";
 	return (
-		<section className="flex items-center gap-3 rounded-2xl bg-muted/60 p-4">
+		<section className="bg-muted/60 flex items-center gap-3 rounded-2xl p-4">
 			<span className="block size-12 shrink-0">
 				{gone ? (
-					<span className="block size-full rounded-full border-2 border-border border-dashed" />
+					<span className="border-border block size-full rounded-full border-2 border-dashed" />
 				) : (
 					<DailyCoin plain />
 				)}
 			</span>
 			<div className="min-w-0 flex-1">
-				<h2 className="font-display font-extrabold text-[22px] uppercase leading-none">
+				<h2 className="font-display text-[22px] leading-none font-extrabold uppercase">
 					Daily coin
 				</h2>
-				<p className="mt-1 text-muted-foreground text-sm">{line.text}</p>
+				<p className="text-muted-foreground mt-1 text-sm">{line.text}</p>
 			</div>
 			<Link
-				className="shrink-0 font-semibold text-brand-text text-xs hover:underline"
+				className="text-brand-text shrink-0 text-xs font-semibold hover:underline"
 				href={DAILY_GAMES_HREF as Route}
 			>
 				{line.action}

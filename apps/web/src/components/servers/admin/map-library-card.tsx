@@ -31,7 +31,7 @@ export function MapThumb({
 			// biome-ignore lint/performance/noImgElement: thumbnails live on any https host staff choose
 			<img
 				alt=""
-				className={cn("aspect-video w-full bg-tint object-cover", className)}
+				className={cn("bg-tint aspect-video w-full object-cover", className)}
 				height={180}
 				loading="lazy"
 				ref={(img) => {
@@ -55,11 +55,11 @@ export function MapThumb({
 	return (
 		<div
 			className={cn(
-				"flex aspect-video w-full items-center justify-center bg-tint-strong",
+				"bg-tint-strong flex aspect-video w-full items-center justify-center",
 				className
 			)}
 		>
-			<span className="font-display font-extrabold text-2xl text-muted-foreground uppercase">
+			<span className="font-display text-muted-foreground text-2xl font-extrabold uppercase">
 				{mapPrefix(map)}
 			</span>
 		</div>
@@ -79,18 +79,18 @@ export function MapLibraryCard({
 	onDelete: () => void;
 }) {
 	return (
-		<li className="flex flex-col overflow-hidden rounded-xl bg-card">
+		<li className="bg-card flex flex-col overflow-hidden rounded-xl">
 			<MapThumb map={item.map} url={item.thumbnailUrl} />
 			<div className="flex items-start justify-between gap-2 p-3">
 				<div className="min-w-0">
 					<Link
-						className="block truncate font-semibold text-sm tabular-nums underline-offset-4 hover:underline"
+						className="block truncate text-sm font-semibold tabular-nums underline-offset-4 hover:underline"
 						href={`/maps/${encodeURIComponent(item.map)}` as Route}
 						title={item.map}
 					>
 						{item.map}
 					</Link>
-					<div className="flex items-baseline gap-1 text-muted-foreground text-xs">
+					<div className="text-muted-foreground flex items-baseline gap-1 text-xs">
 						<span>Added</span>
 						<StaffTime
 							date={item.addedAt}

@@ -70,7 +70,7 @@ export function TradingNav({ view }: { view: TradingView }) {
 				return (
 					<Link
 						className={cn(
-							"flex items-center justify-between gap-3 whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors hover:bg-muted",
+							"hover:bg-muted flex items-center justify-between gap-3 rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition-colors",
 							view === item.view && "bg-muted font-medium"
 						)}
 						href={
@@ -82,7 +82,7 @@ export function TradingNav({ view }: { view: TradingView }) {
 					>
 						{item.label}
 						{count ? (
-							<span className="rounded-full bg-foreground px-1.5 font-mono text-[10px] text-background tabular-nums">
+							<span className="bg-foreground text-background rounded-full px-1.5 font-mono text-[10px] tabular-nums">
 								{count}
 							</span>
 						) : null}

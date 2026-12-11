@@ -24,7 +24,7 @@ function Cell({ label, children }: { label: string; children: ReactNode }) {
 	return (
 		<div>
 			<p className="bp-label">{label}</p>
-			<div className="mt-0.5 font-medium text-sm">{children}</div>
+			<div className="mt-0.5 text-sm font-medium">{children}</div>
 		</div>
 	);
 }
@@ -84,12 +84,12 @@ export function BlueprintSheet({
 					{sheetNumber(blueprint.number)} · {CATEGORY_LABEL[blueprint.category]}
 				</p>
 				<h1
-					className="mt-1 text-balance font-display font-extrabold text-[clamp(1.75rem,7vw,2.5rem)] uppercase leading-[0.95]"
+					className="font-display mt-1 text-[clamp(1.75rem,7vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase"
 					id="bp-sheet-title"
 				>
 					{blueprint.name}
 				</h1>
-				<p className="mt-2 max-w-prose text-muted-foreground text-sm">
+				<p className="text-muted-foreground mt-2 max-w-prose text-sm">
 					{blueprint.description}
 				</p>
 			</header>
@@ -130,13 +130,13 @@ export function BlueprintSheet({
 						total={slots.length}
 					/>
 					<div className="text-center">
-						<p className="font-semibold text-sm">
+						<p className="text-sm font-semibold">
 							{result
 								? `${result.quantity > 1 ? `${result.quantity} × ` : ""}${result.result.name}`
 								: outputPhrase(blueprint.output)}
 						</p>
 						<QualityTag
-							className="font-medium text-foreground"
+							className="text-foreground font-medium"
 							quality={quality}
 						/>
 					</div>
@@ -151,7 +151,7 @@ export function BlueprintSheet({
 				<Cell label="Result">
 					{tradable ? "Tradable" : "Untradable"}
 					{tradable || !bound ? null : (
-						<span className="block font-normal text-muted-foreground text-xs">
+						<span className="text-muted-foreground block text-xs font-normal">
 							{bound.name} is untradable
 						</span>
 					)}
@@ -168,12 +168,12 @@ export function BlueprintSheet({
 							{status}
 						</span>
 						{status === "draft" ? (
-							<span className="font-normal text-muted-foreground text-xs tabular-nums">
+							<span className="text-muted-foreground text-xs font-normal tabular-nums">
 								{placed} of {slots.length} placed
 							</span>
 						) : null}
 						{status === "built" && viewerName ? (
-							<span className="font-normal text-muted-foreground text-xs">
+							<span className="text-muted-foreground text-xs font-normal">
 								by {viewerName}
 							</span>
 						) : null}

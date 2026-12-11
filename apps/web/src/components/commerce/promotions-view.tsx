@@ -65,7 +65,7 @@ export function PromotionsView() {
 				title="Promotions"
 			/>
 			<form
-				className="mb-8 space-y-2 rounded-xl bg-card p-4 sm:p-5"
+				className="bg-card mb-8 space-y-2 rounded-xl p-4 sm:p-5"
 				noValidate
 				onSubmit={form.onSubmit(
 					() => redeem.mutate(),
@@ -98,7 +98,7 @@ export function PromotionsView() {
 			</form>
 			<section aria-labelledby="your-codes-heading" className="space-y-2">
 				<h2
-					className="font-display font-extrabold text-xl uppercase"
+					className="font-display text-xl font-extrabold uppercase"
 					id="your-codes-heading"
 				>
 					Your codes
@@ -106,7 +106,7 @@ export function PromotionsView() {
 				<QueryView
 					data={data}
 					empty={
-						<p className="rounded-xl bg-card px-4 py-6 text-muted-foreground text-sm">
+						<p className="bg-card text-muted-foreground rounded-xl px-4 py-6 text-sm">
 							You have not redeemed a code yet. Once you redeem one, it is
 							listed here with what it gave you.
 						</p>
@@ -120,14 +120,14 @@ export function PromotionsView() {
 					sample={SAMPLE_HISTORY}
 				>
 					{(history) => (
-						<ul className="rounded-xl bg-card p-1.5">
+						<ul className="bg-card rounded-xl p-1.5">
 							{history.items.map((r) => (
 								<li
-									className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg px-2.5 py-2 hover:bg-tint"
+									className="hover:bg-tint flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg px-2.5 py-2"
 									key={r.id}
 								>
 									<div className="min-w-0">
-										<p className="truncate font-medium text-sm tracking-wide">
+										<p className="truncate text-sm font-medium tracking-wide">
 											{r.code || "Code no longer listed"}
 										</p>
 										<p className="text-muted-foreground text-xs">
@@ -135,7 +135,7 @@ export function PromotionsView() {
 											{r.comments ? `. ${r.comments}` : ""}
 										</p>
 									</div>
-									<p className="shrink-0 font-display font-extrabold text-lg text-success uppercase tabular-nums">
+									<p className="font-display text-success shrink-0 text-lg font-extrabold uppercase tabular-nums">
 										{r.reward ? `+ ${r.reward}` : "Reward not recorded"}
 									</p>
 								</li>

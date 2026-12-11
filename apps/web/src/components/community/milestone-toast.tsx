@@ -29,13 +29,13 @@ export function MilestoneToastCard({
 	scope: string;
 }) {
 	return (
-		<div className="cg-toast flex w-[var(--width,356px)] items-center gap-4 rounded-2xl border bg-popover p-4 text-popover-foreground shadow-lg">
+		<div className="cg-toast bg-popover text-popover-foreground flex w-[var(--width,356px)] items-center gap-4 rounded-2xl border p-4 shadow-lg">
 			<span className="relative inline-flex">
 				<ConfettiBurst count={18} spread={70} />
 				<MilestoneToken milestone={milestone} stamp state="reached" />
 			</span>
 			<div className="min-w-0">
-				<p className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
+				<p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
 					{scope}
 				</p>
 				<p className="font-bold">

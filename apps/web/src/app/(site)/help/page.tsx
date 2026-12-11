@@ -57,7 +57,7 @@ export default async function HelpPage() {
 			</div>
 			{me ? (
 				<Link className="group mb-6 block" href={"/help/topics/my" as Route}>
-					<Card className="transition-colors group-hover:bg-muted/40" size="sm">
+					<Card className="group-hover:bg-muted/40 transition-colors" size="sm">
 						<CardHeader>
 							<CardTitle className="flex items-center gap-2">
 								<UserIcon className="size-4" /> My articles
@@ -73,7 +73,7 @@ export default async function HelpPage() {
 			<section aria-labelledby="help-topics" className="mb-10 space-y-4">
 				<SectionTitle id="help-topics">Topics</SectionTitle>
 				{topics.length === 0 ? (
-					<p className="rounded-2xl bg-card p-5 text-muted-foreground text-sm">
+					<p className="bg-card text-muted-foreground rounded-2xl p-5 text-sm">
 						No articles are published yet. Search above, or open a ticket and
 						staff will answer you.
 					</p>
@@ -86,7 +86,7 @@ export default async function HelpPage() {
 								key={c.id}
 							>
 								<Card
-									className="h-full transition-colors group-hover:bg-muted/40"
+									className="group-hover:bg-muted/40 h-full transition-colors"
 									size="sm"
 								>
 									<CardHeader>

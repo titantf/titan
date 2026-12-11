@@ -41,7 +41,7 @@ export function ThreadRows({
 	fresh?: Set<string>;
 }) {
 	return (
-		<div className="overflow-hidden rounded-xl border bg-card">
+		<div className="bg-card overflow-hidden rounded-xl border">
 			{threads.map((thread) => (
 				<ThreadCard
 					fresh={fresh?.has(thread.id) ?? false}
@@ -183,7 +183,7 @@ export function ThreadFeed({
 					{query.isFetchingNextPage ? "Loading…" : "Load More"}
 				</Button>
 			) : (
-				<p className="py-2 text-center text-muted-foreground text-xs">
+				<p className="text-muted-foreground py-2 text-center text-xs">
 					No more threads found.
 				</p>
 			)}

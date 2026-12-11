@@ -20,7 +20,7 @@ const HIDDEN_SPOILER = '.spoiler:not([aria-expanded="true"])';
 export const VIEWABLE_IMAGE_CLASSES = cn(
 	"[&_img[data-viewer]]:cursor-zoom-in [&_img[data-viewer]]:transition-transform [&_img[data-viewer]]:duration-200 [&_img[data-viewer]]:ease-out",
 	"[&_img[data-viewer]:hover]:scale-[1.02] motion-reduce:[&_img[data-viewer]:hover]:scale-100",
-	"[&_img[data-viewer]:focus-visible]:outline-2 [&_img[data-viewer]:focus-visible]:outline-ring [&_img[data-viewer]:focus-visible]:outline-offset-2"
+	"[&_img[data-viewer]:focus-visible]:outline-ring [&_img[data-viewer]:focus-visible]:outline-2 [&_img[data-viewer]:focus-visible]:outline-offset-2"
 );
 
 function isPicture(img: HTMLImageElement): boolean {

@@ -49,7 +49,7 @@ function Tile({
 		>
 			<ViewerTrigger
 				aria-label={`Open picture. ${describe(image)}`}
-				className="relative block size-full overflow-hidden rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+				className="focus-visible:ring-ring focus-visible:ring-offset-background relative block size-full overflow-hidden rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
 				data-photo={image.id}
 				itemId={image.id}
 				style={{ backgroundColor: image.color }}
@@ -84,11 +84,11 @@ function Tile({
 						/>
 						<span className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 to-transparent px-2.5 pt-8 pb-2 text-left text-white opacity-0 transition-opacity duration-200 group-hover/viewer:opacity-100 group-focus-visible/viewer:opacity-100">
 							{title ? (
-								<span className="block truncate font-semibold text-sm">
+								<span className="block truncate text-sm font-semibold">
 									{title}
 								</span>
 							) : null}
-							<span className="block truncate text-white/80 text-xs">
+							<span className="block truncate text-xs text-white/80">
 								{whenLabel(image)}
 							</span>
 						</span>

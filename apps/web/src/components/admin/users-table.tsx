@@ -118,7 +118,7 @@ function LegacyFilterNote({
 			{noStaff && notBanned ? " and" : ""}
 			{notBanned ? " to players who are not banned" : ""}.{" "}
 			<button
-				className="font-medium text-foreground underline underline-offset-4"
+				className="text-foreground font-medium underline underline-offset-4"
 				onClick={onClear}
 				type="button"
 			>

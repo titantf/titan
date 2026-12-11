@@ -96,9 +96,9 @@ export default async function PlayerJobsPage({
 			<div className="space-y-4">
 				<BoardControls query={query} />
 				{board.items.length === 0 ? (
-					<Empty className="rounded-xl bg-muted/40">
+					<Empty className="bg-muted/40 rounded-xl">
 						<EmptyHeader>
-							<BriefcaseIcon className="mx-auto size-8 text-muted-foreground" />
+							<BriefcaseIcon className="text-muted-foreground mx-auto size-8" />
 							<EmptyTitle>No jobs</EmptyTitle>
 							<EmptyDescription>
 								Nothing matches right now. Design one and pay other players to
@@ -113,7 +113,7 @@ export default async function PlayerJobsPage({
 						))}
 					</div>
 				)}
-				<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
+				<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
 					<span>
 						{formatNumber(board.total)} live job{board.total === 1 ? "" : "s"}
 					</span>

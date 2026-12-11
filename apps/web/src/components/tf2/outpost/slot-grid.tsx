@@ -24,7 +24,7 @@ export function Slot({
 			{children}
 			<button
 				aria-label={`Remove ${name}`}
-				className="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-foreground text-background outline-none focus-visible:ring-3 focus-visible:ring-ring"
+				className="bg-foreground text-background focus-visible:ring-ring absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full outline-none focus-visible:ring-3"
 				onClick={onRemove}
 				type="button"
 			>
@@ -55,7 +55,7 @@ export function SlotGrid({
 	const keys = Array.from({ length: empty }, (_, n) => `empty-${n}`);
 	return (
 		<section aria-label={title} className="min-w-0 flex-1 space-y-2">
-			<h3 className="font-display font-extrabold text-lg uppercase leading-none">
+			<h3 className="font-display text-lg leading-none font-extrabold uppercase">
 				{title}
 			</h3>
 			<ul className="grid max-w-[19.5rem] grid-cols-4 gap-2">
@@ -64,7 +64,7 @@ export function SlotGrid({
 					<li key={key}>
 						<button
 							aria-label={addLabel}
-							className="flex aspect-square w-full items-center justify-center rounded-[min(16%,15px)] bg-muted text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
+							className="bg-muted text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring flex aspect-square w-full items-center justify-center rounded-[min(16%,15px)] transition-colors outline-none focus-visible:ring-3"
 							onClick={onAdd}
 							type="button"
 						>

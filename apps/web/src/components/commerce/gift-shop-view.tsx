@@ -288,7 +288,7 @@ function GiftRecipient({
 }) {
 	return (
 		<div className="space-y-1.5">
-			<p className="font-medium text-xs">Recipient</p>
+			<p className="text-xs font-medium">Recipient</p>
 			<RecipientPicker onChange={onChange} value={recipient} />
 			<button
 				className="text-muted-foreground text-xs underline-offset-2 hover:underline"
@@ -398,7 +398,7 @@ function GiftDialog({
 							name={plainText(item.name)}
 							quality={item.quality}
 						/>
-						<p className="whitespace-pre-line text-muted-foreground text-sm">
+						<p className="text-muted-foreground text-sm whitespace-pre-line">
 							{item.description}
 						</p>
 					</div>

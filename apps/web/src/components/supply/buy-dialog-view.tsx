@@ -42,7 +42,7 @@ function Terms({
 		Date.parse(serverNow) + offer.deliveryHours * HOUR
 	).toISOString();
 	return (
-		<ul className="space-y-2 rounded-lg bg-tint p-3 text-sm">
+		<ul className="bg-tint space-y-2 rounded-lg p-3 text-sm">
 			<li>
 				<span className="font-medium">You pay {charge} now.</span>
 				{balanceAfter !== null && balanceAfter >= 0 ? (
@@ -86,7 +86,7 @@ function OrderLines({ offer }: { offer: SupplyOffer }) {
 			{offer.items.map((line) => (
 				<li className="flex items-center gap-3" key={line.id}>
 					<span
-						className="item-frame flex size-12 shrink-0 items-center justify-center bg-tint"
+						className="item-frame bg-tint flex size-12 shrink-0 items-center justify-center"
 						{...itemFrame(line.quality)}
 					>
 						<ItemImg
@@ -99,10 +99,10 @@ function OrderLines({ offer }: { offer: SupplyOffer }) {
 						/>
 					</span>
 					<span className="min-w-0">
-						<span className="block truncate font-medium text-sm">
+						<span className="block truncate text-sm font-medium">
 							{line.quantity} × <ColouredText text={line.name} />
 						</span>
-						<span className="block text-muted-foreground text-xs">
+						<span className="text-muted-foreground block text-xs">
 							{line.quality} {line.type}
 						</span>
 					</span>
@@ -126,7 +126,7 @@ function WhoFor({
 }) {
 	return (
 		<fieldset className="space-y-2">
-			<legend className="font-medium text-sm">Who is it for?</legend>
+			<legend className="text-sm font-medium">Who is it for?</legend>
 			<div className="flex gap-2">
 				<Button
 					aria-pressed={!gift}

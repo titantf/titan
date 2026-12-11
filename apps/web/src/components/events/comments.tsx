@@ -77,14 +77,14 @@ export function Comments({ eventId }: { eventId: string }) {
 			<h2 className={`flex items-baseline gap-2 ${SIDE_TITLE}`}>
 				Discussion
 				{items.length ? (
-					<span className="font-normal font-sans text-base text-muted-foreground normal-case tabular-nums">
+					<span className="text-muted-foreground font-sans text-base font-normal normal-case tabular-nums">
 						{items.length}
 					</span>
 				) : null}
 			</h2>
 			<QueryState
 				empty={
-					<p className="rounded-2xl bg-card p-4 text-muted-foreground text-sm">
+					<p className="bg-card text-muted-foreground rounded-2xl p-4 text-sm">
 						No comments yet. Start the discussion.
 					</p>
 				}
@@ -97,7 +97,7 @@ export function Comments({ eventId }: { eventId: string }) {
 			>
 				<ul className="space-y-2">
 					{items.map((c) => (
-						<li className="flex gap-3 rounded-2xl bg-card p-4" key={c.id}>
+						<li className="bg-card flex gap-3 rounded-2xl p-4" key={c.id}>
 							<HostAvatar profile={c.author} />
 							<div className="min-w-0 flex-1 space-y-1">
 								<div className="flex items-center gap-2 text-xs">
@@ -160,7 +160,7 @@ export function Comments({ eventId }: { eventId: string }) {
 					/>
 				</CommentBox>
 			) : (
-				<div className="flex flex-wrap items-center gap-3 rounded-2xl bg-card p-4 text-muted-foreground text-sm">
+				<div className="bg-card text-muted-foreground flex flex-wrap items-center gap-3 rounded-2xl p-4 text-sm">
 					Sign in via Steam to comment.
 					<SteamSignInButton />
 				</div>

@@ -173,7 +173,7 @@ export function LoadoutFace({
 		<Link
 			aria-label={`Open ${name}, ${cls}`}
 			className={cn(
-				"group/face block min-w-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring",
+				"group/face focus-visible:ring-ring block min-w-0 rounded-xl outline-none focus-visible:ring-3",
 				className
 			)}
 			href={openHref(slug) as Route}
@@ -186,7 +186,7 @@ export function LoadoutFace({
 				loading={still.state === "wait"}
 			>
 				<span
-					className="relative isolate block aspect-[3/4] overflow-hidden rounded-xl bg-brand text-brand-foreground"
+					className="bg-brand text-brand-foreground relative isolate block aspect-[3/4] overflow-hidden rounded-xl"
 					{...SKULLET_BLOCK}
 					style={BACKDROP}
 				>
@@ -201,7 +201,7 @@ export function LoadoutFace({
 							width={PORTRAIT_WIDTH}
 						/>
 					) : null}
-					<span className="absolute top-2.5 left-3 font-display font-extrabold text-xl uppercase leading-none">
+					<span className="font-display absolute top-2.5 left-3 text-xl leading-none font-extrabold uppercase">
 						{cls}
 					</span>
 					{still.state === "none" ? (
@@ -219,7 +219,7 @@ export function LoadoutFace({
 				<LoadoutItems catalog={catalog} className="mt-2" payload={payload} />
 			)}
 			{showName ? (
-				<span className="mt-2 block truncate font-semibold text-[15px] leading-tight">
+				<span className="mt-2 block truncate text-[15px] leading-tight font-semibold">
 					{name}
 				</span>
 			) : null}

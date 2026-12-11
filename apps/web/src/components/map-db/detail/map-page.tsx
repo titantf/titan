@@ -78,7 +78,7 @@ export function MapPage({
 				workshopId={detail.workshopId}
 			/>
 			{detail.description ? (
-				<p className="max-w-prose whitespace-pre-line px-1 text-[15px] text-muted-foreground">
+				<p className="text-muted-foreground max-w-prose px-1 text-[15px] whitespace-pre-line">
 					{detail.description}
 				</p>
 			) : null}

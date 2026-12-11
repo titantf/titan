@@ -63,11 +63,11 @@ export function RevealCard({
 		>
 			<div
 				aria-labelledby="advent-reveal-title"
-				className="adv-reveal space-y-3 rounded-2xl bg-popover p-4 text-popover-foreground shadow-lg"
+				className="adv-reveal bg-popover text-popover-foreground space-y-3 rounded-2xl p-4 shadow-lg"
 				role="dialog"
 			>
 				<h3
-					className="font-display font-extrabold text-xl uppercase leading-none"
+					className="font-display text-xl leading-none font-extrabold uppercase"
 					id="advent-reveal-title"
 				>
 					Behind door {revealed.day}
@@ -80,8 +80,8 @@ export function RevealCard({
 					</p>
 				) : null}
 				{revealed.keepsake ? (
-					<div className="space-y-2 rounded-xl bg-tint p-3">
-						<p className="font-semibold text-sm">
+					<div className="bg-tint space-y-2 rounded-xl p-3">
+						<p className="text-sm font-semibold">
 							You opened every door from your first one. Your keepsake:
 						</p>
 						<RewardList parts={revealed.keepsake} />

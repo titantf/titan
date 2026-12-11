@@ -79,7 +79,7 @@ export function BoardPane({
 			>
 				{HUD_SCREENS.map((entry) => (
 					<Choice
-						className="h-9 shrink-0 px-3 font-medium text-sm"
+						className="h-9 shrink-0 px-3 text-sm font-medium"
 						key={entry.id}
 						on={entry.id === screen.id}
 						onClick={() => state.pickScreen(entry.id)}

@@ -4,16 +4,16 @@ import { ViewableHtml } from "@/components/media-viewer/html-images";
 
 /** The look of a forum post; the forum editor uses it too. */
 export const forumMarkdownClassName = cn(
-	"min-w-0 break-words text-sm leading-relaxed",
-	"[&_a]:underline [&_a]:underline-offset-2 hover:[&_a]:text-foreground",
-	"[&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground",
-	"[&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em]",
-	"[&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0",
-	"[&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:font-semibold [&_h1]:text-xl",
-	"[&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:font-semibold [&_h2]:text-lg",
-	"[&_h3]:mt-3 [&_h3]:mb-1.5 [&_h3]:font-semibold [&_h3]:text-base",
+	"min-w-0 text-sm leading-relaxed break-words",
+	"hover:[&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-2",
+	"[&_blockquote]:text-muted-foreground [&_blockquote]:my-2 [&_blockquote]:border-l-2 [&_blockquote]:pl-3",
+	"[&_code]:bg-muted [&_code]:rounded [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.85em]",
+	"[&_pre]:bg-muted [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0",
+	"[&_h1]:mt-4 [&_h1]:mb-2 [&_h1]:text-xl [&_h1]:font-semibold",
+	"[&_h2]:mt-4 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold",
+	"[&_h3]:mt-3 [&_h3]:mb-1.5 [&_h3]:text-base [&_h3]:font-semibold",
 	"[&_h4,&_h5,&_h6]:mt-3 [&_h4,&_h5,&_h6]:mb-1 [&_h4,&_h5,&_h6]:font-semibold",
-	"[&_hr]:my-4 [&_hr]:border-border",
+	"[&_hr]:border-border [&_hr]:my-4",
 	"[&_iframe]:my-2 [&_iframe]:aspect-video [&_iframe]:w-full [&_iframe]:max-w-xl [&_iframe]:rounded-md",
 	"[&_img]:my-1 [&_img]:inline-block [&_img]:max-h-96 [&_img]:max-w-full [&_img]:rounded",
 	"[&_img.fm-emote]:my-0 [&_img.fm-emote]:size-6 [&_img.fm-emote]:align-text-bottom",
@@ -21,7 +21,7 @@ export const forumMarkdownClassName = cn(
 	"[&_p]:my-1.5",
 	"[&_table]:my-2 [&_table]:w-full [&_table]:text-left [&_td]:border-t [&_td]:px-2 [&_td]:py-1 [&_th]:px-2 [&_th]:py-1",
 	"[&_.fm-center]:block [&_.fm-center]:text-center",
-	"[&_.fm-spoiler]:rounded [&_.fm-spoiler]:bg-foreground [&_.fm-spoiler]:text-transparent [&_.fm-spoiler]:transition-colors hover:[&_.fm-spoiler]:bg-muted hover:[&_.fm-spoiler]:text-foreground",
+	"[&_.fm-spoiler]:bg-foreground hover:[&_.fm-spoiler]:bg-muted hover:[&_.fm-spoiler]:text-foreground [&_.fm-spoiler]:rounded [&_.fm-spoiler]:text-transparent [&_.fm-spoiler]:transition-colors",
 	"[&_.fm-color-blue]:text-blue-500 [&_.fm-color-dark]:text-neutral-800 dark:[&_.fm-color-dark]:text-neutral-400 [&_.fm-color-green]:text-green-500 [&_.fm-color-light]:text-neutral-400 dark:[&_.fm-color-light]:text-neutral-200 [&_.fm-color-orange]:text-orange-500 [&_.fm-color-red]:text-red-500"
 );
 

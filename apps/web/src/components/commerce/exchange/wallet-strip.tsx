@@ -39,7 +39,7 @@ function Change({ wallet }: { wallet: WalletView }) {
 	const { change24h, currency } = wallet;
 	if (change24h === 0) {
 		return (
-			<p className="flex items-center gap-1 text-muted-foreground text-sm">
+			<p className="text-muted-foreground flex items-center gap-1 text-sm">
 				<MinusIcon aria-hidden="true" className="size-3.5" />
 				No change in 24 hours
 			</p>
@@ -68,13 +68,13 @@ function WalletTile({ wallet, days }: { wallet: WalletView; days: number }) {
 	const high = Math.max(...series);
 	const start = series[0] ?? wallet.balance;
 	return (
-		<li className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-4">
-			<div className="flex items-center gap-1.5 font-medium text-muted-foreground text-sm">
+		<li className="bg-card flex min-w-0 flex-col gap-2 rounded-xl p-4">
+			<div className="text-muted-foreground flex items-center gap-1.5 text-sm font-medium">
 				<WalletIcon currency={currency} />
 				{CURRENCY_LABELS[currency]}
 			</div>
 			<p
-				className="truncate font-display font-extrabold text-[clamp(1.5rem,7vw,2rem)] uppercase tabular-nums leading-none"
+				className="font-display truncate text-[clamp(1.5rem,7vw,2rem)] leading-none font-extrabold uppercase tabular-nums"
 				title={formatAmount(currency, wallet.balance)}
 			>
 				{formatAmount(currency, wallet.balance)}
@@ -85,7 +85,7 @@ function WalletTile({ wallet, days }: { wallet: WalletView; days: number }) {
 				Over {days} days the balance was between {formatAmount(currency, low)}{" "}
 				and {formatAmount(currency, high)}.
 			</p>
-			<div className="flex justify-between gap-2 text-muted-foreground text-xs tabular-nums">
+			<div className="text-muted-foreground flex justify-between gap-2 text-xs tabular-nums">
 				<span>
 					{days} days ago {formatAmount(currency, start)}
 				</span>

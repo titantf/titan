@@ -98,7 +98,7 @@ export default async function SupportPage() {
 				<section aria-labelledby="support-tickets" className="mb-10 space-y-4">
 					<div className="flex flex-wrap items-end justify-between gap-2">
 						<h2
-							className="font-display font-extrabold text-2xl uppercase leading-none"
+							className="font-display text-2xl leading-none font-extrabold uppercase"
 							id="support-tickets"
 						>
 							My tickets
@@ -121,7 +121,7 @@ export default async function SupportPage() {
 					{tickets.data.items.length > 0 ? (
 						<TicketTable hrefFor={ticketPath} items={tickets.data.items} />
 					) : (
-						<p className="rounded-2xl bg-card p-5 text-muted-foreground text-sm">
+						<p className="bg-card text-muted-foreground rounded-2xl p-5 text-sm">
 							You have no tickets. Search the help center first: most answers
 							are already there.
 						</p>
@@ -133,7 +133,7 @@ export default async function SupportPage() {
 				{SHORTCUTS.map((s) => (
 					<Link className="group" href={s.href} key={s.href}>
 						<Card
-							className="h-full transition-colors group-hover:bg-muted/40"
+							className="group-hover:bg-muted/40 h-full transition-colors"
 							size="sm"
 						>
 							<CardHeader>
@@ -150,7 +150,7 @@ export default async function SupportPage() {
 			{help.featured.length > 0 ? (
 				<section aria-labelledby="support-faq" className="mb-10 space-y-4">
 					<h2
-						className="font-display font-extrabold text-2xl uppercase leading-none"
+						className="font-display text-2xl leading-none font-extrabold uppercase"
 						id="support-faq"
 					>
 						Frequently asked
@@ -161,7 +161,7 @@ export default async function SupportPage() {
 
 			<section aria-labelledby="support-topics" className="space-y-4">
 				<h2
-					className="font-display font-extrabold text-2xl uppercase leading-none"
+					className="font-display text-2xl leading-none font-extrabold uppercase"
 					id="support-topics"
 				>
 					Topics
@@ -179,7 +179,7 @@ export default async function SupportPage() {
 										>
 											{c.name}
 										</Link>{" "}
-										<span className="font-normal text-muted-foreground text-xs">
+										<span className="text-muted-foreground text-xs font-normal">
 											({c.articleCount})
 										</span>
 									</CardTitle>
@@ -201,7 +201,7 @@ export default async function SupportPage() {
 							</Card>
 						))}
 				</div>
-				<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4">
+				<div className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
 					<p className="text-sm">Can't find what you're looking for?</p>
 					<Link
 						className={buttonVariants({ size: "sm", variant: "outline" })}

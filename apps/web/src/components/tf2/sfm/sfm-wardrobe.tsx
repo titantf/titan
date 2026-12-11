@@ -58,7 +58,7 @@ function Recent({
 					/>
 					<button
 						aria-label={`Forget ${loadoutTitle(link, link.cls)}`}
-						className="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
+						className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 place-items-center rounded-full transition-colors outline-none focus-visible:ring-3"
 						onClick={() => forgetLoadout(link)}
 						type="button"
 					>
@@ -137,11 +137,11 @@ export function SfmWardrobe({
 			? SOURCES.filter((entry) => entry.id !== "recent")
 			: SOURCES;
 	return (
-		<div className="space-y-2.5 rounded-xl bg-card/60 p-2.5">
+		<div className="bg-card/60 space-y-2.5 rounded-xl p-2.5">
 			<div className="flex items-center gap-2">
 				<span className="min-w-0 flex-1">
-					<span className="block text-muted-foreground text-xs">Wearing</span>
-					<span className="block truncate font-display font-extrabold text-base uppercase leading-tight">
+					<span className="text-muted-foreground block text-xs">Wearing</span>
+					<span className="font-display block truncate text-base leading-tight font-extrabold uppercase">
 						{loadoutTitle(worn, cls)}
 					</span>
 				</span>
@@ -163,7 +163,7 @@ export function SfmWardrobe({
 			<fieldset aria-label="Loadouts from" className="flex flex-wrap gap-1.5">
 				{sources.map((entry) => (
 					<Choice
-						className="h-8 rounded-full px-3 font-medium text-sm"
+						className="h-8 rounded-full px-3 text-sm font-medium"
 						key={entry.id}
 						on={entry.id === source}
 						onClick={() => setPicked(entry.id)}

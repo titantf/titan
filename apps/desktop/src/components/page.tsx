@@ -13,11 +13,11 @@ export function PageHeader({
 	return (
 		<header className="ln-header flex items-end justify-between gap-4 px-8 pt-8 pb-5">
 			<div className="min-w-0">
-				<h1 className="font-display font-extrabold text-[2rem] uppercase leading-none tracking-tight">
+				<h1 className="font-display text-[2rem] leading-none font-extrabold tracking-tight uppercase">
 					{title}
 				</h1>
 				{description ? (
-					<p className="mt-2 truncate text-muted-foreground text-sm">
+					<p className="text-muted-foreground mt-2 truncate text-sm">
 						{description}
 					</p>
 				) : null}
@@ -54,11 +54,11 @@ export function Stat({
 	value: ReactNode;
 }) {
 	return (
-		<div className={cn("rounded-2xl bg-card px-5 py-4 max-lg:px-4", className)}>
-			<div className="ln-figure whitespace-nowrap font-display font-extrabold text-[1.625rem] max-lg:text-[1.375rem]">
+		<div className={cn("bg-card rounded-2xl px-5 py-4 max-lg:px-4", className)}>
+			<div className="ln-figure font-display text-[1.625rem] font-extrabold whitespace-nowrap max-lg:text-[1.375rem]">
 				{value}
 			</div>
-			<div className="mt-1.5 font-semibold text-[11px] text-muted-foreground uppercase tracking-[0.08em]">
+			<div className="text-muted-foreground mt-1.5 text-[11px] font-semibold tracking-[0.08em] uppercase">
 				{label}
 			</div>
 		</div>

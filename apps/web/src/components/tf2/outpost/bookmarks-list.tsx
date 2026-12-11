@@ -31,7 +31,7 @@ const isListing = (post: Bookmark["post"]): post is Listing =>
 
 function Gone({ onRemove }: { onRemove: () => void }) {
 	return (
-		<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-card px-3 py-2.5 text-muted-foreground text-sm sm:px-4">
+		<div className="bg-card text-muted-foreground flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm sm:px-4">
 			This trade is gone.
 			<Button onClick={onRemove} size="sm" variant="secondary">
 				Remove bookmark
@@ -75,7 +75,7 @@ function KeptRows({
 }
 
 const NOTHING = (
-	<p className="rounded-xl bg-card p-6 text-center font-medium">No bookmarks</p>
+	<p className="bg-card rounded-xl p-6 text-center font-medium">No bookmarks</p>
 );
 
 function AccountBookmarks({
@@ -105,7 +105,7 @@ function AccountBookmarks({
 	if (query.error && kept.length === 0) {
 		return (
 			<QueryError
-				className="rounded-xl bg-card"
+				className="bg-card rounded-xl"
 				error={query.error}
 				onRetry={() => query.refetch()}
 				title="Couldn't load your bookmarks"

@@ -115,20 +115,20 @@ export function AudioBlock({
 	let body = <Player audio={audio} />;
 	if (audio.removed) {
 		body = (
-			<p className="rounded-xl bg-tint px-3 py-4 text-sm">
+			<p className="bg-tint rounded-xl px-3 py-4 text-sm">
 				Staff removed this sound. The submission stays, without it.
 			</p>
 		);
 	} else if (!me) {
 		body = (
-			<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tint px-3 py-4">
+			<div className="bg-tint flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-4">
 				<p className="text-sm">Sign in to listen to this sound.</p>
 				<SteamSignInButton label="Sign in with Steam" size="default" />
 			</div>
 		);
 	} else if (!audio.canListen) {
 		body = (
-			<p className="rounded-xl bg-tint px-3 py-4 text-sm">
+			<p className="bg-tint rounded-xl px-3 py-4 text-sm">
 				This submission is closed. Its sound can be heard by its author and by
 				staff only.
 			</p>

@@ -105,7 +105,7 @@ function Group({
 	}
 	return (
 		<section aria-label={title} className="space-y-1.5">
-			<h4 className="font-medium text-muted-foreground text-xs">{title}</h4>
+			<h4 className="text-muted-foreground text-xs font-medium">{title}</h4>
 			<ul className="grid gap-1.5">
 				{rows.map((row) => {
 					const link = payloadLoadout(row.payload, row.name);

@@ -81,7 +81,7 @@ export function Balances({
 	return (
 		<div
 			className={cn(
-				"items-center rounded-full bg-muted",
+				"bg-muted items-center rounded-full",
 				className ?? "hidden sm:flex"
 			)}
 			data-testid="balances"
@@ -91,7 +91,7 @@ export function Balances({
 					<TooltipTrigger
 						render={
 							<button
-								className="flex h-8 min-w-0 items-center justify-center gap-1.5 px-2.5 font-mono font-semibold text-xs tabular-nums outline-none first:rounded-l-full last:rounded-r-full hover:bg-foreground/[0.07] focus-visible:ring-2 focus-visible:ring-ring"
+								className="hover:bg-foreground/[0.07] focus-visible:ring-ring flex h-8 min-w-0 items-center justify-center gap-1.5 px-2.5 font-mono text-xs font-semibold tabular-nums outline-none first:rounded-l-full last:rounded-r-full focus-visible:ring-2"
 								type="button"
 							/>
 						}
@@ -132,17 +132,17 @@ export function BalanceTiles({
 		>
 			{ITEMS.map((item) => (
 				<div
-					className="flex min-w-0 flex-col gap-0.5 rounded-lg bg-background/70 px-2 py-1.5 dark:bg-background/45"
+					className="bg-background/70 dark:bg-background/45 flex min-w-0 flex-col gap-0.5 rounded-lg px-2 py-1.5"
 					key={item.key}
 					title={`${item.label}: ${item.full(balances[item.key])}`}
 				>
 					<span className="flex min-w-0 items-center gap-1.5">
 						<item.icon aria-hidden="true" className="size-4 shrink-0" />
-						<span className="truncate font-mono font-semibold text-foreground text-sm tabular-nums">
+						<span className="text-foreground truncate font-mono text-sm font-semibold tabular-nums">
 							{item.tile(balances[item.key])}
 						</span>
 					</span>
-					<span className="truncate text-[11px] text-muted-foreground leading-4">
+					<span className="text-muted-foreground truncate text-[11px] leading-4">
 						{item.label}
 					</span>
 				</div>

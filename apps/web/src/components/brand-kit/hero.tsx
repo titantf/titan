@@ -70,11 +70,11 @@ export function Hero() {
 
 			<div className="relative grid items-center gap-8 px-6 pt-8 pb-7 md:grid-cols-[1.15fr_1fr] md:gap-4 md:px-12 md:py-14">
 				<div className="order-2 space-y-5 md:order-1">
-					<p className="font-semibold text-xs uppercase tracking-[0.2em] opacity-75">
+					<p className="text-xs font-semibold tracking-[0.2em] uppercase opacity-75">
 						Press and creators
 					</p>
 					<h1
-						className="font-display font-extrabold text-[clamp(2.5rem,9vw,4.75rem)] uppercase leading-[0.88]"
+						className="font-display text-[clamp(2.5rem,9vw,4.75rem)] leading-[0.88] font-extrabold uppercase"
 						id="brand-title"
 					>
 						titan.tf
@@ -87,7 +87,7 @@ export function Hero() {
 					</p>
 					<div className="flex flex-wrap items-center gap-3">
 						<a
-							className="inline-flex h-11 items-center gap-2 rounded-xl px-4 font-semibold text-[15px] transition-transform hover:-translate-y-px focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-current/40 active:translate-y-px"
+							className="inline-flex h-11 items-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition-transform hover:-translate-y-px focus-visible:ring-3 focus-visible:ring-current/40 focus-visible:outline-none active:translate-y-px"
 							download
 							href={ZIP}
 							style={{ backgroundColor: colour.ink, color: colour.hex }}
@@ -99,7 +99,7 @@ export function Hero() {
 					</div>
 
 					<fieldset className="space-y-2 pt-2">
-						<legend className="mb-2 font-medium text-xs uppercase tracking-[0.16em] opacity-70">
+						<legend className="mb-2 text-xs font-medium tracking-[0.16em] uppercase opacity-70">
 							Try it on
 						</legend>
 						<div className="flex flex-wrap gap-2">
@@ -110,7 +110,7 @@ export function Hero() {
 									<button
 										aria-pressed={on}
 										className={cn(
-											"flex h-8 items-center gap-2 rounded-full pr-3 pl-1 font-medium text-xs transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-current/40",
+											"flex h-8 items-center gap-2 rounded-full pr-3 pl-1 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-current/40 focus-visible:outline-none",
 											on ? "bg-current/20" : "bg-current/8 hover:bg-current/14"
 										)}
 										key={k}

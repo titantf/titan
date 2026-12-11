@@ -46,13 +46,13 @@ export function NewsClipping({
 			<div className="flex items-start gap-3 px-3.5 pt-4 pb-3">
 				<div className="min-w-0 flex-1">
 					<Heading
-						className="text-pretty font-bold text-[16px] leading-snug"
+						className="text-[16px] leading-snug font-bold text-pretty"
 						id={titleId}
 					>
 						{item.title}
 					</Heading>
 					{excerpt ? (
-						<p className="mt-1 line-clamp-3 text-(--news-soft) text-[14px] leading-snug">
+						<p className="mt-1 line-clamp-3 text-[14px] leading-snug text-(--news-soft)">
 							{excerpt}
 						</p>
 					) : null}
@@ -70,7 +70,7 @@ export function NewsClipping({
 					/>
 				) : null}
 			</div>
-			<div className="news-clip-foot mx-3.5 flex min-h-10 items-center py-2 font-semibold text-sm">
+			<div className="news-clip-foot mx-3.5 flex min-h-10 items-center py-2 text-sm font-semibold">
 				{href && host ? (
 					<a
 						aria-describedby={titleId}

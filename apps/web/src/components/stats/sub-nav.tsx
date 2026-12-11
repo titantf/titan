@@ -54,8 +54,8 @@ export function SubNav({
 					<Link
 						aria-current={active ? "page" : undefined}
 						className={cn(
-							"relative whitespace-nowrap px-2 py-2 text-muted-foreground transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full hover:text-foreground",
-							active && "font-medium text-foreground after:bg-brand"
+							"text-muted-foreground hover:text-foreground relative px-2 py-2 whitespace-nowrap transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full",
+							active && "text-foreground after:bg-brand font-medium"
 						)}
 						href={
 							(qs && !item.plain ? `${item.href}?${qs}` : item.href) as Route

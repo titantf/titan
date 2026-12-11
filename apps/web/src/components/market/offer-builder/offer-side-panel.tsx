@@ -23,7 +23,7 @@ function CurrencyChip({
 }) {
 	return (
 		<button
-			className="inline-flex h-10 items-center gap-1 rounded-md border px-2 font-mono text-xs hover:bg-muted"
+			className="hover:bg-muted inline-flex h-10 items-center gap-1 rounded-md border px-2 font-mono text-xs"
 			onClick={onRemove}
 			title="Remove"
 			type="button"
@@ -77,7 +77,7 @@ export function OfferSidePanel({
 			</div>
 			<section
 				aria-label={`${user ? user.name : title}: offered`}
-				className="flex min-h-16 flex-wrap gap-1.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className="focus-visible:ring-ring flex min-h-16 flex-wrap gap-1.5 rounded-md outline-none focus-visible:ring-2"
 				data-offer-panel
 				ref={listRef}
 				tabIndex={-1}
@@ -101,7 +101,7 @@ export function OfferSidePanel({
 						trigger={
 							<button
 								aria-label={`Remove ${plainText(e.item.name)}`}
-								className="group relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								className="group focus-visible:ring-ring relative rounded-md outline-none focus-visible:ring-2"
 								onClick={() => removeAt(e.inventoryItemId, i)}
 								type="button"
 							/>
@@ -110,12 +110,12 @@ export function OfferSidePanel({
 						<ItemImage className="size-10" item={e.item} />
 						<XIcon
 							aria-hidden="true"
-							className="absolute top-0 right-0 hidden size-3 rounded-full bg-background group-hover:block group-focus-visible:block"
+							className="bg-background absolute top-0 right-0 hidden size-3 rounded-full group-hover:block group-focus-visible:block"
 						/>
 					</ItemTooltip>
 				))}
 				{entries.length === 0 && !(credits || gems) ? (
-					<span className="self-center text-muted-foreground text-xs">
+					<span className="text-muted-foreground self-center text-xs">
 						Nothing added yet.
 					</span>
 				) : null}

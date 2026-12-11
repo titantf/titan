@@ -80,13 +80,13 @@ function LogTable({
 							<TableCell className="align-top">
 								<When date={row.createdAt} />
 							</TableCell>
-							<TableCell className="hidden max-w-32 truncate align-top text-muted-foreground text-xs lg:table-cell">
+							<TableCell className="text-muted-foreground hidden max-w-32 truncate align-top text-xs lg:table-cell">
 								{row.hostname}
 							</TableCell>
-							<TableCell className="min-w-64 whitespace-normal break-words align-top text-sm">
+							<TableCell className="min-w-64 align-top text-sm break-words whitespace-normal">
 								{row.message}
 								{showExplanation && row.explanation ? (
-									<p className="mt-1 rounded-md bg-tint px-2 py-1 text-muted-foreground text-xs">
+									<p className="bg-tint text-muted-foreground mt-1 rounded-md px-2 py-1 text-xs">
 										Follow up: {row.explanation}
 									</p>
 								) : null}
@@ -145,8 +145,8 @@ function FollowupDialog({
 				</DialogHeader>
 				{row ? (
 					<div className="space-y-3">
-						<div className="rounded-lg bg-tint p-3 text-xs">
-							<div className="mb-1 text-muted-foreground">{row.hostname}</div>
+						<div className="bg-tint rounded-lg p-3 text-xs">
+							<div className="text-muted-foreground mb-1">{row.hostname}</div>
 							{row.message}
 						</div>
 						<Textarea
@@ -157,7 +157,7 @@ function FollowupDialog({
 							rows={5}
 							value={text}
 						/>
-						<div className="text-right text-[11px] text-muted-foreground">
+						<div className="text-muted-foreground text-right text-[11px]">
 							{text.length}/{FOLLOWUP_MAX}
 						</div>
 					</div>
@@ -224,7 +224,7 @@ export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 		}
 		if (row.status === "required") {
 			return (
-				<span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
+				<span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
 					<CheckIcon className="size-3.5" />
 					Requested
 				</span>

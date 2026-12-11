@@ -26,8 +26,8 @@ function YourPart({ goal }: { goal: WeeklyGoalData }) {
 	if (!you) {
 		return (
 			<section className="cg-you" data-state="out">
-				<h3 className="font-bold text-base">Your part</h3>
-				<p className="mt-2 text-muted-foreground text-sm">{text}</p>
+				<h3 className="text-base font-bold">Your part</h3>
+				<p className="text-muted-foreground mt-2 text-sm">{text}</p>
 			</section>
 		);
 	}
@@ -36,7 +36,7 @@ function YourPart({ goal }: { goal: WeeklyGoalData }) {
 		<section className="cg-you" data-state={you.qualifies ? "in" : "short"}>
 			<div className="flex items-start justify-between gap-3">
 				<div className="min-w-0">
-					<h3 className="font-bold text-base">Your part</h3>
+					<h3 className="text-base font-bold">Your part</h3>
 					<p className="cg-you-amount">
 						{formatWhole(you.amount)}
 						<span className="cg-you-unit"> {goal.unit}</span>
@@ -57,7 +57,7 @@ function YourPart({ goal }: { goal: WeeklyGoalData }) {
 					}
 				/>
 			)}
-			<p className="mt-2 font-medium text-sm">{text}</p>
+			<p className="mt-2 text-sm font-medium">{text}</p>
 		</section>
 	);
 }
@@ -90,7 +90,7 @@ export function WeeklyGoal({
 					<h2 className="cg-title" id={titleId}>
 						{goal.title}
 					</h2>
-					<p className="font-medium text-muted-foreground">{goal.objective}</p>
+					<p className="text-muted-foreground font-medium">{goal.objective}</p>
 				</div>
 				<p className="cg-pill" suppressHydrationWarning>
 					<ClockIcon aria-hidden="true" className="size-4" />
@@ -114,10 +114,10 @@ export function WeeklyGoal({
 				percent={percent}
 			/>
 
-			<p className="mt-4 inline-flex items-center gap-2 font-semibold text-sm">
+			<p className="mt-4 inline-flex items-center gap-2 text-sm font-semibold">
 				<UsersIcon
 					aria-hidden="true"
-					className="size-4 text-muted-foreground"
+					className="text-muted-foreground size-4"
 				/>
 				{formatWhole(goal.players)}{" "}
 				{goal.players === 1 ? "player helped" : "players helped"}

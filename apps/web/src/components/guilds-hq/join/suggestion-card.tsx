@@ -30,7 +30,7 @@ export function Suggestion({
 	);
 	if (joined) {
 		action = (
-			<p className="flex h-9 items-center justify-center gap-1.5 font-semibold text-sm text-success">
+			<p className="text-success flex h-9 items-center justify-center gap-1.5 text-sm font-semibold">
 				<CheckIcon aria-hidden="true" className="size-4" />
 				Joined
 			</p>
@@ -41,7 +41,7 @@ export function Suggestion({
 		);
 	}
 	return (
-		<li className="flex flex-col gap-4 rounded-2xl border bg-card p-4">
+		<li className="bg-card flex flex-col gap-4 rounded-2xl border p-4">
 			<div className="flex items-start gap-4">
 				<GuildBanner
 					className="-mt-4 w-14 drop-shadow"
@@ -49,7 +49,7 @@ export function Suggestion({
 					size="md"
 				/>
 				<div className="min-w-0 flex-1">
-					<h3 className="truncate font-display font-extrabold text-xl uppercase leading-none">
+					<h3 className="font-display truncate text-xl leading-none font-extrabold uppercase">
 						{guild.name}
 					</h3>
 					<p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -63,15 +63,15 @@ export function Suggestion({
 					<dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
 						<div>
 							<dt className="text-muted-foreground">This week</dt>
-							<dd className="font-display font-extrabold text-xl leading-tight">
+							<dd className="font-display text-xl leading-tight font-extrabold">
 								#{row.position}
 							</dd>
 						</div>
 						<div>
 							<dt className="text-muted-foreground">Members</dt>
-							<dd className="font-display font-extrabold text-xl tabular-nums leading-tight">
+							<dd className="font-display text-xl leading-tight font-extrabold tabular-nums">
 								{row.memberCount}
-								<span className="font-normal font-sans text-muted-foreground text-xs">
+								<span className="text-muted-foreground font-sans text-xs font-normal">
 									{" "}
 									/ {row.seats}
 								</span>

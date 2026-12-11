@@ -50,7 +50,7 @@ export default async function EditArticlePage({
 					number={n}
 				/>
 			) : (
-				<p className="rounded-lg border border-dashed p-4 text-muted-foreground text-sm">
+				<p className="text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
 					Players are not allowed to edit articles.
 				</p>
 			)}

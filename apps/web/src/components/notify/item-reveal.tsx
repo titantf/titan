@@ -63,7 +63,7 @@ export function ItemReveal({
 			{/* Pool of light under the item. */}
 			<span
 				aria-hidden="true"
-				className="fade-in-0 absolute inset-0 animate-in rounded-full duration-500 motion-reduce:animate-none"
+				className="fade-in-0 animate-in absolute inset-0 rounded-full duration-500 motion-reduce:animate-none"
 				style={{
 					background: `radial-gradient(circle at center, color-mix(in oklab, ${color} ${tier === 1 ? 26 : 40}%, transparent) 0%, transparent 62%)`,
 				}}
@@ -109,7 +109,7 @@ export function ItemReveal({
 			) : null}
 			{/* The item drops in, overshoots a little and settles. */}
 			<span
-				className="fade-in-0 zoom-in-50 slide-in-from-top-6 relative animate-in duration-500 motion-reduce:animate-none"
+				className="fade-in-0 zoom-in-50 slide-in-from-top-6 animate-in relative duration-500 motion-reduce:animate-none"
 				style={{
 					animationDelay: "120ms",
 					animationFillMode: "both",
@@ -154,7 +154,7 @@ export function QualityPill({
 	const color = qualityColor(quality);
 	return (
 		<span
-			className="inline-flex h-5 items-center rounded-full px-2 font-display font-extrabold text-[10px] uppercase tracking-[0.08em]"
+			className="font-display inline-flex h-5 items-center rounded-full px-2 text-[10px] font-extrabold tracking-[0.08em] uppercase"
 			style={{
 				background: `color-mix(in oklab, ${color} 26%, transparent)`,
 				color: `color-mix(in oklab, ${color} 70%, white)`,

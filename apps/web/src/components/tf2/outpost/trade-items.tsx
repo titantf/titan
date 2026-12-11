@@ -40,7 +40,7 @@ export function TradeItem({
 						aria-label={[item.name, ...notes].join(", ")}
 						className={cn(
 							TILE,
-							"cursor-default rounded-[min(16%,15px)] outline-none focus-visible:ring-3 focus-visible:ring-ring",
+							"focus-visible:ring-ring cursor-default rounded-[min(16%,15px)] outline-none focus-visible:ring-3",
 							className
 						)}
 						type="button"
@@ -64,10 +64,10 @@ export function TradeItem({
 function Amount({ children, unit }: { children: ReactNode; unit: string }) {
 	return (
 		<span className={cn(PLATE, "min-w-14 sm:min-w-16")}>
-			<b className="font-display font-extrabold text-xl tabular-nums">
+			<b className="font-display text-xl font-extrabold tabular-nums">
 				{children}
 			</b>
-			<span className="mt-1 font-medium text-muted-foreground text-xs">
+			<span className="text-muted-foreground mt-1 text-xs font-medium">
 				{unit}
 			</span>
 		</span>
@@ -94,7 +94,7 @@ export function OffersPlate({ text }: { text: string }) {
 		<span
 			className={cn(
 				PLATE,
-				"max-w-56 items-start text-left font-medium text-sm leading-snug"
+				"max-w-56 items-start text-left text-sm leading-snug font-medium"
 			)}
 		>
 			<span className="line-clamp-2 break-words">{text}</span>

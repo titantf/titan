@@ -48,8 +48,8 @@ function Identity({ feed }: { feed: AdminFeed }) {
 		<div className="flex min-w-0 items-center gap-3">
 			<BotAvatar bot={feed.bot} />
 			<div className="min-w-0">
-				<p className="truncate font-medium text-sm">{feed.bot.name}</p>
-				<p className="truncate text-muted-foreground text-xs" title={feed.url}>
+				<p className="truncate text-sm font-medium">{feed.bot.name}</p>
+				<p className="text-muted-foreground truncate text-xs" title={feed.url}>
 					{feed.url.replace(PROTOCOL, "")}
 				</p>
 			</div>
@@ -62,7 +62,7 @@ function Health({ feed, now }: { feed: AdminFeed; now: number }) {
 	return (
 		<div className="space-y-1">
 			<HealthBadge health={health} />
-			<p className="max-w-64 whitespace-normal text-muted-foreground text-xs leading-snug">
+			<p className="text-muted-foreground max-w-64 text-xs leading-snug whitespace-normal">
 				{health.detail}
 			</p>
 		</div>
@@ -155,7 +155,7 @@ export function FeedsTable({
 }) {
 	return (
 		<>
-			<div className="hidden overflow-x-auto rounded-2xl bg-card md:block">
+			<div className="bg-card hidden overflow-x-auto rounded-2xl md:block">
 				<Table>
 					<TableHeader>
 						<TableRow className="text-muted-foreground text-xs hover:bg-transparent">
@@ -186,7 +186,7 @@ export function FeedsTable({
 								<TableCell>
 									<CapMeter feed={feed} />
 								</TableCell>
-								<TableCell className="whitespace-nowrap text-muted-foreground text-xs">
+								<TableCell className="text-muted-foreground text-xs whitespace-nowrap">
 									{intervalLabel(feed.intervalMinutes)}
 								</TableCell>
 								<TableCell className="pr-4">
@@ -201,7 +201,7 @@ export function FeedsTable({
 			</div>
 			<ul className="space-y-3 md:hidden">
 				{feeds.map((feed) => (
-					<li className="space-y-3 rounded-2xl bg-card p-4" key={feed.id}>
+					<li className="bg-card space-y-3 rounded-2xl p-4" key={feed.id}>
 						<Identity feed={feed} />
 						<Health feed={feed} now={now} />
 						<dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">

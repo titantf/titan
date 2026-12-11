@@ -31,13 +31,13 @@ export function Stars({
 			className={cn("relative inline-flex shrink-0", className)}
 			role="img"
 		>
-			<span className="inline-flex gap-0.5 text-muted-foreground/35">
+			<span className="text-muted-foreground/35 inline-flex gap-0.5">
 				{FIVE.map((n) => (
 					<StarIcon className={cn("fill-current", starClassName)} key={n} />
 				))}
 			</span>
 			<span
-				className="absolute inset-y-0 left-0 inline-flex gap-0.5 overflow-hidden text-brand-text"
+				className="text-brand-text absolute inset-y-0 left-0 inline-flex gap-0.5 overflow-hidden"
 				style={{ width: `${share * 100}%` }}
 			>
 				{FIVE.map((n) => (

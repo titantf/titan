@@ -62,7 +62,7 @@ const BARS = ["72%", "54%", "63%"];
 /** Step 2: the confirm step, every item by name, and the red button. */
 export function ListScene() {
 	return (
-		<div className="mt-2 ml-3 w-11 space-y-[3px] rounded-md bg-card p-1 pt-1.5">
+		<div className="bg-card mt-2 ml-3 w-11 space-y-[3px] rounded-md p-1 pt-1.5">
 			{PICKED.map((image, i) => (
 				<span className="flex items-center gap-1" key={image}>
 					<Thumb
@@ -71,12 +71,12 @@ export function ListScene() {
 						quality={PICKED_QUALITY}
 					/>
 					<span
-						className="h-1 rounded-full bg-foreground/25"
+						className="bg-foreground/25 h-1 rounded-full"
 						style={{ width: BARS[i] }}
 					/>
 				</span>
 			))}
-			<span className="mt-1 block h-2 rounded-sm bg-destructive" />
+			<span className="bg-destructive mt-1 block h-2 rounded-sm" />
 		</div>
 	);
 }

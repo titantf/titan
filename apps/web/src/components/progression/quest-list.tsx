@@ -39,7 +39,7 @@ export function QuestRow({
 						</span>
 					) : null}
 				</p>
-				<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
+				<span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
 					{right}
 				</span>
 			</div>

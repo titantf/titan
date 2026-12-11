@@ -31,7 +31,7 @@ export function BrowserToolbar({
 		<div className="space-y-2.5">
 			<div className="flex flex-wrap items-center gap-2">
 				<div className="relative min-w-52 flex-1 md:max-w-sm">
-					<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+					<SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
 					<Input
 						aria-label="Search servers"
 						className="pr-8 pl-8"
@@ -43,7 +43,7 @@ export function BrowserToolbar({
 					{filters.query ? (
 						<button
 							aria-label="Clear search"
-							className="absolute top-1/2 right-1.5 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-tint-strong hover:text-foreground"
+							className="text-muted-foreground hover:bg-tint-strong hover:text-foreground absolute top-1/2 right-1.5 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full"
 							onClick={() => onChange({ query: "" })}
 							type="button"
 						>
@@ -87,7 +87,7 @@ export function BrowserToolbar({
 				<fieldset
 					aria-label="Kind of server"
 					className={cn(
-						"-mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none]",
+						"-mx-4 flex min-w-0 [scrollbar-width:none] gap-1.5 overflow-x-auto px-4 pb-0.5",
 						"md:mx-0 md:flex-wrap md:px-0"
 					)}
 				>

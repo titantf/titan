@@ -147,7 +147,7 @@ export function SfmRender({
 			>
 				{OUTPUTS.map((entry) => (
 					<Choice
-						className="h-9 px-2 font-medium text-sm"
+						className="h-9 px-2 text-sm font-medium"
 						disabled={progress !== null}
 						key={entry.id}
 						on={entry.id === output.id}
@@ -166,12 +166,12 @@ export function SfmRender({
 				onClick={render}
 				size="lg"
 			>
-				<span className="font-display font-extrabold text-xl uppercase leading-tight">
+				<span className="font-display text-xl leading-tight font-extrabold uppercase">
 					{progress === null
 						? action
 						: `Rendering ${Math.round(progress * 100)}%`}
 				</span>
-				<span className="font-normal text-xs opacity-80">{output.note}</span>
+				<span className="text-xs font-normal opacity-80">{output.note}</span>
 			</Button>
 			{output.id === "background" && setOver ? (
 				<SfmBackgroundSet

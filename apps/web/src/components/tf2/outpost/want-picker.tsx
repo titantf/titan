@@ -117,7 +117,7 @@ function ItemWant({ onPick }: { onPick: (want: DraftWant) => void }) {
 							{results.map((item) => (
 								<li key={item.defindex}>
 									<button
-										className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring"
+										className="hover:bg-accent focus-visible:ring-ring flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors outline-none focus-visible:ring-3"
 										onClick={() =>
 											onPick({ item, kind: "item", quality: quality || null })
 										}
@@ -129,7 +129,7 @@ function ItemWant({ onPick }: { onPick: (want: DraftWant) => void }) {
 												tone={qualityColor(quality || undefined)}
 											/>
 										</span>
-										<span className="min-w-0 truncate font-medium text-sm">
+										<span className="min-w-0 truncate text-sm font-medium">
 											{item.name}
 										</span>
 									</button>
@@ -244,7 +244,7 @@ export function WantPicker({
 				<div aria-label="Kind" className="flex flex-wrap gap-1.5" role="group">
 					{KINDS.map((entry) => (
 						<Choice
-							className="h-9 px-3 font-medium text-sm"
+							className="h-9 px-3 text-sm font-medium"
 							key={entry.id}
 							on={kind === entry.id}
 							onClick={() => setKind(entry.id)}

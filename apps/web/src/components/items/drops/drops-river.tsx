@@ -66,11 +66,11 @@ function EmptyRiver({
 }) {
 	const narrowed = filters.how !== null || filters.quality !== null;
 	return (
-		<div className="space-y-3 rounded-3xl bg-card p-6 text-center">
+		<div className="bg-card space-y-3 rounded-3xl p-6 text-center">
 			<p className="font-semibold">
 				{narrowed ? "Nothing matches these filters" : "Nothing notable yet"}
 			</p>
-			<p className="mx-auto max-w-prose text-muted-foreground text-sm">
+			<p className="text-muted-foreground mx-auto max-w-prose text-sm">
 				{filters.quality
 					? `No item of ${filters.quality} quality or better was found this way in the last ${DROP_FEED_DAYS} days.`
 					: `This view lists ${NOTABLE_MIN_QUALITY} and better items, and everything that comes out of a chest, from the last ${DROP_FEED_DAYS} days.`}
@@ -161,7 +161,7 @@ export function DropsRiver({
 				<LoadMore query={query} />
 			)}
 			{feed.pollError ? (
-				<p className="text-center text-muted-foreground text-xs" role="status">
+				<p className="text-muted-foreground text-center text-xs" role="status">
 					New drops are not arriving right now. The page keeps trying.
 				</p>
 			) : null}

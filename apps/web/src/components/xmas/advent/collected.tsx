@@ -37,7 +37,7 @@ function StreakLine({
 		return null;
 	}
 	return (
-		<p className="mt-2 text-muted-foreground text-sm">
+		<p className="text-muted-foreground mt-2 text-sm">
 			{intact
 				? `You have opened every door since door ${from}.`
 				: `Your run from door ${from} ended with a missed door.`}
@@ -64,7 +64,7 @@ export function TodayBar({
 }) {
 	const canOpen = door.state === "ready" && viewer !== null && !viewer.banned;
 	return (
-		<div className="sticky top-[env(safe-area-inset-top)] z-20 -mx-4 mb-3 flex items-center justify-between gap-3 bg-background px-4 py-2 md:hidden">
+		<div className="bg-background sticky top-[env(safe-area-inset-top)] z-20 -mx-4 mb-3 flex items-center justify-between gap-3 px-4 py-2 md:hidden">
 			<p className="min-w-0 truncate text-sm">
 				<span className="font-bold">Today: door {door.day}</span>{" "}
 				<span className="text-muted-foreground">
@@ -102,7 +102,7 @@ export function Collected({
 		<section aria-labelledby="advent-collected" className="mt-6">
 			<div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
 				<h2
-					className="font-display font-extrabold text-xl uppercase leading-none"
+					className="font-display text-xl leading-none font-extrabold uppercase"
 					id="advent-collected"
 				>
 					What you have collected
@@ -123,8 +123,8 @@ export function Collected({
 				<StreakLine hasKeepsake={calendar.streakKeepsake} viewer={viewer} />
 			) : null}
 			{viewer?.keepsake ? (
-				<div className="mt-3 rounded-2xl bg-tint p-4">
-					<p className="mb-2 font-semibold text-sm">Your keepsake</p>
+				<div className="bg-tint mt-3 rounded-2xl p-4">
+					<p className="mb-2 text-sm font-semibold">Your keepsake</p>
 					<RewardList parts={viewer.keepsake} />
 				</div>
 			) : null}

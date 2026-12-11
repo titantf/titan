@@ -179,7 +179,7 @@ export function ChannelView({
 							</div>
 						) : null}
 						{ready && entries.length === 0 ? (
-							<p className="py-10 text-center text-muted-foreground text-sm">
+							<p className="text-muted-foreground py-10 text-center text-sm">
 								No messages yet. Say hi!
 							</p>
 						) : null}

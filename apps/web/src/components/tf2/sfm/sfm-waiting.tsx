@@ -30,8 +30,8 @@ export function SfmWaiting() {
 				</div>
 				<div className="min-w-0 space-y-3">
 					{STEPS.map((step, index) => (
-						<section className="rounded-2xl bg-muted/50 p-3 sm:p-4" key={step}>
-							<h2 className="flex items-center gap-2.5 font-display font-extrabold text-lg uppercase leading-none">
+						<section className="bg-muted/50 rounded-2xl p-3 sm:p-4" key={step}>
+							<h2 className="font-display flex items-center gap-2.5 text-lg leading-none font-extrabold uppercase">
 								<span className="size-7 rounded-full" {...SKULLET_BLOCK} />
 								{`${index + 1} ${step}`}
 							</h2>
@@ -71,7 +71,7 @@ export function SfmStageWait({ line }: { line: string }) {
 				width="100%"
 			/>
 			<span
-				className="absolute bottom-3 left-3 rounded-lg bg-black/55 px-2.5 py-1.5 font-medium text-sm text-white tabular-nums"
+				className="absolute bottom-3 left-3 rounded-lg bg-black/55 px-2.5 py-1.5 text-sm font-medium text-white tabular-nums"
 				role="status"
 			>
 				{line}

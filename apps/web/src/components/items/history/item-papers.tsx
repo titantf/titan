@@ -62,8 +62,8 @@ function DateText({ iso }: { iso: string }) {
 
 function Figure({ label, children }: { label: string; children: ReactNode }) {
 	return (
-		<div className="min-w-0 rounded-2xl bg-tint px-3 py-2.5 sm:px-4">
-			<dd className="truncate font-display font-extrabold text-2xl uppercase tabular-nums leading-tight sm:text-3xl">
+		<div className="bg-tint min-w-0 rounded-2xl px-3 py-2.5 sm:px-4">
+			<dd className="font-display truncate text-2xl leading-tight font-extrabold uppercase tabular-nums sm:text-3xl">
 				{children}
 			</dd>
 			<dt className="text-muted-foreground text-xs">{label}</dt>
@@ -78,7 +78,7 @@ function StateLine({ history }: { history: ItemHistory }) {
 		<div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
 			<span
 				className={cn(
-					"rounded-full px-2.5 py-0.5 font-semibold text-xs",
+					"rounded-full px-2.5 py-0.5 text-xs font-semibold",
 					state.chip
 				)}
 			>
@@ -96,7 +96,7 @@ function StateLine({ history }: { history: ItemHistory }) {
 			</span>
 			{kind === "listed" ? (
 				<Link
-					className="font-semibold text-brand-text hover:underline"
+					className="text-brand-text font-semibold hover:underline"
 					href={`/market/${history.item.id}` as Route}
 				>
 					See the listings
@@ -114,7 +114,7 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 	const { item, serial, stats } = history;
 	return (
 		<section
-			className="relative overflow-hidden rounded-3xl bg-card p-4 sm:p-7"
+			className="bg-card relative overflow-hidden rounded-3xl p-4 sm:p-7"
 			style={qualityVar(item.quality)}
 		>
 			<div
@@ -136,16 +136,16 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 				</div>
 				<div className="min-w-0 flex-1 space-y-3">
 					<div>
-						<p className="font-semibold text-muted-foreground text-xs uppercase tracking-wide">
+						<p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
 							Item history
 						</p>
-						<h1 className="font-display font-extrabold text-[clamp(2.75rem,15vw,5.25rem)] uppercase tabular-nums leading-[0.9]">
+						<h1 className="font-display text-[clamp(2.75rem,15vw,5.25rem)] leading-[0.9] font-extrabold uppercase tabular-nums">
 							{formatSerial(serial)}
 						</h1>
 					</div>
 					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
 						<QualityChip quality={item.quality} />
-						<span className="min-w-0 font-semibold text-lg leading-tight">
+						<span className="min-w-0 text-lg leading-tight font-semibold">
 							<ColouredText text={item.name} />
 						</span>
 						{item.type ? (
@@ -167,7 +167,7 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 				</Figure>
 			</dl>
 			{stats.complete ? null : (
-				<p className="relative mt-3 max-w-prose text-muted-foreground text-sm">
+				<p className="text-muted-foreground relative mt-3 max-w-prose text-sm">
 					This copy is older than the item history. It was first seen on{" "}
 					<DateText iso={stats.foundAt} />; what happened to it before that was
 					not recorded.
