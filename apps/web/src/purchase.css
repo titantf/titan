@@ -187,23 +187,23 @@
 	@keyframes buy-stamp {
 		0% {
 			opacity: 0;
-			scale: 2.3;
 			rotate: -17deg;
+			scale: 2.3;
 			/* Accelerating into the slam. */
 			animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5);
 		}
 		12% {
 			opacity: 1;
-			scale: 0.9;
 			rotate: -7deg;
+			scale: 0.9;
 			animation-timing-function: var(--micro-out);
 		}
 		20% {
 			scale: 1.05;
 		}
 		28% {
-			scale: 1;
 			rotate: -8deg;
+			scale: 1;
 		}
 		82% {
 			opacity: 1;

@@ -146,13 +146,13 @@
 	@keyframes unbox-crate-in {
 		from {
 			opacity: 0;
-			translate: 0 -40px;
 			scale: 0.96 1.06;
+			translate: 0 -40px;
 		}
 		60% {
 			opacity: 1;
-			translate: 0 0;
 			scale: 1.07 0.92;
+			translate: 0 0;
 		}
 		to {
 			scale: 1;
@@ -160,12 +160,12 @@
 	}
 	@keyframes unbox-knock-1 {
 		20% {
-			translate: 0 -3px;
 			rotate: -2deg;
+			translate: 0 -3px;
 		}
 		45% {
-			translate: 0 0;
 			rotate: 1.5deg;
+			translate: 0 0;
 		}
 		70% {
 			rotate: -0.8deg;
@@ -176,14 +176,14 @@
 			scale: 1.03 0.95;
 		}
 		38% {
-			translate: 0 -10px;
 			rotate: 3deg;
 			scale: 0.98 1.03;
+			translate: 0 -10px;
 		}
 		60% {
-			translate: 0 0;
 			rotate: -2.5deg;
 			scale: 1.04 0.95;
+			translate: 0 0;
 		}
 		80% {
 			rotate: 1deg;
@@ -195,14 +195,14 @@
 			scale: 1.06 0.9;
 		}
 		35% {
-			translate: 0 -20px;
 			rotate: -5deg;
 			scale: 0.96 1.06;
+			translate: 0 -20px;
 		}
 		55% {
-			translate: 0 0;
 			rotate: 4deg;
 			scale: 1.08 0.91;
+			translate: 0 0;
 		}
 		70% {
 			rotate: -2.5deg;

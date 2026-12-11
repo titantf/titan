@@ -51,8 +51,8 @@
 	@keyframes flair-bday-confetti {
 		0% {
 			opacity: 0;
-			translate: 0 -3px;
 			rotate: 0deg;
+			translate: 0 -3px;
 		}
 		20%,
 		70% {
@@ -60,8 +60,8 @@
 		}
 		100% {
 			opacity: 0;
-			translate: 0 5px;
 			rotate: 160deg;
+			translate: 0 5px;
 		}
 	}
 
@@ -73,15 +73,15 @@
 	}
 	@keyframes flair-bday-flame {
 		0% {
-			transform: scale(1, 1);
 			opacity: 1;
+			transform: scale(1, 1);
 		}
 		50% {
 			transform: scale(0.9, 1.12) skewX(-4deg);
 		}
 		100% {
-			transform: scale(1.05, 0.92) skewX(3deg);
 			opacity: 0.85;
+			transform: scale(1.05, 0.92) skewX(3deg);
 		}
 	}
 

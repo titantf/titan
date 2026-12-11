@@ -78,17 +78,17 @@
 	@keyframes bp-tierup-punch {
 		0% {
 			opacity: 0;
-			scale: 0.3;
 			rotate: -20deg;
+			scale: 0.3;
 		}
 		60% {
 			opacity: 1;
-			scale: 1.12;
 			rotate: 4deg;
+			scale: 1.12;
 		}
 		100% {
-			scale: 1;
 			rotate: 0deg;
+			scale: 1;
 		}
 	}
 }

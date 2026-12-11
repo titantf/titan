@@ -168,8 +168,8 @@
 }
 @keyframes ff-win {
 	to {
-		scale: 1.14;
 		rotate: -4deg;
+		scale: 1.14;
 	}
 }
 /* The payline: two gold nubs at the window's sides. */

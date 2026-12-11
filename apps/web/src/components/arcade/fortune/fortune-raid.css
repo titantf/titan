@@ -115,8 +115,8 @@
 @keyframes ff-loot {
 	from {
 		opacity: 0;
-		translate: -50% 1.5em;
 		scale: 0.6;
+		translate: -50% 1.5em;
 	}
 }
 .ff-crate-puff {

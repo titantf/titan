@@ -31,9 +31,9 @@
 	@keyframes unbox-deal {
 		from {
 			opacity: 0;
-			translate: 0 -36px;
 			rotate: -8deg;
 			scale: 0.6;
+			translate: 0 -36px;
 		}
 	}
 	/* The card about to turn is held up and lit; the rest step back. */
@@ -50,8 +50,8 @@
 	}
 	@keyframes unbox-charge {
 		30% {
-			translate: 0 -6px;
 			rotate: -1.5deg;
+			translate: 0 -6px;
 		}
 		45% {
 			rotate: 1.5deg;
@@ -64,9 +64,9 @@
 		}
 		90%,
 		100% {
-			translate: 0 -8px;
 			rotate: 0deg;
 			scale: 1.06;
+			translate: 0 -8px;
 		}
 	}
 
@@ -318,26 +318,26 @@
 	}
 	@keyframes unbox-pop-high {
 		0% {
-			translate: 0 -8px;
 			scale: 1.06;
+			translate: 0 -8px;
 		}
 		45% {
-			translate: 0 -10px;
 			scale: 1.16;
+			translate: 0 -10px;
 		}
 	}
 	@keyframes unbox-pop-top {
 		0% {
-			translate: 0 -8px;
 			scale: 1.06;
+			translate: 0 -8px;
 		}
 		35% {
-			translate: 0 -16px;
 			scale: 1.26;
+			translate: 0 -16px;
 		}
 		70% {
-			translate: 0 -2px;
 			scale: 0.98;
+			translate: 0 -2px;
 		}
 	}
 	@keyframes unbox-card-ring {

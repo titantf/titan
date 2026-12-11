@@ -170,16 +170,16 @@
 	@keyframes bp-stamp {
 		0% {
 			opacity: 0;
-			scale: 2.2;
 			rotate: -16deg;
+			scale: 2.2;
 		}
 		55% {
 			opacity: 1;
 			scale: 0.92;
 		}
 		100% {
-			scale: 1;
 			rotate: -5deg;
+			scale: 1;
 		}
 	}
 

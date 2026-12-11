@@ -196,16 +196,16 @@
 	@keyframes bp-lock-off {
 		0% {
 			opacity: 1;
-			translate: 0 0;
 			rotate: 0deg;
+			translate: 0 0;
 		}
 		35% {
 			rotate: -22deg;
 		}
 		100% {
 			opacity: 0;
-			translate: 0.4rem -1.2rem;
 			rotate: 30deg;
+			translate: 0.4rem -1.2rem;
 		}
 	}
 }

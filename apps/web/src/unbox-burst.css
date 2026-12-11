@@ -29,13 +29,13 @@
 	}
 	@keyframes unbox-lid-fly {
 		25% {
-			translate: -4px -56px;
 			rotate: -14deg;
+			translate: -4px -56px;
 		}
 		100% {
-			translate: -70px -300px;
-			rotate: -75deg;
 			opacity: 0;
+			rotate: -75deg;
+			translate: -70px -300px;
 		}
 	}
 	@keyframes unbox-body-give {
@@ -48,8 +48,8 @@
 		}
 		100% {
 			opacity: 0;
-			translate: 0 14px;
 			scale: 0.92 0.9;
+			translate: 0 14px;
 		}
 	}
 	@keyframes unbox-glow-blow {
