@@ -135,6 +135,8 @@ say "TF2 $(grep -m1 PatchVersion $TF/steam.inf | tr -dc '0-9.')"
 # ------------------------------------------------------------------ 2+3. runtime
 export VENDOR_CACHE=$R/vendor-cache
 bash "$G/scripts/vendor.sh" install "$TF" >>"$LOG" 2>&1 || { say "vendor install FAILED (see $LOG)"; exit 1; }
+# Metamod loads SourceMod through this file; vendor.sh copies only the metamod binaries, not it.
+printf '"Metamod Plugin"\n{\n\t"alias"\t\t"sourcemod"\n\t"file"\t\t"addons/sourcemod/bin/sourcemod_mm"\n}\n' > "$TF/addons/metamod/sourcemod.vdf"
 
 # ------------------------------------------------------------------ 4. plugins
 BUILD=$R/build
