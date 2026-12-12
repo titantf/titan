@@ -74,7 +74,8 @@ function hash(text: string): number {
 }
 
 const HEX = /^#?(?<hex>[0-9a-f]{6})$/iu;
-const RGB = /^[Rr][Gg][Bb]\(\s*(?<red>\d+)[\s,]+(?<green>\d+)[\s,]+(?<blue>\d+)\s*\)$/u;
+const RGB =
+	/^[Rr][Gg][Bb]\(\s*(?<red>\d+)[\s,]+(?<green>\d+)[\s,]+(?<blue>\d+)\s*\)$/u;
 
 /** "#aabbcc", "aabbcc" or "rgb(r g b)" to "#aabbcc"; anything else to null. */
 function parseHex(value: string | undefined): string | null {
