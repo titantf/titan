@@ -103,6 +103,7 @@ if [[ "${TITAN_SETUP_INNER:-}" != 1 ]]; then
 		$([[ $RESTART == yes ]] && echo --restart) $([[ $RESTART == no ]] && echo --no-restart)
 fi
 G=$SRC/game
+cd /   # tf2 steps run from here: the caller's folder may be closed to tf2 (find, vendor.sh)
 COMMIT=$(git -C "$SRC" rev-parse --short=12 HEAD)
 say "titan $COMMIT ($REF)"
 
