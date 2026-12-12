@@ -88,6 +88,9 @@ TITAN_MAP_CAP_GB=15
 TITAN_MIN_FREE_PCT=20
 TITAN_MAP_MAX_MB=600
 TITAN_MAPFETCH_PORT=27080
+# 1 = titan-lock holds sv_cheats, sv_allowupload, sv_allowdownload 0 and map server commands off
+# (titan-server turns uploads, downloads and point_servercommand on). 0 only for a production server.
+TITAN_LOCK=1
 EOF
 }
 if [[ ! -f $ENV ]]; then
@@ -144,8 +147,11 @@ rm -rf "$BUILD.new"; mkdir -p "$BUILD.new/plugins"
 bash "$G/scripts/vendor.sh" fetch compiler "$BUILD.new/sm" >>"$LOG" 2>&1
 SPCOMP=$BUILD.new/sm/addons/sourcemod/scripting/spcomp64
 INC=$BUILD.new/sm/addons/sourcemod/scripting/include
-"$SPCOMP" "$G/server/plugins/titan-mapfetch.sp" -i"$INC" -i"$G/tf/addons/sourcemod/scripting/include" -E -O2 -v0 \
-	-o"$BUILD.new/plugins/titan-mapfetch.smx" >>"$LOG" 2>&1 || { say "titan-mapfetch compile FAILED (see $LOG)"; exit 1; }
+own=(titan-mapfetch); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-lock)
+for p in "${own[@]}"; do
+	"$SPCOMP" "$G/server/plugins/$p.sp" -i"$INC" -i"$G/tf/addons/sourcemod/scripting/include" -E -O2 -v0 \
+		-o"$BUILD.new/plugins/$p.smx" >>"$LOG" 2>&1 || { say "$p compile FAILED (see $LOG)"; exit 1; }
+done
 list=()
 for p in $TITAN_PLUGINS; do
 	[[ $p =~ ^titan-[a-z0-9-]+$ ]] || { say "bad plugin name $p"; exit 2; }

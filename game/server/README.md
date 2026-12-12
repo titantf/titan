@@ -45,6 +45,14 @@ run `setup.sh` again.
 | `TITAN_MIN_FREE_PCT` | `20` | share of the disk that stays free after a download |
 | `TITAN_MAP_MAX_MB` | `600` | biggest single map download (compressed) |
 | `TITAN_API_URL` | unset | Game API base URL, used with `secrets/api-token` |
+| `TITAN_LOCK` | `1` | load `titan-lock` (below); `0` only on a production server that wants sprays and map server commands |
+
+### Lock-down
+
+titan-server sets `sv_allowupload 1`, `sv_allowdownload 1` and `sv_allow_point_servercommand always`
+on every map. That fits production, not an open test server that loads community maps from FastDL.
+`titan-lock` (`plugins/titan-lock.sp`) hooks those cvars and `sv_cheats` and puts them straight back
+to `0`, `0`, `disallow` and `0`, logging once per map when something changed them.
 
 ### The Game API key
 
