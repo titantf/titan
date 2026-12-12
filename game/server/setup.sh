@@ -180,7 +180,8 @@ cp -rn "$BUILD/sm/cfg/sourcemod" "$TF/cfg/" 2>/dev/null || true
 S=$R/secrets
 mkdir -p "$S" "$R/admins" "$R/state"; chmod 700 "$S"
 umask 077
-[[ -s $S/rcon ]] || tr -dc 'a-z0-9' </dev/urandom | head -c 32 > "$S/rcon"
+# (not tr </dev/urandom | head: tr dies of SIGPIPE and pipefail stops the script)
+[[ -s $S/rcon ]] || python3 -c 'import secrets; print(secrets.token_hex(16), end="")' > "$S/rcon"
 [[ -e $S/join ]] || : > "$S/join"   # empty = open server, no join password (Jia Wei, 12 Dec 2026)
 { echo "sv_password \"$(cat "$S/join")\""; echo "rcon_password \"$(cat "$S/rcon")\""; } > "$TF/cfg/titan-secrets.cfg"
 chown tf2:tf2 "$TF/cfg/titan-secrets.cfg"; chmod 600 "$TF/cfg/titan-secrets.cfg"
@@ -336,7 +337,7 @@ systemctl restart titan-mapfetch.service
 systemctl start titan-tf2-update.timer
 
 # ------------------------------------------------------------------ 8. (re)start the game
-humans() { python3 "$R/bin/rcon.py" 127.0.0.1 "$TITAN_PORT" "$S/rcon" status 2>/dev/null | sed -n 's/^players *: *\([0-9]*\) humans.*/\1/p' | head -1; }
+humans() { { python3 "$R/bin/rcon.py" 127.0.0.1 "$TITAN_PORT" "$S/rcon" status 2>/dev/null || true; } | sed -n 's/^players *: *\([0-9]*\) humans.*/\1/p;T;q'; }
 if ! systemctl is-active -q titan-tf2.service; then
 	systemctl start titan-tf2.service; say "started titan-tf2"
 elif [[ $RESTART == no ]]; then
