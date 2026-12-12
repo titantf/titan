@@ -37736,7 +37736,7 @@
 									"username": {
 										"type": "string",
 										"maxLength": 32,
-										"pattern": "^[a-z0-9]*$"
+										"pattern": "^[A-Za-z0-9]*$"
 									}
 								}
 							}
@@ -38105,7 +38105,7 @@
 									"customUrl": {
 										"type": "string",
 										"maxLength": 32,
-										"pattern": "^[a-z0-9]*$"
+										"pattern": "^[A-Za-z0-9]*$"
 									},
 									"nameColor": {
 										"anyOf": [
@@ -39651,12 +39651,12 @@
 												"icon": {
 													"default": "fas fa-star",
 													"type": "string",
-													"pattern": "^[a-z0-9 _-]{0,64}$"
+													"pattern": "^[A-Za-z0-9 _-]{0,64}$"
 												},
 												"iconBg": {
 													"default": "",
 													"type": "string",
-													"pattern": "^[a-z0-9 _-]{0,64}$"
+													"pattern": "^[A-Za-z0-9 _-]{0,64}$"
 												},
 												"text": {
 													"type": "string",
@@ -39944,12 +39944,12 @@
 												"icon": {
 													"default": "fas fa-star",
 													"type": "string",
-													"pattern": "^[a-z0-9 _-]{0,64}$"
+													"pattern": "^[A-Za-z0-9 _-]{0,64}$"
 												},
 												"iconBg": {
 													"default": "",
 													"type": "string",
-													"pattern": "^[a-z0-9 _-]{0,64}$"
+													"pattern": "^[A-Za-z0-9 _-]{0,64}$"
 												},
 												"text": {
 													"type": "string",
@@ -84402,7 +84402,7 @@
 						"required": true,
 						"schema": {
 							"type": "string",
-							"pattern": "^[a-z0-9]{7,24}$"
+							"pattern": "^[A-Za-z0-9]{7,24}$"
 						}
 					}
 				]
@@ -94968,7 +94968,7 @@
 							"type": "string",
 							"minLength": 1,
 							"maxLength": 64,
-							"pattern": "^[a-z0-9-_]+$"
+							"pattern": "^[A-Za-z0-9-_]+$"
 						}
 					}
 				]
@@ -127642,7 +127642,7 @@
 									"icon": {
 										"type": "string",
 										"maxLength": 64,
-										"pattern": "^[a-z0-9 -]*$"
+										"pattern": "^[A-Za-z0-9 -]*$"
 									},
 									"title": {
 										"type": "string"
@@ -127833,7 +127833,7 @@
 									"icon": {
 										"type": "string",
 										"maxLength": 64,
-										"pattern": "^[a-z0-9 -]*$"
+										"pattern": "^[A-Za-z0-9 -]*$"
 									},
 									"title": {
 										"type": "string"
