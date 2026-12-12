@@ -18,7 +18,7 @@ v=$(ver | tr -d '.')
 up=$(curl -fsS -m 20 "https://api.steampowered.com/ISteamApps/UpToDateCheck/v1/?appid=440&version=$v" | jq -r '.response.up_to_date' 2>/dev/null)
 [ "$up" = "true" ] && exit 0
 [ "$up" = "false" ] || { say "steam check failed ($up)"; exit 0; }
-n=$(python3 $R/bin/players.py 127.0.0.1 "$PORT" 2>/dev/null)   # public query: titan-server blanks rcon_password
+n=$(python3 $R/bin/players.py local "$PORT" 2>/dev/null)   # public query: titan-server blanks rcon_password
 if [ "${n:-0}" -gt 0 ] 2>/dev/null; then say "update waiting: $n players on"; exit 0; fi
 say "out of date ($(ver)), restarting to update"
 exec 9>&-   # free the lock: the --boot update takes it again

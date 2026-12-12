@@ -340,7 +340,7 @@ systemctl start titan-tf2-update.timer
 
 # ------------------------------------------------------------------ 8. (re)start the game
 # public server query, not RCON: titan-server blanks rcon_password every minute
-humans() { python3 "$R/bin/players.py" 127.0.0.1 "$TITAN_PORT" 2>/dev/null || true; }
+humans() { python3 "$R/bin/players.py" local "$TITAN_PORT" 2>/dev/null || true; }
 if ! systemctl is-active -q titan-tf2.service; then
 	systemctl start titan-tf2.service; say "started titan-tf2"
 elif [[ $RESTART == no ]]; then
