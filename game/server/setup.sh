@@ -163,7 +163,8 @@ want=" titan-mapfetch.smx "
 for f in "$BUILD"/plugins/*.smx; do cp -f "$f" "$SM/plugins/"; want+="$(basename "$f") "; done
 for p in $TITAN_SM_STOCK; do
 	s=$BUILD/sm/addons/sourcemod/plugins/$p.smx
-	[[ -f $s ]] && { cp -f "$s" "$SM/plugins/"; want+="$p.smx "; } || say "stock plugin $p not in SourceMod: skipped"
+	[[ -f $s ]] || s=$BUILD/sm/addons/sourcemod/plugins/disabled/$p.smx   # mapchooser, nominations, rockthevote ship here
+	[[ -f $s ]] &&{ cp -f "$s" "$SM/plugins/"; want+="$p.smx "; } || say "stock plugin $p not in SourceMod: skipped"
 done
 for f in "$SM"/plugins/*.smx; do
 	[[ $want == *" $(basename "$f") "* ]] || { mv -f "$f" "$SM/plugins/disabled/"; say "disabled $(basename "$f")"; }
