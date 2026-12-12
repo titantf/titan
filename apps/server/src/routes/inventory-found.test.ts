@@ -141,6 +141,12 @@ describe("found-items inbox routes", () => {
 	test("rejects malformed ids and too many ids", async () => {
 		const bad = await call("POST", "/found/seen", alice, { ids: ["$where"] });
 		expect(bad.status).toBe(400);
+		// Look-alike letters (long s, Kelvin sign) must not pass as s or k.
+		for (const id of ["derived:item:\u017f", "derived:item:\u212a"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: two calls, order does not matter
+			const res = await call("POST", "/found/seen", alice, { ids: [id] });
+			expect(res.status).toBe(400);
+		}
 		const many = Array.from({ length: 51 }, () => "a".repeat(24));
 		expect(
 			(await call("POST", "/found/seen", alice, { ids: many })).status

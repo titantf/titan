@@ -40,7 +40,7 @@ const foundListSchema: z.ZodType<FoundList> = z.object({
 const foundIdSchema = z
 	.string()
 	.regex(
-		/^(?:[a-f\d]{24}|derived:(?:item|flair):[\w:-]{1,64})$/iu,
+		/^(?:[A-Fa-f\d]{24}|derived:(?:item|flair):[\w:-]{1,64})$/u,
 		"Invalid id"
 	);
 

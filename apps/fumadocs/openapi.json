@@ -70778,7 +70778,7 @@
 										"type": "array",
 										"items": {
 											"type": "string",
-											"pattern": "^(?:[a-f\\d]{24}|derived:(?:item|flair):[\\w:-]{1,64})$"
+											"pattern": "^(?:[A-Fa-f\\d]{24}|derived:(?:item|flair):[\\w:-]{1,64})$"
 										}
 									}
 								},

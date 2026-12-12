@@ -21,6 +21,9 @@ describe("orderQuantity", () => {
 			"abc",
 			"1e400",
 			"NaN",
+			"1e2",
+			"0x10",
+			"+5",
 			String(BUY_ORDER_MAX_QUANTITY + 1),
 		]) {
 			expect(orderQuantity(input)).toBeNull();
