@@ -261,7 +261,7 @@ chmod 644 "$TF/cfg/server.cfg" "$TF/cfg/mapcycle.txt"
 
 # ------------------------------------------------------------------ 6. tools, map helper, rotation maps
 mkdir -p "$R/bin"
-install -m 755 "$G/server/mapfetch.py" "$G/server/tf2-update.sh" "$G/server/rcon.py" "$R/bin/"
+install -m 755 "$G/server/mapfetch.py" "$G/server/tf2-update.sh" "$G/server/rcon.py" "$G/server/players.py" "$R/bin/"
 mkdir -p "$TF/maps"; chown tf2:tf2 "$TF/maps"
 say "fetching the rotation's maps"
 sudo -u tf2 python3 "$R/bin/mapfetch.py" rotation 2>>"$LOG" | while read -r l; do say "  $l"; done || true
@@ -339,7 +339,8 @@ systemctl restart titan-mapfetch.service
 systemctl start titan-tf2-update.timer
 
 # ------------------------------------------------------------------ 8. (re)start the game
-humans() { { python3 "$R/bin/rcon.py" 127.0.0.1 "$TITAN_PORT" "$S/rcon" status 2>/dev/null || true; } | sed -n 's/^players *: *\([0-9]*\) humans.*/\1/p;T;q'; }
+# public server query, not RCON: titan-server blanks rcon_password every minute
+humans() { python3 "$R/bin/players.py" 127.0.0.1 "$TITAN_PORT" 2>/dev/null || true; }
 if ! systemctl is-active -q titan-tf2.service; then
 	systemctl start titan-tf2.service; say "started titan-tf2"
 elif [[ $RESTART == no ]]; then
