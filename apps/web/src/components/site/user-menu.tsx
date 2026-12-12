@@ -53,7 +53,6 @@ import {
 	AccountSubmenus,
 	MENU_ROW,
 	MENU_TILE,
-	SHEET_GRIP_FILL,
 } from "./account-links";
 import { BalanceTiles } from "./balances";
 import { useSetAccent } from "./look-sync";
@@ -328,10 +327,7 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 	return (
 		<Dialog onOpenChange={setOpen} open={open}>
 			<DialogTrigger render={trigger}>{face}</DialogTrigger>
-			<DialogContent
-				className={cn("gap-2.5 px-3 pt-5", SHEET_GRIP_FILL)}
-				showCloseButton={false}
-			>
+			<DialogContent className="gap-2.5 px-3 pt-5" showCloseButton={false}>
 				<DialogTitle className="sr-only">Account</DialogTitle>
 				<div className="bg-muted rounded-2xl p-2">
 					<Link

@@ -1,19 +1,29 @@
 "use client";
 
 import { cn } from "cn";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 /**
  * The credenza part of the dialogs (as in Ryu's dialog.tsx): on a phone
  * every dialog is a drawer from the bottom of the screen (styles in
- * motion.css, `.drawer-on-phone`). This is its handle. Pulling the handle or
+ * sheet-motion.css, `.drawer-on-phone`). This is its handle. Pulling the handle or
  * the dialog's header down follows the finger, and letting go far or fast
  * enough closes the dialog, like a native sheet. Hidden from 640px up.
  *
  * `onDismiss` closes the dialog; without it (alert dialogs, which must be
  * answered) the handle only shows and nothing can be swiped away.
+ *
+ * `children` (the dialog's close button) sit at the handle's right end: the
+ * handle stays pinned while the drawer's content scrolls, so they stay in
+ * reach (sheet-motion.css, `.drawer-on-phone`).
  */
-export function DrawerGrip({ onDismiss }: { onDismiss?: () => void }) {
+export function DrawerGrip({
+	onDismiss,
+	children,
+}: {
+	onDismiss?: () => void;
+	children?: ReactNode;
+}) {
 	const grip = useRef<HTMLDivElement>(null);
 	const dismiss = useRef(onDismiss);
 	dismiss.current = onDismiss;
@@ -28,14 +38,17 @@ export function DrawerGrip({ onDismiss }: { onDismiss?: () => void }) {
 
 	return (
 		<div
-			aria-hidden="true"
 			className={cn(
 				"drawer-grip sticky top-0 z-10 -mt-2 -mb-2 flex h-6 w-28 cursor-grab touch-none justify-self-center pt-1 sm:hidden",
 				!onDismiss && "cursor-default touch-auto"
 			)}
 			ref={grip}
 		>
-			<span className="mx-auto h-1.5 w-12 rounded-full bg-muted-foreground/30" />
+			<span
+				aria-hidden="true"
+				className="mx-auto h-1.5 w-12 rounded-full bg-muted-foreground/30"
+			/>
+			{children}
 		</div>
 	);
 }
@@ -68,7 +81,8 @@ function attachSwipe(
 			return false;
 		}
 		if (grip?.contains(target)) {
-			return true;
+			// The close button on the handle is pressed, not pulled.
+			return !target.closest(INTERACTIVE);
 		}
 		// The header pulls too, while the content is scrolled to its top.
 		return (

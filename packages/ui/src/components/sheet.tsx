@@ -39,6 +39,11 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
  * A sheet floats as a card: the shared gap (`--sheet-gap`, plus the home
  * indicator at the bottom) from the screen edges and all four corners
  * rounded (`--sheet-radius`), on every side (styles/sheet-motion.css).
+ *
+ * A bottom sheet is at most half the screen (Jia Wei, 12 Dec 2026: no
+ * drawer is ever page-tall) and scrolls inside. For a pinned header and
+ * footer, put the content between them in a `min-h-0 flex-1 overflow-y-auto`
+ * part; otherwise the whole sheet scrolls.
  */
 function SheetContent({
 	className,
@@ -58,7 +63,7 @@ function SheetContent({
 			<SheetOverlay />
 			<SheetPrimitive.Popup
 				className={cn(
-					"fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-popover-foreground text-sm motion-sheet shadow-lg data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=bottom]:inset-x-(--sheet-gap) data-[side=top]:inset-x-(--sheet-gap) data-[side=left]:top-(--sheet-gap) data-[side=right]:top-(--sheet-gap) data-[side=left]:bottom-(--sheet-gap-bottom) data-[side=right]:bottom-(--sheet-gap-bottom) data-[side=top]:top-(--sheet-gap) data-[side=right]:right-(--sheet-gap) data-[side=bottom]:bottom-(--sheet-gap-bottom) data-[side=left]:left-(--sheet-gap) data-[side=bottom]:h-auto data-[side=top]:h-auto data-[side=left]:w-3/4 data-[side=right]:w-3/4 overflow-hidden rounded-(--sheet-radius) border data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
+					"fixed z-50 flex flex-col gap-4 bg-popover bg-clip-padding text-popover-foreground text-sm motion-sheet shadow-lg data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] data-[side=bottom]:data-ending-style:translate-y-[2.5rem] data-[side=bottom]:data-starting-style:translate-y-[2.5rem] data-[side=top]:data-ending-style:translate-y-[-2.5rem] data-[side=top]:data-starting-style:translate-y-[-2.5rem] data-[side=bottom]:inset-x-(--sheet-gap) data-[side=top]:inset-x-(--sheet-gap) data-[side=left]:top-(--sheet-gap) data-[side=right]:top-(--sheet-gap) data-[side=left]:bottom-(--sheet-gap-bottom) data-[side=right]:bottom-(--sheet-gap-bottom) data-[side=top]:top-(--sheet-gap) data-[side=right]:right-(--sheet-gap) data-[side=bottom]:bottom-(--sheet-gap-bottom) data-[side=left]:left-(--sheet-gap) data-[side=bottom]:h-auto data-[side=bottom]:max-h-[50dvh] data-[side=bottom]:overflow-y-auto data-[side=bottom]:overscroll-contain data-[side=top]:h-auto data-[side=left]:w-3/4 data-[side=right]:w-3/4 overflow-hidden rounded-(--sheet-radius) border data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm",
 					className
 				)}
 				data-side={side}

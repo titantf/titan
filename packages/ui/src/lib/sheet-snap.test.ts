@@ -1,17 +1,35 @@
 import { describe, expect, test } from "bun:test";
 
-import { placeSheet, settleSheet, sheetHeights } from "./sheet-snap";
+import {
+	placeSheet,
+	settleSheet,
+	sheetHeights,
+	sheetTypingHeight,
+} from "./sheet-snap";
 
-const stops = sheetHeights(800);
+/** Two different stops, to test the settle and drag rules on their own. */
+const stops = { full: 760, half: 480 };
 
 describe("sheetHeights", () => {
-	test("full leaves a gap at the top, half is about 60% of the screen", () => {
-		expect(stops).toEqual({ full: 760, half: 480 });
+	test("the sheet rests at half the screen and never grows past it", () => {
+		expect(sheetHeights(800)).toEqual({ full: 400, half: 400 });
+		expect(sheetHeights(844)).toEqual({ full: 422, half: 422 });
 	});
 
-	test("a short screen (keyboard up) never puts half above full", () => {
-		const short = sheetHeights(300);
-		expect(short.half).toBeLessThanOrEqual(short.full);
+	test("a pull up from half only gives a little and stays at half", () => {
+		const half = sheetHeights(800);
+		expect(placeSheet(600, half)).toEqual({ height: 440, shift: 0 });
+		expect(settleSheet(600, -1, half)).not.toBe("closed");
+		expect(placeSheet(400, half)).toEqual({ height: 400, shift: 0 });
+	});
+
+	test("a short screen never puts half above the typing height", () => {
+		expect(sheetHeights(60).half).toBeLessThanOrEqual(sheetTypingHeight(60));
+	});
+
+	test("with the keyboard up it takes the room above it, less the gap", () => {
+		expect(sheetTypingHeight(420)).toBe(380);
+		expect(sheetTypingHeight(20)).toBe(0);
 	});
 });
 

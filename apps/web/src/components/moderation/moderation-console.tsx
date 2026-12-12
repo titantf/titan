@@ -3,6 +3,7 @@
 import {
 	Sheet,
 	SheetContent,
+	SheetFooter,
 	SheetHeader,
 	SheetTitle,
 } from "@hype/ui/components/sheet";
@@ -10,7 +11,7 @@ import { CheckIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import type { DialogKind } from "./moderation-detail";
-import { ModerationDetail } from "./moderation-detail";
+import { ActionBar, ModerationDetail } from "./moderation-detail";
 import { BanDialog, RemoveDialog, WarnDialog } from "./moderation-dialogs";
 import { ModerationList } from "./moderation-list";
 import { ModerationLog } from "./moderation-log";
@@ -392,14 +393,31 @@ export function ModerationConsole({ source }: { source: ModerationSource }) {
 						onOpenChange={setSheetOpen}
 						open={sheetOpen && Boolean(active)}
 					>
-						<SheetContent
-							className="max-h-[92svh] overflow-y-auto p-4 lg:hidden"
-							side="bottom"
-						>
-							<SheetHeader className="p-0">
-								<SheetTitle className="sr-only">Review item</SheetTitle>
+						{/* Half the screen: the title and the actions stay pinned
+						    while the post and its reports scroll between them. */}
+						<SheetContent className="gap-0 p-0 lg:hidden" side="bottom">
+							<SheetHeader className="py-3 pr-12 pl-4">
+								<SheetTitle>Review item</SheetTitle>
 							</SheetHeader>
-							{detail}
+							{active ? (
+								<>
+									<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
+										<ModerationDetail
+											actions={false}
+											item={active}
+											onAct={(a) => act([active.id], a)}
+											onDialog={(d) => openDialog(d, [active.id])}
+										/>
+									</div>
+									<SheetFooter className="border-t px-4 py-3">
+										<ActionBar
+											item={active}
+											onAct={(a) => act([active.id], a)}
+											onDialog={(d) => openDialog(d, [active.id])}
+										/>
+									</SheetFooter>
+								</>
+							) : null}
 						</SheetContent>
 					</Sheet>
 				</>

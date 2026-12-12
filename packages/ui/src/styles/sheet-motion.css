@@ -10,8 +10,8 @@
 /*
  * Floating sheets: every drawer, bottom sheet and side sheet floats as a card,
  * clear of the screen edges, with all four corners rounded. One gap and one
- * radius for all of them (sheet.tsx, bottom-sheet.tsx, `.drawer-on-phone` in
- * motion.css). The bottom gap adds the home indicator.
+ * radius for all of them (sheet.tsx, bottom-sheet.tsx, `.drawer-on-phone`
+ * below). The bottom gap adds the home indicator.
  */
 :root {
 	--sheet-gap: 0.5rem;
@@ -29,8 +29,10 @@
 		--sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
 		--sheet-lift: calc(var(--sheet-kb, 0px) + var(--sheet-gap-bottom));
 		bottom: var(--sheet-lift);
-		/* The script's full stop leaves 40px above; the gap below comes off it. */
-		max-height: calc(100dvh - var(--sheet-lift) - var(--sheet-gap));
+		/* Half the screen at most (12 Dec 2026: no page-tall drawers); the
+		   list scrolls inside. With the keyboard up the script gives it the
+		   room above the keyboard, less 40px; the gap below comes off it. */
+		max-height: min(50dvh, calc(100dvh - var(--sheet-lift) - var(--sheet-gap)));
 		transition:
 			height 320ms var(--sheet-ease),
 			transform 320ms var(--sheet-ease);
@@ -63,9 +65,110 @@
 	/* On the keyboard the home indicator is covered: only the gap stays. */
 	.bottom-sheet[data-keyboard] {
 		--sheet-lift: calc(var(--sheet-kb, 0px) + var(--sheet-gap));
+		max-height: calc(100dvh - var(--sheet-lift) - var(--sheet-gap));
 	}
 	/* The sheet floats above the home indicator, so the footer needs no room for it. */
 	.bottom-sheet .sheet-footer {
 		padding-bottom: 0.625rem;
+	}
+
+	/* The credenza (Ryu's dialog.tsx): on a phone every dialog and alert is a
+	   bottom drawer. It floats as a card just above the bottom edge (the gap
+	   and radius above), the full width less the gap, whatever size the
+	   dialog asked for on desktop, slides up from below, and is pulled shut by
+	   its handle (drawer-grip.tsx). `!important` because each dialog passes
+	   its own desktop size (max-w-2xl and so on), which must not apply here.
+	   Jia Wei, 12 Dec 2026: a bottom drawer is at most half the screen and its
+	   content scrolls inside it, while the handle, the header and the footer
+	   (the action buttons) stay pinned. Side sheets are not drawers: they stay
+	   full height (sheet.tsx). A flex column, not a grid, because a pinned
+	   (sticky) part of a grid can only move inside its own row. No top or
+	   bottom padding, so the pinned parts sit flush with its edges. */
+	@media (max-width: 639.98px) {
+		.drawer-on-phone {
+			top: auto !important;
+			right: var(--sheet-gap) !important;
+			bottom: var(--sheet-gap-bottom) !important;
+			left: var(--sheet-gap) !important;
+			display: flex !important;
+			flex-direction: column;
+			align-items: stretch !important;
+			width: auto !important;
+			max-width: none !important;
+			max-height: 50dvh !important;
+			padding-top: 0 !important;
+			padding-bottom: 1rem !important;
+			overflow-x: hidden !important;
+			overflow-y: auto !important;
+			border-radius: var(--sheet-radius) !important;
+			opacity: 1 !important;
+			scale: 1 !important;
+			translate: none !important;
+			transition: transform var(--panel-open-dur) var(--panel-ease);
+		}
+		.drawer-on-phone[data-starting-style],
+		.drawer-on-phone[data-ending-style] {
+			transform: translateY(calc(100% + var(--sheet-gap-bottom)));
+		}
+		.drawer-on-phone[data-ending-style] {
+			transition-duration: var(--panel-close-dur);
+		}
+		/* A pull on the header moves the drawer, not the page. */
+		.drawer-on-phone [data-slot$="-header"] {
+			touch-action: none;
+		}
+		/* The handle: pinned on top, the full width, on the drawer's colour,
+		   so content passes under it (`!important` over its own classes,
+		   which suit the padded desktop card). It ends where it did before:
+		   the header still starts 2.5rem down. */
+		.drawer-on-phone > .drawer-grip {
+			z-index: 12 !important;
+			flex-shrink: 0;
+			justify-self: stretch !important;
+			width: auto !important;
+			margin-top: 0 !important;
+			margin-bottom: 0 !important;
+			background-color: inherit;
+		}
+		/* The header stays under the handle while the content scrolls. Two
+		   side shadows fill the drawer's side padding, so nothing shows
+		   beside it as content slides under. A header with its own colour
+		   keeps it. */
+		.drawer-on-phone > [data-slot$="-header"] {
+			position: sticky;
+			top: 1.5rem;
+			z-index: 11;
+			flex-shrink: 0;
+			background-color: inherit;
+			box-shadow:
+				-1rem 0 0 var(--popover),
+				1rem 0 0 var(--popover);
+		}
+		.drawer-on-phone:not(:has(> .drawer-grip)) > [data-slot$="-header"] {
+			top: 0;
+		}
+		/* The footer (the action buttons) is pinned to the bottom edge, under
+		   the rounded corners, on a solid colour (the footer's own tint is
+		   see-through, which would show the content passing under it). */
+		.drawer-on-phone:has(> [data-slot$="-footer"], [data-drawer-footer]) {
+			padding-bottom: 0 !important;
+		}
+		.drawer-on-phone > [data-slot$="-footer"] {
+			position: sticky;
+			bottom: 0;
+			z-index: 11;
+			flex-shrink: 0;
+			padding-bottom: 1rem !important;
+			margin-bottom: 0 !important;
+			border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
+		}
+		.drawer-on-phone > [data-slot="dialog-footer"],
+		.drawer-on-phone > [data-slot="alert-dialog-footer"] {
+			background-color: color-mix(
+				in oklab,
+				var(--muted) 50%,
+				var(--popover)
+			) !important;
+		}
 	}
 }

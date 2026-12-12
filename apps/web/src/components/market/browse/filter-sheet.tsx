@@ -36,13 +36,15 @@ export function FilterSheet({
 }) {
 	return (
 		<Sheet onOpenChange={onOpenChange} open={open}>
-			{/* The shared sheet draws a border around its card: not here. */}
-			<SheetContent className="max-h-[85dvh] border-0" side="bottom">
+			{/* The shared sheet draws a border around its card: not here. It is
+			    half the screen; the filters scroll between the pinned header and
+			    buttons. */}
+			<SheetContent className="border-0" side="bottom">
 				<SheetHeader>
 					<SheetTitle>Filters</SheetTitle>
 					<SheetDescription>Every change is applied at once.</SheetDescription>
 				</SheetHeader>
-				<div className="min-h-0 flex-1 overflow-y-auto px-4">
+				<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
 					<FilterControls {...controls} stack />
 				</div>
 				<SheetFooter className="flex-row">

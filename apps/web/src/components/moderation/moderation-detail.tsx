@@ -321,10 +321,13 @@ export function ModerationDetail({
 	item,
 	onAct,
 	onDialog,
+	actions = true,
 }: {
 	item: ModItem;
 	onAct: (a: ModAction) => void;
 	onDialog: (d: DialogKind) => void;
+	/** Show the action bar under the post (off where it is pinned elsewhere). */
+	actions?: boolean;
 }) {
 	return (
 		<article aria-label={`${KIND_LABEL[item.kind]} by ${item.author.name}`}>
@@ -388,9 +391,11 @@ export function ModerationDetail({
 				</div>
 			</div>
 
-			<div className="mt-4 mb-2">
-				<ActionBar item={item} onAct={onAct} onDialog={onDialog} />
-			</div>
+			{actions ? (
+				<div className="mt-4 mb-2">
+					<ActionBar item={item} onAct={onAct} onDialog={onDialog} />
+				</div>
+			) : null}
 
 			<div className="mt-2 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
 				<section aria-label="Reports" className="rounded-xl border p-4">

@@ -126,11 +126,12 @@ export function PreviewDialog({
 			onOpenChange={(open) => (open ? null : onClose())}
 			open={Boolean(item)}
 		>
-			{/* On a phone the close button sits on the dark picture: keep it light. */}
-			<DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-3xl max-sm:[&>[data-slot=dialog-close]]:bg-black/40 max-sm:[&>[data-slot=dialog-close]]:text-white">
+			{/* On a phone the drawer is half the screen: a wide picture, the
+			    details scroll under it and the unlock button stays pinned. */}
+			<DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-3xl">
 				{item ? (
 					<div className="grid sm:grid-cols-[1.1fr_1fr]">
-						<div className="relative aspect-square bg-[#4a1d19] sm:aspect-auto sm:min-h-[30rem]">
+						<div className="relative aspect-[16/10] bg-[#4a1d19] sm:aspect-auto sm:min-h-[30rem]">
 							{live3d ? (
 								<Wardrobe3D
 									item={item}
@@ -158,7 +159,10 @@ export function PreviewDialog({
 								owned={owned}
 								rate={rate}
 							/>
-							<div className="mt-auto">
+							<div
+								className="max-sm:bg-popover mt-auto max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-6 max-sm:-mb-6 max-sm:px-6 max-sm:pt-3 max-sm:pb-4"
+								data-drawer-footer=""
+							>
 								<UnlockAction
 									item={item}
 									onUnlock={() => onUnlock(item)}

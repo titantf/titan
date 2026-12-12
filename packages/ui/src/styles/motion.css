@@ -159,49 +159,7 @@
 		transition-duration: var(--panel-close-dur);
 	}
 
-	/* The credenza (Ryu's dialog.tsx): on a phone every dialog and alert is a
-	   drawer. It floats as a card just above the bottom edge (the gap and
-	   radius of sheet-motion.css), the full width less the gap, whatever size
-	   the dialog asked for on desktop, slides up from below, and is pulled
-	   shut by its handle (drawer-grip.tsx). `!important` because each dialog passes
-	   its own desktop size (max-w-2xl and so on), and those must not apply
-	   here. */
-	@media (max-width: 639.98px) {
-		.drawer-on-phone {
-			top: auto !important;
-			right: var(--sheet-gap) !important;
-			bottom: var(--sheet-gap-bottom) !important;
-			left: var(--sheet-gap) !important;
-			width: auto !important;
-			max-width: none !important;
-			max-height: calc(100dvh - 2.5rem - var(--sheet-gap-bottom)) !important;
-			padding-bottom: 1rem !important;
-			border-radius: var(--sheet-radius) !important;
-			opacity: 1 !important;
-			scale: 1 !important;
-			translate: none !important;
-			transition: transform var(--panel-open-dur) var(--panel-ease);
-		}
-		.drawer-on-phone[data-starting-style],
-		.drawer-on-phone[data-ending-style] {
-			transform: translateY(calc(100% + var(--sheet-gap-bottom)));
-		}
-		.drawer-on-phone[data-ending-style] {
-			transition-duration: var(--panel-close-dur);
-		}
-		/* The footer runs to the card's bottom edge, under its rounded corners. */
-		.drawer-on-phone > [data-slot$="-footer"] {
-			padding-bottom: 1rem;
-			margin-bottom: -1rem;
-			border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
-		}
-		/* A pull on the header moves the drawer, not the page. */
-		.drawer-on-phone [data-slot$="-header"] {
-			touch-action: none;
-		}
-	}
-
-	/* The bottom sheet's motion is in sheet-motion.css. */
+	/* The bottom sheet's and the phone drawer's motion is in sheet-motion.css. */
 
 	/* A tooltip waits a moment, appears, and leaves at once. Moving from one
 	   trigger to the next (`data-instant`) shows the next one without a wait. */

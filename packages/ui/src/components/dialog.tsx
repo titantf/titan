@@ -71,8 +71,26 @@ function DialogContent({
 			>
 				{drawer ? (
 					<>
-						{/* Phones: a drawer from the bottom, with a handle to pull it shut. */}
-						<DrawerGrip onDismiss={() => swipeClose.current?.click()} />
+						{/* Phones: a drawer from the bottom, with a handle to pull it
+						    shut. The close button rides on the handle, which stays
+						    pinned while the drawer scrolls. */}
+						<DrawerGrip onDismiss={() => swipeClose.current?.click()}>
+							{showCloseButton ? (
+								<DialogPrimitive.Close
+									data-slot="dialog-close"
+									render={
+										<Button
+											className="absolute top-0 right-2"
+											size="icon-sm"
+											variant="ghost"
+										/>
+									}
+								>
+									<XIcon />
+									<span className="sr-only">Close</span>
+								</DialogPrimitive.Close>
+							) : null}
+						</DrawerGrip>
 						<DialogPrimitive.Close
 							aria-hidden="true"
 							className="hidden"
@@ -87,7 +105,10 @@ function DialogContent({
 						data-slot="dialog-close"
 						render={
 							<Button
-								className="absolute top-2 right-2"
+								className={cn(
+									"absolute top-2 right-2",
+									drawer && "max-sm:hidden"
+								)}
 								size="icon-sm"
 								variant="ghost"
 							/>

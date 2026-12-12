@@ -1,7 +1,10 @@
 /*
- * Where the bottom sheet (components/bottom-sheet.tsx) stops: half the
- * screen or nearly all of it, like Instagram's comments. Plain numbers, so
- * the rules are unit-tested without a browser.
+ * Where the bottom sheet (components/bottom-sheet.tsx) stops. Since 12 Dec
+ * 2026 (Jia Wei: no drawer is ever page-tall) it rests at half the visible
+ * screen and does not grow past it; its list scrolls inside instead. Only
+ * with the keyboard up does it take the room left above the keyboard, so the
+ * composer stays in view. Plain numbers, so the rules are unit-tested
+ * without a browser. `settleSheet` and `placeSheet` still take any two stops.
  */
 
 export type SheetStop = "half" | "full";
@@ -11,10 +14,10 @@ export interface SheetHeights {
 	half: number;
 }
 
-/** Room left above the sheet at full height, so the page still shows (px). */
+/** Room left above the sheet while the keyboard is up, so the page still shows (px). */
 export const SHEET_TOP_GAP = 40;
-/** The half stop, as a share of the visible screen (60%, as on Update Night). */
-const HALF_SHARE = 0.6;
+/** The resting height, as a share of the visible screen: at most half. */
+const HALF_SHARE = 0.5;
 /** How far ahead a release is projected, per px/ms of speed (ms). */
 const PROJECT_MS = 180;
 /** A flick down at least this fast (px/ms) from the half stop closes it. */
@@ -22,11 +25,21 @@ export const SHEET_CLOSE_SPEED = 0.55;
 /** Let go below this share of the half stop, it closes. */
 const CLOSE_SHARE = 0.6;
 
-/** The two stops for a visible screen `viewport` px tall. */
+/**
+ * The stops for a visible screen `viewport` px tall. Both are half the
+ * screen: a pull up only gives a little and springs back.
+ */
 export function sheetHeights(viewport: number): SheetHeights {
-	const full = Math.max(0, Math.round(viewport - SHEET_TOP_GAP));
-	const half = Math.min(full, Math.round(viewport * HALF_SHARE));
-	return { full, half };
+	const half = Math.min(
+		sheetTypingHeight(viewport),
+		Math.round(viewport * HALF_SHARE)
+	);
+	return { full: half, half };
+}
+
+/** The sheet's height while the keyboard is up: the room above it, less the gap. */
+export function sheetTypingHeight(viewport: number): number {
+	return Math.max(0, Math.round(viewport - SHEET_TOP_GAP));
 }
 
 /**

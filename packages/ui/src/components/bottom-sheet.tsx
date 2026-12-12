@@ -7,6 +7,7 @@ import {
 	type SheetStop,
 	settleSheet,
 	sheetHeights,
+	sheetTypingHeight,
 } from "@hype/ui/lib/sheet-snap";
 import { cn } from "cn";
 import {
@@ -21,8 +22,9 @@ import {
 
 /*
  * A sheet from the bottom of a phone screen, like Instagram's comments: it
- * opens at half height over the page, the handle (or the list, from its
- * top) pulls it up to full or down to close, a flick does the same, the
+ * opens at half the screen over the page and never grows past that (12 Dec
+ * 2026 rule: no page-tall drawers), its list scrolls inside, the handle (or
+ * the list, from its top) pulls it down to close, a flick does the same, the
  * backdrop or Esc closes it, and its footer (a composer) stays pinned on top
  * of the keyboard. The page under it keeps its scroll position. Styles:
  * `.bottom-sheet` in sheet-motion.css; stops: lib/sheet-snap.ts.
@@ -158,9 +160,11 @@ function attachGestures(
 				return;
 			}
 			const atTop = (drag.body?.scrollTop ?? 0) <= 0;
-			const { stop, typing } = live();
-			// Down from the list's top moves the sheet; so does up at half.
-			if (!((dy > 0 && atTop) || (dy < 0 && stop === "half" && !typing))) {
+			const { heights, stop, typing } = live();
+			// Down from the list's top moves the sheet; so does up at half,
+			// when there is a taller stop to go to. Otherwise the list scrolls.
+			const canGrow = stop === "half" && !typing && heights.full > heights.half;
+			if (!((dy > 0 && atTop) || (dy < 0 && canGrow))) {
 				drag.mode = "native";
 				return;
 			}
@@ -234,11 +238,12 @@ export function BottomSheet({
 	const viewport = useViewport(open);
 	const [stop, setStop] = useState<SheetStop>("half");
 	const typing = (viewport?.keyboard ?? 0) > KEYBOARD_MIN;
-	const heights = sheetHeights(
-		viewport?.height ?? (typeof window === "undefined" ? 0 : window.innerHeight)
-	);
+	const screen =
+		viewport?.height ??
+		(typeof window === "undefined" ? 0 : window.innerHeight);
+	const heights = sheetHeights(screen);
 	// With the keyboard up the sheet takes all the room that is left.
-	const rest = typing ? heights.full : heights[stop];
+	const rest = typing ? sheetTypingHeight(screen) : heights[stop];
 	const live = useRef<Live>({ heights, rest, stop, typing });
 	live.current = { heights, rest, stop, typing };
 

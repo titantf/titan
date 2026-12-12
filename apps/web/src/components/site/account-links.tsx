@@ -74,14 +74,6 @@ type Viewer = { role?: string | null } | null;
 /** A small filled square that holds a menu row's icon. */
 export const MENU_TILE =
 	"grid size-7 shrink-0 place-items-center rounded-md bg-foreground/[0.06] text-foreground/80 [&_svg]:size-4";
-/**
- * Phone sheets: the handle gets the sheet's own fill across its width and up
- * to the sheet's top edge (sticky stops at the padding, so it is pinned 8px
- * higher and its shadow fills the rest), so rows that scroll up pass under
- * it instead of showing through. The handle does not move while scrolling.
- */
-export const SHEET_GRIP_FILL =
-	"[&>.drawer-grip]:-top-2 [&>.drawer-grip]:w-full [&>.drawer-grip]:bg-popover [&>.drawer-grip]:shadow-[0_-0.75rem_0_var(--popover)]";
 /** Desktop menu rows: a little taller than the base item, room for the tile. */
 export const MENU_ROW = "gap-2.5 rounded-lg px-1.5 py-1.5";
 
@@ -306,10 +298,7 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 		return (
 			<Dialog onOpenChange={setOpen} open={open}>
 				<DialogTrigger render={trigger}>{face}</DialogTrigger>
-				<DialogContent
-					className={cn("gap-3 px-3 pt-5", SHEET_GRIP_FILL)}
-					showCloseButton={false}
-				>
+				<DialogContent className="gap-3 px-3 pt-5" showCloseButton={false}>
 					<DialogTitle className="px-2 text-lg font-bold">
 						Help and more
 					</DialogTitle>
