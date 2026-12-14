@@ -17,9 +17,20 @@
 //!
 //! `TITAN_CAPTION=custom|tinted|native` forces a mode on Windows (tests,
 //! screenshots).
+//!
+//! The main window starts hidden (`visible: false` in tauri.conf.json, on the
+//! dark `backgroundColor`) and is shown by the page's first
+//! `set_window_chrome` call, once the frame has its colours and the page its
+//! splash, so no blank frame or default caption flashes at startup.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{Manager, Runtime, State, Theme, WebviewWindow};
+
+/// Shows the window anyway if the page never reports in (a script error).
+const REVEAL_FALLBACK: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -36,6 +47,28 @@ pub enum CaptionMode {
 
 /// The mode chosen at startup (managed state).
 pub struct ChromeSlot(pub CaptionMode);
+
+/// Whether the main window has been shown at startup (managed state).
+#[derive(Default)]
+pub struct Revealed(AtomicBool);
+
+impl Revealed {
+    /// True for the first caller only.
+    pub fn claim(&self) -> bool {
+        !self.0.swap(true, Ordering::SeqCst)
+    }
+}
+
+/// Shows the window the first time it is called; true if it did.
+pub fn reveal_once<R: Runtime>(window: &WebviewWindow<R>) -> bool {
+    let first = window.try_state::<Revealed>().is_some_and(|revealed| revealed.claim());
+    if first {
+        if let Err(e) = window.show() {
+            log::warn!("cannot show the main window: {e}");
+        }
+    }
+    first
+}
 
 /// First Windows build whose DWM can colour the caption (Windows 11 21H2).
 pub const FIRST_TINTABLE_BUILD: u32 = 22000;
@@ -199,12 +232,22 @@ mod dwm {
 
 /// Picks the caption mode and prepares the main window for it (setup).
 pub fn init<R: Runtime>(window: &WebviewWindow<R>) -> CaptionMode {
+    // Before any early return below: the window must always come up.
+    window.manage(Revealed::default());
+    let fallback = window.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(REVEAL_FALLBACK).await;
+        if reveal_once(&fallback) {
+            log::warn!("the page did not set the window chrome in time; window shown anyway");
+        }
+    });
     let forced = std::env::var("TITAN_CAPTION").ok();
     let mode = choose_mode(windows_build(), cfg!(target_os = "macos"), forced.as_deref());
     match mode {
         CaptionMode::Custom => {
             if let Err(e) = window.set_decorations(false) {
                 log::warn!("cannot remove the native caption: {e}");
+                window.manage(ChromeSlot(CaptionMode::Native));
                 return CaptionMode::Native;
             }
             // Keeps the drop shadow (and the Windows 10 1px frame) around
@@ -238,7 +281,8 @@ pub fn window_chrome(slot: State<'_, ChromeSlot>) -> CaptionMode {
 
 /// Follows the app theme: `dark` for the caption glyphs (and the native title
 /// bar elsewhere), `caption` = the frame colour (`#rrggbb`) DWM paints the
-/// Windows 11 caption with, `system` = the theme follows the OS.
+/// Windows 11 caption with, `system` = the theme follows the OS. The first
+/// call also shows the window, which starts hidden.
 #[tauri::command]
 pub fn set_window_chrome<R: Runtime>(
     window: WebviewWindow<R>,
@@ -247,7 +291,19 @@ pub fn set_window_chrome<R: Runtime>(
     caption: String,
     system: Option<bool>,
 ) -> crate::error::AppResult<()> {
-    let colour = parse_colorref(&caption).ok_or_else(|| crate::error::AppError::invalid("caption must be #rrggbb"))?;
+    let applied = apply_chrome(&window, slot.0, dark, &caption, system);
+    reveal_once(&window);
+    applied
+}
+
+fn apply_chrome<R: Runtime>(
+    window: &WebviewWindow<R>,
+    mode: CaptionMode,
+    dark: bool,
+    caption: &str,
+    system: Option<bool>,
+) -> crate::error::AppResult<()> {
+    let colour = parse_colorref(caption).ok_or_else(|| crate::error::AppError::invalid("caption must be #rrggbb"))?;
     let theme = if system == Some(true) {
         None
     } else if dark {
@@ -258,8 +314,14 @@ pub fn set_window_chrome<R: Runtime>(
     // Keeps the webview's `prefers-color-scheme` on the OS while the app
     // follows the system theme.
     window.set_theme(theme)?;
+    // The colour behind the page (shown while the window grows faster than
+    // the page repaints) follows the theme too; it starts dark.
+    let (r, g, b) = ((colour & 0xff) as u8, ((colour >> 8) & 0xff) as u8, ((colour >> 16) & 0xff) as u8);
+    if let Err(e) = window.set_background_color(Some(tauri::window::Color(r, g, b, 255))) {
+        log::debug!("cannot set the window background: {e}");
+    }
     #[cfg(windows)]
-    if slot.0 == CaptionMode::Tinted {
+    if mode == CaptionMode::Tinted {
         let hwnd = window.hwnd()?.0;
         // Again once the page is up: the window icon is set (and the caption
         // painted) after setup, which brought the icon back.
@@ -274,7 +336,7 @@ pub fn set_window_chrome<R: Runtime>(
         }
     }
     #[cfg(not(windows))]
-    let _ = (slot, colour);
+    let _ = (mode, colour);
     Ok(())
 }
 
@@ -304,6 +366,14 @@ mod tests {
         assert_eq!(choose_mode(Some(19045), false, Some("tinted")), CaptionMode::Custom);
         assert_eq!(choose_mode(None, false, Some("custom")), CaptionMode::Native);
         assert_eq!(choose_mode(Some(26100), false, Some("bogus")), CaptionMode::Tinted);
+    }
+
+    #[test]
+    fn only_the_first_reveal_shows_the_window() {
+        let revealed = Revealed::default();
+        assert!(revealed.claim());
+        assert!(!revealed.claim());
+        assert!(!revealed.claim());
     }
 
     #[test]

@@ -12,7 +12,6 @@ import {
 	DropdownMenuTrigger,
 } from "@hype/ui/components/dropdown-menu";
 import {
-	ChevronsUpDownIcon,
 	CloudOffIcon,
 	ExternalLinkIcon,
 	LogInIcon,
@@ -73,7 +72,7 @@ export function SidebarAccount({
 	const avatar = shownImage(me.user.image);
 	return (
 		<DropdownMenu>
-			<DropdownMenuTrigger className="hover:bg-foreground/[0.04] data-popup-open:bg-foreground/[0.06] flex h-11 w-full items-center gap-2.5 rounded-full px-1.5 text-left transition-colors">
+			<DropdownMenuTrigger className="hover:bg-foreground/[0.04] data-popup-open:bg-foreground/[0.06] flex h-11 w-full items-center gap-2.5 rounded-full py-1.5 pr-4 pl-1.5 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring">
 				{/* The name is the visible label (axe label-content-name-mismatch);
 				    the initial in the avatar would only repeat it. */}
 				<Avatar aria-hidden className="size-8">
@@ -88,7 +87,6 @@ export function SidebarAccount({
 					<span className="sr-only">Account menu for </span>
 					{me.user.name}
 				</span>
-				<ChevronsUpDownIcon className="text-muted-foreground mr-1.5 size-4" />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent className="w-56" side="top">
 				{steamId ? (

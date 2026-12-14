@@ -179,3 +179,44 @@ textarea,
 .ln-header [data-slot="input"] {
 	border-radius: 9999px;
 }
+
+/*
+ * The sidebar's resize handle (components/sidebar-resize-handle.tsx): an
+ * 8 px grab strip over the sidebar's right edge with a 2 px line that shows
+ * on hover and turns brand-coloured on keyboard focus and while dragging.
+ */
+.ln-resize-handle {
+	position: absolute;
+	top: 0;
+	right: -4px;
+	bottom: 0;
+	z-index: 10;
+	width: 8px;
+	cursor: col-resize;
+	outline: none;
+	touch-action: none;
+}
+.ln-resize-handle::after {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 3px;
+	width: 2px;
+	content: "";
+	border-radius: 1px;
+	transition: background-color 120ms linear;
+}
+.ln-resize-handle:hover::after {
+	background: color-mix(in oklab, var(--foreground) 22%, transparent);
+}
+.ln-resize-handle:focus-visible::after,
+.ln-resize-handle[data-dragging]::after {
+	left: 2px;
+	width: 4px;
+	background: var(--brand);
+}
+/* While dragging, the pointer keeps the resize cursor anywhere in the window. */
+:root[data-sidebar-resizing],
+:root[data-sidebar-resizing] * {
+	cursor: col-resize;
+}

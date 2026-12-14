@@ -154,8 +154,11 @@ export function AccountPage() {
 						value={formatNumber(balances.tokens ?? 0)}
 					/>
 				</div>
-				<AccountNotifications unread={me.unreadNotifications} />
-				<AccountSessions />
+				{/* Side by side once the page is wide enough for both lists. */}
+				<div className="grid items-start gap-6 @6xl:grid-cols-2">
+					<AccountNotifications unread={me.unreadNotifications} />
+					<AccountSessions />
+				</div>
 			</PageBody>
 		</>
 	);

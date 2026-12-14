@@ -32,6 +32,11 @@ export function PageHeader({
 	);
 }
 
+/**
+ * The scrolling page area. It spans the whole width next to the sidebar;
+ * pages split wide content into columns with container queries (`@5xl:`)
+ * against this width, which also follows the sidebar's size.
+ */
 export function PageBody({
 	children,
 	className,
@@ -41,7 +46,11 @@ export function PageBody({
 }) {
 	return (
 		<div
-			className={cn("min-h-0 flex-1 overflow-y-auto px-8 pt-1 pb-8", className)}
+			className={cn(
+				"@container min-h-0 flex-1 overflow-y-auto px-8 pt-1 pb-8",
+				className
+			)}
+			data-slot="page-body"
 		>
 			{children}
 		</div>
