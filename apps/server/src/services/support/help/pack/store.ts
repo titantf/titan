@@ -35,12 +35,12 @@ Open a ticket at [/tickets/new](/tickets/new) if an item is no longer available 
 - Supply Store orders: [My orders](/supply/orders)
 - Card payments and Titan+: [Billing](/billing)
 
-Related: [Shop docs](https://hype-docs.titan.tf/docs/economy/shop).
+Related: [Shop docs](/docs/economy/shop).
 `,
 		featured: false,
 		legacy: false,
 		number: 137,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "store-cart-and-orders",
 		title: "How do the cart and the Orders page work?",
 	},
@@ -75,12 +75,12 @@ Flair is not part of Titan+. What you get stays yours, and it cannot be listed, 
 
 In [Settings](/settings/customization), **Look & Feel**, turn off **Show other players' flair** to hide other players' flair. Yours still shows to you. This is saved on each device.
 
-Related: [Flair docs](https://hype-docs.titan.tf/docs/economy/flair), [Loadout](/loadout). Missing an item you earned? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Flair docs](/docs/economy/flair), [Loadout](/loadout). Missing an item you earned? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 138,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "store-flair",
 		title: "What is profile flair and how do I get it?",
 	},
@@ -117,12 +117,12 @@ To give credits, gems or items you already have, use **Send** on the **Overview*
 - Check the name before you confirm. A gift goes to the player you picked.
 - Gifts are for players on Titan. Trading them for real money is against the [Terms](/terms).
 
-Related: [Gifts docs](https://hype-docs.titan.tf/docs/economy/gifts), [Inventory](/inventory). Sent to the wrong player? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Gifts docs](/docs/economy/gifts), [Inventory](/inventory). Sent to the wrong player? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 139,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "store-gifts",
 		title: "How do I send a gift to another player?",
 	},
@@ -198,12 +198,12 @@ Gift card codes look like \`GIFT-XXXX-XXXX-XXXX\` and are redeemed in the same b
 | This promo code has no uses remaining. | All of its uses are taken |
 | This promo code does not exist. | Check the spelling and try again |
 
-Related: [Gifts docs](https://hype-docs.titan.tf/docs/economy/gifts), [Wallet history](/gems/history). Code still not working? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Gifts docs](/docs/economy/gifts), [Wallet history](/gems/history). Code still not working? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 141,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "store-promo-codes",
 		title: "How do I redeem a promo code or gift card code?",
 	},
@@ -276,12 +276,12 @@ You can sell an item from your inventory back to the shop for 60% of the lower o
 
 Gift cards, Titan+ gift passes and EXP packs are not in the item shop. Find them in [Gifts](/gifts).
 
-Related: [Shop docs](https://hype-docs.titan.tf/docs/economy/shop), [Loadout](/loadout). Need help? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Shop docs](/docs/economy/shop), [Loadout](/loadout). Need help? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 143,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "store-shop",
 		title: "How does the item shop work?",
 	},
@@ -320,12 +320,12 @@ Your orders are under [My orders](/supply/orders).
 
 You can place at most 30 orders per minute, counted together with your other shop purchases.
 
-Related: [Supply Store docs](https://hype-docs.titan.tf/docs/economy/supply-store), [Inventory](/inventory). Order stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Supply Store docs](/docs/economy/supply-store), [Inventory](/inventory). Order stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 144,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "store-supply-store",
 		title: "How does the Supply Store work?",
 	},
@@ -361,12 +361,12 @@ Your loadout also has slots for other text items: **Prefix Divider**, **Spectato
 
 Everything you show in chat is public, and the server rules apply to it.
 
-Related: [Text items docs](https://hype-docs.titan.tf/docs/economy/text-items), [Inventory](/inventory). Need help? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Text items docs](/docs/economy/text-items), [Inventory](/inventory). Need help? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 145,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "store-text-items",
 		title: "How do name tags, name dyes and chat bubbles work?",
 	},

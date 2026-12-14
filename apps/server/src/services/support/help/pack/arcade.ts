@@ -39,12 +39,12 @@ The winner gets the items from both sides in their inventory. If one item in the
 
 The winning side is fixed when the coinflip is created. Its hash shows on the coinflip's page before anyone joins. After the flip, you can check it on the [verify page](/arcade/coinflips/fair). Past flips are in the [history](/arcade/coinflips/history).
 
-Related: [Super Jackpot](/arcade/jackpot), [House cut docs](https://hype-docs.titan.tf/docs/casino), [Coinflips docs](https://hype-docs.titan.tf/docs/casino/coinflips). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Super Jackpot](/arcade/jackpot), [House cut docs](/docs/casino), [Coinflips docs](/docs/casino/coinflips). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 158,
-		revised: "2026-12-09T14:14:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "arcade-coinflips",
 		title: "How do coinflips work?",
 	},
@@ -78,12 +78,12 @@ Lucky coins can't be added to trade offers. Only items, credits and gems can.
 
 When the lottery is drawn, **everyone's lucky coins reset to 0**. Coins you didn't spend are gone. The [lottery](/arcade/lottery) page shows a countdown to the next draw, so check it and use your coins before then.
 
-Related: [Lottery](/arcade/lottery), [Break the Safe](/arcade/breakthesafe), [Economy docs](https://hype-docs.titan.tf/docs/economy). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Lottery](/arcade/lottery), [Break the Safe](/arcade/breakthesafe), [Economy docs](/docs/economy). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 159,
-		revised: "2026-12-09T14:14:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "arcade-lucky-coins",
 		title: "What are lucky coins and how do I get them?",
 	},
@@ -118,12 +118,12 @@ Coinflips, the Super Jackpot and giveaways take items straight from your invento
 
 The arcade page shows the top players by score with their coinflip wins and losses, jackpot wins, safes opened and lotteries won. See the full [arcade leaderboard](/leaderboards/arcade).
 
-Related: [Arcade docs](https://hype-docs.titan.tf/docs/casino), [Provably fair](https://hype-docs.titan.tf/docs/casino/provably-fair). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Arcade docs](/docs/casino), [Provably fair](/docs/casino/provably-fair). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: true,
 		legacy: false,
 		number: 160,
-		revised: "2026-12-09T14:14:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "arcade-overview",
 		title: "What is the Titan arcade?",
 	},

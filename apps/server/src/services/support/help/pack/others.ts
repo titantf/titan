@@ -205,12 +205,12 @@ A **+** is a buff and a **-** is a downside. If a weapon behaves differently in 
 | Big Earner | Melee | x2 Range!; + 100% cloak on kill; - 50 HP; Fire x2 slower |
 | Spy-cicle | Melee | 150 Second to regain knife; 20 seconds of fire invulnerability |
 
-Related: [Our servers and game modes](https://hype-docs.titan.tf/docs/servers)
+Related: [Our servers and game modes](/docs/servers)
 `,
 		featured: false,
 		legacy: true,
 		number: 32,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "others-ff2-x10-weapon-stats",
 		title: "Freak Fortress 2 x10 weapon stats",
 	},

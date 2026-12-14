@@ -44,12 +44,12 @@ To back a candidate, your account must be at least 30 days old with 10 hours on 
 
 We reserve the right to refuse any application for any reason.
 
-Related: [What can moderators and admins do?](/help) · [Applications docs](https://hype-docs.titan.tf/docs/help/applications)
+Related: [What can moderators and admins do?](/help) · [Applications docs](/docs/help/applications)
 `,
 		featured: false,
 		legacy: false,
 		number: 213,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "administration-apply-to-join-the-team",
 		title: "How do I apply to join the staff team?",
 	},
@@ -93,12 +93,12 @@ Your request opens a ticket you can follow on [Tickets](/tickets), and it is lis
 
 Abusing the sponsorship, for example with false information, leads to a severe penalty.
 
-Related: [Sponsorship docs](https://hype-docs.titan.tf/docs/help/creator-sponsorship)
+Related: [Sponsorship docs](/docs/help/creator-sponsorship)
 `,
 		featured: false,
 		legacy: false,
 		number: 214,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "administration-creator-sponsorship",
 		title: "How does the content creator sponsorship work?",
 	},
@@ -132,12 +132,12 @@ You can also chat with players and staff on the [Titan Discord](https://discord.
 
 Please do not abuse \`/calladmin\`. That is against the [rules](/rules).
 
-Related: [How do support tickets work?](/help) · [Tickets docs](https://hype-docs.titan.tf/docs/help/tickets)
+Related: [How do support tickets work?](/help) · [Tickets docs](/docs/help/tickets)
 `,
 		featured: false,
 		legacy: false,
 		number: 215,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "administration-how-to-contact-staff",
 		title: "How do I contact the staff?",
 	},
@@ -183,12 +183,12 @@ The owners hold the **Chief Admin** role. Balances, staff roles and sponsored se
 
 If a staff member abuses their powers, report it with a [support ticket](/tickets/new).
 
-Related: [How do I apply to join the staff team?](/help) · [Applications docs](https://hype-docs.titan.tf/docs/help/applications)
+Related: [How do I apply to join the staff team?](/help) · [Applications docs](/docs/help/applications)
 `,
 		featured: false,
 		legacy: false,
 		number: 216,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "administration-staff-roles",
 		title: "What can moderators and admins do?",
 	},
@@ -218,12 +218,12 @@ Yes. Moderator and Hero applications are open to players who meet the requiremen
 
 The best way is a [support ticket](/tickets/new). Every staff action is logged, and if you think a staff member is abusing their powers you can report it the same way.
 
-Related: [Who is responsible for the moderation team?](/help) · [Staff roles docs](https://hype-docs.titan.tf/docs/help/applications)
+Related: [Who is responsible for the moderation team?](/help) · [Staff roles docs](/docs/help/applications)
 `,
 		featured: false,
 		legacy: true,
 		number: 6,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "administration-what-is-team-titan",
 		title: "What is Team Titan?",
 	},
@@ -249,12 +249,12 @@ New moderators, admins and Heroes come through the [applications page](/apply). 
 
 If you think a staff member is abusing their powers or enforcing a rule that does not exist, report it with a [support ticket](/tickets/new). Include what happened, when, and any screenshots or video you have.
 
-Related: [What is Team Titan?](/help) · [Applications docs](https://hype-docs.titan.tf/docs/help/applications)
+Related: [What is Team Titan?](/help) · [Applications docs](/docs/help/applications)
 `,
 		featured: false,
 		legacy: true,
 		number: 15,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "administration-who-runs-the-moderation-team",
 		title: "Who is responsible for the moderation team?",
 	},

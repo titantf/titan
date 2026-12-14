@@ -47,12 +47,12 @@ You can create up to 10 votes an hour. You can edit, close or delete your own vo
 
 You get a notification when a moderator accepts or closes your vote.
 
-Related: [Votes docs](https://hype-docs.titan.tf/docs/community/votes)
+Related: [Votes docs](/docs/community/votes)
 `,
 		featured: false,
 		legacy: false,
 		number: 192,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "community-votes",
 		title: "How do community votes work?",
 	},
@@ -89,12 +89,12 @@ On a wide screen, the side panel of the home and activity pages has a small chat
 
 The [rules](/rules) apply in chat too. Moderators can delete messages that break them, and banned accounts cannot post. If someone is abusing chat, [report them](/support/report) with screenshots.
 
-Related: [Chat docs](https://hype-docs.titan.tf/docs/community/chat)
+Related: [Chat docs](/docs/community/chat)
 `,
 		featured: false,
 		legacy: false,
 		number: 193,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "community-website-chat",
 		title: "How does the website chat work?",
 	},
@@ -134,12 +134,12 @@ The Collections page sorts by **Top** (the combined score of the submissions ins
 
 Signed-in players can favourite collections. Deleting a collection removes the list for everyone, but the submissions stay in the Workshop.
 
-Related: [How do Workshop voting and favourites work?](/help) · [Workshop docs](https://hype-docs.titan.tf/docs/community/workshop)
+Related: [How do Workshop voting and favourites work?](/help) · [Workshop docs](/docs/community/workshop)
 `,
 		featured: false,
 		legacy: false,
 		number: 194,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "community-workshop-collections",
 		title: "How do Workshop collections work?",
 	},
@@ -185,12 +185,12 @@ Other players vote on your submission and discuss it in its thread. Each submiss
 - Explain what makes your idea fun or useful in the description.
 - Only submit work you made or have permission to share, and credit the creator.
 
-Related: [How does Workshop voting work?](/help) · [Workshop docs](https://hype-docs.titan.tf/docs/community/workshop)
+Related: [How does Workshop voting work?](/help) · [Workshop docs](/docs/community/workshop)
 `,
 		featured: false,
 		legacy: false,
 		number: 195,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "community-workshop-submit",
 		title: "How do I submit something to the Workshop?",
 	},
@@ -233,12 +233,12 @@ Good to know:
 
 Want to group submissions and share them? See [How do Workshop collections work?](/help).
 
-Related: [Workshop docs](https://hype-docs.titan.tf/docs/community/workshop)
+Related: [Workshop docs](/docs/community/workshop)
 `,
 		featured: false,
 		legacy: false,
 		number: 196,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "community-workshop-voting-favourites",
 		title: "How do Workshop voting and favourites work?",
 	},

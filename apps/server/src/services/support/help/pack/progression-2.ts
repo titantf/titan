@@ -32,12 +32,12 @@ The regions are SEA, EU, NA, SA, OCE, Asia and MEA. The region owner is the only
 
 The [Titles](/titles) page shows who holds each title right now. If you hold several, the highest one shows beside your name and the rest are in its tooltip.
 
-Related: [Titles docs](https://hype-docs.titan.tf/docs/community/titles), [Leaderboards](/leaderboards). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Titles docs](/docs/community/titles), [Leaderboards](/leaderboards). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 130,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "progression-what-are-titles",
 		title: "What are titles and how do I win one?",
 	},
@@ -106,12 +106,12 @@ Related: [Levels and XP table](/help/article/31), [What is the progression syste
 
 Your level and XP are shown on your profile. Type \`!boosts\` in game to see which XP boosts are active for you.
 
-Related: [Levels and XP table](/help/article/31), [Levels and boosts docs](https://hype-docs.titan.tf/docs/getting-started/levels), [Progression docs](https://hype-docs.titan.tf/docs/progression). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Levels and XP table](/help/article/31), [Levels and boosts docs](/docs/getting-started/levels), [Progression docs](/docs/progression). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: true,
 		number: 23,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "progression-what-is-the-progression-system",
 		title: "What is the progression system?",
 	},

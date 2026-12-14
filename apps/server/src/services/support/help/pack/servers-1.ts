@@ -29,7 +29,7 @@ Payload, Payload Race, King of the Hill, Control Points, Capture the Flag, Arena
 
 ## Mode rules
 
-Some modes have extra rules on top of the global rules, for example no camping in Freak Fortress and no side shooting in Dodgeball. Read them before you play in the [gamemode rules](https://hype-docs.titan.tf/docs/rules/gamemodes) and the [global rules](/rules).
+Some modes have extra rules on top of the global rules, for example no camping in Freak Fortress and no side shooting in Dodgeball. Read them before you play in the [gamemode rules](/docs/rules/gamemodes) and the [global rules](/rules).
 
 ## Mann vs. Machine
 
@@ -38,7 +38,7 @@ Titan's Mann vs. Machine moved to our sister community [Renown](https://renown.t
 		featured: false,
 		legacy: false,
 		number: 110,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "servers-game-modes",
 		title: "What game modes can I play on Titan?",
 	},
@@ -82,12 +82,12 @@ The supply drop turns into a bomb. Destroy it in time, or it explodes and kills 
 
 All year round, MONOCULUS or Merasmus can appear on \`cp_orange_\` maps. The server checks every 30 to 60 minutes, and no new boss comes while more than 8 are alive. When a boss dies, every human player on the server gets 300 XP, up to 48 times per UTC day.
 
-Related: [In-game events docs](https://hype-docs.titan.tf/docs/servers/in-game-events)
+Related: [In-game events docs](/docs/servers/in-game-events)
 `,
 		featured: false,
 		legacy: false,
 		number: 111,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "servers-holiday-events",
 		title: "What holiday events happen on Titan servers?",
 	},
@@ -334,12 +334,12 @@ There are no refunds for sponsored servers. You accept this when you place the o
 
 Questions about a payment? Open a ticket at [/tickets/new](/tickets/new).
 
-Related: [Sponsored server docs](https://hype-docs.titan.tf/docs/servers/sponsored)
+Related: [Sponsored server docs](/docs/servers/sponsored)
 `,
 		featured: false,
 		legacy: false,
 		number: 116,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "servers-sponsored-server-billing",
 		title:
 			"How do invoices, renewals and cancelling work for sponsored servers?",
@@ -381,12 +381,12 @@ While you play on your own server:
 - Titan owns and manages the server. You get no access to its files and no admin rights. To change maps or settings, open a ticket.
 - There are no refunds.
 
-Related: [Sponsored server docs](https://hype-docs.titan.tf/docs/servers/sponsored)
+Related: [Sponsored server docs](/docs/servers/sponsored)
 `,
 		featured: false,
 		legacy: false,
 		number: 117,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "servers-sponsored-servers",
 		title: "How do I sponsor my own Titan server?",
 	},
@@ -432,12 +432,12 @@ Small floor loot like gems and XP badges is picked up by walking over it.
 
 Every 20 minutes, every player on the server gets a 1 in 30 chance of a free item, or 1 in 20 on Saturdays and Sundays.
 
-More details, including holiday versions of supplies: [Supplies and loot docs](https://hype-docs.titan.tf/docs/servers/supplies)
+More details, including holiday versions of supplies: [Supplies and loot docs](/docs/servers/supplies)
 `,
 		featured: false,
 		legacy: false,
 		number: 118,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "servers-supplies-and-loot",
 		title: "What are supply drops, supply chests and supply faucets?",
 	},

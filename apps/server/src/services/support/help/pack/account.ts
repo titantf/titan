@@ -105,12 +105,12 @@ The **Trading** card holds the links other players and the site use to trade wit
 
 Moderators can always see private profiles and inventories so they can handle reports and support tickets.
 
-Related: [Privacy Policy](/privacy) · [Sessions](/settings/sessions) · [Inventory docs](https://hype-docs.titan.tf/docs/economy/inventory)
+Related: [Privacy Policy](/privacy) · [Sessions](/settings/sessions) · [Inventory docs](/docs/economy/inventory)
 `,
 		featured: false,
 		legacy: false,
 		number: 106,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "account-privacy-and-trading-settings",
 		title: "How do I make my profile or inventory private?",
 	},
@@ -245,12 +245,12 @@ Other questions about these pages go to support@titan.tf, or you can [open a tic
 
 Both pages show a "Last updated" date at the top, which changes whenever we update them.
 
-Related: [Terms docs](https://hype-docs.titan.tf/docs/legal/terms) · [Privacy docs](https://hype-docs.titan.tf/docs/legal/privacy)
+Related: [Terms docs](/docs/legal/terms) · [Privacy docs](/docs/legal/privacy)
 `,
 		featured: false,
 		legacy: false,
 		number: 109,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "account-terms-and-privacy",
 		title:
 			"Where are the Terms of Service and Privacy Policy, and how do I ask about my data?",

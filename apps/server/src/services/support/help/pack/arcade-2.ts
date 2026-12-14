@@ -33,12 +33,12 @@ Coinflips, the Super Jackpot and giveaways take items straight from your invento
 
 The arcade page shows the top players by score with their coinflip wins and losses, jackpot wins, safes opened and lotteries won. See the full [arcade leaderboard](/leaderboards/arcade).
 
-Related: [Arcade docs](https://hype-docs.titan.tf/docs/casino), [Provably fair](https://hype-docs.titan.tf/docs/casino/provably-fair). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Arcade docs](/docs/casino), [Provably fair](/docs/casino/provably-fair). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: true,
 		legacy: false,
 		number: 172,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "arcade-overview",
 		title: "What is the Titan arcade?",
 	},
@@ -82,12 +82,12 @@ Not every game needs a stake:
 
 If playing stops being fun, step away and talk to someone you trust.
 
-Related: [Arcade](/arcade), [Arcade docs](https://hype-docs.titan.tf/docs/casino). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Arcade](/arcade), [Arcade docs](/docs/casino). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 173,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "arcade-play-responsibly",
 		title: "How do I play the arcade responsibly?",
 	},
@@ -127,12 +127,12 @@ All random values come from a cryptographically secure generator.
 - Lotteries and giveaways imported from the old site can't be re-checked, because their server seed is not shown.
 - When you play the in-game casino on a Titan server, results are drawn on Titan's server, but the seeds are not shown. Those games can't be verified by players.
 
-Related: [Provably fair docs](https://hype-docs.titan.tf/docs/casino/provably-fair), [Arcade](/arcade). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Provably fair docs](/docs/casino/provably-fair), [Arcade](/arcade). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 174,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "arcade-provably-fair",
 		title: "What does provably fair mean?",
 	},
@@ -231,12 +231,12 @@ The item chance is the chance a harvest also drops an EXP pack or a cosmetic. Fa
 
 You can earn at most **$200** in farm credits per week. The week starts on Monday at 00:00 UTC. After that, harvests still give XP, seeds and items, but no credits until the new week.
 
-Related: [Titan Farm page](/arcade/farm), [Lucky coins and other arcade games](/arcade), [Titan Farm docs](https://hype-docs.titan.tf/docs/casino/titan-farm). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Titan Farm page](/arcade/farm), [Lucky coins and other arcade games](/arcade), [Titan Farm docs](/docs/casino/titan-farm). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 176,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "arcade-titan-farm",
 		title: "How does Titan Farm work?",
 	},
@@ -269,12 +269,12 @@ The drips you give come from your own meter. Your friend's farm credits still co
 
 When you play on a Titan server, type \`!farm\` to see your crop and drips, water it, harvest it and plant a seed from your bag. The daily check-in, the Seed Shop and friends are only on the website.
 
-Related: [Titan Farm](/arcade/farm), [Titan Farm docs](https://hype-docs.titan.tf/docs/casino/titan-farm). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Titan Farm](/arcade/farm), [Titan Farm docs](/docs/casino/titan-farm). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 177,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "arcade-titan-farm-seeds-friends",
 		title: "How do I get seeds and water friends' crops on Titan Farm?",
 	},
@@ -309,7 +309,7 @@ The page also lists the round number, the seeds, the result and the winner.
 
 ## Checking it yourself
 
-Each verify page has a code snippet. Copy the seeds and result from the page into it and run it. If the hash it prints matches the hash shown before the round, the round was fair. The [provably fair docs](https://hype-docs.titan.tf/docs/casino/provably-fair) explain every formula.
+Each verify page has a code snippet. Copy the seeds and result from the page into it and run it. If the hash it prints matches the hash shown before the round, the round was fair. The [provably fair docs](/docs/casino/provably-fair) explain every formula.
 
 ## Giveaways
 
@@ -320,7 +320,7 @@ Related: [Coinflip history](/arcade/coinflips/history), [Jackpot history](/arcad
 		featured: false,
 		legacy: false,
 		number: 178,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "arcade-verify-round",
 		title: "How do I verify an arcade round?",
 	},

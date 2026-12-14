@@ -4,11 +4,11 @@ import type { HelpPackArticle } from "./types";
 export const developmentArticles: HelpPackArticle[] = [
 	{
 		category: "development",
-		content: `Yes. The website, the mobile app and Titan's other tools all use the same REST API under \`/api\`, and many read routes work without signing in. The full reference is at [hype-docs.titan.tf/docs/api](https://hype-docs.titan.tf/docs/api).
+		content: `Yes. The website, the mobile app and Titan's other tools all use the same REST API under \`/api\`, and many read routes work without signing in. The full reference is at [titan.tf/docs/api](/docs/api).
 
 ## Where to start
 
-- **Reference:** one page per route in the [API docs](https://hype-docs.titan.tf/docs/api), with parameters, responses and example requests.
+- **Reference:** one page per route in the [API docs](/docs/api), with parameters, responses and example requests.
 - **OpenAPI description:** [/api/openapi.json](/api/openapi.json) (OpenAPI 3.1). It lists every route and shows which ones need sign-in.
 
 ## Public routes you can try
@@ -39,7 +39,7 @@ Be gentle with the API: cache what you can and respect rate limits. If you find 
 		featured: false,
 		legacy: false,
 		number: 217,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "development-public-api",
 		title: "Does Titan have a public API?",
 	},

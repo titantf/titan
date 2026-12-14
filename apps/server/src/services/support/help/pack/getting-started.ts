@@ -27,16 +27,16 @@ For example, \`!settings\` and \`/settings\` both open your settings menu, but o
 ## Where else to look
 
 - The [Commands](/commands) page on the website is the quickest way to find something.
-- The [commands docs](https://hype-docs.titan.tf/docs/commands) explain the commands in more detail, grouped by topic.
+- The [commands docs](/docs/commands) explain the commands in more detail, grouped by topic.
 
 Commands are grouped by type, such as **General**, **Items**, **Casino**, **Webpage** and each game mode. Commands of the **Plus** type need [Titan+](/plus).
 
-Related: [In-game settings](https://hype-docs.titan.tf/docs/getting-started/in-game-settings) · [Chat docs](https://hype-docs.titan.tf/docs/community/chat)
+Related: [In-game settings](/docs/getting-started/in-game-settings) · [Chat docs](/docs/community/chat)
 `,
 		featured: false,
 		legacy: true,
 		number: 22,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "getting-started-commands",
 		title: "Where can I find all the commands?",
 	},
@@ -73,12 +73,12 @@ Type \`\\##\` followed by eight hex digits in the \`RRGGBBAA\` format. The last 
 
 Please keep colours readable. Chat still has to follow the [Rules](/rules).
 
-Related: [Chat docs](https://hype-docs.titan.tf/docs/community/chat) · [Commands](/commands)
+Related: [Chat docs](/docs/community/chat) · [Commands](/commands)
 `,
 		featured: false,
 		legacy: true,
 		number: 29,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "getting-started-custom-chat-colours",
 		title: "Custom Chat Colors",
 	},
@@ -108,12 +108,12 @@ Until you finish setup, you see a **Welcome to the new site** screen at [/setup]
 - Read the [Rules](/rules).
 - Press **Ctrl K** to search for players, servers, items and pages.
 
-Related: [Getting started docs](https://hype-docs.titan.tf/docs/getting-started) · [Commands](/commands)
+Related: [Getting started docs](/docs/getting-started) · [Commands](/commands)
 `,
 		featured: false,
 		legacy: false,
 		number: 101,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "getting-started-first-steps",
 		title: "What should I do after signing in for the first time?",
 	},
@@ -149,12 +149,12 @@ Related: [Getting started docs](https://hype-docs.titan.tf/docs/getting-started)
 - The **Titan+** chat prefix needs an active [Titan+](/plus), and staff prefixes need a staff role.
 - The in-game HUD page can also hide your HUD, health, chat or crosshair. Those toggles are not saved to your account.
 
-Related: [In-game settings docs](https://hype-docs.titan.tf/docs/getting-started/in-game-settings) · [Commands](/commands)
+Related: [In-game settings docs](/docs/getting-started/in-game-settings) · [Commands](/commands)
 `,
 		featured: false,
 		legacy: false,
 		number: 102,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "getting-started-in-game-settings",
 		title: "How do I change my in-game settings?",
 	},
@@ -192,12 +192,12 @@ Report a player at [Support, Report](/support/report) while signed in. Add their
 
 Staff enforce the rules with bans, mutes and gags. Only bans you believe are mistaken can be appealed. If a ban stops you signing in, the site shows the reason, the end date and an appeal form, and your appeal becomes a support ticket.
 
-Related: [Full rules in the docs](https://hype-docs.titan.tf/docs/rules)
+Related: [Full rules in the docs](/docs/rules)
 `,
 		featured: false,
 		legacy: true,
 		number: 16,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "getting-started-rules",
 		title: "Are there rules to follow?",
 	},
@@ -238,12 +238,12 @@ Click your avatar in the top bar and choose **Sign out**.
 
 Your Steam account cannot be unlinked, and we cannot recover a lost or stolen Steam account. Contact Steam Support for that.
 
-Related: [Setting up your profile](/setup) · [Getting started docs](https://hype-docs.titan.tf/docs/getting-started) · Still stuck? [Open a ticket](/tickets/new)
+Related: [Setting up your profile](/setup) · [Getting started docs](/docs/getting-started) · Still stuck? [Open a ticket](/tickets/new)
 `,
 		featured: true,
 		legacy: false,
 		number: 103,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "getting-started-sign-in-with-steam",
 		title: "How do I sign in?",
 	},
@@ -276,12 +276,12 @@ Your Steam account is your Titan account. There is no separate password. Use **S
 
 No. Titan.TF is a community project and is not affiliated with Valve.
 
-Related: [Sign in](/login) · [Rules](/rules) · [Getting started docs](https://hype-docs.titan.tf/docs/getting-started)
+Related: [Sign in](/login) · [Rules](/rules) · [Getting started docs](/docs/getting-started)
 `,
 		featured: true,
 		legacy: true,
 		number: 1,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "getting-started-what-is-titan",
 		title: "What is Titan.TF?",
 	},

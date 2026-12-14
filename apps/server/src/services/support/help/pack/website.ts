@@ -42,12 +42,12 @@ The site posts things like new blog posts and patch notes, giveaways, lottery re
 
 You are subscribed to your own posts and every post you comment on, so you get a notification for new comments. To stop, open the post's menu and choose **Unsubscribe**.
 
-Related: [Help center](/help) · [Activity feed docs](https://hype-docs.titan.tf/docs/community/activity-feed) · [Rules](/rules)
+Related: [Help center](/help) · [Activity feed docs](/docs/community/activity-feed) · [Rules](/rules)
 `,
 		featured: false,
 		legacy: false,
 		number: 197,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "website-activity-feed",
 		title: "How does the activity feed work?",
 	},
@@ -121,12 +121,12 @@ Comments cannot be edited. To change a comment, delete it and write a new one: o
 
 If a post breaks the [Rules](/rules), a moderator can remove it. It then shows "This post was deleted by an administrator." If you think that was a mistake, open a [support ticket](/tickets/new).
 
-Related: [Help center](/help) · [Activity feed docs](https://hype-docs.titan.tf/docs/community/activity-feed)
+Related: [Help center](/help) · [Activity feed docs](/docs/community/activity-feed)
 `,
 		featured: false,
 		legacy: false,
 		number: 199,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "website-edit-delete-post",
 		title: "How do I edit or delete my post?",
 	},
@@ -170,12 +170,12 @@ The forum only tags are \`[spoiler]\`, \`[color: red]\` (also green, orange, blu
 
 Raw HTML does not work anywhere. It shows up as plain text.
 
-Related: [Formatting docs](https://hype-docs.titan.tf/docs/formatting) · [Forum](/forum)
+Related: [Formatting docs](/docs/formatting) · [Forum](/forum)
 `,
 		featured: false,
 		legacy: false,
 		number: 200,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "website-formatting",
 		title: "How do I format text in posts, comments and my bio?",
 	},
@@ -290,12 +290,12 @@ Staff decide based on the [Rules](/rules), so a post that breaks them will stay 
 - Need to fix a typo? Use **Edit** in the post menu instead of deleting. Edited posts show "edited" next to the time.
 - Comments cannot be edited, only deleted, so check them before you send.
 
-Related: [Help center](/help) · [Activity feed docs](https://hype-docs.titan.tf/docs/community/activity-feed)
+Related: [Help center](/help) · [Activity feed docs](/docs/community/activity-feed)
 `,
 		featured: false,
 		legacy: true,
 		number: 14,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "website-restore-deleted-post",
 		title: "How do I restore an accidentally deleted post?",
 	},

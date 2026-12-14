@@ -42,12 +42,12 @@ A listing can ask for items: pick 1 to 4 different items, 1 to 10 of each, plus 
 
 Each item page shows the 24-hour median price, a price chart and the 20 newest sales. Sales between players who traded with each other in the last 7 days, and sales below 1% of the 30-day median, don't count towards prices.
 
-Related: [Buy orders](/market/orders), [Trade posts](/market/posts), [Marketplace docs](https://hype-docs.titan.tf/docs/economy/market). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Buy orders](/market/orders), [Trade posts](/market/posts), [Marketplace docs](/docs/economy/market). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: true,
 		legacy: false,
 		number: 148,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "market-buy-and-sell",
 		title: "How do I buy and sell items on the Marketplace?",
 	},
@@ -85,12 +85,12 @@ Your own listings never fill your own buy orders. Favourited items cannot be sol
 
 All your open orders and the credits they hold are on [your orders page](/market/orders). Cancelling an order gives back everything it still holds.
 
-Related: [How do I buy and sell on the Marketplace?](/market), [Marketplace docs](https://hype-docs.titan.tf/docs/economy/market). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [How do I buy and sell on the Marketplace?](/market), [Marketplace docs](/docs/economy/market). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 149,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "market-buy-orders",
 		title: "How do buy orders work?",
 	},
@@ -128,12 +128,12 @@ Poured copies are destroyed and can never come back out. If you press **Abandon*
 - Crafted items can be traded and listed on the Marketplace. Their price is capped at 2x the base item's shop price.
 - They can't be sold back to the shop.
 
-Related: [Chests](/arcade/chests), [Chemistry Sets docs](https://hype-docs.titan.tf/docs/economy/chemistry-sets). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Chests](/arcade/chests), [Chemistry Sets docs](/docs/economy/chemistry-sets). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 150,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "market-chemistry-sets",
 		title: "What are Chemistry Sets?",
 	},
@@ -177,12 +177,12 @@ If a chest has nothing it could drop right now, it is not used up.
 
 Seasonal chests drop a random item from that event's own pool: Summer 2017, Break the Safe 2017, Halloween 2017, Winter 2017 (Naughty and Nice), Mystery 2018 and Winter 2018 (Naughty and Nice).
 
-Related: [Chests docs](https://hype-docs.titan.tf/docs/economy/chests), [Chemistry Sets](/chemistry). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Chests docs](/docs/economy/chests), [Chemistry Sets](/chemistry). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 151,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "market-chests",
 		title: "How do I get and open chests? Do I need a key?",
 	},
@@ -224,12 +224,12 @@ The book is split into sections, each with a completion percentage, plus an over
 
 Anyone can look up another player's collection book. The **checklist** view shows which items a player owns right now. It is hidden when that player's inventory is private.
 
-Related: [Collection docs](https://hype-docs.titan.tf/docs/economy/collection). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Collection docs](/docs/economy/collection). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 152,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "market-collection-book",
 		title: "What is the collection book?",
 	},
@@ -275,12 +275,12 @@ Items that reach you while you are away (gifts, rewards, arcade wins) pop up onc
 
 Turn on **Private inventory** in your [privacy settings](/settings/privacy) to hide your items from other players. A private inventory cannot receive trade offers.
 
-Related: [Loadout](/loadout), [Inventory docs](https://hype-docs.titan.tf/docs/economy/inventory). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Loadout](/loadout), [Inventory docs](/docs/economy/inventory). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 153,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "market-inventory",
 		title: "How does my inventory work?",
 	},
@@ -320,12 +320,12 @@ If an equipped item leaves your inventory and it was your last copy, it is unequ
 - \`!preview <item id>\` previews items such as name tags, dyes and battle calls. The inspect window on the website copies the command for you.
 - \`!refresh\` picks new items for Random Item slots.
 
-Related: [Loadout docs](https://hype-docs.titan.tf/docs/economy/loadout), [Inventory](/inventory). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Loadout docs](/docs/economy/loadout), [Inventory](/inventory). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 154,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "market-loadout",
 		title: "How do I equip items in my loadout?",
 	},
@@ -358,12 +358,12 @@ When the box sells, you get the full price and a **Mystery Box Sold** notificati
 | Message | Up to 500 characters (longer messages are cut off) |
 | Price | Above $0.00 |
 
-Related: [Marketplace docs](https://hype-docs.titan.tf/docs/economy/market#mystery-boxes). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Marketplace docs](/docs/economy/market#mystery-boxes). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 155,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "market-mystery-boxes",
 		title: "What are mystery boxes?",
 	},
@@ -401,12 +401,12 @@ Your trade URL lets people send you offers. Only share it with players you want 
 - Press **Report** on a [trade post](/market/posts) that breaks the rules. Moderators close posts with links to other sites or real-money trades.
 - For anything else, open a ticket with the player's name and what happened.
 
-Related: [Trading docs](https://hype-docs.titan.tf/docs/economy/trading), [Rules](/rules). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Trading docs](/docs/economy/trading), [Rules](/rules). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 156,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-14T09:00:00.000Z",
 		slug: "market-safe-trading",
 		title: "How do I trade safely and avoid scams?",
 	},
