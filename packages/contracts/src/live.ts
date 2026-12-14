@@ -56,8 +56,6 @@ export const LIVE_OWN_TOPICS = [
 	"challenges",
 	/** The viewer's current key payment order. */
 	"key-order",
-	/** Birthday gifts the viewer sent or received (sent, opened, returned). */
-	"birthday-gifts",
 ] as const;
 
 /** Topics for staff with the admin role. */
