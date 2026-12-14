@@ -88,7 +88,7 @@ test("manifest builds latest.json from fragments written after signing", () => {
 	expect(latest.version).toBe("0.2.0");
 	expect(Object.keys(latest.platforms)).toContain("windows-x86_64");
 	expect(Object.keys(latest.platforms)).toContain("darwin-aarch64");
-	expect(latest.platforms["windows-x86_64"]?.url).toBe(
+	expect(latest.platforms["windows-x86_64"].url).toBe(
 		"https://downloads.titan.tf/launcher/releases/0.2.0/Titan.Desktop_0.2.0_x64-setup.exe"
 	);
 });
