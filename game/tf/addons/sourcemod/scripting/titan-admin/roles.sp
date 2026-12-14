@@ -45,7 +45,11 @@ static bool Roles_Ready(int client)
 
 Action Roles_OnPreAdminCheck(int client)
 {
+#if defined TITAN_LIVETEST
+	if ((IsFakeClient(client) && !Admin_IsLivetestPlayer(client)) || !g_bApi)
+#else
 	if (IsFakeClient(client) || !g_bApi)
+#endif
 	{
 		return Plugin_Continue;
 	}
@@ -89,12 +93,20 @@ public void Roles_FinishFrame(any userId)
 	}
 }
 
-/** The roles section arrived: finish a pending admin check, else re-apply. */
+/**
+ * A snapshot arrived: finish a pending admin check once nothing is left to
+ * wait for, else re-apply. A snapshot fetched before the session.start is
+ * applied carries `bans` as a NOT_PRESENT stub; the wait goes on for the
+ * refetch (or its timeout) instead of skipping the ban check.
+ */
 void Roles_OnPlayerLoaded(int client)
 {
 	if (g_bRolesPending[client])
 	{
-		Roles_Finish(client);
+		if (Roles_Ready(client))
+		{
+			Roles_Finish(client);
+		}
 		return;
 	}
 	Roles_Apply(client);

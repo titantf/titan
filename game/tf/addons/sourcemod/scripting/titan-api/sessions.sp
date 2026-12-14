@@ -13,7 +13,12 @@ void Players_OnAuthorized(int client)
 		return;
 	}
 	char steamid[STEAMID_LEN];
+#if defined TITAN_LIVETEST
+	if (!Livetest_PlayerSteamId(client, steamid, sizeof(steamid))
+		&& !GetClientAuthId(client, AuthId_SteamID64, steamid, sizeof(steamid), true))
+#else
 	if (!GetClientAuthId(client, AuthId_SteamID64, steamid, sizeof(steamid), true))
+#endif
 	{
 		return;
 	}
@@ -56,7 +61,12 @@ bool Players_EnsureSession(int client)
 		return false;
 	}
 	char steamid[STEAMID_LEN];
+#if defined TITAN_LIVETEST
+	if (!Livetest_PlayerSteamId(client, steamid, sizeof(steamid))
+		&& !GetClientAuthId(client, AuthId_SteamID64, steamid, sizeof(steamid), true))
+#else
 	if (!GetClientAuthId(client, AuthId_SteamID64, steamid, sizeof(steamid), true))
+#endif
 	{
 		return false;
 	}

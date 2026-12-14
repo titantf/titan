@@ -7,6 +7,12 @@ bool g_bSbpp;
 
 bool Admin_IsHuman(int client)
 {
+#if defined TITAN_LIVETEST
+	if (client > 0 && client <= MaxClients && IsClientInGame(client) && Admin_IsLivetestPlayer(client))
+	{
+		return true;
+	}
+#endif
 	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
 }
 
@@ -14,6 +20,15 @@ bool Admin_IsHuman(int client)
  * `admin.*` events need the `admin` capability (official servers only, §9.2).
  * The bootstrap `server` section tells which this server has.
  */
+#if defined TITAN_LIVETEST
+/** A bot titan-api gave a live-test SteamID64 (titan_livetest_player): treated as a human. */
+bool Admin_IsLivetestPlayer(int client)
+{
+	char steamId[32];
+	return g_bApi && IsFakeClient(client) && TitanAPI_GetSteamId64(client, steamId, sizeof(steamId));
+}
+#endif
+
 bool Admin_CanEmit()
 {
 	if (!g_bApi)

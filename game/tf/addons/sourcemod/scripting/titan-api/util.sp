@@ -101,6 +101,12 @@ void Clock_Save()
 
 bool IsHumanClient(int client)
 {
+#if defined TITAN_LIVETEST
+	if (Livetest_IsPlayer(client))
+	{
+		return true;
+	}
+#endif
 	return client > 0 && client <= MaxClients && IsClientConnected(client)
 		&& !IsFakeClient(client) && !IsClientSourceTV(client) && !IsClientReplay(client);
 }

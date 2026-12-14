@@ -41,6 +41,9 @@
 #include "titan-api/natives_outbox.sp"
 #include "titan-api/natives.sp"
 #include "titan-api/commands.sp"
+#if defined TITAN_LIVETEST
+#include "titan-api/livetest.sp"
+#endif
 
 public Plugin myinfo =
 {
@@ -64,6 +67,9 @@ public void OnPluginStart()
 {
 	Globals_Init();
 	Commands_Register();
+#if defined TITAN_LIVETEST
+	Livetest_Init();
+#endif
 	HookEvent("player_disconnect", Event_PlayerDisconnect, EventHookMode_Pre);
 	HookEvent("teamplay_round_win", Event_RoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_complete", Event_RoundEnd, EventHookMode_PostNoCopy);
