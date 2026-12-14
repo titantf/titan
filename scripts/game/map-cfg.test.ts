@@ -13,8 +13,9 @@ const ROOT = join(import.meta.dir, "..", "..");
 const MAP_CFG = join(ROOT, "game", "custom", "hub", "map-cfg");
 const MAP_CYCLE = join(ROOT, "game", "custom", "hub", "umc_mapcycle.txt");
 const EXEC_PREFIX = "sourcemod/map-cfg/";
-const TOKEN_RE = /"([^"]*)"|(\S+)/gu;
-const CYCLE_RE = /^\s*"([^"]+)"\s*\{\s*(?:"display"\s*"([^"]+)"\s*)?\}/u;
+const TOKEN_RE = /"(?<quoted>[^"]*)"|(?<bare>\S+)/gu;
+const CYCLE_RE =
+	/^\s*"(?<map>[^"]+)"\s*\{\s*(?:"display"\s*"(?<display>[^"]+)"\s*)?\}/u;
 const LINE_RE = /\r?\n/u;
 // Plugin cvars: only the plugin reads them, and the mode that loads the plugin
 // sets them. hostname: every mode config sets it and titan-server formats it.
@@ -59,8 +60,9 @@ function lines(rel: string): string[] {
 function tokens(line: string): string[] {
 	const out: string[] = [];
 	for (const m of line.matchAll(TOKEN_RE)) {
-		const word = m[1] ?? m[2] ?? "";
-		if (m[2]?.startsWith("//")) {
+		const { quoted, bare } = m.groups ?? {};
+		const word = quoted ?? bare ?? "";
+		if (bare?.startsWith("//")) {
 			break;
 		}
 		out.push(word);
@@ -147,8 +149,8 @@ function cycleMaps(): string[] {
 	const maps = new Set<string>();
 	for (const line of readFileSync(MAP_CYCLE, "utf8").split(LINE_RE)) {
 		const m = CYCLE_RE.exec(line);
-		if (m?.[1]) {
-			maps.add(m[2] ?? m[1]);
+		if (m?.groups?.map) {
+			maps.add(m.groups.display ?? m.groups.map);
 		}
 	}
 	return [...maps];
