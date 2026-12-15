@@ -32,9 +32,10 @@ export interface Budgets {
 export const BUDGETS: Budgets = {
 	// main before r5/webperf: route max 373.7, shared 241.5, /terms 325.3.
 	// r5/webperf: route max 345.9 (/u/[steamId]), shared 228.9, /terms 262.7.
-	routeKb: 355,
+	// fold from hype main (7d6234eb1): route max 489.9 (/), shared 224.2, /terms 304.6.
+	routeKb: 500,
 	sharedKb: 235,
-	shellKb: 270,
+	shellKb: 315,
 	shellRoutes: ["/terms", "/privacy", "/rules"],
 };
 

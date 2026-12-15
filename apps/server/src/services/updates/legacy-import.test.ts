@@ -11,7 +11,7 @@ import {
 	expect,
 	test,
 } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
@@ -43,6 +43,16 @@ const MODELS = [
 	UpdateEntryModel,
 ];
 const REPO = join(import.meta.dir, "../../../../..");
+const LEGACY_DOCS = join(REPO, "docs/legacy/packages");
+const LEGACY_SCHEMA_DUMP = join(
+	REPO,
+	"packages/migrate/scripts/legacy-schema.sql"
+);
+// docs/legacy and packages/migrate (the legacy MySQL schema) stay in the
+// private tree and are not part of the open-source copy; where they are
+// absent there is nothing to cross-check the importer's columns against.
+const HAS_LEGACY_REFERENCE =
+	existsSync(LEGACY_DOCS) && existsSync(LEGACY_SCHEMA_DUMP);
 
 beforeAll(async () => {
 	await mongoose.connect(SERVER_TEST_DB_URL);
@@ -60,7 +70,7 @@ beforeEach(async () => {
 
 /** Columns of each legacy table, from docs/legacy/packages/*.json. */
 function documentedColumns(): Map<string, Set<string>> {
-	const dir = join(REPO, "docs/legacy/packages");
+	const dir = LEGACY_DOCS;
 	const columns = new Map<string, Set<string>>();
 	for (const name of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
 		const doc = JSON.parse(readFileSync(join(dir, name), "utf8")) as {
@@ -75,10 +85,7 @@ function documentedColumns(): Map<string, Set<string>> {
 
 /** Columns of each table in the migration's schema dump. */
 function dumpColumns(table: string): Set<string> {
-	const sql = readFileSync(
-		join(REPO, "packages/migrate/scripts/legacy-schema.sql"),
-		"utf8"
-	);
+	const sql = readFileSync(LEGACY_SCHEMA_DUMP, "utf8");
 	const start = sql.indexOf(`CREATE TABLE \`${table}\` (`);
 	const body = sql.slice(start, sql.indexOf(") ENGINE", start));
 	return new Set(
@@ -96,33 +103,36 @@ function readColumns(table: (typeof LEGACY_PUBLIC_TABLES)[number]): string[] {
 const at = (iso: string) => Math.floor(Date.parse(`${iso}T12:00:00Z`) / 1000);
 
 describe("the export's shape", () => {
-	test("every column read exists in docs/legacy and in the schema dump", () => {
-		const documented = documentedColumns();
-		for (const table of LEGACY_PUBLIC_TABLES) {
-			const read = readColumns(table);
-			expect(read.length).toBeGreaterThan(0);
-			for (const column of read) {
-				expect({
-					column,
-					table,
-					documented: documented.get(table)?.has(column),
-				}).toEqual({
-					column,
-					documented: true,
-					table,
-				});
-				expect({
-					column,
-					table,
-					dumped: dumpColumns(table).has(column),
-				}).toEqual({
-					column,
-					dumped: true,
-					table,
-				});
+	test.skipIf(!HAS_LEGACY_REFERENCE)(
+		"every column read exists in docs/legacy and in the schema dump",
+		() => {
+			const documented = documentedColumns();
+			for (const table of LEGACY_PUBLIC_TABLES) {
+				const read = readColumns(table);
+				expect(read.length).toBeGreaterThan(0);
+				for (const column of read) {
+					expect({
+						column,
+						table,
+						documented: documented.get(table)?.has(column),
+					}).toEqual({
+						column,
+						documented: true,
+						table,
+					});
+					expect({
+						column,
+						table,
+						dumped: dumpColumns(table).has(column),
+					}).toEqual({
+						column,
+						dumped: true,
+						table,
+					});
+				}
 			}
 		}
-	});
+	);
 
 	test("an export holding any other table is refused", async () => {
 		const refused = await Promise.allSettled(
