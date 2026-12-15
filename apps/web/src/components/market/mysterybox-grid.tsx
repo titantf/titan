@@ -70,8 +70,6 @@ export function MysteryboxGrid({
 			<a
 				className="inline-flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground"
 				href="https://universe.titan.tf/items/black-market/mystery-boxes"
-				rel="noopener noreferrer"
-				target="_blank"
 			>
 				<HelpCircleIcon className="size-3.5" />
 				What are mystery boxes?

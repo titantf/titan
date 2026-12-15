@@ -15,6 +15,22 @@ export const docsUrl = (
 	process.env.NEXT_PUBLIC_DOCS_URL ?? "http://localhost:4000"
 ).replace(/\/+$/, "");
 
+const HTTP_URL = /^https?:\/\//i;
+
+/** titan.tf and its subdomains: our own sites, never a new tab. */
+export function isOwnHref(href: string | undefined): boolean {
+	if (!(href && HTTP_URL.test(href))) {
+		return false;
+	}
+	try {
+		const host = new URL(href).hostname.toLowerCase();
+		const site = new URL(siteUrl).hostname.toLowerCase();
+		return host === site || host === "titan.tf" || host.endsWith(".titan.tf");
+	} catch {
+		return false;
+	}
+}
+
 /** Build an absolute URL on the main site, e.g. `siteHref("/commands")`. */
 export function siteHref(path = "/"): string {
 	return `${siteUrl}${path.startsWith("/") ? path : `/${path}`}`;

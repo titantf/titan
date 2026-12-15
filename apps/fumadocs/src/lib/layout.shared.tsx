@@ -1,5 +1,5 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
-import { ArrowUpRight, LifeBuoy, Terminal } from "lucide-react";
+import { House, LifeBuoy, Terminal } from "lucide-react";
 
 import { TitanMark } from "@/components/titan-mark";
 import { siteHref } from "./shared";
@@ -21,21 +21,23 @@ function Wordmark() {
 
 export function baseOptions(): BaseLayoutProps {
 	return {
+		// Our own site: same tab and no external mark (fumadocs opens any
+		// absolute URL in a new tab unless `external` is false).
 		links: [
 			{
-				external: true,
-				icon: <ArrowUpRight />,
+				external: false,
+				icon: <House />,
 				text: "Back to Titan",
 				url: siteHref("/"),
 			},
 			{
-				external: true,
+				external: false,
 				icon: <Terminal />,
 				text: "Commands",
 				url: siteHref("/commands"),
 			},
 			{
-				external: true,
+				external: false,
 				icon: <LifeBuoy />,
 				text: "Support",
 				url: siteHref("/support"),

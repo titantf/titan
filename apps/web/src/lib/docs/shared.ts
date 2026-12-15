@@ -63,6 +63,49 @@ export function isAppPath(href: string): boolean {
 	return href.startsWith("/") && !href.startsWith("//");
 }
 
+/** titan.tf itself; its subdomains (docs., media., universe.) are ours too. */
+const OWN_DOMAIN = "titan.tf";
+const SITE_HOSTS = new Set([OWN_DOMAIN, `www.${OWN_DOMAIN}`]);
+const HTTP_URL = /^https?:\/\//i;
+
+function parseUrl(href: string): URL | null {
+	if (!HTTP_URL.test(href)) {
+		return null;
+	}
+	try {
+		return new URL(href);
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * True for an absolute link to titan.tf or one of its subdomains. Our own
+ * pages open in the same tab with no "external" mark, so Back works both
+ * ways; only third-party sites (Steam, Discord, GitHub) open a new tab.
+ */
+export function isOwnUrl(href: string): boolean {
+	const url = parseUrl(href);
+	if (!url) {
+		return false;
+	}
+	const host = url.hostname.toLowerCase();
+	return host === OWN_DOMAIN || host.endsWith(`.${OWN_DOMAIN}`);
+}
+
+/**
+ * The path of an absolute link to a page of this site (`https://titan.tf/x`
+ * gives `/x`), so it loads in place like any other site link; null for any
+ * other link.
+ */
+export function sitePathOf(href: string): string | null {
+	const url = parseUrl(href);
+	if (!(url && SITE_HOSTS.has(url.hostname.toLowerCase()))) {
+		return null;
+	}
+	return `${url.pathname}${url.search}${url.hash}`;
+}
+
 /**
  * Normalise a search query from the URL: trimmed, inner whitespace folded,
  * at most DOCS_SEARCH_MAX_QUERY characters. Empty means "no search".

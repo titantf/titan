@@ -11,7 +11,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
-import { isAppPath } from "@/lib/docs/shared";
+import { isAppPath, isOwnUrl, sitePathOf } from "@/lib/docs/shared";
 
 import { CodeBlock } from "./code-block";
 import { DocsTab, DocsTabs } from "./docs-tabs";
@@ -30,16 +30,20 @@ type LinkProps = Pick<
 	"children" | "className" | "href" | "title"
 >;
 
-/** A link in the text: pages of this site load in place, others in a new tab. */
+/**
+ * A link in the text: pages of this site load in place, our other sites
+ * (titan.tf subdomains) in the same tab, third-party sites in a new tab.
+ */
 function DocLink({ children, className, href = "", title }: LinkProps) {
-	if (isAppPath(href)) {
+	const path = isAppPath(href) ? href : sitePathOf(href);
+	if (path) {
 		return (
-			<Link className={className} href={href as Route} title={title}>
+			<Link className={className} href={path as Route} title={title}>
 				{children}
 			</Link>
 		);
 	}
-	if (href.startsWith("#")) {
+	if (href.startsWith("#") || isOwnUrl(href)) {
 		return (
 			<a className={className} href={href} title={title}>
 				{children}
@@ -176,10 +180,18 @@ function Card({
 		CARD,
 		"outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
 	);
-	return isAppPath(href) ? (
-		<Link className={link} href={href as Route}>
+	const path = isAppPath(href) ? href : sitePathOf(href);
+	if (path) {
+		return (
+			<Link className={link} href={path as Route}>
+				{body}
+			</Link>
+		);
+	}
+	return isOwnUrl(href) ? (
+		<a className={link} href={href}>
 			{body}
-		</Link>
+		</a>
 	) : (
 		<a className={link} href={href} rel="noopener noreferrer" target="_blank">
 			{body}

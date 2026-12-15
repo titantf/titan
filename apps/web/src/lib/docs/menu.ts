@@ -11,7 +11,10 @@ import { docsSource } from "./source";
  * groups ("Basics", "Guides"), their pages and folders, and a folder's pages.
  */
 export interface DocsMenuPage {
-	/** Opens outside this site, in a new tab (the API reference). */
+	/**
+	 * Served by the docs app on its own titan.tf origin (the API reference):
+	 * a plain link, still in the same tab.
+	 */
 	external?: boolean;
 	/** The icon named in the page's frontmatter or the folder's meta.json. */
 	icon?: ReactNode;

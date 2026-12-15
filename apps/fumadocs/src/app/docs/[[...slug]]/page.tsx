@@ -11,6 +11,7 @@ import {
 import { createRelativeLink } from "fumadocs-ui/mdx";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { ComponentProps, ComponentType } from "react";
 
 import { OpenAPIPage } from "@/components/api-page";
 import { JsonLd } from "@/components/json-ld";
@@ -18,8 +19,25 @@ import { getMDXComponents } from "@/components/mdx";
 import { SiteFooter } from "@/components/site-footer";
 import { docsPageJsonLd } from "@/lib/json-ld";
 import { pickOperations } from "@/lib/openapi-document";
-import { appName, getPageImageUrl, getPageMarkdownUrl } from "@/lib/shared";
+import {
+	appName,
+	getPageImageUrl,
+	getPageMarkdownUrl,
+	isOwnHref,
+} from "@/lib/shared";
 import { type DocsSourcePage, source } from "@/lib/source";
+
+/**
+ * Links in the text: relative ones resolve to docs pages (`fallback`), links
+ * to our own sites (titan.tf and its subdomains) stay in the tab, and only
+ * third-party links open a new one.
+ */
+function keepOwnLinksInTab(fallback: ComponentType<ComponentProps<"a">>) {
+	const Fallback = fallback;
+	return function DocLink(props: ComponentProps<"a">) {
+		return isOwnHref(props.href) ? <a {...props} /> : <Fallback {...props} />;
+	};
+}
 
 /** Previous and next page, then the site footer, as on the site's reading pages. */
 const pageFooter = {
@@ -97,8 +115,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 			<DocsBody>
 				<MDX
 					components={getMDXComponents({
-						// this allows you to link to other pages with relative file paths
-						a: createRelativeLink(source, page),
+						a: keepOwnLinksInTab(createRelativeLink(source, page)),
 					})}
 				/>
 			</DocsBody>
