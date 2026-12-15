@@ -29,8 +29,11 @@ export async function open(page: Page, hash: string, mocks: string[] = []) {
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 }
 
-export async function seriousViolations(page: Page) {
-	const { violations } = await new AxeBuilder({ page }).analyze();
+/** `within`: only that part, such as an open menu (the page behind it is out of reach). */
+export async function seriousViolations(page: Page, within = "html") {
+	const { violations } = await new AxeBuilder({ page })
+		.include(within)
+		.analyze();
 	return violations
 		.filter((v) => v.impact === "serious" || v.impact === "critical")
 		.map((v) => `${v.id} (${v.nodes.length})`);

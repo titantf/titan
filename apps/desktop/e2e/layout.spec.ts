@@ -276,13 +276,15 @@ test.describe("sidebar account row", () => {
 	}) => {
 		await open(page, "downloads", ["no-auto-update", "signed-in"]);
 		const row = page.getByRole("button", { name: /^Account menu for /u });
-		await expect(row.locator("svg")).toHaveCount(0);
+		// A player with no picture gets a drawn class; a chevron would be lucide.
+		await expect(row.locator("svg.lucide")).toHaveCount(0);
 		const box = await row.boundingBox();
 		const aside = await sidebar(page).boundingBox();
 		if (box && aside) {
 			// Clicking near the right end, where the chevron was, opens it.
 			await page.mouse.click(box.x + box.width - 8, box.y + box.height / 2);
-			expect(box.width).toBeGreaterThan(aside.width - 40);
+			// All of the footer's width but the bell beside it.
+			expect(box.width).toBeGreaterThan(aside.width - 80);
 		}
 		await expect(
 			page.getByRole("menuitem", { name: "Settings" })

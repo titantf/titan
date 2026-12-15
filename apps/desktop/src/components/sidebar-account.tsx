@@ -82,7 +82,7 @@ export function SidebarAccount({
 	const author = { avatar: me.user.image ?? "", name: me.user.name };
 	return (
 		<div className="flex items-center gap-1">
-			<DropdownMenu>
+			<DropdownMenu modal={false}>
 				<DropdownMenuTrigger className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full py-1 pr-3 pl-1.5 text-left outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-foreground/[0.06]">
 					{/* The name is the visible label (axe label-content-name-mismatch);
 					    the picture would only repeat it. */}
@@ -101,7 +101,9 @@ export function SidebarAccount({
 					</span>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="start" className="w-80 p-1.5" side="top">
-					<div className="rounded-xl bg-muted p-1.5">
+					{/* A menu may only hold menu rows, so this is for the eye: the row
+					    above says the name and level, the Account page the balances. */}
+					<div aria-hidden="true" className="rounded-xl bg-muted p-1.5">
 						<div className="flex items-center gap-2.5 px-1 pt-1 pb-2">
 							<AuthorAvatar author={author} className="size-11" />
 							<div className="min-w-0 flex-1">

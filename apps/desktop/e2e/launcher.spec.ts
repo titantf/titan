@@ -386,7 +386,7 @@ test.describe("sidebar account", () => {
 		// The head of the menu: level and balances, as on the website.
 		await expect(page.getByText("Level 42 · Freelance I")).toBeVisible();
 		await expect(page.getByTitle("Credits: $1,250.50")).toBeVisible();
-		expect(await seriousViolations(page)).toEqual([]);
+		expect(await seriousViolations(page, "[role='menu']")).toEqual([]);
 		await page.getByRole("menuitem", { name: "Settings" }).click();
 		await expect(
 			page.getByRole("heading", { level: 1, name: "Settings" })
