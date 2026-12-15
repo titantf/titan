@@ -26,6 +26,8 @@ export * from "./farm";
 export * from "./flair";
 export * from "./fortune";
 export * from "./forum";
+// Picture walls (titan.tf/weare, /history).
+export * from "./gallery";
 // Game API v1 (docs/game/ARCHITECTURE.md): foundation + per-domain models.
 export * from "./game";
 export * from "./game-casino";

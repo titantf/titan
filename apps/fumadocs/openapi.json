@@ -65413,6 +65413,227 @@
 				]
 			}
 		},
+		"/api/gallery/{set}": {
+			"get": {
+				"operationId": "get_api_gallery_set",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"from": {
+											"anyOf": [
+												{
+													"type": "string",
+													"description": "ISO 8601 time (UTC)"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"images": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"caption": {
+														"type": "string"
+													},
+													"color": {
+														"type": "string"
+													},
+													"credit": {
+														"type": "object",
+														"properties": {
+															"name": {
+																"type": "string"
+															},
+															"userId": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"name"
+														],
+														"additionalProperties": false
+													},
+													"date": {
+														"type": "string",
+														"description": "ISO 8601 time (UTC)"
+													},
+													"height": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"id": {
+														"type": "string"
+													},
+													"map": {
+														"type": "string"
+													},
+													"name": {
+														"type": "string"
+													},
+													"width": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													}
+												},
+												"required": [
+													"color",
+													"date",
+													"height",
+													"id",
+													"name",
+													"width"
+												],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"set": {
+											"type": "string",
+											"enum": [
+												"weare",
+												"history"
+											]
+										},
+										"to": {
+											"anyOf": [
+												{
+													"type": "string",
+													"description": "ISO 8601 time (UTC)"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"total": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"years": {
+											"type": "object",
+											"propertyNames": {
+												"type": "string"
+											},
+											"additionalProperties": {
+												"type": "integer",
+												"minimum": -9007199254740991,
+												"maximum": 9007199254740991
+											}
+										}
+									},
+									"required": [
+										"from",
+										"images",
+										"nextCursor",
+										"set",
+										"to",
+										"total",
+										"years"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"gallery"
+				],
+				"summary": "One page of a picture wall (weare or history), newest first, with the totals per year",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "set",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"weare",
+								"history"
+							]
+						}
+					},
+					{
+						"in": "query",
+						"name": "cursor",
+						"required": false,
+						"schema": {
+							"type": "string",
+							"maxLength": 64,
+							"pattern": "^[0-9A-Za-z_-]+$"
+						}
+					},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {
+							"default": 500,
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 1000
+						}
+					},
+					{
+						"in": "query",
+						"name": "year",
+						"required": false,
+						"schema": {
+							"type": "integer",
+							"minimum": 2000,
+							"maximum": 2100
+						}
+					}
+				]
+			}
+		},
 		"/api/game/v1/admin/events": {
 			"get": {
 				"operationId": "get_api_game_v1_admin_events",
