@@ -13,5 +13,9 @@ the client side changes.
 
 - `game/server/setup.sh` installs them into `tf/scripts/population/` on every server.
 - `titan-mvm` picks a random mission of the current map from these and the stock popfiles.
+- `map-cfg/` (with `TITAN_GAMEMODES=mvm`): x1000 on by default, off on Machine Attacks maps, which
+  run with stock weapon stats (titantf/titan#590).
+- `cfg/comcycle.cfg` (with `TITAN_GAMEMODES=mvm`): the cash regen of the old titan MvM servers,
+  500 cash to every human every 10 seconds through the `cash` and `comcycle` hub plugins.
 - The maps (`mvm_ma_ep1_3_1` to `mvm_ma_ep16b_3`) are on the FastDL (`https://zeus.titan.tf/tf/maps/`)
   and come down on demand; `game/server/rotations/mvm.txt` is the ready MvM rotation.

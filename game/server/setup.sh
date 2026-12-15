@@ -14,6 +14,7 @@
 #      (TITAN_MODE=x1000 adds tf2x1000 and tf2attributes and runs the 32-bit server; with
 #      TITAN_GAMEMODES=1 tf2x1000 sits in plugins/disabled and loads only on the x1000/ maps;
 #      TITAN_GAMEMODES=1 adds titan-mapconfigs and the old Hub's per-map game mode configs;
+#      TITAN_GAMEMODES=mvm adds it with game/custom/mvm (no x1000 on Machine Attacks, cash regen);
 #      TITAN_HUB_PLUGINS loads the old Hub's always-on plugins from plugins/disabled/hub)
 #   5. server.cfg, mapcycle, rcon secret, SourceMod admins (from a list kept only on the VM)
 #   6. the map helper (maps on demand from FastDL, disk cap) and the rotation's maps
@@ -145,6 +146,8 @@ TITAN_MODE=
 # 1 = the old Hub's game modes: titan-mapconfigs runs cfg/sourcemod/map-cfg/<mode>/<map prefix>.cfg
 # on every map; those load the archived game mode plugins from plugins/disabled/<mode>/ (installed
 # from the server archive, not from this repo). The configs also set hostname and cvars per mode.
+# mvm = the MvM server: titan-mapconfigs with game/custom/mvm/map-cfg (x1000 off on Machine
+# Attacks maps) and game/custom/mvm/cfg (cash regen for the comcycle hub plugin).
 TITAN_GAMEMODES=0
 # The old Hub's always-on plugins (fov, map vote, killstreaks...): names from plugins/disabled/hub/
 # (server archive, not this repo), loaded with their configs from game/custom/hub/cfg. umc-core
@@ -169,7 +172,7 @@ set -a; . "$ENV"; set +a
 TITAN_MODE=${TITAN_MODE:-}
 [[ -z $TITAN_MODE || $TITAN_MODE == x1000 ]] || { say "bad TITAN_MODE in $ENV (empty or x1000)"; exit 2; }
 TITAN_GAMEMODES=${TITAN_GAMEMODES:-0}
-[[ $TITAN_GAMEMODES == [01] ]] || { say "bad TITAN_GAMEMODES in $ENV (0 or 1)"; exit 2; }
+[[ $TITAN_GAMEMODES == [01] || $TITAN_GAMEMODES == mvm ]] || { say "bad TITAN_GAMEMODES in $ENV (0, 1 or mvm)"; exit 2; }
 TITAN_HUB_PLUGINS=${TITAN_HUB_PLUGINS:-}
 [[ $TITAN_HUB_PLUGINS =~ ^[A-Za-z0-9_.\ -]*$ ]] || { say "bad TITAN_HUB_PLUGINS in $ENV"; exit 2; }
 TITAN_MVM_DEFENDERS=${TITAN_MVM_DEFENDERS:-6}
@@ -255,7 +258,7 @@ SPCOMP=$BUILD.new/sm/addons/sourcemod/scripting/spcomp64
 INC=$BUILD.new/sm/addons/sourcemod/scripting/include
 own=(titan-mapfetch); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-lock)
 [[ $TITAN_MODE == x1000 ]] && own+=(tf2x1000)
-[[ $TITAN_GAMEMODES == 1 ]] && own+=(titan-mapconfigs)
+[[ $TITAN_GAMEMODES != 0 ]] && own+=(titan-mapconfigs)
 for p in "${own[@]}"; do
 	"$SPCOMP" "$G/server/plugins/$p.sp" -i"$INC" -i"$G/tf/addons/sourcemod/scripting/include" -E -O2 -v0 \
 		-o"$BUILD.new/plugins/$p.smx" >>"$LOG" 2>&1 || { say "$p compile FAILED (see $LOG)"; exit 1; }
@@ -336,10 +339,13 @@ if ! as_tf2 grep -Eq '^[[:space:]]*"DisableAutoUpdate"[[:space:]]+"yes"' "$CORE"
 	as_tf2 sed -E 's/^([[:space:]]*"DisableAutoUpdate"[[:space:]]+)"[^"]*"/\1"yes"/' "$CORE" | tf2_write "$CORE" 644; say "SourceMod gamedata auto-update turned off in $CORE"
 fi
 as_tf2 cp -rn "$BUILD/sm/cfg/sourcemod" "$TF/cfg/" 2>/dev/null || true
-# TITAN_GAMEMODES=1: the Hub's per-map configs (game/custom/hub/map-cfg), replaced as a whole
-if [[ $TITAN_GAMEMODES == 1 ]]; then
+# TITAN_GAMEMODES=1: the Hub's per-map configs (game/custom/hub/map-cfg); mvm: game/custom/mvm/map-cfg
+# and its cfg/ (cash regen). map-cfg is replaced as a whole.
+if [[ $TITAN_GAMEMODES != 0 ]]; then
+	mc=$G/custom/hub/map-cfg
+	[[ $TITAN_GAMEMODES == mvm ]] && { mc=$G/custom/mvm/map-cfg; tf2_install "$G"/custom/mvm/cfg/*.cfg "$TF/cfg/sourcemod/"; }
 	as_tf2 rm -rf "$TF/cfg/sourcemod/map-cfg.new"
-	as_tf2 cp -r "$G/custom/hub/map-cfg" "$TF/cfg/sourcemod/map-cfg.new"
+	as_tf2 cp -r "$mc" "$TF/cfg/sourcemod/map-cfg.new"
 	as_tf2 rm -rf "$TF/cfg/sourcemod/map-cfg"
 	as_tf2 mv -T "$TF/cfg/sourcemod/map-cfg.new" "$TF/cfg/sourcemod/map-cfg"
 fi
