@@ -8,7 +8,7 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowRightIcon, EyeIcon, LockIcon, StarIcon } from "lucide-react";
+import { ArrowRightIcon, EyeIcon, LockIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -123,9 +123,12 @@ function Badges({ row }: { row: Row }) {
 	return (
 		<>
 			{row.server.featured ? (
-				<Hint tip="Featured server">
-					<StarIcon className="size-3.5 fill-current text-warning" />
-				</Hint>
+				<Badge
+					className="shrink-0 bg-brand/20 text-foreground"
+					variant="secondary"
+				>
+					Featured
+				</Badge>
 			) : null}
 			{row.kinds.includes("new") ? (
 				<Badge className="shrink-0" variant="secondary">

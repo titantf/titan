@@ -253,6 +253,22 @@ test.describe("servers", () => {
 		).toHaveCount(1);
 	});
 
+	test("a server starred on titan.tf shows here by itself", async ({
+		page,
+	}) => {
+		await open(page, "servers", [
+			"signed-in",
+			"favourite-on-site",
+			"no-auto-update",
+		]);
+		// Favourites lead the list, like on the website.
+		const first = page.locator("tbody tr").first();
+		await expect(first).toContainText("Titan SEA #2 — Payload");
+		await expect(
+			first.getByRole("button", { name: "Remove from favourites" })
+		).toBeVisible();
+	});
+
 	test("a server whose alias is a display name stars and connects", async ({
 		page,
 	}) => {

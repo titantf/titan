@@ -6,7 +6,7 @@ use tauri::{AppHandle, Emitter};
 use crate::error::{AppError, AppResult};
 use crate::favorite_sync::note_change;
 use crate::launcher::{validate_address, Server};
-use crate::settings::FavoriteServer;
+use crate::settings::{FavoriteServer, Settings};
 use crate::state::AppState;
 
 /// Longest favourite name kept.
@@ -112,19 +112,27 @@ pub fn heal(list: &mut Vec<FavoriteServer>, servers: &[Server]) -> bool {
     changed || list.len() != before
 }
 
+/// [`heal`] on the settings' favourites. One that just got its server id is
+/// new to the account.
+pub fn heal_settings(settings: &mut Settings, servers: &[Server]) -> bool {
+    let known: Vec<String> = settings.favorites.iter().map(|f| f.server_id.clone()).collect();
+    if !heal(&mut settings.favorites, servers) {
+        return false;
+    }
+    let ids = settings.favorites.iter().map(|f| f.server_id.clone());
+    for id in ids.filter(|id| !known.contains(id)).collect::<Vec<_>>() {
+        note_change(settings, &id, true);
+    }
+    true
+}
+
 /// [`heal`] on the saved favourites; when it changed them, saves, refreshes
 /// the tray and tells the UI.
 pub async fn heal_saved(app: &AppHandle, state: &AppState, servers: &[Server]) {
     let favorites = {
         let mut settings = state.settings.write().await;
-        let known: Vec<String> = settings.favorites.iter().map(|f| f.server_id.clone()).collect();
-        if !heal(&mut settings.favorites, servers) {
+        if !heal_settings(&mut settings, servers) {
             return;
-        }
-        // One that just got its server id is new to the account.
-        let found: Vec<String> = settings.favorites.iter().map(|f| f.server_id.clone()).filter(|id| !known.contains(id)).collect();
-        for id in found {
-            note_change(&mut settings, &id, true);
         }
         if let Err(e) = settings.save(&state.settings_path).await {
             log::warn!("cannot save repaired favourites: {e}");
@@ -139,7 +147,6 @@ pub async fn heal_saved(app: &AppHandle, state: &AppState, servers: &[Server]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::Settings;
 
     fn server(id: &str, alias: &str, address: &str, hostname: &str) -> Server {
         let state = if hostname.is_empty() {

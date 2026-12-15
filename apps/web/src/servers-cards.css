@@ -152,14 +152,6 @@
 			opacity: 1;
 		}
 	}
-	.favorite-button[data-on] svg {
-		color: var(--destructive);
-		fill: currentColor;
-	}
-	.server-card .favorite-button {
-		color: white;
-		background: oklch(0 0 0 / 0.5);
-	}
 	/* A server that came up while the page was open slides into its shelf. */
 	.server-card[data-arrived] {
 		animation: card-arrive 520ms cubic-bezier(0.22, 1, 0.36, 1) both;

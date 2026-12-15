@@ -48,7 +48,7 @@ export function mockListen<E extends keyof Events>(
  * - `signed-in`: start with a session;
  * - `sign-in-waits`: a started sign-in never comes back from the browser;
  * - `account-offline`: a session exists but the API is unreachable;
- * - `servers-error`: the server list fails to load;
+ * - `servers-error`, `favourite-on-site`: see mock-favorites.ts;
  * - `no-packs`, `no-servers`: the API answers with an empty pack / server list;
  * - `notifications-error`: the notifications fail to load (bad response);
  * - `chat-error`, `chat-send-fails`, `chat-offline`: the channels fail to
@@ -419,7 +419,7 @@ const signedIn = createAccountMock(scenarios, mockError, {
 	},
 });
 
-const servers = createFavoritesMock(scenarios, mockError, settings);
+const servers = createFavoritesMock(scenarios, mockError, settings, emit);
 
 const impl: Impl = {
 	...servers.commands,

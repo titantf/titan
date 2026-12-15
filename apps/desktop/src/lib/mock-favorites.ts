@@ -1,9 +1,10 @@
 // Browser mock of the server list, connect and favourites
 // (src-tauri/src/launcher.rs, favorites.rs), split out of mock.ts.
-// Scenarios: `servers-error`, `no-servers`.
+// Scenarios: `servers-error` (the list fails to load), `no-servers`,
+// `favourite-on-site` (a second server is starred on titan.tf).
 import { mockServers } from "./mock-servers";
 import { isValidHost } from "./servers";
-import type { Commands, Settings } from "./types";
+import type { Commands, FavoriteServer, Settings } from "./types";
 
 type ServerCommands = {
 	[K in "connect_server" | "list_servers" | "toggle_favorite"]: (
@@ -14,7 +15,8 @@ type ServerCommands = {
 export function createFavoritesMock(
 	scenarios: ReadonlySet<string>,
 	fail: (code: string, message: string) => Error,
-	settings: Settings
+	settings: Settings,
+	emit: (event: "favorites://changed", list: FavoriteServer[]) => void
 ) {
 	/** `validate_address` in launcher.rs: refuses what Steam can't dial. */
 	const checkAddress = (address: string) => {
@@ -23,6 +25,25 @@ export function createFavoritesMock(
 				"INVALID",
 				`invalid input: invalid server address ${address.trim()}`
 			);
+		}
+	};
+
+	/** A star pressed on titan.tf: Rust reads it and sends the new list. */
+	const starOnSite = () => {
+		const [, server] = mockServers;
+		if (
+			server &&
+			!settings.favorites.some((f) => f.serverId === server.serverId)
+		) {
+			settings.favorites = [
+				...settings.favorites,
+				{
+					address: server.address,
+					name: server.state?.hostname ?? server.alias,
+					serverId: server.serverId,
+				},
+			];
+			emit("favorites://changed", settings.favorites);
 		}
 	};
 
@@ -37,6 +58,9 @@ export function createFavoritesMock(
 					"NETWORK",
 					"network error: error sending request for url (https://titan.tf/api/servers)"
 				);
+			}
+			if (scenarios.has("favourite-on-site")) {
+				setTimeout(starOnSite, 400);
 			}
 			return scenarios.has("no-servers") ? [] : mockServers;
 		},

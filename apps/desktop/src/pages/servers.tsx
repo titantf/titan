@@ -241,6 +241,8 @@ export function ServersPage() {
 			.sort(
 				(a, b) =>
 					Number(b.live) - Number(a.live) ||
+					Number(isFavoriteIn(favorites, b)) -
+						Number(isFavoriteIn(favorites, a)) ||
 					(b.state?.players ?? 0) - (a.state?.players ?? 0)
 			);
 	}, [servers.data, region, query, favorites]);

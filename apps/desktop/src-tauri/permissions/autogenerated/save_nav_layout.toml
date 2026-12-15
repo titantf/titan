@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-save-nav-layout"
+description = "Enables the save_nav_layout command without any pre-configured scope."
+commands.allow = ["save_nav_layout"]
+
+[[permission]]
+identifier = "deny-save-nav-layout"
+description = "Denies the save_nav_layout command without any pre-configured scope."
+commands.deny = ["save_nav_layout"]

@@ -88,7 +88,14 @@ async function sessionFor(
 export async function loadUsers(s: Seeder): Promise<void> {
 	for (let i = 0; i < DEMO_PEOPLE.length; i += 1) {
 		const { person, steamId, userId } = await ensureUser(i);
-		const user = await UserModel.findById(userId, { role: 1 }).lean();
+		const user = await UserModel.findById(userId, {
+			banned: 1,
+			role: 1,
+		}).lean();
+		// The seed bans one of them: a later run cannot sign that account in.
+		if (user?.banned) {
+			continue;
+		}
 		const role = (user?.role as SeedUser["role"] | undefined) ?? "user";
 		s.users.set(
 			person.key,

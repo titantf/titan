@@ -21,7 +21,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::api;
 use crate::auth::has_session_for_site;
 use crate::error::{AppError, AppResult};
-use crate::favorites::{heal_saved, validate_server_id, EVENT_FAVORITES_CHANGED};
+use crate::favorites::{heal_settings, validate_server_id, EVENT_FAVORITES_CHANGED};
 use crate::settings::{FavoriteServer, Settings};
 use crate::state::AppState;
 
@@ -205,27 +205,11 @@ async fn push_changes(state: &AppState) -> AppResult<Option<AppError>> {
     Ok(refused)
 }
 
-/// Writes the list with `change` applied, then refreshes the tray and the UI
-/// when it looks different.
-async fn store(app: &AppHandle, state: &AppState, before: &[FavoriteServer], change: impl FnOnce(&mut Settings)) -> AppResult<()> {
-    let favorites = {
-        let mut settings = state.settings.write().await;
-        change(&mut settings);
-        settings.save(&state.settings_path).await?;
-        settings.favorites.clone()
-    };
-    if favorites != before {
-        crate::tray::refresh(app, &favorites);
-        let _ = app.emit(EVENT_FAVORITES_CHANGED, &favorites);
-    }
-    Ok(())
-}
-
 /// Brings the account and this PC in line; does nothing signed out. With
 /// `now` it waits for a running sync and always asks, else it may skip.
 /// Returns an error when the account can't be reached or refused a change (a
 /// refused favourite is already off the list again).
-pub async fn sync(app: &AppHandle, state: &AppState, now: bool) -> AppResult<()> {
+async fn sync_state(state: &AppState, now: bool) -> AppResult<()> {
     if !has_session_for_site(state).await {
         return Ok(());
     }
@@ -254,10 +238,9 @@ pub async fn sync(app: &AppHandle, state: &AppState, now: bool) -> AppResult<()>
     };
     if !adopted && missing_ids {
         let servers = crate::launcher::fetch_servers(state).await?;
-        heal_saved(app, state, &servers).await;
+        heal_settings(&mut *state.settings.write().await, &servers);
     }
 
-    let before = state.settings.read().await.favorites.clone();
     adopt(&mut *state.settings.write().await, &user);
     let pushed = push_changes(state).await;
     let account = match &pushed {
@@ -270,17 +253,30 @@ pub async fn sync(app: &AppHandle, state: &AppState, now: bool) -> AppResult<()>
         Ok(account) => (account.filter(|_| same_session), None),
         Err(e) => (None, Some(e)),
     };
-    store(app, state, &before, |settings| {
+    {
+        let mut settings = state.settings.write().await;
         if let Some(account) = account {
-            settings.favorites = merged(&account.items, settings);
+            settings.favorites = merged(&account.items, &settings);
         }
-    })
-    .await?;
+        settings.save(&state.settings_path).await?;
+    }
     match (pushed?, failed) {
         (Some(refused), _) => Err(refused),
         (None, Some(e)) => Err(e),
         (None, None) => Ok(()),
     }
+}
+
+/// [`sync_state`], then the tray and the UI when the list looks different.
+pub async fn sync(app: &AppHandle, state: &AppState, now: bool) -> AppResult<()> {
+    let before = state.settings.read().await.favorites.clone();
+    let result = sync_state(state, now).await;
+    let favorites = state.settings.read().await.favorites.clone();
+    if favorites != before {
+        crate::tray::refresh(app, &favorites);
+        let _ = app.emit(EVENT_FAVORITES_CHANGED, &favorites);
+    }
+    result
 }
 
 /// [`sync`] after a star was pressed here. Only a refusal is an error for the
@@ -308,139 +304,4 @@ pub fn spawn(app: &AppHandle, now: bool) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn fav(id: &str, address: &str) -> FavoriteServer {
-        FavoriteServer {
-            address: address.into(),
-            name: format!("Server {id}"),
-            server_id: id.into(),
-        }
-    }
-
-    fn item(id: &str, address: &str) -> AccountFavorite {
-        AccountFavorite {
-            server_id: id.into(),
-            address: address.into(),
-            name: format!("Server {id}"),
-        }
-    }
-
-    fn change(id: &str, favorited: bool) -> FavoriteChange {
-        FavoriteChange {
-            server_id: id.into(),
-            favorited,
-        }
-    }
-
-    fn ids(list: &[FavoriteServer]) -> Vec<&str> {
-        list.iter().map(|f| f.server_id.as_str()).collect()
-    }
-
-    fn settings(owner: Option<&str>, favorites: Vec<FavoriteServer>) -> Settings {
-        Settings {
-            favorites,
-            favorites_account: owner.map(str::to_owned),
-            ..Settings::default()
-        }
-    }
-
-    #[test]
-    fn the_first_sign_in_adds_this_pcs_favourites_without_duplicates() {
-        let mut s = settings(None, vec![fav("a", "1.1.1.1:1"), fav("b", "2.2.2.2:1"), fav("", "9.9.9.9:1")]);
-        adopt(&mut s, "u1");
-        assert_eq!(s.favorites_pending, vec![change("a", true), change("b", true)]);
-        assert_eq!(s.favorites_account.as_deref(), Some("u1"));
-        for c in s.favorites_pending.clone() {
-            settle(&mut s, &c, false);
-        }
-        // The account had b and c; it is newest first.
-        let account = [item("a", "1.1.1.1:1"), item("c", "3.3.3.3:1"), item("b", "2.2.2.2:1")];
-        assert_eq!(ids(&merged(&account, &s)), vec!["a", "b", "", "c"]);
-    }
-
-    #[test]
-    fn a_change_on_the_website_shows_here() {
-        let s = settings(Some("u1"), vec![fav("a", "1.1.1.1:1"), fav("b", "2.2.2.2:1")]);
-        // b was removed and c added on titan.tf.
-        assert_eq!(ids(&merged(&[item("c", "3.3.3.3:1"), item("a", "1.1.1.1:1")], &s)), vec!["a", "c"]);
-        assert!(merged(&[], &s).is_empty());
-    }
-
-    #[test]
-    fn changes_the_account_has_not_saved_win() {
-        let mut s = settings(Some("u1"), vec![fav("a", "1.1.1.1:1"), fav("n", "4.4.4.4:1")]);
-        note_change(&mut s, "n", true);
-        note_change(&mut s, "b", true);
-        note_change(&mut s, "b", false);
-        assert_eq!(s.favorites_pending, vec![change("n", true), change("b", false)]);
-        let account = [item("a", "1.1.1.1:1"), item("b", "2.2.2.2:1")];
-        assert_eq!(ids(&merged(&account, &s)), vec!["a", "n"]);
-    }
-
-    #[test]
-    fn another_account_does_not_get_the_last_ones_favourites() {
-        let mut s = settings(Some("u1"), vec![fav("a", "1.1.1.1:1"), fav("n", "4.4.4.4:1")]);
-        // Signed out, then: n starred, b unstarred.
-        note_change(&mut s, "n", true);
-        note_change(&mut s, "b", false);
-        adopt(&mut s, "u2");
-        assert_eq!(s.favorites_pending, vec![change("n", true)]);
-        assert_eq!(ids(&s.favorites), vec!["n"]);
-        assert_eq!(ids(&merged(&[item("z", "5.5.5.5:1")], &s)), vec!["n", "z"]);
-    }
-
-    #[test]
-    fn signed_out_changes_stay_on_this_pc() {
-        let mut s = settings(None, vec![fav("a", "1.1.1.1:1")]);
-        note_change(&mut s, "a", true);
-        assert!(s.favorites_pending.is_empty());
-    }
-
-    #[test]
-    fn a_refused_favourite_leaves_but_a_newer_change_stays() {
-        let mut s = settings(Some("u1"), vec![fav("a", "1.1.1.1:1")]);
-        note_change(&mut s, "a", true);
-        settle(&mut s, &change("a", true), true);
-        assert!(s.favorites.is_empty() && s.favorites_pending.is_empty());
-
-        // Taken off again while the first change was on its way.
-        note_change(&mut s, "b", false);
-        settle(&mut s, &change("b", true), false);
-        assert_eq!(s.favorites_pending, vec![change("b", false)]);
-    }
-
-    #[test]
-    fn an_address_only_favourite_takes_the_accounts_id() {
-        let s = settings(Some("u1"), vec![fav("", "1.1.1.1:1")]);
-        assert_eq!(merged(&[item("a", "1.1.1.1:1")], &s), vec![FavoriteServer {
-            server_id: "a".into(),
-            ..fav("", "1.1.1.1:1")
-        }]);
-    }
-
-    #[test]
-    fn only_a_final_no_is_a_refusal() {
-        let api = |status| AppError::Api {
-            status,
-            code: "X".into(),
-            message: String::new(),
-        };
-        for status in [400, 404, 409] {
-            assert!(is_refusal(&api(status)), "{status}");
-        }
-        for status in [401, 408, 429, 500, 503] {
-            assert!(!is_refusal(&api(status)), "{status}");
-        }
-        assert!(!is_refusal(&AppError::NotSignedIn));
-    }
-
-    #[test]
-    fn reads_the_api_body() {
-        let body = r#"{"items":[{"address":"1.2.3.4:27015","createdAt":"2026-12-15T10:00:00.000Z","live":null,"name":"Titan EU","seedingAlerts":true,"serverId":"6ade8b36c2f1a0b1c2d3e4f5"}],"nextCursor":null}"#;
-        let list: AccountFavorites = serde_json::from_str(body).expect("parse");
-        assert_eq!(list.items[0].server_id, "6ade8b36c2f1a0b1c2d3e4f5");
-        assert_eq!(list.items[0].address, "1.2.3.4:27015");
-    }
-}
+mod tests;
