@@ -9,8 +9,9 @@
 //   guilds          - one row per guild (name, tag, look, join mode, totals)
 //   guild_members   - one row per member; `userId` is unique (one guild per player)
 //   guild_pending   - open invites (guild -> player) and join requests (player -> guild)
-//   guild_invite_log - invites sent and declined, kept for the invite rate
-//                     limits and the re-invite cooldown (TTL removes them)
+//   guild_invite_log - invites sent and declined, and join requests announced,
+//                     kept for the invite rate limits, the re-invite cooldown
+//                     and the request notification pause (TTL removes them)
 //   guild_contract_weeks - one row per (guild, week): the contracts officers
 //                     picked, the pinned one, and the final bars once closed
 import {
@@ -166,7 +167,7 @@ export const GuildPendingModel = defineModel(
 export type GuildPending = InferSchemaType<typeof guildPendingSchema>;
 
 /* -------------------------------------------------------------------------- */
-/* GuildInviteLog - invites sent and declined (rate limits, cooldown)         */
+/* GuildInviteLog - invites and requests logged (rate limits, cooldowns)      */
 /* -------------------------------------------------------------------------- */
 const guildInviteLogSchema = new Schema(
 	{
@@ -175,9 +176,16 @@ const guildInviteLogSchema = new Schema(
 		/** Removed by the TTL index after this time (end of the window or cooldown). */
 		expiresAt: { required: true, type: Date },
 		guildId: { ref: "Guild", required: true, type: ObjectId },
-		/** sent: a new invite went out; declined: the player turned it down. */
-		kind: { enum: ["sent", "declined"], required: true, type: String },
-		/** The invited player. */
+		/**
+		 * sent: a new invite went out; declined: the player turned it down;
+		 * requested: officers were notified of the player's join request.
+		 */
+		kind: {
+			enum: ["sent", "declined", "requested"],
+			required: true,
+			type: String,
+		},
+		/** The invited player, or the one who asked to join. */
 		userId: { ref: "User", required: true, type: ObjectId },
 	},
 	{ collection: "guild_invite_log", timestamps: true }
@@ -188,7 +196,7 @@ guildInviteLogSchema.index(keys(["byId", 1], ["kind", 1], ["createdAt", -1]));
 guildInviteLogSchema.index(
 	keys(["guildId", 1], ["kind", 1], ["createdAt", -1])
 );
-/** Decline cooldown of a (guild, player). */
+/** Decline cooldown and request notification pause of a (guild, player). */
 guildInviteLogSchema.index(keys(["guildId", 1], ["userId", 1], ["kind", 1]));
 guildInviteLogSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 

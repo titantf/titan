@@ -96,7 +96,7 @@ export const publicRoutes = new Hono<AppEnv>()
 		);
 		let body = list.bodies.get(slug);
 		if (body === undefined) {
-			const { raid, views } = list;
+			const { raid, statusKnown, views } = list;
 			body = JSON.stringify({
 				countries: countryCounts(views),
 				dailyRaid: raid,
@@ -106,6 +106,8 @@ export const publicRoutes = new Hono<AppEnv>()
 				revision: views.reduce((sum, v) => sum + v.revision, 0),
 				sections: buildSections(views, region, raid),
 				servers: views,
+				/** False: the status check stopped, so "down" means unknown. */
+				statusKnown,
 				updatedAt: list.computedAt,
 			});
 			list.bodies.set(slug, body);

@@ -121,6 +121,7 @@ export function ServerLobby({
 				rows={rows}
 				sections={browser.data.sections}
 				servers={browser.data.servers}
+				statusKnown={browser.data.statusKnown !== false}
 				stockClass={stockClass}
 				thumbnails={thumbnails}
 			/>

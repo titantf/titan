@@ -29,6 +29,12 @@ describe("htmlToPlainText", () => {
 		expect(htmlToPlainText(html)).toBe("intro (spoiler) after");
 	});
 
+	test("the forum's spoilers are masked too", () => {
+		expect(
+			htmlToPlainText('<p>it was <span class="fm-spoiler">the medic</span></p>')
+		).toBe("it was (spoiler)");
+	});
+
 	test("other spans keep their text", () => {
 		expect(
 			htmlToPlainText(

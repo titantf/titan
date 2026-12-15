@@ -78,6 +78,28 @@ export function liveTotals(data: BrowserResponse | null): {
 	return { players: all?.players ?? 0, servers: all?.servers ?? 0 };
 }
 
+/** What a live block says when it lists no server, and why. */
+export function noLiveText(data: BrowserResponse | null): string {
+	if (data === null) {
+		return "The server list did not load. Open it to try again.";
+	}
+	return data.statusKnown === false
+		? "Server status is not updating right now."
+		: "No server is up right now.";
+}
+
+/** "12 playing now"; only a title when the list did not load. */
+export function LiveTitle({ data }: { data: BrowserResponse | null }) {
+	return data === null ? (
+		"Game servers"
+	) : (
+		<>
+			<LiveDot />
+			<Num value={liveTotals(data).players} /> playing now
+		</>
+	);
+}
+
 export function LiveDot() {
 	return (
 		<span aria-hidden="true" className="relative flex size-2.5 shrink-0">
@@ -157,7 +179,6 @@ export function HomeRail({
 	signedIn: boolean;
 }) {
 	const live = liveServers(servers).slice(0, 5);
-	const totals = liveTotals(servers);
 	const news = panel
 		? [
 				...panel.news.blogs.map((b) => ({
@@ -200,8 +221,7 @@ export function HomeRail({
 					}
 					title={
 						<span className="flex items-center gap-2">
-							<LiveDot />
-							<Num value={totals.players} /> playing now
+							<LiveTitle data={servers} />
 						</span>
 					}
 				>
@@ -213,7 +233,7 @@ export function HomeRail({
 						</ul>
 					) : (
 						<p className="text-muted-foreground text-sm">
-							No server is reporting right now.
+							{noLiveText(servers)}
 						</p>
 					)}
 				</RailBlock>

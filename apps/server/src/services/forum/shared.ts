@@ -14,7 +14,7 @@ import {
 import { isObjectIdString } from "@hype/db/lib/text";
 import { authorOf, loadAuthors } from "./authors";
 import { ForumError, threadNotFound } from "./errors";
-import { forumExcerpt } from "./format";
+import { buildRenderContext, forumExcerpt } from "./format";
 import { type ClientSession, type ObjectId, Types } from "./mongo";
 
 export type {
@@ -138,20 +138,28 @@ export async function toListItems(
 		return [];
 	}
 	const tagIds = new Set(threads.flatMap((t) => (t.tagIds ?? []).map(String)));
-	const [authors, categories] = await Promise.all([
+	const isLegacy = (t: ThreadDoc) => typeof t.legacyId === "number";
+	const messages = threads.map((t) => t.message ?? "");
+	const [authors, categories, context] = await Promise.all([
 		loadAuthors(threads.map((t) => t.authorId)),
 		tagIds.size > 0
 			? ForumCategoryModel.find({
 					_id: { $in: [...tagIds].map((id) => new Types.ObjectId(id)) },
 				}).lean<CategoryDoc[]>()
 			: Promise.resolve([] as CategoryDoc[]),
+		buildRenderContext(
+			messages,
+			threads.filter(isLegacy).map((t) => t.message ?? "")
+		),
 	]);
 	const byId = new Map(categories.map((c) => [String(c._id), c]));
 	return threads.map((t) => ({
 		author: authorOf(authors, t.authorId),
 		comments: t.commentCount ?? 0,
 		createdAt: new Date(t.createdAt).toISOString(),
-		excerpt: forumExcerpt(t.message ?? "", 300),
+		excerpt: forumExcerpt(t.message ?? "", 300, context, {
+			legacy: isLegacy(t),
+		}),
 		hasPoll: Boolean(t.pollId),
 		id: String(t._id),
 		lastActivityAt: new Date(t.lastActivityAt ?? t.createdAt).toISOString(),

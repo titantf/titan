@@ -1,3 +1,4 @@
+import { htmlToPlainText } from "@hype/contracts/html-text";
 // Legacy forum/thread/<id> (forum.php?id= + load_thread.php). `?source` opens the
 // "View Source" mode; `?edit` redirects to the edit form.
 import type { Metadata, Route } from "next";
@@ -48,7 +49,7 @@ export async function generateMetadata({
 		return { title: "Forum" };
 	}
 	return {
-		description: detail.thread.message.replace(/[#\r\n]+/g, " ").slice(0, 500),
+		description: htmlToPlainText(detail.thread.html).slice(0, 500),
 		title: `${detail.thread.title} · Forum`,
 	};
 }

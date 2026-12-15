@@ -1,3 +1,4 @@
+import { htmlToPlainText } from "@hype/contracts/html-text";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ComposerRoot } from "@/components/composer/composer-root";
@@ -6,7 +7,6 @@ import { PageContainer } from "@/components/site/page-header";
 import { PostDetail } from "@/components/social/post-detail";
 import type { PostDetailResponse } from "@/components/social/types";
 import { apiGetOrNull } from "@/lib/api";
-import { htmlToPlainText } from "@/lib/html-text";
 import { redirectLegacyId } from "@/lib/legacy-links";
 
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;

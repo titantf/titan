@@ -7,20 +7,23 @@ import {
 	CircleEllipsisIcon,
 	ExternalLinkIcon,
 	SearchIcon,
+	SlidersHorizontalIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Fragment, useId, useState } from "react";
 import {
 	isActivePath,
+	isInSection,
 	isNavVisible,
 	moreNavGroups,
 	type NavChild,
 	type NavEntry,
-	primaryNav,
 } from "@/config/nav";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
+import { openCustomise } from "@/hooks/use-nav-layout";
+import { usePrimaryNav } from "@/hooks/use-primary-nav";
 
 import { CommandMenu } from "./command-menu";
 import { IntentLink } from "./intent-link";
@@ -229,9 +232,7 @@ function Row({
 	const children = (item.children ?? []).filter((child) =>
 		isNavVisible(child, viewer, flags)
 	);
-	const inSection =
-		isActivePath(pathname, item.href) ||
-		children.some((child) => isActivePath(pathname, child.href));
+	const inSection = isInSection(item, pathname, viewer, flags);
 	const exact = pathname === item.href;
 	return (
 		<li>
@@ -298,9 +299,9 @@ export function NavList({
 	);
 	const [toggled, setToggled] = useState<boolean | null>(null);
 	const moreOpen = mode === "drawer" || (toggled ?? inMore);
-	const primary = primaryNav.filter((item) =>
-		isNavVisible(item, viewer, flags)
-	);
+	// In the player's own order, without the rows they hid (Customise).
+	const nav = usePrimaryNav();
+	const primary = nav.shown.flatMap((id) => nav.item(id) ?? []);
 	const more = moreNavGroups
 		.map((group) => ({
 			...group,
@@ -364,6 +365,28 @@ export function NavList({
 						)}
 					</Fragment>
 				))}
+				{mode === "drawer" ? (
+					<li>
+						<button
+							className={cn(
+								"flex w-full items-center gap-4 rounded-full p-3 text-left text-[19px] text-muted-foreground leading-6 transition-colors hover:bg-muted",
+								FOCUS
+							)}
+							onClick={() => {
+								onNavigate?.();
+								openCustomise();
+							}}
+							type="button"
+						>
+							<SlidersHorizontalIcon
+								aria-hidden="true"
+								className="size-6 shrink-0"
+								strokeWidth={1.8}
+							/>
+							<span className="truncate">Customise menu</span>
+						</button>
+					</li>
+				) : null}
 				{mode === "rail" && more.length > 0 ? (
 					<li>
 						<button

@@ -257,7 +257,7 @@ export interface StageFigure {
  * title with the live count, YOU in the middle as your class (3D where the
  * models are served) with the people on the card's server beside you, and
  * one card with PLAY and the quick joins. With no server up, `fallback`
- * (the start-a-server panel) takes the card's place. Always drawn dark (art
+ * (what is true instead, and what to do) takes the card's place. Always drawn dark (art
  * under it). Styles: servers-play.css.
  */
 export function PlayHero({
@@ -267,6 +267,7 @@ export function PlayHero({
 	players,
 	servers,
 	place,
+	noneLine,
 	fallback,
 	figure,
 	favorites,
@@ -281,8 +282,10 @@ export function PlayHero({
 	quick: Row | null;
 	players: number;
 	servers: number;
-	/** The region page's name ("Asia"), null on /servers. */
+	/** The region page's name ("Southeast Asia"), null on /servers. */
 	place: string | null;
+	/** Said in place of the live count when no server is up (`noServer`). */
+	noneLine: string;
 	fallback: ReactNode;
 	figure: StageFigure;
 	/** The account's favourites, for the card's star. */
@@ -293,6 +296,10 @@ export function PlayHero({
 	/** Staff map thumbnails by map, for the picture. */
 	thumbnails: ReadonlyMap<string, string>;
 }) {
+	const countLine =
+		servers > 0
+			? `${countLabel(players, "player")} on ${countLabel(servers, "server")}`
+			: noneLine;
 	return (
 		<section
 			aria-labelledby="play-title"
@@ -317,11 +324,7 @@ export function PlayHero({
 					>
 						Play
 					</h1>
-					<p className="mt-2 text-base tabular-nums opacity-90">
-						{servers > 0
-							? `${countLabel(players, "player")} on ${countLabel(servers, "server")}`
-							: "No server is up right now"}
-					</p>
+					<p className="mt-2 text-base tabular-nums opacity-90">{countLine}</p>
 				</div>
 				<div className="play-hero-left">
 					<SquadFlanks side="left" slots={slots} />

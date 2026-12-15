@@ -9,7 +9,8 @@
  * script rewrote the row) along with leftover `\n` / `\"` and HTML entities,
  * the old tags paired and spelled the way the renderer reads them
  * (core/legacy-markup.ts: [quote], [spoiler=Title], [color=red] …), @mentions
- * of old names linked to the player (core/legacy-mentions.ts), then the
+ * of old names linked to the player (core/legacy-mentions.ts), codes of emotes
+ * that are gone as an emoji or a name (core/legacy-emotes.ts), then the
  * rich-text dialect the old site used ([center], [spoiler], [color: x],
  * [video], :emotes:) on top of Markdown. A legacy post that is nothing but one
  * heading line renders as bold text at body size instead of a page-sized
@@ -18,6 +19,7 @@
  * Mentions need a lookup: callers load a `ContentRenderContext` for a page of
  * documents once (`loadContentRenderContext`) and pass it to each render.
  */
+import { htmlToPlainText } from "@hype/contracts/html-text";
 import {
 	isLegacyDoc,
 	type LegacyTextDoc,
@@ -28,9 +30,11 @@ import { excerpt, htmlExcerpt } from "../../lib/sanitize";
 import {
 	ensureEmoteCache,
 	expandLegacyTokensSync,
+	hasEmoteImage,
 	renderContentMarkdown,
 	renderRichTextSync,
 } from "../core/format";
+import { replaceGoneEmotes } from "../core/legacy-emotes";
 import { normalizeLegacyMarkup } from "../core/legacy-markup";
 import {
 	type LegacyMentions,
@@ -95,6 +99,14 @@ export const contentPlainSource = (doc: LegacyTextDoc): string =>
 		? maskSpoilers(normalizeLegacyMarkup(legacyAwareText(doc), "rich"))
 		: legacyAwareText(doc);
 
+/** A legacy post's Markdown: tags and emotes repaired, mentions linked. */
+const legacySource = (text: string, context: ContentRenderContext): string =>
+	linkLegacyMentions(
+		replaceGoneEmotes(normalizeLegacyMarkup(text, "rich"), hasEmoteImage),
+		context.mentions,
+		profileHref
+	);
+
 /** Sanitized HTML of the document's text. */
 export function renderContentHtml(
 	doc: LegacyTextDoc,
@@ -107,22 +119,39 @@ export function renderContentHtml(
 	if (!isLegacyDoc(doc)) {
 		return renderContentMarkdown(text);
 	}
-	const markup = linkLegacyMentions(
-		normalizeLegacyMarkup(text, "rich"),
-		context.mentions,
-		profileHref
+	return demoteLoneHeading(
+		renderRichTextSync(expandLegacyTokensSync(legacySource(text, context)))
 	);
-	return demoteLoneHeading(renderRichTextSync(expandLegacyTokensSync(markup)));
 }
 
-/** Plain-text preview (RSS, search, notifications): spoilers stay hidden. */
-export function contentExcerpt(doc: LegacyTextDoc, maxLength: number): string {
+/**
+ * Plain-text preview for an HTML sink (RSS): spoilers stay hidden and `<`,
+ * `>` and `&` stay escaped.
+ */
+export function contentExcerpt(
+	doc: LegacyTextDoc,
+	maxLength: number,
+	context: ContentRenderContext = EMPTY_CONTENT_CONTEXT
+): string {
 	const text = legacyAwareText(doc);
 	if (!isLegacyDoc(doc)) {
 		return excerpt(text, maxLength);
 	}
 	const html = renderRichTextSync(
-		maskSpoilers(normalizeLegacyMarkup(text, "rich"))
+		expandLegacyTokensSync(maskSpoilers(legacySource(text, context)))
 	).replace(BREAK_RE, " ");
 	return htmlExcerpt(html, maxLength);
+}
+
+/**
+ * One line of plain text for a place that shows text as it is (a search
+ * result's title): no markup, no entities, spoilers hidden.
+ */
+export function contentPreview(
+	doc: LegacyTextDoc,
+	maxLength: number,
+	context: ContentRenderContext = EMPTY_CONTENT_CONTEXT
+): string {
+	const text = htmlToPlainText(renderContentHtml(doc, context));
+	return text.length > maxLength ? `${text.slice(0, maxLength - 1)}…` : text;
 }

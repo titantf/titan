@@ -505,7 +505,7 @@ export const forumRoutes = new Hono<AppEnv>()
 			const entries = items
 				.map((t) => {
 					const link = escapeHtml(`${base}/forum/thread/${t.id}`);
-					return `<item><title>${escapeHtml(`${t.title} - by ${t.author.name}`)}</title><link>${link}</link><guid isPermaLink="true">${link}</guid><description>${escapeHtml(t.excerpt)}</description><pubDate>${new Date(t.createdAt).toUTCString()}</pubDate></item>`;
+					return `<item><title>${escapeHtml(`${t.title} - by ${t.author.name}`)}</title><link>${link}</link><guid isPermaLink="true">${link}</guid><description>${escapeHtml(escapeHtml(t.excerpt))}</description><pubDate>${new Date(t.createdAt).toUTCString()}</pubDate></item>`;
 				})
 				.join("");
 			const self = escapeHtml(`${base}/api/forum/rss`);

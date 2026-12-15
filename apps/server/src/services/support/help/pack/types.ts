@@ -1,8 +1,8 @@
 // Help center content pack: the topics and articles `syncHelpCenter` (../sync)
 // writes into the help center. Article texts live in the topic files next to
-// this one. To change an article, edit its text and set `revised` to the
-// current time (ISO): the next sync run writes every article whose stored
-// edit date is older than its `revised`.
+// this one. To change an article, edit its text: the next sync run writes it
+// wherever nobody edited the stored copy. Set `revised` to the current time
+// (ISO) as well to replace staff edits made before it.
 
 export interface HelpPackCategory {
 	description: string;

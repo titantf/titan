@@ -1,3 +1,5 @@
+import { cleanServerName } from "@hype/contracts/server-name";
+
 import type { ServerView } from "./types";
 
 const ISO2_RE = /^[A-Z]{2}$/;
@@ -33,10 +35,16 @@ export const REGIONS = [
 	{ flag: "🇷🇺", id: "RU", label: "RU", name: "Russia", slug: "ru" },
 ] as const;
 
-/** "Hong Kong (HK)" from a registry region id; an unknown id as it is. */
+/** "Hong Kong" from a registry region id; an unknown id as it is. */
 export function regionName(id: string): string {
 	const region = REGIONS.find((r) => r.id === id && r.slug !== "");
-	return region ? `${region.name} (${region.label})` : id || "-";
+	return region ? region.name : id || "-";
+}
+
+/** "Hong Kong", "the United Kingdom": a region page's place in a sentence. */
+export function regionPlace(slug: string): string | null {
+	const region = REGIONS.find((r) => r.slug === slug && r.slug !== "");
+	return region?.id === "UK" ? `the ${region.name}` : (region?.name ?? null);
 }
 
 export const REGION_SLUGS = new Set<string>([
@@ -51,10 +59,11 @@ export const REGION_SLUGS = new Set<string>([
 	"dev",
 ]);
 
-/** What a server is called: its live hostname, else its alias or address. */
+/** What a server is called, up or down: the same cleaned name, else its address. */
 export const serverName = (
 	server: Pick<ServerView, "address" | "alias" | "state">
-): string => server.state?.hostname || server.alias || server.address;
+): string =>
+	server.state?.hostname || cleanServerName(server.alias) || server.address;
 
 /** The server's own page. */
 export const serverHref = (server: Pick<ServerView, "serverId">): string =>

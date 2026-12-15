@@ -3,7 +3,7 @@
 // when the owner turned embedding off, and 404 when the video is private or
 // gone. Posts then show a link card or nothing, never a player that only says
 // "Video unavailable" (components/site/video-link-cards).
-import { decodeEntities } from "./html-text";
+import { decodeEntities } from "@hype/contracts/html-text";
 
 /** `embed`: the player works. `link`: show a card to YouTube. `gone`: hide it. */
 export type VideoEmbedState = "embed" | "gone" | "link";

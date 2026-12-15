@@ -1,12 +1,14 @@
 "use client";
 
-import { guildNameProblem } from "@hype/contracts/guild-names";
+import {
+	guildNameProblem,
+	guildTagReserved,
+} from "@hype/contracts/guild-names";
 import type { GuildSummary } from "@hype/contracts/guilds";
 import {
 	GUILD_COLORS,
 	GUILD_DESCRIPTION_MAX,
 	GUILD_NAME_MAX,
-	GUILD_RESERVED_TAGS,
 	GUILD_TAG_RE,
 	type GuildColor,
 	type GuildEmblem,
@@ -42,7 +44,7 @@ function tagProblem(raw: string): string | null {
 	if (!GUILD_TAG_RE.test(tag)) {
 		return "Use 2 to 5 letters or digits.";
 	}
-	if (GUILD_RESERVED_TAGS.includes(tag)) {
+	if (guildTagReserved(tag)) {
 		return "This tag is reserved.";
 	}
 	return null;

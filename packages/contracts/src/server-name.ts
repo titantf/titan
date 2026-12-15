@@ -1,0 +1,26 @@
+/**
+ * What a Titan game server is called on the site: its hostname without the
+ * network's own name and region in front ("titan.tf HK | MvM x1000" is
+ * "MvM x1000") and without decoration. One implementation for the server
+ * list, chat, search, statistics and the saved name of a server that is down.
+ */
+
+/** The network's names, and everything up to the first `|` or ` - ` after. */
+const NETWORK_RE =
+	/^\s*(?:titan\.tf|winner\.tf|attack on teufort official server)(?![\w.])[^|\n]*?(?:\||-\s)\s*/i;
+/** A region code that stands between the network's name and the server's. */
+const REGION_RE = /^\[?(?:SEA|SG|HK|EU|US|BR|UK|AU|RU)\]?\s*(?:\||-\s)\s*/;
+/** ◄ ► ✦ and the \x01 colour byte of SourceMod. */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the colour byte is the point
+const DECORATION_RE = /[◄►✦\u0001]/g;
+
+/** The display name; a hostname that is nothing but the prefix stays whole. */
+export function cleanServerName(hostname: string): string {
+	const plain = hostname
+		.replace(DECORATION_RE, "")
+		.replaceAll("| AOT", "/ AOT")
+		.trim();
+	const own = plain.replace(NETWORK_RE, "");
+	const name = own === plain ? own : own.replace(REGION_RE, "");
+	return name.trim() || plain;
+}

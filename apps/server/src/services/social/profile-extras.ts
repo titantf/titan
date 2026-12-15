@@ -18,12 +18,10 @@ import {
 } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 
-import { toPlainText } from "../../lib/sanitize";
+import { buildRenderContext, forumExcerpt } from "../forum/format";
 import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
 
 type ObjectIdT = mongoose.Types.ObjectId;
-
-const HASH_RE = /#/g;
 
 /** Legacy: profile tab excerpt 130 chars; home feed 200 chars. */
 export const PROFILE_THREAD_EXCERPT = 130;
@@ -50,6 +48,8 @@ interface ThreadLean {
 	commentCount?: number;
 	createdAt: Date;
 	lastActivityAt?: Date;
+	/** Set on threads imported from the old site. */
+	legacyId?: number | null;
 	locked?: boolean;
 	message?: string;
 	pinned?: boolean;
@@ -60,11 +60,7 @@ interface ThreadLean {
 }
 
 const THREAD_FIELDS =
-	"authorId title message createdAt lastActivityAt commentCount viewCount locked pinned pollId tagIds";
-
-function cut(text: string, max: number) {
-	return text.length > max ? `${text.slice(0, max)}…` : text;
-}
+	"authorId legacyId title message createdAt lastActivityAt commentCount viewCount locked pinned pollId tagIds";
 
 async function toThreadCards(
 	threads: ThreadLean[],
@@ -73,13 +69,18 @@ async function toThreadCards(
 	const tagIds = [
 		...new Set(threads.flatMap((t) => (t.tagIds ?? []).map(String))),
 	];
-	const [authors, tags] = await Promise.all([
+	const isLegacy = (t: ThreadLean) => typeof t.legacyId === "number";
+	const [authors, tags, context] = await Promise.all([
 		loadAuthors(threads.map((t) => t.authorId)),
 		tagIds.length > 0
 			? ForumCategoryModel.find({ _id: { $in: tagIds } })
 					.select("name color")
 					.lean()
 			: Promise.resolve([]),
+		buildRenderContext(
+			threads.map((t) => t.message ?? ""),
+			threads.filter(isLegacy).map((t) => t.message ?? "")
+		),
 	]);
 	const tagById = new Map(
 		tags.map((t) => [
@@ -92,13 +93,9 @@ async function toThreadCards(
 			authors.get(String(t.authorId)) ?? unknownAuthor(String(t.authorId)),
 		commentCount: t.commentCount ?? 0,
 		createdAt: createdIsoOf(t),
-		// Legacy: strip tags/newlines/'#' before truncating.
-		excerpt: cut(
-			toPlainText(t.message ?? "")
-				.replace(HASH_RE, "")
-				.trim(),
-			excerptLength
-		),
+		excerpt: forumExcerpt(t.message ?? "", excerptLength, context, {
+			legacy: isLegacy(t),
+		}),
 		id: String(t._id),
 		lastActivityAt: (t.lastActivityAt ?? t.createdAt).toISOString(),
 		locked: Boolean(t.locked),

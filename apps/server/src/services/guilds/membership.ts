@@ -8,8 +8,12 @@ import type {
 	GuildJoinResult,
 	UpdateGuildInput,
 } from "@hype/contracts/guilds";
-import { GUILD_MAX_OPEN_REQUESTS } from "@hype/contracts/guilds-limits";
 import {
+	GUILD_MAX_OPEN_REQUESTS,
+	GUILD_REQUEST_NOTIFY_HOURS,
+} from "@hype/contracts/guilds-limits";
+import {
+	GuildInviteLogModel,
 	GuildMemberModel,
 	GuildModel,
 	GuildPendingModel,
@@ -45,6 +49,8 @@ import { recordDecline } from "./invites";
 import { afterMembershipChange, GUILD_LIST_CACHE } from "./stats";
 
 export type { GuildActor } from "./guards";
+
+const REQUEST_NOTIFY_MS = GUILD_REQUEST_NOTIFY_HOURS * 3_600_000;
 
 /* --------------------------------- create --------------------------------- */
 
@@ -171,7 +177,11 @@ async function requireNoGuild(
 	throw alreadyInGuild();
 }
 
-/** File a join request (request-only guild) and tell its officers. */
+/**
+ * File a join request (request-only guild) and tell its officers, once per
+ * player in GUILD_REQUEST_NOTIFY_HOURS: asking, withdrawing and asking again
+ * must not flood them.
+ */
 async function fileRequest(
 	guild: GuildLean,
 	actor: GuildActor,
@@ -202,6 +212,26 @@ async function fileRequest(
 			$unset: { byId: 1 },
 		},
 		{ session, upsert: true }
+	);
+	const announced = await GuildInviteLogModel.exists({
+		expiresAt: { $gt: now },
+		guildId: guild._id,
+		kind: "requested",
+		userId: oid(actor.id),
+	}).session(session);
+	if (announced) {
+		return;
+	}
+	await GuildInviteLogModel.create(
+		[
+			{
+				expiresAt: new Date(now.getTime() + REQUEST_NOTIFY_MS),
+				guildId: guild._id,
+				kind: "requested",
+				userId: oid(actor.id),
+			},
+		],
+		opts(session)
 	);
 	const officers = await officerIds(guild, session);
 	await notifyAll(

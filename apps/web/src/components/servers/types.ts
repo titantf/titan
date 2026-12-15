@@ -97,6 +97,8 @@ export interface BrowserResponse {
 	revision: number;
 	sections: BrowserSection[];
 	servers: ServerView[];
+	/** False: the status check stopped, so a null `state` means unknown. */
+	statusKnown?: boolean;
 	updatedAt: string;
 }
 

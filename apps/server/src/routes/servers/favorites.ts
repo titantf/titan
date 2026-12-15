@@ -103,7 +103,7 @@ export const favoritesRoutes = new Hono<AppEnv>()
 								: null,
 						name:
 							(ping ? cleanHostname(ping.hostname) : "") ||
-							server.alias ||
+							cleanHostname(server.alias ?? "") ||
 							server.address,
 						seedingAlerts: f.seedingAlerts,
 						serverId: String(server._id),

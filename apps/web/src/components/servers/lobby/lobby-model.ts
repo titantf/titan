@@ -16,6 +16,7 @@ import {
 import { MODES, type ModeKey } from "../modes";
 import { isOnline, seated } from "../server-status";
 import type { BrowserSection, LivePlayer, ServerView } from "../types";
+import { regionPlace } from "../utils";
 
 /** Servers the featured carousel holds at most. */
 export const MAX_FEATURED = 5;
@@ -186,4 +187,36 @@ export function liveCounts(rows: readonly Row[]): {
 		players: up.reduce((n, r) => n + seated(r), 0),
 		servers: up.length,
 	};
+}
+
+/** Why the page has no server to show (no one in scope is up). */
+export interface NoServer {
+	/** Servers that are up outside the region page's region. */
+	elsewhere: number;
+	/** What is true, as one line. */
+	line: string;
+	/** The status check runs, so a server without a state really is down. */
+	statusKnown: boolean;
+}
+
+/**
+ * What to say when no server in scope is up. "No server is up" is only true
+ * for all of Titan; a region page speaks for its region, and when the status
+ * check stopped nobody knows.
+ */
+export function noServer(
+	rows: readonly Row[],
+	{ region, statusKnown }: { region: string; statusKnown: boolean }
+): NoServer {
+	const elsewhere = region === "" ? 0 : liveCounts(rows).servers;
+	const place = regionPlace(region);
+	let line = "No server is up right now";
+	if (!statusKnown) {
+		line = "Server status is not updating right now";
+	} else if (region === "dev") {
+		line = "No server on an older game version is up right now";
+	} else if (place) {
+		line = `No server is up in ${place} right now`;
+	}
+	return { elsewhere, line, statusKnown };
 }

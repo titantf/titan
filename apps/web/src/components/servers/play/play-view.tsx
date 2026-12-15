@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 
 import type { TfClass } from "@/lib/class-avatar";
+import { countLabel } from "@/lib/format";
 
 import { bestRow, type Row } from "../browser-model";
 import { DenseList } from "../dense-list";
@@ -14,8 +15,10 @@ import {
 	findSelf,
 	flankSlots,
 	liveCounts,
+	noServer,
 	scopeRows,
 } from "../lobby/lobby-model";
+import { NoServerPanel } from "../lobby/no-server-panel";
 import { StartServerPanel } from "../lobby/play-panel";
 import { useLobbyLook } from "../lobby/use-lobby-look";
 import type { LobbyMe } from "../lobby/you-figure";
@@ -91,6 +94,8 @@ export interface PlayViewProps {
 	sections: readonly BrowserSection[];
 	/** The raw servers, to find where the player is in game. */
 	servers: readonly ServerView[];
+	/** False: the status check stopped, so nobody knows who is up. */
+	statusKnown: boolean;
 	/** The figure's class for a first visit or a signed-out visitor. */
 	stockClass: TfClass;
 	/** Staff map thumbnails by map (use-map-thumbnails.ts). */
@@ -113,6 +118,7 @@ export function PlayView({
 	favorites,
 	me,
 	live3d,
+	statusKnown,
 	stockClass,
 	thumbnails,
 }: PlayViewProps) {
@@ -125,6 +131,7 @@ export function PlayView({
 	const row = picked ?? quick ?? featuredRows(scoped)[0] ?? null;
 	const counts = liveCounts(scoped);
 	const pool = randomPool(scoped);
+	const none = noServer(rows, { region, statusKnown });
 
 	const self = findSelf(servers, me?.steamId);
 	const { look, setClass, setTeam } = useLobbyLook({
@@ -139,7 +146,7 @@ export function PlayView({
 	if (region === "dev") {
 		place = "Game version";
 	} else if (region !== "") {
-		place = REGIONS.find((r) => r.slug === region)?.label ?? null;
+		place = REGIONS.find((r) => r.slug === region)?.name ?? null;
 	}
 
 	const pick = (next: Row) => {
@@ -151,16 +158,34 @@ export function PlayView({
 		});
 	};
 
+	let fallback = (
+		<StartServerPanel
+			favorites={favorites.byId}
+			rows={scoped}
+			signedIn={me !== null}
+		/>
+	);
+	if (!statusKnown && scoped.length > 0) {
+		fallback = (
+			<NoServerPanel
+				text="Our check of the game servers has stopped, so we cannot tell which are up. You can still try to join one from the list below."
+				title="Status unknown"
+			/>
+		);
+	} else if (none.elsewhere > 0) {
+		fallback = (
+			<NoServerPanel
+				link={{ href: "/servers", label: "See every server" }}
+				text={`${none.line}. Elsewhere ${countLabel(none.elsewhere, "server")} ${none.elsewhere === 1 ? "is" : "are"} up.`}
+				title="None up here"
+			/>
+		);
+	}
+
 	return (
 		<div className="space-y-8">
 			<PlayHero
-				fallback={
-					<StartServerPanel
-						favorites={favorites.byId}
-						rows={scoped}
-						signedIn={me !== null}
-					/>
-				}
+				fallback={fallback}
 				favorites={favorites}
 				figure={{
 					live3d,
@@ -171,6 +196,7 @@ export function PlayView({
 					playingOn: self ? serverName(self.server) : null,
 				}}
 				heroRef={heroRef}
+				noneLine={none.line}
 				place={place}
 				players={counts.players}
 				pool={pool}
@@ -189,6 +215,7 @@ export function PlayView({
 				</h2>
 				<DenseList
 					favorites={favorites}
+					none={none}
 					onPick={pick}
 					rows={scoped}
 					thumbnails={thumbnails}

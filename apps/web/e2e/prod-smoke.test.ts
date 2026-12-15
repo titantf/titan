@@ -60,4 +60,33 @@ describe("prod-smoke", () => {
 			).ok
 		).toBe(false);
 	});
+
+	test("a generated link to the old site address fails, a player's own does not", async () => {
+		const old = `https://${["hype", "titan", "tf"].join(".")}`;
+		const check = (body: string, headers: Record<string, string>) =>
+			checkTarget("http://h", { kind: "page", path: "/x" }, (() =>
+				Promise.resolve(
+					new Response(body, { headers })
+				)) as unknown as typeof fetch);
+		const html = { "content-type": "text/html; charset=utf-8" };
+		const xml = { "content-type": "application/rss+xml; charset=utf-8" };
+		for (const [body, headers] of [
+			[`<link rel="canonical" href="${old}/forum"/>`, html],
+			[`<meta property="og:image" content="${old}/og.png"/>`, html],
+			[`<script type="application/ld+json">{"url":"${old}"}</script>`, html],
+			[`<url><loc>${old}/maps</loc></url>`, xml],
+			[`<item><link>${old}/updates/1</link></item>`, xml],
+			[
+				`Allow: /\nSitemap: ${old}/sitemap.xml`,
+				{ "content-type": "text/plain" },
+			],
+			["", { location: `${old}/login` }],
+		] as const) {
+			expect((await check(body, headers)).error, body).toBe(
+				"links to the old site address"
+			);
+		}
+		const post = `<link rel="canonical" href="https://titan.tf/"/><p><a href="${old}/u/1">mine</a></p>`;
+		expect((await check(post, html)).ok).toBe(true);
+	});
 });

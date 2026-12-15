@@ -11,6 +11,7 @@ import {
 	flankSlots,
 	liveCounts,
 	MAX_FEATURED,
+	noServer,
 	scopeRows,
 	stageDeck,
 	topMode,
@@ -198,5 +199,42 @@ describe("nothing online", () => {
 			new Map()
 		);
 		expect(liveCounts(rows)).toEqual({ players: 5, servers: 2 });
+	});
+});
+
+describe("noServer", () => {
+	const rows = toRows(
+		[
+			server(1, { code: "HK", region: "HK" }),
+			server(2, { code: "SG", offline: true }),
+		],
+		new Map()
+	);
+	const known = { statusKnown: true };
+
+	test("a region page speaks for its region and counts the others", () => {
+		expect(noServer(rows, { ...known, region: "asia" })).toEqual({
+			elsewhere: 1,
+			line: "No server is up in Southeast Asia right now",
+			statusKnown: true,
+		});
+		expect(noServer(rows, { ...known, region: "uk" }).line).toBe(
+			"No server is up in the United Kingdom right now"
+		);
+	});
+
+	test("the main page speaks for all of Titan", () => {
+		expect(noServer([], { ...known, region: "" })).toMatchObject({
+			elsewhere: 0,
+			line: "No server is up right now",
+		});
+	});
+
+	test("a stopped status check never says that servers are down", () => {
+		for (const region of ["", "hk", "dev"]) {
+			expect(noServer([], { region, statusKnown: false }).line).toBe(
+				"Server status is not updating right now"
+			);
+		}
 	});
 });

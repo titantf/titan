@@ -49,12 +49,10 @@ describe("ownPictureText", () => {
 });
 
 describe("goneEmoteText", () => {
-	test("a gone emote of either formatter shows its code", () => {
-		expect(goneEmoteText({ alt: ":kappa:", className: "emote" })).toBe(
-			":kappa:"
-		);
+	test("a gone emote of either formatter shows its name", () => {
+		expect(goneEmoteText({ alt: ":kappa:", className: "emote" })).toBe("kappa");
 		expect(goneEmoteText({ alt: ":gg_wp:", className: "fm-emote" })).toBe(
-			":gg_wp:"
+			"gg_wp"
 		);
 	});
 

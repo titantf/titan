@@ -3,7 +3,12 @@ import { navGroups } from "./nav-groups";
 import type { NavEntry, NavGroup, NavItem } from "./nav-types";
 
 export { navGroups } from "./nav-groups";
-export { internalItems, isActivePath, isNavVisible } from "./nav-rules";
+export {
+	internalItems,
+	isActivePath,
+	isInSection,
+	isNavVisible,
+} from "./nav-rules";
 export type {
 	ExternalNavItem,
 	NavChild,

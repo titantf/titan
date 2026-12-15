@@ -1,12 +1,11 @@
 import Link from "next/link";
 
 import { Flag } from "@/components/core/flag";
-import { Num } from "@/components/core/num";
 import type { BrowserResponse } from "@/components/servers/types";
 import {
-	LiveDot,
+	LiveTitle,
 	liveServers,
-	liveTotals,
+	noLiveText,
 } from "@/components/social/home-rail";
 
 /**
@@ -16,13 +15,11 @@ import {
  */
 export function LiveBoard({ servers }: { servers: BrowserResponse | null }) {
 	const live = liveServers(servers).slice(0, 5);
-	const totals = liveTotals(servers);
 	return (
 		<div>
 			<div className="flex items-center justify-between gap-3">
 				<h3 className="flex items-center gap-2.5 font-display font-extrabold text-2xl uppercase leading-none">
-					<LiveDot />
-					<Num value={totals.players} /> playing now
+					<LiveTitle data={servers} />
 				</h3>
 				<Link
 					className="shrink-0 rounded-full font-bold text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -77,8 +74,7 @@ export function LiveBoard({ servers }: { servers: BrowserResponse | null }) {
 				</ul>
 			) : (
 				<p className="mt-3 border-foreground/10 border-t pt-3 text-muted-foreground text-sm">
-					No server is reporting right now. The server list shows every server
-					and when it last answered.
+					{noLiveText(servers)}
 				</p>
 			)}
 		</div>

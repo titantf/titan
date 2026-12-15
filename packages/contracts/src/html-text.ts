@@ -1,12 +1,13 @@
 /**
  * Plain text of server-sanitized HTML (a post's `html`) for places that
- * cannot show markup, such as the meta description of a post page. Block
- * elements become spaces, entities are decoded, and a spoiler's content is
+ * cannot show markup: a card, a search result or the meta description of a
+ * post page. Block elements become spaces, entities are decoded, and a spoiler's content is
  * replaced by "(spoiler)" so link previews never leak it.
  */
 
 const TOKEN_RE = /<(\/?)([a-zA-Z][\w-]*)([^>]*)>|([^<]+)/gu;
-const SPOILER_ATTR_RE = /\bclass="spoiler"/u;
+/** The spoiler of either formatter (`fm-` is the forum's). */
+const SPOILER_ATTR_RE = /\bclass="(?:fm-)?spoiler"/u;
 const ENTITY_RE = /&(#\d+|#x[\da-f]+|amp|lt|gt|quot|apos|nbsp);/giu;
 const SPACE_RE = /\s+/gu;
 

@@ -10,7 +10,10 @@
  *   - every page of the route manifest without dynamic segments outside
  *     /admin (public pages, sign-in prompts, redirects): no 5xx and no
  *     rendered error boundary (`data-error-boundary`);
- *   - `/healthz`, `/readyz` (web → API) and `/api/client-versions`.
+ *   - `/healthz`, `/readyz` (web → API) and `/api/client-versions`;
+ *   - robots.txt, the sitemap and the RSS feeds.
+ * None of them may send search engines, share cards or feed readers to the
+ * old site address: those links come from the deployment's env (#446).
  * Nothing is written. Exit 1 lists every failure.
  * Env alternative to --base: E2E_BASE_URL. `--concurrency N` (default 4).
  */
@@ -20,6 +23,13 @@ import { buildManifest } from "./routes";
 
 /** A rendered error boundary (`<div data-error-boundary="…">`). */
 const ERROR_BOUNDARY_ATTR = /\sdata-error-boundary="/;
+
+/** The site's old hosts ("hype" under titan.tf) in a link we generate. */
+const OLD_HOST = /^https?:\/\/hype[a-z0-9-]*\.titan\.tf/i;
+const OLD_LINK =
+	/(?:<(?:link|meta|loc|guid|atom:link)\b[^<]*|<script type="application\/ld\+json"[^<]*|^Sitemap:\s*)https?:\/\/hype[a-z0-9-]*\.titan\.tf/im;
+/** Documents read in full; anything else is judged by its status alone. */
+const READABLE = /text\/(?:html|plain)|xml/;
 
 export interface SmokeTarget {
 	kind: "page" | "probe";
@@ -40,6 +50,11 @@ export function smokeTargets(): SmokeTarget[] {
 		{ kind: "probe", path: "/healthz" },
 		{ kind: "probe", path: "/readyz" },
 		{ kind: "probe", path: "/api/client-versions" },
+		{ kind: "probe", path: "/robots.txt" },
+		{ kind: "probe", path: "/sitemap.xml" },
+		{ kind: "probe", path: "/updates/rss.xml" },
+		{ kind: "probe", path: "/api/social/rss/blogs" },
+		{ kind: "probe", path: "/api/social/rss/patches" },
 		...pages,
 	];
 }
@@ -62,7 +77,7 @@ export async function checkTarget(
 			redirect: "manual",
 			signal: AbortSignal.timeout(20_000),
 		});
-		const body = res.headers.get("content-type")?.includes("text/html")
+		const body = READABLE.test(res.headers.get("content-type") ?? "")
 			? await res.text()
 			: "";
 		if (target.kind === "probe" && res.status !== 200) {
@@ -80,6 +95,17 @@ export async function checkTarget(
 		if (ERROR_BOUNDARY_ATTR.test(body)) {
 			return {
 				error: "error boundary rendered",
+				ok: false,
+				path: target.path,
+				status: res.status,
+			};
+		}
+		if (
+			OLD_HOST.test(res.headers.get("location") ?? "") ||
+			OLD_LINK.test(body)
+		) {
+			return {
+				error: "links to the old site address",
 				ok: false,
 				path: target.path,
 				status: res.status,

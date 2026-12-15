@@ -36,27 +36,10 @@ export function extractEmoteNames(message: string): string[] {
 	return [...names];
 }
 
-const TITAN_PREFIX_RE = /Titan.TF.*[|-] /i;
-const AOT_PREFIX_RE = /Attack on Teufort Official Server.*[|-] /;
-const WINNER_PREFIX_RE = /WINNER.TF.*[|-] /;
-const DECORATION_RE = /[◄►✦]/g;
 const GLOBAL_LABEL_RE = /Titan.TF /i;
 
-/**
- * Display name of a game server from its hostname (legacy chat_post /
- * load_chatlist cleanup): "| AOT" → "/ AOT", strip "Titan.TF…| ",
- * "Attack on Teufort Official Server…| ", "WINNER.TF…| " prefixes and the
- * ◄ ► ✦ decorations, trim.
- */
-export function cleanServerName(hostname: string): string {
-	return hostname
-		.replaceAll("| AOT", "/ AOT")
-		.replace(TITAN_PREFIX_RE, "")
-		.replace(AOT_PREFIX_RE, "")
-		.replace(WINNER_PREFIX_RE, "")
-		.replace(DECORATION_RE, "")
-		.trim();
-}
+/** Display name of a game server from its hostname, shared with the web. */
+export { cleanServerName } from "@hype/contracts/server-name";
 
 /** Server label in the global channel (legacy strips "Titan.TF "). */
 export const globalServerLabel = (serverName: string): string =>

@@ -4,7 +4,7 @@ import { BlogPostModel, DELETED, PatchModel, PostModel } from "@hype/db";
 import { escapeHtml, excerpt } from "../../lib/sanitize";
 import { loadAuthors } from "./authors";
 import { PUBLISHED } from "./content-common";
-import { contentExcerpt } from "./content-text";
+import { contentExcerpt, loadContentRenderContext } from "./content-text";
 
 /** Legacy feeds return the 5 latest items. */
 export const RSS_LIMIT = 5;
@@ -55,11 +55,14 @@ export async function activityRss(origin: string) {
 		.limit(RSS_LIMIT)
 		.select("authorId message createdAt legacyId legacyTextFixedAt")
 		.lean();
-	const authors = await loadAuthors(posts.map((p) => p.authorId));
+	const [authors, context] = await Promise.all([
+		loadAuthors(posts.map((p) => p.authorId)),
+		loadContentRenderContext(posts),
+	]);
 	return renderRss({
 		description: "Latest posts from the activity feed.",
 		items: posts.map((p) => ({
-			description: contentExcerpt(p, 500),
+			description: contentExcerpt(p, 500, context),
 			link: `${origin}/activity/${p._id}`,
 			pubDate: p.createdAt,
 			title: authors.get(String(p.authorId))?.name ?? "Post",

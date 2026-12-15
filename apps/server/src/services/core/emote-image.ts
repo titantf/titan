@@ -2,7 +2,8 @@
  * Which emote image URLs the formatters may draw. Many emotes came over from
  * the old site with URLs that no longer load: plain http, or uploads on hosts
  * that expire or block hotlinking (Discord attachments, the old free image
- * hosts). Those render as their `:code:` text instead of a broken picture.
+ * hosts). Those render as text instead of a broken picture: the emote's name
+ * in an old post (./legacy-emotes.ts), its `:code:` in a new one.
  * The web client does the same for any other emote picture that fails to
  * load (components/media-viewer/html-images.tsx).
  */
@@ -22,6 +23,11 @@ const DEAD_HOSTS = [
 	"photobucket.com",
 	"imageshack.us",
 	"imageshack.com",
+	"gfycat.com",
+	"ubisafe.org",
+	// Pages about a picture, or refused outside their own site.
+	"drive.google.com",
+	"discordemoji.com",
 ];
 
 const isDeadHost = (host: string) =>

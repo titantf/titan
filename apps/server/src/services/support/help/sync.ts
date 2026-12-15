@@ -6,7 +6,12 @@
 // (`editedAt < revised`). Writing sets `editedAt = revised`, so a run with
 // nothing new is a no-op, a staff edit after that (editedAt = now) is kept,
 // and a re-run of the legacy import (which puts back the 2021 text and date)
-// is undone on the next run. Bump an article's `revised` to ship a new text.
+// is undone on the next run. Bump an article's `revised` to ship a new text
+// over staff edits too.
+//
+// A copy nobody edited (`editedAt` is still the pack's `revised`) follows the
+// pack's title and text without a bump, so a fix across many articles, such as
+// a moved link, cannot stay behind in the database (#446).
 //
 // Status: an article the pack wrote before (it carries the pack slug) keeps
 // its status, so a staff rejection stands. A legacy article the pack claims
@@ -41,9 +46,11 @@ export interface HelpSyncResult {
 
 interface ArticleRow {
 	_id: Types.ObjectId;
+	content?: string | null;
 	editedAt?: Date | null;
 	number: number;
 	slug?: string | null;
+	title?: string | null;
 }
 
 interface CategoryRow {
@@ -113,6 +120,15 @@ async function ensureCategories(
 const isBehind = (row: ArticleRow | undefined, article: HelpPackArticle) =>
 	!row?.editedAt || row.editedAt.getTime() < Date.parse(article.revised);
 
+/** The pack's own copy, not edited since, whose text the pack has changed. */
+const isOutdatedCopy = (
+	row: ArticleRow | undefined,
+	article: HelpPackArticle
+): row is ArticleRow =>
+	row?.slug === article.slug &&
+	row.editedAt?.getTime() === Date.parse(article.revised) &&
+	(row.content !== article.content || row.title !== article.title);
+
 export async function syncHelpCenter(): Promise<HelpSyncResult> {
 	const result: HelpSyncResult = {
 		categoriesCreated: 0,
@@ -123,7 +139,7 @@ export async function syncHelpCenter(): Promise<HelpSyncResult> {
 	};
 	const rows = await HelpArticleModel.find(
 		{},
-		{ editedAt: 1, number: 1, slug: 1 }
+		{ content: 1, editedAt: 1, number: 1, slug: 1, title: 1 }
 	).lean<ArticleRow[]>();
 	const bySlug = new Map(
 		rows.filter((r) => r.slug).map((r) => [r.slug as string, r])
@@ -136,6 +152,19 @@ export async function syncHelpCenter(): Promise<HelpSyncResult> {
 
 	const due = HELP_PACK_ARTICLES.filter((a) => isBehind(rowFor(a), a));
 	result.unchanged = HELP_PACK_ARTICLES.length - due.length;
+	for (const article of HELP_PACK_ARTICLES) {
+		const row = rowFor(article);
+		if (isOutdatedCopy(row, article)) {
+			// `editedAt` in the filter: a staff edit made meanwhile wins.
+			// biome-ignore lint/performance/noAwaitInLoops: one write per article, only when its pack text changed
+			await HelpArticleModel.updateOne(
+				{ _id: row._id, editedAt: row.editedAt },
+				{ $set: { content: article.content, title: article.title } }
+			);
+			result.unchanged -= 1;
+			result.updated += 1;
+		}
+	}
 	if (due.length === 0) {
 		return result;
 	}

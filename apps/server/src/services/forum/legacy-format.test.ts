@@ -58,9 +58,9 @@ describe("legacy forum text", () => {
 		expect(html).toContain(">@Hazard</a>.");
 	});
 
-	test("an emote with a dead URL shows its code", () => {
+	test("an emote with a dead URL shows its name", () => {
 		expect(legacy("emotes")).toBe(
-			'<p>gg <img class="fm-emote" src="https://media.titan.tf/emotes/gg.png" alt=":gg:" loading="lazy" /> :kappa:</p>'
+			'<p>gg <img class="fm-emote" src="https://media.titan.tf/emotes/gg.png" alt=":gg:" loading="lazy" /> <em>kappa</em></p>'
 		);
 	});
 
@@ -104,8 +104,29 @@ describe("forumExcerpt", () => {
 	test("old tag spellings are stripped from card excerpts", () => {
 		expect(
 			forumExcerpt(
-				"[quote=Bob]hi[/quote] [colour=red]x[/colour] [spoiler=End]y[/spoiler]"
+				"[quote=Bob]hi[/quote] [colour=red]x[/colour] [spoiler=End]y[/spoiler]",
+				300,
+				CTX,
+				{ legacy: true }
 			)
-		).toBe("hi x y");
+		).toBe("Bob hi x End (spoiler)");
+	});
+
+	test("is plain text: entities decoded, names for mentions and emotes", () => {
+		expect(
+			forumExcerpt(
+				"## Trading &quot;hat&quot; &gt; keys :kappa:\n@home invasion see https://example.com/x",
+				300,
+				CTX,
+				{ legacy: true }
+			)
+		).toBe('Trading "hat" > keys kappa @home invasion see');
+	});
+
+	test("new text keeps its own spelling and length limit", () => {
+		expect(forumExcerpt("**Bold** [quote]x[/quote]")).toBe(
+			"Bold [quote]x[/quote]"
+		);
+		expect(forumExcerpt("one two three", 7)).toBe("one tw…");
 	});
 });

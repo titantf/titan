@@ -60,18 +60,31 @@ export const GUILD_NAME_RE = /^[A-Za-z0-9]+(?: [A-Za-z0-9]+)*$/;
 export const GUILD_DESCRIPTION_MAX = 280;
 
 /**
- * Tags nobody may take: staff-looking tags, the brand, and words used as
- * fixed paths under /guilds.
+ * Tags nobody may take: staff-looking tags and their short forms, the brand,
+ * Valve and its anti-cheat, and words used as fixed paths under /guilds.
+ * Spellings with digits ("7ITAN", "D3V", "MOD1") are refused through
+ * `guildTagReserved` in ./guild-names.
  */
 export const GUILD_RESERVED_TAGS: readonly string[] = [
 	"ADMIN",
+	"ADMN",
+	"DEV",
+	"DEVS",
 	"HYPE",
 	"ME",
 	"MOD",
 	"MODS",
+	"OFFIC",
+	"OWNER",
 	"ROOT",
+	"STAF",
 	"STAFF",
+	"TF2",
 	"TITAN",
+	"TITN",
+	"TTN",
+	"VAC",
+	"VALVE",
 ];
 
 /** An invite or a join request lapses after this many days. */
@@ -96,6 +109,13 @@ export const GUILD_INVITES_PER_GUILD = 40;
 export const GUILD_MAX_INVITES_PER_PLAYER = 10;
 /** After a player declines a guild's invite, that guild waits this long to invite them again. */
 export const GUILD_INVITE_DECLINE_COOLDOWN_DAYS = 7;
+
+/**
+ * A player's join request notifies a guild's officers once in this many
+ * hours. Asking again sooner (after withdrawing, or after a decline) puts the
+ * request back on their list without a new notification.
+ */
+export const GUILD_REQUEST_NOTIFY_HOURS = 24;
 
 /* ------------------------------ permissions ------------------------------- */
 // The single rule table: the server enforces it, the web only uses it to hide

@@ -20,10 +20,12 @@ import {
 	isSeeding,
 	prettyMapName,
 	prettyMissionName,
+	serverRegion,
 	teamName,
 } from "./format";
 import { type DailyRaidInfo, getDailyRaid } from "./integrations";
 import { type LiveRow, liveRows, liveRowsOf } from "./live-state/read";
+import { pollerActive } from "./live-state/state";
 import { loadLive } from "./live-state/store";
 import type { LiveState } from "./live-state/types";
 import { LISTED_SERVERS } from "./servers-live";
@@ -208,7 +210,7 @@ function toView(
 		nodeId: node.nodeId,
 		pingUrl: pingTarget(node.pingUrl) ?? "",
 		players,
-		region: node.region,
+		region: serverRegion(node),
 		revision: doc?.revision ?? 0,
 		serverId: String(node._id),
 		state: ping
@@ -242,11 +244,19 @@ function toView(
 const NODE_FIELDS =
 	"address alias countryId featured flagId host lastHeartbeatAt legacyId locked nodeId pingUrl region tags";
 
-/** All enabled servers joined with their live state (or null when dead). */
+/**
+ * All enabled servers joined with their live state (or null when dead).
+ * `statusKnown` is false when servers are listed but the status check has not
+ * reached any of them lately: a null state then means unknown, not down.
+ */
 export async function getServerViews(
 	now = Date.now(),
 	withPlayers = true
-): Promise<{ raid: DailyRaidInfo | null; views: ServerView[] }> {
+): Promise<{
+	raid: DailyRaidInfo | null;
+	statusKnown: boolean;
+	views: ServerView[];
+}> {
 	const [nodes, raid] = await Promise.all([
 		GameServerModel.find(LISTED_SERVERS)
 			.select(NODE_FIELDS)
@@ -275,7 +285,11 @@ export async function getServerViews(
 			views.push(toView(node, docs.get(String(node._id)), undefined, [], raid));
 		}
 	}
-	return { raid, views };
+	const statusKnown =
+		nodes.length === 0 ||
+		pings.length > 0 ||
+		[...docs.values()].some((doc) => pollerActive(doc, new Date(now)));
+	return { raid, statusKnown, views };
 }
 
 /* ------------------------------- navbar menu ------------------------------ */

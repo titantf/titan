@@ -7,7 +7,11 @@ import { z } from "zod";
 
 import { staffReasonSchema } from "./admin";
 import { guildLookKey } from "./guild-keys";
-import { GUILD_NAME_BANNED_MESSAGE, hasBannedGuildWord } from "./guild-names";
+import {
+	GUILD_NAME_BANNED_MESSAGE,
+	guildTagReserved,
+	hasBannedGuildWord,
+} from "./guild-names";
 import {
 	GUILD_COLORS,
 	GUILD_DESCRIPTION_MAX,
@@ -18,7 +22,6 @@ import {
 	GUILD_NAME_RE,
 	GUILD_PENDING_KINDS,
 	GUILD_RANKS,
-	GUILD_RESERVED_TAGS,
 	GUILD_TAG_RE,
 	normalizeGuildName,
 	normalizeGuildTag,
@@ -36,22 +39,12 @@ export const guildTagSchema = z
 	.transform(normalizeGuildTag)
 	.pipe(z.string().regex(GUILD_TAG_RE, "2 to 5 letters or digits"));
 
-/** Look-alike keys of the reserved tags ("T1TAN" and "M0D" read as reserved too). */
-const RESERVED_TAG_KEYS = new Set(GUILD_RESERVED_TAGS.map(guildLookKey));
-
 const VISIBLE_MESSAGE = "Use visible letters or digits";
 
 /** A tag a guild may take: the format plus the reserved list. */
 export const newGuildTagSchema = guildTagSchema
 	.refine((tag) => guildLookKey(tag) !== "", VISIBLE_MESSAGE)
-	.refine(
-		(tag) =>
-			!(
-				GUILD_RESERVED_TAGS.includes(tag) ||
-				RESERVED_TAG_KEYS.has(guildLookKey(tag))
-			),
-		"This tag is reserved"
-	);
+	.refine((tag) => !guildTagReserved(tag), "This tag is reserved");
 
 export const guildNameSchema = z
 	.string()

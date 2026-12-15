@@ -36,9 +36,14 @@ const MD_LABEL_RE = /[[\]\\*_`<>]/g;
 /** Steam caps names at 32 characters; a mention is at most this many words. */
 const MAX_NAME = 32;
 const MAX_WORDS = 4;
-/** Mentions resolved per batch, and name spellings looked up. */
-const MAX_MENTIONS = 50;
-const MAX_NAME_LOOKUPS = 400;
+/**
+ * Mentions resolved per batch, and name spellings looked up. A page of forum
+ * comments holds dozens of mentions with up to 40 spellings each: caps that
+ * cut a page short leave its last mentions as raw text.
+ */
+const MAX_MENTIONS = 300;
+const MAX_NAME_LOOKUPS = 6000;
+const MAX_PROFILES = 600;
 
 interface Candidate {
 	/** Lower-cased, single-spaced: the map key. */
@@ -189,12 +194,12 @@ export async function resolveLegacyMentions(
 		})
 			.select(select)
 			.sort({ score: -1 })
-			.limit(200)
+			.limit(MAX_PROFILES)
 			.lean<ProfileHit[]>(),
 		ProfileModel.find({ username: { $in: [...keys] } })
 			.collation({ locale: "en", strength: 2 })
 			.select(select)
-			.limit(100)
+			.limit(MAX_PROFILES)
 			.lean<ProfileHit[]>(),
 	]);
 	const map = new Map<string, LegacyMention>();

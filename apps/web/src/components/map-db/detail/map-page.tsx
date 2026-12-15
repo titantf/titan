@@ -1,6 +1,7 @@
 import type { MapDetail } from "@hype/contracts/maps";
 
 import type { ServerView } from "@/components/servers/types";
+import { serverName } from "@/components/servers/utils";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 
@@ -73,7 +74,7 @@ export function MapPage({
 					join
 						? {
 								href: join.connectUrl,
-								label: join.state?.hostname || join.alias || join.address,
+								label: serverName(join),
 							}
 						: null
 				}

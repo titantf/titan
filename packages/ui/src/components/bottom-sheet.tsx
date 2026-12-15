@@ -29,7 +29,9 @@ import {
  * of the keyboard. The page under it keeps its scroll position. Styles:
  * `.bottom-sheet` in sheet-motion.css; stops: lib/sheet-snap.ts.
  *
- * Put a `SheetBody` (scrolls) and optionally a `SheetFooter` inside.
+ * Put a `SheetBody` (scrolls) and optionally a `SheetFooter` inside. A control
+ * in the list that is dragged itself (a row's grip) carries
+ * `data-sheet-nodrag`, so the finger on it does not move the sheet.
  */
 
 /** A keyboard is up when it covers more than this (px). */
@@ -125,7 +127,12 @@ function attachGestures(
 	const onStart = (e: TouchEvent) => {
 		const touch = e.touches[0];
 		const target = e.target as Element | null;
-		if (e.touches.length !== 1 || !touch || !target) {
+		if (
+			e.touches.length !== 1 ||
+			!touch ||
+			!target ||
+			target.closest("[data-sheet-nodrag]")
+		) {
 			drag = null;
 			return;
 		}
@@ -220,6 +227,7 @@ export function BottomSheet({
 	onOpenChange,
 	title,
 	aside,
+	actions,
 	children,
 	className,
 	finalFocus,
@@ -231,6 +239,8 @@ export function BottomSheet({
 	title: ReactNode;
 	/** Shown after the title (a count). */
 	aside?: ReactNode;
+	/** Buttons beside the title, which then sits on the left as a heading. */
+	actions?: ReactNode;
 	/** A `SheetBody`, then optionally a `SheetFooter`. */
 	children: ReactNode;
 	className?: string;
@@ -314,17 +324,39 @@ export function BottomSheet({
 					style={{ "--sheet-kb": px(viewport?.keyboard ?? 0) } as CSSProperties}
 				>
 					<div
-						className="relative flex min-h-11 shrink-0 cursor-grab touch-none select-none flex-col items-center px-12 pt-2 pb-2 active:cursor-grabbing"
+						className={cn(
+							"relative flex min-h-11 shrink-0 cursor-grab touch-none select-none flex-col items-center pt-2 pb-2 active:cursor-grabbing",
+							actions ? "px-4" : "px-12"
+						)}
 						data-sheet-drag=""
 					>
 						<span
 							aria-hidden="true"
 							className="h-1 w-10 rounded-full bg-foreground/20"
 						/>
-						<DialogPrimitive.Title className="mt-3 flex items-baseline gap-1.5 font-semibold text-[15px]">
-							{title}
-							{aside}
-						</DialogPrimitive.Title>
+						<div
+							className={cn(
+								"mt-3 flex items-center",
+								actions && "w-full justify-between gap-3"
+							)}
+						>
+							<DialogPrimitive.Title
+								className={cn(
+									"flex items-baseline gap-1.5",
+									actions
+										? "min-w-0 pl-2 font-display font-extrabold text-base uppercase leading-tight"
+										: "font-semibold text-[15px]"
+								)}
+							>
+								{title}
+								{aside}
+							</DialogPrimitive.Title>
+							{actions ? (
+								<div className="flex shrink-0 items-center gap-2">
+									{actions}
+								</div>
+							) : null}
+						</div>
 						<DialogPrimitive.Close className="sr-only">
 							Close
 						</DialogPrimitive.Close>

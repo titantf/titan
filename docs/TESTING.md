@@ -349,7 +349,8 @@ bun run test:ops:maintenance    # standalone web build (maintenance OFF at build
                                 # like the image; MAINTENANCE_MODE=true at runtime → pages and
                                 # /api 503, allow-listed IP passes; unset → 200
 bun run smoke:prod -- --base https://<site>   # signed-out, read-only: every static page,
-                                # /healthz, /readyz, /api/client-versions (no seed, no sessions)
+                                # /healthz, /readyz, /api/client-versions, robots.txt, sitemap and
+                                # feeds; fails on links to the old site address (no seed, no sessions)
 ```
 
 CI: job `ops-smoke` runs the first two; job `docker-images` builds the real

@@ -172,6 +172,31 @@ describe("syncHelpCenter", () => {
 		expect(rejected?.content).toBe(newPick.content);
 	});
 
+	test("an unedited copy follows the pack's text without a new revision", async () => {
+		if (!newPick) {
+			return;
+		}
+		await addUser("root");
+		await syncHelpCenter();
+		const stored = { slug: newPick.slug };
+		const old = `[Docs](https://${["hype-docs", "titan", "tf"].join(".")}/docs)`;
+		// The text an earlier build wrote, same revision (#446).
+		await HelpArticleModel.updateOne(stored, {
+			$set: { categoryId: null, content: old },
+		});
+		expect(await syncHelpCenter()).toMatchObject({
+			created: 0,
+			unchanged: HELP_PACK_ARTICLES.length - 1,
+			updated: 1,
+		});
+		const doc = await HelpArticleModel.findOne(stored).lean();
+		expect(doc?.content).toBe(newPick.content);
+		expect(doc?.editedAt).toEqual(new Date(newPick.revised));
+		// Staff moves between topics stay: only the text follows.
+		expect(doc?.categoryId).toBeNull();
+		expect(await syncHelpCenter()).toMatchObject({ updated: 0 });
+	});
+
 	test("re-applies after the legacy import puts the old text back", async () => {
 		if (!legacyPick) {
 			return;

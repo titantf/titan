@@ -1,7 +1,7 @@
 // HTTP tests for the guild abuse rules the owner asked for before launch
 // (9 Dec): look-alike tags and names, transfers to yourself, invite spam
-// (dedupe, decline cooldown, caps, sliding windows), and the one-off
-// backfill of the look-alike keys.
+// (dedupe, decline cooldown, caps, sliding windows), join request spam, and
+// the one-off backfill of the look-alike keys.
 import { describe, expect, test } from "bun:test";
 
 import {
@@ -291,6 +291,70 @@ describe("invite spam", () => {
 				kind: "sent",
 			})
 		).toBe(GUILD_INVITES_PER_GUILD);
+	});
+});
+
+describe("join request spam", () => {
+	const join = (tag: string, player: TestUser) =>
+		call("POST", `/${tag}/join`, player);
+	const requestNotes = (recipient: TestUser) =>
+		NotificationModel.countDocuments({
+			recipientId: recipient.id,
+			type: "guild.request",
+		});
+
+	test("asking, withdrawing and asking again notifies the owner once", async () => {
+		const owner = await makeUser();
+		const guild = await createGuild(owner, { joinMode: "request" });
+		const player = await makeUser();
+		for (let i = 0; i < 4; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: one request at a time, in order
+			const res = await join(guild.tag, player);
+			expect(await res.json()).toEqual({ status: "requested" });
+			const drop = await call("DELETE", `/${guild.tag}/pending`, player);
+			expect(drop.status).toBe(200);
+		}
+		expect(await requestNotes(owner)).toBe(1);
+
+		// Same after an officer's decline; the request is still on the list.
+		expect((await join(guild.tag, player)).status).toBe(200);
+		const decline = await call(
+			"POST",
+			`/${guild.tag}/requests/${player.id}/decline`,
+			owner
+		);
+		expect(decline.status).toBe(200);
+		expect((await join(guild.tag, player)).status).toBe(200);
+		expect(await requestNotes(owner)).toBe(1);
+		expect(
+			await GuildPendingModel.countDocuments({
+				guildId: oid(guild.id),
+				kind: "request",
+				userId: oid(player.id),
+			})
+		).toBe(1);
+
+		// Another player, and another guild, are announced on their own.
+		expect((await join(guild.tag, await makeUser())).status).toBe(200);
+		expect(await requestNotes(owner)).toBe(2);
+		const otherOwner = await makeUser();
+		const other = await createGuild(otherOwner, { joinMode: "request" });
+		expect((await join(other.tag, player)).status).toBe(200);
+		expect(await requestNotes(otherOwner)).toBe(1);
+	});
+
+	test("once the pause is over a new request is announced again", async () => {
+		const owner = await makeUser();
+		const guild = await createGuild(owner, { joinMode: "request" });
+		const player = await makeUser();
+		await join(guild.tag, player);
+		await call("DELETE", `/${guild.tag}/pending`, player);
+		await GuildInviteLogModel.collection.updateMany(
+			{ guildId: oid(guild.id), kind: "requested" },
+			{ $set: { expiresAt: new Date(Date.now() - MINUTE) } }
+		);
+		await join(guild.tag, player);
+		expect(await requestNotes(owner)).toBe(2);
 	});
 });
 

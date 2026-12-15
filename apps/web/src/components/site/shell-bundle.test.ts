@@ -67,6 +67,17 @@ describe("signed-out shell stays light", () => {
 		expect(source).toContain('import("./rail-account")');
 	});
 
+	test("the rail loads its Customise mode with next/dynamic only", () => {
+		expect(staticImports("./app-sidebar.tsx")).not.toContain(
+			"./customise-sidebar"
+		);
+		const source = readFileSync(
+			new URL("./app-sidebar.tsx", import.meta.url),
+			"utf8"
+		);
+		expect(source).toContain('import("./customise-sidebar")');
+	});
+
 	test("only lib/auth-client.ts imports @hype/auth/client (Better Auth access control)", () => {
 		const offenders: string[] = [];
 		const src = fileURLToPath(new URL("../../", import.meta.url));

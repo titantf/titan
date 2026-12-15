@@ -245,7 +245,7 @@ describe("old markup in imported posts (legacy-markup.fixtures.ts)", () => {
 		).not.toContain("<a ");
 	});
 
-	test("code, HTML and unknown emotes stay text", () => {
+	test("code and HTML stay text, unknown emotes show their name", () => {
 		expect(render("codeSpan")).toBe(
 			"<p>type <code>[color=red]text[/color]</code> to get red text</p>"
 		);
@@ -253,7 +253,7 @@ describe("old markup in imported posts (legacy-markup.fixtures.ts)", () => {
 		expect(html).not.toContain("<script");
 		expect(html).not.toContain("<b>");
 		expect(html).toContain("&lt;script&gt;");
-		expect(render("emotes")).toContain(":notanemote:");
+		expect(render("emotes")).toContain("<em>notanemote</em>");
 	});
 
 	test("previews hide titled and unclosed spoilers too", () => {

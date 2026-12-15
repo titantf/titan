@@ -4,27 +4,8 @@
 import { seedingTarget } from "@hype/contracts/servers";
 import { z } from "zod";
 
-const HOSTNAME_PREFIXES = [
-	/Titan\.TF.*[|-] /i,
-	/Attack on Teufort Official Server.*[|-] /,
-	/WINNER\.TF.*[|-] /,
-];
-// biome-ignore lint/suspicious/noControlCharactersInRegex: legacy stripped the \x01 SourceMod colour byte
-const HOSTNAME_STRIP = /[◄►✦\u0001]/g;
-
-/**
- * Legacy hostname cleanup: "| AOT" → "/ AOT", strip the network prefixes
- * ("Titan.TF ... | ", "Attack on Teufort Official Server ... | ",
- * "WINNER.TF ... | "), decorative ◄ ► ✦ and the \x01 colour byte, trim.
- * (PHP applied the prefix regexes in order, each greedy up to the last "| "/"- ".)
- */
-export function cleanHostname(hostname: string): string {
-	let out = hostname.replaceAll("| AOT", "/ AOT");
-	for (const re of HOSTNAME_PREFIXES) {
-		out = out.replace(re, "");
-	}
-	return out.replace(HOSTNAME_STRIP, "").trim();
-}
+/** The display name of a server, shared with the web. */
+export { cleanServerName as cleanHostname } from "@hype/contracts/server-name";
 
 /** ISO string of a date (or date string), null when absent. */
 const ucfirst = (s: string) => (s ? s[0]?.toUpperCase() + s.slice(1) : s);
@@ -109,6 +90,48 @@ export function splitAddress(address: string): { host: string; port: number } {
 		port: Number.isInteger(port) && port > 0 && port < 65_536 ? port : 27_015,
 	};
 }
+
+/**
+ * Countries outside Southeast Asia, by the registry's codes (`NY`, `LA` and
+ * the like are places in the United States), and their browser region.
+ */
+const COUNTRY_REGIONS: Readonly<Record<string, string>> = {
+	AU: "AU",
+	BR: "BR",
+	CA: "US",
+	DE: "EU",
+	FI: "EU",
+	FR: "EU",
+	GB: "UK",
+	HK: "HK",
+	IL: "US",
+	LA: "US",
+	NL: "EU",
+	NY: "US",
+	PL: "EU",
+	RU: "RU",
+	SE: "EU",
+	TX: "US",
+	UK: "UK",
+	US: "US",
+	VA: "US",
+	WA: "US",
+};
+
+/**
+ * The region a server is listed under. SEA is what a registry row gets when
+ * nobody picks one, so there the country decides: a server in Hong Kong is on
+ * the Hong Kong page. Any other region was picked and stays.
+ */
+export const serverRegion = (s: {
+	countryId?: string | null;
+	region?: string | null;
+}): string => {
+	const region = s.region || "SEA";
+	return region === "SEA"
+		? (COUNTRY_REGIONS[(s.countryId ?? "").trim().toUpperCase()] ?? region)
+		: region;
+};
 
 /** Month start (server local time like PHP strtotime('first day of this month') 00:00). */
 export function startOfMonth(now = new Date()): Date {

@@ -3,7 +3,8 @@
  *
  * It is an icon column pinned to the left edge. It opens (widens and fades its
  * labels in) while the pointer is over it, while a control in it has keyboard
- * focus, while one of its menus is open, or while it is pinned (touch). The
+ * focus, while one of its menus is open, while it is pinned (touch), or in
+ * Customise mode (customise-sidebar.tsx). The
  * state is one number, `--rail-open` (0 or 1), and every part derives from it,
  * so nothing moves up or down between the two states: only the labels appear.
  *
@@ -35,7 +36,8 @@
 	}
 	.rail:has(:focus-visible),
 	.rail:has([data-popup-open]),
-	.rail[data-pinned="true"] {
+	.rail[data-pinned="true"],
+	.rail[data-customise] {
 		--rail-open: 1;
 	}
 	@media (hover: hover) {
@@ -69,6 +71,11 @@
 			black calc(100% - 1rem - var(--rail-fade)),
 			transparent
 		);
+	}
+
+	/* Customise mode is a panel you work in: the page shows through less. */
+	.rail[data-customise] .rail-backdrop {
+		background: color-mix(in oklab, var(--background) 92%, transparent);
 	}
 
 	/* The rail's content stacks above its backdrop (see .rail-backdrop). In
@@ -140,7 +147,8 @@
 	}
 	.rail:has(:focus-visible) .rail-scroll,
 	.rail:has([data-popup-open]) .rail-scroll,
-	.rail[data-pinned="true"] .rail-scroll {
+	.rail[data-pinned="true"] .rail-scroll,
+	.rail[data-customise] .rail-scroll {
 		scrollbar-width: revert-layer;
 	}
 	@media (hover: hover) {

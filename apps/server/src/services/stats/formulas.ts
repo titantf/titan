@@ -65,25 +65,8 @@ export const emptyActivityCounts = (): ActivityCounts =>
 		ACTIVITY_KEYS.map((k) => [k, 0])
 	) as unknown as ActivityCounts;
 
-const TITAN_PREFIX = /Titan\.TF.*[|-] /;
-const AOT_PREFIX = /Attack on Teufort Official Server.*[|-] /;
-const WINNER_PREFIX = /WINNER\.TF.*[|-] /;
-
-/**
- * Hostname cleaning of save_server_stat.php: "| AOT" → "/ AOT", strip the
- * network prefixes up to the first "| " or "- ", drop ◄ ► ✦ and trim.
- */
-export function cleanHostname(hostname: string): string {
-	return hostname
-		.replaceAll("| AOT", "/ AOT")
-		.replace(TITAN_PREFIX, "")
-		.replace(AOT_PREFIX, "")
-		.replace(WINNER_PREFIX, "")
-		.replaceAll("◄", "")
-		.replaceAll("►", "")
-		.replaceAll("✦", "")
-		.trim();
-}
+/** Display name of a server in its samples, shared with the web. */
+export { cleanServerName as cleanHostname } from "@hype/contracts/server-name";
 
 /** Legacy research window: disconnects of the last 24 h, reason "Disconnect by user.", max 1000. */
 export const MASS_DISCONNECT_REASON = "Disconnect by user.";

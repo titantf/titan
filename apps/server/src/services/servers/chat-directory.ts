@@ -11,6 +11,7 @@ import {
 	type ChatServerDirectory,
 	registerChatServerDirectory,
 } from "../chat/servers";
+import { serverRegion } from "./format";
 import { getLivePings } from "./live";
 import { liveSteamIds } from "./live-state/read";
 
@@ -69,7 +70,7 @@ export const chatServerDirectoryImpl: ChatServerDirectory = {
 				map: p?.map ?? "",
 				online: Boolean(p),
 				players: p?.players ?? 0,
-				regionId: n.region,
+				regionId: serverRegion(n),
 				slots: p?.slots ?? 0,
 			};
 		});

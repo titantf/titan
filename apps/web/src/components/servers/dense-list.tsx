@@ -30,6 +30,7 @@ import {
 import { BrowserToolbar } from "./browser-toolbar";
 import { favoritesInSearch, withFavoritesParam } from "./favorites-model";
 import { emptyCopy } from "./list-empty";
+import type { NoServer } from "./lobby/lobby-model";
 import { ServerListHeader, ServerRow } from "./server-row";
 import { isOnline, seated } from "./server-status";
 import type { ServerView } from "./types";
@@ -126,12 +127,14 @@ function ServerList({
 
 /** Nothing to list: why, and the one way out. */
 function EmptyList({
+	none,
 	rows,
 	narrowed,
 	favorites,
 	onClear,
 	onShowAll,
 }: {
+	none: NoServer;
 	rows: readonly Row[];
 	narrowed: boolean;
 	/** The player's favourites while the Favourites filter is on. */
@@ -147,6 +150,7 @@ function EmptyList({
 				}
 			: null,
 		filtered: narrowed,
+		none,
 		total: rows.length,
 	});
 	return (
@@ -198,11 +202,14 @@ function FavoritesWaiting({ favorites }: { favorites: ListFavorites }) {
  * the Favourites filter shows only them.
  */
 export function DenseList({
+	none,
 	rows,
 	onPick,
 	thumbnails,
 	favorites,
 }: {
+	/** What to say when nothing is up (lobby-model `noServer`). */
+	none: NoServer;
 	rows: readonly Row[];
 	onPick: (row: Row) => void;
 	/** Staff map thumbnails by map, for each row's cover. */
@@ -272,6 +279,7 @@ export function DenseList({
 				<EmptyList
 					favorites={filters.favorites ? ids : null}
 					narrowed={narrowed}
+					none={none}
 					onClear={clear}
 					onShowAll={() => change({ favorites: false })}
 					rows={rows}
@@ -281,7 +289,8 @@ export function DenseList({
 				<details className="group motion-details rounded-2xl bg-card">
 					<summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-muted-foreground text-sm [&::-webkit-details-marker]:hidden">
 						<ChevronDownIcon className="motion-chevron size-4" />
-						{countLabel(offline.length, "server")} down
+						{countLabel(offline.length, "server")}
+						{none.statusKnown ? " down" : ", status unknown"}
 					</summary>
 					<ul className="space-y-0.5 p-1 pt-0">
 						{offline.map((row) => (

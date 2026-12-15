@@ -19,7 +19,9 @@ import { isActivePath, isNavVisible, navGroups, PLAY_HREF } from "@/config/nav";
 import type { NavItem } from "@/config/nav-types";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
+import { usePrimaryNav } from "@/hooks/use-primary-nav";
 import { smallAvatar } from "@/lib/avatar";
+import { navId } from "@/lib/nav-layout";
 import type { NewBadgeId } from "@/lib/new-badges/registry";
 import { IntentLink } from "./intent-link";
 import { NewBadge } from "./new-badge";
@@ -158,8 +160,11 @@ export function BottomTabs() {
 	const avatar = smallAvatar(me?.user.image);
 	const serversActive = !openMobile && isActivePath(pathname, PLAY_HREF);
 	const flags = useFlags();
-	const newRows = NEW_ROWS.filter((item) =>
-		isNavVisible(item, me?.user ?? null, flags)
+	const { hidden } = usePrimaryNav();
+	const newRows = NEW_ROWS.filter(
+		(item) =>
+			isNavVisible(item, me?.user ?? null, flags) &&
+			!hidden.includes(navId(item.href))
 	);
 
 	const renderTab = (tab: Tab) => {

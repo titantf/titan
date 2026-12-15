@@ -364,6 +364,11 @@ const SECTIONS: LegalDocSection[] = [
 							"1 year",
 						],
 						[
+							"titan-nav",
+							"Remembers the order of the menu and the pages you hid from it",
+							"1 year",
+						],
+						[
 							"titan-team",
 							"The older form of titan-look; read if your browser still has it",
 							"1 year",

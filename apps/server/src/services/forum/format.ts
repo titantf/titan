@@ -11,8 +11,10 @@
 // Threads and comments imported from the old site (`{ legacy: true }`) first
 // lose leftover `\n` / `\"` escapes and HTML entities, get their old tags
 // paired and spelled the way this renderer reads them ([quote],
-// [spoiler=Title], [color=red] …, core/legacy-markup.ts), and link @mentions
-// of old names, spaces included (core/legacy-mentions.ts).
+// [spoiler=Title], [color=red] …, core/legacy-markup.ts), lose codes of emotes
+// that are gone (core/legacy-emotes.ts), and link @mentions of old names,
+// spaces included (core/legacy-mentions.ts).
+import { htmlToPlainText } from "@hype/contracts/html-text";
 import { ProfileModel } from "@hype/db";
 import { cleanLegacyText } from "@hype/db/lib/legacy-content";
 import sanitizeHtml from "sanitize-html";
@@ -20,10 +22,10 @@ import sanitizeHtml from "sanitize-html";
 import {
 	BASE_ALLOWED_TAGS,
 	BASE_SANITIZE_POLICY,
-	excerpt,
 	renderMarkdown,
 } from "../../lib/sanitize";
 import { usableEmoteImage } from "../core/emote-image";
+import { replaceGoneEmotes } from "../core/legacy-emotes";
 import { normalizeLegacyMarkup } from "../core/legacy-markup";
 import {
 	type LegacyMentions,
@@ -74,8 +76,6 @@ const VIDEO_RE =
 	/\[video\]\s*(?:<a[^>]*href="([^"]+)"[^>]*>[\s\S]*?<\/a>|([^\s<[]+))\s*\[\/video\]/gi;
 const YOUTUBE_RE =
 	/(?:youtube\.com\/(?:watch\?(?:[^"\s]*?&(?:amp;)?)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i;
-const CUSTOM_TAG_RE =
-	/\[\/?(?:colou?r(?:\s*[:=][^\]\n]{0,40})?|center|spoiler(?:\s*=[^\]\n]{0,40})?|video(?:=[\w.-]*)?|quote(?:\s*=[^\]\n]{0,40})?)\]/gi;
 const URL_RE = /https?:\/\/\S+/g;
 /** `[video]url[/video]`: GFM autolinking would swallow the closing tag into the URL. */
 const VIDEO_SOURCE_RE = /\[video\]\s*(https?:\/\/[^\s<>[\]]+)\s*\[\/video\]/gi;
@@ -200,9 +200,12 @@ export async function buildRenderContext(
 	legacySources: string[] = []
 ): Promise<RenderContext> {
 	const joined = sources.join("\n");
+	// Legacy text links its mentions from `legacyMentions` alone.
+	const old = new Set(legacySources);
+	const current = sources.filter((s) => !old.has(s)).join("\n");
 	const [emotes, mentions, legacyMentions] = await Promise.all([
 		findEmotesByNames(emoteNames(joined)),
-		resolveMentions(mentionTokens(joined)),
+		resolveMentions(mentionTokens(current)),
 		legacySources.length > 0
 			? resolveLegacyMentions(legacySources.map(cleanLegacyText))
 			: NO_LEGACY_MENTIONS,
@@ -212,8 +215,12 @@ export async function buildRenderContext(
 
 /** Legacy text in this renderer's dialect, its mentions linked. */
 function legacyMarkup(md: string, ctx: RenderContext): string {
-	return linkLegacyMentions(
+	const text = replaceGoneEmotes(
 		normalizeLegacyMarkup(cleanLegacyText(md.replace(/\r/g, "")), "forum"),
+		(name) => usableEmoteImage(ctx.emotes.get(name)?.image) !== null
+	);
+	return linkLegacyMentions(
+		text,
 		ctx.legacyMentions ?? NO_LEGACY_MENTIONS,
 		(steamId) => `/profiles/${steamId}`
 	);
@@ -311,11 +318,30 @@ export function renderForumMarkdown(
 	);
 }
 
-/** Plain-text card excerpt (legacy: tags/'#'/newlines/URLs stripped). */
-export function forumExcerpt(md: string, max = 300): string {
-	const cleaned = md
-		.replace(CUSTOM_TAG_RE, "")
-		.replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-		.replace(URL_RE, "");
-	return excerpt(cleaned, max).replace(/#/g, "").trim();
+/** Source read for an excerpt: enough for a card, however long the thread. */
+const EXCERPT_SOURCE_MAX = 4000;
+
+/**
+ * Plain text of a thread for its card: the rendered post without its markup,
+ * so mentions read as names and no tag, code or entity is left. Emotes,
+ * videos, addresses and '#' are dropped (as the old cards did) and spoilers
+ * stay hidden. It is text, not HTML: escape it for an HTML or RSS sink.
+ */
+export function forumExcerpt(
+	md: string,
+	max = 300,
+	ctx: RenderContext = EMPTY_RENDER_CONTEXT,
+	options: RenderOptions = {}
+): string {
+	const html = renderForumMarkdown(
+		md.slice(0, EXCERPT_SOURCE_MAX),
+		ctx,
+		options
+	);
+	const text = htmlToPlainText(html)
+		.replace(URL_RE, "")
+		.replace(/#/g, "")
+		.replace(/\s+/g, " ")
+		.trim();
+	return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }

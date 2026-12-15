@@ -408,6 +408,10 @@ export function refreshEmoteCache(): Promise<void> {
 	return emoteLoading;
 }
 
+/** Whether the cached emote table can draw `:name:`. */
+export const hasEmoteImage = (name: string): boolean =>
+	emoteCache.has(name.toLowerCase());
+
 /** Whether `src` is the (encoded) image of a cached emote. */
 export function isEmoteImage(src: string): boolean {
 	for (const image of emoteCache.values()) {

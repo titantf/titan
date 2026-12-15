@@ -40,6 +40,19 @@ export const isNavVisible = (
 	return !item.auth || Boolean(viewer);
 };
 
+/** True on the entry's own pages, its visible sub-pages included. */
+export const isInSection = (
+	item: NavItem,
+	pathname: string,
+	viewer: { role?: string | null } | null | undefined,
+	flags?: FeatureFlags & Partial<FeatureSwitches>
+): boolean =>
+	isActivePath(pathname, item.href) ||
+	(item.children ?? []).some(
+		(child) =>
+			isNavVisible(child, viewer, flags) && isActivePath(pathname, child.href)
+	);
+
 /** Entries that are app routes (no external links). */
 export const internalItems = (items: NavEntry[]): NavItem[] =>
 	items.filter((item): item is NavItem => !item.external);

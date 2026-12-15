@@ -9,11 +9,14 @@
  * as whole words: as substrings they would also refuse ordinary names such as
  * "Badminton Club" or "Hyperion".
  */
+import { guildLookKey } from "./guild-keys";
 import {
 	GUILD_NAME_MAX,
 	GUILD_NAME_MIN,
 	GUILD_NAME_RE,
+	GUILD_RESERVED_TAGS,
 	normalizeGuildName,
+	normalizeGuildTag,
 } from "./guilds-limits";
 
 const WHITESPACE_RUN_RE = /\s+/u;
@@ -63,6 +66,27 @@ export function hasBannedGuildWord(name: string): boolean {
 	}
 	return words.some((word) =>
 		WORDS.some((banned) => word === banned || word === `${banned}s`)
+	);
+}
+
+/** A tag as a reader sees it: look-alike letters and every digit swap folded. */
+const tagSkeleton = (tag: string): string =>
+	guildNameSkeleton(guildLookKey(tag));
+
+const RESERVED_TAGS = new Set(GUILD_RESERVED_TAGS.map(tagSkeleton));
+const TRAILING_DIGITS_RE = /\d+$/u;
+
+/**
+ * True when a tag is reserved or reads as a reserved one: "7ITAN", "ST4FF",
+ * "D3V", or a reserved tag with a number behind it ("MOD1"). Tags show next to
+ * player names, so none may pose as the site's staff.
+ */
+export function guildTagReserved(raw: string): boolean {
+	const tag = normalizeGuildTag(raw);
+	return (
+		RESERVED_TAGS.has(tagSkeleton(tag)) ||
+		RESERVED_TAGS.has(tagSkeleton(tag.replace(TRAILING_DIGITS_RE, ""))) ||
+		hasBannedGuildWord(tag)
 	);
 }
 

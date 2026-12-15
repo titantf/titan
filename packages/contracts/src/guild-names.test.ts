@@ -6,11 +6,13 @@ import {
 	GUILD_NAME_BANNED_MESSAGE,
 	guildNameProblem,
 	guildNameSkeleton,
+	guildTagReserved,
 	hasBannedGuildWord,
 } from "./guild-names";
 import {
 	createGuildSchema,
 	guildNameSchema,
+	newGuildTagSchema,
 	staffGuildRenameSchema,
 } from "./guilds";
 
@@ -111,5 +113,56 @@ describe("guild name rule", () => {
 		expect(guildNameSkeleton("0FF1C14L")).toBe("officiai");
 		expect(guildNameSkeleton("Official")).toBe("officiai");
 		expect(hasBannedGuildWord("Tiny Tanks")).toBe(false);
+	});
+});
+
+describe("guild tag rule", () => {
+	test("tags that pose as staff, the brand or Valve are refused", () => {
+		for (const tag of [
+			"7ITAN",
+			"TIT4N",
+			"T1T4N",
+			"TTN",
+			"77N",
+			"ST4FF",
+			"57AFF",
+			"STAF",
+			"4DMIN",
+			"4DM1N",
+			"ADMN",
+			"M0D",
+			"MOD1",
+			"RNOD",
+			"DEV",
+			"D3V",
+			"DEVS",
+			"0FF1C",
+			"VALVE",
+			"V4LV3",
+			"VAC",
+			"V4C",
+			"TF2",
+			"tf2",
+		]) {
+			expect([tag, guildTagReserved(tag)]).toEqual([tag, true]);
+			expect([tag, newGuildTagSchema.safeParse(tag).success]).toEqual([
+				tag,
+				false,
+			]);
+			// The staff rename uses the same rule.
+			expect([
+				tag,
+				staffGuildRenameSchema.safeParse({ reason: "rename", tag }).success,
+			]).toEqual([tag, false]);
+		}
+	});
+
+	test("ordinary tags pass", () => {
+		for (const tag of ["TOP", "KNG", "RED", "T1", "T77", "MODE", "HYPER"]) {
+			expect([tag, newGuildTagSchema.safeParse(tag).success]).toEqual([
+				tag,
+				true,
+			]);
+		}
 	});
 });

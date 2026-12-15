@@ -51,31 +51,33 @@ export function isGonePicture(img: {
 	);
 }
 
-/** The emote classes of both formatters, and the `:code:` alt they give. */
+/** The emote classes of both formatters, and the name in their `:code:` alt. */
 const EMOTE_CLASSES = ["emote", "fm-emote"];
-const EMOTE_CODE = /^:[^:\s]{1,64}:$/;
+const EMOTE_CODE = /^:([^:\s]{1,64}):$/;
 const WHITESPACE_RE = /\s+/;
 
 /**
- * The `:code:` an emote picture stands for, or "" for any other picture.
- * An emote whose file is gone (many old emotes link expired uploads) shows
- * this text instead, as the old site did for an unknown emote.
+ * The name of an emote picture, or "" for any other picture. An emote whose
+ * file is gone (many old emotes link expired uploads) shows its name instead
+ * of the raw `:code:`, as the API does for an emote that no longer exists.
  */
 export function goneEmoteText(img: { alt: string; className: string }): string {
 	const isEmote = img.className
 		.split(WHITESPACE_RE)
 		.some((name) => EMOTE_CLASSES.includes(name));
-	return isEmote && EMOTE_CODE.test(img.alt) ? img.alt : "";
+	return isEmote ? (EMOTE_CODE.exec(img.alt)?.[1] ?? "") : "";
 }
 
 /**
  * A gone picture leaves the post, with its figure when nothing else is in it.
- * A gone emote becomes its `:code:` text.
+ * A gone emote becomes its name, in italics.
  */
 function hideGone(img: HTMLImageElement) {
-	const code = goneEmoteText(img);
-	if (code && img.parentNode) {
-		img.replaceWith(img.ownerDocument.createTextNode(code));
+	const name = goneEmoteText(img);
+	if (name && img.parentNode) {
+		const text = img.ownerDocument.createElement("em");
+		text.textContent = name;
+		img.replaceWith(text);
 		return;
 	}
 	img.dataset.gone = "";

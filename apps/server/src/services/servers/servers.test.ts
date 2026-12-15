@@ -34,6 +34,7 @@ import {
 	isSeeding,
 	prettyMapName,
 	prettyMissionName,
+	serverRegion,
 } from "./format";
 import {
 	ackRconCommand,
@@ -47,6 +48,8 @@ import {
 } from "./game";
 import { broadcastSeeds, formatSeedDate } from "./jobs";
 import { getLivePings, getServerViews } from "./live";
+import { applyA2sMiss } from "./live-state/reduce-a2s";
+import { updateLive } from "./live-state/store";
 
 const DB_URL = process.env.SERVERS_TEST_DATABASE_URL ?? SERVER_TEST_DB_URL;
 
@@ -261,6 +264,35 @@ describe("heartbeats", () => {
 		const all = regionAggregates(views).find((r) => r.region === "ALL");
 		expect(all?.players).toBe(5);
 		expect(all?.width).toBeCloseTo((5 / 24) * 100 + 5);
+	});
+
+	test("a server left on the default region is listed where its country is", async () => {
+		await makeServer("hk.one:27015", { countryId: "HK", region: "SEA" });
+		await makeServer("sg.one:27015", { countryId: "SG", region: "SEA" });
+		const { views } = await getServerViews();
+		expect(
+			Object.fromEntries(views.map((v) => [v.address, v.region]))
+		).toMatchObject({ "hk.one:27015": "HK", "sg.one:27015": "SEA" });
+		expect(serverRegion({ countryId: "ny", region: "SEA" })).toBe("US");
+		// A region somebody picked stays, and so does an unknown country.
+		expect(serverRegion({ countryId: "HK", region: "EU" })).toBe("EU");
+		expect(serverRegion({ countryId: "ZZ", region: "" })).toBe("SEA");
+	});
+
+	test("down and unknown are told apart: statusKnown needs a recent poll", async () => {
+		const server = await makeServer("sg.poll:27015");
+		const at = Date.now();
+		expect((await getServerViews(at)).statusKnown).toBe(false);
+		await updateLive(
+			server._id,
+			(doc) => applyA2sMiss(doc, "timeout", new Date(at)),
+			new Date(at)
+		);
+		const down = await getServerViews(at + 1000);
+		expect(down.statusKnown).toBe(true);
+		expect(down.views[0]?.state).toBeNull();
+		// The poller stopped: an hour later nobody knows.
+		expect((await getServerViews(at + 3_600_000)).statusKnown).toBe(false);
 	});
 
 	test("each view carries its ping point; a stored address the browser would refuse becomes empty", async () => {

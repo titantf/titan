@@ -12,8 +12,11 @@
  * drops tags and adds Markdown: the result still goes through the renderer's
  * Markdown parse and allow-list sanitizer, so nothing here can add HTML.
  *
- * Code spans and fenced blocks are left exactly as written.
+ * Broken image and video markup and pasted HTML are repaired first
+ * (./legacy-repair.ts). Code spans and fenced blocks are left exactly as
+ * written.
  */
+import { repairLegacyMarkup, splitAfterVideos } from "./legacy-repair";
 
 /** Which renderer the text is for. */
 export type LegacyMarkupTarget =
@@ -258,7 +261,11 @@ export function normalizeLegacyMarkup(
 		code.push(part);
 		return `${SLOT}${code.length - 1}${SLOT}`;
 	});
-	out = convertQuotes(out.replace(VIDEO_HINT_RE, "[video]"));
+	out = repairLegacyMarkup(out.replace(VIDEO_HINT_RE, "[video]"));
+	if (target === "rich") {
+		out = splitAfterVideos(out);
+	}
+	out = convertQuotes(out);
 	out = out.replace(QUOTE_LINE_END_RE, "$1\n\n");
 	out = rewriteTags(out, target);
 	if (target === "rich") {

@@ -2,6 +2,7 @@
 // Activity, Forum). Read-only lookups on other packages' models, registered
 // with core's search registry so `/api/core/search` returns every section in
 // the legacy order. Packages may replace a section by registering the same key.
+import { cleanServerName } from "@hype/contracts/server-name";
 import {
 	DELETED,
 	ForumThreadModel,
@@ -13,12 +14,16 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 
+import { serverRegion } from "../servers/format";
 import { liveRows } from "../servers/live-state/read";
 import {
 	searchBlogPosts,
 	searchPatchNotes,
 } from "../social/content-search-providers";
-import { contentExcerpt } from "../social/content-text";
+import {
+	contentPreview,
+	loadContentRenderContext,
+} from "../social/content-text";
 import {
 	escapeRegex,
 	registerSearchProvider,
@@ -52,7 +57,7 @@ async function searchServers(
 				ping.mission,
 				s.address,
 				s.alias,
-				s.region,
+				serverRegion(s),
 				s.countryId,
 			]
 				.join("\n")
@@ -69,7 +74,7 @@ async function searchServers(
 			description: `${ping.players}/${ping.slots} · ${ping.map}`,
 			href: `/servers/${String(server._id)}`,
 			id: String(server._id),
-			title: ping.hostname || server.address,
+			title: cleanServerName(ping.hostname) || server.address,
 		}));
 }
 
@@ -113,12 +118,15 @@ async function searchPosts(q: string, limit: number): Promise<SearchResult[]> {
 		.select({ authorId: 1, legacyId: 1, legacyTextFixedAt: 1, message: 1 })
 		.limit(limit)
 		.lean();
-	const names = await authorNames(posts.map((p) => p.authorId));
+	const [names, context] = await Promise.all([
+		authorNames(posts.map((p) => p.authorId)),
+		loadContentRenderContext(posts),
+	]);
 	return posts.map((p) => ({
 		description: names.get(String(p.authorId)) || undefined,
 		href: `/activity/${String(p._id)}`,
 		id: String(p._id),
-		title: contentExcerpt(p, 80),
+		title: contentPreview(p, 80, context),
 	}));
 }
 

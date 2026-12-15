@@ -95,6 +95,10 @@ export const pluginListFresh = (doc: LiveState, now: Date) =>
 export const pluginProvesLife = (at: Date, now: Date) =>
 	ageMs(at, now) < A2S_FRESH_MS;
 
+/** The A2S poller checked this server within the last 4 polls. */
+export const pollerActive = (doc: LiveState, now: Date) =>
+	ageMs(doc.a2s.polledAt, now) < POLLER_ACTIVE_MS;
+
 /**
  * Whether readers show the server as live. While the A2S poller runs, its
  * verdict (`online`: answered, offline after 3 misses in a row). When it does
@@ -102,7 +106,7 @@ export const pluginProvesLife = (at: Date, now: Date) =>
  * on plugin data: live if the plugin reported within 180 s.
  */
 export function isLive(doc: LiveState, now = new Date()): boolean {
-	if (ageMs(doc.a2s.polledAt, now) < POLLER_ACTIVE_MS) {
+	if (pollerActive(doc, now)) {
 		return doc.online;
 	}
 	return ageMs(doc.plugin.at, now) < HEARTBEAT_LIVE_SECONDS * 1000;

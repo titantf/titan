@@ -6,7 +6,7 @@ import {
 	type ServerDetailResponse,
 } from "@/components/servers/server-detail";
 import { ServersPage } from "@/components/servers/servers-page";
-import { REGION_SLUGS } from "@/components/servers/utils";
+import { REGION_SLUGS, regionPlace } from "@/components/servers/utils";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
@@ -19,7 +19,11 @@ export async function generateMetadata({
 	params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
 	const { slug } = await params;
-	return { title: REGION_SLUGS.has(slug) ? `Servers (${slug})` : "Server" };
+	if (!REGION_SLUGS.has(slug)) {
+		return { title: "Server" };
+	}
+	const place = regionPlace(slug);
+	return { title: place ? `Servers in ${place}` : "Servers by game version" };
 }
 
 /** /servers/<region> (legacy region filter) or /servers/<serverId> (detail). */
