@@ -860,7 +860,7 @@
         "tf2ware2_a4" {}
         "wacky_races_v2" {}
         "kr_teufort_grand_prix_a3" {}
-        "warioware_redux_v5c" {}
+        "warioware_redux_v6rc" {}
         "workshop_2529434164" { "display" "arena_tankwar_b3" }
         "workshop_2792143054" { "display" "cp_battle_fortress" }
         "workshop_1254048553" { "display" "box_trot_warehouse" }

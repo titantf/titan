@@ -1,0 +1,18 @@
+// WarioWare (gemidyne MicroTF2 v6.0.0) gamedata for the titan x1000 server, installed by
+// game/server/setup.sh in place of the release's copy. The release says linux 439: on today's TF2
+// build CTFPlayer's vtable has CBasePlayer::EquipWearable at 440 (bin/server_srv.so, 15 Dec 2026),
+// and a wrong slot calls another function and crashes the server. Only Linux is set: titan servers
+// do not run Windows. Check it again after a TF2 update that moves CTFPlayer's vtable.
+"Games"
+{
+	"tf"
+	{
+		"Offsets"
+		{
+			"CBasePlayer::EquipWearable"
+			{
+				"linux"		"440"
+			}
+		}
+	}
+}

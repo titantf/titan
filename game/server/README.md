@@ -61,7 +61,7 @@ run `setup.sh` again.
 | `TITAN_MAP_MAX_BSP_MB` | `2048` | biggest single map after decompressing; bigger is refused while decompressing |
 | `TITAN_API_URL` | unset | Game API base URL, used with `secrets/api-token` |
 | `TITAN_LOCK` | `1` | load `titan-lock` (below); `0` only on a production server that wants sprays and map server commands |
-| `TITAN_MODE` | empty | `x1000`: the TF2x1000 game mode (weapon stats x1000, `plugins/tf2x1000.sp`, stats from `configs/x1000.default.txt`) with tf2attributes 1.7.5.1 (release build, sha256 pinned in `setup.sh`). tf2attributes has no 64-bit build, so this mode runs the 32-bit server (`srcds_run`). It also sets up RTD (`!rtd`): perks, phrases and `cfg/sourcemod/plugin.rtd.cfg` from this repo; with `TITAN_GAMEMODES=0` it loads `plugins/disabled/rtd.smx` itself, with `1` the game mode config does |
+| `TITAN_MODE` | empty | `x1000`: the TF2x1000 game mode (weapon stats x1000, `plugins/tf2x1000.sp`, stats from `configs/x1000.default.txt`) with tf2attributes 1.7.5.1 (release build, sha256 pinned in `setup.sh`). tf2attributes has no 64-bit build, so this mode runs the 32-bit server (`srcds_run`). It also sets up RTD (`!rtd`): RTD 2.5.5 (Phil25's release zip, sha256 pinned in `setup.sh`) with its perks and phrases into `plugins/disabled/rtd.smx`, and `cfg/sourcemod/plugin.rtd.cfg` from this repo; with `TITAN_GAMEMODES=0` it also goes into `plugins/` (loads on every map), with `1` the game mode config loads it |
 | `TITAN_GAMEMODES` | `0` | `1`: the old Hub's game modes, see [Game modes](#game-modes-old-hub); `mvm`: the MvM server's map configs and cash regen, see [MvM x1000 server](#mvm-x1000-server) |
 | `TITAN_HUB_PLUGINS` | empty | the old Hub's always-on plugins to load, by name from `plugins/disabled/hub/`, see [Hub plugins](#hub-plugins) |
 | `TITAN_MVM_DEFENDERS` | `6` | most human defenders (RED) on MvM maps, `6` to `10`; written to `cfg/titan-mvm.cfg` (run from `server.cfg`) as TF2's own `tf_mvm_defenders_team_size`, with `tf_mvm_max_connected_players 10`, through `sm_cvar`; leave room for the robots in `TITAN_MAXPLAYERS` (10 + 22 = 32) |
@@ -175,6 +175,13 @@ The old titan Hub ran every game mode on one server: on each map, a loader ran t
 - The plugins themselves are third-party builds from the server archive and are not in this repo.
   They are installed once into `plugins/disabled/` (setup.sh never moves anything inside it), with
   their extensions, gamedata, translations and plugin configs added only where missing.
+- Exception: WarioWare (`warioware_redux_v6rc`) comes from pinned releases, replaced on every run
+  with `TITAN_MODE=x1000`: gemidyne MicroTF2 v6.0.0 (`plugins/disabled/warioware/AS-MicroTF2.smx`,
+  `data/microtf2`, phrases), the TF2Items 1.6.4-hg279 extension and tf_econ_data 0.19.1.8
+  (`plugins/disabled/tf_econ_data.smx` and its gamedata). The gamedata of MicroTF2 and TF2Items is
+  this repo's (`gamedata/microtf2.txt`, `tf2.items.txt`): the release's EquipWearable offset is one
+  slot off for today's 32-bit server (440, not 439), checked against `bin/server_srv.so` on 15 Dec
+  2026. The map comes from FastDL like any other.
 
 The configs set `hostname` and cvars per mode, as the Hub did; `server.cfg` runs again on every map,
 so the server's own name comes back on maps without a mode config.
@@ -206,7 +213,7 @@ owns bans), `discord*` and `calladmin` (webhook secrets; titan has `!report`), p
 plugins replace (`serverhop`, `chat-processor`, `default_prefix`, `idlesystem`, `saysounds`, `stuck`,
 `trails-chroma`, `trailgun`, `resize`, `tf_tauntem`, `destroybuildings`), plugins that a game mode
 config loads itself (`rtd`: on x1000 see `TITAN_MODE`; `tf_econ_data`, `GiveBotsMoreWeapons`), and ones that need what this
-server lacks (`tf2items_giveweapon`, `TF2_DrivableVehicles`, `mostactive`, `weddings`, `core`, `base`).
+server lacks (`tf2items_giveweapon`: TF2Items is installed for WarioWare, but that plugin is untested, `TF2_DrivableVehicles`, `mostactive`, `weddings`, `core`, `base`).
 
 ## Rolling back
 

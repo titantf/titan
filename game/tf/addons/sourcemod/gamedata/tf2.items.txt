@@ -1,0 +1,19 @@
+// TF2Items gamedata, as upstream (asherkin/TF2Items master a73b86f5, tf2.items.txt); the
+// 1.6.4-hg279 build ships 479. Linux 494 = CTFPlayer::GiveNamedItem in today's bin/server_srv.so
+// (checked 15 Dec 2026). Installed by game/server/setup.sh with the extension, for WarioWare.
+"Games"
+{
+	"tf"
+	{
+		"Offsets"
+		{
+			"GiveNamedItem"
+			{
+				"windows64" "487"
+				"windows"   "487"
+				"linux"     "494"
+				"linux64"   "494"
+			}
+		}
+	}
+}
