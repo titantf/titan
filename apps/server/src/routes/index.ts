@@ -25,6 +25,7 @@ import { farmRoutes } from "./farm";
 import { flairRoutes } from "./flair";
 import { fortuneRoutes } from "./fortune";
 import { forumRoutes } from "./forum";
+import { galleryRoutes } from "./gallery";
 import { gameV1Routes } from "./game";
 import { guildsRoutes } from "./guilds";
 import { inventoryRoutes } from "./inventory";
@@ -135,6 +136,8 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/version", versionRoutes)
 	.route("/wardrobe", wardrobeRoutes)
 	.route("/hud", tf2HudRoutes)
-	.route("/page-background", pageBackgroundRoutes);
+	.route("/page-background", pageBackgroundRoutes)
+	// The picture walls (titan.tf/weare, /history): public reads.
+	.route("/gallery", galleryRoutes);
 
 export type ApiRoutes = typeof apiRoutes;

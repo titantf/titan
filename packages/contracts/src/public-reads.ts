@@ -125,6 +125,8 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		revalidate: 60,
 		sample: "/api/stats/worldmap",
 	},
+	// The picture walls (routes/gallery.ts): the same for everybody.
+	{ path: "/api/gallery/:set", revalidate: 300, sample: "/api/gallery/weare" },
 	// The updates hub (routes/updates.ts): the same for everybody.
 	{ path: "/api/updates", revalidate: 60, sample: "/api/updates" },
 	{
