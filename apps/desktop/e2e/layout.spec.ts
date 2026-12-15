@@ -142,7 +142,6 @@ test.describe("resizable sidebar", () => {
 		await open(page, "downloads", ["no-auto-update"]);
 		const separator = handle(page);
 		for (let i = 0; i < 30; i += 1) {
-			// biome-ignore lint/performance/noAwaitInLoops: one key at a time
 			await page.keyboard.press("Tab");
 			if (await separator.evaluate((el) => el === document.activeElement)) {
 				break;
@@ -187,7 +186,6 @@ test.describe("resizable sidebar", () => {
 				sidebar(page).getByRole("button", { name: /^Account menu for /u }),
 			];
 			for (const item of items) {
-				// biome-ignore lint/performance/noAwaitInLoops: one box at a time
 				const box = await item.boundingBox();
 				expect(box).not.toBeNull();
 				if (box) {
