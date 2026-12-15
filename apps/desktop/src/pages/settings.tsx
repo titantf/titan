@@ -7,6 +7,7 @@ import { Switch } from "@hype/ui/components/switch";
 import { cn } from "cn";
 import {
 	FolderSearchIcon,
+	PanelLeftIcon,
 	PowerIcon,
 	RotateCcwIcon,
 	ScrollTextIcon,
@@ -17,6 +18,7 @@ import { useEffect, useState } from "react";
 import { LicensesDialog } from "../components/licenses-dialog";
 import { Dot, PageBody, PageHeader } from "../components/page";
 import { useRestartToUpdate } from "../components/update-prompt";
+import { setCustomising } from "../lib/nav-layout-store";
 import {
 	keys,
 	useAppInfo,
@@ -277,6 +279,16 @@ export function SettingsPage() {
 								update.mutate({ patch: { closeToTray: v } })
 							}
 						/>
+					</Row>
+					<Separator />
+					<Row
+						description="Reorder the pages in the sidebar or hide the ones you don't use."
+						label="Sidebar"
+					>
+						<Button onClick={() => setCustomising(true)} variant="outline">
+							<PanelLeftIcon data-icon="inline-start" />
+							Customise sidebar
+						</Button>
 					</Row>
 					<Separator />
 					<Row

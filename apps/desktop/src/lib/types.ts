@@ -10,9 +10,21 @@ import type {
 } from "@hype/contracts/chat";
 import type { SessionItem } from "@hype/contracts/core";
 
+import type { NavLayout } from "./nav-layout";
+
 export interface AppError {
 	code: string;
 	message: string;
+}
+
+/**
+ * `get_nav_layout` / `save_nav_layout` (src-tauri/src/nav_layout.rs): `deployed` false while the API has no
+ * `/me/nav-layout` route; `launcher` is the layout saved on the account, read
+ * again with `parseNavLayout`.
+ */
+export interface NavLayoutSync {
+	deployed: boolean;
+	launcher: unknown;
 }
 
 export interface FavoriteServer {
@@ -338,6 +350,8 @@ export interface Commands {
 	};
 	detect_game: { args: undefined; result: GameStatus };
 	get_account: { args: undefined; result: Account | null };
+	/** The sidebar layout saved on the account (`deployed: false` while the API has no route). */
+	get_nav_layout: { args: undefined; result: NavLayoutSync };
 	get_notifications: { args: undefined; result: NotificationItem[] };
 	get_settings: { args: undefined; result: Settings };
 	install_content_pack: {
@@ -359,6 +373,10 @@ export interface Commands {
 		args: { enabled?: boolean; name?: string | null };
 		result: null;
 	};
+	/** The web inspector; development builds only. */
+	open_devtools: { args: undefined; result: null };
+	/** An http(s) link in the system browser. */
+	open_link: { args: { url: string }; result: null };
 	open_logs_dir: { args: undefined; result: null };
 	/** Opens a titan.tf page (`/notifications`) in the system browser. */
 	open_site: { args: { path: string }; result: null };
@@ -387,6 +405,7 @@ export interface Commands {
 	revoke_other_sessions: { args: undefined; result: number };
 	/** `current`: this device's own session was signed out. */
 	revoke_session: { args: { id: string }; result: { current: boolean } };
+	save_nav_layout: { args: { layout: NavLayout }; result: NavLayoutSync };
 	scan_legacy_content: { args: undefined; result: LegacyScan };
 	set_custom_entry_enabled: {
 		args: { enabled: boolean; name: string };

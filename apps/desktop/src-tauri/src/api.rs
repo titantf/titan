@@ -229,6 +229,27 @@ pub async fn send_json<T: DeserializeOwned>(
     read_json_limited(response, MAX_JSON_BYTES).await
 }
 
+/// Like [`send_json`] for routes whose answer isn't needed (`204 No Content`
+/// or an echo of what was sent): only the status is checked.
+pub async fn send(
+    state: &AppState,
+    method: reqwest::Method,
+    path: &str,
+    body: Option<&serde_json::Value>,
+    idempotency_key: &str,
+) -> AppResult<()> {
+    let (url, origin) = target(state, path).await;
+    let mut request = authed(state, &origin, state.http.request(method, url))
+        .await
+        .header("origin", crate::auth::DEEP_LINK_ORIGIN)
+        .header(IDEMPOTENCY_HEADER, idempotency_key);
+    if let Some(body) = body {
+        request = request.json(body);
+    }
+    check(request.send().await?).await?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::{error_parts, is_idempotency_key, new_idempotency_key, new_request_id};

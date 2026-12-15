@@ -26,8 +26,10 @@ import {
 import { useMemo, useState } from "react";
 import type { BranchedMenuSection } from "../components/branched-menu";
 import { BranchedMenu } from "../components/branched-menu";
+import { menuKeys, useContextMenu } from "../components/context-menu";
 import { BackupBar } from "../components/custom-backup-bar";
 import { PageBody, PageHeader, Stat } from "../components/page";
+import { customMenuItems } from "../lib/element-menus";
 import {
 	formatBytes,
 	formatNumber,
@@ -62,7 +64,7 @@ function TypeChip({ type }: { type: ContentType }) {
 	return (
 		<span
 			className={cn(
-				"inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold",
+				"inline-block rounded-full px-2.5 py-0.5 font-semibold text-xs",
 				team && "ln-team",
 				!team && type === "titan_pack" && "bg-brand text-brand-foreground",
 				!team && type !== "titan_pack" && "bg-muted text-muted-foreground"
@@ -87,9 +89,24 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 		success: () => `Deleted ${entry.name}`,
 	});
 	const open = useCommand("open_custom_folder");
+	const menuFor = useContextMenu();
+	// Controlled so the right-click menu's Delete… opens the same question.
+	const [confirming, setConfirming] = useState(false);
 	const Icon = KIND_ICON[entry.kind];
+	const isPack = entry.contentType === "titan_pack";
+	const menuItems = () =>
+		customMenuItems(entry, {
+			delete: isPack ? undefined : () => setConfirming(true),
+			open: () => open.mutate({ enabled: entry.enabled, name: entry.name }),
+			toggle: () =>
+				toggle.mutate({ enabled: !entry.enabled, name: entry.name }),
+		});
 	return (
-		<tr className="hover:bg-tint transition-colors">
+		<tr
+			className="transition-colors hover:bg-tint"
+			onContextMenu={menuFor(menuItems, entry.name)}
+			onKeyDown={menuKeys(menuItems)}
+		>
 			<td className="py-2 pr-3 pl-4">
 				<Switch
 					aria-label={
@@ -104,24 +121,24 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 			</td>
 			<td className="max-w-0 py-2 pr-3">
 				<div className="flex items-center gap-2">
-					<Icon className="text-muted-foreground size-4 shrink-0" />
+					<Icon className="size-4 shrink-0 text-muted-foreground" />
 					<span
 						className={
 							entry.enabled
 								? "truncate"
-								: "text-muted-foreground truncate line-through"
+								: "truncate text-muted-foreground line-through"
 						}
 					>
 						{entry.name}
 					</span>
 					{entry.chunks.length > 0 ? (
-						<span className="text-muted-foreground shrink-0 text-xs whitespace-nowrap max-lg:hidden">
+						<span className="shrink-0 whitespace-nowrap text-muted-foreground text-xs max-lg:hidden">
 							+{entry.chunks.length} chunks
 						</span>
 					) : null}
 					{entry.conflicts > 0 ? (
 						<span
-							className="bg-warning/15 text-warning inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold [&_svg]:size-3"
+							className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 font-semibold text-warning text-xs [&_svg]:size-3"
 							title="Files also provided by another entry"
 						>
 							<TriangleAlertIcon />
@@ -133,10 +150,10 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 			<td className="py-2 pr-3">
 				<TypeChip type={entry.contentType} />
 			</td>
-			<td className="text-muted-foreground py-2 pr-3 text-right font-mono text-xs tabular-nums">
+			<td className="py-2 pr-3 text-right font-mono text-muted-foreground text-xs tabular-nums">
 				{formatBytes(entry.size)}
 			</td>
-			<td className="text-muted-foreground py-2 pr-3 text-right font-mono text-xs tabular-nums max-lg:hidden">
+			<td className="py-2 pr-3 text-right font-mono text-muted-foreground text-xs tabular-nums max-lg:hidden">
 				{entry.modified ? timeAgo(entry.modified) : "-"}
 			</td>
 			<td className="py-2 pr-4">
@@ -151,17 +168,17 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 					>
 						<FolderOpenIcon />
 					</Button>
-					{entry.contentType === "titan_pack" ? (
+					{isPack ? (
 						// Titan packs are removed from the Downloads page
 						// (uninstall), so installs and updates stay consistent.
 						<span
-							className="text-muted-foreground flex size-7 items-center justify-center"
+							className="flex size-7 items-center justify-center text-muted-foreground"
 							title="Uninstall from the Downloads page"
 						>
 							<PackageIcon className="size-4" />
 						</span>
 					) : (
-						<AlertDialog>
+						<AlertDialog onOpenChange={setConfirming} open={confirming}>
 							<AlertDialogTrigger
 								render={
 									<Button
@@ -252,11 +269,11 @@ export function CustomPage() {
 					label: name,
 					meta:
 						i === 0 ? (
-							<span className="bg-success/15 text-success rounded-full px-2 py-0.5 text-[11px] font-semibold">
+							<span className="rounded-full bg-success/15 px-2 py-0.5 font-semibold text-[11px] text-success">
 								Loaded
 							</span>
 						) : (
-							<span className="text-muted-foreground text-[11px]">
+							<span className="text-[11px] text-muted-foreground">
 								Overridden
 							</span>
 						),
@@ -330,7 +347,7 @@ export function CustomPage() {
 							<button
 								aria-pressed={filter === value}
 								className={cn(
-									"h-8 rounded-full px-3.5 text-sm font-semibold transition-colors",
+									"h-8 rounded-full px-3.5 font-semibold text-sm transition-colors",
 									filter === value
 										? "bg-foreground text-background"
 										: "bg-card text-foreground hover:bg-tint-strong"
@@ -353,9 +370,9 @@ export function CustomPage() {
 				</div>
 				{custom.isPending ? <Skeleton className="h-64" /> : null}
 				{custom.isPending || unavailable ? null : (
-					<div className="bg-card overflow-hidden rounded-2xl">
+					<div className="overflow-hidden rounded-2xl bg-card">
 						<table className="w-full table-fixed text-sm">
-							<thead className="text-muted-foreground text-left text-[11px] font-semibold tracking-[0.08em] uppercase">
+							<thead className="text-left font-semibold text-[11px] text-muted-foreground uppercase tracking-[0.08em]">
 								<tr>
 									<th className="w-14 pt-3.5 pb-1 pl-4 font-semibold">On</th>
 									<th className="pt-3.5 pr-3 pb-1 font-semibold">Name</th>
@@ -379,7 +396,7 @@ export function CustomPage() {
 								{entries.length === 0 ? (
 									<tr>
 										<td
-											className="text-muted-foreground py-10 text-center"
+											className="py-10 text-center text-muted-foreground"
 											colSpan={6}
 										>
 											Nothing here.
@@ -394,14 +411,14 @@ export function CustomPage() {
 				data.conflicts.length > 0 &&
 				(filter === "conflicts" || filter === "all") ? (
 					<section className="space-y-2">
-						<h2 className="text-muted-foreground px-1 text-xs font-semibold tracking-[0.14em] uppercase">
+						<h2 className="px-1 font-semibold text-muted-foreground text-xs uppercase tracking-[0.14em]">
 							Conflicts
 						</h2>
 						<p className="text-muted-foreground text-xs">
 							These files are in more than one enabled entry. TF2 loads the
 							first one alphabetically. Click an entry to show it in its folder.
 						</p>
-						<div className="bg-card rounded-2xl px-4 py-2">
+						<div className="rounded-2xl bg-card px-4 py-2">
 							<BranchedMenu
 								aria-label="Conflicting files"
 								defaultOpen={[0, 1, 2]}

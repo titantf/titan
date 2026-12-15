@@ -20,6 +20,7 @@ import { useResizableSidebar } from "../lib/use-resizable-sidebar";
 import { TitanMark } from "./logo";
 import { Dot } from "./page";
 import { SidebarAccount } from "./sidebar-account";
+import { SidebarNav } from "./sidebar-nav";
 import { SidebarResizeHandle } from "./sidebar-resize-handle";
 
 export const PAGES = [
@@ -31,6 +32,9 @@ export const PAGES = [
 	{ icon: SettingsIcon, id: "settings", label: "Settings" },
 ] as const;
 export type PageId = (typeof PAGES)[number]["id"];
+
+export const isPage = (id: string): id is PageId =>
+	PAGES.some((p) => p.id === id);
 
 const SIDEBAR_ID = "app-sidebar";
 
@@ -52,7 +56,7 @@ function GameStatus() {
 		label = "TF2 not found";
 	}
 	return (
-		<div className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
+		<div className="flex min-w-0 items-center gap-2 text-muted-foreground text-xs">
 			<Dot tone={tone} />
 			<span className="truncate">{label}</span>
 		</div>
@@ -81,7 +85,7 @@ export function Sidebar({
 	page,
 }: {
 	caption: CaptionMode;
-	onNavigate: (id: PageId) => void;
+	onNavigate: (id: string) => void;
 	page: PageId;
 }) {
 	const { resolvedTheme, setTheme } = useTheme();
@@ -103,45 +107,27 @@ export function Sidebar({
 			>
 				<TitanMark className="h-9" small />
 				<div className="leading-none">
-					<div className="font-display text-[15px] font-extrabold tracking-tight uppercase">
+					<div className="font-display font-extrabold text-[15px] uppercase tracking-tight">
 						titan
 					</div>
-					<div className="text-muted-foreground mt-1 text-[10px] font-semibold tracking-[0.14em] uppercase">
+					<div className="mt-1 font-semibold text-[10px] text-muted-foreground uppercase tracking-[0.14em]">
 						Launcher
 					</div>
 				</div>
 			</div>
-			<nav className="flex flex-1 flex-col gap-1 px-3">
-				{PAGES.map((item) => (
-					<button
-						aria-current={page === item.id ? "page" : undefined}
-						className={cn(
-							"ln-nav-row flex h-10 min-w-0 items-center gap-3 rounded-full px-4 text-left text-[15px] transition-colors",
-							page === item.id
-								? "bg-foreground/[0.06] text-foreground font-semibold"
-								: "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground"
-						)}
-						key={item.id}
-						onClick={() => onNavigate(item.id)}
-						type="button"
-					>
-						<item.icon className="size-[18px] shrink-0" />
-						<span className="truncate">{item.label}</span>
-					</button>
-				))}
-			</nav>
+			<SidebarNav current={page} items={PAGES} onGo={onNavigate} />
 			<div className="space-y-3 p-4 @max-[14.5rem]:px-3">
 				<button
-					className="ln-play flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left @max-[14.5rem]:gap-2.5 @max-[14.5rem]:px-3"
+					className="ln-play flex w-full items-center @max-[14.5rem]:gap-2.5 gap-3 rounded-2xl @max-[14.5rem]:px-3 px-4 py-3.5 text-left"
 					disabled={launch.isPending}
 					onClick={() => launch.mutate(undefined)}
 					type="button"
 				>
-					<span className="bg-brand-foreground text-brand flex size-9 shrink-0 items-center justify-center rounded-full @max-[14.5rem]:size-8">
+					<span className="flex @max-[14.5rem]:size-8 size-9 shrink-0 items-center justify-center rounded-full bg-brand-foreground text-brand">
 						<PlayIcon className="size-4 translate-x-px fill-current" />
 					</span>
 					<span className="min-w-0">
-						<span className="font-display block text-lg leading-none font-extrabold tracking-tight whitespace-nowrap uppercase @max-[14.5rem]:text-base">
+						<span className="block whitespace-nowrap font-display font-extrabold @max-[14.5rem]:text-base text-lg uppercase leading-none tracking-tight">
 							Launch TF2
 						</span>
 						<span className="mt-1 block truncate text-[12px] opacity-80">
@@ -168,7 +154,7 @@ export function Sidebar({
 					onOpenSettings={() => onNavigate("settings")}
 				/>
 				{import.meta.env.DEV && !isTauri() ? (
-					<p className="text-muted-foreground truncate px-1 text-[11px]">
+					<p className="truncate px-1 text-[11px] text-muted-foreground">
 						Browser preview · mocked backend
 					</p>
 				) : null}

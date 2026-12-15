@@ -238,15 +238,18 @@ test.describe("servers", () => {
 
 	test("starring a server updates the UI", async ({ page }) => {
 		await open(page, "servers", ["no-auto-update"]);
-		const remove = page.getByRole("button", { name: "Remove favorite" });
+		const remove = page.getByRole("button", { name: "Remove from favourites" });
 		await expect(remove).toHaveCount(1);
 		await remove.click();
 		await expect(
-			page.getByRole("button", { name: "Remove favorite" })
+			page.getByRole("button", { name: "Remove from favourites" })
 		).toHaveCount(0);
-		await page.getByRole("button", { name: "Add favorite" }).first().click();
+		await page
+			.getByRole("button", { name: "Add to favourites" })
+			.first()
+			.click();
 		await expect(
-			page.getByRole("button", { name: "Remove favorite" })
+			page.getByRole("button", { name: "Remove from favourites" })
 		).toHaveCount(1);
 	});
 
@@ -259,10 +262,10 @@ test.describe("servers", () => {
 		await expect(row.locator('[data-part="server-address"]')).toHaveText(
 			"203.0.113.10:27015"
 		);
-		await row.getByRole("button", { name: "Remove favorite" }).click();
-		await row.getByRole("button", { name: "Add favorite" }).click();
+		await row.getByRole("button", { name: "Remove from favourites" }).click();
+		await row.getByRole("button", { name: "Add to favourites" }).click();
 		await expect(
-			row.getByRole("button", { name: "Remove favorite" })
+			row.getByRole("button", { name: "Remove from favourites" })
 		).toBeVisible();
 		await row.getByRole("button", { name: "Full" }).click();
 		await expect(page.getByText(/invalid server address/u)).toHaveCount(0);

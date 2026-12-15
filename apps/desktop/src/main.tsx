@@ -5,6 +5,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { App } from "./app";
+import {
+	blockNativeMenu,
+	ContextMenuProvider,
+} from "./components/context-menu";
 import { ErrorBoundary, reportClientError } from "./components/error-boundary";
 import { TitleTooltips } from "./components/title-tooltips";
 import { initTheme, useTheme } from "./lib/theme";
@@ -21,6 +25,8 @@ function ThemedToaster() {
 	return <Toaster position="bottom-right" theme={resolvedTheme} />;
 }
 
+// First thing: no native right-click menu, ever (components/context-menu.tsx).
+blockNativeMenu();
 initTheme();
 // Errors outside React rendering (event handlers, async work).
 window.addEventListener("error", (event) => reportClientError(event.error));
@@ -34,7 +40,9 @@ if (root) {
 			<ErrorBoundary>
 				<QueryClientProvider client={queryClient}>
 					<TooltipProvider>
-						<App />
+						<ContextMenuProvider>
+							<App />
+						</ContextMenuProvider>
 						<ThemedToaster />
 						<TitleTooltips />
 					</TooltipProvider>
