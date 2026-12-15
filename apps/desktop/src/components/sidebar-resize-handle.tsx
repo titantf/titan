@@ -19,13 +19,14 @@ export function SidebarResizeHandle({
 			aria-controls={controls}
 			aria-label="Resize sidebar"
 			aria-orientation="vertical"
-			aria-valuenow={sidebar.width}
 			className="ln-resize-handle"
 			data-dragging={sidebar.dragging || undefined}
 			role="separator"
 			tabIndex={0}
 			title="Drag to resize, double-click to reset"
 			{...sidebar.handleProps}
+			// Also in handleProps; spelled out so the a11y lint sees the required value.
+			aria-valuenow={sidebar.width}
 		/>
 	);
 }
