@@ -87,7 +87,7 @@ function KillFeed({ ctx, element }: ArtProps) {
 						<span
 							className="hb-feed__icon"
 							style={{
-								color: settingColour(element, "icon"),
+								color: settingColour(element, local ? "localText" : "icon"),
 								height: units(lineHeight * (iconScale / 0.35) * 0.75),
 							}}
 						>
@@ -172,8 +172,8 @@ function TargetPlate({ ctx }: ArtProps) {
 /** Units the game leaves between a target ID's avatar and the name. */
 const AVATAR_GAP = 3;
 
-/** A target ID's name, moved right past the avatar as the game moves it. */
-function TargetName(props: ArtProps) {
+/** A player's name, moved right past the avatar as the game moves it. */
+export function TargetName(props: ArtProps) {
 	const { ctx, element, panel } = props;
 	const avatar = element.parts.find((part) => part.def.id === "avatar");
 	const drawn =

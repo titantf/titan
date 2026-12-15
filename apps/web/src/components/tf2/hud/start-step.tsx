@@ -42,7 +42,7 @@ function PresetCard({
 	);
 	return (
 		<button
-			className="group min-w-0 overflow-hidden rounded-xl bg-card text-left outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring"
+			className="group flex min-w-0 flex-col justify-start overflow-hidden rounded-xl bg-card text-left outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring"
 			onClick={onPick}
 			type="button"
 		>

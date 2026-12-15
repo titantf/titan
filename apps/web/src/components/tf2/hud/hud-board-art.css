@@ -1,0 +1,255 @@
+/*
+ * The panels TF2 draws in code (draw/game-art.tsx, draw/objective-art.tsx,
+ * draw/screen-art.tsx): the kill feed, team status, buildings, weapon slots,
+ * chat, control points and flags, the scoreboard rows, the class and team
+ * buttons, the main menu's buttons and the MvM tank warning.
+ */
+
+/* The kill feed: one line per kill, stacked from the top. */
+.hb-feed {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	overflow: hidden;
+}
+
+.hb-feed.is-right {
+	align-items: flex-end;
+}
+
+.hb-feed__line {
+	display: flex;
+	flex: none;
+	gap: calc(var(--u) * 3);
+	align-items: center;
+	padding: 0 calc(var(--u) * 4);
+	background-color: rgb(0 0 0 / 0.6);
+}
+
+.hb-feed__icon {
+	display: flex;
+	align-items: center;
+	color: var(--hb-tan);
+}
+
+.hb-feed__icon .hb-icon {
+	width: auto;
+	height: 100%;
+	aspect-ratio: 1;
+}
+
+/* Teammates and enemies along the top, a coin each. */
+.hb-team {
+	display: flex;
+	gap: calc(var(--u) * 1);
+}
+
+.hb-team .hb-coin {
+	flex: 1 1 0;
+	min-width: 0;
+	padding: calc(var(--u) * 1);
+	border-radius: calc(var(--u) * 2);
+}
+
+.hb-team--blu .hb-coin {
+	background: var(--hb-blu);
+}
+
+.hb-team--red .hb-coin {
+	background: var(--hb-red);
+}
+
+/* The Engineer's buildings and the weapon slots. */
+.hb-building,
+.hb-slot {
+	gap: calc(var(--u) * 4);
+	min-height: calc(var(--u) * 18);
+	padding: calc(var(--u) * 3) calc(var(--u) * 5);
+}
+
+.hb-building > .hb-bar {
+	flex: 1 1 auto;
+}
+
+/* The class you play, standing in for the 3D model. */
+.hb-model {
+	color: var(--hb-tan);
+	opacity: 0.9;
+}
+
+.hb-model .hb-coin {
+	height: min(100%, calc(var(--u) * 120));
+}
+
+/* The last lines of chat, from the bottom up. */
+.hb-chat {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--u) * 1);
+	justify-content: flex-end;
+	padding: calc(var(--u) * 2) calc(var(--u) * 4);
+	overflow: hidden;
+	text-shadow: 0 calc(var(--u) * 1) 0 rgb(0 0 0 / 0.7);
+}
+
+.hb-chat__blu {
+	color: #99ccff;
+}
+
+.hb-chat__red {
+	color: #ff3f3f;
+}
+
+/* Control points by owner; a point being capped fills up. */
+.hb-points {
+	display: flex;
+	gap: calc(var(--u) * 4);
+	justify-content: center;
+}
+
+.hb-point {
+	box-sizing: border-box;
+	display: block;
+	flex: none;
+	width: calc(var(--u) * 24);
+	height: calc(var(--u) * 24);
+	background: #8c857a;
+	border: calc(var(--u) * 2) solid rgb(0 0 0 / 0.5);
+	border-radius: 50%;
+}
+
+.hb-point--neutral {
+	background: #8c857a;
+}
+
+.hb-point--blu {
+	background: var(--hb-blu);
+}
+
+.hb-point--red {
+	background: var(--hb-red);
+}
+
+.hb-point.is-capping {
+	background: conic-gradient(var(--hb-blu) 0 40%, #8c857a 40% 100%);
+}
+
+/* A flag on its pole, in its team's colour. */
+.hb-flag {
+	display: block;
+	max-width: 100%;
+	height: 70%;
+	aspect-ratio: 1;
+	color: var(--hb-tan);
+	background: currentColor;
+	clip-path: polygon(14% 0, 92% 22%, 24% 46%, 24% 100%, 14% 100%);
+}
+
+.hb-flag--blu {
+	color: var(--hb-blu);
+}
+
+.hb-flag--red {
+	color: var(--hb-red);
+}
+
+/* The scoreboard's player rows, in the column widths it sets. */
+.hb-table {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+
+.hb-table__row {
+	display: flex;
+	flex: none;
+	align-items: center;
+	border-bottom: 1px solid rgb(255 255 255 / 0.06);
+}
+
+.hb-table__row > * {
+	display: flex;
+	flex: none;
+	align-items: center;
+	height: 100%;
+	overflow: hidden;
+}
+
+.hb-table__row .hb-coin {
+	height: 80%;
+}
+
+.hb-table__row.is-you {
+	background: rgb(235 226 202 / 0.12);
+}
+
+/* Your own numbers under the scoreboard. */
+.hb-stats {
+	gap: calc(var(--u) * 12);
+}
+
+/* The win panel's two team scores, clear of the winner's line below. */
+.hb-scores {
+	gap: calc(var(--u) * 2);
+	align-items: flex-start;
+}
+
+.hb-scores > .hb-plate {
+	flex: 1 1 0;
+	height: 88%;
+}
+
+/* The class select row's buttons and the team doors. */
+.hb-classbtn {
+	background: rgb(46 43 41 / 0.7);
+	border-radius: calc(var(--u) * 3);
+}
+
+.hb-classbtn .hb-coin {
+	height: 80%;
+}
+
+/* The question mark is a round coin, so its width sets its height. */
+.hb-classbtn .hb-coin--random {
+	width: 80%;
+	height: auto;
+}
+
+.hb-door {
+	justify-content: center;
+	border: calc(var(--u) * 2) solid rgb(0 0 0 / 0.35);
+}
+
+/* The spectate television: a dark screen in its frame. */
+.hb-tv {
+	border: calc(var(--u) * 3) solid rgb(235 226 202 / 0.6);
+	border-radius: calc(var(--u) * 6);
+}
+
+/* The main menu's square buttons and top bar. */
+.hb-iconbtn > span {
+	display: flex;
+	width: 60%;
+	height: 60%;
+	color: var(--hb-tan);
+}
+
+.hb-iconbtn .hb-icon {
+	width: 100%;
+	height: 100%;
+}
+
+.hb-iconbtn.hb-plate {
+	padding: 0;
+}
+
+.hb-bar-top {
+	border-radius: 0;
+}
+
+/* Mann vs. Machine's tank warning, sweeping down from the top. */
+.hb-swoop {
+	background: linear-gradient(to bottom, rgb(184 56 59 / 0.85), transparent);
+}

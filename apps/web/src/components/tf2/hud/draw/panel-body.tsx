@@ -4,7 +4,7 @@
 // (drawn as its shape, since the game's own images stay out of this site),
 // or a plain fill.
 
-import type { PanelDef } from "@hype/tf-hud";
+import type { PanelDef, ScreenId } from "@hype/tf-hud";
 import type { CSSProperties } from "react";
 
 import type { BoardPanel } from "@/lib/tf2/hud/frames";
@@ -59,6 +59,16 @@ const SHAPES: Readonly<Record<string, Shape>> = {
 };
 
 const AVATAR = /avatar|leader/i;
+const PLACE = /\d/;
+
+/** The player whose name sits beside an avatar, so its letter matches. */
+function avatarName(screen: ScreenId, def: PanelDef): string {
+	if (screen === "freezecam") {
+		return PLAYERS[1];
+	}
+	const place = Number(PLACE.exec(def.id)?.[0] ?? 1);
+	return PLAYERS[(place - 1) % PLAYERS.length];
+}
 
 function shapeOf(def: PanelDef): Shape {
 	if (AVATAR.test(def.id)) {
@@ -71,10 +81,12 @@ function shapeOf(def: PanelDef): Shape {
 function PanelImage({
 	colour,
 	def,
+	screen,
 	state,
 }: {
 	colour?: string;
 	def: PanelDef;
+	screen: ScreenId;
 	state: PreviewState;
 }) {
 	const shape = shapeOf(def);
@@ -94,10 +106,9 @@ function PanelImage({
 		);
 	}
 	if (shape === "avatar") {
-		const name = PLAYERS[def.id.length % PLAYERS.length];
 		return (
 			<span className="hb-img hb-img--avatar" style={style}>
-				{name.slice(0, 1).toUpperCase()}
+				{avatarName(screen, def).slice(0, 1).toUpperCase()}
 			</span>
 		);
 	}
@@ -122,7 +133,14 @@ export function PanelBody(props: ArtProps) {
 		case "text":
 			return <PanelText {...props} />;
 		case "image":
-			return <PanelImage colour={colour} def={panel.def} state={ctx.state} />;
+			return (
+				<PanelImage
+					colour={colour}
+					def={panel.def}
+					screen={ctx.screen}
+					state={ctx.state}
+				/>
+			);
 		case "fill":
 			return (
 				<i

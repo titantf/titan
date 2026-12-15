@@ -136,7 +136,7 @@ TITAN_MAXPLAYERS=32        # 10 humans + 22 robots
 TITAN_MVM_DEFENDERS=10
 TITAN_MAP=mvm_decoy
 TITAN_GAMEMODES=mvm
-TITAN_HUB_PLUGINS="... cash comcycle mvm_jumptowave mvm_killfeed mvm_mobileupgrades mvm_restart_wave ..."
+TITAN_HUB_PLUGINS="... cash comcycle mvm_killfeed mvm_mobileupgrades ..."
 ```
 
 Keep `titan-mvm` in `TITAN_PLUGINS` (it is in the default set). Then copy the ready rotation, the
@@ -165,6 +165,14 @@ there once setup writes them.
   `plugins/disabled/hub/` (server archive) in `TITAN_HUB_PLUGINS`; setup installs
   `game/custom/mvm/cfg/comcycle.cfg` (`sm_addcash @humans 500`), which `comcycle` runs every
   10 seconds (`sm_comcycle_time`).
+- The old titan MvM votes (titantf/titan#603), built from `plugins/` with the old sources ported to
+  SourceMod 1.12: `mvm_restart_wave` (`/voterestart`, during a wave), `mvm_jumptowave` (`/wave <n>`)
+  and `mvm_speedmode` (`/ready`, `/votespeed`, `/voteskip`, `/voteready`: every player is readied
+  after each wave). They use NativeVotes: setup loads `nativevotes` from `plugins/disabled/hub/`
+  without it being in `TITAN_HUB_PLUGINS`, only when its sha256 matches `game/vendor/plugins.json`.
+  `plugins/include/nativevotes.inc` is NativeVotes 1.1's include (Powerlord, GPL-3.0); two `return`s
+  of void calls are dropped for the 1.12 compiler. A hub plugin of the same name as one built here
+  (these three, `titan-mapconfigs`) is not copied over the build.
 
 ## Game modes (old Hub)
 

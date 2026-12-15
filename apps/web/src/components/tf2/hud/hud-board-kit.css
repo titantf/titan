@@ -1,0 +1,352 @@
+/*
+ * The pieces the board draws panels with (draw/kit.tsx, draw/text.tsx,
+ * draw/panel-body.tsx): text, plates in TF2's HUD tones, bars, class coins,
+ * the health cross, icons and the shapes of the game's own images. Every
+ * length is in TF2's units (--u), so a drawing scales with the board.
+ */
+
+/* Layout helpers the drawings combine. */
+.hb-fill {
+	position: absolute;
+	inset: 0;
+	box-sizing: border-box;
+}
+
+.hb-centre {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.hb-row {
+	display: flex;
+	gap: calc(var(--u) * 4);
+	align-items: center;
+}
+
+.hb-stack {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--u) * 3);
+	align-items: stretch;
+}
+
+.hb-centre.hb-stack {
+	align-items: center;
+}
+
+.hb-pad {
+	padding: calc(var(--u) * 5) calc(var(--u) * 7);
+}
+
+/* Text: font, size and colour come inline from the layout. */
+.hb-words {
+	display: inline-block;
+	flex: none;
+	white-space: nowrap;
+}
+
+.hb-text {
+	position: absolute;
+	inset: 0;
+	box-sizing: border-box;
+	display: flex;
+	overflow: hidden;
+}
+
+.hb-text.is-wrap {
+	line-height: 1.15;
+	white-space: normal;
+}
+
+.hb-float {
+	position: absolute;
+	text-shadow: 0 calc(var(--u) * 1) 0 rgb(0 0 0 / 0.6);
+}
+
+/* A rounded background in one of TF2's HUD tones. */
+.hb-plate {
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	padding: 0 calc(var(--u) * 5);
+	overflow: hidden;
+	color: var(--hb-tan);
+	background: rgb(46 43 41 / 0.86);
+	border-radius: calc(var(--u) * 3);
+}
+
+.hb-plate--deep {
+	background: rgb(24 22 20 / 0.92);
+}
+
+.hb-plate--tan {
+	color: #2b2826;
+	background: var(--hb-tan);
+}
+
+.hb-plate--blu {
+	background: var(--hb-blu);
+}
+
+.hb-plate--red {
+	background: var(--hb-red);
+}
+
+.hb-plate.hb-pad {
+	padding: calc(var(--u) * 5) calc(var(--u) * 7);
+}
+
+.hb-plate.hb-stack {
+	align-items: stretch;
+	justify-content: flex-start;
+}
+
+/* A progress bar filled from the left in its colour (the tan by default). */
+.hb-bar {
+	position: relative;
+	box-sizing: border-box;
+	display: block;
+	flex: none;
+	min-width: calc(var(--u) * 12);
+	height: calc(var(--u) * 4);
+	overflow: hidden;
+	color: var(--hb-tan);
+	background: rgb(0 0 0 / 0.45);
+	border-radius: calc(var(--u) * 1);
+}
+
+.hb-bar::before {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: var(--fill, 0%);
+	content: "";
+	background: currentColor;
+}
+
+/* A bar that is a panel of its own fills the panel's box. */
+.hb-el > .hb-bar,
+.hb-part > .hb-bar {
+	position: absolute;
+	inset: 0;
+	min-width: 0;
+	height: auto;
+}
+
+.hb-stack > .hb-bar {
+	align-self: stretch;
+}
+
+.hb-row > .hb-bar {
+	flex: 1 1 auto;
+}
+
+/* A class emblem in a square; "random" is the question mark coin. */
+.hb-coin {
+	box-sizing: border-box;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	max-width: 100%;
+	height: 100%;
+	max-height: 100%;
+	aspect-ratio: 1;
+	color: var(--hb-tan);
+}
+
+.hb-coin--random {
+	font-family: "TF2 Build", sans-serif;
+	font-size: calc(var(--u) * 12);
+	font-style: normal;
+	background: #4a4541;
+	border-radius: 50%;
+}
+
+.hb-emblem {
+	display: block;
+	width: 100%;
+	height: 100%;
+	fill: currentColor;
+}
+
+/* The health cross with its number on it. */
+.hb-cross {
+	position: relative;
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: calc(var(--u) * 24);
+	max-height: 100%;
+	aspect-ratio: 1;
+}
+
+.hb-cross > svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	filter: drop-shadow(0 0 calc(var(--u) * 1) rgb(0 0 0 / 0.5));
+	fill: var(--hb-tan);
+}
+
+.hb-cross > .hb-words {
+	position: relative;
+	color: #2b2826;
+}
+
+/* A filled icon in the current colour. */
+.hb-icon {
+	display: block;
+	flex: none;
+	width: calc(var(--u) * 12);
+	height: calc(var(--u) * 12);
+	fill: currentColor;
+}
+
+.hb-centre.hb-fill > .hb-icon {
+	width: 70%;
+	height: 70%;
+}
+
+.hb-gold {
+	color: #e3b241;
+}
+
+.hb-ink {
+	color: var(--hb-tan);
+	opacity: 0.85;
+}
+
+/*
+ * The game's own images, drawn as their shapes (the files stay out of this
+ * site). A colour the layout sets comes in as `color`.
+ */
+.hb-img {
+	position: absolute;
+	inset: 0;
+	box-sizing: border-box;
+	font-style: normal;
+}
+
+.hb-img--fill {
+	color: rgb(0 0 0 / 0.55);
+	background: currentColor;
+}
+
+.hb-img--plate {
+	background: rgb(46 43 41 / 0.8);
+	border-radius: calc(var(--u) * 3);
+}
+
+.hb-img--blu {
+	background: var(--hb-blu);
+	border-radius: calc(var(--u) * 2);
+}
+
+.hb-img--red {
+	background: var(--hb-red);
+	border-radius: calc(var(--u) * 2);
+}
+
+.hb-img--line,
+.hb-img--marker {
+	background: rgb(235 226 202 / 0.6);
+}
+
+.hb-img--glow {
+	background: radial-gradient(
+		closest-side,
+		rgb(235 226 202 / 0.35),
+		transparent
+	);
+}
+
+.hb-img--glow.is-buffed {
+	background: radial-gradient(
+		closest-side,
+		rgb(91 139 171 / 0.75),
+		transparent
+	);
+}
+
+.hb-img--glow.is-low {
+	background: radial-gradient(closest-side, rgb(184 56 59 / 0.8), transparent);
+}
+
+.hb-img--cross,
+.hb-img--cross-bg,
+.hb-img--low {
+	clip-path: polygon(
+		30% 0,
+		70% 0,
+		70% 30%,
+		100% 30%,
+		100% 70%,
+		70% 70%,
+		70% 100%,
+		30% 100%,
+		30% 70%,
+		0 70%,
+		0 30%,
+		30% 30%
+	);
+}
+
+.hb-img--cross {
+	background: var(--hb-tan);
+}
+
+.hb-img--cross.is-buffed {
+	background: #9fc3dc;
+}
+
+.hb-img--cross.is-low {
+	background: #e0686a;
+}
+
+.hb-img--cross-bg {
+	background: rgb(0 0 0 / 0.55);
+}
+
+.hb-img--low {
+	background: var(--hb-red);
+}
+
+.hb-img--ring {
+	border: calc(var(--u) * 3) solid rgb(235 226 202 / 0.7);
+	border-right-color: rgb(0 0 0 / 0.4);
+	border-radius: 50%;
+}
+
+.hb-img--coin {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--hb-tan);
+}
+
+.hb-img--logo,
+.hb-img--avatar {
+	display: flex;
+	align-items: center;
+	overflow: hidden;
+	font-family: "TF2 Build", sans-serif;
+	color: var(--hb-tan);
+}
+
+/* The game's logo: its two lines of lettering. */
+.hb-img--logo {
+	font-size: calc(var(--u) * 24);
+	line-height: 0.95;
+	text-transform: uppercase;
+	white-space: normal;
+}
+
+.hb-img--avatar {
+	justify-content: center;
+	font-size: calc(var(--u) * 12);
+	background: #3d3936;
+	border-radius: calc(var(--u) * 2);
+}

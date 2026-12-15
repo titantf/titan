@@ -25,6 +25,9 @@ import { HANDLES } from "@/lib/tf2/hud/placing";
 import type { DrawContext } from "./draw/context";
 import { boxStyle, PanelBody } from "./draw/panel-body";
 import { MapBackdrop } from "./draw/pictures";
+import "./hud-board.css";
+import "./hud-board-kit.css";
+import "./hud-board-art.css";
 
 type Look = "drawn" | "outline" | "hidden";
 

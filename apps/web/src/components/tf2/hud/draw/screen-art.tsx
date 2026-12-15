@@ -11,7 +11,7 @@ import { PLAYERS } from "@/lib/tf2/hud/samples";
 import { settingNumber } from "@/lib/tf2/hud/setting-values";
 
 import type { ArtProps, ArtTable } from "./context";
-import { ClassModel } from "./game-art";
+import { ClassModel, TargetName } from "./game-art";
 import { Icon, type IconName } from "./icons";
 import { Bar, Coin, FACES, FaceWords, HealthCross, Plate, Words } from "./kit";
 
@@ -267,6 +267,31 @@ function Character() {
 	);
 }
 
+const STATS = ["Kills 12", "Deaths 4", "Assists 6"];
+
+/** Your own numbers under the scoreboard, side by side in its low strip. */
+function Stats({ ctx }: ArtProps) {
+	return (
+		<Plate className="hb-fill hb-pad hb-stack">
+			<FaceWords ctx={ctx} face={FACES.name}>
+				Your stats
+			</FaceWords>
+			<span className="hb-row hb-stats">
+				{STATS.map((stat) => (
+					<FaceWords ctx={ctx} face={FACES.label} key={stat}>
+						{stat}
+					</FaceWords>
+				))}
+			</span>
+		</Plate>
+	);
+}
+
+/** The television you spectate from; its label is a panel of its own on the screen. */
+function Television() {
+	return <Plate className="hb-fill hb-tv" tone="deep" />;
+}
+
 /** The Freeze cam's nemesis notice. */
 function Nemesis({ ctx }: ArtProps) {
 	return (
@@ -284,6 +309,7 @@ export const SCREEN_ART: ArtTable = {
 			<HealthCross ctx={ctx} value={92} />
 		</span>
 	),
+	"freezecam:killer.name": TargetName,
 	"freezecam:killer.nemesis": Nemesis,
 	"freezecam:screenshot": sheet("F5", ["Save a screenshot"]),
 	"freezecam:weapon": Item,
@@ -323,14 +349,10 @@ export const SCREEN_ART: ArtTable = {
 	"scores:scoreboard.duelStats": sheet("Duel", ["You 2", PLAYERS[3]]),
 	"scores:scoreboard.mvm": sheet("Mann vs. Machine"),
 	"scores:scoreboard.redPlayers": Players,
-	"scores:scoreboard.stats": sheet("Your stats", [
-		"Kills 12",
-		"Deaths 4",
-		"Assists 6",
-	]),
+	"scores:scoreboard.stats": Stats,
 	"spectator:item": Item,
 	"team:mapInfo": sheet("ctf_2fort", ["Capture the enemy intelligence"]),
-	"team:spectate": iconButton("tv"),
+	"team:spectate": Television,
 	"winpanel:arenaWinPanel": sheet("BLU wins!", ["Arena"]),
 	"winpanel:mvmWinPanel": sheet("Mission complete", ["Wave 7 / 7"]),
 	"winpanel:winPanel.scores": TeamScores,

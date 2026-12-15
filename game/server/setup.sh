@@ -14,7 +14,8 @@
 #      (TITAN_MODE=x1000 adds tf2x1000 and tf2attributes and runs the 32-bit server; with
 #      TITAN_GAMEMODES=1 tf2x1000 sits in plugins/disabled and loads only on the x1000/ maps;
 #      TITAN_GAMEMODES=1 adds titan-mapconfigs and the old Hub's per-map game mode configs;
-#      TITAN_GAMEMODES=mvm adds it with game/custom/mvm (no x1000 on Machine Attacks, cash regen);
+#      TITAN_GAMEMODES=mvm adds it with game/custom/mvm (no x1000 on Machine Attacks, cash regen)
+#      and the old MvM votes (/voterestart, /wave, /ready) with NativeVotes;
 #      TITAN_HUB_PLUGINS loads the old Hub's always-on plugins from plugins/disabled/hub)
 #   5. server.cfg, mapcycle, rcon secret, SourceMod admins (from a list kept only on the VM)
 #   6. the map helper (maps on demand from FastDL, disk cap) and the rotation's maps
@@ -147,7 +148,8 @@ TITAN_MODE=
 # on every map; those load the archived game mode plugins from plugins/disabled/<mode>/ (installed
 # from the server archive, not from this repo). The configs also set hostname and cvars per mode.
 # mvm = the MvM server: titan-mapconfigs with game/custom/mvm/map-cfg (x1000 off on Machine
-# Attacks maps) and game/custom/mvm/cfg (cash regen for the comcycle hub plugin).
+# Attacks maps), game/custom/mvm/cfg (cash regen for the comcycle hub plugin) and the MvM votes
+# (/voterestart, /wave, /ready) with nativevotes from plugins/disabled/hub.
 TITAN_GAMEMODES=0
 # The old Hub's always-on plugins (fov, map vote, killstreaks...): names from plugins/disabled/hub/
 # (server archive, not this repo), loaded with their configs from game/custom/hub/cfg. umc-core
@@ -263,8 +265,11 @@ INC=$BUILD.new/sm/addons/sourcemod/scripting/include
 own=(titan-mapfetch); [[ ${TITAN_LOCK:-1} == 1 ]] && own+=(titan-lock)
 [[ $TITAN_MODE == x1000 ]] && own+=(tf2x1000)
 [[ $TITAN_GAMEMODES != 0 ]] && own+=(titan-mapconfigs)
+# MvM (titantf/titan#603): the old titan MvM votes /voterestart, /wave <n> and /ready (+ !votespeed,
+# !voteskip, !voteready). They need NativeVotes, which the hub loop below installs.
+[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_restart_wave mvm_jumptowave mvm_speedmode)
 for p in "${own[@]}"; do
-	"$SPCOMP" "$G/server/plugins/$p.sp" -i"$INC" -i"$G/tf/addons/sourcemod/scripting/include" -E -O2 -v0 \
+	"$SPCOMP" "$G/server/plugins/$p.sp" -i"$INC" -i"$G/tf/addons/sourcemod/scripting/include" -i"$G/server/plugins/include" -E -O2 -v0 \
 		-o"$BUILD.new/plugins/$p.smx" >>"$LOG" 2>&1 || { say "$p compile FAILED (see $LOG)"; exit 1; }
 done
 list=()
@@ -308,8 +313,18 @@ if [[ $TITAN_MODE == x1000 ]]; then
 	tf2_install "$G/tf/addons/sourcemod/configs/x1000.default.txt" "$SM/configs/"
 fi
 addons_install
-for p in $TITAN_HUB_PLUGINS; do
+# TITAN_GAMEMODES=mvm: NativeVotes for the MvM votes, the vendored build pinned in game/vendor/plugins.json.
+hub=" $TITAN_HUB_PLUGINS "
+[[ $TITAN_GAMEMODES == mvm && $hub != *" nativevotes "* ]] && hub+="nativevotes "
+for p in $hub; do
+	# built from this repo above (titan-mapconfigs, the MvM votes): the archive's older build stays out
+	[[ $want == *" $p.smx "* ]] && { say "hub plugin $p: built from this repo, archive copy not used"; continue; }
 	s=$SM/plugins/disabled/hub/$p.smx
+	if [[ $p == nativevotes && -f $s ]]; then
+		pin=$(jq -r '.plugins[] | select(.path == "nativevotes.smx") | .sha256' "$G/vendor/plugins.json")
+		[[ $(as_tf2 sha256sum "$s" | cut -d' ' -f1) == "$pin" ]] \
+			|| { say "hub plugin nativevotes: sha256 differs from game/vendor/plugins.json: skipped"; continue; }
+	fi
 	[[ -f $s ]] && { as_tf2 cp -p "$s" "$SM/plugins/"; want+="$p.smx "; } || say "hub plugin $p not in plugins/disabled/hub: skipped"
 done
 # umc-core and the stock map vote both own sm_nominate and rtv: UMC wins

@@ -75,6 +75,8 @@ const playing =
 
 /** Keyed "screen:element" or "screen:element.part"; the rest follow their file. */
 const MOMENTS: Readonly<Record<string, Shows>> = {
+	// Picking your first class: TF2 offers Cancel only once you have one.
+	"classes:cancel": false,
 	"classes:you": true,
 	"classes:youBg": true,
 	"freezecam:killer.nemesis": false,

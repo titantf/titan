@@ -137,6 +137,49 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 		);
 	});
 
+	// titantf/titan#603: the old MvM votes and the NativeVotes they need.
+	test("setup.sh builds the MvM votes and loads the pinned nativevotes", () => {
+		expect(setup).toContain(
+			"[[ $TITAN_GAMEMODES == mvm ]] && own+=(mvm_restart_wave mvm_jumptowave mvm_speedmode)"
+		);
+		expect(setup).toContain('-i"$G/server/plugins/include"');
+		expect(setup).toContain(
+			'[[ $TITAN_GAMEMODES == mvm && $hub != *" nativevotes "* ]] && hub+="nativevotes "'
+		);
+		expect(setup).toContain(
+			'select(.path == "nativevotes.smx") | .sha256\' "$G/vendor/plugins.json"'
+		);
+		expect(setup).toContain('[[ $want == *" $p.smx "* ]] && {');
+		const vendored = JSON.parse(read("vendor/plugins.json")).plugins.find(
+			(plugin: { path: string }) => plugin.path === "nativevotes.smx"
+		);
+		expect(vendored?.enabled).toBe(true);
+		expect(vendored?.libraries).toContain("nativevotes");
+	});
+
+	test("the MvM votes register the old commands", () => {
+		const commands = {
+			mvm_jumptowave: ["sm_wave"],
+			mvm_restart_wave: ["sm_voterestart"],
+			mvm_speedmode: ["sm_ready", "sm_votespeed", "sm_voteskip", "sm_voteready"],
+		};
+		for (const [plugin, names] of Object.entries(commands)) {
+			const source = read(`server/plugins/${plugin}.sp`);
+			expect(source).toContain("#include <nativevotes>");
+			for (const name of names) {
+				expect(source).toContain(`RegConsoleCmd("${name}",`);
+			}
+		}
+	});
+
+	test("titan-chat tells players about /wave and /voterestart when a wave is lost", () => {
+		expect(
+			read("tf/addons/sourcemod/scripting/titan-chat/report.sp")
+		).toContain(
+			'HookEvent("mvm_wave_failed", Event_ReportAnnounce, EventHookMode_PostNoCopy);'
+		);
+	});
+
 	test("tf2x1000 leaves MvM cash pickups alone while it is off", () => {
 		const x1000 = read("server/plugins/tf2x1000.sp");
 		const hook = x1000.slice(

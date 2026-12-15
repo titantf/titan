@@ -24,6 +24,8 @@ void Report_Init()
 	RegConsoleCmd("sm_reportmsg", Command_ReportMessage, "Explain the bug you reported");
 	HookEvent("mvm_begin_wave", Event_ReportAnnounce, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_complete", Event_ReportAnnounce, EventHookMode_PostNoCopy);
+	// A lost wave too (titantf/titan#603): that is when /voterestart and /wave help most.
+	HookEvent("mvm_wave_failed", Event_ReportAnnounce, EventHookMode_PostNoCopy);
 }
 
 void Report_OnDisconnect(int client)
@@ -33,6 +35,14 @@ void Report_OnDisconnect(int client)
 
 public void Event_ReportAnnounce(Event event, const char[] name, bool dontBroadcast)
 {
+	// Once per wave end, should two of the events fire together.
+	static float last = -10.0;
+	float now = GetEngineTime();
+	if (now - last < 2.0)
+	{
+		return;
+	}
+	last = now;
 	PrintToChatAll("%s If the map or wave is bugged, report it to us by typing %s/r%s into chat.", CHAT_TAG, C_BLUE, C_WHITE);
 	PrintToChatAll("%s Type %s/wave (number)%s to skip to the next wave or %s/voterestart%s to reattempt the current wave.",
 		CHAT_TAG, C_BLUE, C_WHITE, C_BLUE, C_WHITE);
