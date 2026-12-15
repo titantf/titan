@@ -7,8 +7,7 @@ import {
 	REPLAY_MAX_IDS,
 	REPLAY_TTL_MS,
 } from "../src/replay";
-import type { LogFields } from "../src/server";
-import { createHandler, MAX_BODY_BYTES } from "../src/server";
+import { createHandler, type LogFields, MAX_BODY_BYTES } from "../src/server";
 import { MAX_SKEW_SECONDS, verifyDiscordSignature } from "../src/verify";
 import { command, fakeBackend, ID, keyPair, ping } from "./fixtures";
 
@@ -54,7 +53,6 @@ function setup(clock?: () => number) {
 				method: "POST",
 			})
 		);
-		// biome-ignore lint/suspicious/noExplicitAny: the test reads loose fields of a JSON reply; typing them adds nothing
 		return { body: (await res.json()) as any, status: res.status };
 	};
 	return { ...fake, handler, logs, post };

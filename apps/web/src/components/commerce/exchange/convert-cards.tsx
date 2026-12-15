@@ -14,9 +14,13 @@ import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import {
+	isAdultGateClosed,
+	withAdultCheck,
+} from "@/components/age/adult-check";
 import { creditsToastIcon } from "@/components/core/credits-toast";
+import { Credits, Num } from "@/components/core/num";
 import { api } from "@/lib/api-client";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -49,14 +53,14 @@ export function ConvertRow({
 	return (
 		<div className="space-y-2">
 			{input}
-			<div className="bg-tint grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg p-3 text-sm">
+			<div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-lg bg-tint p-3 text-sm">
 				<div>
 					<p className="text-muted-foreground text-xs">You give</p>
 					<p className="tabular-nums">{give}</p>
 				</div>
 				<ArrowRightIcon
 					aria-hidden="true"
-					className="text-muted-foreground size-4"
+					className="size-4 text-muted-foreground"
 				/>
 				<div className="text-right">
 					<p className="text-muted-foreground text-xs">You get</p>
@@ -75,9 +79,9 @@ function SuccessNote({
 	label: string;
 }) {
 	return (
-		<div className="bg-tint rounded-lg p-3 text-sm" role="status">
+		<div className="rounded-lg bg-tint p-3 text-sm" role="status">
 			<p className="font-medium">{label}</p>
-			<p className="text-muted-foreground mt-1 text-xs break-all">
+			<p className="mt-1 break-all text-muted-foreground text-xs">
 				Reference {order.txHash}
 			</p>
 		</div>
@@ -119,9 +123,8 @@ export function SellCard({ gems, meta }: { gems: number; meta: CommerceMeta }) {
 			<CardHeader>
 				<CardTitle>Convert gems to credits</CardTitle>
 				<CardDescription>
-					1 gem = {formatCredits(meta.sellGemCreditCents, { unit: true })}.
-					There are no fees. The gems leave your balance and the credits arrive
-					at once.
+					1 gem = <Credits cents={meta.sellGemCreditCents} unit />. There are no
+					fees. The gems leave your balance and the credits arrive at once.
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-3">
@@ -142,7 +145,7 @@ export function SellCard({ gems, meta }: { gems: number; meta: CommerceMeta }) {
 					}
 				/>
 				<p className="text-muted-foreground text-xs tabular-nums">
-					Balance: {formatNumber(gems)} gems
+					Balance: <Num value={gems} /> gems
 				</p>
 				{done ? <SuccessNote label="Converted" order={done} /> : null}
 			</CardContent>
@@ -201,9 +204,9 @@ export function WithdrawCard({
 			<CardHeader>
 				<CardTitle>Withdraw gems as TF2 Refined Metal</CardTitle>
 				<CardDescription>
-					{formatNumber(per)} gems = 1 Refined (a 100 gem fee per refined is
+					<Num value={per} /> gems = 1 Refined (a 100 gem fee per refined is
 					included). The gems leave your balance when you place the order. There
-					are {formatNumber(data.pendingQueue)} orders in the queue; staff
+					are <Num value={data.pendingQueue} /> orders in the queue; staff
 					deliver by Steam trade offer within 24 hours.
 				</CardDescription>
 			</CardHeader>
@@ -223,8 +226,8 @@ export function WithdrawCard({
 					}
 				/>
 				<p className="text-muted-foreground text-xs tabular-nums">
-					Stock: {formatNumber(data.stock.refined.quantity)} refined. You can
-					withdraw up to {formatNumber(Math.max(0, max))}.
+					Stock: <Num value={data.stock.refined.quantity} /> refined. You can
+					withdraw up to <Num value={Math.max(0, max)} />.
 				</p>
 				{done ? (
 					<SuccessNote
@@ -265,13 +268,19 @@ export function Tf2Card({
 	// Retrying the same order reuses its checkout instead of creating another.
 	const attempts = useAttemptKeys();
 	const checkout = useMutation({
+		// Card payments are 18+: asks once when the account has no 18+ answer.
 		mutationFn: () =>
-			api.post<{ url: string }>(
-				"/api/commerce/exchange/tf2",
-				{ quantity: amount.n, type: kind },
-				{ idempotencyKey: attempts.keyFor(`tf2:${kind}:${amount.n}`) }
+			withAdultCheck(() =>
+				api.post<{ url: string }>(
+					"/api/commerce/exchange/tf2",
+					{ quantity: amount.n, type: kind },
+					{ idempotencyKey: attempts.keyFor(`tf2:${kind}:${amount.n}`) }
+				)
 			),
 		onError: (e) => {
+			if (isAdultGateClosed(e)) {
+				return;
+			}
 			attempts.settle(`tf2:${kind}:${amount.n}`, e);
 			toastError(e);
 		},
@@ -315,7 +324,7 @@ export function Tf2Card({
 				/>
 				<p className="text-muted-foreground text-xs tabular-nums">
 					{stock.priceCents ? `${formatUsd(stock.priceCents)} each. ` : ""}
-					Stock: {formatNumber(stock.quantity)}
+					Stock: <Num value={stock.quantity} />
 				</p>
 			</CardContent>
 			<CardFooter>

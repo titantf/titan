@@ -12,7 +12,7 @@ import { mapHref } from "./map-card";
 function ShelfTile({ map, eager }: { map: MapSummary; eager: boolean }) {
 	return (
 		<Link
-			className="group focus-visible:ring-ring block overflow-hidden rounded-xl outline-none focus-visible:ring-2"
+			className="group block overflow-hidden rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			href={mapHref(map.name)}
 		>
 			<MapCover
@@ -24,12 +24,12 @@ function ShelfTile({ map, eager }: { map: MapSummary; eager: boolean }) {
 				title={map.title}
 			>
 				<div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-3 pt-12 text-white">
-					<p className="font-display truncate text-xl leading-none font-extrabold uppercase">
+					<p className="truncate font-display font-extrabold text-xl uppercase leading-none">
 						{map.title}
 					</p>
 					{map.addedAt ? (
 						<RelativeTime
-							className="mt-1.5 block text-xs text-white/80"
+							className="mt-1.5 block text-white/80 text-xs"
 							date={map.addedAt}
 							prefix="Added"
 						/>
@@ -56,13 +56,13 @@ export function NewMapsShelf({
 		<section aria-labelledby="new-maps-title" className="space-y-3">
 			<div className="flex items-baseline justify-between gap-3">
 				<h2
-					className="font-display text-lg leading-none font-extrabold uppercase sm:text-xl"
+					className="font-display font-extrabold text-lg uppercase leading-none sm:text-xl"
 					id="new-maps-title"
 				>
 					New maps
 				</h2>
 				<Link
-					className="text-brand-text inline-flex items-center gap-1 text-sm font-medium hover:underline"
+					className="inline-flex items-center gap-1 font-medium text-brand-text text-sm hover:underline"
 					href={allHref as Route}
 				>
 					All by newest

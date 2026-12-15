@@ -1,6 +1,7 @@
 import type { MapDetail } from "@hype/contracts/maps";
 
 import type { ServerView } from "@/components/servers/types";
+import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 
 import { modePainting } from "../mode-meta";
@@ -54,6 +55,9 @@ export function MapPage({
 
 	return (
 		<PageContainer className="max-w-6xl space-y-4">
+			<BackLink className="mb-0" href="/maps">
+				Maps
+			</BackLink>
 			<MapHero
 				creators={detail.creators}
 				mode={detail.mode}
@@ -78,7 +82,7 @@ export function MapPage({
 				workshopId={detail.workshopId}
 			/>
 			{detail.description ? (
-				<p className="text-muted-foreground max-w-prose px-1 text-[15px] whitespace-pre-line">
+				<p className="max-w-prose whitespace-pre-line px-1 text-[15px] text-muted-foreground">
 					{detail.description}
 				</p>
 			) : null}

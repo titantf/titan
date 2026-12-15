@@ -83,11 +83,12 @@ describe("filters and order", () => {
 		const count = (show: "open" | "ready" | "done") =>
 			hub.contracts.filter((c) => matchesFilter(c, { kind: "all", show }, NOW))
 				.length;
-		expect(count("open")).toBe(11);
+		expect(count("open")).toBe(12);
 		expect(count("ready")).toBe(1);
 		expect(count("done")).toBe(4);
 		expect(kindCounts(hub.contracts, "open", NOW)).toEqual({
-			all: 11,
+			all: 12,
+			challenge: 1,
 			class: 2,
 			job: 4,
 			quest: 4,
@@ -108,6 +109,7 @@ describe("filters and order", () => {
 			"side-point",
 			"job-night",
 			"class-giant",
+			"pack-smissmas",
 			"class-decade",
 		]);
 	});

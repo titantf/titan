@@ -1,21 +1,21 @@
 // The staff queue of player contracts (/admin/progression/player-contracts):
 // Pending (oldest first, the 72 hour clock runs), Live, Reported (open
 // player reports, from POST /api/support/reports type "contract") and Ended.
-import type {
-	PlayerContractQueue,
-	PlayerContractQueuePage,
+import {
+	PLAYER_CONTRACT_QUEUES,
+	type PlayerContractQueue,
+	type PlayerContractQueuePage,
 } from "@hype/contracts/player-contracts";
-import { PLAYER_CONTRACT_QUEUES } from "@hype/contracts/player-contracts";
 import {
 	PlayerContractModel,
 	SupportTicketModel,
 	TICKET_STATUS,
 } from "@hype/db";
-import type { PlayerContractDoc } from "./dto";
-import { toLedger, toSummaries } from "./dto";
+
+import { type PlayerContractDoc, toLedger, toSummaries } from "./dto";
 
 const PAGE = 25;
-const OBJECT_ID = /^[a-f\d]{24}$/iu;
+const OBJECT_ID = /^[a-f\d]{24}$/i;
 const ENDED = ["ended", "cancelled", "rejected", "taken_down"] as const;
 
 /** Open report tickets per player contract id. */

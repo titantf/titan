@@ -11,7 +11,7 @@ import { MyInvoiceList } from "@/components/support/cursor-list";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
 
-export const metadata: Metadata = { title: "Billing" };
+export const metadata: Metadata = { title: "Server invoices" };
 
 export default async function BillingPage({
 	searchParams,
@@ -27,7 +27,7 @@ export default async function BillingPage({
 			<SupportTabs />
 			<PageHeader
 				description="Invoices for your sponsored servers."
-				title="Billing"
+				title="Server invoices"
 			/>
 			{created ? (
 				<Alert className="mb-4">

@@ -2,8 +2,10 @@
 // posting from one's own backpack and editing one's own listing. The routes
 // every post shares (close, bump, comments...) are in posts-*.routes.test.ts.
 import { describe, expect, test } from "bun:test";
-import type { Listing, ListingPage } from "@hype/contracts/tf2-trading/listing";
+
 import {
+	type Listing,
+	type ListingPage,
 	listingPageSchema,
 	listingSchema,
 	MAX_LISTING_HAVES,
@@ -11,7 +13,7 @@ import {
 	MAX_LIVE_LISTINGS,
 } from "@hype/contracts/tf2-trading/listing";
 import { MAX_NOTE_LENGTH } from "@hype/contracts/tf2-trading/posts";
-import type { SessionUser } from "./testing/kit";
+
 import {
 	board,
 	call,
@@ -30,6 +32,7 @@ import {
 	postListing,
 	registerOutpostSuite,
 	resetLimit,
+	type SessionUser,
 	scattergun,
 	setHidden,
 } from "./testing/kit";

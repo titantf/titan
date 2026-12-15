@@ -14,8 +14,7 @@ import {
 
 import { setupGameTests } from "../testing/setup";
 import { handleChange } from "./rev-changes";
-import type { RevWatcher } from "./rev-watcher";
-import { startRevWatcher } from "./rev-watcher";
+import { type RevWatcher, startRevWatcher } from "./rev-watcher";
 
 let seq = 0;
 const nextSteamId = () => {

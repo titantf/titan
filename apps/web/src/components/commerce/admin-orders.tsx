@@ -20,10 +20,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, ShieldIcon, Undo2Icon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { smallAvatar } from "@/lib/avatar";
@@ -378,12 +378,12 @@ export function AdminUserOrders({ userId }: { userId: string }) {
 						</Avatar>
 						<div className="flex-1">
 							<p className="font-medium">{shown.user.name}</p>
-							<p className="text-muted-foreground font-mono text-xs">
+							<p className="font-mono text-muted-foreground text-xs">
 								{shown.user.steamId}
 							</p>
 						</div>
 						<p className="font-mono text-sm">
-							{formatNumber(shown.user.gems)} gems
+							<Num value={shown.user.gems} /> gems
 						</p>
 						{shown.user.tradeUrl ? (
 							<Button

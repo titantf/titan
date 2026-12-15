@@ -1,8 +1,10 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import type { HomeResponse, UserHit } from "@/components/core/types";
-import { AuthorAvatar, profileHref } from "@/components/social/author";
+import { AuthorAvatar } from "@/components/social/author";
+import { PlayerLink } from "@/components/social/profile-hover";
+
+import { BandGiftLinks } from "./gifts/band-gift-links";
 
 /** Pennants along the top edge (more than any width needs; the band clips them). */
 const PENNANTS = Array.from({ length: 40 }, (_, i) => i);
@@ -87,13 +89,12 @@ function CakeArt({ className }: { className?: string }) {
 
 function NameLink({ user }: { user: UserHit }) {
 	return (
-		<Link
+		<PlayerLink
 			className="font-bold underline-offset-2 hover:underline"
-			href={profileHref(user.steamId)}
-			prefetch={false}
+			steamId={user.steamId}
 		>
 			{user.name || user.steamId}
-		</Link>
+		</PlayerLink>
 	);
 }
 
@@ -118,7 +119,8 @@ function NameList({ users, total }: { users: UserHit[]; total: number }) {
  * Home page band (signed-in home, every screen size) on days when someone
  * has a birthday: the 2026 colours drifting behind bunting, who is
  * celebrating, their faces and a cake. When the viewer is one of them it
- * wishes them first. Nothing renders on days without birthdays.
+ * wishes them first. Friends among them get a "Send a gift" link
+ * (gifts/band-gift-links.tsx). Nothing renders on days without birthdays.
  */
 export function BirthdayBand({
 	birthdays,
@@ -182,28 +184,29 @@ export function BirthdayBand({
 			</div>
 			<div className="flex items-center gap-3 px-4 pt-1.5 pb-3.5 sm:gap-5 sm:px-5">
 				<div className="min-w-0 flex-1">
-					<h2 className="font-display text-[22px] leading-none font-extrabold uppercase sm:text-[26px]">
+					<h2 className="font-display font-extrabold text-[22px] uppercase leading-none sm:text-[26px]">
 						{mine ? `Happy birthday, ${mine.name}!` : "Birthdays today"}
 					</h2>
 					<p className="mt-1.5 text-[13px] leading-snug sm:text-sm">{line}</p>
 					<div className="mt-2.5 flex items-center gap-1.5 empty:hidden">
 						{users.slice(0, FACES).map((u) => (
-							<Link
+							<PlayerLink
 								aria-label={u.name}
-								href={profileHref(u.steamId)}
 								key={u.steamId}
-								prefetch={false}
+								steamId={u.steamId}
 								title={u.name}
 							>
 								<AuthorAvatar author={{ ...u, plus: false }} />
-							</Link>
+							</PlayerLink>
 						))}
 						{extra > 0 ? (
-							<span className="inline-flex h-8 min-w-8 items-center justify-center rounded-full bg-[color-mix(in_oklch,var(--birthday-ink)_14%,transparent)] px-2 text-xs font-bold">
+							<span className="inline-flex h-8 min-w-8 items-center justify-center rounded-full bg-[color-mix(in_oklch,var(--birthday-ink)_14%,transparent)] px-2 font-bold text-xs">
 								+{extra}
 							</span>
 						) : null}
 					</div>
+					{/* Friends celebrating today who can still get a gift from the viewer. */}
+					{viewer ? <BandGiftLinks /> : null}
 				</div>
 				<CakeArt className="size-16 shrink-0 sm:size-20" />
 			</div>

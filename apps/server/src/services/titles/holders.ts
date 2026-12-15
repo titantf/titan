@@ -12,8 +12,11 @@
 // `titleHolders` middleware on every API request (awaited, one small indexed
 // read at most every 30 seconds); code that runs outside a request (jobs,
 // game events) awaits `currentHolders()` itself.
-import type { TitleRef } from "@hype/contracts/titles-catalog";
-import { titleDef, titlePriority } from "@hype/contracts/titles-catalog";
+import {
+	type TitleRef,
+	titleDef,
+	titlePriority,
+} from "@hype/contracts/titles-catalog";
 import { DailyTitleModel } from "@hype/db";
 import { createMiddleware } from "hono/factory";
 

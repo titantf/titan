@@ -3,6 +3,7 @@
 import { Button } from "@hype/ui/components/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@hype/ui/components/empty";
 import type { ReactNode } from "react";
+import { MoreSkeleton } from "@/components/site/load-more";
 
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 
@@ -79,15 +80,17 @@ export function ListLoadMore({
 	if (!query.hasNextPage) {
 		return null;
 	}
+	if (query.isFetchingNextPage) {
+		return (
+			<div className="border-t p-2">
+				<MoreSkeleton className="h-10 rounded-lg" />
+			</div>
+		);
+	}
 	return (
 		<div className="flex justify-center border-t p-2">
-			<Button
-				disabled={query.isFetchingNextPage}
-				onClick={() => query.fetchNextPage()}
-				size="sm"
-				variant="ghost"
-			>
-				{query.isFetchingNextPage ? "Loading…" : "Load more"}
+			<Button onClick={() => query.fetchNextPage()} size="sm" variant="ghost">
+				Load more
 			</Button>
 		</div>
 	);

@@ -7,10 +7,16 @@
 // target's web sessions, asks for the target's card subscriptions to end at
 // the period end (services/commerce/renewal-stops; a job tells Polar later),
 // appends a staff `ServerLog` and notifies the actor.
+// The target's pending trade offers are cancelled (../../market/ban-cleanup.ts).
 // Everything runs in the event transaction, so a retry never bans twice.
-import type { mongoose } from "@hype/db";
-import { BanModel, GamePresenceModel, SessionModel, UserModel } from "@hype/db";
-import type { BansSection } from "@hype/game-contract";
+import {
+	BanModel,
+	GamePresenceModel,
+	type mongoose,
+	SessionModel,
+	UserModel,
+} from "@hype/db";
+import { activeBanFilter, raiseUserBan } from "@hype/db/lib/bans";
 import {
 	ADMIN_ACTOR_MIN_SESSION_SECONDS,
 	ADMIN_BAN_TARGET_WINDOW_SECONDS,
@@ -18,6 +24,7 @@ import {
 	ADMIN_INGAME_BAN_MAX_MINUTES,
 	adminBan,
 	adminUnban,
+	type BansSection,
 	LIMITS,
 } from "@hype/game-contract";
 import type { z } from "zod";
@@ -25,6 +32,8 @@ import type { z } from "zod";
 import { logStaffAction } from "../../admin/logs";
 import { requestRenewalStop } from "../../commerce/renewal-stops";
 import { getActiveBan } from "../../core/bans";
+import { emailBanNotice } from "../../email/triggers";
+import { banCleanupNote, closeTradingOnBan } from "../../market/ban-cleanup";
 import type { EventCtx } from "../core/registry";
 import { registerEvent } from "../core/registry";
 import { notifyActor, postAdminDiscord } from "./notify";
@@ -130,43 +139,37 @@ function lengthText(minutes: number): string {
 	return minutes === 0 ? "permanently" : `for ${minutes} minutes`;
 }
 
-/** Mirror the effective ban onto the Better Auth user (never shortens a longer one). */
+/**
+ * Mirror the effective ban onto the Better Auth user (never shortens a longer
+ * one), end the target's website sessions and cancel their pending trade
+ * offers. Returns the banned user id and the audit note of what was closed
+ * (null and "" for a SteamID that has no website account yet: the ban is
+ * mirrored at their first sign-in).
+ */
 async function mirrorUserBan(
 	targetSteamId: string,
-	reason: string,
-	expiresAt: Date | null,
+	ban: { expiresAt: Date; reason: string },
+	now: Date,
 	session: mongoose.ClientSession
-): Promise<mongoose.Types.ObjectId | null> {
+): Promise<{ note: string; userId: mongoose.Types.ObjectId | null }> {
 	const user = await UserModel.findOne({ steamId: targetSteamId })
-		.select({ banExpires: 1, banned: 1 })
+		.select({ _id: 1 })
 		.session(session)
 		.lean();
-	if (!user) {
-		return null;
+	if (!user?._id) {
+		return { note: "", userId: null };
 	}
-	const current = user.banned ? (user.banExpires ?? null) : undefined;
-	const keepCurrent =
-		current === null ||
-		(current !== undefined &&
-			expiresAt !== null &&
-			current.getTime() >= expiresAt.getTime());
-	if (!keepCurrent) {
-		await UserModel.updateOne(
-			{ _id: user._id },
-			{
-				$set: {
-					banExpires: expiresAt,
-					banned: true,
-					banReason: reason,
-					updatedAt: new Date(),
-				},
-			},
-			{ session }
-		);
-	}
+	await raiseUserBan(user._id, ban, new Date(), session);
 	// Banned players lose their website sessions (Better Auth `banUser` does the same).
 	await SessionModel.deleteMany({ userId: user._id }, { session });
-	return user._id as mongoose.Types.ObjectId;
+	const closed = await closeTradingOnBan({
+		now,
+		// In-game bans are always timed: listings stay up, nobody can take them.
+		permanent: false,
+		session,
+		target: { steamId: targetSteamId, userId: user._id },
+	});
+	return { note: banCleanupNote(closed), userId: user._id };
 }
 
 export function registerBanEvents(): void {
@@ -219,16 +222,27 @@ export function registerBanEvents(): void {
 		if (!ban) {
 			return ctx.retry("BAN_NOT_CREATED");
 		}
-		const bannedUserId = await mirrorUserBan(
+		const mirrored = await mirrorUserBan(
 			p.targetSteamId,
-			p.reason,
-			expiresAt,
+			{ expiresAt, reason: p.reason },
+			ctx.occurredAt,
 			session
 		);
+		const bannedUserId = mirrored.userId;
+		const closed = mirrored.note;
 		if (bannedUserId) {
 			await requestRenewalStop(
 				{ banId: ban._id, userId: bannedUserId },
 				session
+			);
+			// After the event transaction commits (a retried attempt queues nothing).
+			ctx.afterCommit(() =>
+				emailBanNotice({
+					banId: ban._id,
+					expiresAt,
+					reason: p.reason,
+					userId: bannedUserId,
+				})
 			);
 		}
 
@@ -238,7 +252,7 @@ export function registerBanEvents(): void {
 		const via = p.source === "sbpp" ? " [SourceBans]" : "";
 		await logStaffAction(
 			actor,
-			`banned ${target} ${lengthText(minutes)} (${p.reason})${via}`,
+			`banned ${target} ${lengthText(minutes)} (${p.reason})${via}${closed}`,
 			{ hostname: ctx.server.name, session }
 		);
 		const message = `A ban of ${target} ${lengthText(minutes)} was issued in your name on ${ctx.server.name}: ${p.reason}`;
@@ -279,11 +293,7 @@ export function registerBanEvents(): void {
 		if (!rights.unban) {
 			ctx.reject("FORBIDDEN", "The actor has no unban right");
 		}
-		const active = {
-			$or: [{ permanent: true }, { expiresAt: { $gt: ctx.occurredAt } }],
-			revokedAt: { $exists: false },
-			steamId: p.targetSteamId,
-		};
+		const active = activeBanFilter(p.targetSteamId, ctx.occurredAt);
 		// Only the actor's own bans: a forged staff session can not lift
 		// someone else's (or a website) ban network-wide.
 		const res = await BanModel.updateMany(

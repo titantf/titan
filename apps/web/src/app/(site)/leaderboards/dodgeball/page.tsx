@@ -4,8 +4,10 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/site/page-header";
 import { BoardScopeBar } from "@/components/stats/board-scope-bar";
 import { DodgeballTable } from "@/components/stats/leaderboard-tables";
-import type { ScopeSearchParams } from "@/components/stats/load-board";
-import { loadBoard } from "@/components/stats/load-board";
+import {
+	loadBoard,
+	type ScopeSearchParams,
+} from "@/components/stats/load-board";
 
 const BASE = "/leaderboards/dodgeball";
 const API = "/api/stats/leaderboards/dodgeball";

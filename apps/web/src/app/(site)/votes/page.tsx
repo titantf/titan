@@ -7,27 +7,91 @@ import {
 } from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
-import { ListIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { PlusIcon, SearchIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { SignInRequired } from "@/components/site/sign-in-required";
+import { SubNav } from "@/components/site/sub-nav";
+import { MyVotesTable } from "@/components/workshop/my-votes";
 import type {
+	MyVotesPage,
 	VoteBoard,
 	VoteCard as VoteCardData,
 } from "@/components/workshop/types";
 import { VoteCard } from "@/components/workshop/vote-card";
 import { apiGet } from "@/lib/api";
+import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
-	description: "Vote on community questions and shape the future of Titan.",
-	title: "Voting Board",
-};
+interface Props {
+	searchParams: Promise<{ search?: string; scope?: string }>;
+}
+
+const isMine = (scope: string | undefined) => scope === "mine";
+
+export async function generateMetadata({
+	searchParams,
+}: Props): Promise<Metadata> {
+	return isMine((await searchParams).scope)
+		? { description: "Votes you created.", title: "My Votes" }
+		: {
+				description:
+					"Vote on community questions and shape the future of Titan.",
+				title: "Voting Board",
+			};
+}
+
+/** The board and your own votes, one tab each (/votes/my redirects here). */
+function VotesTabs() {
+	return (
+		<SubNav
+			items={[
+				{ exact: true, href: "/votes", title: "Board" },
+				{ href: "/votes?scope=mine", title: "Your votes" },
+			]}
+			label="Votes"
+		/>
+	);
+}
+
+const newVote = (
+	<Link className={cn(buttonVariants())} href="/votes/new">
+		<PlusIcon />
+		New Vote
+	</Link>
+);
+
+/** `?scope=mine`: the votes you created. */
+async function MyVotes() {
+	const me = await getMe();
+	// A failed first page renders the client's retryable error state.
+	const initial = me
+		? await apiGet<MyVotesPage>("/api/workshop/votes/mine", {
+				limit: 50,
+			}).catch(() => null)
+		: null;
+	return (
+		<PageContainer>
+			<VotesTabs />
+			<PageHeader
+				actions={newVote}
+				description="Votes you created."
+				title="My Votes"
+			/>
+			{me ? (
+				<MyVotesTable initial={initial} />
+			) : (
+				<SignInRequired callbackURL="/votes?scope=mine" />
+			)}
+		</PageContainer>
+	);
+}
 
 function Column({ title, votes }: { title: string; votes: VoteCardData[] }) {
 	return (
 		<section className="space-y-3">
-			<h2 className="text-sm font-medium">
+			<h2 className="font-medium text-sm">
 				{title} <span className="text-muted-foreground">({votes.length})</span>
 			</h2>
 			{votes.length === 0 ? (
@@ -48,33 +112,19 @@ function Column({ title, votes }: { title: string; votes: VoteCardData[] }) {
 	);
 }
 
-export default async function VotesPage({
-	searchParams,
-}: {
-	searchParams: Promise<{ search?: string }>;
-}) {
-	const { search } = await searchParams;
+export default async function VotesPage({ searchParams }: Props) {
+	const { search, scope } = await searchParams;
+	if (isMine(scope)) {
+		return <MyVotes />;
+	}
 	const board = await apiGet<VoteBoard>("/api/workshop/votes", {
 		search: search || undefined,
 	});
 	return (
 		<PageContainer>
+			<VotesTabs />
 			<PageHeader
-				actions={
-					<>
-						<Link
-							className={cn(buttonVariants({ variant: "outline" }))}
-							href="/votes/my"
-						>
-							<ListIcon />
-							My Votes
-						</Link>
-						<Link className={cn(buttonVariants())} href="/votes/new">
-							<PlusIcon />
-							New Vote
-						</Link>
-					</>
-				}
+				actions={newVote}
 				description="Community questions. Vote, earn payouts and use voting tickets to back your choice."
 				title="Voting Board"
 			/>
@@ -92,7 +142,7 @@ export default async function VotesPage({
 			</form>
 			{board.featured.length > 0 ? (
 				<section className="mb-8 space-y-3">
-					<h2 className="text-sm font-medium">Featured</h2>
+					<h2 className="font-medium text-sm">Featured</h2>
 					<div className="grid gap-3 md:grid-cols-2">
 						{board.featured.map((v) => (
 							<VoteCard key={v.id} vote={v} />

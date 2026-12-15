@@ -10,7 +10,6 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import type { InventoryEntry } from "@/components/market/types";
 
 import { ExpanderPreview } from "./expander-preview";
-import type { ShelfUsage } from "./shelves";
 import {
 	expanderConfirmText,
 	expanderShelves,
@@ -18,6 +17,7 @@ import {
 	freeShelves,
 	pickExpander,
 	SHELF_RULES,
+	type ShelfUsage,
 	shelfCount,
 	shelfState,
 } from "./shelves";
@@ -72,7 +72,7 @@ export function AddShelves({
 					Get a Shelf Expander
 				</Link>
 				{tooBig ? (
-					<span className="text-muted-foreground max-w-80 text-xs">
+					<span className="max-w-80 text-muted-foreground text-xs">
 						{tooBig}
 					</span>
 				) : null}
@@ -119,13 +119,13 @@ const MAX_PIPS = 12;
 export function ShelfLine({ usage }: { usage: ShelfUsage }) {
 	const free = freeShelves(usage) - 1;
 	return (
-		<p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+		<p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-xs">
 			{usage.total <= MAX_PIPS ? (
 				<span aria-hidden="true" className="flex gap-0.5">
 					{Array.from({ length: usage.total }, (_, i) => (
 						<span
 							className={cn(
-								"bg-foreground/12 size-2.5 rounded-[3px]",
+								"size-2.5 rounded-[3px] bg-foreground/12",
 								i < usage.used && "bg-foreground/45",
 								i === usage.used && "bg-brand"
 							)}
@@ -160,9 +160,9 @@ export function ShelfFull({
 	const over = shelfState(usage) === "over";
 	const capped = usage.total >= SHELF_RULES.cap;
 	return (
-		<div className="bg-warning/12 space-y-3 rounded-xl p-4" role="status">
+		<div className="space-y-3 rounded-xl bg-warning/12 p-4" role="status">
 			<div className="space-y-1">
-				<p className="text-sm font-semibold">
+				<p className="font-semibold text-sm">
 					{over
 						? `You have ${usage.used} listings on ${shelfCount(usage.total)}`
 						: `All ${shelfCount(usage.total)} are in use`}

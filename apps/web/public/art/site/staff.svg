@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="st-brass" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#f7dc8e"/><stop offset="0.45" stop-color="#d9a441"/><stop offset="1" stop-color="#8a5f1d"/></linearGradient>
+    <linearGradient id="st-red" x1="0" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#e2544f"/><stop offset="1" stop-color="#8e2226"/></linearGradient>
+    <linearGradient id="st-blu" x1="1" y1="0" x2="0.5" y2="1"><stop offset="0" stop-color="#7ea3c4"/><stop offset="1" stop-color="#36536f"/></linearGradient>
+    <linearGradient id="st-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.3"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  </defs>
+  <ellipse cx="128" cy="232" rx="58" ry="9" fill="#1d2228" opacity="0.35"/>
+  <path d="M128 22 C160 38 188 42 214 40 C216 120 196 186 128 228 C60 186 40 120 42 40 C68 42 96 38 128 22 Z" fill="url(#st-brass)"/>
+  <path d="M128 38 V212 C78 178 58 124 58 54 C82 54 104 50 128 38 Z" fill="url(#st-red)"/>
+  <path d="M128 38 V212 C178 178 198 124 198 54 C174 54 152 50 128 38 Z" fill="url(#st-blu)"/>
+  <path d="M128 38 C104 50 82 54 58 54 C58 90 64 120 76 144 L180 60 C162 58 146 48 128 38 Z" fill="url(#st-sheen)"/>
+  <g transform="translate(128 118)">
+    <circle r="40" fill="#2b3239" opacity="0.35"/>
+    <path d="M0 -36 L10.6 -14.6 L34.2 -11.1 L17.1 5.6 L21.2 29.1 L0 18 L-21.2 29.1 L-17.1 5.6 L-34.2 -11.1 L-10.6 -14.6 Z" fill="url(#st-brass)" stroke="#7d5418" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M0 -36 L10.6 -14.6 L0 -6 Z M34.2 -11.1 L17.1 5.6 L0 -6 Z" fill="#fff" opacity="0.25"/>
+  </g>
+  <g fill="#7d5418"><circle cx="72" cy="62" r="3"/><circle cx="184" cy="62" r="3"/><circle cx="128" cy="202" r="3"/></g>
+</svg>

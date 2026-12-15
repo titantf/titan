@@ -9,11 +9,11 @@
 //
 // Matching is explicit, never in the background: a seller chooses to sell
 // into the best open order and is paid that order's price.
-import type { BuyOrder } from "@hype/contracts/market-exchange";
 import {
 	BUY_ORDER_MAX_OPEN,
 	BUY_ORDER_MAX_QUANTITY,
 	BUY_ORDER_TTL_DAYS,
+	type BuyOrder,
 } from "@hype/contracts/market-exchange";
 import {
 	MarketBuyOrderModel,
@@ -24,15 +24,18 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit, debit } from "@hype/db/lib/wallet";
-import type { OrderLean } from "./buy-order-views";
-import { heldBy, toOrderView } from "./buy-order-views";
-import type { Actor, Id, ObjectId, Session } from "./common";
+
+import { heldBy, type OrderLean, toOrderView } from "./buy-order-views";
 import {
+	type Actor,
 	dollars,
+	type Id,
 	itemLabel,
 	loadItemViews,
 	MarketError,
 	notify,
+	type ObjectId,
+	type Session,
 	toItemView,
 	toObjectId,
 } from "./common";
@@ -40,6 +43,7 @@ import { referencePrice, validateListingPrice } from "./price-cap";
 import { DAY_MS } from "./price-math";
 import { afterItemWrite } from "./settlement";
 import { assertMarketable } from "./tradable";
+import { assertTransferAllowed } from "./transfer-guard";
 
 const ORDER_REF = "MarketBuyOrder";
 export const BUY_ORDER_TTL_MS = BUY_ORDER_TTL_DAYS * DAY_MS;
@@ -120,6 +124,7 @@ async function placeInTransaction(
 	if (!def) {
 		throw new MarketError(404, "NOT_FOUND", "Unknown item.");
 	}
+	await assertTransferAllowed({ actor, kind: "market", session });
 	// Earned and season Flair never reaches the Marketplace.
 	assertMarketable(def);
 	if (
@@ -199,7 +204,7 @@ export function placeBuyOrder(
  * conditional on the state that was read (`open`, same `remaining`), so the
  * refund is computed from exactly what is closed and can happen only once.
  */
-async function closeOrder(
+export async function closeOrder(
 	order: OrderLean,
 	status: "cancelled" | "expired",
 	now: Date,

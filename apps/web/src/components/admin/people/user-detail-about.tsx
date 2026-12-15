@@ -6,9 +6,9 @@ import type { ReactNode } from "react";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { RolePill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
-import { formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
 
-import { dayCount, plusState, roleEnd } from "./people-format";
+import { dayCount, joinDate, plusState, roleEnd } from "./people-format";
 import { immunitySummary, staffFlagsSummary } from "./sourcemod-flags";
 
 type Detail = AdminUserDetail;
@@ -34,7 +34,7 @@ function PlusFact({ profile }: { profile: NonNullable<Detail["profile"]> }) {
 			return (
 				<>
 					<StaffTime date={plus.until} dateOnly relative={false} />
-					<span className="text-muted-foreground block text-xs">
+					<span className="block text-muted-foreground text-xs">
 						{dayCount(plus.daysLeft)} left
 					</span>
 				</>
@@ -67,13 +67,13 @@ export function AboutPanel({ data }: { data: Detail }) {
 				</Fact>
 				<Fact label="Score">
 					<span className="tabular-nums">
-						{formatNumber(profile?.score ?? 0)}
+						<Num value={profile?.score ?? 0} />
 					</span>
 				</Fact>
 				<Fact label="Country">{profile?.country || muted("Unknown")}</Fact>
 				<Fact label="Joined">
 					<StaffTime
-						date={profile?.joinedAt ?? user.createdAt}
+						date={joinDate(profile?.joinedAt, user.createdAt)}
 						dateOnly
 						empty="Unknown"
 					/>
@@ -84,7 +84,7 @@ export function AboutPanel({ data }: { data: Detail }) {
 				<Fact label="Last played">
 					<StaffTime date={profile?.lastPlayedAt} />
 				</Fact>
-				<Fact label="Titan Plus">
+				<Fact label="Titan+">
 					{profile ? <PlusFact profile={profile} /> : muted("None")}
 				</Fact>
 				<Fact label="Where now">{profile?.status || muted("Offline")}</Fact>
@@ -123,7 +123,7 @@ export function StaffRolePanel({ data }: { data: Detail }) {
 						) : (
 							<>
 								<StaffTime date={staff.expiresAt} relative={false} />
-								<span className="text-muted-foreground block text-xs">
+								<span className="block text-muted-foreground text-xs">
 									{end.kind === "ended"
 										? "Ended"
 										: `${dayCount(end.daysLeft)} left`}
@@ -137,10 +137,10 @@ export function StaffRolePanel({ data }: { data: Detail }) {
 						</dt>
 						<dd className="mt-0.5 break-words">
 							{staffFlagsSummary(staff.flags)}
-							<span className="text-muted-foreground block text-xs">
+							<span className="block text-muted-foreground text-xs">
 								{immunitySummary(staff.flags)}
 							</span>
-							<span className="text-muted-foreground block text-xs tabular-nums">
+							<span className="block text-muted-foreground text-xs tabular-nums">
 								Flags {staff.flags || "none"}
 							</span>
 						</dd>

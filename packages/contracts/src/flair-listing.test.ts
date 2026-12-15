@@ -2,10 +2,13 @@ import { describe, expect, test } from "bun:test";
 
 import { birthdayHatId } from "./flair-birthday";
 import { FLAIR, findFlairItem, SEASON_FLAIR } from "./flair-catalog";
-import type { FlairItem } from "./flair-item";
-import { CHRISTMAS_2026 } from "./flair-item";
-import type { FlairListingContext } from "./flair-listing";
-import { flairListedFor, listFlair, publicListing } from "./flair-listing";
+import { CHRISTMAS_2026, type FlairItem } from "./flair-item";
+import {
+	type FlairListingContext,
+	flairListedFor,
+	listFlair,
+	publicListing,
+} from "./flair-listing";
 
 const SANTA = "hat-santa-2026";
 const santa = findFlairItem(SANTA);
@@ -87,7 +90,10 @@ describe("season items are listed only while they can be earned", () => {
 		expect(open.filter((id) => id !== SANTA)).toEqual(closed);
 		expect(closed).toEqual(
 			FLAIR.filter(
-				(i) => i.season === undefined && (i.birthday ?? 0) <= 2026
+				(i) =>
+					i.season === undefined &&
+					i.event === undefined &&
+					(i.birthday ?? 0) <= 2026
 			).map((i) => i.id)
 		);
 	});

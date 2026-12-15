@@ -17,13 +17,13 @@ export default function DownloadsPage() {
 	return (
 		<PageContainer className="space-y-6">
 			<PageHeader
-				description="Content packs, HUDs, branding, sprays and other community content."
+				description="Titan content, the Titan Desktop launcher, HUDs, branding, sprays and other community content."
 				title="Downloads"
 			/>
-			<LauncherPromo variant="banner" />
+			<LauncherPromo />
 			{SECTIONS.map((section) => (
 				<section className="space-y-3" key={section.title}>
-					<h2 className="text-muted-foreground text-sm font-medium">
+					<h2 className="font-medium text-muted-foreground text-sm">
 						{section.title}
 					</h2>
 					<div className="grid gap-3 md:grid-cols-2">

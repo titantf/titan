@@ -6,12 +6,11 @@ import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowBigDownIcon, ArrowBigUpIcon } from "lucide-react";
 import { useState } from "react";
-
+import { Num } from "@/components/core/num";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatCompact, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { toastSignedOut } from "@/lib/signed-out";
-
 import { socialErrorToast } from "./social-feedback";
 
 export interface VoteState {
@@ -115,7 +114,7 @@ export function VoteControl({
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset would add a border and legend to a three-control pill
 		<div
 			aria-label={`Votes: ${formatNumber(state.upvotes)} up, ${formatNumber(state.downvotes)} down`}
-			className={cn("bg-tint inline-flex items-center rounded-lg", className)}
+			className={cn("inline-flex items-center rounded-lg bg-tint", className)}
 			role="group"
 		>
 			<Button
@@ -134,13 +133,13 @@ export function VoteControl({
 			</Button>
 			<span
 				className={cn(
-					"min-w-7 px-0.5 text-center text-sm font-semibold tabular-nums",
+					"min-w-7 px-0.5 text-center font-semibold text-sm tabular-nums",
 					state.myVote === 1 && "text-success",
 					state.myVote === -1 && "text-destructive"
 				)}
 				title={`${formatNumber(score)} points`}
 			>
-				{formatCompact(score)}
+				<Num value={score} />
 			</span>
 			<Button
 				aria-label="Downvote"

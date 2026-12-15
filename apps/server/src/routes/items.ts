@@ -14,8 +14,15 @@ import {
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../lib/http";
-import { cacheFor, notFound, objectId, rateLimit, validate } from "../lib/http";
+
+import {
+	type AppEnv,
+	cacheFor,
+	notFound,
+	objectId,
+	rateLimit,
+	validate,
+} from "../lib/http";
 import { describe } from "../lib/route-meta";
 import { dropsSummary, listDrops } from "../services/inventory/drops-views";
 import {
@@ -29,7 +36,7 @@ export const DROPS_SUMMARY_CACHE_SECONDS = 15;
 export const RECENT_HISTORY_CACHE_SECONDS = 30;
 
 const serialParam = z.object({
-	serial: z.string().regex(/^\d{1,12}$/u, "Invalid serial"),
+	serial: z.string().regex(/^\d{1,12}$/, "Invalid serial"),
 });
 
 const historyQuery = z.object({

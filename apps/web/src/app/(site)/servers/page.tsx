@@ -5,27 +5,20 @@ import { REGION_SLUGS } from "@/components/servers/utils";
 
 export const metadata: Metadata = {
 	description:
-		"The titan.tf lobby: who is playing where right now, and one press to join.",
-	title: "Servers",
+		"Play on Titan: one press to join, the server list, parties looking for players and a random server.",
+	title: "Play",
 };
 
 export default async function Page({
 	searchParams,
 }: {
-	searchParams: Promise<{
-		connect?: string;
-		place?: string;
-		region?: string;
-		view?: string;
-	}>;
+	searchParams: Promise<{ connect?: string; region?: string }>;
 }) {
-	const { connect, place, region, view } = await searchParams;
+	const { connect, region } = await searchParams;
 	return (
 		<ServersPage
 			connect={connect}
-			place={place}
 			region={region && REGION_SLUGS.has(region) ? region : ""}
-			view={view}
 		/>
 	);
 }

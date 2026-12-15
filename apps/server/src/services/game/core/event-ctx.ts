@@ -10,8 +10,7 @@ import type {
 } from "@hype/game-contract";
 
 import type { BatchState } from "./batch-state";
-import type { BudgetUsage } from "./budgets";
-import { budgetMeter } from "./budgets";
+import { type BudgetUsage, budgetMeter } from "./budgets";
 import { GameRejection, GameRetry } from "./errors";
 import { flatValue, hotOnlySections, isHotPath } from "./hot-values";
 import type { EventCtx } from "./registry";

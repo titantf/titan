@@ -7,13 +7,11 @@
 // backdrop instead. While the still or the icons come, Skullet draws their
 // skeleton; a skeleton's sample card asks for neither.
 
-import type { ClassCatalog, MercSpec } from "@hype/tf-stage";
-import { catalogItem } from "@hype/tf-stage";
+import { type ClassCatalog, catalogItem, type MercSpec } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
-import type { RefObject } from "react";
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 import {
 	LoadingPart,
@@ -25,8 +23,7 @@ import { classTitle } from "../classes";
 import { Tf2ItemTile } from "../item-tile";
 import { BACKDROP } from "../merc-poster";
 import { useCatalog } from "../use-catalog";
-import type { LoadoutPayload } from "./loadout-payload";
-import { openHref, payloadMerc } from "./loadout-payload";
+import { type LoadoutPayload, openHref, payloadMerc } from "./loadout-payload";
 import { PORTRAIT_HEIGHT, PORTRAIT_WIDTH, portraitOf } from "./portraits";
 
 /** Cards a little below the fold are shot before they scroll in. */
@@ -173,7 +170,7 @@ export function LoadoutFace({
 		<Link
 			aria-label={`Open ${name}, ${cls}`}
 			className={cn(
-				"group/face focus-visible:ring-ring block min-w-0 rounded-xl outline-none focus-visible:ring-3",
+				"group/face block min-w-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring",
 				className
 			)}
 			href={openHref(slug) as Route}
@@ -186,7 +183,7 @@ export function LoadoutFace({
 				loading={still.state === "wait"}
 			>
 				<span
-					className="bg-brand text-brand-foreground relative isolate block aspect-[3/4] overflow-hidden rounded-xl"
+					className="relative isolate block aspect-[3/4] overflow-hidden rounded-xl bg-brand text-brand-foreground"
 					{...SKULLET_BLOCK}
 					style={BACKDROP}
 				>
@@ -201,7 +198,7 @@ export function LoadoutFace({
 							width={PORTRAIT_WIDTH}
 						/>
 					) : null}
-					<span className="font-display absolute top-2.5 left-3 text-xl leading-none font-extrabold uppercase">
+					<span className="absolute top-2.5 left-3 font-display font-extrabold text-xl uppercase leading-none">
 						{cls}
 					</span>
 					{still.state === "none" ? (
@@ -219,7 +216,7 @@ export function LoadoutFace({
 				<LoadoutItems catalog={catalog} className="mt-2" payload={payload} />
 			)}
 			{showName ? (
-				<span className="mt-2 block truncate text-[15px] leading-tight font-semibold">
+				<span className="mt-2 block truncate font-semibold text-[15px] leading-tight">
 					{name}
 				</span>
 			) : null}

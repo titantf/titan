@@ -10,11 +10,11 @@
 import { readFileSync, statSync } from "node:fs";
 import { z } from "zod";
 
-const STEAMID64 = /^7656119\d{10}$/u;
+const STEAMID64 = /^7656119\d{10}$/;
 /** http is only allowed to these hosts (local / compose network). */
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "server"]);
 /** shared_secret from the maFile: base64 of 20 bytes. */
-const STEAM_SECRET = /^[A-Za-z0-9+/]{27}=$/u;
+const STEAM_SECRET = /^[A-Za-z0-9+/]{27}=$/;
 
 export const SECRET_KEYS = [
 	"STEAM_PASSWORD",
@@ -41,6 +41,13 @@ export function isSafeBackendUrl(raw: string): boolean {
 	);
 }
 
+/** Needed only in payments mode. */
+const BACKEND_KEYS = [
+	"BACKEND_URL",
+	"BOT_API_TOKEN",
+	"BOT_HMAC_SECRET",
+] as const;
+
 const bool = z
 	.enum(["true", "false", "1", "0"])
 	.transform((v) => v === "true" || v === "1");
@@ -55,18 +62,22 @@ const envSchema = z
 				"ALERT_WEBHOOK_URL must use https"
 			)
 			.optional(),
+		/** Required in payments mode (the hype API the bot leases from and reports to). */
 		BACKEND_URL: z
 			.url()
 			.refine(
 				isSafeBackendUrl,
 				"BACKEND_URL must use https (http only for localhost) and contain no credentials"
-			),
+			)
+			.optional(),
 		BOT_API_TOKEN: z
 			.string()
-			.min(32, "BOT_API_TOKEN must be at least 32 characters"),
+			.min(32, "BOT_API_TOKEN must be at least 32 characters")
+			.optional(),
 		BOT_HMAC_SECRET: z
 			.string()
-			.min(32, "BOT_HMAC_SECRET must be at least 32 characters"),
+			.min(32, "BOT_HMAC_SECRET must be at least 32 characters")
+			.optional(),
 		/** Expected SteamID64 of the bot account: the bot stops if it logs into another one. */
 		BOT_STEAM_ID: z.string().regex(STEAMID64, "Invalid SteamID64"),
 		/** Directory for the refresh token + poll data (0700/0600). "none" disables persistence. */
@@ -86,6 +97,8 @@ const envSchema = z
 			.default("info"),
 		/** Trade offer poll interval (Steam rate limits: never below 30 s). */
 		POLL_INTERVAL_MS: z.coerce.number().int().min(30_000).default(30_000),
+		/** Steam app the bot shows as playing (440 = Team Fortress 2); 0 shows no game. */
+		PLAYING_APP_ID: z.coerce.number().int().min(0).default(440),
 		RECONCILE_INTERVAL_MS: z.coerce
 			.number()
 			.int()
@@ -101,6 +114,12 @@ const envSchema = z
 				"STEAM_SHARED_SECRET must be the base64 shared_secret"
 			)
 			.optional(),
+		/**
+		 * payments: Titan+ key payments matched to backend orders (needs the
+		 * backend). donations: accept every offer that only gives the bot items,
+		 * from anyone; no backend.
+		 */
+		TRADEBOT_MODE: z.enum(["payments", "donations"]).default("payments"),
 		/** Refresh the Steam web session every N ms even if it did not expire. */
 		WEB_SESSION_REFRESH_MS: z.coerce
 			.number()
@@ -116,6 +135,20 @@ const envSchema = z
 	.refine((c) => c.INVENTORY_SOFT_CAP <= c.INVENTORY_HARD_CAP, {
 		message: "INVENTORY_SOFT_CAP must not exceed INVENTORY_HARD_CAP",
 		path: ["INVENTORY_SOFT_CAP"],
+	})
+	.superRefine((c, ctx) => {
+		if (c.TRADEBOT_MODE !== "payments") {
+			return;
+		}
+		for (const key of BACKEND_KEYS) {
+			if (!c[key]) {
+				ctx.addIssue({
+					code: "custom",
+					message: `${key} is required in payments mode`,
+					path: [key],
+				});
+			}
+		}
 	});
 
 export type BotConfig = z.infer<typeof envSchema>;
@@ -133,6 +166,27 @@ export class ConfigError extends Error {
 		this.name = "ConfigError";
 		this.issues = issues;
 	}
+}
+
+/** Backend connection (payments mode; loadConfig guarantees all three there). */
+export function backendSettings(config: BotConfig): {
+	baseUrl: string;
+	hmacSecret: string;
+	token: string;
+} {
+	const { BACKEND_URL, BOT_API_TOKEN, BOT_HMAC_SECRET } = config;
+	if (!(BACKEND_URL && BOT_API_TOKEN && BOT_HMAC_SECRET)) {
+		throw new ConfigError(
+			BACKEND_KEYS.filter((k) => !config[k]).map(
+				(k) => `${k}: required in payments mode`
+			)
+		);
+	}
+	return {
+		baseUrl: BACKEND_URL,
+		hmacSecret: BOT_HMAC_SECRET,
+		token: BOT_API_TOKEN,
+	};
 }
 
 const KNOWN_KEYS = Object.keys(envSchema.shape);

@@ -1,7 +1,7 @@
-import type { Unlock } from "@hype/contracts/guilds-rules";
-import { guildLevel, UNLOCKS } from "@hype/contracts/guilds-rules";
+import { guildLevel, UNLOCKS, type Unlock } from "@hype/contracts/guilds-rules";
 import { LibraryIcon } from "lucide-react";
-import { formatNumber } from "@/lib/format";
+import { LevelNum, Num } from "@/components/core/num";
+import { formatNumber, formatNumberFull } from "@/lib/format";
 import { GuildBanner } from "../banner/guild-banner";
 import { Panel, TagPlate } from "../parts";
 import type { GuildFlag } from "../types";
@@ -32,15 +32,15 @@ export function UnlockArt({
 			<TagPlate
 				className={
 					unlock.tagStyle === "solid"
-						? "bg-foreground text-background border-transparent"
-						: "text-foreground border-2 border-(--guild)"
+						? "border-transparent bg-foreground text-background"
+						: "border-(--guild) border-2 text-foreground"
 				}
 				tag={flag.tag}
 			/>
 		);
 	}
 	return (
-		<span className="bg-tint-strong flex h-9 w-7 items-center justify-center rounded-md">
+		<span className="flex h-9 w-7 items-center justify-center rounded-md bg-tint-strong">
 			<LibraryIcon aria-hidden="true" className="size-4" />
 		</span>
 	);
@@ -70,16 +70,16 @@ export function LevelCard({
 			title="Guild level"
 		>
 			<div className="flex items-center gap-4">
-				<span className="font-display text-6xl leading-[0.8] font-extrabold tabular-nums">
-					{level}
+				<span className="font-display font-extrabold text-6xl tabular-nums leading-[0.8]">
+					<LevelNum value={level} />
 				</span>
 				<div className="min-w-0 flex-1">
 					<div
-						aria-label={`Level ${level}: ${formatNumber(into)} of ${formatNumber(need)} guild XP`}
+						aria-label={`Level ${formatNumberFull(level)}: ${formatNumber(into)} of ${formatNumber(need)} guild XP`}
 						aria-valuemax={need}
 						aria-valuemin={0}
 						aria-valuenow={into}
-						className="bg-tint-strong h-3 overflow-hidden rounded-[4px]"
+						className="h-3 overflow-hidden rounded-[4px] bg-tint-strong"
 						role="progressbar"
 					>
 						<div
@@ -87,22 +87,22 @@ export function LevelCard({
 							style={{ width: `${need > 0 ? (into / need) * 100 : 100}%` }}
 						/>
 					</div>
-					<p className="text-muted-foreground mt-1.5 text-xs tabular-nums">
-						<span className="text-foreground font-semibold">
-							{formatNumber(into)}
+					<p className="mt-1.5 text-muted-foreground text-xs tabular-nums">
+						<span className="font-semibold text-foreground">
+							<Num value={into} />
 						</span>{" "}
-						/ {formatNumber(need)} guild XP
+						/ <Num value={need} /> guild XP
 					</p>
 				</div>
 			</div>
 			{next ? (
-				<div className="bg-tint mt-4 flex items-center gap-3 rounded-xl p-3">
+				<div className="mt-4 flex items-center gap-3 rounded-xl bg-tint p-3">
 					<UnlockArt flag={flag} unlock={next} />
 					<div className="min-w-0">
 						<p className="text-muted-foreground text-xs">
-							Next, at level {next.level}
+							Next, at level <LevelNum value={next.level} />
 						</p>
-						<p className="text-sm font-semibold">{next.label}</p>
+						<p className="font-semibold text-sm">{next.label}</p>
 					</div>
 				</div>
 			) : null}
@@ -110,11 +110,11 @@ export function LevelCard({
 				<ul className="mt-3 space-y-1.5 text-xs">
 					{later.map((u) => (
 						<li
-							className="text-muted-foreground flex items-center gap-2"
+							className="flex items-center gap-2 text-muted-foreground"
 							key={u.level}
 						>
 							<span className="w-14 font-semibold tabular-nums">
-								Level {u.level}
+								Level <LevelNum value={u.level} />
 							</span>
 							{u.label}
 						</li>

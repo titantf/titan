@@ -1,9 +1,35 @@
 // Flair items worn on the profile and name: nameplates, effects, banners,
 // name styles and the legacy medals, in catalogue order. Art is drawn by the
 // web app.
-import type { FlairItem } from "./flair-item";
-import { flairItem } from "./flair-item";
+import { type FlairItem, flairItem } from "./flair-item";
 import { LEGACY_BADGE_TITAN1, LEGACY_BADGE_TITAN2 } from "./flair-legacy";
+import {
+	LEGEND_BANNER_IDS,
+	LEGEND_CREST_BANNER_ID,
+	LEGENDS_HUNT_EVENT,
+} from "./flair-legends";
+
+const LEGEND_NUMERAL = ["I", "II", "III", "IV", "V", "VI", "VII"] as const;
+
+/** The legend banners: earned in Defeat the 7 Legends only, shown to owners only. */
+const LEGEND_BANNERS: readonly FlairItem[] = [
+	...LEGEND_BANNER_IDS.map((id, i) =>
+		flairItem(
+			"banner",
+			id,
+			`Legend ${LEGEND_NUMERAL[i]}`,
+			`For landing a hit on Legend ${LEGEND_NUMERAL[i]} before it fell.`,
+			{ event: LEGENDS_HUNT_EVENT, quality: "Rare" }
+		)
+	),
+	flairItem(
+		"banner",
+		LEGEND_CREST_BANNER_ID,
+		"Return of the Legends",
+		"The crest, for helping beat all seven legends.",
+		{ event: LEGENDS_HUNT_EVENT, quality: "Legendary" }
+	),
+];
 
 export const PROFILE_FLAIR: readonly FlairItem[] = [
 	// Nameplates: a strip behind the name in lists.
@@ -147,6 +173,7 @@ export const PROFILE_FLAIR: readonly FlairItem[] = [
 			quality: "Rare",
 		}
 	),
+	...LEGEND_BANNERS,
 
 	// Name styles: how the display name is drawn.
 	flairItem(

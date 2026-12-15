@@ -23,26 +23,39 @@ export type {
 export const PLAY_HREF = "/servers";
 
 /**
- * The rail's first level, in order. Everything else sits under "More" (and
- * stays in the command palette). Each href is an item of `navGroups`.
+ * The rail's first level, in this order: the bell, then the sections, Guilds
+ * only while the API serves guilds. Forum (the community), Leaderboards,
+ * Maps, Shop, Inventory and Arcade came back from the account menu as rows of
+ * their own (Jia Wei, 12 Dec 2026). Home is the logo, Search the field above
+ * them, and every other page sits in the account menu ("Explore" signed out),
+ * so "More" is empty and gone. Each href is an item of `navGroups`.
  */
 export const PRIMARY_NAV_HREFS: readonly string[] = [
-	"/",
 	"/notifications",
+	"/chat",
 	"/forum",
+	"/guilds",
+	"/events",
+	"/leaderboards",
+	"/maps",
+	"/shop",
+	"/inventory",
+	"/arcade",
+	"/workshop",
 	// No "/servers": the rail's blue Play button and the phone's lightning
 	// button open the server list (rail-play.tsx, bottom-tabs.tsx).
-	"/shop",
-	"/market",
-	"/arcade",
-	"/inventory",
+	"/trading",
+	"/plus",
+	"/contracts",
+	"/battlepass",
 	"/sfm",
-	"/leaderboards",
 ];
 
-/** Search has its own place under Home in the rail and the drawer (nav-list.tsx). */
+/** Search has its own place at the top of the rail and the drawer (nav-list.tsx); Home is the logo. */
 const isPrimary = (item: NavEntry) =>
-	PRIMARY_NAV_HREFS.includes(item.href) || item.href === "/search";
+	PRIMARY_NAV_HREFS.includes(item.href) ||
+	item.href === "/search" ||
+	item.href === "/";
 
 /** Rail entries of the first level, in `PRIMARY_NAV_HREFS` order. */
 export const primaryNav: NavItem[] = PRIMARY_NAV_HREFS.flatMap((href) =>
@@ -56,15 +69,21 @@ export const primaryNav: NavItem[] = PRIMARY_NAV_HREFS.flatMap((href) =>
 /** "More" names a few catalog groups for what is left of them in the rail. */
 const MORE_TITLES: Record<string, string> = {
 	Home: "Discover",
-	// Maps, Stats and World Map: the server list itself is the Play button.
-	Servers: "Game",
 };
 
 /**
+ * Pages kept off the rail but not moved anywhere: they are reached from the
+ * cards and tasks that lead to them, and the command palette still finds them.
+ */
+const RAIL_HIDDEN = new Set<string>(["/dailies"]);
+
+/**
  * The groups of the "More" section: every entry that is not first level,
- * except the server list (Play leads there; its Random join and Disconnects
- * are buttons on that page) and the account, help and legal pages (the
- * account menu). The command palette still lists them all.
+ * except the server list (Play leads there; its Random join is a button on
+ * that page), the pages of the account menu ("Explore" signed
+ * out) and Dailies. Today that leaves nothing, so the rail shows no "More";
+ * a new catalog page lands here until it gets a place. The command palette
+ * still lists them all.
  */
 export const moreNavGroups: NavGroup[] = navGroups
 	.map((group) => ({
@@ -73,7 +92,8 @@ export const moreNavGroups: NavGroup[] = navGroups
 				!(
 					isPrimary(item) ||
 					item.href === PLAY_HREF ||
-					ACCOUNT_MENU_ROWS.has(item.href)
+					ACCOUNT_MENU_ROWS.has(item.href) ||
+					RAIL_HIDDEN.has(item.href)
 				)
 		),
 		title: MORE_TITLES[group.title] ?? group.title,

@@ -9,8 +9,7 @@ import { HandIcon, PlusIcon, XIcon } from "lucide-react";
 import { CHOICE, Choice } from "../choice";
 import { classTitle } from "../classes";
 import { shotStart } from "./sfm-scene";
-import type { ReelShot } from "./sfm-shots";
-import { handOn, MAX_REEL, shotLabel } from "./sfm-shots";
+import { handOn, MAX_REEL, type ReelShot, shotLabel } from "./sfm-shots";
 
 export function SfmReel({
 	at,
@@ -53,7 +52,7 @@ export function SfmReel({
 						onClick={() => onPick(index)}
 					>
 						<span
-							className="font-display flex aspect-video items-end rounded-md p-2 text-sm leading-none font-extrabold text-white uppercase"
+							className="flex aspect-video items-end rounded-md p-2 font-display font-extrabold text-sm text-white uppercase leading-none"
 							style={{ background: backdrop }}
 						>
 							{classTitle(cls)}
@@ -77,7 +76,7 @@ export function SfmReel({
 					{reel.length > 1 ? (
 						<button
 							aria-label={`Remove shot ${index + 1}`}
-							className="focus-visible:ring-ring absolute top-2.5 right-2.5 grid size-7 place-items-center rounded-full bg-black/55 text-white transition-colors outline-none hover:bg-black/80 focus-visible:ring-3"
+							className="absolute top-2.5 right-2.5 grid size-7 place-items-center rounded-full bg-black/55 text-white outline-none transition-colors hover:bg-black/80 focus-visible:ring-3 focus-visible:ring-ring"
 							onClick={() => onRemove(index)}
 							type="button"
 						>
@@ -89,7 +88,7 @@ export function SfmReel({
 			{reel.length < MAX_REEL ? (
 				<li>
 					<button
-						className={`${CHOICE} flex size-full min-h-24 flex-col items-center justify-center gap-1 text-sm font-medium`}
+						className={`${CHOICE} flex size-full min-h-24 flex-col items-center justify-center gap-1 font-medium text-sm`}
 						onClick={onAdd}
 						type="button"
 					>

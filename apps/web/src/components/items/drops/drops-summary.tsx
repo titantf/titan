@@ -4,10 +4,12 @@ import { plainText } from "@hype/contracts/colour-codes";
 import type { DropRow, DropsSummary } from "@hype/contracts/item-history";
 import { cn } from "@hype/ui/lib/utils";
 import { ServerIcon } from "lucide-react";
+import { Num } from "@/components/core/num";
 import { ItemImg, itemFrame, QualityDot } from "@/components/items/item-image";
+import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
-import { countLabel, formatNumber } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
 
 import { QualityChip, qualityVar } from "../history/history-parts";
@@ -44,7 +46,7 @@ function QualityBreakdown({ rows }: { rows: DropsSummary["byQuality"] }) {
 					<li className="inline-flex items-center gap-1.5" key={row.quality}>
 						<QualityDot quality={row.quality} />
 						<span className="font-semibold tabular-nums">
-							{formatNumber(row.count)}
+							<Num value={row.count} />
 						</span>
 						<span className="text-muted-foreground">{row.quality}</span>
 					</li>
@@ -64,18 +66,18 @@ function Servers({ servers }: { servers: DropsSummary["servers"] }) {
 			<ol className="space-y-1">
 				{servers.map((server) => (
 					<li
-						className="bg-tint flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm"
+						className="flex items-center gap-2 rounded-xl bg-tint px-2.5 py-1.5 text-sm"
 						key={server.id}
 					>
 						<ServerIcon
 							aria-hidden="true"
-							className="text-muted-foreground size-3.5 shrink-0"
+							className="size-3.5 shrink-0 text-muted-foreground"
 						/>
 						<span className="min-w-0 flex-1 truncate font-medium">
 							{server.name || "Unnamed server"}
 						</span>
-						<span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-							{formatNumber(server.notable)} notable of{" "}
+						<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+							<Num value={server.notable} /> notable of{" "}
 							{countLabel(server.total, "item")}
 						</span>
 					</li>
@@ -91,7 +93,7 @@ function BestCard({ row, lead }: { row: DropRow; lead: boolean }) {
 	return (
 		<li
 			className={cn(
-				"bg-card relative flex items-center gap-3 overflow-hidden rounded-3xl p-3 sm:gap-4 sm:p-4",
+				"relative flex items-center gap-3 overflow-hidden rounded-3xl bg-card p-3 sm:gap-4 sm:p-4",
 				// The rarest one takes the full width; the others stand side by side.
 				lead ? "sm:col-span-3" : "sm:flex-col sm:items-start"
 			)}
@@ -111,6 +113,7 @@ function BestCard({ row, lead }: { row: DropRow; lead: boolean }) {
 				<ItemImg
 					alt={plainText(item.name)}
 					image={item.image}
+					preview={fromBasic(item)}
 					priority={lead}
 					quality={item.quality}
 					size={128}
@@ -120,7 +123,7 @@ function BestCard({ row, lead }: { row: DropRow; lead: boolean }) {
 				<QualityChip quality={item.quality} />
 				<p
 					className={cn(
-						"font-display text-xl leading-none font-extrabold text-balance uppercase",
+						"text-balance font-display font-extrabold text-xl uppercase leading-none",
 						lead && "sm:text-3xl"
 					)}
 				>
@@ -153,10 +156,10 @@ export function DropsSummaryPanel({ summary }: { summary: DropsSummary }) {
 			<section aria-label="Today" className={cn(PANEL, "space-y-4")}>
 				<div>
 					<p className={EYEBROW}>Today, UTC</p>
-					<p className="font-display text-6xl leading-none font-extrabold tabular-nums">
-						{formatNumber(summary.today)}
+					<p className="font-display font-extrabold text-6xl tabular-nums leading-none">
+						<Num value={summary.today} />
 					</p>
-					<p className="text-muted-foreground pt-1 text-sm">
+					<p className="pt-1 text-muted-foreground text-sm">
 						{summary.today === 1 ? "item" : "items"} found since 00:00 UTC
 					</p>
 				</div>

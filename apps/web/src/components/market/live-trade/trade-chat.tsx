@@ -5,13 +5,11 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { SendIcon } from "lucide-react";
-import type { FormEvent } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
 import { eventLine } from "./table-view";
 import type { TradeEvent, TradeState } from "./trade-machine";
-import type { LiveTradeSession, TradeMessage } from "./types";
-import { otherSeat } from "./types";
+import { type LiveTradeSession, otherSeat, type TradeMessage } from "./types";
 
 export const TRADE_CHAT_MAX = 300;
 
@@ -97,15 +95,15 @@ export function TradeChat({
 		<section
 			aria-labelledby="trade-chat-title"
 			className={cn(
-				"bg-card flex flex-col overflow-hidden rounded-2xl border",
+				"flex flex-col overflow-hidden rounded-2xl border bg-card",
 				className
 			)}
 		>
 			<div className="flex min-h-12 items-baseline gap-2 border-b px-3 py-3 sm:px-4">
-				<h2 className="text-sm font-semibold" id="trade-chat-title">
+				<h2 className="font-semibold text-sm" id="trade-chat-title">
 					Chat
 				</h2>
-				<span className="text-muted-foreground truncate text-xs">
+				<span className="truncate text-muted-foreground text-xs">
 					Only you and {partner} see this
 				</span>
 			</div>
@@ -118,14 +116,14 @@ export function TradeChat({
 				tabIndex={0}
 			>
 				{entries.length === 0 ? (
-					<p className="text-muted-foreground pt-8 text-center text-sm">
+					<p className="pt-8 text-center text-muted-foreground text-sm">
 						Say hello, or just start putting items down.
 					</p>
 				) : null}
 				{entries.map((entry) =>
 					entry.kind === "event" ? (
 						<p
-							className="text-muted-foreground flex items-start gap-2 text-xs"
+							className="flex items-start gap-2 text-muted-foreground text-xs"
 							data-team={entry.event.seat ?? undefined}
 							key={entry.key}
 						>
@@ -147,7 +145,7 @@ export function TradeChat({
 							data-team={entry.msg.seat}
 							key={entry.key}
 						>
-							<p className="trade-team-tint max-w-[85%] rounded-lg px-3 py-1.5 text-sm break-words whitespace-pre-wrap">
+							<p className="trade-team-tint max-w-[85%] whitespace-pre-wrap break-words rounded-lg px-3 py-1.5 text-sm">
 								<span className="sr-only">{author(entry.msg)}: </span>
 								{entry.msg.text}
 							</p>

@@ -10,8 +10,7 @@ import { ENV } from "../../../env.server";
 import { auth } from "../../../services";
 import { syncRoleGrant } from "../../../services/core/roles";
 import { mintSession } from "../../lib/test-session";
-import type { Seeder, SeedUser } from "../context";
-import { daysAgo, rng } from "../context";
+import { daysAgo, rng, type Seeder, type SeedUser } from "../context";
 import { DEMO_PEOPLE, demoAvatar, demoSteamId } from "../data";
 
 /** Sessions minted for the seed run (revoked at the end). */
@@ -49,6 +48,19 @@ async function ensureUser(index: number) {
 		});
 		userId = user.id;
 	}
+	// Demo players are adults who already answered the age check (POST
+	// /api/core/age): without it every seeded call is refused.
+	const now = new Date();
+	await UserModel.updateOne(
+		{ _id: userId, ageBracket: null },
+		{
+			$set: {
+				adultConfirmedAt: now,
+				ageBracket: "18plus",
+				ageConfirmedAt: now,
+			},
+		}
+	);
 	// The Steam sign-in hook (same call a real login makes).
 	await ensureProfile({
 		steamId,

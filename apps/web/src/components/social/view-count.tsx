@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Num } from "@/components/core/num";
 
 import { api } from "@/lib/api-client";
 
@@ -35,5 +36,5 @@ export function ViewCount({
 			cancelled = true;
 		};
 	}, [endpoint]);
-	return <>{count.toLocaleString()}</>;
+	return <Num value={count} />;
 }

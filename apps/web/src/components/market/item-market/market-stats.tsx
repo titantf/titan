@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
-import { countLabel, formatCredits } from "@/lib/format";
-
+import { Credits } from "@/components/core/num";
+import { countLabel } from "@/lib/format";
 import { TrendChip } from "./trend-chip";
 import type { MarketSummary } from "./types";
 
@@ -16,9 +16,9 @@ function Stat({
 	note?: ReactNode;
 }) {
 	return (
-		<div className="bg-card rounded-2xl px-4 py-3">
+		<div className="rounded-2xl bg-card px-4 py-3">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
-			<dd className="mt-0.5 text-lg leading-tight font-semibold tabular-nums">
+			<dd className="mt-0.5 font-semibold text-lg tabular-nums leading-tight">
 				{value}
 			</dd>
 			{note ? <dd className="text-muted-foreground text-xs">{note}</dd> : null}
@@ -32,7 +32,7 @@ const money = (cents: number | null) =>
 	) : (
 		<span className="inline-flex items-center gap-1">
 			<CreditsIcon className="size-4.5" />
-			{formatCredits(cents)}
+			<Credits cents={cents} />
 		</span>
 	);
 

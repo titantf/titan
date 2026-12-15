@@ -8,6 +8,7 @@
  * A coin follows its live number: until the server stores struck coins, a
  * number that drops (a deleted post) can take a coin back.
  */
+import { compactNumber, fullNumber } from "@hype/contracts/number-format";
 import type { ProfileView } from "@/components/social/types";
 
 export type CoinMetal = "bronze" | "silver" | "gold" | "australium";
@@ -312,26 +313,16 @@ export function achievementStates(
 export const coinCount = (states: AchievementState[]): number =>
 	states.reduce((sum, s) => sum + s.tier + 1, 0);
 
-const integer = new Intl.NumberFormat("en-US");
-
 /** "Get 1,000 kills", or the `once` line when the goal is 1. */
 export function taskText(achievement: Achievement, goal: number): string {
 	if (goal === 1 && achievement.once) {
 		return achievement.once;
 	}
-	return achievement.task.replace("{n}", integer.format(goal));
+	return achievement.task.replace("{n}", fullNumber(goal));
 }
 
-/** A goal in a few characters, for the ladder: 100k, 2.5k, 750. */
-export function shortGoal(value: number): string {
-	if (value >= 1_000_000) {
-		return `${Number((value / 1_000_000).toFixed(1))}M`;
-	}
-	if (value >= 1000) {
-		return `${Number((value / 1000).toFixed(1))}k`;
-	}
-	return String(value);
-}
+/** A goal for the ladder, in the site-wide short form: 750, 2,500, 100K, 2.5M. */
+export const shortGoal = (value: number): string => compactNumber(value);
 
 /** The best coins to show first: highest metal, then the catalogue's order. */
 export function bestCoins(

@@ -5,12 +5,15 @@ import type {
 	StaffContentKind,
 	StaffContentRow,
 } from "@hype/contracts/staff-content";
-import type { mongoose } from "@hype/db";
-import { CommentModel, PostModel, ProfileCommentModel } from "@hype/db";
+import {
+	CommentModel,
+	type mongoose,
+	PostModel,
+	ProfileCommentModel,
+} from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction } from "../admin/logs";
-import type { StaffModerator } from "../staff-content/shared";
 import {
 	alreadyRemoved,
 	assertCanModerateAuthor,
@@ -19,15 +22,15 @@ import {
 	authorRole,
 	REMOVAL,
 	StaffContentError,
+	type StaffModerator,
 } from "../staff-content/shared";
 import { deleteComment } from "./comments";
-import type { DeleteOptions } from "./removal";
-import { authorLabel, deletePost } from "./removal";
-import type { StaffContentDoc } from "./staff-content";
+import { authorLabel, type DeleteOptions, deletePost } from "./removal";
 import {
 	CONTENT_NOUN,
 	findStaffContent,
 	getStaffContentRow,
+	type StaffContentDoc,
 } from "./staff-content";
 import type { Viewer } from "./viewer";
 import { deleteWallComment } from "./wall";

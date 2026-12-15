@@ -49,7 +49,7 @@ export function TradeTile({
 			{paint === undefined ? null : (
 				<span
 					aria-hidden
-					className="ring-background absolute top-1 right-1 size-3 rounded-full ring-2"
+					className="absolute top-1 right-1 size-3 rounded-full ring-2 ring-background"
 					style={{ backgroundColor: paintCss(paint) }}
 				/>
 			)}

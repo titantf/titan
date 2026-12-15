@@ -37,8 +37,7 @@ import {
 	sameFeedUrl,
 } from "./feed-health";
 import { FeedPictureField } from "./feed-picture-field";
-import type { TestState } from "./feed-test-panel";
-import { FeedTestPanel } from "./feed-test-panel";
+import { FeedTestPanel, type TestState } from "./feed-test-panel";
 import { FeedUrlField } from "./feed-url-field";
 import type { FeedsSource } from "./feeds-source";
 import type { AdminFeed, FeedDraft } from "./types";
@@ -247,7 +246,7 @@ function FeedForm({
 				</Field>
 			</div>
 			<DialogFooter className="items-center gap-3">
-				<p className="text-muted-foreground mr-auto text-xs">
+				<p className="mr-auto text-muted-foreground text-xs">
 					{feed ? "This change" : "Adding a feed"} is written to the staff audit
 					log.
 				</p>

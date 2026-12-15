@@ -6,6 +6,7 @@ import { ExternalLinkIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -84,9 +85,9 @@ function QueueRow({
 	});
 	const busy = confirm.isPending || reject.isPending;
 	return (
-		<li className="hover:bg-tint flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg px-2.5 py-2.5">
+		<li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg px-2.5 py-2.5 hover:bg-tint">
 			<div className="min-w-0 flex-1 basis-64">
-				<p className="text-sm font-medium">
+				<p className="font-medium text-sm">
 					<Link
 						className="underline-offset-4 hover:underline"
 						href={`/u/${order.user.steamId}` as Route}
@@ -96,7 +97,7 @@ function QueueRow({
 					</Link>{" "}
 					says they sent{" "}
 					<span className="tabular-nums">
-						{formatNumber(order.refined)} Refined Metal
+						<Num value={order.refined} /> Refined Metal
 					</span>
 				</p>
 				<p className="text-muted-foreground text-xs tabular-nums">
@@ -105,7 +106,7 @@ function QueueRow({
 					<RelativeTime date={order.expiresAt} withTitle />.
 				</p>
 			</div>
-			<p className="font-display shrink-0 text-lg font-extrabold uppercase tabular-nums">
+			<p className="shrink-0 font-display font-extrabold text-lg uppercase tabular-nums">
 				{payout(order)}
 			</p>
 			<div className="flex shrink-0 flex-wrap items-center gap-1.5">
@@ -169,15 +170,15 @@ export function AdminMetalOrders({ isRoot }: { isRoot: boolean }) {
 	return (
 		<section
 			aria-labelledby="metal-orders-heading"
-			className="bg-card mb-6 rounded-xl p-4"
+			className="mb-6 rounded-xl bg-card p-4"
 		>
 			<h2
-				className="font-display text-xl font-extrabold uppercase"
+				className="font-display font-extrabold text-xl uppercase"
 				id="metal-orders-heading"
 			>
 				Metal orders to confirm
 			</h2>
-			<p className="text-muted-foreground mb-3 max-w-prose text-sm">
+			<p className="mb-3 max-w-prose text-muted-foreground text-sm">
 				Players who said they sent Refined Metal for gems or credits. Nothing
 				was credited yet.{" "}
 				{isRoot
@@ -187,7 +188,7 @@ export function AdminMetalOrders({ isRoot }: { isRoot: boolean }) {
 			<QueryView
 				data={data}
 				empty={
-					<p className="bg-tint text-muted-foreground rounded-lg px-3 py-3 text-sm">
+					<p className="rounded-lg bg-tint px-3 py-3 text-muted-foreground text-sm">
 						No metal order is waiting.
 					</p>
 				}

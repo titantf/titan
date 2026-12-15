@@ -57,7 +57,7 @@ function req(
 	});
 }
 
-const COOKIE_SPLIT_RE = /,(?=\s*[\w.-]+=)/u;
+const COOKIE_SPLIT_RE = /,(?=\s*[\w.-]+=)/;
 
 const cookieFrom = (setCookie: string | null) =>
 	(setCookie ?? "")

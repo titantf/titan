@@ -14,10 +14,19 @@ import { Effect } from "effect";
 import { fromPromise, tryFromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
 import { now, transaction } from "../../lib/effect/services";
-import type { Actor, ObjectId, Session } from "./common";
-import { isMarketError, marketFail, toObjectId } from "./common";
+import { emailTradeOffer } from "../email/triggers";
+
+import {
+	type Actor,
+	isMarketError,
+	marketFail,
+	type ObjectId,
+	type Session,
+	toObjectId,
+} from "./common";
 import { notifyTrade } from "./trade-notify";
 import { resolveOfferPartner } from "./trade-post-offers";
+import { transferAllowedEffect } from "./transfer-guard";
 
 export interface SendOfferInput {
 	message: string;
@@ -169,8 +178,17 @@ const createOffer = Effect.fnUntraced(function* (
 			"One or more sides of the trade no longer have enough money or gems. Please try again."
 		);
 	}
-	return yield* transaction((session) =>
+	const sent = yield* transaction((session) =>
 		Effect.gen(function* () {
+			const createdAt = yield* now;
+			// Neither side may be banned, at the moment the offer is made.
+			yield* transferAllowedEffect({
+				actor,
+				kind: "trade",
+				now: createdAt,
+				receivers: [{ steamId: check.profile.steamId, userId: partnerId }],
+				session,
+			});
 			// Sequential: operations on one transaction session must not overlap.
 			const myRows = yield* ownedItems(myItems, senderId, session);
 			const theirRows = yield* ownedItems(theirItems, partnerId, session);
@@ -197,7 +215,6 @@ const createOffer = Effect.fnUntraced(function* (
 			if (!offer) {
 				return yield* Effect.die(new Error("Trade offer insert failed"));
 			}
-			const createdAt = yield* now;
 			const side = (
 				rows: { _id: ObjectId; itemId: ObjectId; serial?: number | null }[],
 				ownerId: ObjectId,
@@ -232,4 +249,7 @@ const createOffer = Effect.fnUntraced(function* (
 			return { id: String(offer._id) };
 		})
 	);
+	// Committed: show the partner the offer by email too (fire and forget).
+	emailTradeOffer(sent.id);
+	return sent;
 });

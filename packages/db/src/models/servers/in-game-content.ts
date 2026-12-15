@@ -1,7 +1,6 @@
 // What the servers show players in game: legacy `news` (news feed) and
 // `commands` (chat command reference).
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../../lib/legacy";
 import { defineModel } from "../../lib/model";

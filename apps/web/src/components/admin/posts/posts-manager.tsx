@@ -24,8 +24,7 @@ import { useSearchText } from "../content/use-search-text";
 import { Pager } from "../kit/controls";
 import { EmptyState, Panel } from "../kit/surface";
 import { useUrlFilters } from "../kit/use-url-filters";
-import type { BulkResult } from "./bulk-remove";
-import { bulkSummary, removeInTurn } from "./bulk-remove";
+import { type BulkResult, bulkSummary, removeInTurn } from "./bulk-remove";
 import type { RowAction } from "./post-row";
 import { PostSheet } from "./post-sheet";
 import {
@@ -105,7 +104,7 @@ function SelectionBar({
 	return (
 		<div
 			aria-live="polite"
-			className="bg-brand/12 flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2.5"
+			className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand/12 px-4 py-2.5"
 			role="status"
 		>
 			<span className="font-medium tabular-nums">

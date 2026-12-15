@@ -3,7 +3,7 @@
 import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
-
+import { PurchasesNav } from "@/components/commerce/purchases-nav";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 
 import { MyOrders } from "./my-orders";
@@ -14,6 +14,7 @@ const STORE = "/supply" as Route;
 export function SupplyOrdersView() {
 	return (
 		<PageContainer className="max-w-3xl">
+			<PurchasesNav />
 			<PageHeader
 				actions={
 					<Button
@@ -29,7 +30,7 @@ export function SupplyOrdersView() {
 			/>
 			<MyOrders
 				empty={
-					<div className="bg-card space-y-3 rounded-xl p-5">
+					<div className="space-y-3 rounded-xl bg-card p-5">
 						<p className="font-medium">No supply orders yet</p>
 						<p className="text-muted-foreground text-sm">
 							Order a crate in the Supply Store. It is listed here with its

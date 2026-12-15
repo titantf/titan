@@ -5,6 +5,7 @@ import { BlogPostModel, PatchModel } from "@hype/db";
 import { searchWords, titleHitsFirst, wordsFilter } from "../core/list-search";
 import type { SearchResult } from "../core/search";
 import { SEARCH_MAX_TIME_MS } from "../core/text-search";
+import { PUBLISHED } from "./content-common";
 import { patchLabel } from "./content-search";
 
 const day = (d?: Date) => (d ? d.toISOString().slice(0, 10) : undefined);
@@ -18,7 +19,7 @@ export async function searchBlogPosts(
 ): Promise<SearchResult[]> {
 	const words = searchWords(q);
 	const rows = await BlogPostModel.find({
-		visible: true,
+		...PUBLISHED,
 		...wordsFilter(words, ["title", "content"]),
 	})
 		.sort("-publishedAt -_id")
@@ -41,7 +42,7 @@ export async function searchPatchNotes(
 ): Promise<SearchResult[]> {
 	const words = searchWords(q);
 	const rows = await PatchModel.find({
-		visible: true,
+		...PUBLISHED,
 		...wordsFilter(words, ["number", "title", "content"]),
 	})
 		.sort("-publishedAt -_id")

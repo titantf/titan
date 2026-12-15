@@ -15,6 +15,13 @@ export interface LandingReads {
 	switches: () => Promise<FeatureSwitches>;
 }
 
+/** The front page: its reads, and whether the casino and arcade are on. */
+export interface LandingProps {
+	/** The `arcade` kill switch: off leaves the "Risk it" chapter out. */
+	arcade?: boolean;
+	reads: LandingReads;
+}
+
 export interface LandingData {
 	home: HomeResponse | null;
 	servers: BrowserResponse | null;

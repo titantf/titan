@@ -70,9 +70,9 @@ Related: [Inventory docs](https://titan.tf/docs/economy/inventory). Still stuck?
 - Sell them to other players on the [Marketplace](/market).
 - Sell them to the shop from your [inventory](/inventory), if the item allows it.
 
-## Getting TF2 metal for gems
+## Gems
 
-What you can take to Steam is TF2 Refined Metal, paid for with gems. Open [Gems](/gems) and pick the **Withdraw metal** tab. Staff send the metal to your Steam account by trade offer. The gems articles explain the rate and the steps.
+Gems have no cash value and cannot be withdrawn or exchanged for TF2 items or money.
 
 ## Watch out for fakes
 
@@ -83,7 +83,7 @@ Related: [Trading docs](https://titan.tf/docs/economy/trading), [Gems](/gems). S
 		featured: false,
 		legacy: false,
 		number: 158,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:20:00.000Z",
 		slug: "market-steam-withdrawals",
 		title: "Can I withdraw items to Steam?",
 	},
@@ -165,7 +165,7 @@ A post holds nothing: everything stays yours until you accept an offer. If an it
 - **Bump to the top** moves your post back to the top, once every 60 minutes per post. Bumps are free.
 - A post not bumped for 14 days expires, and you get a notification.
 
-Manage your posts on [My trade posts](/market/posts/mine).
+Manage your posts on [My trade posts](/market/posts?scope=mine).
 
 ## Making an offer on a post
 

@@ -23,8 +23,13 @@ import { z } from "zod";
 
 import type { Backend, LeaderboardRow, PlayerCard, Sharing } from "./backend";
 import type { CardSpec } from "./cards/frame";
-import type { Board, SharingState } from "./definitions";
-import { BOARD_TITLES, BOARDS, SHARING_STATES } from "./definitions";
+import {
+	BOARD_TITLES,
+	BOARDS,
+	type Board,
+	SHARING_STATES,
+	type SharingState,
+} from "./definitions";
 import { cleanName, countryCode, num } from "./text";
 
 /* ------------------------------ Discord types ----------------------------- */
@@ -37,7 +42,7 @@ export const ResponseType = {
 } as const;
 const EPHEMERAL = 64;
 /** A Discord user id (snowflake). */
-const SNOWFLAKE = /^\d{15,22}$/u;
+const SNOWFLAKE = /^\d{15,22}$/;
 
 const optionSchema = z.object({
 	name: z.string(),
@@ -95,7 +100,7 @@ export const toWire = (r: InteractionResponse): InteractionResponse =>
 
 /* --------------------------------- helpers -------------------------------- */
 
-const MARKDOWN_RE = /[\\*_~`|>#[\]()<@:-]/gu;
+const MARKDOWN_RE = /[\\*_~`|>#[\]()<@:-]/g;
 
 /**
  * Player text as plain Discord text: no markdown, links, mentions, emoji codes

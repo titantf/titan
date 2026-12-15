@@ -4,8 +4,12 @@ import { describe, expect, test } from "bun:test";
 
 import { createCardDelivery } from "../src/cards/deliver";
 import type { RenderedCard } from "../src/cards/render";
-import type { Interaction } from "../src/commands";
-import { createCommands, interactionSchema, toWire } from "../src/commands";
+import {
+	createCommands,
+	type Interaction,
+	interactionSchema,
+	toWire,
+} from "../src/commands";
 import { command, fakeBackend, ID } from "./fixtures";
 
 const APP_ID = "400000000000000001";

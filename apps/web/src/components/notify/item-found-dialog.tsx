@@ -1,5 +1,6 @@
 "use client";
 
+import { plainText } from "@hype/contracts/colour-codes";
 /**
  * "You have found a new item!": TF2's item-found window, on the site. It
  * opens when you have items that reached you while you were away (play-time
@@ -12,9 +13,11 @@
  * than five (a long time away): one window with all of them in a grid.
  * Closing early only counts the items you have seen; the rest wait.
  */
-import { plainText } from "@hype/contracts/colour-codes";
-import type { FoundItem } from "@hype/contracts/found";
-import { FOUND_HEADLINES, FOUND_LINES } from "@hype/contracts/found";
+import {
+	FOUND_HEADLINES,
+	FOUND_LINES,
+	type FoundItem,
+} from "@hype/contracts/found";
 import {
 	Dialog,
 	DialogContent,
@@ -48,7 +51,19 @@ const HEADLINE = FOUND_HEADLINES;
 const STEP_LIMIT = 5;
 const GRID_LIMIT = 12;
 
-function ItemTile({ item, size }: { item: FoundItem; size: number }) {
+/**
+ * `item.itemId` is the inventory row, not the catalog item, so the preview
+ * card is built from the name, picture and quality alone.
+ */
+function ItemTile({
+	item,
+	preview = true,
+	size,
+}: {
+	item: FoundItem;
+	preview?: boolean;
+	size: number;
+}) {
 	const frame = itemFrame(item.quality);
 	return (
 		<span
@@ -60,6 +75,7 @@ function ItemTile({ item, size }: { item: FoundItem; size: number }) {
 				alt={plainText(item.name)}
 				color={item.color}
 				image={item.image}
+				preview={preview ? { name: item.name } : false}
 				quality={item.quality}
 				size={size}
 			/>
@@ -87,7 +103,7 @@ function StepView({
 			{/* key: each item gets its own reveal when Next is pressed. */}
 			<div className="-my-8" key={item.id}>
 				<ItemReveal quality={item.quality}>
-					<ItemTile item={item} size={168} />
+					<ItemTile item={item} preview={false} size={168} />
 				</ItemReveal>
 			</div>
 			<RevealLine
@@ -95,7 +111,7 @@ function StepView({
 				key={`${item.id}-name`}
 			>
 				<p
-					className="font-display text-2xl leading-tight font-extrabold"
+					className="font-display font-extrabold text-2xl leading-tight"
 					style={{ color: qualityColor(item.quality) }}
 				>
 					<ColouredText text={item.name} />
@@ -134,7 +150,6 @@ function GridView({ items }: { items: FoundItem[] }) {
 						className="fade-in-0 zoom-in-50 animate-in duration-300 motion-reduce:animate-none"
 						key={item.id}
 						style={{ animationDelay: `${i * 70}ms`, animationFillMode: "both" }}
-						title={plainText(item.name)}
 					>
 						<ItemTile item={item} size={64} />
 						<span className="sr-only">
@@ -214,7 +229,7 @@ export function ItemFoundDialog({
 						{last ? "OK" : "Next"}
 					</button>
 				</div>
-				<p className="text-center text-[11px] text-[#a89c86]">
+				<p className="text-center text-[#a89c86] text-[11px]">
 					Seen here, so the game won't show{" "}
 					{grid || items.length > 1 ? "these" : "it"} again when you join.
 				</p>

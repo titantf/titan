@@ -242,6 +242,7 @@ describe("coverage", () => {
 		"social-activity-bridge",
 		"send-seeds",
 		"push-seeding-alerts",
+		"updates-hype-sync",
 	];
 
 	test("every converted job is armed or triggered, registered, and keeps a slow backstop", () => {

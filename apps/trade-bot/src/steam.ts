@@ -17,30 +17,26 @@ import SteamUser from "steam-user";
 import SteamCommunity from "steamcommunity";
 
 import { backoffDelay } from "./backoff";
-import type { BotConfig } from "./config";
-import { hasPasswordLogin } from "./config";
+import { type BotConfig, hasPasswordLogin } from "./config";
 import type { HealthStatus } from "./health";
+import { PlayingStatus } from "./playing";
 import type { SteamPort, TradeExchange } from "./processor";
+import {
+	type EconItemLike,
+	mapItem,
+	sessionSecrets,
+	snapshotOffer,
+	type TradeOffer,
+} from "./steam-mapping";
 import { STEAM_USER_OPTIONS } from "./steam-options";
 import type { TokenStore } from "./token-store";
-import type { OfferItem, OfferSnapshot } from "./validator";
-import { KEY_MARKET_HASH_NAME, OfferState } from "./validator";
+import {
+	KEY_MARKET_HASH_NAME,
+	type OfferSnapshot,
+	OfferState,
+} from "./validator";
 
-type TradeOffer = Parameters<Parameters<TradeOfferManager["getOffer"]>[1]>[1];
-
-interface EconItemLike {
-	amount?: number;
-	app_data?: { def_index?: number | string; quality?: number | string };
-	appid: number | string;
-	assetid: number | string;
-	contextid: number | string;
-	descriptions?: { value?: string }[];
-	market_hash_name?: string;
-	marketable?: boolean | number;
-	/** Exchange details only: asset id after the trade. */
-	new_assetid?: number | string;
-	tradable?: boolean | number;
-}
+export { mapItem, sessionSecrets, snapshotOffer } from "./steam-mapping";
 
 /** EResult codes we react to (steam-user EResult). */
 const EResult = {
@@ -70,7 +66,6 @@ const ELSEWHERE_MAX = 3;
 const ELSEWHERE_WINDOW_MS = 10 * 60_000;
 
 const STEAM_CALL_TIMEOUT_MS = 30_000;
-const NOT_CRAFTABLE = /not usable in crafting/iu;
 
 function withTimeout<T>(
 	label: string,
@@ -92,83 +87,6 @@ function withTimeout<T>(
 			}
 		);
 	});
-}
-
-const optional = <K extends string, V>(key: K, value: V | undefined) =>
-	(value === undefined ? {} : { [key]: value }) as Partial<Record<K, V>>;
-
-/** Item identity from Steam's descriptions (only present once descriptions loaded). */
-export const mapItem = (i: EconItemLike): OfferItem => {
-	const described = i.market_hash_name !== undefined;
-	return {
-		amount: i.amount === undefined ? 1 : Number(i.amount),
-		appid: Number(i.appid),
-		assetid: String(i.assetid),
-		contextid: String(i.contextid),
-		...optional("market_hash_name", i.market_hash_name),
-		...optional(
-			"tradable",
-			i.tradable === undefined ? undefined : Boolean(Number(i.tradable))
-		),
-		...(described
-			? {
-					craftable: !(i.descriptions ?? []).some((d) =>
-						NOT_CRAFTABLE.test(d?.value ?? "")
-					),
-					marketable: Boolean(Number(i.marketable ?? 0)),
-					...optional(
-						"defIndex",
-						i.app_data?.def_index === undefined
-							? undefined
-							: String(i.app_data.def_index)
-					),
-					...optional(
-						"quality",
-						i.app_data?.quality === undefined
-							? undefined
-							: String(i.app_data.quality)
-					),
-				}
-			: {}),
-	};
-};
-
-export function snapshotOffer(offer: TradeOffer): OfferSnapshot {
-	const created = offer.created as Date | null | undefined;
-	return {
-		createdAt: created ? created.getTime() : null,
-		fromRealTimeTrade: Boolean(offer.fromRealTimeTrade),
-		glitched: offer.isGlitched(),
-		id: String(offer.id),
-		isOurOffer: Boolean(offer.isOurOffer),
-		itemsToGive: (offer.itemsToGive as unknown as EconItemLike[]).map(mapItem),
-		itemsToReceive: (offer.itemsToReceive as unknown as EconItemLike[]).map(
-			mapItem
-		),
-		message: offer.message ?? "",
-		partner: offer.partner.getSteamID64(),
-		state: offer.state,
-	};
-}
-
-/** Cookie values (and the access token inside steamLoginSecure) are credentials. */
-export function sessionSecrets(cookies: string[]): string[] {
-	const out: string[] = [];
-	for (const cookie of cookies) {
-		const value = cookie.split(";")[0]?.split("=").slice(1).join("=") ?? "";
-		if (!value) {
-			continue;
-		}
-		out.push(value);
-		const decoded = decodeURIComponent(value);
-		out.push(decoded);
-		// steamLoginSecure = <steamid>||<JWT access token>
-		const [, jwt] = decoded.split("||");
-		if (jwt) {
-			out.push(jwt);
-		}
-	}
-	return out;
 }
 
 export interface SecurityEvent {
@@ -242,6 +160,7 @@ export class SteamBot implements SteamPort {
 	private lastWebLogOn = 0;
 	private readonly elsewhere: number[] = [];
 	private stopped = false;
+	private readonly playing: PlayingStatus;
 
 	/** Read through methods: these flags change from event handlers. */
 	isStopped(): boolean {
@@ -267,6 +186,8 @@ export class SteamBot implements SteamPort {
 		handlers: SteamBotHandlers;
 		logger: Logger;
 		tokens: TokenStore;
+		/** Tests shorten the wait for Steam's first playingState. */
+		playingStateGraceMs?: number;
 	}) {
 		this.config = options.config;
 		this.log = options.logger;
@@ -286,6 +207,13 @@ export class SteamBot implements SteamPort {
 			pollInterval: this.config.POLL_INTERVAL_MS,
 			steam: this.client,
 		});
+		this.playing = new PlayingStatus({
+			appId: this.config.PLAYING_APP_ID,
+			canPlay: () => !this.isStopped() && this.status.loggedOn,
+			graceMs: options.playingStateGraceMs,
+			log: this.log,
+			send: (apps) => this.client.gamesPlayed(apps),
+		});
 		this.wire();
 	}
 
@@ -299,6 +227,7 @@ export class SteamBot implements SteamPort {
 		this.webRefreshTimer = setInterval(() => {
 			this.refreshWebSession("scheduled");
 		}, this.config.WEB_SESSION_REFRESH_MS);
+		this.playing.start();
 	}
 
 	shutdown(): void {
@@ -313,6 +242,7 @@ export class SteamBot implements SteamPort {
 		if (this.webRefreshTimer) {
 			clearInterval(this.webRefreshTimer);
 		}
+		this.playing.stop();
 		// shutdown() keeps pollInterval: a late setCookies would restart polling.
 		this.manager.pollInterval = -1;
 		this.manager.shutdown();
@@ -450,6 +380,19 @@ export class SteamBot implements SteamPort {
 				return;
 			}
 			this.log.info({ steamId }, "logged on to Steam");
+			// steam-user resets the persona and game on every logon.
+			try {
+				client.setPersona(SteamUser.EPersonaState.Online);
+			} catch (error) {
+				this.log.warn({ err: error }, "could not set the persona state");
+			}
+			this.playing.loggedOn();
+		});
+
+		client.on("playingState", (blocked: boolean, playingApp: number) => {
+			if (!this.isStopped()) {
+				this.playing.onPlayingState(blocked, playingApp);
+			}
 		});
 
 		client.on("refreshToken", (token: string) => {

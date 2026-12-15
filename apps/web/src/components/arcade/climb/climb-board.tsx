@@ -35,7 +35,7 @@ export function ClimbBoardSection({
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="space-y-1">
 					<Heading
-						className="font-display text-2xl font-extrabold"
+						className="font-display font-extrabold text-2xl"
 						id="climb-board-title"
 					>
 						Climb leaderboard

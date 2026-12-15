@@ -6,6 +6,7 @@ import { Label } from "@hype/ui/components/label";
 import { useState } from "react";
 
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
+import { Credits, Num } from "@/components/core/num";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { formatCredits, formatNumber } from "@/lib/format";
 
@@ -13,7 +14,7 @@ import { parseCents } from "./table-view";
 import type { ViewerAction } from "./trade-machine";
 import type { TradeBalance } from "./types";
 
-const DIGITS_ONLY = /^\d*$/u;
+const DIGITS_ONLY = /^\d*$/;
 
 /** The field text of an amount on the table: empty for zero. */
 const asText = (amount: number, unit: number) => {
@@ -105,7 +106,7 @@ export function AmountForm({
 				/>
 				{form.error("trade-credits") ?? (
 					<p className="text-muted-foreground text-xs">
-						You have {formatCredits(balance.credits)}.
+						You have <Credits cents={balance.credits} />.
 					</p>
 				)}
 			</div>
@@ -128,7 +129,7 @@ export function AmountForm({
 				/>
 				{form.error("trade-gems") ?? (
 					<p className="text-muted-foreground text-xs">
-						You have {formatNumber(balance.gems)}.
+						You have <Num value={balance.gems} />.
 					</p>
 				)}
 			</div>

@@ -2,12 +2,12 @@
 
 import { useSidebar } from "@hype/ui/components/sidebar";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 
 import { ModeToggle } from "@/components/mode-toggle";
 import { useMe } from "@/hooks/use-me";
 
 import { CommandMenu } from "./command-menu";
+import { IntentLink } from "./intent-link";
 import { LogoMark } from "./logo";
 import { LoadingPart, SKULLET_BLOCK } from "./skullet";
 import { SteamSignInButton } from "./steam-sign-in-button";
@@ -40,10 +40,10 @@ export function TopBar() {
 	const { isMobile } = useSidebar();
 
 	return (
-		<header className="bg-background/85 sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 px-3 backdrop-blur md:hidden">
-			<Link aria-label="titan home" href="/">
+		<header className="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 bg-background/85 px-3 backdrop-blur md:hidden">
+			<IntentLink aria-label="Titan home" href="/">
 				<LogoMark className="size-8" small />
-			</Link>
+			</IntentLink>
 			<div className="flex flex-1 items-center">
 				{isMobile ? <CommandMenu /> : null}
 			</div>
@@ -55,7 +55,7 @@ export function TopBar() {
 						<>
 							<ModeToggle />
 							<SteamSignInButton
-								className="bg-brand text-brand-foreground hover:bg-brand/90 rounded-full font-bold"
+								className="rounded-full bg-brand font-bold text-brand-foreground hover:bg-brand/90"
 								shortLabel="Sign in"
 							/>
 						</>

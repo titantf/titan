@@ -2,8 +2,8 @@
 
 import { MARKET_FEE_BPS } from "@hype/contracts/market-exchange-limits";
 import { Button } from "@hype/ui/components/button";
-
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { formatCredits } from "@/lib/format";
 
 /** The fee in plain words, from the one constant ("No fee" while it is 0). */
@@ -33,16 +33,16 @@ export function SellNowOffer({
 }) {
 	return (
 		<div
-			className="bg-brand/15 space-y-2 rounded-xl px-3 py-2.5 text-sm sm:col-span-2"
+			className="space-y-2 rounded-xl bg-brand/15 px-3 py-2.5 text-sm sm:col-span-2"
 			role="status"
 		>
 			<p>
 				A buyer is waiting at{" "}
 				<span className="font-semibold tabular-nums">
 					<CreditsIcon className="mr-1 size-3.5 align-[-2px]" />
-					{formatCredits(waiting)}
+					<Credits cents={waiting} />
 				</span>
-				. Sell now for {formatCredits(waiting)} instead of listing
+				. Sell now for <Credits cents={waiting} /> instead of listing
 				{asked < waiting ? ` at ${formatCredits(asked)}` : ""}? The item leaves
 				your inventory and the credits are added to your balance right away.{" "}
 				{feeWords}.
@@ -51,7 +51,7 @@ export function SellNowOffer({
 				<Button disabled={pending} onClick={onSellNow} size="sm" type="button">
 					Sell now for
 					<CreditsIcon className="size-3.5 scale-100" />
-					{formatCredits(waiting)}
+					<Credits cents={waiting} />
 				</Button>
 				<Button
 					disabled={pending}

@@ -5,13 +5,19 @@
 // (`triggerJobs`, one row per job), so a burst of events is one run, a run
 // in progress is followed by one more, and a scheduler restart loses nothing.
 // Each job keeps a slower backstop schedule (its own file).
-import type { mongoose } from "@hype/db";
 import {
 	ActivityModel,
+	AdventCalendarModel,
+	BlogPostModel,
+	CalendarPostModel,
+	EventModel,
 	GameServerModel,
 	HeartbeatPingModel,
 	HeartbeatSeedModel,
+	type mongoose,
 	NotificationModel,
+	PatchModel,
+	SecretSantaEventModel,
 } from "@hype/db";
 
 import type { ChangeEvent } from "../../lib/change-stream";
@@ -20,6 +26,7 @@ import { BRIDGED_ACTIVITY_TYPES } from "../../services/social/activity-bridge";
 import { pushDispatch, pushSeedingAlerts } from "../pkg-push";
 import { sendSeeds } from "../pkg-servers";
 import { activityBridgeJob } from "../pkg-social";
+import { updatesHypeSyncJob } from "../pkg-updates";
 import { triggerJobs } from "../queue/store";
 import type { Job } from "../types";
 import type { StreamOperation, StreamRoute } from "./watcher";
@@ -131,11 +138,30 @@ const seedingAlerts: TriggerRule = {
 	operations: ["update"],
 };
 
+/**
+ * Updates hub: a blog post, patch note, event, calendar post, Advent calendar or Secret
+ * Santa round was created, changed or removed; its update row follows.
+ */
+const updatesSources: TriggerRule[] = [
+	BlogPostModel,
+	PatchModel,
+	EventModel,
+	CalendarPostModel,
+	AdventCalendarModel,
+	SecretSantaEventModel,
+].map((model) => ({
+	collection: collectionOf(model),
+	delayMs: 5000,
+	job: updatesHypeSyncJob,
+	operations: ["insert", "update", "replace", "delete"],
+}));
+
 export const triggerRules: readonly TriggerRule[] = [
 	notifications,
 	activities,
 	seeds,
 	seedingAlerts,
+	...updatesSources,
 ];
 
 /** Ask for a run of the rule's job (now + `delayMs` at the latest). */

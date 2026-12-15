@@ -8,20 +8,19 @@
 // - the Markdown exports (/docs/<page>.md, /llms-full.txt) carry no raw MDX
 //   components and link the main site absolutely.
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 /** Main-site origin the docs were built with (NEXT_PUBLIC_SITE_URL). */
 const SITE_URL = (
 	process.env.DOCS_E2E_SITE_URL ?? "https://titan.example"
-).replace(/\/+$/u, "");
+).replace(/\/+$/, "");
 
 const COMPONENT_TAG =
-	/<\/?(?:SiteLink|Tabs|Tab|Callout|Steps|Step|Accordions|Accordion|Cards|Card)\b/u;
-const FENCE = /^\s*(?:```|~~~)/u;
-const LOC = /<loc>(?<loc>[^<]+)<\/loc>/gu;
-const DOCS_HREF = /href="(?<path>\/docs[^"#?]*)(?:#(?<hash>[^"]*))?"/gu;
-const ID_ATTR = /\bid="(?<id>[^"]+)"/gu;
+	/<\/?(SiteLink|Tabs|Tab|Callout|Steps|Step|Accordions|Accordion|Cards|Card)\b/;
+const FENCE = /^\s*(```|~~~)/;
+const LOC = /<loc>([^<]+)<\/loc>/g;
+const DOCS_HREF = /href="(\/docs[^"#?]*)(?:#([^"]*))?"/g;
+const ID_ATTR = /\bid="([^"]+)"/g;
 
 async function docsPaths(page: Page): Promise<string[]> {
 	const res = await page.request.get("/sitemap.xml");
@@ -119,7 +118,7 @@ test.describe("docs site", () => {
 		}
 		const broken = links
 			.filter(({ hash, to }) => {
-				const ids = pages.get(to.replace(/\/$/u, "") || "/");
+				const ids = pages.get(to.replace(/\/$/, "") || "/");
 				return !ids || (hash !== "" && !ids.has(decodeURIComponent(hash)));
 			})
 			.map(({ from, hash, to }) => `${from} → ${to}${hash ? `#${hash}` : ""}`);

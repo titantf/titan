@@ -1,3 +1,5 @@
+import { UNKNOWN_DATE, validDate } from "@/lib/utc";
+
 /** 1 → "1 code", 1200 → "1,200 codes" (shared helper). */
 export { countLabel } from "@/lib/format";
 
@@ -79,5 +81,7 @@ const dateTime = new Intl.DateTimeFormat("en-US", {
 	timeZone: "UTC",
 });
 
-export const formatDateTime = (value: string | Date): string =>
-	`${dateTime.format(new Date(value))} UTC`;
+export const formatDateTime = (value: string | Date | null): string => {
+	const date = validDate(value);
+	return date ? `${dateTime.format(date)} UTC` : UNKNOWN_DATE;
+};

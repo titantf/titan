@@ -64,6 +64,23 @@
 			display: inline-flex;
 		}
 	}
+	/* The narrow column's strip: a smaller name, the arrow alone. */
+	.rotl-strip--compact {
+		gap: 0.75rem;
+		padding: 0.75rem 1rem;
+	}
+	.rotl-strip--compact .rotl-strip-crest {
+		width: 2.25rem;
+	}
+	.rotl-strip--compact .rotl-strip-kicker {
+		font-size: 0.85rem;
+	}
+	.rotl-strip--compact .rotl-strip-name {
+		font-size: 1.2rem;
+	}
+	.rotl-strip--compact .rotl-strip-go {
+		display: inline-flex;
+	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.rotl-embers > span,
@@ -74,8 +91,6 @@
 		.rotl-embers {
 			display: none;
 		}
-		.rotl-flag-cloth,
-		.rotl-crown-banner,
 		.rotl-nav-inner {
 			transition: none;
 		}

@@ -8,11 +8,10 @@ import { StarIcon } from "lucide-react";
 import { useState } from "react";
 
 import { PopIcon } from "@/components/core/micro/pop-icon";
+import { Num } from "@/components/core/num";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatCompact } from "@/lib/format";
 import { toastSignedOut } from "@/lib/signed-out";
-
 import { socialErrorToast } from "./social-feedback";
 
 /**
@@ -119,7 +118,7 @@ export function FavouriteButton({
 			{state.on ? "Favourited" : "Favourite"}
 			{state.count > 0 ? (
 				<span className="text-muted-foreground tabular-nums">
-					{formatCompact(state.count)}
+					<Num value={state.count} />
 				</span>
 			) : null}
 		</Button>

@@ -16,39 +16,52 @@ import {
 	SelectValue,
 } from "@hype/ui/components/select";
 import { cn } from "@hype/ui/lib/utils";
-import type { UseQueryResult } from "@tanstack/react-query";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	type UseQueryResult,
+	useQuery,
+} from "@tanstack/react-query";
 import { SearchIcon, ShoppingCartIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { Credits } from "@/components/core/num";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatCredits } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import { SAMPLE_SHOP_ITEMS } from "./commerce-sample";
 import { FavouriteButton, useShopFavourites } from "./favourites";
 import { useAddToCart, useCart } from "./hooks";
 import { ItemCard } from "./item-card";
-import { ItemDialog } from "./item-dialog";
 import { ShopChips, shopSummary } from "./shop-chips";
-import type { ShopFilters } from "./shop-filters";
 import {
 	DEFAULT_SHOP_FILTERS,
 	SHOP_ORDERS,
+	type ShopFilters,
 	shopFiltersQuery,
 	shopItemsQuery,
 } from "./shop-filters";
 import type { Paged, ShopItem } from "./types";
 
-/** Tiles in the first grid row at the widest breakpoint (lg:grid-cols-6). */
-const FIRST_ROW = 6;
-const LEADING_QUESTION = /^\?/u;
+/**
+ * Tiles whose art loads first (eager, high priority, preloaded): the phone's
+ * first row and the likely LCP. The rest of the grid loads lazily: six
+ * preloaded pictures held the phone's first paint back by seconds.
+ */
+const FIRST_ROW = 2;
+
+// The item dialog is a chunk of its own, mounted at the first inspect.
+const ItemDialog = dynamic(
+	() => import("./item-dialog").then((m) => m.ItemDialog),
+	{ ssr: false }
+);
+const LEADING_QUESTION = /^\?/;
 
 /** shop.php + load_shop_items.php + load_categories.php. */
 export function ShopView({
@@ -73,6 +86,7 @@ export function ShopView({
 	const [order, setOrder] = useState(initialFilters.order);
 	const [page, setPage] = useState(initialFilters.page);
 	const [inspect, setInspect] = useState<string | null>(null);
+	const inspected = useOpenedOnce(inspect !== null);
 	const [favouritesOnly, setFavouritesOnly] = useState(false);
 	const favourites = useShopFavourites();
 
@@ -151,7 +165,7 @@ export function ShopView({
 			/>
 			<div className="space-y-3">
 				<div className="relative">
-					<SearchIcon className="text-muted-foreground absolute top-2.5 left-3 size-4" />
+					<SearchIcon className="absolute top-2.5 left-3 size-4 text-muted-foreground" />
 					<Input
 						aria-label="Search items"
 						className="h-10 pl-9"
@@ -254,7 +268,7 @@ export function ShopView({
 											>
 												<ShoppingCartIcon />
 												<CreditsIcon className="size-3.5" />
-												{formatCredits(item.salePrice)}
+												<Credits cents={item.salePrice} />
 												<span className="sr-only"> credits</span>
 											</Button>
 										) : (
@@ -267,7 +281,7 @@ export function ShopView({
 											>
 												Sign in ·
 												<CreditsIcon className="size-3.5" />
-												{formatCredits(item.salePrice)}
+												<Credits cents={item.salePrice} />
 												<span className="sr-only"> credits</span>
 											</Button>
 										)
@@ -305,15 +319,17 @@ export function ShopView({
 					</div>
 				) : null}
 			</div>
-			<ItemDialog
-				itemId={inspect}
-				onOpenChange={(open) => {
-					if (!open) {
-						setInspect(null);
-					}
-				}}
-				onSelect={setInspect}
-			/>
+			{inspected ? (
+				<ItemDialog
+					itemId={inspect}
+					onOpenChange={(open) => {
+						if (!open) {
+							setInspect(null);
+						}
+					}}
+					onSelect={setInspect}
+				/>
+			) : null}
 		</PageContainer>
 	);
 }

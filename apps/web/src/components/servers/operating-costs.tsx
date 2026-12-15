@@ -20,30 +20,73 @@ import type { RefObject } from "react";
 
 import { formatMoney } from "@/lib/format";
 
-/** Legacy servers.php operating-costs modal (static figures). */
-const OPERATING_COSTS = [
-	["Website", "Contabo", "11.99", "15.95", "143.88", "191.40", "USD"],
-	["Database", "Contabo", "11.99", "15.95", "143.88", "191.40", "USD"],
-	["Servers (SG)", "LeaseWeb", "44.55", "44.55", "534.60", "534.60", "SGD"],
-	["Servers (SG)", "OVH", "65.99", "87.77", "791.88", "1053.24", "USD"],
-	["Servers (EU/US)", "Hetzner", "21.70", "31.47", "260.40", "377.64", "EUR"],
-	["CDN", "DigitalOcean", "5", "6.65", "60", "79.80", "USD"],
-	["DNS", "CloudFlare", "0", "0", "0", "0", "USD"],
-	["Domain", "Gandi", "1.8", "1.8", "21.6", "21.6", "SGD"],
-] as const;
+type Currency = "EUR" | "SGD" | "USD";
 
-/** Footer total of one figure column (2 to 5), summed from the rows above. */
-function costTotal(column: 2 | 3 | 4 | 5): string {
-	const total = OPERATING_COSTS.reduce(
-		(sum, row) => sum + Number(row[column]),
-		0
-	);
-	return formatMoney(total, "USD");
+interface CostRow {
+	currency: Currency;
+	/** What one month costs, in `currency`. */
+	monthly: number;
+	/** Shown under the provider, e.g. what pays for it. */
+	note?: string;
+	provider: string;
+	service: string;
+}
+
+/** SGD per unit: ECB reference rates of 27 Nov 2026 (1 EUR = 1.0957 USD = 1.4132 SGD). */
+const TO_SGD: Record<Currency, number> = {
+	EUR: 1.4132,
+	SGD: 1,
+	USD: 1.4132 / 1.0957,
+};
+
+/** What Titan pays for today, from the providers' own bills. */
+export const OPERATING_COSTS: readonly CostRow[] = [
+	{
+		currency: "EUR",
+		monthly: 38.13,
+		provider: "Hetzner Cloud",
+		service: "Website, API and database",
+	},
+	{
+		currency: "USD",
+		monthly: 0,
+		note: "Paid by Azure sponsorship credits",
+		provider: "Microsoft Azure",
+		service: "Game server (Hong Kong)",
+	},
+	{
+		currency: "USD",
+		monthly: 1.42,
+		provider: "Cloudflare R2",
+		service: "Game downloads and backups",
+	},
+	{
+		currency: "USD",
+		monthly: 0,
+		note: "Free plan",
+		provider: "Cloudflare",
+		service: "DNS",
+	},
+	{
+		currency: "SGD",
+		monthly: 1.8,
+		note: "S$21.60 a year",
+		provider: "Gandi",
+		service: "Domain",
+	},
+];
+
+const toSgd = (row: CostRow, months: number) =>
+	row.monthly * months * TO_SGD[row.currency];
+
+/** Sum of every row in SGD, for `months` months. */
+export function totalSgd(months: number): number {
+	return OPERATING_COSTS.reduce((sum, row) => sum + toSgd(row, months), 0);
 }
 
 /**
- * The Operating costs dialog (legacy servers.php modal). A chunk of its own:
- * costs-card.tsx loads it the first time the button is pressed.
+ * The Operating costs dialog. A chunk of its own: play/costs-link.tsx loads it
+ * the first time its link is pressed.
  */
 export function OperatingCostsView({
 	finalFocus,
@@ -71,62 +114,50 @@ export function OperatingCostsView({
 								<TableHead>Provider</TableHead>
 								<TableHead className="text-right">Monthly</TableHead>
 								<TableHead className="text-right">Monthly (SGD)</TableHead>
-								<TableHead className="text-right">Annual</TableHead>
 								<TableHead className="text-right">Annual (SGD)</TableHead>
-								<TableHead>Currency</TableHead>
 							</TableRow>
 						</TableHeader>
 						<TableBody className="text-xs tabular-nums">
 							{OPERATING_COSTS.map((row) => (
-								<TableRow key={`${row[0]}-${row[1]}`}>
-									<TableCell className="font-sans">{row[0]}</TableCell>
-									<TableCell className="font-sans">{row[1]}</TableCell>
-									<TableCell className="text-right">{row[2]}</TableCell>
-									<TableCell className="text-right">{row[3]}</TableCell>
-									<TableCell className="text-right">{row[4]}</TableCell>
-									<TableCell className="text-right">{row[5]}</TableCell>
-									<TableCell>{row[6]}</TableCell>
+								<TableRow key={`${row.service}-${row.provider}`}>
+									<TableCell className="font-sans">{row.service}</TableCell>
+									<TableCell className="font-sans">
+										{row.provider}
+										{row.note ? (
+											<span className="block text-muted-foreground">
+												{row.note}
+											</span>
+										) : null}
+									</TableCell>
+									<TableCell className="text-right">
+										{formatMoney(row.monthly, row.currency)}
+									</TableCell>
+									<TableCell className="text-right">
+										{formatMoney(toSgd(row, 1), "SGD")}
+									</TableCell>
+									<TableCell className="text-right">
+										{formatMoney(toSgd(row, 12), "SGD")}
+									</TableCell>
 								</TableRow>
 							))}
 						</TableBody>
 						<TableFooter className="text-xs tabular-nums">
 							<TableRow>
-								<TableCell colSpan={2}>Total</TableCell>
-								<TableCell className="text-right">{costTotal(2)}</TableCell>
-								<TableCell className="text-right">{costTotal(3)}</TableCell>
-								<TableCell className="text-right">{costTotal(4)}</TableCell>
-								<TableCell className="text-right">{costTotal(5)}</TableCell>
-								<TableCell />
+								<TableCell colSpan={3}>Total</TableCell>
+								<TableCell className="text-right">
+									{formatMoney(totalSgd(1), "SGD")}
+								</TableCell>
+								<TableCell className="text-right">
+									{formatMoney(totalSgd(12), "SGD")}
+								</TableCell>
 							</TableRow>
 						</TableFooter>
 					</Table>
 				</div>
-				<h3 className="text-sm font-medium">Revenue for Mar 2023</h3>
-				<Table>
-					<TableHeader>
-						<TableRow>
-							<TableHead />
-							<TableHead className="text-right">USD</TableHead>
-							<TableHead className="text-right">SGD</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody className="text-xs tabular-nums">
-						<TableRow>
-							<TableCell className="font-sans">Ads</TableCell>
-							<TableCell className="text-right">36.77</TableCell>
-							<TableCell className="text-right">48.9</TableCell>
-						</TableRow>
-						<TableRow>
-							<TableCell className="font-sans">PnL</TableCell>
-							<TableCell className="text-destructive text-right">
-								-$126.71
-							</TableCell>
-							<TableCell className="text-destructive text-right">
-								-$168.53
-							</TableCell>
-						</TableRow>
-					</TableBody>
-				</Table>
+				<p className="text-muted-foreground text-xs">
+					Euro and US dollar bills are shown in SGD at 1 EUR = S$1.41 and 1 USD
+					= S$1.29.
+				</p>
 			</DialogContent>
 		</Dialog>
 	);

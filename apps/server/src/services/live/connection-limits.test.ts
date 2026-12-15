@@ -1,8 +1,8 @@
 // One live stream, without a socket: heartbeat, maximum lifetime, a client
 // that does not read (back-pressure) and clean-up.
 import { afterEach, describe, expect, test } from "bun:test";
-import type { LiveViewer } from "./audience";
-import { ANONYMOUS_VIEWER } from "./audience";
+
+import { ANONYMOUS_VIEWER, type LiveViewer } from "./audience";
 import { openLiveConnection } from "./connection";
 import { LiveHub } from "./hub";
 import {
@@ -15,7 +15,7 @@ import {
 } from "./test-helpers";
 
 /** An id frame of a sealed cursor (./cursor.ts), then a heartbeat. */
-const SEALED_ID_THEN_HEARTBEAT = /\nid: [A-Za-z0-9_-]{22}\n: hb\n\n/u;
+const SEALED_ID_THEN_HEARTBEAT = /\nid: [A-Za-z0-9_-]{22}\n: hb\n\n/;
 
 afterEach(closeLiveConnections);
 

@@ -12,7 +12,7 @@ export const usernameSchema = z
 	.string()
 	.trim()
 	.max(32)
-	.regex(/^[A-Za-z0-9]*$/u, "Letters and numbers only");
+	.regex(/^[a-z0-9]*$/i, "Letters and numbers only");
 
 let timezones: Set<string> | null = null;
 export function isTimezone(value: string): boolean {
@@ -53,14 +53,14 @@ export const COLOR_NAMES = [
 	"yellow",
 ] as const;
 
-/** 0 Default, 1 Dark, 2 Light, 3 Lights Out. */
-export const STYLE_VALUES = [0, 1, 2, 3] as const;
+/** 0 Default, 1 Dark, 2 Light, 3 Lights Out, 4 Classic Titan. */
+export const STYLE_VALUES = [0, 1, 2, 3, 4] as const;
 
 export const customizationSettingsSchema = z
 	.object({
-		boxed: z.boolean(),
 		dark: z.union(STYLE_VALUES.map((v) => z.literal(v))),
 		darkSidebar: z.boolean(),
+		fullWidth: z.boolean(),
 		intensity: z.number().int().min(100).max(800).multipleOf(100),
 		inverseNavbar: z.boolean(),
 		navbar: z.enum(COLOR_NAMES),
@@ -167,7 +167,7 @@ export const gameSettingsSchema = z
 
 /** Anchored version of the legacy (unanchored) Steam trade-offer URL regex. */
 export const STEAM_TRADE_URL_RE =
-	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d{1,12}&token=[a-zA-Z0-9_-]{1,16}$/u;
+	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d{1,12}&token=[a-zA-Z0-9_-]{1,16}$/;
 
 export const privacySettingsSchema = z
 	.object({
@@ -189,7 +189,7 @@ const hexColor = z.union([
 	z.literal(""),
 	z
 		.string()
-		.regex(/^#?[0-9a-f]{6}$/iu, "Use a hex colour")
+		.regex(/^#?[0-9a-f]{6}$/i, "Use a hex colour")
 		.transform((v) => v.replace("#", "").toUpperCase()),
 ]);
 
@@ -197,7 +197,7 @@ export const plusSettingsSchema = z
 	.object({
 		background: z.union([
 			z.literal(""),
-			z.url({ protocol: /^https$/u }).max(512),
+			z.url({ protocol: /^https$/ }).max(512),
 		]),
 		customTitle: z.string().trim().max(32),
 		customTitleColor: hexColor,
@@ -205,7 +205,7 @@ export const plusSettingsSchema = z
 			.string()
 			.trim()
 			.max(32)
-			.regex(/^[A-Za-z0-9]*$/u, "Letters and numbers only"),
+			.regex(/^[a-z0-9]*$/i, "Letters and numbers only"),
 		nameColor: hexColor,
 		targetHudColor: hexColor,
 		trailColor: hexColor,

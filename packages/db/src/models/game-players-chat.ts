@@ -10,8 +10,7 @@
 //   rewards are computed from these buckets (legacy summed `disconnect.sessiontime`).
 //   TTL: 40 days after the day.
 import { CREATOR_SOURCES } from "@hype/contracts/creator-limits";
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

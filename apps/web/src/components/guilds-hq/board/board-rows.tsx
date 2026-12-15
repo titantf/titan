@@ -6,7 +6,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 
-import { formatNumber } from "@/lib/format";
+import { LevelNum, Num } from "@/components/core/num";
 
 import { GuildName, Moved } from "../parts";
 import type { BoardRow } from "../types";
@@ -33,39 +33,39 @@ function Row({
 			<Link
 				className={cn(
 					GRID,
-					"hover:bg-tint rounded-lg py-2 text-sm",
+					"rounded-lg py-2 text-sm hover:bg-tint",
 					mine && "bg-tint-strong hover:bg-tint-strong"
 				)}
 				href={href as Route}
 				prefetch={false}
 			>
-				<span className="text-muted-foreground text-right font-semibold tabular-nums">
+				<span className="text-right font-semibold text-muted-foreground tabular-nums">
 					{row.position}
 				</span>
 				<Moved position={row.position} yesterday={row.positionYesterday} />
 				<span className="flex min-w-0 items-center gap-2">
 					<GuildName flag={row.guild} />
 					{mine ? (
-						<span className="text-muted-foreground shrink-0 text-xs">
+						<span className="shrink-0 text-muted-foreground text-xs">
 							yours
 						</span>
 					) : null}
 					{showOpen && row.joinMode === "open" ? (
-						<span className="bg-success/15 text-success shrink-0 rounded px-1 text-[11px] leading-4 font-semibold uppercase">
+						<span className="shrink-0 rounded bg-success/15 px-1 font-semibold text-[11px] text-success uppercase leading-4">
 							Open
 						</span>
 					) : null}
 				</span>
-				<span className="text-muted-foreground text-right text-xs tabular-nums max-sm:hidden">
+				<span className="text-right text-muted-foreground text-xs tabular-nums max-sm:hidden">
 					{showCounted
 						? `${row.counted} of ${row.memberCount}`
 						: row.memberCount}
 				</span>
-				<span className="text-muted-foreground text-right text-xs tabular-nums max-sm:hidden">
-					Lv {row.level}
+				<span className="text-right text-muted-foreground text-xs tabular-nums max-sm:hidden">
+					Lv <LevelNum value={row.level} />
 				</span>
 				<span className="text-right font-semibold tabular-nums">
-					{formatNumber(row.score)}
+					<Num value={row.score} />
 				</span>
 			</Link>
 		</li>
@@ -114,7 +114,7 @@ export function BoardRows({
 				aria-hidden="true"
 				className={cn(
 					GRID,
-					"text-muted-foreground pb-1.5 text-[11px] tracking-wide uppercase"
+					"pb-1.5 text-[11px] text-muted-foreground uppercase tracking-wide"
 				)}
 			>
 				<span className="text-right">#</span>
@@ -140,7 +140,7 @@ export function BoardRows({
 			</ol>
 			{rows.length > short ? (
 				<Button
-					className="text-muted-foreground mt-2 w-full"
+					className="mt-2 w-full text-muted-foreground"
 					onClick={() => setAll(!all)}
 					size="sm"
 					variant="ghost"

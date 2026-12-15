@@ -21,7 +21,14 @@ ENV NEXT_OUTPUT=standalone \
     NEXT_PUBLIC_DOCS_URL=${NEXT_PUBLIC_DOCS_URL} \
     NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
 WORKDIR /repo/apps/fumadocs
+# What the image is built from (images/hype.sh passes them; scripts/build-info):
+# full commit sha, its build number (commits it contains) and the GitHub repo.
+ARG HYPE_COMMIT=
+ARG HYPE_BUILD=
+ARG HYPE_SOURCE=
+# public/build-info.json: read by GET /api/version.
 RUN test -n "$NEXT_PUBLIC_DOCS_URL" && test -n "$NEXT_PUBLIC_SITE_URL" \
+ && bun ../../scripts/build-info/write.ts fumadocs public/build-info.json \
  && NODE_ENV=production bun run build
 # The app's .next (with static/ and an empty cache/) goes out on its own, so the
 # runtime stage copies it once as hype. A chown -R after the copy stored the

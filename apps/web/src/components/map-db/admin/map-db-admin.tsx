@@ -7,10 +7,9 @@ import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowLeftIcon, SearchIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-
+import { Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-
 import { NotLiveNote, QuietEmpty } from "./admin-bits";
 import { MapAdminEditor } from "./map-admin-editor";
 import { MapAdminList } from "./map-admin-list";
@@ -65,7 +64,7 @@ export function MapDbAdmin({ role }: { role: string }) {
 		>
 			<div className="space-y-1">
 				<h2
-					className="font-display text-xl font-extrabold uppercase"
+					className="font-display font-extrabold text-xl uppercase"
 					id="map-db-title"
 				>
 					Map database
@@ -91,7 +90,7 @@ export function MapDbAdmin({ role }: { role: string }) {
 						<div className="relative">
 							<SearchIcon
 								aria-hidden
-								className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
+								className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
 							/>
 							<Input
 								aria-label="Search maps"
@@ -114,7 +113,7 @@ export function MapDbAdmin({ role }: { role: string }) {
 									<button
 										aria-pressed={on}
 										className={cn(
-											"focus-visible:ring-ring rounded-md px-2 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-3",
+											"rounded-md px-2 py-1 font-medium text-xs outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring",
 											on
 												? "bg-primary text-primary-foreground"
 												: "bg-tint hover:bg-tint-strong"
@@ -126,7 +125,7 @@ export function MapDbAdmin({ role }: { role: string }) {
 										{f.label}
 										{count === undefined ? null : (
 											<span className="ml-1 tabular-nums opacity-75">
-												{count}
+												<Num value={count} />
 											</span>
 										)}
 									</button>

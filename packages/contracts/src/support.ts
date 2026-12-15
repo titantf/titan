@@ -178,7 +178,8 @@ export type InvoiceStatus =
 export interface PayOptions {
 	keys: number | null;
 	paypal: string;
-	steam: string;
+	/** Steam trade offer link; null when the site takes no manual Steam trade. */
+	steam: string | null;
 }
 
 export interface SponsoredServer {

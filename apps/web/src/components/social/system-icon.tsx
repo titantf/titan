@@ -1,4 +1,3 @@
-import type { LucideIcon } from "lucide-react";
 import {
 	BombIcon,
 	BoxIcon,
@@ -10,6 +9,7 @@ import {
 	HeartIcon,
 	KeyRoundIcon,
 	ListIcon,
+	type LucideIcon,
 	NewspaperIcon,
 	SwordsIcon,
 	TicketIcon,

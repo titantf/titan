@@ -2,8 +2,11 @@
 // gives every item its source: a season item is a season reward, a medal is a
 // legacy medal, an id in the earned table is earned, anything else is sold at
 // its quality's price.
-import type { FlairSource } from "./flair-source";
-import { EARNED_SOURCES, flairShopCents } from "./flair-source";
+import {
+	EARNED_SOURCES,
+	type FlairSource,
+	flairShopCents,
+} from "./flair-source";
 import type { ItemQuality } from "./items";
 
 export const FLAIR_KINDS = [
@@ -79,6 +82,11 @@ export interface FlairItem {
 	/** Set on a birthday hat: the year it is given on the player's birthday. Never sold. */
 	birthday?: number;
 	blurb: string;
+	/**
+	 * Set on an event item: the event's name. Earned in that event only, never
+	 * sold, and listed only to its owners.
+	 */
+	event?: string;
 	id: string;
 	kind: FlairKind;
 	name: string;
@@ -95,8 +103,12 @@ const sourceOf = (
 	kind: FlairKind,
 	id: string,
 	quality: ItemQuality,
-	season: FlairSeason | undefined
+	season: FlairSeason | undefined,
+	event: string | undefined
 ): FlairSource => {
+	if (event) {
+		return { kind: "event", label: event };
+	}
 	if (season) {
 		return { kind: "season", label: season.label };
 	}
@@ -114,18 +126,25 @@ export const flairItem = (
 	blurb: string,
 	{
 		animated = false,
+		event,
 		quality = "Common",
 		season,
-	}: { animated?: boolean; quality?: ItemQuality; season?: FlairSeason } = {}
+	}: {
+		animated?: boolean;
+		event?: string;
+		quality?: ItemQuality;
+		season?: FlairSeason;
+	} = {}
 ): FlairItem => ({
 	animated,
 	blurb,
+	...(event ? { event } : {}),
 	id,
 	kind,
 	name,
 	quality,
 	...(season ? { season } : {}),
-	source: sourceOf(kind, id, quality, season),
+	source: sourceOf(kind, id, quality, season, event),
 });
 
 /** Christmas 2026: 1 Dec 2026 00:00 UTC up to (not including) 16 Jan 2027, so it runs through 15 January. */

@@ -1,5 +1,7 @@
-import type { DownloadsFetch, Failure, FetchFailure } from "./downloads-fetch";
 import {
+	type DownloadsFetch,
+	type Failure,
+	type FetchFailure,
 	failure,
 	fetchDownload,
 	LAUNCHER_FEED_REVALIDATE_SECONDS,
@@ -8,12 +10,16 @@ import {
 	logUrl,
 	readCapped,
 } from "./downloads-fetch";
-import type { FeedBuild } from "./feed";
-import { feedOrigin, launcherFeedUrl, parseLauncherFeed } from "./feed";
+import {
+	type FeedBuild,
+	feedOrigin,
+	launcherFeedUrl,
+	parseLauncherFeed,
+} from "./feed";
+import { checkInstaller } from "./installer";
 import { memoizeFor, onceReporter } from "./once";
 import type { LauncherBuild, LauncherRelease } from "./platforms";
-import type { SidecarFailure } from "./sidecar";
-import { readSidecarSha256 } from "./sidecar";
+import { readSidecarSha256, type SidecarFailure } from "./sidecar";
 
 /** A Tauri `latest.json` is a few KiB; anything this big is not one. */
 export const LAUNCHER_FEED_MAX_BYTES = 256 * 1024;
@@ -24,8 +30,13 @@ export type FeedFailure =
 	| "oversize"
 	/** Not UTF-8 JSON, or not the updater shape. */
 	| "invalid"
-	/** Valid, but no installer with a SHA-256 is left to offer. */
+	/** Valid, but no installer with a SHA-256 that answers is left to offer. */
 	| "empty"
+	/**
+	 * Installers are left, but none for Windows: the promo is for the Windows
+	 * launcher, so it waits for one.
+	 */
+	| "no-windows"
 	/** The loader itself threw (a bug): no promo until the next load. */
 	| "error";
 
@@ -33,6 +44,8 @@ export type FeedFailure =
 export type LauncherProblem = { detail: string; url: string } & (
 	| { reason: FeedFailure; source: "feed" }
 	| { reason: SidecarFailure; source: "sidecar" }
+	/** The installer file itself did not answer (checkInstaller). */
+	| { reason: FetchFailure; source: "installer" }
 );
 
 export interface LauncherLoad {
@@ -86,9 +99,13 @@ async function readFeed(
 
 /**
  * Fetches and checks the feed under `base` (the downloads origin from the
- * environment), then reads the `.sha256` file of every build the feed lists
- * without a hash, all in parallel. The feed and its sidecars share one
- * deadline of `timeoutMs`. A build whose sidecar fails is dropped alone.
+ * environment). A feed with no Windows build is no release, with no other
+ * request. Otherwise, for every build in parallel, reads the `.sha256` file
+ * when the feed lists it without a hash and checks that the installer file
+ * itself answers (checkInstaller). The feed, its sidecars and the installer
+ * checks share one deadline of `timeoutMs`. A build whose sidecar or
+ * installer fails is dropped alone; with no Windows build left, the result
+ * is no release.
  * Never throws: every failure is a problem the caller logs, and anything
  * that throws on the way is "no release" (reason `error`, the error's name
  * as the detail, never its message), so the memo never keeps a rejection.
@@ -118,6 +135,11 @@ export async function loadLauncherRelease(
 	}
 }
 
+const NO_WINDOWS = "no Windows installer";
+
+const hasWindows = (builds: readonly { os: string }[]) =>
+	builds.some((build) => build.os === "windows");
+
 /** loadLauncherRelease once the origin is known; may throw on a bug. */
 async function loadFrom(
 	origin: string,
@@ -134,8 +156,25 @@ async function loadFrom(
 	if (!parsed.ok) {
 		return noRelease(parsed.reason, parsed.detail, feedUrl);
 	}
+	if (!hasWindows(parsed.release.builds)) {
+		return noRelease("no-windows", NO_WINDOWS, feedUrl);
+	}
 	const { pubDate, version } = parsed.release;
 	const problems: LauncherProblem[] = [];
+	const answers = async (build: FeedBuild): Promise<boolean> => {
+		const checked = await checkInstaller(build.url, fetcher, signal);
+		if (!checked.ok) {
+			problems.push(
+				loggable({
+					detail: checked.detail,
+					reason: checked.reason,
+					source: "installer",
+					url: logUrl(new URL(build.url)),
+				})
+			);
+		}
+		return checked.ok;
+	};
 	const withHash = async (build: FeedBuild): Promise<LauncherBuild | null> => {
 		if (build.sha256) {
 			return { ...build, sha256: build.sha256 };
@@ -159,11 +198,21 @@ async function loadFrom(
 		);
 		return null;
 	};
-	const builds = (
-		await Promise.all(parsed.release.builds.map(withHash))
-	).filter((build): build is LauncherBuild => build !== null);
+	const offered = async (build: FeedBuild): Promise<LauncherBuild | null> => {
+		const [hashed, answered] = await Promise.all([
+			withHash(build),
+			answers(build),
+		]);
+		return answered ? hashed : null;
+	};
+	const builds = (await Promise.all(parsed.release.builds.map(offered))).filter(
+		(build): build is LauncherBuild => build !== null
+	);
 	if (builds.length === 0) {
 		return noRelease("empty", "no installer with a SHA-256", feedUrl, problems);
+	}
+	if (!hasWindows(builds)) {
+		return noRelease("no-windows", NO_WINDOWS, feedUrl, problems);
 	}
 	return { problems, release: { builds, pubDate, version } };
 }

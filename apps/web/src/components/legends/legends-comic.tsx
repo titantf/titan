@@ -1,15 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import styles from "./legends-comic.module.css";
-import type { Fill, Stroke } from "./legends-comic-panels";
 import {
 	box,
 	C,
 	Cobweb,
 	circ,
 	Dust,
+	type Fill,
 	Fills,
 	Frame,
 	LightsOut,
@@ -17,6 +16,7 @@ import {
 	oval,
 	rack,
 	runner,
+	type Stroke,
 	Strokes,
 	scatter,
 } from "./legends-comic-panels";
@@ -279,7 +279,7 @@ const PANELS: readonly Panel[] = [
 		bubbles: [
 			["Last one out gets the lights.", "The last merc", 44, 16, 36, 80],
 		],
-		caption: "Years ago. The titan server room, after the last round.",
+		caption: "Years ago. The Titan server room, after the last round.",
 		scene:
 			"A dark server room. The racks nearest the switch have already gone dark. A RED merc in a helmet reaches up and pulls the big main switch down. The clock on the wall says twelve past three.",
 		sfx: { at: [4, 6], text: "Clunk", tilt: -8 },

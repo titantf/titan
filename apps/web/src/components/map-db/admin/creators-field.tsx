@@ -9,8 +9,8 @@ import { Input } from "@hype/ui/components/input";
 import { PlusIcon, XIcon } from "lucide-react";
 
 import type { FormErrors } from "@/hooks/use-form-errors";
-import type { CreatorDraft } from "./map-admin-logic";
-import { FIELD } from "./map-admin-logic";
+
+import { type CreatorDraft, FIELD } from "./map-admin-logic";
 
 /** Creator rows: a name and an optional Steam id (links the titan profile). */
 export function CreatorsField({
@@ -28,7 +28,7 @@ export function CreatorsField({
 }) {
 	return (
 		<fieldset className="space-y-2 md:col-span-2">
-			<legend className="mb-1.5 text-sm font-medium">Creators</legend>
+			<legend className="mb-1.5 font-medium text-sm">Creators</legend>
 			{creators.length === 0 ? (
 				<p className="text-muted-foreground text-sm">
 					No creators yet. The map page leaves the line out.
@@ -36,7 +36,7 @@ export function CreatorsField({
 			) : (
 				<div
 					aria-hidden
-					className="text-muted-foreground hidden grid-cols-[1fr_1fr_2rem] gap-2 text-xs sm:grid"
+					className="hidden grid-cols-[1fr_1fr_2rem] gap-2 text-muted-foreground text-xs sm:grid"
 				>
 					<span>Name</span>
 					<span>Steam id, optional</span>

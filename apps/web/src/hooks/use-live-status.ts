@@ -1,10 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { LiveState } from "@/lib/live/status-store";
+
 import {
 	getLiveState,
 	INITIAL_LIVE_STATE,
+	type LiveState,
 	subscribeLiveState,
 } from "@/lib/live/status-store";
 

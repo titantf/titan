@@ -12,8 +12,11 @@ import {
 
 import { createPolarClient } from "@hype/auth/lib/payments";
 import { serve } from "bun";
-import type { PolarSubscriptionsApi } from "./polar-client";
-import { polarRenewalGateway } from "./polar-client";
+
+import {
+	type PolarSubscriptionsApi,
+	polarRenewalGateway,
+} from "./polar-client";
 import { runRenewalStops } from "./renewal-stop-run";
 import {
 	banAt,
@@ -29,8 +32,8 @@ setupTestDb("polar_client_timeout");
 
 /** Short enough for a test; production uses POLAR_CALL_TIMEOUT_MS. */
 const TIMEOUT_MS = 300;
-/** How the SDK's timeout (a network error) reads in the row's lastError (name: message). */
-const TIMED_OUT = /^PolarNetworkError: Polar API network error: .*timed out/u;
+/** How the SDK's RequestTimeoutError reads in the row's lastError (name: message). */
+const TIMED_OUT = /^RequestTimeoutError: /;
 
 let hanging: ReturnType<typeof serve>;
 let api: PolarSubscriptionsApi;
@@ -42,11 +45,17 @@ beforeAll(() => {
 		hostname: "127.0.0.1",
 		port: 0,
 	});
-	// The real SDK client, sent to the hanging server.
-	api = createPolarClient(
-		{ POLAR_ACCESS_TOKEN: "test-only", POLAR_SERVER: "sandbox" },
-		{ baseUrl: `http://127.0.0.1:${hanging.port}` }
-	).subscriptions;
+	const serverURL = `http://127.0.0.1:${hanging.port}`;
+	const sdk = createPolarClient({
+		POLAR_ACCESS_TOKEN: "test-only",
+		POLAR_SERVER: "sandbox",
+	}).subscriptions;
+	// The real SDK calls, sent to the hanging server with the gateway's options.
+	api = {
+		list: (request, options) => sdk.list(request, { ...options, serverURL }),
+		update: (request, options) =>
+			sdk.update(request, { ...options, serverURL }),
+	};
 });
 
 afterAll(() => {
@@ -61,7 +70,7 @@ describe("a hanging Polar", () => {
 	test("both calls give up at the timeout with an error, not an outcome", async () => {
 		const gateway = polarRenewalGateway(api, TIMEOUT_MS);
 		const started = Date.now();
-		const timedOut = { name: "PolarNetworkError" };
+		const timedOut = { name: "RequestTimeoutError" };
 		await expect(gateway.activeSubscriptions("user_1")).rejects.toMatchObject(
 			timedOut
 		);

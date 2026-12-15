@@ -2,12 +2,13 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { Coin3D } from "@/components/core/coin/coin-3d";
+import { Credits } from "@/components/core/num";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { UserChip } from "@/components/market/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { formatCredits } from "@/lib/format";
-import type { AuctionHandlers } from "./auction-actions";
-import { AuctionActions } from "./auction-actions";
+
+import { AuctionActions, type AuctionHandlers } from "./auction-actions";
 import { bidCopy } from "./auction-copy";
 import { auctionPhase, msLeft, viewerState } from "./auction-rules";
 import { ClosingStrip, Countdown } from "./countdown";
@@ -40,7 +41,7 @@ export function AuctionHero({
 	const copy = bidCopy(auction, state, phase);
 	return (
 		<header
-			className="market-hero bg-card relative overflow-hidden rounded-2xl"
+			className="market-hero relative overflow-hidden rounded-2xl bg-card"
 			style={frame.style}
 		>
 			<div className="relative grid gap-x-6 gap-y-5 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
@@ -53,6 +54,7 @@ export function AuctionHero({
 							alt={plainText(item.name)}
 							className="p-1.5"
 							image={item.image}
+							preview={false}
 							priority
 							quality={item.quality}
 							size={144}
@@ -60,18 +62,18 @@ export function AuctionHero({
 					</div>
 					<div className="min-w-0 space-y-2">
 						<QualityTag
-							className="text-foreground text-sm font-medium"
+							className="font-medium text-foreground text-sm"
 							quality={item.quality}
 						/>
-						<h1 className="font-display text-[clamp(1.5rem,6.4vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase">
+						<h1 className="text-balance font-display font-extrabold text-[clamp(1.5rem,6.4vw,2.5rem)] uppercase leading-[0.95]">
 							<ColouredText text={item.name} />
 						</h1>
 						{item.description ? (
-							<p className="text-muted-foreground line-clamp-2 max-w-prose text-sm whitespace-pre-line">
+							<p className="line-clamp-2 max-w-prose whitespace-pre-line text-muted-foreground text-sm">
 								{item.description.replaceAll("\\n", "\n")}
 							</p>
 						) : null}
-						<p className="text-muted-foreground flex items-center gap-1.5 text-sm">
+						<p className="flex items-center gap-1.5 text-muted-foreground text-sm">
 							Auction by
 							<UserChip className="text-foreground" user={auction.seller} />
 						</p>
@@ -84,14 +86,14 @@ export function AuctionHero({
 						<div>
 							<p className="text-muted-foreground text-xs">{copy.label}</p>
 							<p
-								className="auction-bid-in font-display flex items-center gap-2 text-4xl leading-none font-extrabold tabular-nums sm:text-5xl lg:justify-end"
+								className="auction-bid-in flex items-center gap-2 font-display font-extrabold text-4xl tabular-nums leading-none sm:text-5xl lg:justify-end"
 								key={auction.bidCount}
 							>
 								<Coin3D size={40} />
-								{formatCredits(auction.currentBid ?? auction.startPrice)}
+								<Credits cents={auction.currentBid ?? auction.startPrice} />
 								<span className="sr-only"> credits</span>
 							</p>
-							<p className="text-muted-foreground mt-1.5 text-xs">
+							<p className="mt-1.5 text-muted-foreground text-xs">
 								{copy.note}
 							</p>
 						</div>

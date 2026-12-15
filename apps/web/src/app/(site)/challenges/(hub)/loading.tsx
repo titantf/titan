@@ -1,18 +1,42 @@
-import { Skeleton } from "@hype/ui/components/skeleton";
+import { buttonVariants } from "@hype/ui/components/button";
+import { BookOpenIcon } from "lucide-react";
+import Link from "next/link";
 
-import { PageContainer } from "@/components/site/page-header";
+import { ChallengesHub } from "@/components/challenges/challenges-hub";
+import { CommunityCard } from "@/components/challenges/community-card";
+import {
+	SAMPLE_CHALLENGES_HUB,
+	SAMPLE_COMMUNITY,
+} from "@/components/challenges/samples";
+import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { SampleSkeleton } from "@/components/site/skullet";
 
+/**
+ * Challenges while they load: the real header, community card, tabs and
+ * category cards drawn from layout samples, every word hidden behind
+ * Skullet's bars.
+ */
 export default function ChallengesLoading() {
 	return (
-		<PageContainer className="space-y-6">
-			<Skeleton className="h-8 w-48" />
-			<Skeleton className="h-36 w-full rounded-xl" />
-			<Skeleton className="h-9 w-full max-w-xl" />
-			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-				<Skeleton className="h-56 rounded-xl" />
-				<Skeleton className="h-56 rounded-xl" />
-				<Skeleton className="h-56 rounded-xl" />
-			</div>
+		<PageContainer>
+			<SampleSkeleton id="challenges" label="Loading the challenges">
+				<div className="space-y-6">
+					<PageHeader
+						actions={
+							<Link
+								className={buttonVariants({ size: "sm", variant: "outline" })}
+								href="/challenges/law-modules"
+							>
+								<BookOpenIcon /> LAW modules
+							</Link>
+						}
+						description="Browse for new challenges, or check the progress of your existing ones."
+						title="Challenges"
+					/>
+					<CommunityCard data={SAMPLE_COMMUNITY} />
+					<ChallengesHub initial={SAMPLE_CHALLENGES_HUB} />
+				</div>
+			</SampleSkeleton>
 		</PageContainer>
 	);
 }

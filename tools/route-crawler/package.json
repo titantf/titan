@@ -1,0 +1,14 @@
+{
+  "name": "hype-route-crawler",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check-types": "tsc --noEmit -p .",
+    "crawl:api": "bun src/cli.ts api",
+    "crawl:list": "bun src/cli.ts list",
+    "crawl:pages": "bun src/cli.ts pages",
+    "crawl:perf": "bun src/cli.ts perf",
+    "lint": "biome check .",
+    "test": "bun test"
+  }
+}

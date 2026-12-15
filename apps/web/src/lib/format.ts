@@ -1,24 +1,34 @@
-const compact = new Intl.NumberFormat("en-US", {
-	maximumFractionDigits: 1,
-	notation: "compact",
-});
-const integer = new Intl.NumberFormat("en-US");
+import {
+	compactCents,
+	compactNumber,
+	fullCents,
+	fullNumber,
+} from "@hype/contracts/number-format";
+
+import { type DateInput, safeDateFormat, validDate } from "./utc";
 
 /**
- * Credits are integer cents → "$12.34" (legacy "$X Titan Credits"). Pass
+ * Credits are integer cents. Below $10K the full amount with cents ("$435.65"),
+ * from $10K up short ("$12.3K"): see `@hype/contracts/number-format`. Pass
  * `{ unit: true }` ("$12.34 credits") where credits share a view with real
  * money amounts, so the two can't be mistaken for each other.
  */
 export const formatCredits = (
 	cents: number,
 	{ unit = false }: { unit?: boolean } = {}
-): string =>
-	`$${(cents / 100).toLocaleString("en-US", {
-		maximumFractionDigits: 2,
-		minimumFractionDigits: 2,
-	})}${unit ? " credits" : ""}`;
+): string => `${compactCents(cents)}${unit ? " credits" : ""}`;
 
-export const formatNumber = (value: number): string => integer.format(value);
+/** The exact credits amount ("$97,641.20"), for tooltips and receipts. */
+export const formatCreditsFull = (
+	cents: number,
+	{ unit = false }: { unit?: boolean } = {}
+): string => `${fullCents(cents)}${unit ? " credits" : ""}`;
+
+/** Counts, XP, scores: "9,999", then "12.3K", "4.5M" from 10,000 up. */
+export const formatNumber = (value: number): string => compactNumber(value);
+
+/** The exact count ("234,645,000"), for tooltips and accessible labels. */
+export const formatNumberFull = (value: number): string => fullNumber(value);
 
 /**
  * Real money in major units of an ISO currency → "$12.34" (USD), "SGD 12.34".
@@ -44,7 +54,8 @@ export function formatMoney(
 		})} ${code}`;
 	}
 }
-export const formatCompact = (value: number): string => compact.format(value);
+/** Same rule as `formatNumber` (kept for older call sites). */
+export const formatCompact = (value: number): string => compactNumber(value);
 
 const KIB = 1024;
 const MIB = 1024 * KIB;
@@ -77,8 +88,12 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 ];
 
 /** "3 minutes ago" */
-export function timeAgo(date: string | number | Date): string {
-	const seconds = (new Date(date).getTime() - Date.now()) / 1000;
+export function timeAgo(date: DateInput): string {
+	const at = validDate(date);
+	if (!at) {
+		return "";
+	}
+	const seconds = (at.getTime() - Date.now()) / 1000;
 	for (const [unit, size] of UNITS) {
 		if (Math.abs(seconds) >= size || unit === "second") {
 			return rtf.format(Math.round(seconds / size), unit);
@@ -113,37 +128,57 @@ export function percentShares(counts: readonly number[]): number[] {
 	return shares;
 }
 
-type DateInput = string | number | Date | null | undefined;
-
-const DATE = new Intl.DateTimeFormat("en-US", {
-	day: "numeric",
-	month: "short",
-	year: "numeric",
-});
-const DATE_TIME = new Intl.DateTimeFormat("en-US", {
-	day: "numeric",
-	hour: "numeric",
-	minute: "2-digit",
-	month: "short",
-	year: "numeric",
-});
+const DATE = safeDateFormat(
+	new Intl.DateTimeFormat("en-US", {
+		day: "numeric",
+		month: "short",
+		year: "numeric",
+	})
+);
+const DATE_TIME = safeDateFormat(
+	new Intl.DateTimeFormat("en-US", {
+		day: "numeric",
+		hour: "numeric",
+		minute: "2-digit",
+		month: "short",
+		year: "numeric",
+	})
+);
+const DATE_UTC = safeDateFormat(
+	new Intl.DateTimeFormat("en-US", {
+		day: "numeric",
+		month: "short",
+		timeZone: "UTC",
+		year: "numeric",
+	}),
+	""
+);
 
 /**
  * "Mar 4, 2026" in the viewer's time zone — one locale for every page (never
  * a bare `toLocaleDateString()`, which follows the browser). Empty → "—".
  */
 export const formatDate = (value: DateInput): string =>
-	value || value === 0 ? DATE.format(new Date(value)) : "—";
+	value ? DATE.format(value) : "—";
 
 /** "Mar 4, 2026, 3:07 PM" (see `formatDate`). Empty → "—". */
 export const formatDateTime = (value: DateInput): string =>
-	value || value === 0 ? DATE_TIME.format(new Date(value)) : "—";
+	value ? DATE_TIME.format(value) : "—";
+
+/**
+ * "Mar 4, 2026" on Titan's clock (UTC), for dates the server renders: the
+ * server and every browser print the same day, so hydration matches (a
+ * viewer's own zone would turn Jun 29 into Jun 30 in the browser and throw
+ * React #418). No date → "".
+ */
+export const formatDayUtc = (value: DateInput): string =>
+	DATE_UTC.format(value);
 
 const plural = new Intl.PluralRules("en-US");
 
-/** Shared plural label: (1, "item") → "1 item", (1200, "item") → "1,200 items". */
+/** Shared plural label: (1, "item") → "1 item", (1200, "item") → "1,200 items", (12_400, "item") → "12.4K items". */
 export function countLabel(n: number, one: string, other = `${one}s`): string {
-	return `${integer.format(n)} ${plural.select(n) === "one" ? one : other}`;
+	return `${compactNumber(n)} ${plural.select(n) === "one" ? one : other}`;
 }
 
 /** Countdown clock "m:ss" of a duration in ms, never below "0:00" (75_400 is "1:15"). */

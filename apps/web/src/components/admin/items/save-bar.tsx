@@ -1,7 +1,9 @@
 "use client";
 
-import type { StaffItemFieldChange } from "@hype/contracts/staff-item-registry";
-import { STAFF_ITEM_FIELD_BY_KEY } from "@hype/contracts/staff-item-registry";
+import {
+	STAFF_ITEM_FIELD_BY_KEY,
+	type StaffItemFieldChange,
+} from "@hype/contracts/staff-item-registry";
 import { Button } from "@hype/ui/components/button";
 import { Spinner } from "@hype/ui/components/spinner";
 import { RotateCcwIcon, SaveIcon } from "lucide-react";
@@ -55,13 +57,13 @@ export function SaveBar({
 	const dirty = changes.length > 0;
 	return (
 		<div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 pb-3 md:bottom-0">
-			<div className="bg-popover/95 ring-foreground/10 flex flex-col gap-3 rounded-xl p-3 shadow-lg ring-1 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+			<div className="flex flex-col gap-3 rounded-xl bg-popover/95 p-3 shadow-lg ring-1 ring-foreground/10 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
 				<p
 					aria-live="polite"
 					className={
 						problem
-							? "text-warning min-w-0 text-sm"
-							: "text-muted-foreground min-w-0 text-sm"
+							? "min-w-0 text-sm text-warning"
+							: "min-w-0 text-muted-foreground text-sm"
 					}
 					role="status"
 				>

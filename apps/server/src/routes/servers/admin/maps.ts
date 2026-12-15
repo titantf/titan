@@ -9,8 +9,9 @@ import {
 import { NewMapModel } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../../lib/http";
+
 import {
+	type AppEnv,
 	badRequest,
 	HttpError,
 	notFound,
@@ -50,7 +51,7 @@ const mapPatchSchema = z
 	.object({
 		map: z.string().trim().regex(MAP_NAME_RE, MAP_NAME_HINT).optional(),
 		thumbnailUrl: z
-			.union([z.url({ protocol: /^https$/u }).max(500), z.literal("")])
+			.union([z.url({ protocol: /^https$/ }).max(500), z.literal("")])
 			.optional(),
 	})
 	.refine((v) => v.map !== undefined || v.thumbnailUrl !== undefined, {

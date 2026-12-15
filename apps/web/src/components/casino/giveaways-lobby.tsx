@@ -23,11 +23,11 @@ import { PlusIcon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits, Num } from "@/components/core/num";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { GIVEAWAYS_ACTIVE_KEY, GIVEAWAYS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { Countdown } from "./countdown";
@@ -92,11 +92,11 @@ function GiveawayTable({
 						<TableCell className="text-right font-mono tabular-nums">
 							<span className="inline-flex items-center gap-1">
 								<CreditsIcon className="size-3.5 scale-100" />
-								{formatCredits(g.pot)}
+								<Credits cents={g.pot} />
 							</span>
 						</TableCell>
 						<TableCell className="text-right font-mono tabular-nums">
-							{formatNumber(g.entryCount)}
+							<Num value={g.entryCount} />
 							{g.maxEntries > 0 ? ` / ${formatNumber(g.maxEntries)}` : ""}
 						</TableCell>
 						<TableCell className="pr-6 text-right">
@@ -142,7 +142,7 @@ export function GiveawaysLobby({ initial }: { initial: GiveawayRow[] | null }) {
 				<CardContent className="px-0">
 					<QueryState
 						empty={
-							<p className="text-muted-foreground px-6 py-8 text-center text-sm">
+							<p className="px-6 py-8 text-center text-muted-foreground text-sm">
 								No active giveaways. Be the first to share some items!
 							</p>
 						}
@@ -168,7 +168,7 @@ export function GiveawaysLobby({ initial }: { initial: GiveawayRow[] | null }) {
 				<CardContent className="space-y-3 px-0">
 					<QueryState
 						empty={
-							<p className="text-muted-foreground px-6 py-6 text-center text-sm">
+							<p className="px-6 py-6 text-center text-muted-foreground text-sm">
 								No ended giveaways yet.
 							</p>
 						}

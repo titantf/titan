@@ -59,10 +59,9 @@
 	--tt-out-dur: 50ms;
 	--tt-delay: var(--duration-micro);
 	--tt-scale: var(--scale-small);
-	/* Accordion and collapsible. */
+	/* Collapsible. Accordions and details spring instead (springs.css). */
 	--acc-expand: var(--duration-fast);
 	--acc-collapse: var(--duration-fast);
-	--acc-chevron: var(--duration-fast);
 	--acc-ease: var(--ease-smooth-out);
 	/* Tabs. */
 	--tabs-dur: var(--duration-fast);
@@ -159,7 +158,9 @@
 		transition-duration: var(--panel-close-dur);
 	}
 
-	/* The bottom sheet's and the phone drawer's motion is in sheet-motion.css. */
+	/* On a phone every dialog and alert is a drawer: drawer-phone.css. */
+
+	/* The bottom sheet's motion is in sheet-motion.css. */
 
 	/* A tooltip waits a moment, appears, and leaves at once. Moving from one
 	   trigger to the next (`data-instant`) shows the next one without a wait. */
@@ -182,16 +183,16 @@
 		transition-duration: 0ms;
 	}
 
-	/* A panel that opens to the height of its content: Base UI measures it
-	   into `--accordion-panel-height` or `--collapsible-panel-height`. */
+	/* An accordion panel (accordion.tsx) springs open to the height of its
+	   content, as beui's bouncy accordion does: a little past it, then back.
+	   Base UI measures that height into `--accordion-panel-height`. Closing
+	   springs shut and pulls the rows below up a few px (springs.css). The
+	   answer fades in and out on its own short curve. */
 	.motion-collapse {
-		height: var(
-			--accordion-panel-height,
-			var(--collapsible-panel-height, auto)
-		);
+		height: var(--accordion-panel-height, auto);
 		transition:
-			height var(--acc-expand) var(--acc-ease),
-			opacity var(--acc-expand) var(--acc-ease);
+			height var(--spring-open-dur) var(--spring-open),
+			opacity var(--spring-fade-dur) var(--spring-fade);
 	}
 	.motion-collapse[data-starting-style],
 	.motion-collapse[data-ending-style] {
@@ -199,15 +200,22 @@
 		opacity: 0;
 	}
 	.motion-collapse[data-ending-style] {
-		transition-duration: var(--acc-collapse);
+		transition:
+			height var(--spring-close-dur) var(--spring-close),
+			opacity var(--spring-fade-dur) var(--spring-fade);
 	}
-	/* The chevron of an open panel flips from a "v" to a "^". */
+	/* The header above a closing panel carries its pull (springs.css). */
+	[data-slot="accordion-item"] > :has(+ .motion-collapse[data-ending-style]) {
+		animation: spring-close-pull var(--spring-close-dur) linear;
+	}
+	/* The chevron of an open panel turns from a "v" to a "^" on a spring. */
 	.motion-chevron {
-		transition: scale var(--acc-chevron) var(--acc-ease);
+		transition: rotate var(--spring-chevron-dur) var(--spring-chevron);
 	}
 	[aria-expanded="true"] > .motion-chevron,
-	[data-panel-open] > .motion-chevron {
-		scale: 1 -1;
+	[data-panel-open] > .motion-chevron,
+	.motion-details[open] > summary > .motion-chevron {
+		rotate: 180deg;
 	}
 
 	/* The tab bar's one marker slides to the active tab (tabs.tsx): a pill
@@ -374,13 +382,51 @@
 }
 
 /*
+ * A hand-rolled `details` disclosure with `motion-details` springs open and
+ * shut like an accordion panel. The browser animates `::details-content`
+ * to its `auto` height (interpolate-size); its content clips only while it
+ * moves, as a collapsible's does. Browsers without interpolate-size open
+ * and close it at once, as before.
+ */
+@supports (interpolate-size: allow-keywords) {
+	@layer components {
+		.motion-details {
+			interpolate-size: allow-keywords;
+		}
+		/* flow-root keeps the content's top margin (`mt-3` and the like)
+		   inside the moving box, so it grows with it instead of jumping. */
+		.motion-details::details-content {
+			display: flow-root;
+			block-size: 0;
+			overflow-y: clip;
+			opacity: 0;
+			transition:
+				block-size var(--spring-close-dur) var(--spring-close),
+				opacity var(--spring-fade-dur) var(--spring-fade),
+				overflow var(--spring-close-dur) step-start allow-discrete,
+				content-visibility var(--spring-close-dur) allow-discrete;
+		}
+		.motion-details[open]::details-content {
+			block-size: auto;
+			overflow-y: visible;
+			opacity: 1;
+			transition:
+				block-size var(--spring-open-dur) var(--spring-open),
+				opacity var(--spring-fade-dur) var(--spring-fade),
+				overflow var(--spring-open-dur) step-end allow-discrete,
+				content-visibility var(--spring-open-dur) allow-discrete;
+		}
+	}
+}
+
+/*
  * Once the tab bar has its sliding marker, the tabs stop drawing their own
  * active fill and underline (they keep them until then, so the server's
  * first paint already shows the active tab). Outside the layers, so it wins
  * over the utilities in tabs.tsx.
  */
 [data-slot="tabs-list"]:has(> [data-slot="tabs-indicator"])
-	[data-slot="tabs-trigger"] {
+[data-slot="tabs-trigger"] {
 	--tw-shadow: 0 0 #0000;
 	background-color: transparent;
 }

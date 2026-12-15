@@ -1,23 +1,35 @@
 // Guild mutations on ranks: promote and demote, hand over, kick, leave and
 // disband (owner and staff). Every rank check goes through ./guards (see the
 // permission model there).
-import type { GuildRank } from "@hype/contracts/guilds-limits";
-import { canKickRank, guildCan } from "@hype/contracts/guilds-limits";
-import { GuildMemberModel, GuildModel, GuildPendingModel } from "@hype/db";
+import {
+	canKickRank,
+	type GuildRank,
+	guildCan,
+} from "@hype/contracts/guilds-limits";
+import {
+	GuildContractWeekModel,
+	GuildMemberModel,
+	GuildModel,
+	GuildPendingModel,
+} from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { clearCache } from "../stats/cache";
 import type { GuildLean } from "./dto";
 import { GuildError, guildChanged, rankTooLow } from "./errors";
-import type { GuildActor, ObjectId, Session } from "./guards";
 import {
+	type GuildActor,
 	loadGuildByTag,
 	notifyAll,
+	type ObjectId,
 	oid,
 	opts,
 	removeMember,
 	requireMember,
+	requireOtherAccount,
 	requireRank,
+	type Session,
+	sameAccount,
 	targetMember,
 } from "./guards";
 import { afterMembershipChange, GUILD_LIST_CACHE } from "./stats";
@@ -71,10 +83,13 @@ export async function transferOwnership(
 	await withTransaction(async (session) => {
 		const guild = await loadGuildByTag(tag, session);
 		const self = await requireRank(guild, actor.id, "transfer", session);
-		if (userId === actor.id) {
+		// Compared as ObjectIds: an upper-case spelling of the owner's own id
+		// would otherwise demote the owner and leave the guild without one.
+		if (sameAccount(userId, actor.id)) {
 			throw new GuildError(400, "ALREADY_OWNER", "You already own this guild.");
 		}
 		const target = await targetMember(guild, userId, session);
+		requireOtherAccount(self, target);
 		const owner = await GuildModel.updateOne(
 			{ _id: guild._id, ownerId: oid(actor.id) },
 			{ $set: { ownerId: target.userId } },
@@ -124,7 +139,7 @@ export async function kickMember(
 	const guild = await withTransaction(async (session) => {
 		const f = await loadGuildByTag(tag, session);
 		const self = await requireMember(f, actor.id, session);
-		if (userId === actor.id) {
+		if (sameAccount(userId, actor.id)) {
 			throw new GuildError(
 				400,
 				"CANNOT_KICK_SELF",
@@ -177,7 +192,8 @@ export async function leaveGuild(
 /* --------------------------------- disband -------------------------------- */
 
 /**
- * Delete a guild with its members and pending rows, and tell the members.
+ * Delete a guild with its members, pending rows and picked contract weeks,
+ * and tell the members.
  * Shared by the owner route and the staff route; the caller has checked the
  * right to do it (`ownerId` guards the owner path again inside).
  */
@@ -203,6 +219,10 @@ export async function deleteGuild(
 	}
 	await GuildMemberModel.deleteMany({ guildId: guild._id }, opts(session));
 	await GuildPendingModel.deleteMany({ guildId: guild._id }, opts(session));
+	await GuildContractWeekModel.deleteMany(
+		{ guildId: guild._id },
+		opts(session)
+	);
 	await notifyAll(
 		members
 			.filter((m) => String(m.userId) !== ownerId)

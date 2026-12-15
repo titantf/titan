@@ -26,8 +26,12 @@ import { toast } from "@/lib/toast";
 import { fail, ListError } from "../content/parts";
 import { EmptyState, Panel } from "../kit/surface";
 import { CategoryDialog } from "./category-dialog";
-import type { CategoryDraft } from "./category-form";
-import { moved, nextPriority, toBody } from "./category-form";
+import {
+	type CategoryDraft,
+	moved,
+	nextPriority,
+	toBody,
+} from "./category-form";
 import { SAMPLE_CATEGORIES } from "./category-sample";
 import { FORUM_KEY, FORUM_STAFF_API } from "./forum-shared";
 import {
@@ -66,22 +70,22 @@ function CategoryRow({
 }) {
 	const described = category.description !== "No description.";
 	return (
-		<li className="even:bg-tint flex items-center gap-3 px-3 py-2.5">
+		<li className="flex items-center gap-3 px-3 py-2.5 even:bg-tint">
 			<span
 				aria-hidden
-				className="bg-muted-foreground size-4 shrink-0 rounded-full"
+				className="size-4 shrink-0 rounded-full bg-muted-foreground"
 				style={{ backgroundColor: hexColor(category.color) }}
 			/>
 			<div className="min-w-0 flex-1">
 				<p className="truncate font-medium">{category.name}</p>
-				<p className="text-muted-foreground line-clamp-2 text-sm break-words">
+				<p className="line-clamp-2 break-words text-muted-foreground text-sm">
 					{described ? category.description : "No description"}
 				</p>
 				<p className="text-muted-foreground text-xs tabular-nums sm:hidden">
 					{countLabel(category.threadCount, "thread")}
 				</p>
 			</div>
-			<span className="text-muted-foreground hidden shrink-0 text-sm tabular-nums sm:block">
+			<span className="hidden shrink-0 text-muted-foreground text-sm tabular-nums sm:block">
 				{countLabel(category.threadCount, "thread")}
 			</span>
 			{canManage ? (
@@ -210,7 +214,7 @@ export function CategoriesView({ canManage }: { canManage: boolean }) {
 	return (
 		<>
 			<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-				<p className="text-muted-foreground max-w-prose text-sm">
+				<p className="max-w-prose text-muted-foreground text-sm">
 					{canManage
 						? "Players pick up to three categories for a thread. The order here is the order they see."
 						: "Players pick up to three categories for a thread. Admins add, edit and reorder them."}

@@ -1,7 +1,7 @@
 import { ArrowUpCircleIcon, PinIcon, SwordsIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { formatNumber } from "@/lib/format";
+import { LevelNum, Num } from "@/components/core/num";
 
 import { MedalDisc, Panel, PlayerFace } from "../parts";
 import type { ActivityEntry } from "../types";
@@ -20,7 +20,7 @@ function entryParts(entry: ActivityEntry): {
 				text: (
 					<>
 						<b className="font-semibold">{entry.player.name}</b> added{" "}
-						{formatNumber(entry.amount)} {entry.unit} to {entry.contract}
+						<Num value={entry.amount} /> {entry.unit} to {entry.contract}
 					</>
 				),
 			};
@@ -60,8 +60,10 @@ function entryParts(entry: ActivityEntry): {
 				icon: <ArrowUpCircleIcon aria-hidden="true" className={ICON} />,
 				text: (
 					<>
-						<b className="font-semibold">Level {entry.level}</b>: {entry.unlock}{" "}
-						unlocked
+						<b className="font-semibold">
+							Level <LevelNum value={entry.level} />
+						</b>
+						: {entry.unlock} unlocked
 					</>
 				),
 			};
@@ -115,7 +117,7 @@ export function ActivityLog({
 								<p className="min-w-0 flex-1 leading-snug">
 									{text}
 									<time
-										className="text-muted-foreground block text-xs"
+										className="block text-muted-foreground text-xs"
 										dateTime={entry.at}
 									>
 										{ago(entry.at, now)}

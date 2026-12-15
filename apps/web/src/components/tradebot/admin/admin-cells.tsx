@@ -17,7 +17,7 @@ export function PlayerCell({ row }: { row: AdminKeyOrder | AdminKeyPayment }) {
 	return (
 		<>
 			<div className="font-medium">{row.user.name || "—"}</div>
-			<div className="text-muted-foreground font-mono text-xs">
+			<div className="font-mono text-muted-foreground text-xs">
 				{row.steamId}
 			</div>
 		</>

@@ -11,14 +11,16 @@ import type {
 	VisibilityResult,
 } from "@hype/contracts/tf2-trading/moderation";
 import { MAX_MODERATION_REASON } from "@hype/contracts/tf2-trading/moderation";
-import type { Tf2CommentDoc, Tf2PostDoc, Tf2ReportDoc } from "@hype/db";
 import {
+	type Tf2CommentDoc,
+	type Tf2PostDoc,
+	type Tf2ReportDoc,
 	Tf2TradeCommentModel,
 	Tf2TradePostModel,
 	Tf2TradeReportModel,
 } from "@hype/db";
-import type { TradingActor } from "../access";
-import { requireModerator } from "../access";
+
+import { requireModerator, type TradingActor } from "../access";
 import { markDeleted, setCommentHidden } from "../comments/comment-service";
 import { assertPlainText, notFound } from "../errors";
 import { assertMaxLength } from "../limits";

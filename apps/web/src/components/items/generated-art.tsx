@@ -1,5 +1,4 @@
-import type { ReactNode } from "react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
 /**
  * Item art built from the item's own data, for the item types that share one
@@ -37,9 +36,9 @@ const GENERIC_ART: Record<string, GeneratedArtKind> = {
 };
 
 /** "/assets/images/…", "assets/images/…" and "images/…" all match. */
-const LEADING = /^\/*(?:assets\/)?/u;
-const WORD_SPLIT = /[\s\-–:]+/u;
-const HAS_LETTER = /[a-z0-9]/iu;
+const LEADING = /^\/*(?:assets\/)?/;
+const WORD_SPLIT = /[\s\-–:]+/;
+const HAS_LETTER = /[a-z0-9]/i;
 
 /** The drawn kind for a legacy image path, or null when it has its own art. */
 export function generatedArtKind(
@@ -73,9 +72,8 @@ function hash(text: string): number {
 	return h;
 }
 
-const HEX = /^#?(?<hex>[0-9a-f]{6})$/iu;
-const RGB =
-	/^[Rr][Gg][Bb]\(\s*(?<red>\d+)[\s,]+(?<green>\d+)[\s,]+(?<blue>\d+)\s*\)$/u;
+const HEX = /^#?([0-9a-f]{6})$/i;
+const RGB = /^rgb\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*\)$/i;
 
 /** "#aabbcc", "aabbcc" or "rgb(r g b)" to "#aabbcc"; anything else to null. */
 function parseHex(value: string | undefined): string | null {

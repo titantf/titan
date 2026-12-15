@@ -10,8 +10,7 @@
 //
 // Naming: legacy `job*` tables become `Contract*` models so they never clash
 // with the scheduler's core `JobRun` model / `job_runs` collection.
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { exemptLegacy, legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
@@ -392,9 +391,17 @@ export const progressionLegacyTableMap = {
 	},
 	job_run: {
 		collection: "contract_runs",
+		// Game plugin columns (titan/contract/accept.sp, complete.sp): the dates
+		// are unix seconds (converted by the import rule), `status` stays in
+		// legacyExtra (0 open, 1 complete, 2 rewarded, 3 abandoned, 4 overdue)
+		// and only the game backfill opens the runs still open at cutover.
 		fields: {
+			accepted: "acceptedAt",
+			completed: "completedAt",
 			id: "legacyId",
 			job_id: "contractId",
+			score: "score",
+			steamid: "steamId", // Steam3 → SteamID64; no userId (set when opened)
 		},
 		model: "ContractRun",
 		refs: { job_id: "Contract" },

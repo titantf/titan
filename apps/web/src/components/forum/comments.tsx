@@ -1,20 +1,28 @@
 "use client";
 
+import { compactNumber, fullNumber } from "@hype/contracts/number-format";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import type { InfiniteData } from "@tanstack/react-query";
 import {
+	type InfiniteData,
 	useInfiniteQuery,
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
 import { FlagIcon, LockIcon, ReplyIcon, Trash2Icon, XIcon } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import {
+	ComposerReply,
+	useComposer,
+} from "@/components/composer/composer-context";
+import { requestComposerReply } from "@/components/composer/composer-events";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
+import { Num } from "@/components/core/num";
+import { MoreSkeleton } from "@/components/site/load-more";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SIDE_TITLE } from "@/components/site/section-title";
-import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { SignInRequired } from "@/components/site/sign-in-required";
 import { CommentBox, CommentBoxActions } from "@/components/social/comment-box";
 import { LikeHeart } from "@/components/social/like-heart";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
@@ -28,8 +36,12 @@ import { toast } from "@/lib/toast";
 import { AuthorChip } from "./author-chip";
 import { ForumMarkdown } from "./forum-markdown";
 import { MarkdownEditor } from "./markdown-editor";
-import type { CommentItem, CreateCommentResponse } from "./types";
-import { COMMENTS_PAGE_SIZE, rewardMessage } from "./types";
+import {
+	COMMENTS_PAGE_SIZE,
+	type CommentItem,
+	type CreateCommentResponse,
+	rewardMessage,
+} from "./types";
 
 export const commentsKey = (threadId: string) =>
 	["forum", "thread", threadId, "comments"] as const;
@@ -105,7 +117,7 @@ function CommentCard({
 				<span className="text-muted-foreground">
 					<RelativeTime date={comment.createdAt} withTitle />
 				</span>
-				<div className="text-muted-foreground ml-auto flex items-center gap-0.5">
+				<div className="ml-auto flex items-center gap-0.5 text-muted-foreground">
 					<Button
 						aria-label={liked ? "Unlike" : "Like"}
 						aria-pressed={liked}
@@ -122,7 +134,8 @@ function CommentCard({
 					>
 						<LikeHeart className="size-3.5" liked={liked} />
 						<RollingNumber
-							format={(n) => (n > 0 ? String(n) : "")}
+							format={(n) => (n > 0 ? compactNumber(n) : "")}
+							full={(n) => (n > 0 ? fullNumber(n) : "")}
 							value={likes}
 						/>
 					</Button>
@@ -165,7 +178,7 @@ function CommentCard({
 			</header>
 			<ForumMarkdown html={comment.html} />
 			{comment.replies.length > 0 ? (
-				<div className="bg-tint mb-3 ml-3 rounded-xl px-4">
+				<div className="mb-3 ml-3 rounded-xl bg-tint px-4">
 					{comment.replies.map((r) => (
 						<CommentCard
 							comment={r}
@@ -194,6 +207,8 @@ function Composer({
 	onPosted: (comment: CommentItem) => void;
 }) {
 	const [content, setContent] = useState("");
+	// In the page's floating composer, its errors show there, not as toasts.
+	const bar = useComposer();
 	const form = useFormErrors();
 	const invalidateMe = useInvalidateMe();
 	const attempt = useAttemptKey();
@@ -206,9 +221,17 @@ function Composer({
 				{ idempotencyKey: attempt.keyFor({ body, threadId }) }
 			);
 		},
-		onError: (error) => toast.error(errorMessage(error)),
+		onError: (error) => {
+			if (bar) {
+				bar.dispatch({ error: errorMessage(error), type: "failed" });
+			} else {
+				toast.error(errorMessage(error));
+			}
+		},
+		onMutate: () => bar?.dispatch({ type: "submit" }),
 		onSuccess: (r) => {
 			attempt.reset();
+			bar?.dispatch({ type: "sent" });
 			setContent("");
 			onCancelReply();
 			onPosted(r.comment);
@@ -230,7 +253,7 @@ function Composer({
 	});
 	// The Home composer's card, with the forum's own hotbar inside it.
 	return (
-		<CommentBox id="reply">
+		<CommentBox compact={bar !== null} id="reply">
 			<form
 				noValidate
 				onSubmit={form.onSubmit(
@@ -241,10 +264,10 @@ function Composer({
 				)}
 			>
 				{replyTo ? (
-					<div className="text-muted-foreground flex items-center gap-1.5 pt-1 text-xs">
+					<div className="flex items-center gap-1.5 pt-1 text-muted-foreground text-xs">
 						<ReplyIcon className="size-3.5" />
 						Replying to{" "}
-						<span className="text-foreground font-medium">
+						<span className="font-medium text-foreground">
 							{replyTo.author.name}
 						</span>
 						<Button
@@ -286,6 +309,7 @@ function Composer({
 					onChange={(v) => {
 						setContent(v);
 						form.clear(REPLY_INPUT_ID);
+						bar?.dispatch({ type: "edit" });
 					}}
 					placeholder="Write a reply…"
 					value={content}
@@ -313,6 +337,11 @@ export function ThreadComments({
 	onChanged: () => void;
 }) {
 	const queryClient = useQueryClient();
+	// The thread page's floating composer holds the reply box (and the
+	// sign-in); without one, they sit under the replies.
+	const bar = useComposer();
+	const inComposer = (node: ReactNode) =>
+		bar ? <ComposerReply>{node}</ComposerReply> : node;
 	const [replyTo, setReplyTo] = useState<CommentItem | null>(null);
 	// Top-level comments posted here that are not on a loaded page yet (a long
 	// thread's newest comments live on its last page).
@@ -352,6 +381,10 @@ export function ThreadComments({
 	};
 	const startReply = (c: CommentItem) => {
 		setReplyTo(c);
+		if (bar) {
+			requestComposerReply();
+			return;
+		}
 		document
 			.querySelector("#reply")
 			?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
@@ -360,12 +393,12 @@ export function ThreadComments({
 	return (
 		<section className="space-y-4">
 			<h2 className={SIDE_TITLE}>
-				{total} {total === 1 ? "reply" : "replies"}
+				<Num value={total} /> {total === 1 ? "reply" : "replies"}
 			</h2>
 			{items.length > 0 ? (
 				<div className="space-y-2">
 					{items.map((c) => (
-						<div className="bg-card rounded-2xl px-4" key={c.id}>
+						<div className="rounded-2xl bg-card px-4" key={c.id}>
 							<CommentCard
 								comment={c}
 								onChanged={refresh}
@@ -376,41 +409,47 @@ export function ThreadComments({
 					))}
 				</div>
 			) : null}
-			{comments.hasNextPage ? (
+			{comments.isFetchingNextPage ? (
+				<MoreSkeleton
+					className="h-16 rounded-xl"
+					label="Loading more replies"
+				/>
+			) : null}
+			{comments.hasNextPage && !comments.isFetchingNextPage ? (
 				<Button
 					className="w-full"
 					data-testid="comments-load-more"
-					disabled={comments.isFetchingNextPage}
 					onClick={() => comments.fetchNextPage()}
 					variant="outline"
 				>
-					{comments.isFetchingNextPage
-						? "Loading…"
-						: `Load more replies (${Math.max(total - loaded.length, 0)} more)`}
+					{`Load more replies (${Math.max(total - loaded.length, 0)} more)`}
 				</Button>
 			) : null}
-			{canComment ? (
-				<Composer
-					onCancelReply={() => setReplyTo(null)}
-					onPosted={onPosted}
-					replyTo={replyTo}
-					threadId={threadId}
-				/>
-			) : null}
+			{canComment
+				? inComposer(
+						<Composer
+							onCancelReply={() => setReplyTo(null)}
+							onPosted={onPosted}
+							replyTo={replyTo}
+							threadId={threadId}
+						/>
+					)
+				: null}
 			{locked ? (
-				<p className="bg-card text-muted-foreground flex items-center gap-2 rounded-2xl p-4 text-sm">
+				<p className="flex items-center gap-2 rounded-2xl bg-card p-4 text-muted-foreground text-sm">
 					<LockIcon className="size-4" />
 					This thread is locked. No further replies allowed.
 				</p>
 			) : null}
-			{signedIn ? null : (
-				<div className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 text-sm">
-					<span className="text-muted-foreground">
-						Sign in with Steam to reply.
-					</span>
-					<SteamSignInButton />
-				</div>
-			)}
+			{signedIn || locked
+				? null
+				: inComposer(
+						<SignInRequired
+							action="reply"
+							description="Sign in with Steam to reply."
+							variant="bar"
+						/>
+					)}
 		</section>
 	);
 }

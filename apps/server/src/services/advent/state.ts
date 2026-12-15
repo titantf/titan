@@ -17,16 +17,16 @@ import {
 import { AdventClaimModel } from "@hype/db";
 
 import { getActiveBan } from "../core/bans";
-import type { CalendarDoc } from "./calendar";
-import { currentCalendar } from "./calendar";
+import { type CalendarDoc, currentCalendar } from "./calendar";
 import { playedOn, totalPlaySeconds } from "./playtime";
-import type { PartLike } from "./rules";
 import {
 	baseDoorState,
 	calendarPhase,
 	firstDate,
 	lastDate,
+	lastDoor,
 	nextDoorAt,
+	type PartLike,
 	snowOpen,
 	snowStanding,
 	snowWindow,
@@ -176,6 +176,10 @@ export async function buildState(
 		doors,
 		firstDate: firstDate(cal),
 		lastDate: lastDate(cal),
+		lastDoorPlusMonths: (lastDoor(cal)?.reward ?? []).reduce(
+			(sum, part) => sum + (part.kind === "plus" ? (part.amount ?? 0) : 0),
+			0
+		),
 		liveAt: cal.liveAt.toISOString(),
 		nextDoorAt: next ? next.toISOString() : null,
 		phase,

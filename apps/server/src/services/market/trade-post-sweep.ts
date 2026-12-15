@@ -4,12 +4,10 @@
 import { TRADE_POST_EXPIRY_DAYS } from "@hype/contracts/trade-post-limits";
 import { TradePostModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import type { StaffActor } from "../admin/logs";
-import { logStaffAction } from "../admin/logs";
-import type { Id } from "./common";
-import { MarketError, notify, toObjectId } from "./common";
-import type { PostLean } from "./trade-post-views";
-import { everyItemGone, goneItems } from "./trade-post-views";
+
+import { logStaffAction, type StaffActor } from "../admin/logs";
+import { type Id, MarketError, notify, toObjectId } from "./common";
+import { everyItemGone, goneItems, type PostLean } from "./trade-post-views";
 import { closeUpdate } from "./trade-post-write";
 
 const postHref = (post: Pick<PostLean, "code">) => `/market/posts/${post.code}`;
@@ -34,7 +32,6 @@ export async function expirePosts(now = new Date(), batch = 200) {
 		}
 		for (const { _id } of due) {
 			// biome-ignore lint/performance/noAwaitInLoops: one small transaction per post keeps the sweep idempotent
-			// biome-ignore lint/suspicious/noLoopFunc: the transaction is awaited inside this iteration, so the counter is never read stale
 			await withTransaction(async (session) => {
 				const post = await TradePostModel.findOneAndUpdate(
 					{ _id, expiresAt: { $lte: now }, status: "open" },

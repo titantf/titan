@@ -12,8 +12,12 @@ import { livePoll } from "@/lib/query-policy";
 
 import { SerialLookup } from "../history/serial-lookup";
 import { ITEMS_KEY } from "../query-keys";
-import type { DropFilters } from "./drop-text";
-import { DROPS_SUMMARY_PATH, dropsHref, parseDropFilters } from "./drop-text";
+import {
+	DROPS_SUMMARY_PATH,
+	type DropFilters,
+	dropsHref,
+	parseDropFilters,
+} from "./drop-text";
 import { DropsFilters } from "./drops-filters";
 import { DropsRiver } from "./drops-river";
 import { DropsSummaryPanel } from "./drops-summary";
@@ -66,7 +70,7 @@ export function DropsView({
 			<DropsSummaryPanel summary={summary} />
 			<section aria-labelledby="drops-latest-title" className="space-y-3">
 				<h2
-					className="font-display text-2xl leading-none font-extrabold uppercase"
+					className="font-display font-extrabold text-2xl uppercase leading-none"
 					id="drops-latest-title"
 				>
 					Latest finds
@@ -80,7 +84,7 @@ export function DropsView({
 				/>
 			</section>
 			{historyOn ? (
-				<section className="bg-card rounded-3xl p-4 sm:p-6">
+				<section className="rounded-3xl bg-card p-4 sm:p-6">
 					<SerialLookup />
 				</section>
 			) : null}

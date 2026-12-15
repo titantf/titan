@@ -19,8 +19,17 @@ export const DOCS_SEARCH_LIMIT = 20;
 /** Longest query the search endpoint accepts; longer ones are cut. */
 export const DOCS_SEARCH_MAX_QUERY = 100;
 
-const QUERY_OR_FRAGMENT = /[?#]/u;
-const WHITESPACE = /\s+/gu;
+/** A search hit, as the search endpoint answers it and the docs menu shows it. */
+export interface DocsSearchHit {
+	/** The page title, heading or sentence that matched, as plain text. */
+	content: string;
+	id: string;
+	type: "heading" | "page" | "text";
+	url: string;
+}
+
+const QUERY_OR_FRAGMENT = /[?#]/;
+const WHITESPACE = /\s+/g;
 
 /** The path of a URL or href without its query string and fragment. */
 function pathOnly(href: string): string {
@@ -75,16 +84,54 @@ export function searchLimit(raw: string | null | undefined): number {
 	return Math.min(value, DOCS_SEARCH_LIMIT);
 }
 
-const MARKDOWN_MARKS =
-	/[*_`~]+|\[(?<linkText>[^\]]*)\]\([^)]*\)|<\/?[a-zA-Z][^>]*>/gu;
+const MARKDOWN_MARKS = /[*_`~]+|\[([^\]]*)\]\([^)]*\)|<\/?[a-zA-Z][^>]*>/g;
 
-/**
- * A search hit as plain text: the index stores Markdown-ish text (bold
- * marks, backticks, links, the odd tag), shown here without the marks.
- */
-export function plainSnippet(content: string): string {
-	return content
+/** Text without its Markdown marks, link targets and tags, on one line. */
+const unmarked = (text: string): string =>
+	text
 		.replace(MARKDOWN_MARKS, (_match, linkText?: string) => linkText ?? "")
 		.replace(WHITESPACE, " ")
 		.trim();
+
+/** The line under a table's header row: only pipes, dashes, colons, spaces. */
+const TABLE_RULE = /^[\s|:-]*-[\s|:-]*$/;
+
+/**
+ * The index keeps a whole table as one hit, pipes and all. Show one row of
+ * it as a sentence ("Jackpot, !jackpot, $0.10 to $5,000"): the first row
+ * with a word of the query, else the first row. Other text passes through.
+ */
+function tableRow(content: string, query: string): string {
+	const lines = content.split("\n");
+	const rule = lines.findIndex((line) => TABLE_RULE.test(line));
+	if (rule < 1 || !lines[rule - 1]?.includes("|")) {
+		return content;
+	}
+	const rows = lines
+		.slice(rule + 1)
+		.filter((line) => line.includes("|"))
+		.map((line) =>
+			line
+				.split("|")
+				.map(unmarked)
+				.filter((cell) => cell.length > 0)
+				.join(", ")
+		);
+	const words = query.toLowerCase().split(" ").filter(Boolean);
+	return (
+		rows.find((row) =>
+			words.some((word) => row.toLowerCase().includes(word))
+		) ??
+		rows[0] ??
+		""
+	);
+}
+
+/**
+ * A search hit as plain text: the index stores Markdown-ish text (bold
+ * marks, backticks, links, tables, the odd tag), shown here without the
+ * marks. Empty when nothing readable is left (a picture, a bare tag).
+ */
+export function plainSnippet(content: string, query = ""): string {
+	return unmarked(tableRow(content, query));
 }

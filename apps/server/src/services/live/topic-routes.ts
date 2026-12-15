@@ -14,6 +14,7 @@
 //   counters nobody watches make no traffic.
 import {
 	ActivityModel,
+	BirthdayGiftModel,
 	CoinflipItemModel,
 	CoinflipModel,
 	CommunityChallengeWeekModel,
@@ -51,8 +52,13 @@ import {
 } from "@hype/db";
 
 import type { LiveHintSpec } from "./hub";
-import type { LiveRoute } from "./mapper";
-import { ADDED_OR_REMOVED, ANY_CHANGE, idOf, keyOf } from "./mapper";
+import {
+	ADDED_OR_REMOVED,
+	ANY_CHANGE,
+	idOf,
+	keyOf,
+	type LiveRoute,
+} from "./mapper";
 
 const nameOf = (model: { collection: { collectionName: string } }): string =>
 	model.collection.collectionName;
@@ -301,6 +307,19 @@ const ownRoutes: LiveRoute[] = [
 		],
 		name: "key-order",
 		needs: ["userId"],
+		operations: ANY_CHANGE,
+	},
+	{
+		collection: nameOf(BirthdayGiftModel),
+		fields: ["state"],
+		hints: (doc) => [
+			{
+				topic: "birthday-gifts",
+				users: [idOf(doc, "senderId"), idOf(doc, "receiverId")],
+			},
+		],
+		name: "birthday-gifts",
+		needs: ["receiverId", "senderId"],
 		operations: ANY_CHANGE,
 	},
 	{

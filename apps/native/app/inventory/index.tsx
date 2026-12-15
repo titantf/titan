@@ -33,7 +33,7 @@ function ItemRow({
 	const foreground = useThemeColor("foreground");
 	const muted = useThemeColor("muted");
 	return (
-		<View className="border-border flex-row items-center border-b">
+		<View className="flex-row items-center border-border border-b">
 			<Pressable
 				accessibilityHint="Shows actions for this item"
 				accessibilityLabel={`${item.name}, ${item.quality}${item.count > 1 ? `, ${item.count} copies` : ""}`}
@@ -46,7 +46,7 @@ function ItemRow({
 				<ItemThumb uri={item.image} />
 				<View className="flex-1">
 					<Text
-						className="text-foreground text-sm font-medium"
+						className="font-medium text-foreground text-sm"
 						numberOfLines={1}
 					>
 						{item.name}
@@ -57,7 +57,7 @@ function ItemRow({
 				</View>
 				<View className="items-end">
 					{item.count > 1 ? (
-						<Text className="text-foreground font-mono text-sm">
+						<Text className="font-mono text-foreground text-sm">
 							×{item.count}
 						</Text>
 					) : null}
@@ -107,7 +107,7 @@ export default function InventoryScreen() {
 
 	return (
 		<FlatList
-			className="bg-background flex-1"
+			className="flex-1 bg-background"
 			data={inventory.items}
 			keyboardShouldPersistTaps="handled"
 			keyExtractor={(item) => item.id}
@@ -153,11 +153,7 @@ export default function InventoryScreen() {
 					/>
 					{first ? (
 						<Text className="text-muted text-xs">
-							{inventoryCountsLabel(
-								first.summary,
-								first.owner.maxSlots,
-								formatNumber
-							)}
+							{inventoryCountsLabel(first.summary, formatNumber)}
 						</Text>
 					) : null}
 				</View>

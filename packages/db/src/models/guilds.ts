@@ -9,6 +9,10 @@
 //   guilds          - one row per guild (name, tag, look, join mode, totals)
 //   guild_members   - one row per member; `userId` is unique (one guild per player)
 //   guild_pending   - open invites (guild -> player) and join requests (player -> guild)
+//   guild_invite_log - invites sent and declined, kept for the invite rate
+//                     limits and the re-invite cooldown (TTL removes them)
+//   guild_contract_weeks - one row per (guild, week): the contracts officers
+//                     picked, the pinned one, and the final bars once closed
 import {
 	GUILD_COLORS,
 	GUILD_EMBLEMS,
@@ -20,8 +24,7 @@ import {
 	GUILD_BASE_SEATS,
 	GUILD_MAX_SEATS,
 } from "@hype/contracts/guilds-rules";
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 
@@ -52,6 +55,13 @@ const guildSchema = new Schema(
 		name: { required: true, type: String },
 		/** Lower-case name: case-insensitive uniqueness. */
 		nameKey: { required: true, type: String, unique: true },
+		/**
+		 * Look-alike key of the name (`guildLookKey` in
+		 * @hype/contracts/guild-keys): unique, so two names that read the same
+		 * cannot both exist. Rows from before the field get it from
+		 * `guilds:backfill-keys` (apps/server).
+		 */
+		nameLookKey: { type: String },
 		ownerId: { ref: "User", required: true, type: ObjectId },
 		/** Sum of the members' play time in seconds (refreshed, see `statsAt`). */
 		playtime: { default: 0, min: 0, type: Number },
@@ -72,8 +82,25 @@ const guildSchema = new Schema(
 		statsAt: { type: Date },
 		/** Upper-case tag (2 to 5 letters or digits), unique; also the page URL. */
 		tag: { required: true, type: String, unique: true },
+		/** Look-alike key of the tag ("T0P" and "TOP" share one); unique like `nameLookKey`. */
+		tagLookKey: { type: String },
 	},
 	{ collection: "guilds", timestamps: true }
+);
+/**
+ * Look-alike uniqueness. Partial (string keys only) so the index builds over
+ * rows from before the fields; the backfill gives those rows their keys.
+ */
+guildSchema.index(
+	{ nameLookKey: 1 },
+	{
+		partialFilterExpression: { nameLookKey: { $type: "string" } },
+		unique: true,
+	}
+);
+guildSchema.index(
+	{ tagLookKey: 1 },
+	{ partialFilterExpression: { tagLookKey: { $type: "string" } }, unique: true }
 );
 /** Leaderboard: GET /api/guilds sorts {score: -1, _id: 1}. */
 guildSchema.index(keys(["score", -1], ["_id", 1]));
@@ -137,3 +164,109 @@ export const GuildPendingModel = defineModel(
 	guildPendingSchema
 );
 export type GuildPending = InferSchemaType<typeof guildPendingSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* GuildInviteLog - invites sent and declined (rate limits, cooldown)         */
+/* -------------------------------------------------------------------------- */
+const guildInviteLogSchema = new Schema(
+	{
+		/** Officer or owner who sent the invite ("sent" rows). */
+		byId: { ref: "User", type: ObjectId },
+		/** Removed by the TTL index after this time (end of the window or cooldown). */
+		expiresAt: { required: true, type: Date },
+		guildId: { ref: "Guild", required: true, type: ObjectId },
+		/** sent: a new invite went out; declined: the player turned it down. */
+		kind: { enum: ["sent", "declined"], required: true, type: String },
+		/** The invited player. */
+		userId: { ref: "User", required: true, type: ObjectId },
+	},
+	{ collection: "guild_invite_log", timestamps: true }
+);
+/** Per-inviter sliding window. */
+guildInviteLogSchema.index(keys(["byId", 1], ["kind", 1], ["createdAt", -1]));
+/** Per-guild sliding window. */
+guildInviteLogSchema.index(
+	keys(["guildId", 1], ["kind", 1], ["createdAt", -1])
+);
+/** Decline cooldown of a (guild, player). */
+guildInviteLogSchema.index(keys(["guildId", 1], ["userId", 1], ["kind", 1]));
+guildInviteLogSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+export const GuildInviteLogModel = defineModel(
+	"GuildInviteLog",
+	guildInviteLogSchema
+);
+export type GuildInviteLog = InferSchemaType<typeof guildInviteLogSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* GuildContractWeek - picked guild contracts of one week                     */
+/* -------------------------------------------------------------------------- */
+const guildContractPickSchema = new Schema(
+	{
+		contractId: { ref: "Contract", required: true, type: ObjectId },
+		/** Contract name when picked (the contract may be renamed or removed later). */
+		name: { default: "", type: String },
+		pickedAt: { required: true, type: Date },
+		/** Officer or owner who picked it. */
+		pickedById: { ref: "User", required: true, type: ObjectId },
+	},
+	{ _id: false }
+);
+
+const guildContractResultSchema = new Schema(
+	{
+		cap: { required: true, type: Number },
+		completed: { required: true, type: Boolean },
+		contractId: { ref: "Contract", required: true, type: ObjectId },
+		contributors: { required: true, type: Number },
+		goal: { required: true, type: Number },
+		medal: { enum: ["bronze", "silver", "gold"], type: String },
+		minimum: { required: true, type: Number },
+		progress: { required: true, type: Number },
+		qualified: { required: true, type: Number },
+		/** Best contributors, counted amounts, highest first. */
+		top: {
+			default: [],
+			type: [
+				new Schema(
+					{
+						amount: { required: true, type: Number },
+						userId: { ref: "User", required: true, type: ObjectId },
+					},
+					{ _id: false }
+				),
+			],
+		},
+	},
+	{ _id: false }
+);
+
+const guildContractWeekSchema = new Schema(
+	{
+		/** Set when the week ended and `results` were frozen. */
+		closedAt: { type: Date },
+		guildId: { ref: "Guild", required: true, type: ObjectId },
+		/** Members the goals are sized for (the count at the first pick). */
+		members: { required: true, type: Number },
+		picks: { default: [], type: [guildContractPickSchema] },
+		/** One of `picks`, or unset. */
+		pinnedContractId: { ref: "Contract", type: ObjectId },
+		/** Final bars per pick, written once when the week closes. */
+		results: { default: [], type: [guildContractResultSchema] },
+		/** Monday 00:00 UTC (guilds-week `weekStart`). */
+		weekStart: { required: true, type: Date },
+	},
+	{ collection: "guild_contract_weeks", timestamps: true }
+);
+/** One row per guild and week. */
+guildContractWeekSchema.index(keys(["guildId", 1], ["weekStart", 1]), {
+	unique: true,
+});
+/** The close job: open weeks that have ended. */
+guildContractWeekSchema.index(keys(["closedAt", 1], ["weekStart", 1]));
+
+export const GuildContractWeekModel = defineModel(
+	"GuildContractWeek",
+	guildContractWeekSchema
+);
+export type GuildContractWeek = InferSchemaType<typeof guildContractWeekSchema>;

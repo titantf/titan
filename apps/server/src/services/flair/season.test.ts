@@ -5,8 +5,12 @@
 // rewarded runs. GET /api/flair/mine reads the progress and writes nothing.
 import { describe, expect, setSystemTime, test } from "bun:test";
 import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
-import type { mongoose } from "@hype/db";
-import { ContractModel, ContractRunModel, FlairUnlockModel } from "@hype/db";
+import {
+	ContractModel,
+	ContractRunModel,
+	FlairUnlockModel,
+	type mongoose,
+} from "@hype/db";
 
 import { makeUser, profileOf, setupTestDb } from "../commerce/test-helpers";
 import { runEventTransaction } from "../game/core/tx";

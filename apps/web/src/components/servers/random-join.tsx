@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import { Card, CardContent } from "@hype/ui/components/card";
 import { Field, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { useQuery } from "@tanstack/react-query";
@@ -10,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
-import { formatDateTime } from "@/lib/format";
+import { countLabel, formatDateTime } from "@/lib/format";
 
 /** Legacy localStorage key: "H\nM\nS". */
 const STORAGE_KEY = "titan_randomserverjoin";
@@ -30,7 +29,10 @@ function readStored(): [number, number, number] {
 	return [0, 30, 0];
 }
 
-/** Legacy randomserver.php: steam://connect to a random server every H:M:S. */
+/**
+ * Hop servers on a timer (legacy randomserver.php): steam://connect to a
+ * random server every H:M:S. Inside the Play page's Random server card.
+ */
 export function RandomJoin() {
 	const { data, error, isPending, refetch } = useQuery({
 		queryFn: () =>
@@ -41,7 +43,7 @@ export function RandomJoin() {
 	});
 	const [time, setTime] = useState<[number, number, number]>([0, 30, 0]);
 	const [running, setRunning] = useState(false);
-	const [log, setLog] = useState<string[]>([]);
+	const [log, setLog] = useState<{ id: number; text: string }[]>([]);
 	const servers = useRef<string[]>([]);
 	servers.current = data?.items.map((i) => i.address) ?? [];
 
@@ -73,7 +75,10 @@ export function RandomJoin() {
 				return;
 			}
 			setLog((prev) => [
-				`[${formatDateTime(Date.now())}] Connecting to ${address}`,
+				{
+					id: (prev[0]?.id ?? 0) + 1,
+					text: `${formatDateTime(Date.now())}: joined ${address}`,
+				},
 				...prev,
 			]);
 			window.location.href = `steam://connect/${address}`;
@@ -105,50 +110,41 @@ export function RandomJoin() {
 	);
 
 	return (
-		<div className="space-y-4">
-			<Card>
-				<CardContent className="space-y-4">
-					<div className="grid grid-cols-3 gap-3">
-						{field(0, "Hours")}
-						{field(1, "Minutes")}
-						{field(2, "Seconds")}
-					</div>
-					<div className="flex items-center justify-between gap-3">
-						<span className="font-mono text-sm">
-							Status:{" "}
-							<span
-								className={running ? "text-success" : "text-muted-foreground"}
-							>
-								{running ? "ON" : "OFF"}
-							</span>
-						</span>
-						<Button
-							disabled={intervalMs < 1000 || servers.current.length === 0}
-							onClick={() => setRunning((r) => !r)}
-							variant={running ? "outline" : "default"}
-						>
-							{running ? <PauseIcon /> : <PlayIcon />}
-							{running ? "Stop interval" : "Start interval"}
-						</Button>
-					</div>
-					{error ? (
-						<QueryError
-							error={error}
-							onRetry={() => refetch()}
-							title="Couldn't load the server pool"
-						/>
-					) : (
-						<p className="text-muted-foreground text-xs">
-							{isPending
-								? "Loading servers…"
-								: `${servers.current.length} servers in the pool.`}
-						</p>
-					)}
-				</CardContent>
-			</Card>
-			<pre className="bg-muted/30 max-h-80 overflow-auto rounded-lg border p-3 font-mono text-xs">
-				{log.length === 0 ? "No connections yet." : log.join("\n")}
-			</pre>
+		<div className="space-y-3">
+			<div className="grid grid-cols-3 gap-2">
+				{field(0, "Hours")}
+				{field(1, "Minutes")}
+				{field(2, "Seconds")}
+			</div>
+			<Button
+				className="w-full"
+				disabled={intervalMs < 1000 || servers.current.length === 0}
+				onClick={() => setRunning((r) => !r)}
+				variant={running ? "secondary" : "outline"}
+			>
+				{running ? <PauseIcon /> : <PlayIcon />}
+				{running ? "Stop hopping" : "Start hopping"}
+			</Button>
+			{error ? (
+				<QueryError
+					error={error}
+					onRetry={() => refetch()}
+					title="Couldn't load the server pool"
+				/>
+			) : (
+				<p className="text-muted-foreground text-xs">
+					{isPending
+						? "Loading servers…"
+						: `${countLabel(servers.current.length, "server")} in the pool. Keep this tab open while it runs.`}
+				</p>
+			)}
+			{log.length > 0 ? (
+				<ol className="max-h-40 space-y-1 overflow-auto rounded-lg bg-muted/50 p-3 text-xs tabular-nums">
+					{log.map((line) => (
+						<li key={line.id}>{line.text}</li>
+					))}
+				</ol>
+			) : null}
 		</div>
 	);
 }

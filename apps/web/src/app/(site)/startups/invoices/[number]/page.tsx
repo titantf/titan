@@ -56,7 +56,7 @@ export default async function InvoicePage({
 				className="mb-3"
 				href={view.canEdit ? "/admin/support/invoices" : "/startups/billing"}
 			>
-				{view.canEdit ? "All invoices" : "Billing"}
+				{view.canEdit ? "All invoices" : "Server invoices"}
 			</BackLink>
 			<PageHeader
 				actions={
@@ -84,7 +84,7 @@ export default async function InvoicePage({
 			{view.pay ? (
 				<Card className="mb-4" size="sm">
 					<CardContent className="flex flex-wrap items-start justify-between gap-3">
-						<p className="text-muted-foreground max-w-md text-sm">
+						<p className="max-w-md text-muted-foreground text-sm">
 							This invoice is unpaid. Pay via PayPal (USD) or a Steam trade
 							offer
 							{view.pay.keys

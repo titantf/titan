@@ -4,26 +4,23 @@ import {
 	CalendarIcon,
 	CastleIcon,
 	CrownIcon,
-	FlagIcon,
 	Gamepad2Icon,
 	HammerIcon,
-	HeartIcon,
 	HouseIcon,
+	MedalIcon,
+	MegaphoneIcon,
 	MessageSquareIcon,
 	MessagesSquareIcon,
-	NewspaperIcon,
 	PackageIcon,
 	PackageOpenIcon,
 	RepeatIcon,
+	ScrollIcon,
 	SearchIcon,
 	ShoppingBagIcon,
 	SmileIcon,
-	SparklesIcon,
 	StoreIcon,
 	SwordsIcon,
-	TargetIcon,
 	TrophyIcon,
-	UserPlusIcon,
 	UsersIcon,
 } from "lucide-react";
 
@@ -76,19 +73,30 @@ export const navGroups: NavGroup[] = [
 			},
 			{
 				// TITAN 2.0 (/titan-2) joins here on launch day: it 404s in
-				// production until its gate in app/(update)/titan-2 goes.
+				// production until its gate in app/(update)/titan-2 goes. The
+				// blog and patch notes are the hub filtered to their type (the
+				// old /blog and /patches lists redirect there).
 				children: [
-					{ href: "/patches", title: "Patch notes" },
+					{
+						href: "/updates?type=blog",
+						keywords: ["news", "articles"],
+						title: "Blog",
+					},
+					{
+						href: "/updates?type=patch",
+						keywords: ["patches", "changelog"],
+						title: "Patch notes",
+					},
 					{
 						href: "/return-of-the-legends",
 						keywords: ["major update", "legends", "update"],
 						title: "Return of the Legends",
 					},
 				],
-				href: "/blog",
-				icon: NewspaperIcon,
-				keywords: ["news", "patches"],
-				title: "Blog",
+				href: "/updates",
+				icon: MegaphoneIcon,
+				keywords: ["news", "blog", "patches", "patch notes"],
+				title: "Updates",
 			},
 			{ href: "/chat", icon: MessageSquareIcon, title: "Chat" },
 			{
@@ -112,6 +120,13 @@ export const navGroups: NavGroup[] = [
 						href: "/titles",
 						keywords: ["title of the day", "region owners"],
 						title: "Titles",
+					},
+					// A tab of the Overall board (was the /couples page); the
+					// command palette lists it, the menus do not.
+					{
+						href: "/leaderboards?tab=couples",
+						keywords: ["couples", "weddings", "marriage"],
+						title: "Couples",
 					},
 				],
 				href: "/leaderboards",
@@ -163,7 +178,7 @@ export const navGroups: NavGroup[] = [
 					},
 					{ href: "/votes", keywords: ["polls"], title: "Votes" },
 					{ auth: true, href: "/workshop/favourites", title: "Favourites" },
-					{ auth: true, href: "/votes/my", title: "My votes" },
+					{ auth: true, href: "/votes?scope=mine", title: "My votes" },
 				],
 				href: "/workshop",
 				icon: HammerIcon,
@@ -179,31 +194,23 @@ export const navGroups: NavGroup[] = [
 				icon: SwordsIcon,
 				title: "Challenges",
 			},
-			// Guilds and factions each wait on an API switch: while it is off
-			// the row is hidden (isNavVisible), so it never leads to a 404.
+			// Guilds wait on an API switch: while it is off the row is hidden
+			// (isNavVisible), so it never leads to a 404. Guilds is a rail
+			// section (PRIMARY_NAV_HREFS) while it is on. Factions are guilds
+			// now (/factions redirects here).
 			{
 				href: "/guilds",
 				icon: CastleIcon,
-				keywords: ["clans", "guild leaderboard"],
+				keywords: [
+					"clans",
+					"guild leaderboard",
+					"guild",
+					"team",
+					"hq",
+					"factions",
+				],
+				newBadge: "guilds",
 				title: "Guilds",
-			},
-			{
-				href: "/factions",
-				icon: FlagIcon,
-				keywords: ["teams", "faction leaderboard"],
-				title: "Factions",
-			},
-			{
-				href: "/lfg",
-				icon: UserPlusIcon,
-				keywords: ["looking for group", "party"],
-				title: "LFG",
-			},
-			{
-				href: "/couples",
-				icon: HeartIcon,
-				keywords: ["weddings", "marriage"],
-				title: "Couples",
 			},
 			{ href: "/emotes", icon: SmileIcon, title: "Emotes" },
 		],
@@ -213,12 +220,6 @@ export const navGroups: NavGroup[] = [
 		items: [
 			{
 				children: [
-					{
-						flag: "wardrobe",
-						href: "/wardrobe",
-						keywords: ["wardrobe", "flair", "taunts", "unusual", "avatar"],
-						title: "Cosmetics",
-					},
 					{ auth: true, href: "/cart", title: "Cart" },
 					{
 						href: "/supply",
@@ -234,6 +235,18 @@ export const navGroups: NavGroup[] = [
 					},
 					{ auth: true, href: "/promotions", title: "Promotions" },
 					{ auth: true, href: "/orders", title: "Orders" },
+					{
+						auth: true,
+						href: "/gems/history",
+						keywords: ["history", "transactions", "xp", "credits", "coins"],
+						title: "Ledger",
+					},
+					{
+						auth: true,
+						href: "/gems/tickets",
+						keywords: ["rewards", "reward tickets", "titan+", "plus"],
+						title: "Reward tickets",
+					},
 				],
 				href: "/shop",
 				icon: ShoppingBagIcon,
@@ -276,13 +289,26 @@ export const navGroups: NavGroup[] = [
 				children: [{ auth: true, href: "/trading/new", title: "New trade" }],
 				href: "/trading",
 				icon: RepeatIcon,
-				keywords: ["trade", "offers"],
-				title: "Trading",
+				keywords: ["trading", "offers"],
+				title: "Trade",
 			},
 			{
 				auth: true,
 				children: [
-					{ auth: true, href: "/loadout", title: "Loadout" },
+					{
+						auth: true,
+						href: "/loadout",
+						keywords: [
+							"wardrobe",
+							"cosmetics",
+							"flair",
+							"stances",
+							"taunts",
+							"unusual",
+							"avatar",
+						],
+						title: "Loadout",
+					},
 					{ auth: true, href: "/collection", title: "Collection" },
 					{ auth: true, href: "/inventory/cards", title: "Cards" },
 					{ auth: true, href: "/chemistry", title: "Chemistry" },
@@ -304,6 +330,11 @@ export const navGroups: NavGroup[] = [
 						keywords: ["tower", "daily game"],
 						title: "The Climb",
 					},
+					{
+						flag: "fortune",
+						href: "/arcade/fortune",
+						title: "Fort Fortune",
+					},
 					{ href: "/arcade/coinflips", title: "Coinflips" },
 					{ href: "/arcade/jackpot", title: "Jackpot" },
 					{ href: "/arcade/lottery", title: "Lottery" },
@@ -315,23 +346,30 @@ export const navGroups: NavGroup[] = [
 						title: "Chests",
 					},
 				],
+				// The casino, crates and arcade kill switch (off for under-18 players).
+				flag: "arcade",
 				href: "/arcade",
 				icon: Gamepad2Icon,
 				keywords: ["casino", "games", "minigame", "climb", "daily game"],
 				newBadge: "arcade",
 				title: "Arcade",
 			},
-			{ href: "/battlepass", icon: SparklesIcon, title: "Battle Pass" },
+			{
+				href: "/battlepass",
+				icon: MedalIcon,
+				keywords: ["battle pass", "tiers", "rewards"],
+				title: "Battle Passes",
+			},
 			{
 				children: [
 					{
-						href: "/quests",
+						href: "/contracts?view=pool",
 						keywords: ["quests", "reported quests"],
 						title: "Quest pool",
 					},
 				],
 				href: "/contracts",
-				icon: TargetIcon,
+				icon: ScrollIcon,
 				keywords: ["quests", "jobs", "side contracts", "campaigns"],
 				title: "Contracts",
 			},

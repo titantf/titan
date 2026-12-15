@@ -8,13 +8,12 @@ import { SAFE_RULES } from "@hype/db";
 import {
 	BUY_GEMS_PER_REFINED,
 	SELL_GEM_CREDIT_CENTS,
-	WITHDRAW_GEMS_PER_REFINED,
 } from "./services/commerce/constants";
 import { calculateLevel, LEVEL_CURVE } from "./services/core/level";
-import type { ServerBoostState } from "./services/game/economy/boosts";
 import {
 	gemsPerDrop,
 	luckyPerCoin,
+	type ServerBoostState,
 	SUPERCHARGE_TIERS,
 	superchargePct,
 	TIME_RATES,
@@ -22,8 +21,11 @@ import {
 	XP_BONUS_PCT,
 	xpBonusPct,
 } from "./services/game/economy/boosts";
-import type { LocalTime } from "./services/game/economy/clock";
-import { isTwilight, regionTimeZone } from "./services/game/economy/clock";
+import {
+	isTwilight,
+	type LocalTime,
+	regionTimeZone,
+} from "./services/game/economy/clock";
 import { doc, usd } from "./testing/docs";
 
 const idleState: ServerBoostState = {
@@ -87,6 +89,7 @@ describe("levels docs quote the boosts the server applies", () => {
 		expect(isTwilight(at("Monday", 9))).toBe(false);
 		for (const [region, city] of [
 			["SEA", "Singapore"],
+			["HK", "Hong_Kong"],
 			["EU", "Berlin"],
 			["UK", "London"],
 			["US", "New_York"],
@@ -221,9 +224,12 @@ describe("currency docs quote the server's rates", () => {
 		const gems = doc("economy/gems.mdx");
 		expect(gems).toContain(`**1 gem = ${usd(SELL_GEM_CREDIT_CENTS)}** credits`);
 		expect(usd(SELL_GEM_CREDIT_CENTS)).toBe("$0.30");
+		// Gems cannot be withdrawn: the page quotes the Terms, not a withdraw rate.
 		expect(gems).toContain(
-			`**${WITHDRAW_GEMS_PER_REFINED.toLocaleString("en-US")} gems = 1 Refined**`
+			"Gems have no cash value and cannot be withdrawn or exchanged for TF2 items or money."
 		);
+		expect(gems).not.toContain("gems = 1 Refined**");
+		expect(gems).not.toContain("Withdraw metal");
 		expect(gems).toContain(`**1 Refined = ${BUY_GEMS_PER_REFINED} gems**`);
 	});
 

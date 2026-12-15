@@ -166,11 +166,11 @@ function plusDonation({ n, p, s }: Reader, ctx: DescribeContext) {
 		icon: "plus" as const,
 		subtitle:
 			n("months") > 0
-				? `for ${count(n("months"), "month")} of Titan Plus!`
-				: "for Titan Plus!",
+				? `for ${count(n("months"), "month")} of Titan+!`
+				: "for Titan+!",
 		title: amount
 			? `${actor} has donated ${amount}`
-			: `${actor} has donated to Titan Plus`,
+			: `${actor} has donated to Titan+`,
 	};
 }
 
@@ -201,7 +201,7 @@ const challengeLine = ({ n, s }: Reader) =>
 const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 	blog: (_r, ctx) => ({
 		banner: ctx.blog?.banner || undefined,
-		href: ctx.blog ? `/blog/${ctx.blog.id}` : "/blog",
+		href: ctx.blog ? `/blog/${ctx.blog.id}` : "/updates?type=blog",
 		icon: "newspaper",
 		subtitle: ctx.blog?.title ?? "",
 		title: "A blog post was published",
@@ -239,7 +239,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		title: `${s("hostName") || ctx.actorName || "Someone"} is hosting a new giveaway`,
 	}),
 	lfg: ({ n, s }, ctx) => ({
-		href: "/lfg",
+		href: "/servers/parties",
 		icon: "users",
 		subtitle: s("partyName") ? `${s("partyName")} Party` : "Party",
 		title:
@@ -261,7 +261,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		),
 	lottery_winner: lotteryWinner,
 	marriage: ({ s }) => ({
-		href: "/couples",
+		href: "/leaderboards?tab=couples",
 		icon: "heart",
 		subtitle: "Congratulations to the new couple!",
 		title: `${s("accepterName") || "Someone"} accepted ${s("proposerName") || "someone"}'s marriage proposal`,
@@ -285,7 +285,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		banner: ctx.patch?.banner || undefined,
 		href: ctx.patch
 			? `/patches/${encodeURIComponent(ctx.patch.number)}`
-			: "/patches",
+			: "/updates?type=patch",
 		icon: "list",
 		subtitle: ctx.patch ? `Patch ${ctx.patch.number}` : "",
 		title: "A patch note has released",

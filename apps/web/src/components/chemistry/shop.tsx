@@ -15,12 +15,13 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { useDebounced } from "@/components/inventory/hooks";
 import { ItemTile } from "@/components/inventory/item-tile";
 import { api } from "@/lib/api-client";
+import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { CHEMISTRY_KEY, useBuySet } from "./hooks";
 
 const { gems, rarity } = CHEMISTRY_RULES.shop;
-const price = `${gems.toLocaleString("en-US")} gems`;
+const price = `${formatNumber(gems)} gems`;
 
 /** Buy the shop set (Holy) for an item you pick. */
 export function BuySet() {

@@ -156,14 +156,14 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 				/>
 			</SettingRow>
 			<SettingRow
-				description={`It runs from midnight to midnight in ${zone.replace(/_/gu, " ")}, your timezone under Preferences.${
+				description={`It runs from midnight to midnight in ${zone.replace(/_/g, " ")}, your timezone under Preferences.${
 					data.privacy.privateProfile
 						? " Your profile is private, so the home page leaves you out. The badge still shows."
 						: ""
 				}`}
 				label="On the day"
 			>
-				<span className="bg-muted inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium">
+				<span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 font-medium text-sm">
 					<PlayerName birthday nameColor={data.plus.nameColor}>
 						{data.identity.name}
 					</PlayerName>

@@ -4,6 +4,7 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
+import type { PreviewItem } from "@/components/items/preview/preview-data";
 
 import { percentLabel, priceLabel, stateInfo } from "./items-format";
 
@@ -15,6 +16,7 @@ export function ItemThumb({
 	color,
 	className,
 	size = 40,
+	preview,
 }: {
 	image: string;
 	name: string;
@@ -23,6 +25,8 @@ export function ItemThumb({
 	color?: string | null;
 	className?: string;
 	size?: number;
+	/** The item preview card it opens (see ItemImg); false for none. */
+	preview?: PreviewItem | false;
 }) {
 	return (
 		<span
@@ -36,6 +40,7 @@ export function ItemThumb({
 				alt={name}
 				color={color}
 				image={image}
+				preview={preview}
 				quality={quality}
 				size={size}
 			/>

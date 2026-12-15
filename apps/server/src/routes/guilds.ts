@@ -16,12 +16,18 @@
 //   PUT    /:tag/members/:userId/rank         promote / demote (owner)
 //   DELETE /:tag/members/:userId              kick (owner: officers + members; officer: members)
 //   POST   /:tag/transfer                     hand over ownership (owner)
+//   GET    /:tag/contracts                    this week's picked contracts and bars (member)
+//   GET    /:tag/contracts/pool               contracts that can be picked (officer, owner)
+//   POST   /:tag/contracts                    pick a contract for this week (officer, owner)
+//   PUT    /:tag/contracts/:contractId/pin    pin or unpin a picked contract (officer, owner)
+//   GET    /:tag/contracts/last-week          last week's final bars (member)
 //   PATCH  /admin/:id                         staff rename (mod)
 //   DELETE /admin/:id                         staff disband (admin)
 //
 // Rank checks happen in services/guilds (guards.ts, used by membership.ts and
 // ranks.ts) against the actor's member row inside each transaction; this file
-// only resolves who is asking.
+// only resolves who is asking. The contract routes live in ./guilds/contracts.ts.
+
 import {
 	createGuildSchema,
 	guildDetailSchema,
@@ -39,13 +45,12 @@ import {
 	updateGuildSchema,
 } from "@hype/contracts/guilds";
 import { pageQuerySchema, parsePage } from "@hype/db/lib/pagination";
-import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../lib/http";
+
 import {
+	type AppEnv,
 	cacheFor,
-	currentProfile,
 	currentUser,
 	objectId,
 	rateLimit,
@@ -57,15 +62,13 @@ import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { staffActorOf } from "../lib/staff-audit";
 import { toSummary } from "../services/guilds/dto";
-import type { GuildActor } from "../services/guilds/guards";
+import { invitePlayer, revokeInvite } from "../services/guilds/invites";
 import {
 	acceptRequest,
 	createGuild,
 	declineRequest,
 	dropOwnPending,
-	invitePlayer,
 	joinGuild,
-	revokeInvite,
 	updateGuild,
 } from "../services/guilds/membership";
 import {
@@ -84,8 +87,9 @@ import {
 import { staffDisbandGuild, staffRenameGuild } from "../services/guilds/staff";
 import { GUILD_LIST_CACHE } from "../services/guilds/stats";
 import { cached } from "../services/stats/cache";
+import { guildContractRoutes } from "./guilds/contracts";
+import { actorOf, mutationLimit, tagParam } from "./guilds/shared";
 
-const tagParam = z.object({ tag: guildTagSchema });
 const memberParam = z.object({ tag: guildTagSchema, userId: objectId });
 const idParam = z.object({ id: objectId });
 const listQuery = pageQuerySchema.extend({
@@ -96,22 +100,7 @@ const inviteResult = z.object({ status: z.enum(["invited", "joined"]) });
 /** Leaderboard pages are cached in-process this long (writers clear them). */
 const LIST_TTL_MS = 30_000;
 
-/** Who is acting: the signed-in user with their profile's SteamID and name. */
-function actorOf(c: Context<AppEnv>): GuildActor {
-	const user = currentUser(c);
-	const profile = currentProfile(c);
-	return {
-		id: user.id,
-		name: profile.name || user.name,
-		steamId: profile.steamId,
-	};
-}
-
 const ok = { ok: true as const };
-
-/** Mutation rate limit per user (abuse guard; normal use is far below it). */
-const mutationLimit = (key: string, max = 30) =>
-	rateLimit({ key: `guilds.${key}`, max, windowMs: 60_000 });
 
 /* ---------------------------------- staff --------------------------------- */
 
@@ -170,6 +159,7 @@ const staffRoutes = new Hono<AppEnv>()
 
 export const guildsRoutes = new Hono<AppEnv>()
 	.route("/admin", staffRoutes)
+	.route("/", guildContractRoutes)
 	.get(
 		"/",
 		describe({
@@ -341,6 +331,9 @@ export const guildsRoutes = new Hono<AppEnv>()
 				{ code: "PLAYER_NOT_FOUND", status: 404 },
 				{ code: "PLAYER_IN_GUILD", status: 409 },
 				{ code: "GUILD_INVITE_LIMIT", status: 409 },
+				{ code: "PLAYER_INVITE_LIMIT", status: 409 },
+				{ code: "GUILD_INVITE_COOLDOWN", status: 409 },
+				{ code: "GUILD_INVITE_RATE_LIMITED", status: 429 },
 			],
 			response: inviteResult,
 			summary: "Invite a player (officer, owner)",
@@ -465,6 +458,7 @@ export const guildsRoutes = new Hono<AppEnv>()
 			errors: [
 				{ code: "MEMBER_NOT_FOUND", status: 404 },
 				{ code: "ALREADY_OWNER", status: 400 },
+				{ code: "CANNOT_TRANSFER_TO_SELF", status: 400 },
 			],
 			response: guildOkSchema,
 			summary: "Hand the guild over (owner)",

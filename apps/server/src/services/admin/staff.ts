@@ -4,8 +4,13 @@
 // from the flags by `syncRoleGrant` ('z' root, 'b' admin, 'o' mod), and the
 // core `core-expire-role-grants` job demotes expired grants — there is no
 // second staff store or expiry job.
-import type { mongoose, StaffRole } from "@hype/db";
-import { RoleGrantModel, STAFF_ROLES, UserModel } from "@hype/db";
+import {
+	type mongoose,
+	RoleGrantModel,
+	STAFF_ROLES,
+	type StaffRole,
+	UserModel,
+} from "@hype/db";
 
 import {
 	clearGrantExpiryCache,
@@ -20,7 +25,7 @@ type Id = string | mongoose.Types.ObjectId;
 export const DEFAULT_STAFF_FLAGS = "abcfjkot:80";
 
 /** SourceMod admin flags (a–z) with optional ":immunity" (0–100). */
-export const STAFF_FLAGS_RE = /^[a-z]{0,26}(?::\d{1,3})?$/u;
+export const STAFF_FLAGS_RE = /^[a-z]{0,26}(?::\d{1,3})?$/;
 
 /** The flag letter that grants each site role. */
 const ROLE_LETTER: Record<StaffRole, string> = {
@@ -30,7 +35,7 @@ const ROLE_LETTER: Record<StaffRole, string> = {
 };
 
 /** Flags that only exist for staff (removed when the role is removed). */
-const STAFF_LETTERS_RE = /[^r]/gu;
+const STAFF_LETTERS_RE = /[^r]/g;
 
 /**
  * Make a flag string agree with the chosen role: letters that would derive a

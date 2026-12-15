@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import type { NotificationView } from "@/components/core/notification-center";
-import { NotificationCenter } from "@/components/core/notification-center";
+
+import {
+	NotificationCenter,
+	type NotificationView,
+} from "@/components/core/notification-center";
 import { NOTIFICATIONS_PAGE_SIZE } from "@/components/core/options";
 import type {
 	CoreNotification,

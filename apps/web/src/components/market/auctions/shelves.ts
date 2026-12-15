@@ -1,20 +1,9 @@
 // Shelves of a player's market stall: every active listing or auction uses
-// one, a Shelf Expander adds more. Proposed numbers; move to
-// `@hype/contracts/market-limits` when the server enforces them.
+// one, a Shelf Expander adds more. The rules are the server's
+// (`@hype/contracts/market-limits`); these are the words and the picks.
+import { SHELF_RULES, shelvesFromSlots } from "@hype/contracts/market-limits";
 
-export const SHELF_RULES = {
-	/** Shelves every player starts with. */
-	base: 5,
-	/** The most shelves a stall can have. */
-	cap: 30,
-	/**
-	 * Shelves one expander adds, by quality. The old Backpack Expander gave
-	 * +100 (Epic) and +200 (Legendary) backpack slots: same ratio.
-	 */
-	perExpander: { Epic: 1, Legendary: 2 } as Record<string, number>,
-	/** Old backpack slots that count as one shelf when accounts move over. */
-	slotsPerShelf: 100,
-} as const;
+export { SHELF_RULES } from "@hype/contracts/market-limits";
 
 export interface ShelfUsage {
 	/** Shelves the stall has. */
@@ -81,12 +70,7 @@ export function applyExpander(total: number, quality: string): ExpanderOutcome {
  * Shelves of an account that used Backpack Expanders on the old site:
  * every 100 extra backpack slots become one shelf, up to the cap.
  */
-export function shelvesFromBackpack(extraSlots: number): number {
-	const earned = Math.floor(
-		Math.max(0, extraSlots) / SHELF_RULES.slotsPerShelf
-	);
-	return Math.min(SHELF_RULES.cap, SHELF_RULES.base + earned);
-}
+export const shelvesFromBackpack = shelvesFromSlots;
 
 /**
  * What "Use a Shelf Expander?" says before the player confirms: the shelves

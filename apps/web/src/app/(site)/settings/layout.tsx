@@ -2,7 +2,11 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { SettingsNav } from "@/components/core/settings-nav";
+import {
+	SettingsDescription,
+	SettingsNav,
+	SettingsSubNav,
+} from "@/components/core/settings-nav";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { getMe } from "@/lib/session";
 import { settingsReturnPath } from "@/lib/settings-return";
@@ -21,12 +25,10 @@ export default async function SettingsLayout({
 	}
 	return (
 		<PageContainer>
-			<PageHeader
-				description="Manage your profile, privacy, appearance, in-game preferences and devices."
-				title="Settings"
-			/>
+			<SettingsSubNav />
+			<PageHeader description={<SettingsDescription />} title="Settings" />
 			<div className="grid grid-cols-1 gap-6 md:grid-cols-[180px_minmax(0,1fr)]">
-				<aside className="min-w-0 md:sticky md:top-16 md:self-start">
+				<aside className="hidden min-w-0 md:sticky md:top-16 md:block md:self-start">
 					<SettingsNav />
 				</aside>
 				<div className="min-w-0 space-y-4">{children}</div>

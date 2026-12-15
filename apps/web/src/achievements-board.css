@@ -12,7 +12,6 @@
 		padding: 1rem;
 		overflow: hidden;
 		background: var(--card);
-		border: 1px solid var(--border);
 		border-radius: 1rem;
 	}
 	.ach-card::before {

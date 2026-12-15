@@ -3,16 +3,20 @@
 // stock. Staff tools live in ./exchange-admin, real-money TF2 orders in
 // ./exchange-tf2.
 import { createHash } from "node:crypto";
-import type {
-	ExchangeOrderStatus,
-	ExchangeOrderType,
-	StockType,
+
+import {
+	ExchangeOrderModel,
+	type ExchangeOrderStatus,
+	type ExchangeOrderType,
+	mongoose,
+	StockModel,
+	type StockType,
 } from "@hype/db";
-import { ExchangeOrderModel, mongoose, StockModel } from "@hype/db";
+import { createdAtOf } from "@hype/db/lib/created-at";
 import { pageResult } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
-import type { Balances } from "@hype/db/lib/wallet";
-import { applyDeltas, debit } from "@hype/db/lib/wallet";
+import { applyDeltas, type Balances, debit } from "@hype/db/lib/wallet";
+import { isFlagEnabled } from "../core/flags";
 import {
 	LIST_SEARCH_MAX_TIME_MS,
 	searchWords,
@@ -35,7 +39,8 @@ type Id = string | ObjectId;
 export interface ExchangeOrderLean {
 	_id: ObjectId;
 	amount: number;
-	date: Date;
+	/** Absent on a legacy row whose date was NULL: see `orderDate`. */
+	date?: Date | null;
 	gemsSpent?: number;
 	legacyId?: unknown;
 	/** Metal orders (./metal-orders): refined metal the player stated. */
@@ -48,19 +53,27 @@ export interface ExchangeOrderLean {
 	userId: ObjectId;
 }
 
+/** When the order was placed: its date, else its creation time. */
+export const orderDate = (
+	order: Pick<ExchangeOrderLean, "_id" | "date"> & { createdAt?: Date | null }
+): Date =>
+	order.date instanceof Date
+		? order.date
+		: createdAtOf({ _id: order._id, createdAt: order.createdAt });
+
 /** Legacy "transaction hash": sha256("<id>-<unix date>"). */
 export const txHash = (
 	order: Pick<ExchangeOrderLean, "_id" | "date" | "legacyId">
 ) =>
 	createHash("sha256")
 		.update(
-			`${typeof order.legacyId === "number" ? order.legacyId : String(order._id)}-${Math.floor(order.date.getTime() / 1000)}`
+			`${typeof order.legacyId === "number" ? order.legacyId : String(order._id)}-${Math.floor(orderDate(order).getTime() / 1000)}`
 		)
 		.digest("hex");
 
 export const serializeOrder = (o: ExchangeOrderLean) => ({
 	amount: o.amount,
-	date: o.date.toISOString(),
+	date: orderDate(o).toISOString(),
 	gemsSpent: o.gemsSpent ?? 0,
 	id: String(o._id),
 	invoice: typeof o.legacyId === "number" ? o.legacyId : null,
@@ -196,9 +209,25 @@ export function sellGems(userId: Id, gems: number, idempotencyKey: string) {
 /* -------------------------------- withdraw -------------------------------- */
 
 /**
+ * Staff pause new withdrawals with the `exchangeWithdrawals` feature flag
+ * (/admin/flags). Only new orders are refused: a replay of a placed order
+ * still answers, and pending orders stay in the staff queue.
+ */
+async function assertWithdrawalsOpen(): Promise<void> {
+	if (!(await isFlagEnabled("exchangeWithdrawals"))) {
+		throw new CommerceError(
+			403,
+			"WITHDRAWALS_PAUSED",
+			"Metal withdrawals are not available. Orders you already placed are still delivered."
+		);
+	}
+}
+
+/**
  * withdraw.php / gems.php "Buy TF2 Metal": 1,000 gems → 1 refined, queued for
  * manual delivery via Steam trade offer. Requires a trade URL. Reserves stock
  * (legacy never reserved it) and debits gems atomically. Amount stored in scrap.
+ * Refused with 403 WITHDRAWALS_PAUSED while staff have withdrawals paused.
  */
 export function withdrawGems(
 	userId: Id,
@@ -213,8 +242,9 @@ export function withdrawGems(
 			matches: (o) =>
 				o.type === "Withdraw Gems" && o.amount === refined * SCRAP_PER_REFINED,
 		},
-		() =>
-			withTransaction(async (session) => {
+		async () => {
+			await assertWithdrawalsOpen();
+			return withTransaction(async (session) => {
 				assertAmount(refined);
 				const profile = await getProfileByUserId(userId, session);
 				if (!profile.tradeUrl) {
@@ -264,7 +294,8 @@ export function withdrawGems(
 					order: serializeOrder(order.toObject()),
 					replayed: false,
 				};
-			}),
+			});
+		},
 		(o) => ({ gems: null, order: serializeOrder(o), replayed: true })
 	);
 }

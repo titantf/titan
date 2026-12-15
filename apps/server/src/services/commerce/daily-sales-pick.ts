@@ -1,7 +1,9 @@
 // Daily shop sales: which items go on sale and by how much. Pure (no database,
 // no clock, randomness passed in), so the rules are tested on their own.
-import type { DailySaleSettings } from "@hype/contracts/daily-sales";
-import { DAILY_SALE_LIMITS } from "@hype/contracts/daily-sales";
+import {
+	DAILY_SALE_LIMITS,
+	type DailySaleSettings,
+} from "@hype/contracts/daily-sales";
 
 const DAY_MS = 86_400_000;
 

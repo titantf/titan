@@ -1,6 +1,7 @@
 import { join } from "node:path";
 
 import { varlockNextConfigPlugin } from "@varlock/nextjs-integration/plugin";
+import { createMDX } from "fumadocs-mdx/next";
 import type { NextConfig } from "next";
 
 import { HSTS_HEADER, SECURITY_HEADERS } from "./src/lib/csp";
@@ -11,9 +12,11 @@ import {
 import { splitVarlockRule } from "./src/lib/varlock-rules";
 
 const withVarlock = varlockNextConfigPlugin();
+// The player docs (src/lib/docs/source.ts) are MDX compiled by fumadocs-mdx.
+const withMDX = createMDX();
 
 // Build-time config: varlock has loaded .env / .env.schema into process.env.
-const TRAILING_SLASH = /\/$/u;
+const TRAILING_SLASH = /\/$/;
 const serverUrl = (process.env.SERVER_URL ?? "http://localhost:3000").replace(
 	TRAILING_SLASH,
 	""
@@ -31,6 +34,11 @@ const nextConfig: NextConfig = {
 			{
 				headers: isProd ? [...SECURITY_HEADERS, HSTS_HEADER] : SECURITY_HEADERS,
 				source: "/:path*",
+			},
+			// Email fonts load from inside mail clients (another origin).
+			{
+				headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
+				source: "/fonts/email/:path*",
 			},
 		]);
 	},
@@ -71,6 +79,9 @@ const nextConfig: NextConfig = {
 		// Numeric ids of posts/events/votes/workshop items are resolved by the
 		// detail pages themselves (src/lib/legacy-links.ts).
 		return Promise.resolve([
+			// The running build lives at /version.json (GET /api/version);
+			// /version without the extension goes there instead of a 404.
+			{ destination: "/version.json", permanent: false, source: "/version" },
 			// Trade URLs (trade?partner=<id>&secret=<key>); the query is kept.
 			{
 				destination: "/trading/new",
@@ -96,6 +107,14 @@ const nextConfig: NextConfig = {
 				permanent: false,
 				source,
 			})),
+			// The guilds design preview was retired once the real guild pages
+			// took over (Dec 2026).
+			{ destination: "/guilds", permanent: true, source: "/guilds-hq-preview" },
+			{
+				destination: "/guilds",
+				permanent: true,
+				source: "/guilds-hq-preview/:path*",
+			},
 			// The Casino became the Arcade (Dec 2026). Old links, notifications
 			// and docs keep working.
 			{ destination: "/arcade", permanent: true, source: "/casino" },
@@ -116,14 +135,18 @@ const nextConfig: NextConfig = {
 	// first-party (SameSite=Lax) and no CORS is needed in the browser.
 	// Legacy item art (/assets/*) comes from ASSET_ORIGIN when set; otherwise
 	// the /assets route handler serves ASSETS_DIR (dev).
+	// /version.json is GET /api/version (the running build) under the site root.
 	rewrites() {
 		return Promise.resolve({
 			afterFiles: [
 				{ destination: `${serverUrl}/api/:path*`, source: "/api/:path*" },
 			],
-			beforeFiles: assetOrigin
-				? [{ destination: `${assetOrigin}/:path*`, source: "/assets/:path*" }]
-				: [],
+			beforeFiles: [
+				{ destination: `${serverUrl}/api/version`, source: "/version.json" },
+				...(assetOrigin
+					? [{ destination: `${assetOrigin}/:path*`, source: "/assets/:path*" }]
+					: []),
+			],
 			fallback: [],
 		});
 	},
@@ -136,7 +159,9 @@ type ConfigFn = (
 	defaults: { defaultConfig: NextConfig }
 ) => Promise<NextConfig>;
 
-const withVarlockConfig = withVarlock(nextConfig) as unknown as ConfigFn;
+const withVarlockConfig = withVarlock(
+	withMDX(nextConfig)
+) as unknown as ConfigFn;
 
 export default async function webConfig(
 	phase: string,

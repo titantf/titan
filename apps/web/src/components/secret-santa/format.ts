@@ -1,5 +1,7 @@
 // Secret Santa copy helpers. The schedule is fixed in UTC, so its times are
 // written in UTC with the label (never in the viewer's zone).
+
+import { fullNumber } from "@hype/contracts/number-format";
 import type {
 	SantaEventView,
 	SantaMissing,
@@ -72,7 +74,7 @@ export function countdownText(c: Countdown): string {
 export function missingText(m: SantaMissing): string {
 	switch (m.code) {
 		case "LEVEL":
-			return `Level ${m.need} needed. You are level ${m.have}.`;
+			return `Level ${fullNumber(m.need ?? 0)} needed. You are level ${fullNumber(m.have ?? 0)}.`;
 		case "HOURS":
 			return `${m.need} hours played on the Titan servers needed. You have ${m.have}.`;
 		case "BANNED":

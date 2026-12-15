@@ -17,8 +17,7 @@ import { GameAlertModel, GameServerModel } from "@hype/db";
 
 import type { App } from "../../../app";
 import { setupGameTests } from "../testing/setup";
-import type { SimServer } from "../testing/sim";
-import { createSimServer } from "../testing/sim";
+import { createSimServer, type SimServer } from "../testing/sim";
 import {
 	A,
 	join,

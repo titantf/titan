@@ -2,8 +2,7 @@
 // game's own files, with conditions and #base applied.
 
 import type { CompiledHud } from "../src/compile/compile";
-import type { KvPair } from "../src/vdf/model";
-import { findPath, findValue } from "../src/vdf/model";
+import { findPath, findValue, type KvPair } from "../src/vdf/model";
 import { resolveFile } from "../src/vdf/resolve";
 import { testBase } from "./base";
 

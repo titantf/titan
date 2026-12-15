@@ -7,6 +7,8 @@
 // source: it charges `priceCents(item)` and serves this list from
 // `GET /api/wardrobe`.
 
+import { compactNumber, fullNumber, isCompact } from "./number-format";
+
 /** Base earn rate: 1 gem per 3 active minutes at $0.30 a gem. Credits are cents. */
 export const CREDIT_CENTS_PER_HOUR = 600;
 
@@ -106,7 +108,7 @@ export const priceCents = (item: Pick<WardrobeItem, "kind">): number =>
 export const findWardrobeItem = (id: string): WardrobeItem | undefined =>
 	WARDROBE.find((item) => item.id === id);
 
-/** "6 h 40 m", "45 m", "3 h". */
+/** "6 h 40 m", "45 m", "3 h", "1,250 h 5 m", "162.7M h" (no minutes from 10K h). */
 export function formatPlay(hours: number): string {
 	const total = Math.max(0, Math.ceil(hours * 60));
 	const h = Math.floor(total / 60);
@@ -114,7 +116,10 @@ export function formatPlay(hours: number): string {
 	if (h === 0) {
 		return `${m} m`;
 	}
-	return m === 0 ? `${h} h` : `${h} h ${m} m`;
+	if (isCompact(h)) {
+		return `${compactNumber(h)} h`;
+	}
+	return m === 0 ? `${fullNumber(h)} h` : `${fullNumber(h)} h ${m} m`;
 }
 
 /** How far the balance is toward an item, and the play left. */

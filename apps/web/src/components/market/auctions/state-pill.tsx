@@ -1,11 +1,11 @@
 import { cn } from "@hype/ui/lib/utils";
-import type { LucideIcon } from "lucide-react";
 import {
 	BanIcon,
 	CircleAlertIcon,
 	CircleCheckIcon,
 	EyeIcon,
 	FlagIcon,
+	type LucideIcon,
 	StoreIcon,
 	TrophyIcon,
 } from "lucide-react";
@@ -60,7 +60,7 @@ export function StatePill({
 	return (
 		<span
 			className={cn(
-				"inline-flex items-center gap-1.5 rounded-full font-semibold whitespace-nowrap",
+				"inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold",
 				size === "sm" ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-sm",
 				TONE[tone],
 				className

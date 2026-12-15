@@ -1,19 +1,19 @@
 import type { GuildDetail } from "@hype/contracts/guilds";
 import type { Metadata, Route } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { cache } from "react";
-
+import { Num } from "@/components/core/num";
 import { GuildEmblem } from "@/components/guilds/emblem";
 import { GuildActions } from "@/components/guilds/guild-actions";
 import { GuildMembers } from "@/components/guilds/guild-members";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { apiGetForPage } from "@/lib/api";
-import { formatNumber } from "@/lib/format";
 
 /** Same shape the API accepts (2 to 5 letters or digits, any case). */
-const TAG_RE = /^[A-Za-z0-9]{2,5}$/u;
+const TAG_RE = /^[A-Za-z0-9]{2,5}$/;
 
 interface Props {
 	params: Promise<{ tag: string }>;
@@ -44,11 +44,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	};
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value }: { label: string; value: ReactNode }) {
 	return (
-		<div className="bg-card rounded-2xl p-4">
+		<div className="rounded-2xl bg-card p-4">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
-			<dd className="text-lg font-semibold tabular-nums">{value}</dd>
+			<dd className="font-semibold text-lg tabular-nums">{value}</dd>
 		</div>
 	);
 }
@@ -78,27 +78,26 @@ export default async function GuildManagePage({ params }: Props) {
 							emblem={guild.emblem}
 						/>
 						<div className="min-w-0 space-y-1.5">
-							<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase">
+							<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
 								<span className="text-muted-foreground">[{guild.tag}]</span>{" "}
 								{guild.name}
 							</h1>
-							<p className="text-muted-foreground text-[15px]">
+							<p className="text-[15px] text-muted-foreground">
 								{JOIN_TEXT[guild.joinMode]}
 								{guild.owner ? (
 									<>
 										{" · Owner "}
-										<Link
+										<PlayerLink
 											className="hover:underline"
-											href={`/u/${guild.owner.steamId}` as Route}
-											prefetch={false}
+											steamId={guild.owner.steamId}
 										>
 											{guild.owner.name}
-										</Link>
+										</PlayerLink>
 									</>
 								) : null}
 							</p>
 							{guild.description ? (
-								<p className="max-w-prose text-sm whitespace-pre-line">
+								<p className="max-w-prose whitespace-pre-line text-sm">
 									{guild.description}
 								</p>
 							) : null}
@@ -116,8 +115,11 @@ export default async function GuildManagePage({ params }: Props) {
 					label="Members"
 					value={`${guild.memberCount}/${guild.memberCap}`}
 				/>
-				<Stat label="Total XP" value={formatNumber(guild.score)} />
-				<Stat label="Hours played" value={formatNumber(guild.playtimeHours)} />
+				<Stat label="Total XP" value={<Num value={guild.score} />} />
+				<Stat
+					label="Hours played"
+					value={<Num value={guild.playtimeHours} />}
+				/>
 			</dl>
 			<GuildMembers detail={detail} />
 		</PageContainer>

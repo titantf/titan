@@ -13,6 +13,23 @@ export function daysUntil(date: DateInput, now: number = Date.now()): number {
 	return Number.isFinite(left) && left > 0 ? Math.ceil(left / DAY_MS) : 0;
 }
 
+/** Before Steam existed: a stored 0 or a missing date read as 1 Jan 1970. */
+const FIRST_REAL_JOIN = Date.UTC(2003, 0, 1);
+
+/**
+ * The join date to show: the first of `dates` that is a real date (the
+ * profile join, then the account creation). Null when none is, so the
+ * page says "Unknown" instead of 1 Jan 1970.
+ */
+export function joinDate(...dates: DateInput[]): DateInput {
+	for (const date of dates) {
+		if (date && new Date(date).getTime() >= FIRST_REAL_JOIN) {
+			return date;
+		}
+	}
+	return null;
+}
+
 /** "1 day" / "12 days". */
 export const dayCount = (days: number): string =>
 	`${days} ${days === 1 ? "day" : "days"}`;

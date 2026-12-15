@@ -3,8 +3,10 @@
 // and contracts, earned with a season's contracts, given on a birthday, or a
 // legacy medal from the Titan 2 roster. Shop prices, the earned table and the
 // plain-words text for each source live here and nowhere else.
+
 import { birthdayHatText } from "./flair-birthday";
 import type { ItemQuality } from "./items";
+import { compactCents, fullNumber } from "./number-format";
 
 /**
  * Shop prices in credit cents, by item quality. One credit hour of play is
@@ -49,6 +51,9 @@ export type FlairStat = (typeof FLAIR_STATS)[number];
  * - `season`: earned by turning in the season's contracts while it is open
  *   (see `season` on the item and apps/server/src/services/flair/season.ts).
  * - `birthday`: the birthday hat of `year`, given on the player's birthday.
+ * - `event`: earned in a site event (`label`, for example "Defeat the 7
+ *   Legends"), given by that event's server code only and never sold. Listed
+ *   only to players who own it (./flair-listing).
  * - `legacy`: a legacy medal, held when the Titan 2 roster says so.
  */
 export type FlairSource =
@@ -59,6 +64,7 @@ export type FlairSource =
 	| { count: number; kind: "contract" }
 	| { kind: "season"; label: string }
 	| { kind: "birthday"; year: number }
+	| { kind: "event"; label: string }
 	| { kind: "legacy" };
 export type FlairSourceKind = FlairSource["kind"];
 
@@ -70,6 +76,7 @@ export const FLAIR_SOURCE_KINDS: readonly FlairSourceKind[] = [
 	"contract",
 	"season",
 	"birthday",
+	"event",
 	"legacy",
 ];
 
@@ -79,6 +86,7 @@ export const FLAIR_SOURCE_LABEL: Record<FlairSourceKind, string> = {
 	battlepass: "Battle pass",
 	birthday: "Birthday",
 	contract: "Contracts",
+	event: "Event reward",
 	legacy: "Legacy medal",
 	playtime: "Play time",
 	season: "Season reward",
@@ -109,14 +117,12 @@ const STAT_GOAL: Record<FlairStat, [string, string]> = {
 	roundsWon: ["Win", "rounds"],
 };
 
-const count = (n: number) => n.toLocaleString("en-US");
+// Goals stay exact ("Get 25,000 kills"): a player needs the real target.
+const count = (n: number) => fullNumber(n);
 
-/** Credit cents as the site writes credits: "$30.00 credits". */
+/** Credit cents as the site writes credits: "$30.00 credits", "$12.3K credits". */
 export const formatFlairCredits = (cents: number): string =>
-	`$${(cents / 100).toLocaleString("en-US", {
-		maximumFractionDigits: 2,
-		minimumFractionDigits: 2,
-	})} credits`;
+	`${compactCents(cents)} credits`;
 
 /** The goal of an earned item, short enough for a tile ("Play 50 h"). */
 export function flairSourceShort(source: FlairSource): string {
@@ -137,6 +143,8 @@ export function flairSourceShort(source: FlairSource): string {
 			return `Birthday ${source.year}`;
 		case "legacy":
 			return "Legacy medal";
+		case "event":
+			return "Event reward";
 		default:
 			return "Season reward";
 	}
@@ -161,6 +169,8 @@ export function flairSourceText(source: FlairSource): string {
 			return birthdayHatText(source.year);
 		case "legacy":
 			return "A legacy medal for Titan 2 players: it is yours when the Titan 2 roster lists your account.";
+		case "event":
+			return `Earned in ${source.label}. It is never sold.`;
 		default:
 			return `The ${source.label} season reward: turn in the season's contracts while it runs and it is yours to keep.`;
 	}

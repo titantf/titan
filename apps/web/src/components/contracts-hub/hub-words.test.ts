@@ -18,6 +18,15 @@ describe("rewards as text", () => {
 		expect(rewardText({ ...key, amount: 2 })).toBe("2 × Rare Key");
 	});
 
+	test("Titan+ counts in years when it can, else months", () => {
+		expect(rewardText({ amount: 12, kind: "plus" })).toBe("1 year of Titan+");
+		expect(rewardText({ amount: 24, kind: "plus" })).toBe("2 years of Titan+");
+		expect(rewardText({ amount: 1, kind: "plus" })).toBe("1 month of Titan+");
+		expect(rewardText({ amount: 18, kind: "plus" })).toBe(
+			"18 months of Titan+"
+		);
+	});
+
 	test("the claim message names the unit of credits", () => {
 		expect(
 			rewardsLine([
@@ -84,5 +93,17 @@ describe("dropWords", () => {
 		expect(dropWords({ ...night, dropFeeCents: 0 }, 0)).toMatchObject({
 			canPay: true,
 		});
+	});
+
+	test("a challenge pack drops for free and keeps its progress", () => {
+		if (!night) {
+			throw new Error("no sample contract");
+		}
+		const words = dropWords(
+			{ ...night, dropFeeCents: 0, kind: "challenge" },
+			0
+		);
+		expect(words.canPay).toBe(true);
+		expect(words.description).toContain("progress is kept");
 	});
 });

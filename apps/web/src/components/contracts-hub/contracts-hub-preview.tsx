@@ -7,9 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { ContractsHubView } from "./contracts-hub-view";
 import { rewardsLine } from "./hub-words";
-import { claim, drop, pin, play, report } from "./sample-actions";
-import type { SampleState } from "./sample-hub";
-import { sampleHub } from "./sample-hub";
+import { claim, drop, pin, play, report, start } from "./sample-actions";
+import { type SampleState, sampleHub } from "./sample-hub";
 import type { ContractsHub, HubActions, HubFilter } from "./types";
 
 const STATES: { id: SampleState; label: string }[] = [
@@ -74,6 +73,7 @@ export function ContractsHubPreview({
 			});
 		},
 		onPin: (id, pinned) => setHub((h) => pin(h, id, pinned)),
+		onStart: (id) => setHub((h) => start(h, id)),
 		onReport: (id) => {
 			setHub((h) => report(h, id));
 			toast.success("Report sent", {
@@ -85,14 +85,14 @@ export function ContractsHubPreview({
 
 	return (
 		<>
-			<div className="bg-tint border-b px-4 py-2 text-xs">
+			<div className="border-b bg-tint px-4 py-2 text-xs">
 				<div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2">
 					<span className="font-semibold">Sample data</span>
 					<span className="flex flex-wrap gap-1">
 						{STATES.map((s) => (
 							<Link
 								aria-current={s.id === state ? "page" : undefined}
-								className="hover:bg-tint-strong aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground rounded-full px-2 py-0.5"
+								className="rounded-full px-2 py-0.5 hover:bg-tint-strong aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
 								href={`/contracts-hub-preview?state=${s.id}`}
 								key={s.id}
 							>

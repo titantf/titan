@@ -17,7 +17,7 @@ import { StaffTime } from "@/components/admin/kit/staff-time";
 import { RolePill, StatusPill } from "@/components/admin/kit/status-pill";
 import { formatUtcDate } from "@/lib/utc";
 
-import { plusState } from "./people-format";
+import { joinDate, plusState } from "./people-format";
 
 /**
  * "Active", or "Banned until 1 Dec 2026" / "Banned for good". On a phone the
@@ -36,7 +36,7 @@ function BanPill({ user }: { user: AdminUserRow }) {
 				Banned
 				<span className="hidden sm:inline">{rest}</span>
 			</StatusPill>
-			<span className="text-muted-foreground mt-0.5 block text-xs sm:hidden">
+			<span className="mt-0.5 block text-muted-foreground text-xs sm:hidden">
 				{rest}
 			</span>
 		</span>
@@ -83,7 +83,7 @@ function PlayerRow({ user }: { user: AdminUserRow }) {
 						</span>
 					)}
 					<BanPill user={user} />
-					{hasPlus ? <StatusPill tone="accent">Titan Plus</StatusPill> : null}
+					{hasPlus ? <StatusPill tone="accent">Titan+</StatusPill> : null}
 				</div>
 			</TableCell>
 			<TableCell className="hidden md:table-cell">
@@ -91,7 +91,7 @@ function PlayerRow({ user }: { user: AdminUserRow }) {
 			</TableCell>
 			<TableCell className="hidden pr-3 lg:table-cell">
 				<StaffTime
-					date={user.joinedAt ?? user.createdAt}
+					date={joinDate(user.joinedAt, user.createdAt)}
 					dateOnly
 					empty="Unknown"
 				/>

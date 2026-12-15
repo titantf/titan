@@ -2,8 +2,13 @@
 
 import type { MapCreator, MapMode, MapShot } from "@hype/contracts/maps";
 import { cn } from "@hype/ui/lib/utils";
-import type { KeyboardEvent } from "react";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import {
+	type KeyboardEvent,
+	useCallback,
+	useEffect,
+	useState,
+	useSyncExternalStore,
+} from "react";
 
 import {
 	MediaViewer,
@@ -123,7 +128,7 @@ export function MapHero({
 				aria-label={count > 1 ? `Pictures of ${title}` : undefined}
 				aria-roledescription={count > 1 ? "carousel" : undefined}
 				className={cn(
-					"focus-visible:ring-ring relative isolate overflow-hidden rounded-2xl bg-neutral-950 outline-none focus-visible:ring-3",
+					"relative isolate overflow-hidden rounded-2xl bg-neutral-950 outline-none focus-visible:ring-3 focus-visible:ring-ring",
 					count > 0
 						? "aspect-[4/3] sm:aspect-video lg:aspect-[21/9]"
 						: "aspect-[5/2] sm:aspect-[4/1]"
@@ -186,7 +191,7 @@ export function MapHero({
 					/>
 				) : null}
 				{count === 1 && caption ? (
-					<p className="absolute top-3 right-3 rounded-md bg-black/55 px-2 py-1 text-xs text-white sm:top-auto sm:right-6 sm:bottom-6">
+					<p className="absolute top-3 right-3 rounded-md bg-black/55 px-2 py-1 text-white text-xs sm:top-auto sm:right-6 sm:bottom-6">
 						{caption}
 					</p>
 				) : null}
@@ -228,7 +233,7 @@ function Slide({
 		>
 			<ViewerTrigger
 				aria-label={`Open ${shotAlt(shot, index, title)}`}
-				className="focus-visible:ring-ring block size-full overflow-hidden outline-none focus-visible:ring-3 focus-visible:ring-inset"
+				className="block size-full overflow-hidden outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
 				itemId={shot.id}
 			>
 				{(imageRef) => (

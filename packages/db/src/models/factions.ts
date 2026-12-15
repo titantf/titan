@@ -14,8 +14,7 @@ import {
 	FACTION_PENDING_KINDS,
 	FACTION_RANKS,
 } from "@hype/contracts/factions-limits";
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

@@ -12,7 +12,7 @@ Each daily title goes to the player who did the most of something the day before
 
 | Title | How to win | Minimum |
 | --- | --- | --- |
-| Gift Giver | Gift Titan Plus, gift cards or a shopping cart to the most different players | 3 players |
+| Gift Giver | Gift Titan+, gift cards or a shopping cart to the most different players | 3 players |
 | Fast Learner | Earn the most XP in game (XP packs and the collection book do not count) | 5,000 XP |
 | Clock Puncher | Play the longest on a team (AFK and spectating do not count) | 2 hours |
 | Contract Killer | Complete the most contracts | 3 contracts |
@@ -37,7 +37,7 @@ Related: [Titles docs](https://titan.tf/docs/community/titles), [Leaderboards](/
 		featured: false,
 		legacy: false,
 		number: 130,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T14:40:00.000Z",
 		slug: "progression-what-are-titles",
 		title: "What are titles and how do I win one?",
 	},

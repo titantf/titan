@@ -12,8 +12,9 @@ import {
 } from "@hype/ui/components/table";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowDownIcon, ArrowUpIcon, SearchIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
+import { Num } from "@/components/core/num";
+import { formatNumber } from "@/lib/format";
 
 export interface Column<T> {
 	align?: "left" | "right" | "center";
@@ -43,7 +44,7 @@ export function ariaSort(
 
 /** Polite status line: "12 rows, page 1 of 3". */
 export function statusText(rows: number, page: number, pages: number): string {
-	const count = `${rows.toLocaleString("en-US")} ${rows === 1 ? "row" : "rows"}`;
+	const count = `${formatNumber(rows)} ${rows === 1 ? "row" : "rows"}`;
 	return pages > 1 ? `${count}, page ${page + 1} of ${pages}` : count;
 }
 
@@ -120,7 +121,7 @@ export function DataTable<T>({
 		<div className="space-y-2">
 			{search ? (
 				<div className="relative max-w-xs">
-					<SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
+					<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
 					<Input
 						aria-label={searchPlaceholder}
 						className="h-8 pl-8"
@@ -134,7 +135,7 @@ export function DataTable<T>({
 				</div>
 			) : null}
 			{/* A container, so the empty line below can take the visible width. */}
-			<div className="bg-card @container overflow-x-auto rounded-lg">
+			<div className="@container overflow-x-auto rounded-lg bg-card">
 				<Table className="text-[13px]">
 					<caption className="sr-only">{caption}</caption>
 					<TableHeader>
@@ -145,7 +146,7 @@ export function DataTable<T>({
 									<TableHead
 										aria-sort={ariaSort(c, sort)}
 										className={cn(
-											"h-8 px-2 text-xs whitespace-nowrap",
+											"h-8 whitespace-nowrap px-2 text-xs",
 											c.align === "right" && "text-right",
 											c.align === "center" && "text-center",
 											c.className
@@ -155,7 +156,7 @@ export function DataTable<T>({
 										{c.sort ? (
 											<button
 												className={cn(
-													"hover:text-foreground inline-flex items-center gap-1",
+													"inline-flex items-center gap-1 hover:text-foreground",
 													active && "text-foreground"
 												)}
 												onClick={() => toggle(c.id)}
@@ -181,13 +182,13 @@ export function DataTable<T>({
 						{visible.length === 0 ? (
 							<TableRow className="hover:bg-transparent">
 								<TableCell
-									className="text-muted-foreground p-0"
+									className="p-0 text-muted-foreground"
 									colSpan={columns.length}
 								>
 									{/* A wide board scrolls sideways on a phone. The line stays
 									    in the part on screen and wraps there, instead of being
 									    centred across every column and cut off at the edge. */}
-									<div className="sticky left-0 w-[100cqw] max-w-full px-4 py-8 text-center text-balance whitespace-normal">
+									<div className="sticky left-0 w-[100cqw] max-w-full whitespace-normal text-balance px-4 py-8 text-center">
 										{empty}
 									</div>
 								</TableCell>
@@ -201,7 +202,7 @@ export function DataTable<T>({
 									{columns.map((c) => (
 										<TableCell
 											className={cn(
-												"px-2 py-1.5 whitespace-nowrap tabular-nums",
+												"whitespace-nowrap px-2 py-1.5 tabular-nums",
 												c.align === "right" && "text-right",
 												c.align === "center" && "text-center",
 												c.className
@@ -223,10 +224,9 @@ export function DataTable<T>({
 				{statusText(filtered.length, current, pages)}
 			</p>
 			{pages > 1 ? (
-				<div className="text-muted-foreground flex items-center justify-between text-xs">
+				<div className="flex items-center justify-between text-muted-foreground text-xs">
 					<span>
-						{filtered.length.toLocaleString("en-US")} rows · page {current + 1}{" "}
-						of {pages}
+						<Num value={filtered.length} /> rows · page {current + 1} of {pages}
 					</span>
 					<div className="flex gap-1">
 						<Button

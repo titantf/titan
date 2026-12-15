@@ -19,8 +19,30 @@ import type { Viewer } from "./viewer";
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
 
-const URL_RE = /https?:\/\/\S+/gu;
-const WORD_RE = /[A-Za-z'-]+/gu;
+const URL_RE = /https?:\/\/\S+/g;
+
+/** A date at or before the start of Unix time is an unset field, not a day. */
+const EPOCH = new Date(0);
+
+/**
+ * Live for everyone: shown, with a real publish date. A draft, or a post
+ * whose date was never set, stays off every public list, feed and page.
+ */
+export const PUBLISHED = { publishedAt: { $gt: EPOCH }, visible: true };
+
+/** The editors' drafts list: everything that is not live (see PUBLISHED). */
+export const NOT_PUBLISHED = { $nor: [PUBLISHED] };
+
+/** Whether a loaded post is live for everyone (see PUBLISHED). */
+export const isPublished = (p: {
+	publishedAt?: Date | null;
+	visible?: boolean;
+}): boolean => Boolean(p.visible) && (p.publishedAt?.getTime() ?? 0) > 0;
+
+/** ISO date, or "" when the date was never set (never "1 Jan 1970"). */
+const isoOrEmpty = (date?: Date | null): string =>
+	date && date.getTime() > 0 ? date.toISOString() : "";
+const WORD_RE = /[A-Za-z'-]+/g;
 
 /** Legacy estimate_reading_time(): 200 wpm; "<m>m" or "<s> sec" under a minute. */
 export function estimateReadingTime(markdown: string): string {
@@ -155,7 +177,7 @@ export const toBlogCard = (b: {
 	banner: b.banner ?? "",
 	id: String(b._id),
 	pinned: Boolean(b.pinned),
-	publishedAt: (b.publishedAt ?? new Date(0)).toISOString(),
+	publishedAt: isoOrEmpty(b.publishedAt),
 	title: b.title ?? "",
 	visible: Boolean(b.visible),
 });
@@ -185,7 +207,7 @@ export const toPatchCard = (p: {
 	id: String(p._id),
 	number: p.number,
 	pinned: Boolean(p.pinned),
-	publishedAt: (p.publishedAt ?? new Date(0)).toISOString(),
+	publishedAt: isoOrEmpty(p.publishedAt),
 	title: p.title ?? "",
 	visible: Boolean(p.visible),
 });

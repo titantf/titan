@@ -45,6 +45,11 @@ export async function createDb(
 	options: ConnectOptions = {}
 ) {
 	if (mongoose.connection.readyState !== 1) {
+		if (mongoose.connection.readyState === 0) {
+			// Disconnected (never connected, or after mongoose.disconnect()): the
+			// last connect promise is spent, so connect again.
+			connecting = null;
+		}
 		const testing = env.NODE_ENV === "test";
 		const autoIndex =
 			options.autoIndex ?? (env.NODE_ENV !== "production" && !testing);

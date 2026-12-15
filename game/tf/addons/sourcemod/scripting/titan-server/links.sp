@@ -20,7 +20,7 @@ static LinkCommand g_Links[] =
 	{ "https://steamcommunity.com/sharedfiles/filedetails/?id=403586019", "sm_ma sm_mahelp", "Machine Attacks help." },
 	{ "/maps", "sm_maps", "Open the maps center." },
 	{ "http://i.imgur.com/bNgTtuv.jpg", "sm_ad sm_ads", "How to mute ads." },
-	{ "/plus", "sm_plus sm_tplus sm_don sm_dono sm_donate", "Titan+ and donations." },
+	{ "/plus", "sm_plus sm_tplus sm_don sm_dono sm_donate", "Get Titan+ at titan.tf/plus." },
 	{ "/rules", "sm_rule sm_rules sm_tos", "Open the rules." },
 	{ "/servers", "sm_server", "Open the server list." },
 	{ "/support", "sm_sup sm_support", "Open support." },

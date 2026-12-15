@@ -29,17 +29,17 @@ async function loadInitialMe(): Promise<Me | null | undefined> {
 }
 
 const description =
-	"titan.tf: Team Fortress 2 servers, a player economy and the community around them.";
+	"Titan: Team Fortress 2 servers, a player economy and the community around them.";
 
 export const metadata: Metadata = {
 	description,
 	metadataBase: new URL(ENV.NEXT_PUBLIC_APP_URL),
 	openGraph: {
 		description,
-		siteName: "titan.tf",
+		siteName: "Titan",
 		type: "website",
 	},
-	title: { default: "titan.tf", template: "%s · titan.tf" },
+	title: { default: "Titan", template: "%s · Titan" },
 	twitter: { card: "summary_large_image" },
 };
 
@@ -62,7 +62,7 @@ export default async function RootLayout({
 			getFeatureSwitches(),
 		]);
 	const nonce = headerStore.get("x-nonce") ?? undefined;
-	// The look (accent, dark depth, boxed, nav colour) is on <html> from the
+	// The look (accent, dark depth, full width, nav colour) is on <html> from the
 	// first byte: no flash of Titan blue, of the wrong page width or of the
 	// default nav.
 	const look = parseLook(

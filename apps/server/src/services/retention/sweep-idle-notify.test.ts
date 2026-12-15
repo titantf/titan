@@ -4,7 +4,6 @@
 // whose author the import could not resolve) is closed without a
 // notification, a notification that fails is logged, and in both cases the
 // other authors are still told and the rest of the run still happens.
-import type { Mock } from "bun:test";
 import {
 	afterAll,
 	afterEach,
@@ -12,6 +11,7 @@ import {
 	beforeEach,
 	describe,
 	expect,
+	type Mock,
 	spyOn,
 	test,
 } from "bun:test";
@@ -27,7 +27,6 @@ import { log } from "evlog";
 import { SERVER_TEST_DB_URL } from "../../testing/db";
 import { IDLE_TICKET_CLOSING_NOTE, idleTicketRule } from "./idle-ticket-rule";
 import { runRetention } from "./sweep";
-import type { Player } from "./test-helpers";
 import {
 	closeRetentionDb,
 	emptyCollections,
@@ -35,6 +34,7 @@ import {
 	insertUser,
 	newSteamId,
 	openRetentionDb,
+	type Player,
 	SETUP_TIMEOUT_MS,
 } from "./test-helpers";
 

@@ -21,9 +21,9 @@ const ALLOWED: Record<string, string> = {
 };
 
 const CALL_RE =
-	/\b(?<fn>apiGet|apiGetOrNull|apiGetForPage)\s*(?:<[\s\S]*?>)?\(\s*(?<quote>["`])(?<path>[^"`]*)\2/gu;
-const TEMPLATE_PART_RE = /\$\{[^}]*\}/gu;
-const SOURCE_FILE_RE = /\.tsx?$/u;
+	/\b(apiGet|apiGetOrNull|apiGetForPage)\s*(?:<[\s\S]*?>)?\(\s*(["`])([^"`]*)\2/g;
+const TEMPLATE_PART_RE = /\$\{[^}]*\}/g;
+const SOURCE_FILE_RE = /\.tsx?$/;
 
 function* sourceFiles(dir: string): Generator<string> {
 	for (const name of readdirSync(dir)) {
@@ -54,14 +54,12 @@ describe("public API reads go through the data cache", () => {
 			uncachedPublicReads(
 				[
 					'apiGetForPage<Items<A>>(\n\t"/api/market/listings")',
-					// biome-ignore lint/complexity/noUnnecessaryTemplateExpression: builds a literal ${ without tripping noTemplateCurlyInString
 					`apiGet(\`/api/stats/worldmap?range=${"$"}{n}\`)`,
 					'apiGet("/api/core/viewer")',
 				].join("\n")
 			)
 		).toEqual([
 			"apiGetForPage(/api/market/listings)",
-			// biome-ignore lint/complexity/noUnnecessaryTemplateExpression: builds a literal ${ without tripping noTemplateCurlyInString
 			`apiGet(/api/stats/worldmap?range=${"$"}{n})`,
 		]);
 	});

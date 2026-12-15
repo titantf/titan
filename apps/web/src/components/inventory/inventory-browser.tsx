@@ -24,11 +24,12 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
-import type {
-	InfiniteData,
-	UseInfiniteQueryResult,
+import {
+	type InfiniteData,
+	type UseInfiniteQueryResult,
+	useInfiniteQuery,
+	useMutation,
 } from "@tanstack/react-query";
-import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import {
 	HeartIcon,
 	LockIcon,
@@ -40,11 +41,9 @@ import {
 	ZapIcon,
 } from "lucide-react";
 import type { Route } from "next";
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { creditsToastIcon } from "@/components/core/credits-toast";
-import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { BackpackCosmetics } from "@/components/flair/backpack-cosmetics";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryState } from "@/components/site/query-state";
@@ -63,15 +62,11 @@ import {
 	useDebounced,
 	useInvalidateInventory,
 } from "./hooks";
+import { InspectDialog } from "./inspect-dialog";
 
 import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
+import { LoadMoreItems } from "./load-more-items";
 import type { InventoryMode, InventoryPage, InventoryRow } from "./types";
-
-/* The inspect dialog (and its owner actions) loads the first time it opens. */
-const InspectDialog = dynamic(
-	() => import("./inspect-dialog").then((m) => m.InspectDialog),
-	{ ssr: false }
-);
 
 const MODES: {
 	mode: InventoryMode;
@@ -112,7 +107,7 @@ const PAGE_SIZE = INVENTORY_FIRST_PAGE.limit;
 
 /** inventory.php + load_inventory_items.php */
 /** Tiles above the fold get eager, high-priority images. */
-const PRIORITY_TILES = 12;
+const PRIORITY_TILES = 4;
 
 export function InventoryBrowser({
 	user,
@@ -139,7 +134,6 @@ export function InventoryBrowser({
 	const cosmetics = category === COSMETICS;
 	const [order, setOrder] = useState(1);
 	const [inspecting, setInspecting] = useState<string | null>(null);
-	const inspectMounted = useOpenedOnce(inspecting !== null);
 	const debouncedSearch = useDebounced(search, 400);
 	const invalidate = useInvalidateInventory();
 
@@ -261,7 +255,7 @@ export function InventoryBrowser({
 
 			<div className="mb-3 flex flex-wrap items-center gap-2">
 				<div className="relative min-w-56 flex-1">
-					<SearchIcon className="text-muted-foreground absolute top-2 left-2.5 size-4" />
+					<SearchIcon className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
 					<Input
 						aria-label="Search items"
 						className="pl-8"
@@ -304,7 +298,7 @@ export function InventoryBrowser({
 				/>
 			) : (
 				<>
-					<div className="text-muted-foreground mb-2 text-xs">
+					<div className="mb-2 text-muted-foreground text-xs">
 						{resultLabel}
 					</div>
 					<QueryState
@@ -340,26 +334,15 @@ export function InventoryBrowser({
 							))}
 						</ItemGrid>
 					</QueryState>
-					{query.hasNextPage ? (
-						<div className="mt-6 flex justify-center">
-							<Button
-								disabled={query.isFetchingNextPage}
-								onClick={() => query.fetchNextPage()}
-								variant="outline"
-							>
-								Load more
-							</Button>
-						</div>
-					) : null}
+					{/* Endless scroll: the next page loads as the grid's end comes near. */}
+					<LoadMoreItems query={query} />
 				</>
 			)}
 
-			{inspectMounted ? (
-				<InspectDialog
-					id={inspecting}
-					onOpenChange={(open) => (open ? null : setInspecting(null))}
-				/>
-			) : null}
+			<InspectDialog
+				id={inspecting}
+				onOpenChange={(open) => (open ? null : setInspecting(null))}
+			/>
 		</PageContainer>
 	);
 }

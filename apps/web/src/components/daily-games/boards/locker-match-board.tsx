@@ -6,12 +6,12 @@ import { CheckIcon } from "lucide-react";
 import { itemImageUrl } from "@/lib/items";
 
 import { LockerDoor } from "../art/locker-door";
-import type {
-	LockerMatchBoard as Board,
-	LockerKind,
-	LockerMatchMove,
+import {
+	type LockerMatchBoard as Board,
+	type LockerKind,
+	type LockerMatchMove,
+	PAIRS,
 } from "../rules/locker-match";
-import { PAIRS } from "../rules/locker-match";
 
 const COLUMNS = 4;
 
@@ -72,10 +72,10 @@ function Locker({
 			aria-disabled={locked || matched || first}
 			aria-label={`Locker ${index + 1}: ${spoken}`}
 			className={cn(
-				"focus-visible:ring-ring relative aspect-[3/4] overflow-hidden rounded-lg bg-[#e9dfc8] outline-none [perspective:500px] focus-visible:ring-3",
-				matched && "ring-success ring-2",
-				first && "ring-brand ring-2",
-				missed && "ring-destructive ring-2"
+				"relative aspect-[3/4] overflow-hidden rounded-lg bg-[#e9dfc8] outline-none [perspective:500px] focus-visible:ring-3 focus-visible:ring-ring",
+				matched && "ring-2 ring-success",
+				first && "ring-2 ring-brand",
+				missed && "ring-2 ring-destructive"
 			)}
 			data-autofocus={index === 0 ? "" : undefined}
 			data-locker={index}
@@ -93,7 +93,7 @@ function Locker({
 							src={itemImageUrl(KINDS[kind].image)}
 							width={96}
 						/>
-						<span className="text-[11px] leading-tight font-semibold text-[#2a2f36] sm:text-xs">
+						<span className="font-semibold text-[#2a2f36] text-[11px] leading-tight sm:text-xs">
 							{KINDS[kind].name}
 						</span>
 					</>
@@ -106,7 +106,7 @@ function Locker({
 				<LockerDoor number={index + 1} team={index < COLUMNS ? "red" : "blu"} />
 			</span>
 			{matched ? (
-				<span className="bg-success text-background absolute top-1 right-1 flex size-5 items-center justify-center rounded-full">
+				<span className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-success text-background">
 					<CheckIcon aria-hidden="true" className="size-3.5" />
 				</span>
 			) : null}
@@ -166,13 +166,13 @@ export function LockerMatchBoard({
 			<dl className="flex justify-center gap-8 text-center">
 				<div>
 					<dt className="text-muted-foreground text-xs">Pairs found</dt>
-					<dd className="font-display text-2xl leading-none font-extrabold tabular-nums">
+					<dd className="font-display font-extrabold text-2xl tabular-nums leading-none">
 						{board.pairs} of {PAIRS}
 					</dd>
 				</div>
 				<div>
 					<dt className="text-muted-foreground text-xs">Tries left</dt>
-					<dd className="font-display text-2xl leading-none font-extrabold tabular-nums">
+					<dd className="font-display font-extrabold text-2xl tabular-nums leading-none">
 						{board.triesLeft}
 					</dd>
 				</div>

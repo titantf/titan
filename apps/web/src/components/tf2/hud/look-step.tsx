@@ -4,8 +4,12 @@
 // the state colours TF2 lights), the font for each role (numbers, text,
 // small print), your own fonts, and TF2's HUD switches.
 
-import type { FontRole } from "@hype/tf-hud";
-import { BUILTIN_FONTS, FONT_ROLES, THEME_COLOURS } from "@hype/tf-hud";
+import {
+	BUILTIN_FONTS,
+	FONT_ROLES,
+	type FontRole,
+	THEME_COLOURS,
+} from "@hype/tf-hud";
 import { Switch } from "@hype/ui/components/switch";
 import { useId } from "react";
 
@@ -59,7 +63,7 @@ function RoleFont({ role, state }: { role: FontRole; state: BuilderState }) {
 
 function Heading({ children }: { children: string }) {
 	return (
-		<h3 className="text-muted-foreground pt-1 text-xs font-medium uppercase">
+		<h3 className="pt-1 font-medium text-muted-foreground text-xs uppercase">
 			{children}
 		</h3>
 	);

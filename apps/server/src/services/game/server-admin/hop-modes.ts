@@ -44,7 +44,7 @@ const MAP_PREFIX_MODES: Readonly<Record<string, string>> = {
 	vsh: "VS Saxton Hale",
 };
 
-const UPPER_RE = /[A-Z]/u;
+const UPPER_RE = /[A-Z]/;
 
 /** Title of one tag: the known title, else the tag with its first letter upper-cased. */
 export function tagTitle(tag: string): string {

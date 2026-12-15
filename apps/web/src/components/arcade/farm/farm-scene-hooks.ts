@@ -1,7 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 
 /** CSS custom properties for a `style` prop. */
 export const cssVars = (vars: Record<string, string | number>): CSSProperties =>

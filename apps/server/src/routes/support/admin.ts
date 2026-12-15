@@ -22,8 +22,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import { ENV } from "../../env.server";
-import type { AppEnv } from "../../lib/http";
 import {
+	type AppEnv,
 	forbidden,
 	objectId,
 	rateLimit,
@@ -102,7 +102,7 @@ function toPaidAt(value: string | null | undefined): Date | null | undefined {
 	return value ? new Date(value) : null;
 }
 
-const BEARER = /^Bearer (?<token>.+)$/u;
+const BEARER = /^Bearer (.+)$/;
 
 const toInvoiceInput = (b: Partial<z.infer<typeof invoiceBody>>) => ({
 	description: b.description,

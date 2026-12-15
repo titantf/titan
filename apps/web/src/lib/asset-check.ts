@@ -17,7 +17,7 @@ export interface CheckResult {
 	type: string;
 }
 
-const EXTENSION = /\.(?<ext>[a-z0-9]+)$/iu;
+const EXTENSION = /\.([a-z0-9]+)$/i;
 const ATTEMPTS = 3;
 
 export const kindOf = (path: string) =>

@@ -1,9 +1,12 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import type { Currency } from "@/components/core/currency-icon";
-import { CurrencyIcon } from "@/components/core/currency-icon";
+import type { ReactNode } from "react";
+
+import { PlusCrest } from "@/components/commerce/plus-crest";
+import { type Currency, CurrencyIcon } from "@/components/core/currency-icon";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { fromBasic } from "@/components/items/preview/preview-from";
 
 import { rewardText } from "./hub-words";
 import type { HubReward } from "./types";
@@ -18,11 +21,15 @@ const ICONS: Partial<Record<HubReward["kind"], Currency>> = {
 
 function RewardChip({ reward }: { reward: HubReward }) {
 	const currency = ICONS[reward.kind];
+	let art: ReactNode;
+	if (reward.kind === "plus") {
+		art = <PlusCrest className="size-4" size={16} tier="gold" />;
+	} else if (currency) {
+		art = <CurrencyIcon className="size-4" currency={currency} />;
+	}
 	return (
-		<li className="bg-tint inline-flex h-7 items-center gap-1.5 rounded-md pr-2 pl-1.5 text-xs font-semibold tabular-nums">
-			{currency ? (
-				<CurrencyIcon className="size-4" currency={currency} />
-			) : (
+		<li className="inline-flex h-7 items-center gap-1.5 rounded-md bg-tint pr-2 pl-1.5 font-semibold text-xs tabular-nums">
+			{art ?? (
 				<span
 					className="item-frame flex size-5 items-center justify-center"
 					{...itemFrame(reward.item?.quality)}
@@ -30,6 +37,7 @@ function RewardChip({ reward }: { reward: HubReward }) {
 					<ItemImg
 						alt=""
 						image={reward.item?.image}
+						preview={reward.item ? fromBasic(reward.item) : false}
 						quality={reward.item?.quality}
 						size={20}
 					/>

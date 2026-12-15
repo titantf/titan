@@ -2,17 +2,18 @@
 // ratios, the CSS stacks of the built in fonts, the names of the font roles,
 // theme colours and switches, the swatches, and the groups of the element list.
 
-import type {
-	BuiltinFontId,
-	ElementKind,
-	FontRole,
-	FontSource,
-	HudLayout,
-	RATIO_IDS,
-	ScreenId,
-	ThemeColour,
+import {
+	BUILTIN_FONTS,
+	type BuiltinFontId,
+	type ElementKind,
+	FONT_ROLES,
+	type FontRole,
+	type FontSource,
+	type HudLayout,
+	type RATIO_IDS,
+	type ScreenId,
+	type ThemeColour,
 } from "@hype/tf-hud";
-import { BUILTIN_FONTS, FONT_ROLES } from "@hype/tf-hud";
 
 export type RatioId = (typeof RATIO_IDS)[number];
 
@@ -69,7 +70,7 @@ export function fontStack(source: FontSource): string {
 	return STACKS[source.builtin] ?? "sans-serif";
 }
 
-const FILE_ENDING = /\.[a-z0-9]+$/iu;
+const FILE_ENDING = /\.[a-z0-9]+$/i;
 
 /** What a font is called in the builder. */
 export function fontName(source: FontSource): string {

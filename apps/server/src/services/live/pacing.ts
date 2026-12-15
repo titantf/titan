@@ -4,8 +4,7 @@
 // it replaced. The first hint of a quiet topic goes out after the coalesce
 // window; after that the topic waits at least its gap, and what changes in
 // between is sent as one hint when the gap ends.
-import type { LiveTopic } from "@hype/contracts/live";
-import { LIVE_COALESCE_MS } from "@hype/contracts/live";
+import { LIVE_COALESCE_MS, type LiveTopic } from "@hype/contracts/live";
 
 const SECOND = 1000;
 
@@ -23,6 +22,7 @@ export const LIVE_TOPIC_GAP_MS: Readonly<Record<LiveTopic, number>> = {
 	"admin-orders": 2 * SECOND,
 	"admin-rcon": 2 * SECOND,
 	"admin-seeds": 5 * SECOND,
+	"birthday-gifts": SECOND,
 	"challenge-boards": 2 * SECOND,
 	challenges: 10 * SECOND,
 	coinflips: SECOND / 2,

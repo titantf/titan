@@ -2,6 +2,8 @@
 //
 // GET  /wallets                     balances, 24 hour change, 30 day line
 // GET  /ledger?currency&kind&from&to&cursor&limit   the caller's own history
+// GET  /ledger/chart?currency&from&to   daily balance, in and out (own)
+// GET  /ledger/items?kind&from&to&cursor&limit   own item history entries
 // GET  /profit?range=7d|30d|all     the caller's own profit report
 // GET  /gift-setting                "let anyone send me gifts" (own)
 // PUT  /gift-setting { openGifts }
@@ -13,32 +15,38 @@
 // Every route is for the signed-in player's own data. Nothing here moves a
 // balance: the reads are reads, the gift setting is a preference and a metal
 // order is only a record until staff confirm it (./admin-metal.ts).
-import { isoDateTimeSchema } from "@hype/contracts/dates";
 import type { GiftSetting, MetalDesk } from "@hype/contracts/exchange-hub";
 import {
 	giftSettingSchema,
 	hubIdSchema,
 	metalOrderRequestSchema,
 } from "@hype/contracts/exchange-hub";
-import type {
-	LedgerItem,
-	ProfitReport,
-	WalletsOverview,
-} from "@hype/contracts/ledger";
+import type { ItemLedgerRow } from "@hype/contracts/item-ledger";
 import {
 	LEDGER_GROUPS,
+	type LedgerChart,
+	type LedgerItem,
 	PROFIT_RANGES,
+	type ProfitReport,
 	WALLET_CURRENCIES,
+	type WalletsOverview,
 } from "@hype/contracts/ledger";
 import type { CursorPage } from "@hype/contracts/pagination";
-import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
-import { currentUser, rateLimit, requireUser, validate } from "../../lib/http";
+
+import {
+	type AppEnv,
+	currentUser,
+	rateLimit,
+	requireUser,
+	validate,
+} from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { listItemLedger } from "../../services/commerce/item-ledger";
 import { listLedger, walletsOverview } from "../../services/commerce/ledger";
+import { ledgerChart } from "../../services/commerce/ledger-chart";
 import {
 	cancelMetalOrder,
 	createMetalOrder,
@@ -51,6 +59,14 @@ import {
 	setGiftSetting,
 } from "../../services/market/gift-partner";
 import { purchaseLimit, requestKey } from "./common";
+import {
+	itemLedgerQuerySchema,
+	itemLedgerResponse,
+	ledgerChartQuerySchema,
+	ledgerChartResponse,
+	ledgerQuerySchema,
+	ledgerResponse,
+} from "./ledger-schemas";
 
 const currency = z.enum(WALLET_CURRENCIES);
 const group = z.enum(LEDGER_GROUPS);
@@ -65,22 +81,6 @@ const walletsResponse = z.object({
 			series: z.array(z.number()),
 		})
 	),
-});
-
-const ledgerResponse = z.object({
-	items: z.array(
-		z.object({
-			balanceAfter: z.number(),
-			createdAt: z.string(),
-			currency,
-			delta: z.number(),
-			group,
-			id: z.string(),
-			reason: z.string(),
-			text: z.string(),
-		})
-	),
-	nextCursor: z.string().nullable(),
 });
 
 const profitResponse = z.object({
@@ -136,7 +136,7 @@ const metalDeskResponse = z.object({
 	last: metalOrderResponse.nullable(),
 	maxRefined: z.number().int(),
 	order: metalOrderResponse.nullable(),
-	tradeUrl: z.string(),
+	tradeUrl: z.string().nullable(),
 	ttlHours: z.number().int(),
 });
 
@@ -166,24 +166,61 @@ export const hubRoutes = new Hono<AppEnv>()
 		"/ledger",
 		describe({
 			response: ledgerResponse,
-			summary: "The caller's own wallet history, newest first",
+			summary: "The caller's own XP and wallet history, newest first",
 			tags: ["commerce"],
 		}),
 		requireUser,
 		readLimit,
-		validate(
-			"query",
-			cursorQuerySchema.extend({
-				currency: currency.optional(),
-				from: isoDateTimeSchema.optional(),
-				kind: group.optional(),
-				to: isoDateTimeSchema.optional(),
-			})
-		),
+		validate("query", ledgerQuerySchema),
 		async (c) => {
 			const body: CursorPage<LedgerItem> = await listLedger(
 				currentUser(c).id,
 				c.req.valid("query")
+			);
+			return c.json(body);
+		}
+	)
+	.get(
+		"/ledger/chart",
+		describe({
+			errors: [{ code: "INVALID_RANGE", status: 400 }],
+			response: ledgerChartResponse,
+			summary: "The caller's balance, in and out per day for one currency",
+			tags: ["commerce"],
+		}),
+		requireUser,
+		readLimit,
+		validate("query", ledgerChartQuerySchema),
+		async (c) => {
+			const body: LedgerChart = await ledgerChart(
+				currentUser(c).id,
+				c.req.valid("query")
+			);
+			return c.json(body);
+		}
+	)
+	.get(
+		"/ledger/items",
+		describe({
+			errors: [{ code: "INVALID_RANGE", status: 400 }],
+			response: itemLedgerResponse,
+			summary: "The caller's own item history entries, newest first",
+			tags: ["commerce"],
+		}),
+		requireUser,
+		readLimit,
+		validate("query", itemLedgerQuerySchema),
+		async (c) => {
+			// Not behind ITEMS_HISTORY_ENABLED: that switch holds the public
+			// look-up of any copy by serial (/api/items). This is the caller's
+			// own moves only, every counterpart masked as the caller may see
+			// them (a private player stays "A private player"), like the
+			// trade and market pages already show them.
+			const user = currentUser(c);
+			const body: CursorPage<ItemLedgerRow> = await listItemLedger(
+				user.id,
+				c.req.valid("query"),
+				{ id: user.id, role: user.role }
 			);
 			return c.json(body);
 		}

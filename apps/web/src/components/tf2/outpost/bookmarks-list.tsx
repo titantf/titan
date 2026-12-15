@@ -16,8 +16,7 @@ import { getTrade, listBookmarks } from "@/lib/tf2/trading";
 
 import { SAMPLE_TRADES } from "./outpost-sample";
 import { TradeRow } from "./trade-row";
-import type { Bookmarks } from "./use-bookmarks";
-import { BOOKMARKS_KEY } from "./use-bookmarks";
+import { BOOKMARKS_KEY, type Bookmarks } from "./use-bookmarks";
 import { rowsOf, tradeKey } from "./use-trades";
 
 /** One bookmark as the list draws it: the trade, or null when it is gone. */
@@ -31,7 +30,7 @@ const isListing = (post: Bookmark["post"]): post is Listing =>
 
 function Gone({ onRemove }: { onRemove: () => void }) {
 	return (
-		<div className="bg-card text-muted-foreground flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-sm sm:px-4">
+		<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-card px-3 py-2.5 text-muted-foreground text-sm sm:px-4">
 			This trade is gone.
 			<Button onClick={onRemove} size="sm" variant="secondary">
 				Remove bookmark
@@ -75,7 +74,7 @@ function KeptRows({
 }
 
 const NOTHING = (
-	<p className="bg-card rounded-xl p-6 text-center font-medium">No bookmarks</p>
+	<p className="rounded-xl bg-card p-6 text-center font-medium">No bookmarks</p>
 );
 
 function AccountBookmarks({
@@ -105,7 +104,7 @@ function AccountBookmarks({
 	if (query.error && kept.length === 0) {
 		return (
 			<QueryError
-				className="bg-card rounded-xl"
+				className="rounded-xl bg-card"
 				error={query.error}
 				onRetry={() => query.refetch()}
 				title="Couldn't load your bookmarks"

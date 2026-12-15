@@ -39,6 +39,8 @@ describe("wardrobe catalogue", () => {
 		expect(formatPlay(3)).toBe("3 h");
 		expect(formatPlay(0.75)).toBe("45 m");
 		expect(formatPlay(6 + 40 / 60)).toBe("6 h 40 m");
+		expect(formatPlay(1250 + 5 / 60)).toBe("1,250 h 5 m");
+		expect(formatPlay(162_781_000)).toBe("162.7M h");
 		const stance = { kind: "stance" as const };
 		expect(progressToward(stance, 900)).toEqual({
 			hoursLeft: 1.5,

@@ -1,6 +1,5 @@
 // Player-count history: legacy `server_stat` samples and their daily peaks.
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../../lib/model";
 
@@ -35,8 +34,13 @@ export type ServerStat = InferSchemaType<typeof serverStatSchema>;
 /* -------------------------------------------------------------------------- */
 /* ServerStatDaily - new: per-day peak rollup of `server_stat` (UTC days).     */
 /* -------------------------------------------------------------------------- */
+// Written by the live rollup (apps/server services/servers/stats.ts) and, for
+// the legacy years whose samples are not kept, by the importer (run B). Both
+// only raise a stored day ($max), never lower it.
 const serverStatDailySchema = new Schema(
 	{
+		/** MAX(bots) over the day's samples (the /stats daily series). */
+		bots: { default: 0, type: Number },
 		/** UTC day, "YYYY-MM-DD". */
 		day: { required: true, type: String },
 		ip: { required: true, type: String },

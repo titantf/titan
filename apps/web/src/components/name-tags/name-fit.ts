@@ -2,12 +2,12 @@
 // which tags each place leaves out, the notes that say so, and what happens
 // when the same tag is picked for both slots. The shared rule (`fitName`,
 // `tagFromItem`, the room of each place) is @hype/contracts/name-tags.
-import type { NameParts } from "@hype/contracts/name-tags";
 import {
 	byteLength,
 	fitName,
 	isBackMade,
 	NAME_ROOM,
+	type NameParts,
 	parseNameDye,
 	tagFromItem,
 } from "@hype/contracts/name-tags";
@@ -31,7 +31,7 @@ export {
 	tagFromItem,
 } from "@hype/contracts/name-tags";
 
-const HEX = /^#?(?<hex>[0-9a-f]{6})$/iu;
+const HEX = /^#?([0-9a-f]{6})$/i;
 
 const partsOf = (tags: NameTags, name: string): NameParts => ({
 	back: tags.back?.text,

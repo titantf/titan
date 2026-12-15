@@ -18,10 +18,11 @@ import { FileTextIcon, SearchXIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { api } from "@/lib/api-client";
-import type { FilterOption } from "../kit/controls";
+
 import {
 	FilterBar,
 	FilterChips,
+	type FilterOption,
 	Pager,
 	SearchField,
 	SortSelect,
@@ -29,8 +30,12 @@ import {
 import { EmptyState, Panel } from "../kit/surface";
 import { pageOf } from "../kit/use-url-filters";
 import { ListError, ListSkeleton } from "./list-state";
-import type { NewsFilters, SetNewsFilters } from "./news-filters";
-import { postSortOf, postSortOptions } from "./news-filters";
+import {
+	type NewsFilters,
+	postSortOf,
+	postSortOptions,
+	type SetNewsFilters,
+} from "./news-filters";
 import { PostRow } from "./post-row";
 import { postNoun, postsKey } from "./post-words";
 import { ToggleChip } from "./toggle-chip";
@@ -251,7 +256,7 @@ export function PostsList({
 
 	return (
 		<>
-			<p className="bg-tint text-muted-foreground rounded-lg px-3 py-2 text-sm">
+			<p className="rounded-lg bg-tint px-3 py-2 text-muted-foreground text-sm">
 				{canManage
 					? "There is no delete. Unpublish a post to take it down: the text is kept as a draft."
 					: "You can read this list. Publishing, pinning and editing need an admin."}

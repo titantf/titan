@@ -2,8 +2,12 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import type { FlairKind, FlairLoadout } from "@hype/contracts/flair-catalog";
-import type { WardrobeItem } from "@hype/contracts/wardrobe-catalog";
-import { formatPlay, HOURS, WARDROBE } from "@hype/contracts/wardrobe-catalog";
+import {
+	formatPlay,
+	HOURS,
+	WARDROBE,
+	type WardrobeItem,
+} from "@hype/contracts/wardrobe-catalog";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -14,20 +18,19 @@ import {
 } from "@hype/ui/components/dialog";
 import { CircleSlashIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { tryOn } from "./flair-model";
-import type { FlairSelf, SeasonProgressMap } from "./flair-preview";
 import {
 	FlairPicture,
 	FlairPreview,
+	type FlairSelf,
 	listedFlairOfKind,
 	lockedLabel,
 	lockedReason,
+	type SeasonProgressMap,
 } from "./flair-preview";
-import type { LookSlot } from "./look-slots";
-import { slotLabel } from "./look-slots";
+import { type LookSlot, slotLabel } from "./look-slots";
 import { ChoiceTile } from "./look-tiles";
 
 function WardrobePicture({ item }: { item: WardrobeItem }) {
@@ -85,7 +88,7 @@ export function FlairChoices({
 				onTry={(on) => onTry(on ? null : undefined)}
 				selected={equipped[kind] === undefined}
 			>
-				<CircleSlashIcon className="text-muted-foreground size-6" />
+				<CircleSlashIcon className="size-6 text-muted-foreground" />
 			</ChoiceTile>
 			{sorted.map((item) => {
 				const mine = owned.has(item.id);
@@ -178,7 +181,7 @@ export function LookPicker({
 			<>
 				<div className="flex max-h-[50vh] flex-wrap gap-2 overflow-y-auto">
 					<ChoiceTile name="Empty slot" onClick={close} selected>
-						<CircleSlashIcon className="text-muted-foreground size-6" />
+						<CircleSlashIcon className="size-6 text-muted-foreground" />
 					</ChoiceTile>
 					{items.map((item) => (
 						<ChoiceTile
@@ -202,11 +205,11 @@ export function LookPicker({
 					</p>
 					<Button
 						nativeButton={false}
-						render={<Link href="/wardrobe" />}
+						render={<Link href="/loadout?tab=cosmetics" />}
 						size="sm"
 						variant="outline"
 					>
-						Browse cosmetics in the Shop
+						Browse cosmetics in your Loadout
 					</Button>
 				</div>
 			</>

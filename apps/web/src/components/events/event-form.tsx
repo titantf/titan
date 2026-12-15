@@ -10,13 +10,11 @@ import { Switch } from "@hype/ui/components/switch";
 import { useQuery } from "@tanstack/react-query";
 import { InfoIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import type { ChangeEvent } from "react";
-import { useState } from "react";
-
+import { type ChangeEvent, useState } from "react";
+import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-
 import { EventBoostsEditor } from "./event-boosts-editor";
 import {
 	DateTimeField,
@@ -32,7 +30,6 @@ import {
 	withAllDay,
 } from "./event-form-values";
 import { EventTagsInput } from "./event-tags-input";
-import { MarkdownField } from "./markdown-field";
 import type {
 	ChallengeSetOption,
 	EventFormValues,
@@ -130,7 +127,7 @@ export function EventForm({
 					<Input placeholder="https://" type="url" {...textInput("banner")} />
 				</FieldBox>
 				<FieldBox htmlFor="description" label="Details" wide>
-					<MarkdownField
+					<MarkdownEditor
 						id="description"
 						maxLength={20_000}
 						onChange={(v) => set("description", v)}

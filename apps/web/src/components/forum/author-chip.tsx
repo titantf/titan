@@ -6,6 +6,7 @@ import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
 import { SantaHat } from "@/components/seasonal/santa-hat";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { smallAvatar } from "@/lib/avatar";
 import type { ForumAuthor, ForumBadge } from "./types";
 
@@ -16,7 +17,7 @@ const BADGE_LABEL: Record<ForumBadge, string> = {
 	root: "Chief Admin",
 };
 
-const HEX_RE = /^[0-9a-f]{3,8}$/iu;
+const HEX_RE = /^[0-9a-f]{3,8}$/i;
 
 /** Safe CSS colour from a legacy hex value (without '#'). */
 export const hexColor = (hex: string | null | undefined) =>
@@ -29,7 +30,7 @@ export function RoleBadge({ badge }: { badge: ForumBadge | null }) {
 	return (
 		<span
 			className={cn(
-				"inline-flex h-4 items-center rounded px-1 text-[10px] font-medium tracking-wide uppercase",
+				"inline-flex h-4 items-center rounded px-1 font-medium text-[10px] uppercase tracking-wide",
 				badge === "plus"
 					? "bg-tint-strong text-muted-foreground"
 					: "bg-foreground text-background"
@@ -70,22 +71,19 @@ export function AuthorChip({
 	size?: "sm" | "md";
 	className?: string;
 }) {
-	return (
-		<Link
-			className={cn(
-				"inline-flex min-w-0 items-center gap-1.5 hover:underline",
-				className
-			)}
-			href={profileHref(author)}
-			prefetch={false}
-		>
+	const chipClass = cn(
+		"inline-flex min-w-0 items-center gap-1.5 hover:underline",
+		className
+	);
+	const face = (
+		<>
 			<AuthorAvatar
 				author={author}
 				className={size === "md" ? "size-8" : "size-5"}
 			/>
 			<PlayerName
 				birthday={author.birthday}
-				className="truncate text-sm font-medium"
+				className="truncate font-medium text-sm"
 				flair={author.flair}
 				nameColor={author.nameColor}
 				steamId={author.steamId}
@@ -94,6 +92,15 @@ export function AuthorChip({
 				{author.name}
 			</PlayerName>
 			<RoleBadge badge={author.badge} />
+		</>
+	);
+	return author.steamId ? (
+		<PlayerLink className={chipClass} steamId={author.steamId}>
+			{face}
+		</PlayerLink>
+	) : (
+		<Link className={chipClass} href={profileHref(author)} prefetch={false}>
+			{face}
 		</Link>
 	);
 }

@@ -25,7 +25,7 @@ export function DimPicker({ disabled }: { disabled?: boolean }) {
 		<fieldset aria-label="How dim" className="flex gap-1">
 			{DIMS.map((entry) => (
 				<Choice
-					className="h-8 px-2.5 text-sm font-medium"
+					className="h-8 px-2.5 font-medium text-sm"
 					disabled={disabled}
 					key={entry.id}
 					on={entry.id === dim}
@@ -43,7 +43,7 @@ export function PageBackgroundRow() {
 	if (!url) {
 		return (
 			<SettingRow
-				description="Film a scene in Easy SFM and set it behind every page. Saved on this device."
+				description="Film a scene in Studio and set it behind every page. Saved on this device."
 				label="Page background"
 			>
 				<Button
@@ -59,7 +59,7 @@ export function PageBackgroundRow() {
 	}
 	return (
 		<SettingRow
-			description="Your Easy SFM scene behind every page. Hidden with the quiet look. Saved on this device."
+			description="Your Studio scene behind every page. Hidden with the quiet look. Saved on this device."
 			label="Page background"
 		>
 			<div className="flex flex-wrap items-center gap-2">

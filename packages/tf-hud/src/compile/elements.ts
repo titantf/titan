@@ -20,8 +20,7 @@ import type {
 import { forcedBySwitch, panelShown } from "../schema/visibility";
 import { sameKey } from "../vdf/model";
 import type { PanelWriter } from "./panel-writer";
-import type { GlyphFont, SchemeBuilder } from "./scheme";
-import { schemeFor } from "./scheme";
+import { type GlyphFont, type SchemeBuilder, schemeFor } from "./scheme";
 
 /** The font of the crosshair and hitmarker when the layout picks none. */
 const DEFAULT_GLYPH_FONT: GlyphFont = { family: "TF2 Build", size: 24 };

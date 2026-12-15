@@ -258,14 +258,6 @@ export interface GuildHq extends Partial<HqWeekly> {
 	viewer: HqViewer | null;
 }
 
-/** An HQ with every weekly part present, as the dev preview's sample has. */
-export interface FullGuildHq
-	extends Omit<GuildHq, keyof HqWeekly | "guild" | "members">,
-		HqWeekly {
-	guild: HqGuild & { xp: number };
-	members: WeekMember[];
-}
-
 export interface HqActions {
 	onPick: (optionId: string) => void;
 	onPin: (contractId: string, pinned: boolean) => void;

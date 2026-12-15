@@ -12,8 +12,7 @@ import { registerTestEvents } from "../testing/fixtures";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
 import { resolveDevServerAlert } from "./dev-guard";
-import type { Sections } from "./protocol.fixtures";
-import { A, B, C } from "./protocol.fixtures";
+import { A, B, C, type Sections } from "./protocol.fixtures";
 
 /** C never connects in the snapshot tests: no profile. */
 const NEVER_SEEN = C;

@@ -14,8 +14,8 @@ import {
 	GameMissionRunModel,
 	mongoose,
 } from "@hype/db";
-import type { EventResult } from "@hype/game-contract";
 import {
+	type EventResult,
 	LIMITS,
 	MISSION_SCALE,
 	missionObjectiveGoal,
@@ -25,8 +25,7 @@ import {
 import type { App } from "../../../app";
 import { peakSessionsBetween } from "../core/presence-peak";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import type { SimServer } from "../testing/sim";
-import { createSimServer } from "../testing/sim";
+import { createSimServer, type SimServer } from "../testing/sim";
 
 /** 16 distinct players. */
 const PLAYERS = Array.from(

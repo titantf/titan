@@ -9,16 +9,14 @@ import {
 	TriangleAlertIcon,
 } from "lucide-react";
 
+import { Credits } from "@/components/core/num";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 
 import { fullName, Notice, SwapRow } from "./notice-parts";
 import { changedSinceReady, clearedNotice, formatClock } from "./table-view";
-import type { TradeState } from "./trade-machine";
-import { graceLeft, idleLeft } from "./trade-machine";
-import type { Swap } from "./trade-safety";
-import { findSwaps, valueGap } from "./trade-safety";
-import type { LiveTradeSession } from "./types";
-import { otherSeat } from "./types";
+import { graceLeft, idleLeft, type TradeState } from "./trade-machine";
+import { findSwaps, type Swap, valueGap } from "./trade-safety";
+import { type LiveTradeSession, otherSeat } from "./types";
 
 /** The words for what changed on the other side since the viewer's Ready. */
 function changeWords(
@@ -192,7 +190,7 @@ export function CalmNotices({
 				<Notice icon={ScaleIcon} title="You get nothing back" tone="warn">
 					<p>
 						{partner}'s side is empty. If you confirm, this is a gift of about{" "}
-						{formatCredits(gap.give.total)}.
+						<Credits cents={gap.give.total} />.
 					</p>
 				</Notice>
 			) : null}
@@ -203,8 +201,9 @@ export function CalmNotices({
 					tone="warn"
 				>
 					<p>
-						Your side is worth about {formatCredits(gap.give.total)}, {partner}
-						's about {formatCredits(gap.get.total)}.
+						Your side is worth about <Credits cents={gap.give.total} />,{" "}
+						{partner}
+						's about <Credits cents={gap.get.total} />.
 						{gap.unsure
 							? ` ${countLabel(unpriced, "item")} on their side ${unpriced === 1 ? "has" : "have"} no market price and ${unpriced === 1 ? "is" : "are"} not counted.`
 							: ""}

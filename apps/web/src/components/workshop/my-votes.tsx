@@ -21,10 +21,10 @@ import { cn } from "@hype/ui/lib/utils";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { PencilIcon } from "lucide-react";
 import Link from "next/link";
+import { Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
 
 import { StatusBadge, TagList } from "./shared";
 import type { MyVote, MyVotesPage } from "./types";
@@ -137,7 +137,7 @@ export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
 											<RelativeTime date={v.createdAt} />
 										</TableCell>
 										<TableCell className="text-right font-mono">
-											{formatNumber(v.views)}
+											<Num value={v.views} />
 										</TableCell>
 										<TableCell>
 											<TagList tags={v.tags} />

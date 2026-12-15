@@ -27,15 +27,15 @@ import { clearTestDatabase, SERVER_TEST_DB_URL } from "../testing/db";
 // Type-only: erased, so the harness loads after the environment is set.
 import type { TestUser } from "./secret-santa/test-harness";
 
-const CANCELLED_LOG_RE = /cancelled Secret Santa 2026/u;
+const CANCELLED_LOG_RE = /cancelled Secret Santa 2026/;
 
-const BAN_LIFTED_LOG_RE = /lifted the Secret Santa ban/u;
+const BAN_LIFTED_LOG_RE = /lifted the Secret Santa ban/;
 
-const SHA256_HEX_RE = /^[0-9a-f]{64}$/u;
+const SHA256_HEX_RE = /^[0-9a-f]{64}$/;
 
-const ITEM_MINIMUM_LOG_RE = /item minimum/u;
+const ITEM_MINIMUM_LOG_RE = /item minimum/;
 
-const SCHEDULE_LOG_RE = /Secret Santa 2026 schedule/u;
+const SCHEDULE_LOG_RE = /Secret Santa 2026 schedule/;
 
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";

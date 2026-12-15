@@ -27,8 +27,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import { ENV } from "../env.server";
-import type { AppEnv } from "../lib/http";
 import {
+	type AppEnv,
 	currentUser,
 	getClientIp,
 	objectId,
@@ -78,13 +78,11 @@ const config = tradebotConfigFromEnv(ENV);
 /* -------------------------------- schemas --------------------------------- */
 
 const steamId64 = z.string().refine(isSteamId64, "Invalid SteamID64");
-const tradeOfferId = z.string().regex(/^\d{1,20}$/u, "Invalid trade offer id");
-const reasonCode = z.string().regex(/^[A-Z_]{2,40}$/u, "Invalid reason");
+const tradeOfferId = z.string().regex(/^\d{1,20}$/, "Invalid trade offer id");
+const reasonCode = z.string().regex(/^[A-Z_]{2,40}$/, "Invalid reason");
 const idParam = z.object({ id: objectId });
-const assetId = z.string().regex(/^\d{1,20}$/u, "Invalid asset id");
-const instanceId = z
-	.string()
-	.regex(/^[a-f0-9]{16,64}$/u, "Invalid instance id");
+const assetId = z.string().regex(/^\d{1,20}$/, "Invalid asset id");
+const instanceId = z.string().regex(/^[a-f0-9]{16,64}$/, "Invalid instance id");
 
 /* --------------------------------- router --------------------------------- */
 
@@ -222,7 +220,7 @@ bot.post(
 			keys: z.array(assetId).min(1).max(1000),
 			orderId: objectId,
 			receivedAt: isoDateTimeSchema,
-			tradeId: z.string().regex(/^\d{1,20}$/u, "Invalid trade id"),
+			tradeId: z.string().regex(/^\d{1,20}$/, "Invalid trade id"),
 			tradeOfferId,
 			// Only a Complete exchange (ETradeStatus 3) pays an order.
 			tradeStatus: z.literal(3),

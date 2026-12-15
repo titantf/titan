@@ -6,8 +6,7 @@ import { ScrollArea } from "@hype/ui/components/scroll-area";
 import { cn } from "@hype/ui/lib/utils";
 import { HeartIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { listingCap } from "@/components/market/browse/price-words";
 import { ItemImage, ItemTooltip } from "@/components/market/item-tile";
 import type { InventoryEntry } from "@/components/market/types";
@@ -46,10 +45,10 @@ export function ItemPicker({
 				placeholder="Search your inventory…"
 				value={search}
 			/>
-			<ScrollArea className="bg-tint h-44 rounded-md sm:h-52">
+			<ScrollArea className="h-44 rounded-md bg-tint sm:h-52">
 				{status}
 				{!status && filtered.length === 0 ? (
-					<p className="text-muted-foreground p-6 text-center text-sm">
+					<p className="p-6 text-center text-muted-foreground text-sm">
 						No items found.{" "}
 						<Link className="underline" href="/inventory">
 							Open inventory
@@ -77,8 +76,8 @@ export function ItemPicker({
 										aria-label={`${entry.item.quality} ${plainText(entry.item.name)}`}
 										aria-pressed={isSelected}
 										className={cn(
-											"focus-visible:ring-ring relative rounded-md p-0.5 outline-none focus-visible:ring-2 aria-disabled:opacity-40",
-											isSelected && "bg-foreground/10 ring-foreground ring-2"
+											"relative rounded-md p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:opacity-40",
+											isSelected && "bg-foreground/10 ring-2 ring-foreground"
 										)}
 										onClick={() => {
 											if (!entry.favourite) {
@@ -132,7 +131,11 @@ export function PickedItem({
 	const cap = entry ? listingCap(entry.item.price) : null;
 	return (
 		<div className="flex min-w-0 items-center gap-3">
-			<ItemImage className="size-12 shrink-0" item={entry?.item ?? null} />
+			<ItemImage
+				className="size-12 shrink-0"
+				item={entry?.item ?? null}
+				preview={false}
+			/>
 			<div className="min-w-0 text-sm">
 				<p
 					className="truncate font-medium outline-none"

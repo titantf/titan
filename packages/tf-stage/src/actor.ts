@@ -9,30 +9,24 @@ import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import type { Vec3 } from "./camera";
-import type { ClassCatalog } from "./catalog";
-import { fetchCatalog, outfitFor } from "./catalog";
-import type { ClipHold } from "./clip-weapons";
-import { clipHold, weaponShownAt } from "./clip-weapons";
+import { type ClassCatalog, fetchCatalog, outfitFor } from "./catalog";
+import { type ClipHold, clipHold, weaponShownAt } from "./clip-weapons";
 import type { ClipLibrary, LoadedClip } from "./clips";
-import type { StageItem } from "./dress";
-import { HELD_MARK } from "./dress";
+import { HELD_MARK, type StageItem } from "./dress";
 import { headAim } from "./gaze";
+import { HEAD_SAMPLES, toStage, trackHead } from "./head-track";
 import { createHeadTurn } from "./head-turn";
 import type { StageKit } from "./kit";
 import { noInk } from "./look";
-import type { BuiltMerc } from "./merc-build";
-import { buildMerc } from "./merc-build";
+import { type BuiltMerc, buildMerc } from "./merc-build";
 import { createPoser } from "./poser";
 import { blobShadow } from "./room";
 import type { SceneGaze, SceneMerc } from "./scene-schema";
-import type { Stances } from "./stance";
-import { fetchStances } from "./stance";
+import { fetchStances, type Stances } from "./stance";
 import type { TeamSkins } from "./team-skins";
-import type { ClipTiming } from "./timeline";
-import { clipAt } from "./timeline";
+import { type ClipTiming, clipAt } from "./timeline";
 import { unusualId } from "./unusual-ids";
-import type { UnusualHalo } from "./unusual-sprite";
-import { unusualHalo } from "./unusual-sprite";
+import { type UnusualHalo, unusualHalo } from "./unusual-sprite";
 
 export interface Actor {
 	built: BuiltMerc;
@@ -48,6 +42,9 @@ export interface Actor {
 	face: (camera: Three.Camera, eyesOf: (id: string) => Vec3 | null) => void;
 	/** His mark, turned to face his way; the merc is inside. */
 	group: Three.Group;
+	/** Where his head goes through his clip (crown and chin points, stage
+	 * space, from where he stands now), for a camera to keep it in shot. */
+	headPoints: () => Vec3[];
 	/** Has him look somewhere else, or nowhere of his own (null), at once. */
 	look: (gaze: SceneGaze | null) => void;
 	/** The merc as the scene has him now, his latest mark and gaze included. */
@@ -71,17 +68,17 @@ export interface ActorInput {
 	skins: TeamSkins;
 }
 
-/** What he wears and which weapon he holds, from his loadout and what his
- * clip plays with (`hold`; null without a clip). A class without its item
- * catalog stands in stock. */
+/** What he wears, which weapon he holds and its stand pose, from his
+ * loadout and what his clip plays with (`hold`; null without a clip). A
+ * class without its item catalog stands in stock. */
 function outfit(
 	catalog: ClassCatalog | null,
 	merc: SceneMerc,
 	hold: ClipHold | null
-): { held: string; items: StageItem[] } {
+): { held: string; items: StageItem[]; pose: string } {
 	const fallback = merc.held ?? "primary";
 	if (!catalog) {
-		return { held: fallback, items: [] };
+		return { held: fallback, items: [], pose: fallback };
 	}
 	const slot = hold?.hold;
 	const worn = outfitFor(
@@ -94,7 +91,8 @@ function outfit(
 	// A clip with empty hands plays with every held weapon away.
 	const items =
 		slot === null ? worn.items.filter((item) => !item.held) : worn.items;
-	return { held: worn.held ?? fallback, items };
+	const held = worn.held ?? fallback;
+	return { held, items, pose: worn.pose ?? held };
 }
 
 /** Where a merc stands on his group and where he looks: his mark, facing
@@ -140,7 +138,7 @@ export async function createActor(input: ActorInput): Promise<Actor> {
 		items: worn.items,
 		kit,
 		load: input.load,
-		pose: worn.held,
+		pose: worn.pose,
 		reducedMotion: false,
 		skin,
 		stances,
@@ -185,6 +183,56 @@ export async function createActor(input: ActorInput): Promise<Actor> {
 		start: merc.start,
 	};
 
+	function update(now: number) {
+		posed = now;
+		// Last frame's look comes off, so his clip poses a clean head.
+		head?.release();
+		const clip = loaded?.clip;
+		const at = clip ? clipAt(timing, clip.duration, now) : null;
+		if (!at || at.weight < 1) {
+			// Breathing in his stand pose, under a clip still fading in.
+			built.animate(0, now);
+		}
+		poser.pose(clip && at ? [{ clip, ...at }] : []);
+		if (heldMeshes.length > 0) {
+			const shown = weaponShownAt(
+				hidden,
+				clip && at && clip.duration > 0 ? at.time / clip.duration : 0
+			);
+			for (const mesh of heldMeshes) {
+				mesh.visible = shown;
+			}
+		}
+	}
+
+	/** His head through his clip, in his group's space: measured once, the
+	 * first time a camera asks, then put back in the pose of the frame. */
+	let headTrack: Vec3[] | null = null;
+	function headPoints(): Vec3[] {
+		if (!built.head) {
+			return [];
+		}
+		if (!headTrack) {
+			const clip = loaded?.clip;
+			headTrack = trackHead(THREE, {
+				head: built.head,
+				height: built.height,
+				poseAt(share) {
+					head?.release();
+					if (clip) {
+						poser.pose([{ clip, time: share * clip.duration, weight: 1 }]);
+					} else {
+						built.animate(0, posed);
+					}
+				},
+				samples: clip ? HEAD_SAMPLES : 1,
+				space: group,
+			});
+			update(posed);
+		}
+		return toStage(THREE, group, headTrack);
+	}
+
 	return {
 		built,
 		clip: loaded,
@@ -211,31 +259,12 @@ export async function createActor(input: ActorInput): Promise<Actor> {
 			halo?.update(posed, camera);
 		},
 		group,
+		headPoints,
 		look: mark.look,
 		get merc() {
 			return mark.merc;
 		},
 		place: mark.place,
-		update(now) {
-			posed = now;
-			// Last frame's look comes off, so his clip poses a clean head.
-			head?.release();
-			const clip = loaded?.clip;
-			const at = clip ? clipAt(timing, clip.duration, now) : null;
-			if (!at || at.weight < 1) {
-				// Breathing in his stand pose, under a clip still fading in.
-				built.animate(0, now);
-			}
-			poser.pose(clip && at ? [{ clip, ...at }] : []);
-			if (heldMeshes.length > 0) {
-				const shown = weaponShownAt(
-					hidden,
-					clip && at && clip.duration > 0 ? at.time / clip.duration : 0
-				);
-				for (const mesh of heldMeshes) {
-					mesh.visible = shown;
-				}
-			}
-		},
+		update,
 	};
 }

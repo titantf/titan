@@ -8,18 +8,25 @@
 //   POST /contracts/:id/drop       drop the running contract (`contracts.abandon`)
 //   PUT  /quests/:id/pin           pin or unpin an active quest (`quests.pin`)
 //   POST /quests/:id/report        report an active quest (`quests.report`)
+//   POST /challenges/:id/start     start (or resume) a challenge pack
+//   POST /challenges/:id/drop      drop a challenge pack (progress is kept)
+//
+// The challenge pack actions are not behind the `challenges` flag: the packs
+// live on this page now, the flag only gates the old /challenges page.
 import {
 	ContractsHubSchema,
 	HubClaimResultSchema,
 	HubDropResultSchema,
+	HubPackResultSchema,
 	HubResultSchema,
 	questPinBodySchema,
 	questReportBodySchema,
 } from "@hype/contracts/contracts-hub";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
+
 import {
+	type AppEnv,
 	currentUser,
 	objectId,
 	rateLimit,
@@ -35,6 +42,7 @@ import {
 	pinHubQuest,
 	reportHubQuest,
 } from "../../services/progression/hub/hub-actions";
+import { dropPack, startPack } from "../../services/progression/hub/hub-packs";
 
 const TAGS = ["progression"];
 const idParam = z.object({ id: objectId });
@@ -144,5 +152,59 @@ export const hubRoutes = new Hono<AppEnv>()
 				c.req.valid("json")
 			);
 			return c.json({ hub: await buildHub(user.id) });
+		}
+	)
+	.post(
+		"/challenges/:id/start",
+		describe({
+			errors: errors(
+				[404, "SET_UNAVAILABLE", "No live pack with this id"],
+				[409, "ALREADY_ACCEPTED", "The pack is already running"],
+				[409, "LIMIT_EXCEEDED", "Over the 60 active challenges"],
+				[403, "REQUIREMENTS_UNMET", "Another pack must be finished first"],
+				[404, "PROFILE_NOT_FOUND", "No game profile"]
+			),
+			response: HubPackResultSchema,
+			summary: "Start a challenge pack, or resume a dropped one",
+			tags: TAGS,
+		}),
+		requireUser,
+		rateLimit({ key: "challenges.toggle", max: 30, windowMs: 60_000 }),
+		idempotent(),
+		validate("param", idParam),
+		async (c) => {
+			const user = currentUser(c);
+			const result = await startPack(user.id, c.req.valid("param").id);
+			return c.json({
+				hub: await buildHub(user.id),
+				name: result.setName,
+				status: result.status,
+			});
+		}
+	)
+	.post(
+		"/challenges/:id/drop",
+		describe({
+			errors: errors(
+				[409, "NOT_ACCEPTED", "The pack is not running"],
+				[409, "ALREADY_DISABLED", "The pack is already dropped"],
+				[409, "ALREADY_COMPLETED", "The pack is finished"]
+			),
+			response: HubPackResultSchema,
+			summary: "Drop a challenge pack (progress is kept)",
+			tags: TAGS,
+		}),
+		requireUser,
+		rateLimit({ key: "challenges.toggle", max: 30, windowMs: 60_000 }),
+		idempotent(),
+		validate("param", idParam),
+		async (c) => {
+			const user = currentUser(c);
+			const result = await dropPack(user.id, c.req.valid("param").id);
+			return c.json({
+				hub: await buildHub(user.id),
+				name: result.setName,
+				status: result.status,
+			});
 		}
 	);

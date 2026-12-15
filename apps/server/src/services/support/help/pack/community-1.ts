@@ -114,20 +114,20 @@ The website has its own community spaces too:
 - [Chat](/chat) with the Global channel
 - The [forum](/forum)
 - The [activity feed](/activity)
-- [Looking for Group](/lfg) to find a party
+- [Parties](/servers/parties) to find a party
 
 Related: [How do I contact the staff?](/help)
 `,
 		featured: false,
 		legacy: false,
 		number: 185,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "community-discord-and-steam-group",
 		title: "Is there a Titan Discord server or Steam group?",
 	},
 	{
 		category: "community",
-		content: `[Easy SFM](/sfm) lets you film a TF2 merc in a few taps: pick a set, a class, a moment and a look, then render a poster, a GIF or a short clip. It runs in your browser and works without signing in.
+		content: `[Studio](/sfm) (once called Easy SFM) lets you film a TF2 merc in a few taps: pick a set, a class, a moment and a look, then render a poster, a GIF or a short clip. It runs in your browser and works without signing in.
 
 ## The five steps
 
@@ -159,14 +159,14 @@ For **Background**, the button reads **Set as background**. You can change how d
 
 Share your best shots on the [activity feed](/activity) or the [forum](/forum).
 
-Related: [Easy SFM](/sfm)
+Related: [Studio](/sfm)
 `,
 		featured: false,
 		legacy: false,
 		number: 186,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-13T02:00:00.000Z",
 		slug: "community-easy-sfm",
-		title: "What is Easy SFM?",
+		title: "What is Studio?",
 	},
 	{
 		category: "community",
@@ -321,11 +321,11 @@ Related: [Item Designer docs](https://titan.tf/docs/community/item-designer)
 	},
 	{
 		category: "community",
-		content: `Use [Looking for Group](/lfg), a party board where players post what they want to play and how many people they need. You join a party by adding its leader as a friend on Steam.
+		content: `Use [Parties](/servers/parties), a party board where players post what they want to play and how many people they need. You join a party by adding its leader as a friend on Steam.
 
 ## Joining a party
 
-1. Open [/lfg](/lfg). It lists parties created in the last 6 hours.
+1. Open [Parties](/servers/parties), a tab of Servers. It lists parties created in the last 6 hours.
 2. Narrow the list with **Search parties**, the **Mode** filter and the **Voice** filter, or change the sort order.
 3. Use the join button on a party. It opens Steam so you can add the leader as a friend.
 4. Message the leader on Steam and play together.
@@ -334,7 +334,7 @@ A microphone icon means the party requires voice chat.
 
 ## Creating a party
 
-1. Sign in with Steam and open [New party](/lfg/new).
+1. Sign in with Steam and open [New party](/servers/parties/new).
 2. **Title**: up to 100 characters.
 3. **Description**: optional, up to 2,000 characters.
 4. **Players needed**: from 2 to 32 (5 by default).
@@ -360,12 +360,12 @@ Your party is also announced on the [activity feed](/activity). It stays on the 
 
 Be friendly to the players who add you, and follow the [rules](/rules).
 
-Related: [LFG docs](https://titan.tf/docs/community/lfg)
+Related: [Parties docs](https://titan.tf/docs/community/lfg)
 `,
 		featured: false,
 		legacy: false,
 		number: 190,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "community-looking-for-group",
 		title: "How do I find a group to play with?",
 	},

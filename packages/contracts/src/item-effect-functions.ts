@@ -2,12 +2,15 @@
 // function string (`#RRGGBB|<text>`) and the function the game receives. The
 // server runs these on every equip, every player text and every loadout
 // snapshot; the web runs the same checks before it sends a text.
-import type { ItemEffectSpec } from "./item-effects";
-import { DIVIDER_SYMBOLS, itemEffectOf } from "./item-effects";
-import type { PlainTextProblem } from "./item-text-rules";
+import {
+	DIVIDER_SYMBOLS,
+	type ItemEffectSpec,
+	itemEffectOf,
+} from "./item-effects";
 import {
 	normalizeItemText,
 	PLAIN_TEXT_MESSAGES,
+	type PlainTextProblem,
 	paletteColor,
 	plainTextProblem,
 } from "./item-text-rules";
@@ -167,7 +170,7 @@ export function publicEffectFunction(item: {
 	return parsed.ok ? composeEffectFunction(parsed.value) : null;
 }
 
-const PLACEHOLDER_RE = /\{(?<key>name|team)\}/gu;
+const PLACEHOLDER_RE = /\{(name|team)\}/g;
 
 /** A template with its placeholders filled ("{name} joined {team}"). */
 export function renderEffectTemplate(

@@ -18,10 +18,17 @@ import {
 } from "./admin-nav-bar";
 
 const STAFF: Role[] = ["mod", "admin", "root"];
-const APP = join(import.meta.dir, "..", "app", "(admin)");
+const APP = join(import.meta.dir, "..", "app");
 
 const titles = (groups: { title: string }[]) => groups.map((g) => g.title);
-const pageFile = (href: string) => join(APP, ...href.split("/"), "page.tsx");
+// Staff pages live under (admin); a few staff tools (/forum/tags) are site pages.
+const pageFile = (href: string) =>
+	join(
+		APP,
+		href.startsWith("/admin") ? "(admin)" : "(site)",
+		...href.split("/"),
+		"page.tsx"
+	);
 
 describe("admin phone bar", () => {
 	for (const role of STAFF) {
@@ -51,11 +58,13 @@ describe("admin phone bar", () => {
 		test(`${role}: the tabs and the More sheet reach every page the sidebar does`, () => {
 			const bar = adminBar(role);
 			const reached = new Set<string>([
-				...bar.tabs.map(sectionHref),
-				...moreSheetSections(bar).flatMap((g) => g.items.map((i) => i.href)),
+				...bar.tabs.map((tab): string => sectionHref(tab)),
+				...moreSheetSections(bar).flatMap((g) =>
+					g.items.map((i): string => i.href)
+				),
 			]);
 			const offered = visibleAdminNavGroups(role).flatMap((g) =>
-				g.items.map((i) => i.href)
+				g.items.map((i): string => i.href)
 			);
 			expect([...reached].sort()).toEqual([...offered].sort());
 		});
@@ -64,7 +73,7 @@ describe("admin phone bar", () => {
 	test("every page in the bar or the More sheet exists in the app router", () => {
 		const bar = adminBar("root");
 		const hrefs = moreSheetSections(bar).flatMap((g) =>
-			g.items.map((i) => i.href)
+			g.items.map((i): string => i.href)
 		);
 		const missing = hrefs.filter((href) => !existsSync(pageFile(href)));
 		expect(missing).toEqual([]);
@@ -73,8 +82,10 @@ describe("admin phone bar", () => {
 	test("a page hidden from a role is missing from its bar and More sheet", () => {
 		const bar = adminBar("mod");
 		const hrefs = [
-			...bar.tabs.map(sectionHref),
-			...moreSheetSections(bar).flatMap((g) => g.items.map((i) => i.href)),
+			...bar.tabs.map((tab): string => sectionHref(tab)),
+			...moreSheetSections(bar).flatMap((g) =>
+				g.items.map((i): string => i.href)
+			),
 		];
 		for (const rootOnly of ["/admin/staff", "/admin/servers/config"]) {
 			expect(hrefs).not.toContain(rootOnly);
@@ -109,6 +120,7 @@ describe("active section", () => {
 		["/admin/servers/logs", "Servers"],
 		["/admin/items/new", "Economy"],
 		["/admin/commerce/orders/u1", "Economy"],
+		["/admin/commerce/ledger/u1", "Economy"],
 		["/admin/progression/player-contracts", "Economy"],
 		["/admin/no-such-page", null],
 		["/", null],
@@ -129,7 +141,13 @@ describe("active section", () => {
 describe("waiting counts", () => {
 	test("sum the queues of the sections' pages", () => {
 		const { more, tabs } = adminBar("root");
-		const queues = { events: 2, helpArticles: 3, mapRequests: 4, tickets: 5 };
+		const queues = {
+			banReviews: 0,
+			events: 2,
+			helpArticles: 3,
+			mapRequests: 4,
+			tickets: 5,
+		};
 		const support = tabs.filter((g) => g.title === "Support");
 		expect(waitingIn(support, queues)).toBe(8);
 		expect(waitingIn(more, queues)).toBe(4);

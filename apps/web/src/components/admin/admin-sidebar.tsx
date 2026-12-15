@@ -5,21 +5,25 @@ import {
 	Sidebar,
 	SidebarContent,
 	SidebarFooter,
-	SidebarGroup,
-	SidebarGroupLabel,
 	SidebarHeader,
 	SidebarMenu,
-	SidebarMenuBadge,
 	SidebarMenuButton,
 	SidebarMenuItem,
 	SidebarRail,
 	useSidebar,
 } from "@hype/ui/components/sidebar";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeftIcon } from "lucide-react";
+import {
+	ArrowLeftIcon,
+	PanelLeftCloseIcon,
+	PanelLeftOpenIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
 
+import { ADMIN_ROW, AdminNavGroup } from "@/components/admin/admin-nav-group";
+import { saveFolded } from "@/components/admin/admin-nav-state";
 import { LogoMark } from "@/components/site/logo";
 import { activeAdminHref, visibleAdminNavGroups } from "@/config/admin-nav";
 import { useFlags } from "@/hooks/use-flags";
@@ -45,22 +49,63 @@ export function useStaffQueues() {
 	});
 }
 
-/**
- * Minimal like Kinde's dashboard and Update Night's admin: plain words on the
- * page's own background, quiet group names, a soft fill on the current page,
- * no edge line. Icons show only in the collapsed rail, where words don't fit.
- */
-const ITEM =
-	"h-8 rounded-lg px-3 text-[15px] text-foreground/80 tracking-[-0.01em] hover:bg-foreground/[0.04] hover:text-foreground active:bg-foreground/[0.06] data-active:bg-foreground/[0.07] data-active:font-medium data-active:text-foreground";
-const ICON = "hidden group-data-[collapsible=icon]:block";
+/** The foot rows: same size as the nav rows, quieter words. */
+const FOOT = `${ADMIN_ROW} text-foreground/55`;
 
-export function AdminSidebar({ role }: { role: string }) {
+const noStore = () => () => undefined;
+const MAC = /Mac|iPhone|iPad/;
+/** Mac keyboards show the shortcut as Cmd; the server renders Ctrl. */
+function useMacKeys() {
+	return useSyncExternalStore(
+		noStore,
+		() => MAC.test(navigator.platform),
+		() => false
+	);
+}
+
+/**
+ * Minimal like Kinde's dashboard and Update Night's admin: plain words with
+ * their icons on the page's own background, group names that fold, a soft
+ * fill on the current page, no edge line. Collapses to an icon rail with a
+ * tooltip per row (the foot button or Ctrl/Cmd+B). Below `md` the bottom
+ * tab bar stands in for it.
+ */
+export function AdminSidebar({
+	folded: savedFolded,
+	role,
+}: {
+	folded: string[];
+	role: string;
+}) {
 	const pathname = usePathname();
-	const { isMobile } = useSidebar();
+	const { isMobile, state, toggleSidebar } = useSidebar();
 	const flags = useFlags();
 	const groups = visibleAdminNavGroups(role, flags);
 	const activeHref = activeAdminHref(pathname);
+	const activeGroup = groups.find((g) =>
+		g.items.some((i) => i.href === activeHref)
+	)?.title;
+	// The group of the page you are on opens when you arrive, even if folded;
+	// folding it again holds until you go to another page.
+	const [folded, setFolded] = useState(() =>
+		savedFolded.filter((t) => t !== activeGroup)
+	);
+	const [seenGroup, setSeenGroup] = useState(activeGroup);
+	if (seenGroup !== activeGroup) {
+		setSeenGroup(activeGroup);
+		setFolded((now) => now.filter((t) => t !== activeGroup));
+	}
+	const fold = (title: string) => {
+		const next = folded.includes(title)
+			? folded.filter((t) => t !== title)
+			: [...folded, title];
+		setFolded(next);
+		saveFolded(next);
+	};
 	const { data: queues } = useStaffQueues();
+	const mac = useMacKeys();
+	const keys = mac ? "Cmd B" : "Ctrl B";
+	const collapsed = state === "collapsed";
 
 	// Below `md` the bottom tab bar (admin-bottom-tabs.tsx) is the console's
 	// navigation: no drawer copy of the sidebar there.
@@ -70,23 +115,23 @@ export function AdminSidebar({ role }: { role: string }) {
 
 	return (
 		<Sidebar
-			className="**:data-[sidebar=sidebar]:bg-background border-r-0"
+			className="border-r-0 **:data-[sidebar=sidebar]:bg-background"
 			collapsible="icon"
 			variant="sidebar"
 		>
-			<SidebarHeader className="h-14 justify-center px-3">
+			<SidebarHeader className="h-16 justify-center px-2">
 				<SidebarMenu>
 					<SidebarMenuItem>
 						<SidebarMenuButton
-							className="hover:bg-foreground/[0.04] rounded-xl"
+							className="h-12 rounded-xl px-2 hover:bg-foreground/[0.05] group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center"
 							render={<Link href="/admin" />}
 							size="lg"
 							tooltip="Staff console"
 						>
-							<LogoMark className="size-7 shrink-0" small />
+							<LogoMark className="size-8 shrink-0" small />
 							<span className="grid leading-tight">
-								<span className="text-[15px] font-semibold">Staff console</span>
-								<span className="text-foreground/45 text-[13px]">
+								<span className="font-semibold text-[16px]">Staff console</span>
+								<span className="text-[13px] text-foreground/50">
 									{ROLE_LABEL[role] ?? role}
 								</span>
 							</span>
@@ -94,58 +139,54 @@ export function AdminSidebar({ role }: { role: string }) {
 					</SidebarMenuItem>
 				</SidebarMenu>
 			</SidebarHeader>
-			<SidebarContent className="gap-0 [mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)] px-1 pb-6">
+			<SidebarContent className="gap-0 px-1 pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)]">
 				{/* Landmark for the menu groups; `contents` keeps the flex layout. */}
 				<nav aria-label="Staff console" className="contents">
 					{groups.map((group) => (
-						<SidebarGroup className="py-1.5" key={group.title}>
-							<SidebarGroupLabel className="text-foreground/45 h-7 px-3 text-[13px] font-normal">
-								{group.title}
-							</SidebarGroupLabel>
-							<SidebarMenu className="gap-0">
-								{group.items.map((item) => {
-									const waiting = item.queue ? (queues?.[item.queue] ?? 0) : 0;
-									return (
-										<SidebarMenuItem key={item.href}>
-											<SidebarMenuButton
-												className={ITEM}
-												isActive={item.href === activeHref}
-												render={<Link href={item.href} />}
-												tooltip={
-													waiting > 0
-														? `${item.title}: ${waiting} waiting`
-														: item.title
-												}
-											>
-												<item.icon className={ICON} />
-												<span>{item.title}</span>
-											</SidebarMenuButton>
-											{waiting > 0 ? (
-												<SidebarMenuBadge className="text-warning peer-hover/menu-button:text-warning peer-data-active/menu-button:text-warning top-1.5 right-2 text-[13px] font-semibold">
-													<span className="sr-only">Waiting: </span>
-													{waiting > 99 ? "99+" : String(waiting)}
-												</SidebarMenuBadge>
-											) : null}
-										</SidebarMenuItem>
-									);
-								})}
-							</SidebarMenu>
-						</SidebarGroup>
+						<AdminNavGroup
+							activeHref={activeHref}
+							folded={folded.includes(group.title)}
+							group={group}
+							key={group.title}
+							onFold={fold}
+							queues={queues}
+						/>
 					))}
 				</nav>
 			</SidebarContent>
-			<SidebarFooter>
-				<SidebarMenu>
+			<SidebarFooter className="gap-0.5 px-2 pb-3">
+				<SidebarMenu className="gap-0.5">
 					<SidebarMenuItem>
 						<SidebarMenuButton
-							className="text-foreground/55 hover:text-foreground h-8 rounded-lg px-3 text-[15px] hover:bg-transparent"
+							className={FOOT}
 							render={<Link href="/" />}
-							tooltip="Back to site"
+							tooltip="Back to titan.tf"
 						>
-							<ArrowLeftIcon className={ICON} />
+							<ArrowLeftIcon aria-hidden="true" />
 							<span>Back to titan.tf</span>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
+					{isMobile ? null : (
+						<SidebarMenuItem>
+							<SidebarMenuButton
+								aria-expanded={!collapsed}
+								aria-keyshortcuts={mac ? "Meta+B" : "Control+B"}
+								className={FOOT}
+								onClick={toggleSidebar}
+								tooltip={`Expand sidebar (${keys})`}
+							>
+								{collapsed ? (
+									<PanelLeftOpenIcon aria-hidden="true" />
+								) : (
+									<PanelLeftCloseIcon aria-hidden="true" />
+								)}
+								<span className="flex flex-1 items-center justify-between gap-2">
+									{collapsed ? "Expand sidebar" : "Collapse sidebar"}
+									<span className="text-[13px] text-foreground/40">{keys}</span>
+								</span>
+							</SidebarMenuButton>
+						</SidebarMenuItem>
+					)}
 				</SidebarMenu>
 			</SidebarFooter>
 			<SidebarRail />

@@ -26,8 +26,14 @@ import {
 } from "@hype/contracts/farm";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../lib/http";
-import { currentUser, rateLimit, requireUser, validate } from "../lib/http";
+
+import {
+	type AppEnv,
+	currentUser,
+	rateLimit,
+	requireUser,
+	validate,
+} from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { farmErrorDocs } from "../services/farm/errors";
@@ -55,7 +61,7 @@ const friendLimit = rateLimit({
 });
 
 const steamIdParam = z.object({
-	steamId: z.string().regex(/^\d{17}$/u, "Invalid SteamID64"),
+	steamId: z.string().regex(/^\d{17}$/, "Invalid SteamID64"),
 });
 
 export const farmRoutes = new Hono<AppEnv>()

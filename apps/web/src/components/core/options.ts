@@ -8,7 +8,13 @@ export interface Option {
 const opts = (labels: string[], start = 0): Option[] =>
 	labels.map((label, i) => ({ label, value: i + start }));
 
-export const STYLE_OPTIONS = opts(["Default", "Dark", "Light", "Lights Out"]);
+export const STYLE_OPTIONS = opts([
+	"Default",
+	"Dark",
+	"Light",
+	"Lights Out",
+	"Classic Titan",
+]);
 
 export const CHAT_PREFIX_OPTIONS: Option[] = [
 	"None",
@@ -250,7 +256,7 @@ export const GAME_SECTIONS: SettingSection[] = [
 		items: [
 			{
 				description:
-					"Battle Calls, Dispenser Themes, REMs. Do not enable this without the latest content pack.",
+					"Battle Calls, Dispenser Themes, REMs. They download in game when you allow custom downloads, or with Titan Desktop.",
 				inverted: true,
 				key: "mute",
 				label: "Custom Item Sounds",

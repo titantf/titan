@@ -5,7 +5,6 @@
 import type * as Three from "three";
 
 import { fetchJsonOnce, stanceUrl } from "./assets";
-import { HELD_ORDER } from "./classes";
 import { eachBone } from "./tree";
 
 /** One stand pose: each bone's local [qx, qy, qz, qw, px, py, pz]. */
@@ -18,17 +17,17 @@ export function fetchStances(base: string, cls: string): Promise<Stances> {
 	return fetchJsonOnce<Stances>(stanceUrl(base, cls));
 }
 
-/** The stand pose for a slot, or the nearest one the class has. */
+/**
+ * The stand pose for the slot of the weapon in the merc's hands, and only
+ * that slot's: another slot's pose would put the weapon where a different
+ * gun is held (a pistol in the Scattergun's place). Undefined when the
+ * class has none for it.
+ */
 export function stanceFor(
 	all: Stances,
 	slot: string | undefined
 ): Stance | undefined {
-	for (const key of [slot, ...HELD_ORDER]) {
-		if (key && all[key]) {
-			return all[key];
-		}
-	}
-	return Object.values(all)[0];
+	return slot && Object.hasOwn(all, slot) ? all[slot] : undefined;
 }
 
 export interface PosedBone {

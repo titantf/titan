@@ -16,14 +16,15 @@
 //   the client's cursor on while nothing changes.
 // - The stream ends after `maxAgeMs`; the client reconnects and the session
 //   is checked again.
-import type {
-	LiveHint,
-	LiveStreamEvents,
-	LiveTopic,
+import {
+	LIVE_COALESCE_MS,
+	LIVE_HEARTBEAT_MS,
+	type LiveHint,
+	type LiveStreamEvents,
+	type LiveTopic,
 } from "@hype/contracts/live";
-import { LIVE_COALESCE_MS, LIVE_HEARTBEAT_MS } from "@hype/contracts/live";
-import type { LiveViewer } from "./audience";
-import { mayReceive, scopesOf } from "./audience";
+
+import { type LiveViewer, mayReceive, scopesOf } from "./audience";
 import type { LiveHub, LiveHubEntry } from "./hub";
 import { liveTopicGap } from "./pacing";
 
@@ -303,7 +304,7 @@ export function openLiveConnection(
 	if (resumed) {
 		// Replayed hints are the viewer's own past: they go out right after
 		// `ready`, filtered by who the viewer is NOW.
-		for (const entry of missed) {
+		for (const entry of missed ?? []) {
 			take(entry, Number.NEGATIVE_INFINITY);
 		}
 	}

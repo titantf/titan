@@ -7,11 +7,13 @@
     "check-types": "tsc --noEmit",
     "dev": "bun run --watch src/index.ts",
     "login": "bun run src/login.ts",
+    "login:session": "bun run src/session-login.ts",
     "start": "bun run src/index.ts",
     "test": "bun test"
   },
   "dependencies": {
     "pino": "10.4.0",
+    "steam-session": "1.9.4",
     "steam-totp": "2.1.2",
     "steam-tradeoffer-manager": "2.13.0",
     "steam-user": "5.3.0",

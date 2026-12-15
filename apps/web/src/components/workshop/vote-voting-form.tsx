@@ -8,12 +8,12 @@ import { useMutation } from "@tanstack/react-query";
 import { TicketIcon } from "lucide-react";
 import { useState } from "react";
 import { creditsToastIcon } from "@/components/core/credits-toast";
+import { Num } from "@/components/core/num";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api, newIdempotencyKey } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
-
 import { errorMessage } from "./client";
 import type { CastVoteResult, VoteDetail } from "./types";
 
@@ -82,7 +82,7 @@ export function VotingForm({
 				}
 			}}
 		>
-			<h2 className="text-sm font-medium">
+			<h2 className="font-medium text-sm">
 				{responded ? "Use voting tickets" : "Cast your vote"}
 			</h2>
 			{vote.allowMultiple ? (
@@ -122,7 +122,7 @@ export function VotingForm({
 					ticketBalance={ticketBalance}
 				/>
 				{!responded && vote.allowVotingTickets && ticketBalance > 0 ? (
-					<Label className="flex items-center gap-2 text-xs font-normal">
+					<Label className="flex items-center gap-2 font-normal text-xs">
 						<Checkbox
 							checked={useTicket}
 							onCheckedChange={(c) => setUseTicket(Boolean(c))}
@@ -154,10 +154,11 @@ function TicketHint({
 }) {
 	if (canUseTickets) {
 		return (
-			<p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+			<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
 				<TicketIcon className="size-3.5" />
-				{ticketBalance} voting ticket{ticketBalance === 1 ? "" : "s"}. Each
-				selected option uses one ticket and counts separately.
+				<Num value={ticketBalance} /> voting ticket
+				{ticketBalance === 1 ? "" : "s"}. Each selected option uses one ticket
+				and counts separately.
 			</p>
 		);
 	}

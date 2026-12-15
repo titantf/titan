@@ -11,9 +11,9 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { formatNumber } from "@/lib/format";
-import type { SelectOption } from "../simple-select";
-import { SimpleSelect } from "../simple-select";
+import { Num } from "@/components/core/num";
+
+import { type SelectOption, SimpleSelect } from "../simple-select";
 
 /** Search box with a clear button. The caller debounces. */
 export function SearchField({
@@ -33,7 +33,7 @@ export function SearchField({
 		<div className={cn("relative min-w-56 flex-1", className)}>
 			<SearchIcon
 				aria-hidden
-				className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+				className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
 			/>
 			<Input
 				aria-label={label}
@@ -46,7 +46,7 @@ export function SearchField({
 			{value ? (
 				<button
 					aria-label="Clear search"
-					className="text-muted-foreground hover:bg-tint-strong hover:text-foreground absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full"
+					className="absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-tint-strong hover:text-foreground"
 					onClick={() => onChange("")}
 					type="button"
 				>
@@ -85,7 +85,7 @@ export function FilterChips<T extends string>({
 		<div
 			aria-label={label}
 			className={cn(
-				"-mx-1 flex max-w-full [scrollbar-width:none] gap-1 overflow-x-auto px-1 py-1",
+				"-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]",
 				className
 			)}
 			role="radiogroup"
@@ -97,7 +97,7 @@ export function FilterChips<T extends string>({
 					<button
 						aria-checked={active}
 						className={cn(
-							"focus-visible:ring-ring flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2",
+							"flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
 							active
 								? "bg-foreground text-background"
 								: "bg-tint text-muted-foreground hover:bg-tint-strong hover:text-foreground"
@@ -115,7 +115,7 @@ export function FilterChips<T extends string>({
 									active ? "bg-background/20" : "bg-tint-strong"
 								)}
 							>
-								{formatNumber(o.count)}
+								<Num value={o.count} />
 							</span>
 						)}
 					</button>
@@ -165,9 +165,9 @@ export function Pager({
 	const from = (page - 1) * limit + 1;
 	const to = Math.min(total, page * limit);
 	return (
-		<div className="text-muted-foreground flex items-center justify-between gap-3 text-sm">
+		<div className="flex items-center justify-between gap-3 text-muted-foreground text-sm">
 			<span className="tabular-nums">
-				{formatNumber(from)} to {formatNumber(to)} of {formatNumber(total)}{" "}
+				<Num value={from} /> to <Num value={to} /> of <Num value={total} />{" "}
 				{total === 1 ? noun : `${noun}s`}
 			</span>
 			{pages > 1 ? (

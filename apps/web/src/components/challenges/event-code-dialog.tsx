@@ -10,8 +10,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { Input } from "@hype/ui/components/input";
 import { TicketIcon } from "lucide-react";
-import type { FormEvent } from "react";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 
 import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
 
@@ -44,7 +43,7 @@ export function EventCodeDialog({
 					<Input
 						aria-label="Event code"
 						autoComplete="off"
-						className="text-center font-mono tracking-widest uppercase"
+						className="text-center font-mono uppercase tracking-widest"
 						maxLength={64}
 						onChange={(e) => setCode(e.target.value)}
 						placeholder="CODE"

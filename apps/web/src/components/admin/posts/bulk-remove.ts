@@ -2,7 +2,7 @@
 // all), and the result says how many were removed and why the rest were not.
 import { errorMessage } from "@hype/contracts/http-client";
 
-const TRAILING_DOT_RE = /\.$/u;
+const TRAILING_DOT_RE = /\.$/;
 
 export interface BulkResult {
 	/** Why each failed one failed, in the order they were tried. */

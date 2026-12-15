@@ -20,7 +20,12 @@ import { useApi, usePullToRefresh } from "@/hooks/use-api";
 import { useMe } from "@/hooks/use-me";
 import { siteUrl } from "@/lib/api";
 import { showAlert } from "@/lib/dialog";
-import { formatCredits, formatNumber } from "@/lib/format";
+import {
+	formatCredits,
+	formatCreditsFull,
+	formatNumber,
+	formatNumberFull,
+} from "@/lib/format";
 import { paths } from "@/lib/query-keys";
 import { signOut } from "@/lib/sign-out";
 
@@ -39,10 +44,10 @@ function LicensesRow() {
 
 function SignedOut() {
 	return (
-		<View className="bg-background flex-1 justify-center gap-4 p-6">
+		<View className="flex-1 justify-center gap-4 bg-background p-6">
 			<Text
 				accessibilityRole="header"
-				className="text-foreground text-3xl font-bold tracking-tight"
+				className="font-bold text-3xl text-foreground tracking-tight"
 			>
 				titan.tf
 			</Text>
@@ -68,7 +73,7 @@ export default function MeScreen() {
 
 	if (me.sessionPending) {
 		return (
-			<View className="bg-background flex-1 items-center justify-center">
+			<View className="flex-1 items-center justify-center bg-background">
 				<Spinner />
 			</View>
 		);
@@ -104,7 +109,7 @@ export default function MeScreen() {
 
 	return (
 		<ScrollView
-			className="bg-background flex-1"
+			className="flex-1 bg-background"
 			contentContainerClassName="pb-6"
 			refreshControl={
 				<Refresh onRefresh={pull.refresh} refreshing={pull.refreshing} />
@@ -121,7 +126,7 @@ export default function MeScreen() {
 						<Avatar size={56} uri={data.profile?.avatar || data.user.image} />
 						<View className="flex-1">
 							<Text
-								className="text-foreground text-xl font-bold"
+								className="font-bold text-foreground text-xl"
 								numberOfLines={1}
 							>
 								{data.profile?.name || data.user.name}
@@ -136,17 +141,27 @@ export default function MeScreen() {
 					<SectionTitle>Balances</SectionTitle>
 					<View className="flex-row gap-2 px-4">
 						<Stat
+							exact={formatCreditsFull(data.balances.credits)}
 							label="Credits"
 							value={formatCredits(data.balances.credits)}
 						/>
-						<Stat label="Gems" value={formatNumber(data.balances.gems)} />
+						<Stat
+							exact={formatNumberFull(data.balances.gems)}
+							label="Gems"
+							value={formatNumber(data.balances.gems)}
+						/>
 					</View>
 					<View className="flex-row gap-2 px-4 pt-2">
 						<Stat
+							exact={formatNumberFull(data.balances.luckycoins)}
 							label="Lucky coins"
 							value={formatNumber(data.balances.luckycoins)}
 						/>
-						<Stat label="Tokens" value={formatNumber(data.balances.tokens)} />
+						<Stat
+							exact={formatNumberFull(data.balances.tokens)}
+							label="Tokens"
+							value={formatNumber(data.balances.tokens)}
+						/>
 					</View>
 				</>
 			) : (

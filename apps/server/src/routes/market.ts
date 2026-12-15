@@ -21,6 +21,7 @@ import {
 	listingSchema,
 	MYSTERYBOX_MESSAGE_MAX,
 	MYSTERYBOX_NAME_MAX,
+	marketShelvesSchema,
 	mysteryboxDetailSchema,
 	mysteryboxSchema,
 	removeListingResultSchema,
@@ -31,8 +32,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import { runEffect } from "../lib/effect/hono";
-import type { AppEnv } from "../lib/http";
 import {
+	type AppEnv,
 	cacheFor,
 	currentUser,
 	notFound,
@@ -61,6 +62,7 @@ import {
 	listMysteryboxesEffect,
 	stakeItemsForBoxEffect,
 } from "../services/market/mysteryboxes";
+import { marketShelvesEffect } from "../services/market/shelves";
 import { tradeInventoryEffect } from "../services/market/trade-partner";
 import {
 	actorOf,
@@ -107,6 +109,17 @@ export const marketRoutes = new Hono<AppEnv>()
 				)
 			);
 		}
+	)
+	.get(
+		"/shelves",
+		describe({
+			response: marketShelvesSchema,
+			summary:
+				"The caller's market stall: shelves, listings on them, Shelf Expanders owned",
+		}),
+		requireUser,
+		async (c) =>
+			c.json(await runEffect(c, marketShelvesEffect(currentUser(c).id)))
 	)
 	.get(
 		"/listings/item/:ref",

@@ -1,5 +1,4 @@
-import type { NotificationCategory } from "@hype/db";
-import { NotificationModel } from "@hype/db";
+import { type NotificationCategory, NotificationModel } from "@hype/db";
 import type { ClientSession, ObjectIdType } from "./mongo";
 
 export interface SupportNotification {

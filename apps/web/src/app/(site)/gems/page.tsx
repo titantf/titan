@@ -4,13 +4,13 @@ import { ExchangeView } from "@/components/commerce/exchange-view";
 import { RequireSignIn } from "@/components/commerce/require-sign-in";
 
 export const metadata: Metadata = {
-	description: "Convert gems into credits or TF2 metal.",
-	title: "Gems Exchange",
+	description: "Buy gems, and swap them for items and Titan+.",
+	title: "Gems",
 };
 
 export default function GemsPage() {
 	return (
-		<RequireSignIn callbackURL="/gems" title="Gems Exchange">
+		<RequireSignIn callbackURL="/gems" title="Gems">
 			<ExchangeView />
 		</RequireSignIn>
 	);

@@ -1,10 +1,6 @@
 // Marketplace filters <-> the page link (shared by the server page and the
 // client view, so a filtered view can be shared and survives Back) and the
 // query of GET /api/market/browse. Pure.
-import type {
-	BrowseMode,
-	BrowseSort,
-} from "@hype/contracts/market-browse-limits";
 import {
 	BROWSE_DEFAULT_SORT,
 	BROWSE_MAX_PRICE,
@@ -12,6 +8,8 @@ import {
 	BROWSE_PAGE_SIZE,
 	BROWSE_SEARCH_MAX,
 	BROWSE_SORTS,
+	type BrowseMode,
+	type BrowseSort,
 } from "@hype/contracts/market-browse-limits";
 import { dollarInputToCents } from "@hype/contracts/money";
 import { MAX_PAGE } from "@hype/contracts/pagination";
@@ -156,7 +154,7 @@ export function marketFiltersQuery(filters: MarketFilters): string {
 export const MARKET_TABS = ["listings", "mysteryboxes", "tf2", "mine"] as const;
 export type MarketTab = (typeof MARKET_TABS)[number];
 
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 
 /** Everything of the market page that lives in its link. */
 export interface MarketView {

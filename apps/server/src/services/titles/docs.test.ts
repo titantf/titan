@@ -17,7 +17,7 @@ import {
 
 const DOCS = join(import.meta.dir, "../../../../fumadocs/content/docs");
 const doc = (name: string) =>
-	readFileSync(join(DOCS, name), "utf8").replace(/\r\n/gu, "\n");
+	readFileSync(join(DOCS, name), "utf8").replace(/\r\n/g, "\n");
 
 describe("community/titles.mdx", () => {
 	const page = doc("community/titles.mdx");

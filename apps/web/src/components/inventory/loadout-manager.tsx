@@ -10,8 +10,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { NameLoadout } from "@/components/name-tags/name-loadout";
@@ -103,14 +102,16 @@ export function LoadoutManager({ look }: { look?: ReactNode } = {}) {
 							<TabsTrigger key={letter} value={String(i)}>
 								{letter}
 								{i === active ? (
-									<span className="bg-success ml-1 size-1.5 rounded-full" />
+									<span className="ml-1 size-1.5 rounded-full bg-success" />
 								) : null}
 							</TabsTrigger>
 						))}
 					</TabsList>
 				</Tabs>
 				<div className="flex items-center gap-2">
-					<span className="text-muted-foreground text-sm">Current preset</span>
+					<span className="shrink-0 whitespace-nowrap text-muted-foreground text-sm">
+						Current preset
+					</span>
 					<Select
 						disabled={!query.data || setActive.isPending}
 						onValueChange={(v) => setActive.mutate(Number(v))}
@@ -173,13 +174,13 @@ export function LoadoutManager({ look }: { look?: ReactNode } = {}) {
 					/>
 				) : null}
 				{[...groups.entries()].map(([group, slots]) => (
-					<section className="bg-tint rounded-lg p-3" key={group}>
+					<section className="rounded-lg bg-tint p-3" key={group}>
 						<div className="mb-2 flex items-center justify-between gap-2">
-							<h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+							<h3 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
 								{group}
 							</h3>
 							{look ? (
-								<span className="bg-tint text-muted-foreground rounded-full px-2 py-0.5 text-[10px] font-medium">
+								<span className="rounded-full bg-tint px-2 py-0.5 font-medium text-[10px] text-muted-foreground">
 									In game, preset {PRESETS[preset]}
 								</span>
 							) : null}

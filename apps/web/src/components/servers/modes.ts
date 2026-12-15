@@ -1,10 +1,11 @@
 /**
  * The game modes Titan runs, how a server is told to be one, and the cover
  * a server card shows. One table: a mode's name, its server tags, its map
- * prefixes and its painted cover (public/servers/covers/<key>.webp). The
- * colour of a mode lives in servers-lobby.css (`[data-mode]`). Pure
+ * prefixes and its cover, a TF2 main menu or title screen (public/servers/covers/<key>.webp). The
+ * colour of a mode lives in servers.css (`[data-mode]`). Pure
  * (bun-tested in modes.test.ts).
  */
+import { mapPicture } from "./map-pictures";
 import type { ServerView } from "./types";
 
 export type ModeKey =
@@ -116,7 +117,7 @@ export function modeOf(server: Pick<ServerView, "tags" | "state">): Mode {
 	);
 }
 
-/** The painted cover of a mode. */
+/** The cover of a mode: TF2 main menu art from the game files. */
 export const modeCover = (key: ModeKey): string =>
 	`/servers/covers/${key}.webp`;
 
@@ -132,11 +133,20 @@ export function thumbnailsByMap(
 	);
 }
 
-/** A server's cover: the staff thumbnail of its map when set, else its mode's. */
+const NO_THUMBNAILS: ReadonlyMap<string, string> = new Map();
+
+/**
+ * A server's cover: the staff thumbnail of its map when set, else the site's
+ * own picture of that map (map-pictures.ts), else its mode's.
+ */
 export function coverOf(
 	server: Pick<ServerView, "tags" | "state">,
-	thumbnails: ReadonlyMap<string, string>
+	thumbnails: ReadonlyMap<string, string> = NO_THUMBNAILS
 ): string {
 	const map = server.state?.map;
-	return (map && thumbnails.get(map)) || modeCover(modeOf(server).key);
+	return (
+		(map && thumbnails.get(map)) ||
+		mapPicture(map) ||
+		modeCover(modeOf(server).key)
+	);
 }

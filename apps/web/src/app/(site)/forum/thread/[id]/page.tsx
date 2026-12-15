@@ -4,14 +4,15 @@ import type { Metadata, Route } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
+import { ComposerRoot } from "@/components/composer/composer-root";
 import { RelatedThreads } from "@/components/forum/related-threads";
 import { ThreadView } from "@/components/forum/thread-view";
-import type {
-	ForumCommentList,
-	RelatedThreads as Related,
-	ThreadDetail,
+import {
+	COMMENTS_PAGE_SIZE,
+	type ForumCommentList,
+	type RelatedThreads as Related,
+	type ThreadDetail,
 } from "@/components/forum/types";
-import { COMMENTS_PAGE_SIZE } from "@/components/forum/types";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetForPage, apiGetOrNull } from "@/lib/api";
 
@@ -19,8 +20,8 @@ const getThread = cache((id: string) =>
 	apiGetOrNull<ThreadDetail>(`/api/forum/threads/${encodeURIComponent(id)}`)
 );
 
-const ID_RE = /^(?:[a-f0-9]{24}|\d{1,10})$/iu;
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/u;
+const ID_RE = /^(?:[a-f0-9]{24}|\d{1,10})$/i;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/;
 
 /** Comments and related threads of a live thread, read in parallel. */
 function threadReads(id: string) {
@@ -47,7 +48,7 @@ export async function generateMetadata({
 		return { title: "Forum" };
 	}
 	return {
-		description: detail.thread.message.replace(/[#\r\n]+/gu, " ").slice(0, 500),
+		description: detail.thread.message.replace(/[#\r\n]+/g, " ").slice(0, 500),
 		title: `${detail.thread.title} · Forum`,
 	};
 }
@@ -82,23 +83,35 @@ export default async function ThreadPage({
 		detail.thread.deleted === 0
 			? await (early && canonicalId === id ? early : threadReads(canonicalId))
 			: none;
+	const { thread, viewer } = detail;
+	// Replies go through the floating composer; signed out, it offers the sign-in.
+	const replyable =
+		thread.deleted === 0 &&
+		!thread.locked &&
+		(viewer.canComment || !viewer.signedIn);
 
 	return (
 		<PageContainer>
-			<div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
-				<div className="min-w-0">
-					<ThreadView
-						initial={detail}
-						initialComments={comments}
-						initialSource={"source" in query}
-					/>
+			<ComposerRoot
+				// Desktop: the width of the thread column, beside the related list.
+				className={related ? "lg:mr-[calc(280px+2rem)]" : undefined}
+				replyable={replyable}
+			>
+				<div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_280px]">
+					<div className="min-w-0">
+						<ThreadView
+							initial={detail}
+							initialComments={comments}
+							initialSource={"source" in query}
+						/>
+					</div>
+					{related ? (
+						<aside className="lg:sticky lg:top-16 lg:self-start">
+							<RelatedThreads related={related} />
+						</aside>
+					) : null}
 				</div>
-				{related ? (
-					<aside className="lg:sticky lg:top-16 lg:self-start">
-						<RelatedThreads related={related} />
-					</aside>
-				) : null}
-			</div>
+			</ComposerRoot>
 		</PageContainer>
 	);
 }

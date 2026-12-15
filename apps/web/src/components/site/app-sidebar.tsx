@@ -3,13 +3,12 @@
 import { Sidebar } from "@hype/ui/components/sidebar/panel";
 import { useSidebar } from "@hype/ui/components/sidebar/provider";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { CSSProperties } from "react";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { ModeToggle } from "@/components/mode-toggle";
 import { useMe } from "@/hooks/use-me";
+import { IntentLink } from "./intent-link";
 import { Logo, LogoMark } from "./logo";
 import { NavList } from "./nav-list";
 import { RailPlay } from "./rail-play";
@@ -50,8 +49,7 @@ function RailFooter({ onNavigate }: { onNavigate?: () => void }) {
 	if (me) {
 		return <RailAccount me={me} onNavigate={onNavigate} />;
 	}
-	// Signed out, the blue button is still Play: the server list is public
-	// (RailPlay renders nothing while no game server is registered).
+	// Signed out, the blue button is still Play: the server list is public.
 	// Sign-in takes the avatar's place below it, an ink circle with the Steam
 	// mark that opens into "Sign in with Steam", so both states keep the same
 	// two buttons in the same two spots.
@@ -59,13 +57,13 @@ function RailFooter({ onNavigate }: { onNavigate?: () => void }) {
 		<div className="flex flex-col gap-2">
 			<RailPlay onNavigate={onNavigate} />
 			<SteamSignInButton
-				className="bg-foreground text-background hover:bg-foreground/85 h-12 w-full justify-start gap-0 rounded-full p-0 text-[15px] font-bold [&>svg]:mx-3.5 [&>svg]:size-5"
+				className="h-12 w-full justify-start gap-0 rounded-full bg-foreground p-0 font-bold text-[15px] text-background hover:bg-foreground/85 [&>svg]:mx-3.5 [&>svg]:size-5"
 				label="Sign in with Steam"
 				labelClassName="rail-label"
 				size="lg"
 			/>
 			<span
-				className="rail-label text-muted-foreground -mt-0.5 px-3.5 text-xs"
+				className="rail-label -mt-0.5 px-3.5 text-muted-foreground text-xs"
 				style={LATE}
 			>
 				Free. Uses your Steam account.
@@ -125,13 +123,13 @@ export function AppSidebar() {
 		return (
 			<Sidebar collapsible="offcanvas" side="right">
 				<div className="flex h-16 shrink-0 items-center px-4 pt-[env(safe-area-inset-top)]">
-					<Link
-						aria-label="titan home"
+					<IntentLink
+						aria-label="Titan home"
 						href="/"
 						onClick={() => setOpenMobile(false)}
 					>
 						<Logo className="text-[2.5rem]" />
-					</Link>
+					</IntentLink>
 				</div>
 				<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2">
 					<NavList mode="drawer" onNavigate={() => setOpenMobile(false)} />
@@ -154,9 +152,9 @@ export function AppSidebar() {
 		>
 			<div aria-hidden="true" className="rail-backdrop" />
 			<div className="flex h-20 shrink-0 items-center">
-				<Link
-					aria-label="titan home"
-					className="focus-visible:ring-ring flex items-center rounded-xl outline-none focus-visible:ring-2"
+				<IntentLink
+					aria-label="Titan home"
+					className="flex items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					href="/"
 				>
 					<span className="grid size-12 shrink-0 place-items-center">
@@ -164,17 +162,17 @@ export function AppSidebar() {
 					</span>
 					<span
 						aria-hidden="true"
-						className="rail-label font-display text-foreground pr-2 pl-2.5 text-[1.4rem] leading-none font-black uppercase"
+						className="rail-label pr-2 pl-2.5 font-black font-display text-[1.4rem] text-foreground uppercase leading-none"
 					>
 						titan
 					</span>
-				</Link>
+				</IntentLink>
 			</div>
 			{/* The menu sits in the middle of the rail; `my-auto` (not justify-center)
 			    keeps its top reachable when a short window makes it scroll. The
 			    Quiet look is a plain list and stays at the top. `rail-scroll` fades
 			    the edge that has more rows past it, so a cut row reads as "scroll". */}
-			<div className="rail-scroll flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain">
+			<div className="rail-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain">
 				<div className="my-auto [[data-quiet]_&]:my-0">
 					<NavList
 						mode="rail"

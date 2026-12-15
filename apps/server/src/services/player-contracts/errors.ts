@@ -1,7 +1,6 @@
 // Domain errors of the player contract services (no HTTP dependencies, so the
 // services stay unit-testable); the global `onError` renders them.
-import type { ErrorStatus } from "@hype/contracts/errors";
-import { DomainError } from "@hype/contracts/errors";
+import { DomainError, type ErrorStatus } from "@hype/contracts/errors";
 
 export class PlayerContractError extends DomainError {
 	constructor(

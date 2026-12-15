@@ -19,8 +19,7 @@ import {
 	ITEM_FUNCTION_PATTERNS,
 	unknownFunctionReason,
 } from "./function-patterns";
-import type { EditFlags } from "./rules";
-import { buildFunction, functionProblem } from "./rules";
+import { buildFunction, type EditFlags, functionProblem } from "./rules";
 import { ALL_CONFIRMED, attempt, BASE, codeOf } from "./rules.fixtures";
 
 describe("function formats per kind", () => {

@@ -15,10 +15,10 @@ import { useState } from "react";
 import { ItemTile } from "@/components/coinflip/bits";
 import type { ItemView } from "@/components/coinflip/types";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { INVENTORY_KEY } from "@/components/inventory/hooks";
 import { QueryError, SkeletonList } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
-import { formatCredits } from "@/lib/format";
 
 /**
  * Which game the items are for: the casino games (lottery, giveaways), a
@@ -134,12 +134,12 @@ export function StakeItemPicker({
 					</span>
 					<span className="inline-flex items-center gap-1 font-mono tabular-nums">
 						<CreditsIcon className="size-3.5" />
-						{formatCredits(chosen.total)}
+						<Credits cents={chosen.total} />
 					</span>
 				</div>
 				<div className="min-h-12 rounded-md border border-dashed p-2">
 					{chosen.items.length === 0 ? (
-						<p className="text-muted-foreground py-2 text-center text-xs">
+						<p className="py-2 text-center text-muted-foreground text-xs">
 							Select items from your inventory below.
 						</p>
 					) : (
@@ -159,7 +159,7 @@ export function StakeItemPicker({
 
 			<div className="flex items-center gap-2">
 				<div className="relative flex-1">
-					<SearchIcon className="text-muted-foreground absolute top-2 left-2 size-4" />
+					<SearchIcon className="absolute top-2 left-2 size-4 text-muted-foreground" />
 					<Input
 						aria-label="Search your inventory"
 						className="pl-8"

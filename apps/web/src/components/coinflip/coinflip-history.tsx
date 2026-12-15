@@ -6,8 +6,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import { CursorList, useCursorList } from "@/components/casino/cursor-list";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatCredits } from "@/lib/format";
 
 import { Mono, PlayerChip, SideDot } from "./bits";
 import type { CoinflipSummary, CursorPage } from "./types";
@@ -38,15 +38,15 @@ export function CoinflipHistory({
 							key={cf.id}
 						>
 							<div className="flex items-center gap-2 sm:w-48">
-								<CheckIcon className="text-success size-4" />
+								<CheckIcon className="size-4 text-success" />
 								<span className="font-medium">Coinflip #{cf.number}</span>
 							</div>
 							<span className="inline-flex items-center gap-1 font-mono tabular-nums sm:w-28">
 								<CreditsIcon className="size-4" />
-								{formatCredits(cf.total)}
+								<Credits cents={cf.total} />
 							</span>
 							<Link
-								className="text-muted-foreground min-w-0 truncate hover:underline sm:max-w-[16ch]"
+								className="min-w-0 truncate text-muted-foreground hover:underline sm:max-w-[16ch]"
 								href={`/arcade/coinflips/fair?hash=${cf.hash}` as Route}
 								title={cf.hash}
 							>
@@ -55,7 +55,7 @@ export function CoinflipHistory({
 							<div className="flex min-w-0 flex-1 items-center gap-2 sm:justify-end">
 								{cf.winningSide ? <SideDot side={cf.winningSide} /> : null}
 								<PlayerChip player={cf.winner} />
-								<span className="text-muted-foreground shrink-0 text-xs whitespace-nowrap">
+								<span className="shrink-0 whitespace-nowrap text-muted-foreground text-xs">
 									{cf.endedAt ? <RelativeTime date={cf.endedAt} /> : null}
 								</span>
 								<Button

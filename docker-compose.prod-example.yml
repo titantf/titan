@@ -210,7 +210,13 @@ services:
       # Read at runtime (restart to apply; docs/ops/cutover.md, backup.md):
       # MAINTENANCE_MODE: "true"
       # MAINTENANCE_ALLOW_IPS: 203.0.113.7,198.51.100.4
+      # MAINTENANCE_ETA: "2026-12-09T14:30:00+08:00"
       # OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    # Planned API stop status, read at request time (no restart): write
+    # ./status/maintenance.json before stopping the API, delete it after
+    # (docs/ops/production.md "API down"). Files 0644: the web runs as 10001.
+    volumes:
+      - ./status:/run/titan-status:ro
     logging: *logging
     deploy:
       replicas: 2

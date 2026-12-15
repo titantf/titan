@@ -2,13 +2,13 @@
 // Support and a Maps queue) with filters, sorts, grouping and facet counts.
 // The rows are the shared list rows of ./ticket-list.
 // GET /api/support/admin/tickets → AdminTicketList (@hype/contracts/support-queues).
-import type {
-	TicketGroupBy,
-	TicketGroupId,
-	TicketQueue,
-	TicketSort,
+import {
+	defaultTicketSort,
+	type TicketGroupBy,
+	type TicketGroupId,
+	type TicketQueue,
+	type TicketSort,
 } from "@hype/contracts/support-queues";
-import { defaultTicketSort } from "@hype/contracts/support-queues";
 import { SupportTicketModel } from "@hype/db";
 import { pageResult, parsePage } from "@hype/db/lib/pagination";
 
@@ -21,10 +21,12 @@ import {
 	openPerQueue,
 	STATUS_SECTIONS,
 } from "./ticket-facets";
-import type { TicketListDoc } from "./ticket-list";
-import { TICKET_LIST_FIELDS, toListItem } from "./ticket-list";
+import {
+	TICKET_LIST_FIELDS,
+	type TicketListDoc,
+	toListItem,
+} from "./ticket-list";
 import { parseTicketMap } from "./ticket-maps";
-import type { StatusParam } from "./ticket-query";
 import {
 	ACTIVITY_STAGE,
 	allOf,
@@ -33,6 +35,7 @@ import {
 	mapFilter,
 	orderStages,
 	queueFilter,
+	type StatusParam,
 	searchFilter,
 	statusFilter,
 } from "./ticket-query";

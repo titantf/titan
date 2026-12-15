@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { formatCredits } from "@/lib/format";
 
@@ -16,8 +17,7 @@ import {
 	fetchItemSummary,
 	fetchItemViewer,
 } from "../browse/market-api";
-import type { PriceSuggestion } from "../browse/price-words";
-import { suggestedPrices } from "../browse/price-words";
+import { type PriceSuggestion, suggestedPrices } from "../browse/price-words";
 import type { MarketItem } from "../types";
 import { MARKET_KEY } from "../use-market-action";
 
@@ -68,11 +68,11 @@ function Quote({
 	note?: ReactNode;
 }) {
 	return (
-		<div className="bg-tint min-w-0 rounded-xl px-3 py-2">
+		<div className="min-w-0 rounded-xl bg-tint px-3 py-2">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
-			<dd className="truncate text-base font-semibold tabular-nums">{value}</dd>
+			<dd className="truncate font-semibold text-base tabular-nums">{value}</dd>
 			{note ? (
-				<dd className="text-muted-foreground truncate text-xs">{note}</dd>
+				<dd className="truncate text-muted-foreground text-xs">{note}</dd>
 			) : null}
 		</div>
 	);
@@ -83,7 +83,7 @@ function QuoteCredits({ cents }: { cents: number }) {
 	return (
 		<span className="inline-flex items-center gap-1">
 			<CreditsIcon className="size-4" />
-			{formatCredits(cents)}
+			<Credits cents={cents} />
 		</span>
 	);
 }
@@ -159,7 +159,7 @@ export function SellPricePanel({
 				/>
 			</dl>
 			{sellNow === null ? null : (
-				<div className="bg-brand/15 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2.5">
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-brand/15 px-3 py-2.5">
 					<ConfirmButton
 						confirmLabel={`Sell now for ${formatCredits(sellNow)}`}
 						description={`${item.quality} ${plainText(item.name)} leaves your inventory and ${formatCredits(sellNow, { unit: true })} is added to your balance right away. ${feeNote}. This cannot be undone.`}
@@ -171,7 +171,7 @@ export function SellPricePanel({
 						Sell now for
 						<span className="inline-flex items-center gap-1">
 							<CreditsIcon className="size-4 scale-100" />
-							{formatCredits(sellNow)}
+							<Credits cents={sellNow} />
 						</span>
 						to a waiting buyer
 					</ConfirmButton>
@@ -216,7 +216,7 @@ export function PriceChips({
 					<button
 						aria-pressed={current === chip.cents}
 						className={cn(
-							"focus-visible:ring-ring inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm transition-colors outline-none focus-visible:ring-2",
+							"inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
 							current === chip.cents
 								? "bg-foreground text-background"
 								: "bg-tint hover:bg-tint-strong"
@@ -227,7 +227,7 @@ export function PriceChips({
 						{chip.label}
 						<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
 							<CreditsIcon className="size-3.5 scale-100" />
-							{formatCredits(chip.cents)}
+							<Credits cents={chip.cents} />
 						</span>
 					</button>
 				</li>

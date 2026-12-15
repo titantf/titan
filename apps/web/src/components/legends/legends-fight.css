@@ -1,0 +1,428 @@
+/*
+ * Defeat the 7 Legends as a community boss fight (legends-fight.tsx): the
+ * legend at the front on a big stage, the shared health bar and the Deal
+ * damage table. Sits inside .rotl-hunt, so it reads the hunt's colours
+ * (legends-hunt.css). Imported by legends-page.tsx after legends-hunt.css.
+ */
+@layer components {
+	/* The legend at the front on a big stage (legends-fight.tsx): art, the
+	 * shared bar and what hurts it. No outlines: depth comes from the team
+	 * glow and shadow. */
+	.rotl-fight {
+		--team: var(--tf2-blu);
+		--team-deep: var(--tf2-blu-dark);
+		display: grid;
+		grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+		gap: 1.25rem;
+		margin-bottom: 2.5rem;
+	}
+	.rotl-fight[data-team="red"] {
+		--team: var(--tf2-red);
+		--team-deep: var(--tf2-red-dark);
+	}
+	.rotl-fight-stage,
+	.rotl-fight-deal {
+		position: relative;
+		min-width: 0;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		border-radius: 1rem;
+		box-shadow: 0 32px 64px -32px rgb(0 0 0 / 0.95);
+	}
+	.rotl-fight-stage {
+		display: grid;
+		grid-template-columns: minmax(9rem, 15rem) minmax(0, 1fr);
+		gap: 1.5rem;
+		align-items: start;
+		padding: 1.5rem;
+		/* A slow team glow drifting behind the boss. */
+		background:
+			radial-gradient(
+				120% 90% at 12% 0%,
+				color-mix(in oklab, var(--team) 55%, transparent),
+				transparent 60%
+			),
+			linear-gradient(
+				120deg,
+				color-mix(in oklab, var(--team-deep) 60%, var(--hunt-card)),
+				var(--hunt-card) 45%,
+				color-mix(in oklab, var(--hunt-titan) 22%, var(--hunt-card)) 75%,
+				var(--hunt-card)
+			);
+		background-size:
+			100% 100%,
+			400% 400%;
+		animation: rotl-fight-drift 24s ease-in-out infinite alternate;
+	}
+	@keyframes rotl-fight-drift {
+		from {
+			background-position:
+				0 0,
+				0% 50%;
+		}
+		to {
+			background-position:
+				0 0,
+				100% 50%;
+		}
+	}
+
+	.rotl-fight-art {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 3 / 4;
+		overflow: hidden;
+		background: linear-gradient(180deg, var(--team), var(--team-deep));
+		border-radius: 0.75rem;
+		box-shadow:
+			0 0 0 0.35rem rgb(0 0 0 / 0.25),
+			0 1.5rem 3rem -1rem color-mix(in oklab, var(--team) 70%, black);
+		clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 93%, 0 100%);
+	}
+	.rotl-fight-art img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.rotl-fight-initial {
+		font-family: var(--font-display);
+		font-size: clamp(5rem, 10vw, 8rem);
+		line-height: 1;
+		color: rgb(246 234 208 / 0.88);
+		text-shadow: 0 0.06em 0 rgb(0 0 0 / 0.55);
+	}
+	.rotl-fight:not([data-awake]) .rotl-fight-art {
+		filter: saturate(0.4) brightness(0.7);
+	}
+
+	.rotl-fight-boss {
+		display: grid;
+		gap: 0.6rem;
+		align-content: start;
+		min-width: 0;
+	}
+	.rotl-fight-kicker {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		align-items: center;
+		font-family: var(--font-display);
+		font-size: 0.95rem;
+		color: var(--hunt-titan);
+		text-transform: uppercase;
+	}
+	.rotl-fight-tag {
+		padding: 0.25rem 0.6rem 0.15rem;
+		color: #fff;
+		background: var(--hunt-titan-deep);
+		border-radius: 0.25rem;
+	}
+	.rotl-fight-tag[data-live] {
+		animation: rotl-fight-pulse 2.4s ease-in-out infinite;
+	}
+	@keyframes rotl-fight-pulse {
+		50% {
+			box-shadow: 0 0 0 0.35rem
+				color-mix(in oklab, var(--hunt-titan) 30%, transparent);
+		}
+	}
+	.rotl-fight-name {
+		font-family: var(--font-display);
+		font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+		line-height: 0.9;
+		color: var(--tf2-tan);
+		text-transform: uppercase;
+		text-shadow: 0 0.05em 0 rgb(0 0 0 / 0.5);
+	}
+	.rotl-fight-class {
+		font-weight: 700;
+		color: rgb(246 234 208 / 0.88);
+	}
+	.rotl-fight-class > span {
+		font-weight: 400;
+		color: rgb(246 234 208 / 0.7);
+	}
+	.rotl-fight-power {
+		max-width: 34rem;
+		font-size: 0.95rem;
+		line-height: 1.45;
+		color: rgb(246 234 208 / 0.78);
+	}
+	.rotl-fight-wakes {
+		font-size: 1.05rem;
+		font-weight: 700;
+		color: var(--tf2-tan);
+	}
+
+	.rotl-fight-health {
+		display: grid;
+		gap: 0.35rem;
+		margin-top: 0.5rem;
+	}
+	.rotl-fight-health-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		font-size: 0.85rem;
+		font-weight: 700;
+		color: rgb(246 234 208 / 0.75);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	.rotl-fight-health-head b {
+		font-family: var(--font-display);
+		font-size: clamp(1.75rem, 3vw, 2.5rem);
+		font-weight: 400;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+		color: var(--tf2-tan);
+		letter-spacing: 0;
+	}
+	.rotl-fight-bar {
+		position: relative;
+		height: 1.6rem;
+		overflow: hidden;
+		background: rgb(0 0 0 / 0.5);
+		border-radius: 0.4rem;
+		box-shadow: inset 0 0.2rem 0.5rem rgb(0 0 0 / 0.6);
+	}
+	/* A notch every tenth, over the fill. */
+	.rotl-fight-bar::after {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		content: "";
+		background: repeating-linear-gradient(
+			90deg,
+			transparent 0 calc(10% - 2px),
+			rgb(0 0 0 / 0.45) calc(10% - 2px) 10%
+		);
+	}
+	.rotl-fight-bar-fill {
+		position: relative;
+		display: block;
+		height: 100%;
+		overflow: hidden;
+		background: linear-gradient(
+			180deg,
+			color-mix(in oklab, var(--team) 65%, white),
+			var(--team) 45%,
+			var(--team-deep)
+		);
+		border-radius: inherit;
+		transition: width 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	/* A light sweep along the fill, like a hit landing. */
+	.rotl-fight-bar-fill::after {
+		position: absolute;
+		inset: 0;
+		content: "";
+		background: linear-gradient(
+			100deg,
+			transparent 30%,
+			rgb(255 255 255 / 0.35) 50%,
+			transparent 70%
+		);
+		transform: translateX(-100%);
+		animation: rotl-fight-sweep 3.2s ease-in-out infinite;
+	}
+	@keyframes rotl-fight-sweep {
+		60%,
+		100% {
+			transform: translateX(100%);
+		}
+	}
+	.rotl-fight-health-numbers {
+		font-size: 0.9rem;
+		font-variant-numeric: tabular-nums;
+		color: rgb(246 234 208 / 0.8);
+	}
+	.rotl-fight-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem 1rem;
+		align-items: center;
+	}
+	.rotl-fight-actions .rotl-hunt-fight {
+		margin-top: 0;
+	}
+
+	.rotl-fight-top {
+		display: grid;
+		gap: 0.4rem;
+		max-width: 26rem;
+		padding: 0.85rem 1rem;
+		margin-top: 0.5rem;
+		background: rgb(0 0 0 / 0.28);
+		border-radius: 0.6rem;
+	}
+	.rotl-fight-top h4 {
+		font-family: var(--font-display);
+		font-size: 0.95rem;
+		color: var(--hunt-titan);
+		text-transform: uppercase;
+	}
+	.rotl-fight-top ol {
+		display: grid;
+		gap: 0.2rem;
+		font-size: 0.9rem;
+	}
+	.rotl-fight-top li {
+		display: grid;
+		grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+		gap: 0.5rem;
+		align-items: baseline;
+	}
+	.rotl-fight-top-rank {
+		font-variant-numeric: tabular-nums;
+		color: var(--hunt-titan);
+	}
+	.rotl-fight-top-name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.rotl-fight-top-damage {
+		font-variant-numeric: tabular-nums;
+		color: rgb(246 234 208 / 0.8);
+	}
+
+	/* What hurts it: the table, the weak point lit in titan blue. */
+	.rotl-fight-deal {
+		display: grid;
+		gap: 0.85rem;
+		align-content: start;
+		padding: 1.5rem;
+		background: linear-gradient(
+			180deg,
+			color-mix(in oklab, var(--hunt-titan) 16%, var(--hunt-card)),
+			var(--hunt-card) 40%
+		);
+	}
+	.rotl-fight-deal h3 {
+		font-family: var(--font-display);
+		font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+		line-height: 1;
+		color: var(--tf2-tan);
+		text-transform: uppercase;
+	}
+	.rotl-fight-deal-lede {
+		font-size: 0.95rem;
+		line-height: 1.5;
+		color: rgb(246 234 208 / 0.8);
+	}
+	.rotl-fight-weak {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.6rem;
+		align-items: baseline;
+		padding: 0.7rem 0.9rem;
+		color: #fff;
+		background: linear-gradient(
+			90deg,
+			var(--hunt-titan-deep),
+			color-mix(in oklab, var(--hunt-titan) 55%, var(--hunt-card))
+		);
+		border-radius: 0.6rem;
+	}
+	.rotl-fight-weak span {
+		font-size: 0.8rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		opacity: 0.85;
+	}
+	.rotl-fight-weak b {
+		font-family: var(--font-display);
+		font-size: 1.25rem;
+		font-weight: 400;
+		text-transform: uppercase;
+	}
+	.rotl-fight-weak em {
+		margin-left: auto;
+		font-style: normal;
+		font-weight: 700;
+	}
+	.rotl-fight-rules {
+		display: grid;
+		gap: 0.3rem;
+	}
+	.rotl-fight-rules > li {
+		display: flex;
+		gap: 0.75rem;
+		align-items: baseline;
+		justify-content: space-between;
+		padding: 0.45rem 0.7rem;
+		font-size: 0.92rem;
+		background: rgb(235 226 202 / 0.06);
+		border-radius: 0.4rem;
+	}
+	.rotl-fight-rules > li:first-child {
+		background: color-mix(in oklab, var(--team) 26%, transparent);
+	}
+	.rotl-fight-rules > li[data-weak] {
+		color: #fff;
+		background: var(--hunt-titan-deep);
+	}
+	.rotl-fight-rule-label {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		align-items: baseline;
+		color: rgb(246 234 208 / 0.9);
+	}
+	.rotl-fight-rules > li[data-weak] .rotl-fight-rule-label {
+		color: #fff;
+	}
+	.rotl-fight-rule-label em {
+		font-size: 0.75rem;
+		font-style: normal;
+		font-weight: 700;
+		text-transform: uppercase;
+	}
+	.rotl-fight-rule-value {
+		flex-shrink: 0;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		color: var(--tf2-tan);
+		text-align: right;
+	}
+	.rotl-fight-rules > li[data-weak] .rotl-fight-rule-value {
+		color: #fff;
+	}
+	.rotl-fight-deal-note {
+		font-size: 0.85rem;
+		line-height: 1.5;
+		color: var(--rotl-muted);
+	}
+
+	@media (max-width: 64rem) {
+		.rotl-fight {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	@media (max-width: 40rem) {
+		.rotl-fight-stage {
+			grid-template-columns: minmax(0, 1fr);
+			padding: 1.1rem;
+		}
+		.rotl-fight-art {
+			justify-self: center;
+			width: min(100%, 9rem);
+		}
+		.rotl-fight-deal {
+			padding: 1.1rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.rotl-fight-bar-fill {
+			transition: none;
+		}
+		.rotl-fight-stage,
+		.rotl-fight-bar-fill::after,
+		.rotl-fight-tag[data-live] {
+			animation: none;
+		}
+	}
+}

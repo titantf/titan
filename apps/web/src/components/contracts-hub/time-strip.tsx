@@ -1,9 +1,9 @@
 "use client";
 
-import type { PaceVerdict } from "@hype/contracts/contract-time";
 import {
 	estimatePace,
 	formatSpan,
+	type PaceVerdict,
 	shareLeft,
 } from "@hype/contracts/contract-time";
 import { cn } from "@hype/ui/lib/utils";
@@ -15,11 +15,10 @@ import {
 	TriangleAlertIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatCredits } from "@/lib/format";
 import { LocalTime } from "./hub-clock";
-import type { DisplayState } from "./hub-model";
-import { fractionDone, ms } from "./hub-model";
+import { type DisplayState, fractionDone, ms } from "./hub-model";
 import { endedLine, paceLine, VERDICT_WORDS } from "./hub-words";
 import type { HubContract } from "./types";
 
@@ -34,7 +33,7 @@ function Fuse({ share, tone }: { share: number; tone: string }) {
 	return (
 		<div
 			aria-hidden="true"
-			className="bg-tint-strong h-1 overflow-hidden rounded-full"
+			className="h-1 overflow-hidden rounded-full bg-tint-strong"
 		>
 			<div
 				className={cn("h-full rounded-full", tone)}
@@ -59,7 +58,7 @@ function Lead({
 		<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
 			<p
 				className={cn(
-					"flex items-center gap-1.5 text-sm font-semibold tabular-nums [&>svg]:size-4 [&>svg]:shrink-0",
+					"flex items-center gap-1.5 font-semibold text-sm tabular-nums [&>svg]:size-4 [&>svg]:shrink-0",
 					tone
 				)}
 			>
@@ -94,7 +93,7 @@ function PaceRow({
 	}
 	return (
 		<p
-			className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 text-xs"
+			className="flex flex-wrap items-center gap-x-1.5 text-muted-foreground text-xs"
 			title={line.detail ?? undefined}
 		>
 			<GaugeIcon aria-hidden="true" className="size-3.5 shrink-0" />
@@ -116,8 +115,16 @@ function Running({
 	nowMs: number;
 }) {
 	const end = ms(contract.deadline);
+	// A challenge pack has no start time to measure a pace from.
+	const pack = contract.kind === "challenge";
 	if (end === null) {
-		return <PaceRow contract={contract} nowMs={nowMs} />;
+		return pack ? (
+			<p className="text-muted-foreground text-xs">
+				No end date. Every challenge counts while you play on Titan.
+			</p>
+		) : (
+			<PaceRow contract={contract} nowMs={nowMs} />
+		);
 	}
 	const share = shareLeft(ms(contract.startedAt), end, nowMs);
 	return (
@@ -133,7 +140,7 @@ function Running({
 				{formatSpan(end - nowMs)} left
 			</Lead>
 			<Fuse share={share} tone={share < 0.15 ? "bg-warning" : "bg-(--kind)"} />
-			<PaceRow contract={contract} nowMs={nowMs} />
+			{pack ? null : <PaceRow contract={contract} nowMs={nowMs} />}
 		</>
 	);
 }
@@ -155,8 +162,8 @@ function Late({ contract, nowMs }: { contract: HubContract; nowMs: number }) {
 			/>
 			<p className="text-muted-foreground text-xs">
 				Finish within {formatSpan(graceEnd - nowMs)}. After that a late fee of{" "}
-				{formatCredits(contract.lateFeeCents)} is charged and the contract ends.
-				Once finished it is never charged.
+				<Credits cents={contract.lateFeeCents} /> is charged and the contract
+				ends. Once finished it is never charged.
 			</p>
 		</>
 	);
@@ -180,6 +187,21 @@ function Ready({ contract }: { contract: HubContract }) {
 	);
 }
 
+function offerEndLine(
+	contract: HubContract,
+	offerEnd: number | null,
+	nowMs: number
+): string | null {
+	if (contract.kind === "challenge") {
+		return offerEnd === null
+			? "No end date. Start it any time."
+			: `Open for ${formatSpan(offerEnd - nowMs)} more. `;
+	}
+	return offerEnd === null
+		? null
+		: `On the board for ${formatSpan(offerEnd - nowMs)} more. `;
+}
+
 function Waiting({
 	contract,
 	nowMs,
@@ -200,9 +222,7 @@ function Waiting({
 				</Lead>
 			) : null}
 			<p className="text-muted-foreground text-xs">
-				{offerEnd === null
-					? null
-					: `On the board for ${formatSpan(offerEnd - nowMs)} more. `}
+				{offerEndLine(contract, offerEnd, nowMs)}
 				{limit ? `Time limit once it starts: ${limit}.` : null}
 			</p>
 		</>
@@ -235,7 +255,11 @@ export function TimeStrip({
 				{contract.claimedAt ? (
 					<RelativeTime
 						date={contract.claimedAt}
-						prefix={contract.kind === "quest" ? "Paid out" : "Claimed"}
+						prefix={
+							contract.kind === "quest" || contract.kind === "challenge"
+								? "Paid out"
+								: "Claimed"
+						}
 					/>
 				) : (
 					"Claimed"

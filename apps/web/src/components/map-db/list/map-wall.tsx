@@ -3,13 +3,12 @@
 import type { MapList, MapSummary } from "@hype/contracts/maps";
 import { Button } from "@hype/ui/components/button";
 import { useState } from "react";
-
+import { Num } from "@/components/core/num";
+import { MoreSkeleton } from "@/components/site/load-more";
 import { api } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
 
 import { MapCard } from "./map-card";
-import type { MapListState } from "./url-state";
-import { apiQuery } from "./url-state";
+import { apiQuery, type MapListState } from "./url-state";
 
 /** Cards on the first row load at once; the rest when scrolled near. */
 const EAGER_CARDS = 4;
@@ -63,16 +62,18 @@ export function MapWall({
 					className="text-muted-foreground text-xs"
 					role="status"
 				>
-					Showing {formatNumber(items.length)} of {formatNumber(total)}
+					Showing <Num value={items.length} /> of <Num value={total} />
 				</p>
-				{cursor === null ? null : (
+				{cursor !== null && loading ? (
+					<MoreSkeleton className="h-10 rounded-lg" label="Loading more maps" />
+				) : null}
+				{cursor === null || loading ? null : (
 					<Button
 						className="w-full sm:w-auto sm:min-w-48"
-						disabled={loading}
 						onClick={loadMore}
 						variant="secondary"
 					>
-						{loading ? "Loading…" : "Load more"}
+						Load more
 					</Button>
 				)}
 				{failed ? (

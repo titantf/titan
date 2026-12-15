@@ -1,8 +1,7 @@
 import type { MapDetail } from "@hype/contracts/maps";
 import { cn } from "@hype/ui/lib/utils";
-
+import { Num } from "@/components/core/num";
 import { countLabel, formatNumber } from "@/lib/format";
-
 import { formatHours } from "../shared/format";
 import { formatDuration, winShares } from "./format";
 import { Figure, Panel, PanelEmpty } from "./panel";
@@ -39,13 +38,13 @@ export function MapNumbers({
 							className={THIRD}
 							detail={`${formatNumber(last30Full.uniquePlayers)} in 30 days`}
 							label="Players"
-							value={formatNumber(allTime.uniquePlayers)}
+							value={<Num value={allTime.uniquePlayers} />}
 						/>
 						<Figure
 							className={THIRD}
 							detail={`${formatNumber(last30Full.rounds)} in 30 days`}
 							label="Rounds"
-							value={formatNumber(allTime.rounds)}
+							value={<Num value={allTime.rounds} />}
 						/>
 						<Figure
 							className={cn("col-span-2", THIRD)}
@@ -90,7 +89,7 @@ export function WinBar({ wins }: { wins: MapDetail["allTime"]["wins"] }) {
 			</div>
 			<div
 				aria-label={summary}
-				className="bg-muted flex h-3 overflow-hidden rounded-full"
+				className="flex h-3 overflow-hidden rounded-full bg-muted"
 				role="img"
 			>
 				<span style={{ backgroundColor: TEAM_FILL.red, flexGrow: share.red }} />

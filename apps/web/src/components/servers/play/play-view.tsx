@@ -1,0 +1,195 @@
+"use client";
+
+import type { FavoriteServerDto } from "@hype/contracts/push";
+import { ArrowUpRightIcon, ChevronDownIcon } from "lucide-react";
+import Link from "next/link";
+import { useRef, useState } from "react";
+
+import type { TfClass } from "@/lib/class-avatar";
+
+import { bestRow, type Row } from "../browser-model";
+import { DenseList } from "../dense-list";
+import { livePick } from "../lobby/lobby-look";
+import {
+	featuredRows,
+	findSelf,
+	flankSlots,
+	liveCounts,
+	scopeRows,
+} from "../lobby/lobby-model";
+import { StartServerPanel } from "../lobby/play-panel";
+import { useLobbyLook } from "../lobby/use-lobby-look";
+import type { LobbyMe } from "../lobby/you-figure";
+import { RandomJoin } from "../random-join";
+import { isOnline } from "../server-status";
+import type { BrowserSection, ServerView } from "../types";
+import { REGIONS, serverName } from "../utils";
+import { CostsLink } from "./costs-link";
+import { LauncherBanner } from "./launcher-banner";
+import { PartiesSection } from "./parties-section";
+import { PlayHero, randomPool } from "./play-hero";
+
+const RENOWN_URL = "https://renown.tf/";
+
+const footLink =
+	"rounded-sm font-medium text-muted-foreground text-sm hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/**
+ * The rest, in one quiet line at the bottom: the hop timer (random servers on
+ * a timer) folds open in place, the others are links.
+ */
+function PlayFooter() {
+	return (
+		<div className="space-y-3 border-border border-t pt-4">
+			<nav
+				aria-label="More"
+				className="flex flex-wrap items-center gap-x-5 gap-y-2"
+			>
+				<Link className={footLink} href="/plus">
+					Help pay for the servers
+				</Link>
+				<CostsLink className={footLink} />
+				<a
+					className={`${footLink} inline-flex items-center gap-1`}
+					href={RENOWN_URL}
+					rel="noopener"
+					target="_blank"
+				>
+					Mann vs. Machine is on Renown
+					<ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+				</a>
+			</nav>
+			<details className="group motion-details">
+				<summary
+					className={`${footLink} inline-flex cursor-pointer list-none items-center gap-1.5 [&::-webkit-details-marker]:hidden`}
+				>
+					<ChevronDownIcon
+						aria-hidden="true"
+						className="motion-chevron size-4"
+					/>
+					Hop servers on a timer
+				</summary>
+				<div className="max-w-xl pt-3">
+					<RandomJoin />
+				</div>
+			</details>
+		</div>
+	);
+}
+
+export interface PlayViewProps {
+	favorites: ReadonlyMap<string, FavoriteServerDto>;
+	/** The converted 3D class models are served (TF2_ASSETS_DIR is set). */
+	live3d: boolean;
+	/** The signed-in player, null signed out. */
+	me: LobbyMe | null;
+	/** Legacy region page slug ("asia", "dev"), "" for all. */
+	region: string;
+	/** Every server, as rows with your ping (browser-model `toRows`). */
+	rows: readonly Row[];
+	sections: readonly BrowserSection[];
+	/** The raw servers, to find where the player is in game. */
+	servers: readonly ServerView[];
+	/** The figure's class for a first visit or a signed-out visitor. */
+	stockClass: TfClass;
+	/** Staff map thumbnails by map (use-map-thumbnails.ts). */
+	thumbnails: ReadonlyMap<string, string>;
+}
+
+/**
+ * The Play page, one page with no tabs: one stage on top (you in the middle,
+ * the people on the server beside you, one card with PLAY, Quick join and
+ * Random server), the server list with your ping, the parties looking for
+ * players, the Titan Desktop banner and a quiet line of links with the hop
+ * timer. Picking a server in the list puts it on the stage. Data:
+ * server-lobby.tsx.
+ */
+export function PlayView({
+	rows,
+	sections,
+	servers,
+	region,
+	favorites,
+	me,
+	live3d,
+	stockClass,
+	thumbnails,
+}: PlayViewProps) {
+	const heroRef = useRef<HTMLElement>(null);
+	const scoped = scopeRows(rows, { place: "", region, sections });
+	const online = scoped.filter(isOnline);
+	const [pickedId, setPickedId] = useState<string | null>(null);
+	const picked = online.find((r) => r.server.serverId === pickedId) ?? null;
+	const quick = bestRow(scoped);
+	const row = picked ?? quick ?? featuredRows(scoped)[0] ?? null;
+	const counts = liveCounts(scoped);
+	const pool = randomPool(scoped);
+
+	const self = findSelf(servers, me?.steamId);
+	const { look, setClass, setTeam } = useLobbyLook({
+		fallback: stockClass,
+		live: livePick(self?.player),
+		steamId: me?.steamId ?? null,
+	});
+	const slots = flankSlots(row?.server ?? null, me?.steamId);
+
+	// Only a region page names its place; the main page says nothing.
+	let place: string | null = null;
+	if (region === "dev") {
+		place = "Game version";
+	} else if (region !== "") {
+		place = REGIONS.find((r) => r.slug === region)?.label ?? null;
+	}
+
+	const pick = (next: Row) => {
+		setPickedId(next.server.serverId);
+		const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		heroRef.current?.scrollIntoView({
+			behavior: still ? "auto" : "smooth",
+			block: "start",
+		});
+	};
+
+	return (
+		<div className="space-y-8">
+			<PlayHero
+				fallback={
+					<StartServerPanel
+						favorites={favorites}
+						rows={scoped}
+						signedIn={me !== null}
+					/>
+				}
+				figure={{
+					live3d,
+					look,
+					me,
+					onClass: setClass,
+					onTeam: setTeam,
+					playingOn: self ? serverName(self.server) : null,
+				}}
+				heroRef={heroRef}
+				place={place}
+				players={counts.players}
+				pool={pool}
+				quick={quick}
+				row={row}
+				servers={counts.servers}
+				slots={slots}
+				thumbnails={thumbnails}
+			/>
+			<section aria-labelledby="servers-title" className="space-y-3">
+				<h2
+					className="font-display font-extrabold text-2xl uppercase"
+					id="servers-title"
+				>
+					Servers
+				</h2>
+				<DenseList onPick={pick} rows={scoped} thumbnails={thumbnails} />
+			</section>
+			<PartiesSection />
+			<LauncherBanner />
+			<PlayFooter />
+		</div>
+	);
+}

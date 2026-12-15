@@ -11,7 +11,7 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import type { HubContract } from "@hype/contracts/contracts-hub";
+
 import {
 	ContractsHubSchema,
 	HubClaimResultSchema,
@@ -27,9 +27,6 @@ import {
 	ServerLogModel,
 } from "@hype/db";
 import { contractAbandonFeeCents } from "@hype/game-contract";
-import { Hono } from "hono";
-
-import type { AppEnv } from "../../lib/http";
 import {
 	player,
 	questOf,
@@ -41,68 +38,16 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { hubHarness } from "../../testing/hub-harness";
 
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
-// The game domains register their handlers and reward hooks on import, as in
-// the running server.
-await import("../../services/game");
-const { onError } = await import("../../lib/http");
-const { progressionRoutes } = await import("../progression");
+const { card, codeOf, hubOf, send } = await hubHarness();
 const { restockContractsJob } = await import("../../jobs/pkg-progression");
 
 setDefaultTimeout(60_000);
 
-type Oid = mongoose.Types.ObjectId;
 const DAY = 86_400_000;
-
-const app = new Hono<AppEnv>();
-app.use(async (c, next) => {
-	const id = c.req.header("x-test-user");
-	c.set(
-		"user",
-		id
-			? ({
-					id,
-					name: "Tester",
-					role: c.req.header("x-test-role") ?? "user",
-				} as unknown as NonNullable<AppEnv["Variables"]["user"]>)
-			: null
-	);
-	await next();
-});
-app.route("/api/progression", progressionRoutes);
-app.onError(onError);
-
-function send(
-	method: "GET" | "POST" | "PUT",
-	path: string,
-	user: Oid | null,
-	body: unknown = {},
-	role = "user"
-) {
-	const headers: Record<string, string> = {
-		"content-type": "application/json",
-		"idempotency-key": crypto.randomUUID(),
-		"x-test-role": role,
-	};
-	if (user) {
-		headers["x-test-user"] = String(user);
-	}
-	return app.request(`/api/progression${path}`, {
-		body: method === "GET" ? undefined : JSON.stringify(body),
-		headers,
-		method,
-	});
-}
-
-const codeOf = async (res: Response) =>
-	((await res.json()) as { error: { code: string } }).error.code;
-
-const hubOf = async (res: Response) =>
-	ContractsHubSchema.parse(await res.json());
-const card = (cards: HubContract[], id: string) =>
-	cards.find((c) => c.id === id);
 
 beforeAll(async () => {
 	if (mongoose.connection.readyState !== 1) {

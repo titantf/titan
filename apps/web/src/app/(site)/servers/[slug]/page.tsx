@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { ServerDetailResponse } from "@/components/servers/server-detail";
-import { ServerDetail } from "@/components/servers/server-detail";
+
+import {
+	ServerDetail,
+	type ServerDetailResponse,
+} from "@/components/servers/server-detail";
 import { ServersPage } from "@/components/servers/servers-page";
 import { REGION_SLUGS } from "@/components/servers/utils";
+import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
 
-const OBJECT_ID = /^[a-f0-9]{24}$/iu;
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
 export async function generateMetadata({
 	params,
@@ -24,14 +28,12 @@ export default async function Page({
 	searchParams,
 }: {
 	params: Promise<{ slug: string }>;
-	searchParams: Promise<{ connect?: string; place?: string; view?: string }>;
+	searchParams: Promise<{ connect?: string }>;
 }) {
 	const { slug } = await params;
 	if (REGION_SLUGS.has(slug)) {
-		const { connect, place, view } = await searchParams;
-		return (
-			<ServersPage connect={connect} place={place} region={slug} view={view} />
-		);
+		const { connect } = await searchParams;
+		return <ServersPage connect={connect} region={slug} />;
 	}
 	if (!OBJECT_ID.test(slug)) {
 		notFound();
@@ -44,6 +46,7 @@ export default async function Page({
 	}
 	return (
 		<PageContainer className="max-w-6xl">
+			<BackLink href="/servers">Servers</BackLink>
 			<ServerDetail initial={initial} />
 		</PageContainer>
 	);

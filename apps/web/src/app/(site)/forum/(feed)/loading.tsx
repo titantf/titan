@@ -1,6 +1,11 @@
 import { RssIcon } from "lucide-react";
+import { Skeleton } from "skullet/react";
+
 import { LiveBadge } from "@/components/forum/forum-list-page";
-import { ForumMobileNav } from "@/components/forum/forum-mobile-nav";
+import {
+	ForumFeedSubNav,
+	ForumMobileNav,
+} from "@/components/forum/forum-mobile-nav";
 import { ForumNav } from "@/components/forum/forum-nav";
 import {
 	SAMPLE_CATEGORIES,
@@ -10,7 +15,6 @@ import {
 import { PinnedThreadCard } from "@/components/forum/thread-card";
 import { ThreadRows } from "@/components/forum/thread-feed";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { LoadingPart } from "@/components/site/skullet";
 
 /**
  * The forum's own layout (ForumListPage) drawn from layout samples, which
@@ -20,7 +24,8 @@ import { LoadingPart } from "@/components/site/skullet";
 export default function ForumLoading() {
 	return (
 		<PageContainer>
-			<LoadingPart id="forum-feed" label="Loading the forum" loading>
+			<Skeleton id="forum-feed" label="Loading the forum" loading>
+				<ForumFeedSubNav activeCategory={null} activeFeed="overview" />
 				<PageHeader
 					actions={
 						<span className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm">
@@ -31,11 +36,7 @@ export default function ForumLoading() {
 					description="Discussions, guides, suggestions and announcements."
 					title="Community Forum"
 				/>
-				<ForumMobileNav
-					activeCategory={null}
-					activeFeed="overview"
-					categories={SAMPLE_CATEGORIES}
-				/>
+				<ForumMobileNav activeCategory={null} categories={SAMPLE_CATEGORIES} />
 				<div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
 					<aside className="hidden md:block md:self-start">
 						<ForumNav
@@ -51,13 +52,13 @@ export default function ForumLoading() {
 							))}
 						</div>
 						<div className="flex items-center justify-between">
-							<h2 className="text-sm font-medium">Overview</h2>
+							<h2 className="font-medium text-sm">Overview</h2>
 							<LiveBadge />
 						</div>
 						<ThreadRows threads={SAMPLE_THREADS} />
 					</section>
 				</div>
-			</LoadingPart>
+			</Skeleton>
 		</PageContainer>
 	);
 }

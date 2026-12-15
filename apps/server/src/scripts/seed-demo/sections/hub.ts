@@ -7,10 +7,9 @@
 // in their original order (so every `balanceAfter` still follows from the
 // row before it and the sums are untouched). Backdating has no API, hence the
 // model; everything else goes through the routes.
-import type { mongoose } from "@hype/db";
-import { LedgerEntryModel } from "@hype/db";
-import type { Seeder } from "../context";
-import { daysAgo, rng } from "../context";
+import { LedgerEntryModel, type mongoose } from "@hype/db";
+
+import { daysAgo, rng, type Seeder } from "../context";
 
 /** Oldest and newest age (days) a spread row gets. */
 const OLDEST = 29.5;

@@ -8,7 +8,7 @@ import { toast } from "@/lib/toast";
 
 import { playersNowLabel } from "../shared/format";
 
-const WORKSHOP_ID = /^\d{1,20}$/u;
+const WORKSHOP_ID = /^\d{1,20}$/;
 
 /**
  * The row under the hero: Join the best server running the map, who is on
@@ -34,11 +34,11 @@ export function MapActions({
 			? `https://steamcommunity.com/sharedfiles/filedetails/?id=${workshopId}`
 			: null;
 	return (
-		<div className="bg-card flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl p-3 sm:px-4">
+		<div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-card p-3 sm:px-4">
 			{join ? (
 				<Button
 					aria-label={`Join ${join.label}`}
-					className="bg-brand text-brand-foreground hover:bg-brand/85 h-10 px-4 text-base"
+					className="h-10 bg-brand px-4 text-base text-brand-foreground hover:bg-brand/85"
 					nativeButton={false}
 					onClick={() =>
 						toast.success("Joining..", {
@@ -55,14 +55,14 @@ export function MapActions({
 				<p className="font-medium">
 					{playersNowLabel(playersNow)}
 					{serversNow > 0 ? (
-						<span className="text-muted-foreground font-normal">
+						<span className="font-normal text-muted-foreground">
 							{" "}
 							on {countLabel(serversNow, "server")}
 						</span>
 					) : null}
 				</p>
 				{join ? (
-					<p className="text-muted-foreground truncate text-xs">{join.label}</p>
+					<p className="truncate text-muted-foreground text-xs">{join.label}</p>
 				) : (
 					<p className="text-muted-foreground text-xs">
 						No server is running this map right now.

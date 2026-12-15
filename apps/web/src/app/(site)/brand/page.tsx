@@ -5,7 +5,7 @@ import { PageContainer } from "@/components/site/page-header";
 
 export const metadata: Metadata = {
 	description:
-		"The titan.tf logo, icons, colours, type and wallpapers. Free to download for videos, streams, fan art and press.",
+		"The titan logo, icons, colours, type and wallpapers. Free to download for videos, streams, fan art and press.",
 	title: "Brand kit",
 };
 

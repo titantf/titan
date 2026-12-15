@@ -1,13 +1,12 @@
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
-import type { Route } from "next";
-import Link from "next/link";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { smallAvatar } from "@/lib/avatar";
 import { readableColor } from "@/lib/name-color";
 import type { CasinoUser } from "./types";
 
-const HEX_AVATAR_RE = /^[a-f0-9]{40}$/iu;
+const HEX_AVATAR_RE = /^[a-f0-9]{40}$/i;
 
 /** Legacy avatars were Steam avatar hashes or full URLs. */
 export function avatarUrl(
@@ -39,13 +38,12 @@ export function UserChip({
 	}
 	const color = readableColor(user.nameColor);
 	return (
-		<Link
+		<PlayerLink
 			className={cn(
 				"inline-flex min-w-0 items-center gap-2 hover:underline",
 				className
 			)}
-			href={`/profiles/${user.steamId}` as Route}
-			prefetch={false}
+			steamId={user.steamId}
 		>
 			<Avatar className={size === "sm" ? "size-5" : "size-7"}>
 				<AvatarImage alt="" src={smallAvatar(avatarUrl(user.avatar))} />
@@ -54,6 +52,6 @@ export function UserChip({
 			<span className="truncate font-medium" style={{ color }}>
 				{user.name || "Unnamed"}
 			</span>
-		</Link>
+		</PlayerLink>
 	);
 }

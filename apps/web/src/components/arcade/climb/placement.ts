@@ -7,14 +7,15 @@
  * are kept to quarter turns, so boxes stay upright in map space.
  */
 
-import type { Course, Zone } from "@hype/contracts/climb-engine";
-import { ZONES } from "@hype/contracts/climb-engine";
-import type { Box, Clearance, Vec3 } from "./clearance";
+import { type Course, ZONES, type Zone } from "@hype/contracts/climb-engine";
 import {
+	type Box,
 	boxBlocked,
+	type Clearance,
 	groundUnder,
 	restingY,
 	skyAbove,
+	type Vec3,
 	wayBlocked,
 } from "./clearance";
 import {

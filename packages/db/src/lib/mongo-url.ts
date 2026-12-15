@@ -14,19 +14,33 @@ export interface MongoUrlInfo {
 	scheme: "mongodb" | "mongodb+srv";
 }
 
-const MONGO_URL =
-	/^(?<scheme>mongodb(?:\+srv)?):\/\/(?:[^@/]*@)?(?<hosts>[^/?]+)(?:\/(?<database>[^?]*))?(?:\?(?<query>.*))?$/u;
+const SCHEME = /^(mongodb(?:\+srv)?):\/\//;
+/** What follows the credentials: hosts, then an optional /database and ?options. */
+const AFTER_CREDENTIALS = /^([^@/?]+)(?:\/([^?]*))?(?:\?(.*))?$/;
+const NOT_MONGO = "not a mongodb:// or mongodb+srv:// connection string";
 
+/**
+ * Credentials are everything up to the LAST "@": a password may hold a raw
+ * "@", "/", ":" or "?" (the driver wants them percent-encoded, but a mistyped
+ * URL must still never put part of a password into `hosts`). An "@" inside an
+ * option value must be written as %40. Errors never quote the URL.
+ */
 export function parseMongoUrl(url: string): MongoUrlInfo {
-	const match = url.trim().match(MONGO_URL);
+	const trimmed = url.trim();
+	const scheme = SCHEME.exec(trimmed);
+	if (!scheme) {
+		throw new Error(NOT_MONGO);
+	}
+	const rest = trimmed.slice(scheme[0].length);
+	const match = AFTER_CREDENTIALS.exec(rest.slice(rest.lastIndexOf("@") + 1));
 	if (!match) {
-		throw new Error("not a mongodb:// or mongodb+srv:// connection string");
+		throw new Error(NOT_MONGO);
 	}
 	return {
-		scheme: match[1] as MongoUrlInfo["scheme"],
-		hosts: (match[2] ?? "").split(",").filter(Boolean),
-		database: decodeURIComponent(match[3] ?? ""),
-		options: new URLSearchParams(match[4] ?? ""),
+		scheme: scheme[1] as MongoUrlInfo["scheme"],
+		hosts: (match[1] ?? "").split(",").filter(Boolean),
+		database: decodeURIComponent(match[2] ?? ""),
+		options: new URLSearchParams(match[3] ?? ""),
 	};
 }
 

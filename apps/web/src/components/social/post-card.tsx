@@ -6,21 +6,27 @@ import { MessageCircleIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import type { RefObject } from "react";
-import { lazy, useRef, useState } from "react";
+import { lazy, type RefObject, useRef, useState } from "react";
+import {
+	hasFloatingComposer,
+	requestComposerReply,
+} from "@/components/composer/composer-events";
 import { ActionsButton } from "@/components/core/actions-button";
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
+import { LevelNum, Num } from "@/components/core/num";
 import { Prose } from "@/components/site/prose";
 import { SkeletonList } from "@/components/site/query-state";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { scrollBehavior } from "@/lib/a11y";
 import { AnnouncementBanner } from "./announcement";
-import type { AnnouncementStyle } from "./announcement-kinds";
-import { announcementStyle } from "./announcement-kinds";
-import { AuthorAvatar, AuthorLine, profileHref } from "./author";
+import {
+	type AnnouncementStyle,
+	announcementStyle,
+} from "./announcement-kinds";
+import { AuthorAvatar, AuthorLine } from "./author";
 import { DoubleTapLike } from "./double-tap-like";
-import type { LikeControl } from "./like-button";
-import { LikeButton } from "./like-button";
+import { LikeButton, type LikeControl } from "./like-button";
 import { BotAvatarLink, BotLine } from "./news/bot-mark";
 import { NewsClipping } from "./news/news-clipping";
 import { POST_COMMENTS_ID, postHref } from "./post-href";
@@ -76,8 +82,8 @@ function PostAvatar({ post }: { post: FeedPost }) {
 	// System events without a person (or announcements) show an icon.
 	if (event && !(author && event.icon !== "newspaper")) {
 		return (
-			<div className="bg-brand/15 flex size-10 shrink-0 items-center justify-center rounded-full">
-				<SystemIcon className="text-brand-text size-5" name={event.icon} />
+			<div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/15">
+				<SystemIcon className="size-5 text-brand-text" name={event.icon} />
 			</div>
 		);
 	}
@@ -85,13 +91,9 @@ function PostAvatar({ post }: { post: FeedPost }) {
 		return null;
 	}
 	return (
-		<Link
-			aria-label={author.name}
-			href={profileHref(author.steamId)}
-			prefetch={false}
-		>
+		<PlayerLink aria-label={author.name} steamId={author.steamId}>
 			<AuthorAvatar author={author} size="lg" />
-		</Link>
+		</PlayerLink>
 	);
 }
 
@@ -111,7 +113,7 @@ function PostHeading({ post }: { post: FeedPost }) {
 	if (event) {
 		return (
 			<Link
-				className="block text-[15px] leading-5 font-bold hover:underline"
+				className="block font-bold text-[15px] leading-5 hover:underline"
 				href={event.href as Route}
 			>
 				{event.title}
@@ -141,13 +143,20 @@ const DELETED_TEXT: Record<number, string> = {
 	2: "This post was deleted by an administrator.",
 };
 
-/** Moves to the comments section of a post's own page and into its composer. */
+/**
+ * Moves to the comments section of a post's own page and into its composer
+ * (the floating one at the bottom of the page, when the page has it).
+ */
 function goToPageComments() {
 	const section = document.querySelector<HTMLElement>(`#${POST_COMMENTS_ID}`);
 	if (!section) {
 		return;
 	}
 	section.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+	if (hasFloatingComposer()) {
+		requestComposerReply();
+		return;
+	}
 	section
 		.querySelector<HTMLElement>("[data-comment-composer] [contenteditable]")
 		?.focus({ preventScroll: true });
@@ -173,7 +182,7 @@ function PostActions({
 }) {
 	return (
 		<div
-			className="text-muted-foreground mt-1.5 -ml-2 flex items-center gap-1"
+			className="mt-1.5 -ml-2 flex items-center gap-1 text-muted-foreground"
 			data-post-actions=""
 		>
 			<LikeButton
@@ -192,10 +201,13 @@ function PostActions({
 				size="xs"
 				variant="ghost"
 			>
-				<MessageCircleIcon />
+				{/* Drawn to match the heart: same height and 1.5px line. */}
+				<MessageCircleIcon className="size-3.5" strokeWidth={2.5} />
 				<span data-quiet-word="">reply</span>
 				{commentCount > 0 ? (
-					<span className="tabular-nums">{commentCount}</span>
+					<span className="tabular-nums">
+						<Num value={commentCount} />
+					</span>
 				) : null}
 			</Button>
 		</div>
@@ -232,7 +244,7 @@ function PostCorner({
 	timeClassName?: string;
 }) {
 	return (
-		<div className="text-muted-foreground flex shrink-0 items-center gap-1 text-xs">
+		<div className="flex shrink-0 items-center gap-1 text-muted-foreground text-xs">
 			<span className={cn("contents", timeClassName)}>
 				<PostWhen post={post} />
 			</span>
@@ -377,7 +389,7 @@ function PlainPostCard(props: PostCardProps) {
 	return (
 		<article
 			className={cn(
-				"hover:bg-muted/50 rounded-2xl transition-colors",
+				"rounded-2xl transition-colors hover:bg-muted/50",
 				className
 			)}
 			id={`post-${post.id}`}
@@ -389,8 +401,10 @@ function PlainPostCard(props: PostCardProps) {
 						<div className="min-w-0">
 							<PostHeading post={post} />
 							{stacked && author ? (
-								<p className="text-muted-foreground flex items-center gap-1 text-xs sm:hidden">
-									<span className="tabular-nums">Lv {author.level} ·</span>
+								<p className="flex items-center gap-1 text-muted-foreground text-xs sm:hidden">
+									<span className="tabular-nums">
+										Lv <LevelNum value={author.level} /> ·
+									</span>
 									<PostWhen post={post} />
 								</p>
 							) : null}
@@ -402,12 +416,12 @@ function PlainPostCard(props: PostCardProps) {
 						/>
 					</div>
 					{event?.subtitle ? (
-						<p className="text-muted-foreground mt-0.5 text-[15px] leading-snug">
+						<p className="mt-0.5 text-[15px] text-muted-foreground leading-snug">
 							{event.subtitle}
 						</p>
 					) : null}
 					{DELETED_TEXT[deleted] ? (
-						<p className="text-muted-foreground mt-1 text-sm italic">
+						<p className="mt-1 text-muted-foreground text-sm italic">
 							{DELETED_TEXT[deleted]}
 						</p>
 					) : null}
@@ -440,7 +454,7 @@ function PlainPostCard(props: PostCardProps) {
 							tabIndex={-1}
 						>
 							<div
-								className="aspect-[16/7] bg-cover bg-center"
+								className="aspect-[16/7] bg-center bg-cover"
 								style={{
 									backgroundImage: `url(${JSON.stringify(event.banner)})`,
 								}}

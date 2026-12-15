@@ -1,11 +1,9 @@
 "use client";
 
-import type {
-	DesignerKind,
-	DesignerKindId,
-} from "@hype/contracts/workshop-designer";
 import {
 	DESIGNER_KINDS,
+	type DesignerKind,
+	type DesignerKindId,
 	designerKind,
 } from "@hype/contracts/workshop-designer";
 import { Input } from "@hype/ui/components/input";
@@ -13,14 +11,13 @@ import { Label } from "@hype/ui/components/label";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
-import type { ReactNode } from "react";
-import { useCallback, useId, useRef, useState } from "react";
+import { type ReactNode, useCallback, useId, useRef, useState } from "react";
 
 import { useMe } from "@/hooks/use-me";
 
 import { DesignPreview } from "./design-preview";
-import type { DesignState } from "./designer-state";
 import {
+	type DesignState,
 	designProblem,
 	EDITOR_ID,
 	functionPreview,
@@ -66,7 +63,7 @@ function KindGroup({
 }) {
 	return (
 		<fieldset>
-			<legend className="text-muted-foreground mb-2 text-sm font-medium">
+			<legend className="mb-2 font-medium text-muted-foreground text-sm">
 				{title}
 			</legend>
 			<div className="flex flex-wrap gap-1.5">
@@ -74,9 +71,9 @@ function KindGroup({
 					<button
 						aria-pressed={kind.id === current}
 						className={cn(
-							"focus-visible:ring-ring rounded-lg px-3 py-1.5 text-sm outline-none focus-visible:ring-3",
+							"rounded-lg px-3 py-1.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring",
 							kind.id === current
-								? "bg-brand text-brand-foreground font-semibold"
+								? "bg-brand font-semibold text-brand-foreground"
 								: "bg-tint hover:bg-tint-strong"
 						)}
 						key={kind.id}
@@ -179,7 +176,7 @@ export function ItemDesigner() {
 					aria-label={`Make your ${kind.label}`}
 					className={cn(
 						PANEL,
-						"focus-visible:ring-ring space-y-6 outline-none focus-visible:ring-3"
+						"space-y-6 outline-none focus-visible:ring-3 focus-visible:ring-ring"
 					)}
 					id={EDITOR_ID}
 					tabIndex={-1}
@@ -251,7 +248,7 @@ export function ItemDesigner() {
 			<section aria-label="Submit" className={cn(PANEL, "space-y-4")}>
 				<div className="space-y-1">
 					<h2 className={HEADING}>Submit to the workshop</h2>
-					<p className="text-muted-foreground max-w-prose text-sm">
+					<p className="max-w-prose text-muted-foreground text-sm">
 						Players vote on submissions and staff add the accepted ones to the
 						game by hand. Nothing here costs credits, gems or items.
 					</p>

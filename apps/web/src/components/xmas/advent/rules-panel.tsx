@@ -6,14 +6,20 @@ import {
 	ADVENT_TOTAL_PLAY_SECONDS,
 } from "@hype/contracts/advent-rules";
 
+import type { Route } from "next";
+import Link from "next/link";
 import { docsUrl } from "@/components/core/docs-link";
-import { formatCredits } from "@/lib/format";
+import { Credits } from "@/components/core/num";
 
 import { Countdown } from "../shared/countdown";
 import { utcDayLabel, utcDayRange } from "../shared/season";
 import { PLAY_MINUTES } from "./copy";
 
 const DAY_MS = 86_400_000;
+
+/** "1 month", "3 months". */
+const plusSpan = (months: number): string =>
+	months === 1 ? "1 month" : `${months} months`;
 
 /** The UTC day before a moment, as "15 January". */
 export const lastShownDay = (closesAt: string): string =>
@@ -43,8 +49,8 @@ export function NextDoor({
 		: calendar.nextDoorAt;
 	if (calendar.phase === "keepsake" || !target) {
 		return (
-			<section className="bg-card rounded-3xl p-5">
-				<h2 className="text-muted-foreground text-sm font-semibold">
+			<section className="rounded-3xl bg-card p-5">
+				<h2 className="font-semibold text-muted-foreground text-sm">
 					{calendar.phase === "keepsake" ? "The calendar is over" : "Last door"}
 				</h2>
 				<p className="mt-1 text-[15px]">
@@ -56,14 +62,14 @@ export function NextDoor({
 		);
 	}
 	return (
-		<section className="bg-card rounded-3xl p-5">
-			<h2 className="text-muted-foreground text-sm font-semibold">
+		<section className="rounded-3xl bg-card p-5">
+			<h2 className="font-semibold text-muted-foreground text-sm">
 				{upcoming ? "The first door opens in" : "Next door in"}
 			</h2>
-			<p className="font-display mt-1 text-4xl leading-none font-extrabold uppercase">
+			<p className="mt-1 font-display font-extrabold text-4xl uppercase leading-none">
 				<Countdown onDone={onDue} to={target} />
 			</p>
-			<p className="text-muted-foreground mt-2 text-sm">
+			<p className="mt-2 text-muted-foreground text-sm">
 				A new door opens every day at 00:00 UTC.
 			</p>
 		</section>
@@ -74,8 +80,8 @@ export function NextDoor({
 export function RulesPanel({ calendar }: { calendar: AdventCalendarView }) {
 	const range = utcDayRange(calendar.firstDate, calendar.lastDate);
 	return (
-		<section className="bg-card rounded-3xl p-5">
-			<h2 className="font-display text-xl leading-none font-extrabold uppercase">
+		<section className="rounded-3xl bg-card p-5">
+			<h2 className="font-display font-extrabold text-xl uppercase leading-none">
 				How it works
 			</h2>
 			<ol className="mt-3 space-y-2 text-[15px]">
@@ -90,12 +96,19 @@ export function RulesPanel({ calendar }: { calendar: AdventCalendarView }) {
 				<li>
 					Under {ADVENT_TOTAL_PLAY_SECONDS / 3600} hours of total play, a door
 					pays its credits plus{" "}
-					{formatCredits(ADVENT_CONSOLATION_CENTS, { unit: true })} in place of
-					anything else.
+					<Credits cents={ADVENT_CONSOLATION_CENTS} unit /> in place of anything
+					else.
 				</li>
 			</ol>
+			{calendar.lastDoorPlusMonths > 0 ? (
+				<p className="mt-3 rounded-xl bg-tint px-3 py-2 text-sm">
+					The last door, on {utcDayLabel(calendar.lastDate)}, also gives{" "}
+					{plusSpan(calendar.lastDoorPlusMonths)} of Titan+, added on top of any
+					time you have left.
+				</p>
+			) : null}
 			{calendar.snow ? (
-				<p className="bg-tint mt-3 rounded-xl px-3 py-2 text-sm">
+				<p className="mt-3 rounded-xl bg-tint px-3 py-2 text-sm">
 					We started late, so the {calendar.snow.doors} doors before{" "}
 					{utcDayLabel(calendar.liveAt.slice(0, 10))} are snowed in: until{" "}
 					{utcDayLabel(calendar.snow.lastDate)}, each day you play{" "}
@@ -103,12 +116,12 @@ export function RulesPanel({ calendar }: { calendar: AdventCalendarView }) {
 				</p>
 			) : null}
 			<p className="mt-3 text-sm">
-				<a
-					className="text-brand-text focus-visible:ring-ring font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-2"
-					href={docsUrl("community/advent-calendar")}
+				<Link
+					className="font-semibold text-brand-text underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					href={docsUrl("community/advent-calendar") as Route}
 				>
 					Advent calendar rules in the docs
-				</a>
+				</Link>
 			</p>
 		</section>
 	);

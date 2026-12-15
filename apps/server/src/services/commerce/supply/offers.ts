@@ -1,7 +1,10 @@
 // Supply Store: what a player sees on /supply (offers on sale, opening soon
 // or just closed) and their deliveries on the way.
-import type { SupplyPage } from "@hype/contracts/supply";
-import { SUPPLY_LINGER_MS, SUPPLY_PREVIEW_MS } from "@hype/contracts/supply";
+import {
+	SUPPLY_LINGER_MS,
+	SUPPLY_PREVIEW_MS,
+	type SupplyPage,
+} from "@hype/contracts/supply";
 import {
 	SupplyBuyerCountModel,
 	SupplyOfferModel,
@@ -10,8 +13,7 @@ import {
 
 import { CommerceError } from "../errors";
 import { sortBy } from "../sort";
-import type { Id, OfferLean } from "./dto";
-import { loadLineItems, toOfferDto } from "./dto";
+import { type Id, loadLineItems, type OfferLean, toOfferDto } from "./dto";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/iu;
 /** Offers on one page (a shop front, not a catalogue). */

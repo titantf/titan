@@ -21,15 +21,13 @@
 import { hasRole } from "@hype/auth";
 import { IDEMPOTENCY_HEADER } from "@hype/contracts/idempotency";
 import { idResultSchema, TRADE_MESSAGE_MAX } from "@hype/contracts/market";
-import type {
-	TradePost,
-	TradePostDetail,
-	TradePostOfferContext,
-	TradePostPage,
-} from "@hype/contracts/trade-posts";
 import {
 	sendPostOfferSchema,
 	TRADE_POST_STATUSES,
+	type TradePost,
+	type TradePostDetail,
+	type TradePostOfferContext,
+	type TradePostPage,
 	tradePostBodySchema,
 	tradePostCatalogSchema,
 	tradePostCountSchema,
@@ -41,11 +39,11 @@ import {
 	tradePostUsageSchema,
 } from "@hype/contracts/trade-posts";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
-import type { Context } from "hono";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
+
 import {
+	type AppEnv,
 	cacheFor,
 	currentProfile,
 	currentUser,
@@ -58,8 +56,7 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
-import type { Actor } from "../../services/market/common";
-import { parseDollars } from "../../services/market/common";
+import { type Actor, parseDollars } from "../../services/market/common";
 import {
 	countOpenPosts,
 	getPostDetail,
@@ -69,15 +66,13 @@ import {
 	searchCatalog,
 } from "../../services/market/trade-post-list";
 import { postOfferContext } from "../../services/market/trade-post-offers";
-import type {
-	PostInput,
-	PostWantInput,
-} from "../../services/market/trade-post-write";
 import {
 	bumpPost,
 	closePost,
 	createPost,
 	editPost,
+	type PostInput,
+	type PostWantInput,
 	postUsage,
 } from "../../services/market/trade-post-write";
 import { sendOffer } from "../../services/market/trades";
@@ -100,7 +95,7 @@ const refParam = z.object({
 	ref: z
 		.string()
 		.trim()
-		.regex(/^[A-Za-z0-9]{7,24}$/u, "Invalid post reference"),
+		.regex(/^[a-z0-9]{7,24}$/i, "Invalid post reference"),
 });
 
 /**

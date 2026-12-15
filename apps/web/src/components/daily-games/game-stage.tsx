@@ -126,10 +126,10 @@ function ResultPanel({
 		return null;
 	}
 	return (
-		<div className="bg-tint mx-auto mt-6 max-w-2xl overflow-hidden rounded-xl">
+		<div className="mx-auto mt-6 max-w-2xl overflow-hidden rounded-xl bg-tint">
 			<div className="space-y-1 px-4 pt-4 pb-2">
-				<p className="text-brand-text text-xs font-semibold">You won</p>
-				<h3 className="font-display text-2xl leading-none font-extrabold uppercase">
+				<p className="font-semibold text-brand-text text-xs">You won</p>
+				<h3 className="font-display font-extrabold text-2xl uppercase leading-none">
 					{tierFor(play.game, play.result.outcome).label}
 				</h3>
 			</div>
@@ -210,20 +210,20 @@ export function GameStage({
 	return (
 		<section
 			aria-labelledby="game-stage-title"
-			className="bg-card overflow-hidden rounded-2xl"
+			className="overflow-hidden rounded-2xl bg-card"
 		>
-			<header className="border-border flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-3 py-2.5 sm:px-4">
+			<header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-border border-b px-3 py-2.5 sm:px-4">
 				<Button onClick={onClose} size="sm" variant="ghost">
 					<ArrowLeftIcon aria-hidden="true" />
 					Games
 				</Button>
 				<h2
-					className="font-display text-[22px] leading-none font-extrabold uppercase"
+					className="font-display font-extrabold text-[22px] uppercase leading-none"
 					id="game-stage-title"
 				>
 					{info.name}
 				</h2>
-				<p className="text-muted-foreground ml-auto flex items-center gap-1.5 text-xs">
+				<p className="ml-auto flex items-center gap-1.5 text-muted-foreground text-xs">
 					<span className="block size-6">
 						<DailyCoin emblem={play ? game : "one"} plain />
 					</span>
@@ -238,7 +238,7 @@ export function GameStage({
 						<Board locked={pending || play.done} onMove={onMove} play={play} />
 						<p
 							aria-live="polite"
-							className="mx-auto mt-5 max-w-2xl text-center text-sm text-balance"
+							className="mx-auto mt-5 max-w-2xl text-balance text-center text-sm"
 							role="status"
 						>
 							{statusOf(play)}

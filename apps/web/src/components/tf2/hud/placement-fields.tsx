@@ -8,8 +8,11 @@ import { Input } from "@hype/ui/components/input";
 import { useId, useState } from "react";
 
 import type { BoardPanel } from "@/lib/tf2/hud/frames";
-import type { PlacementKey } from "@/lib/tf2/hud/geometry";
-import { parsePlacement, placementText } from "@/lib/tf2/hud/geometry";
+import {
+	type PlacementKey,
+	parsePlacement,
+	placementText,
+} from "@/lib/tf2/hud/geometry";
 import { setPlacement } from "@/lib/tf2/hud/layout";
 
 import { useDraft } from "./fields";
@@ -40,7 +43,7 @@ function PlacementInput({
 	});
 	return (
 		<div className="min-w-0 space-y-1">
-			<label className="text-muted-foreground block text-xs" htmlFor={id}>
+			<label className="block text-muted-foreground text-xs" htmlFor={id}>
 				{label}
 			</label>
 			<Input

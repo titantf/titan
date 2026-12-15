@@ -14,14 +14,18 @@ import { Effect } from "effect";
 
 import { fromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
-import type { Id, MarketError, ObjectId, UserSummary } from "./common";
+
 import {
+	type Id,
 	isObjectIdString,
 	loadItemViewsEffect,
+	type MarketError,
 	marketFail,
 	matchesSearch,
+	type ObjectId,
 	toObjectId,
 	toUserSummary,
+	type UserSummary,
 } from "./common";
 
 export type TradeInventoryItem = InventoryEntry;
@@ -29,7 +33,7 @@ export type TradeInventoryItem = InventoryEntry;
 const SECRET_ALPHABET =
 	"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 export const SECRET_LENGTH = 8;
-const LEGACY_ID_RE = /^\d{1,12}$/u;
+const LEGACY_ID_RE = /^\d{1,12}$/;
 
 /* ------------------------------- secret key ------------------------------- */
 

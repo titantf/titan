@@ -7,12 +7,14 @@ import { useId } from "react";
 
 import { DownloadChip } from "@/components/core/download-chip";
 import { formatBytes } from "@/lib/format";
-import type {
-	LauncherBuild,
-	LauncherRelease,
-	Visitor,
+import {
+	buildLabel,
+	type LauncherBuild,
+	type LauncherRelease,
+	otherBuilds,
+	pickBuild,
+	type Visitor,
 } from "@/lib/launcher/platforms";
-import { buildLabel, otherBuilds, pickBuild } from "@/lib/launcher/platforms";
 
 import { BuildChecks } from "./build-checks";
 import { LAUNCHER_COPY } from "./launcher-copy";
@@ -45,17 +47,12 @@ const withSize = (text: string, size: number | null) =>
  * does not move the page; an empty slot takes no room.
  */
 export function MainDownload({
-	checks = true,
 	choice,
 	className,
-	compact = false,
 	release,
 }: {
-	/** False when the promo shows the build's checks elsewhere (the strip). */
-	checks?: boolean;
 	choice: LauncherChoice;
 	className?: string;
-	compact?: boolean;
 	release: LauncherRelease;
 }) {
 	const { picked } = choice;
@@ -71,10 +68,7 @@ export function MainDownload({
 			{picked ? (
 				<>
 					<Button
-						className={cn(
-							"bg-brand-foreground text-brand hover:bg-brand-foreground/85",
-							compact ? "h-9 px-3.5" : "h-11 px-5 text-[15px]"
-						)}
+						className="h-11 bg-brand-foreground px-5 text-[15px] text-brand hover:bg-brand-foreground/85"
 						nativeButton={false}
 						render={<a href={picked.url} />}
 					>
@@ -87,7 +81,7 @@ export function MainDownload({
 							picked.size
 						)}
 					</p>
-					{checks ? <BuildChecks build={picked} /> : null}
+					<BuildChecks build={picked} />
 				</>
 			) : null}
 		</div>
@@ -109,7 +103,7 @@ export function OtherPlatforms({
 	return (
 		<div className={cn("flex flex-col items-start gap-2", className)}>
 			<span
-				className="text-[11px] font-bold tracking-[0.14em] uppercase opacity-80"
+				className="font-bold text-[11px] uppercase tracking-[0.14em] opacity-80"
 				id={labelId}
 			>
 				{LAUNCHER_COPY.others}

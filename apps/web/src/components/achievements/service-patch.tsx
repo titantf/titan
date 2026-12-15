@@ -1,7 +1,6 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
-import type { Service } from "./service";
-import { serviceMetal } from "./service";
+import { type Service, serviceMetal } from "./service";
 
 const SIZES = { xs: 26, sm: 38, md: 60, lg: 96, xl: 136 } as const;
 

@@ -1,12 +1,16 @@
 // The /leaderboard card: the top rows of one board, as on the website.
 import type { LeaderboardRow } from "../backend";
-import type { Board } from "../definitions";
-import { BOARD_TITLES } from "../definitions";
+import { BOARD_TITLES, type Board } from "../definitions";
 import { cleanName, countryCode, num } from "../text";
-import type { CardAssets, CardSpec } from "./frame";
-import { flagImage, header, label, page } from "./frame";
-import type { CardNode } from "./h";
-import { h } from "./h";
+import {
+	type CardAssets,
+	type CardSpec,
+	flagImage,
+	header,
+	label,
+	page,
+} from "./frame";
+import { type CardNode, h } from "./h";
 import { COLORS, FONT } from "./theme";
 
 type LeaderboardSpec = Extract<CardSpec, { kind: "leaderboard" }>;

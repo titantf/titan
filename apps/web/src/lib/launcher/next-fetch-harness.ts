@@ -160,16 +160,24 @@ type Route = (request: Request) => Response;
 
 /**
  * A local downloads origin: `routes` maps a path to its answer (anything
- * else is a 404), `hits` lists every path asked, in order, and `closed`
- * resolves for a path's request once its connection is gone.
+ * else is a 404), `hits` lists every path a GET asked, in order, and
+ * `closed` resolves for a path's request once its connection is gone. A
+ * HEAD (the installer check) is listed apart in `heads` and answers 200 for
+ * a path in `installers`, 404 for any other.
  */
 export function downloadsServer() {
 	const routes = new Map<string, Route>();
 	const hits: string[] = [];
+	const heads: string[] = [];
+	const installers = new Set<string>();
 	const closed = new Map<string, Promise<void>>();
 	const server = serve({
 		fetch(request) {
 			const path = new URL(request.url).pathname;
+			if (request.method === "HEAD") {
+				heads.push(path);
+				return new Response(null, { status: installers.has(path) ? 200 : 404 });
+			}
 			hits.push(path);
 			closed.set(
 				path,
@@ -187,7 +195,9 @@ export function downloadsServer() {
 	});
 	return {
 		closed,
+		heads,
 		hits,
+		installers,
 		origin: `http://127.0.0.1:${server.port}`,
 		routes,
 		stop: () => server.stop(true),

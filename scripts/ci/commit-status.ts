@@ -32,10 +32,9 @@ export type FetchLike = (
 ) => Promise<{ ok: boolean; status: number; text: () => Promise<string> }>;
 
 const API = "https://api.github.com";
-const SHA = /^[0-9a-f]{40}$/u;
-const REPO = /^[\w.-]+\/[\w.-]+$/u;
-const REMOTE =
-	/github\.com[:/](?<owner>[\w.-]+)\/(?<repo>[\w.-]+?)(?:\.git)?\/?$/u;
+const SHA = /^[0-9a-f]{40}$/;
+const REPO = /^[\w.-]+\/[\w.-]+$/;
+const REMOTE = /github\.com[:/]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/;
 /** GitHub rejects longer descriptions. */
 export const MAX_DESCRIPTION = 140;
 

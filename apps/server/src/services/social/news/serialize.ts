@@ -1,7 +1,8 @@
 // The `news` part of a feed post (kind "news") and the bot summary DTO.
+
 import type { NewsBotSummary, NewsItem } from "@hype/contracts/news";
-import type { mongoose } from "@hype/db";
-import { NewsBotModel } from "@hype/db";
+import { type mongoose, NewsBotModel } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 
 type ObjectIdT = mongoose.Types.ObjectId;
 
@@ -53,7 +54,7 @@ export function toNewsItem(post: NewsPostLean, bot: NewsBotSummary): NewsItem {
 		excerpt: str(p.excerpt),
 		link: str(p.link),
 		picture: typeof p.picture === "string" ? p.picture : null,
-		publishedAt: str(p.publishedAt) || post.createdAt.toISOString(),
+		publishedAt: str(p.publishedAt) || createdIsoOf(post),
 		title: str(p.title),
 	};
 }

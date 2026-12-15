@@ -9,8 +9,7 @@ import { DAY_MS } from "@hype/contracts/utc-day";
 import { FortuneBoardModel, FortuneHitModel } from "@hype/db";
 
 import { paidThisWeek } from "../farm/weekly-pay";
-import type { Board, ObjectId } from "./board";
-import { coreOf } from "./board";
+import { type Board, coreOf, type ObjectId } from "./board";
 import type { FortuneCtx } from "./context";
 import { pendingView } from "./pending";
 import { cardFor, playerCards } from "./players";

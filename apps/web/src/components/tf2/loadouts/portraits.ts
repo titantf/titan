@@ -3,8 +3,13 @@
 // fifty loadouts costs one 3D canvas, not fifty. The stage closes itself when
 // the queue runs dry and opens again when a new card asks.
 
-import type { LightId, MercSpec, MercStage } from "@hype/tf-stage";
-import { createMercStage, hasWebGL } from "@hype/tf-stage";
+import {
+	createMercStage,
+	hasWebGL,
+	type LightId,
+	type MercSpec,
+	type MercStage,
+} from "@hype/tf-stage";
 
 /** The still, in CSS pixels; the stage draws it at the screen's density. */
 export const PORTRAIT_WIDTH = 300;

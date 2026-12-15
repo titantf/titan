@@ -3,18 +3,19 @@
 //   cd packages/contracts && bun test src/player-regions.test.ts
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import type { PlayerRegion } from "./player-regions";
+
 import {
 	countriesOfRegion,
 	isPlayerRegion,
 	PLAYER_REGIONS,
+	type PlayerRegion,
 	playerRegionName,
 	regionCountryCodes,
 	regionOfCountry,
 } from "./player-regions";
 
-const ISO2 = /^[A-Z]{2}$/u;
-const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"(?<spec>[^"]+)";/gmu;
+const ISO2 = /^[A-Z]{2}$/;
+const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
 /** Country codes the site knows (the server's COUNTRY_NAMES; pinned there too). */
 const KNOWN_CODES = 243;
 

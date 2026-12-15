@@ -1,13 +1,13 @@
 // Shared pieces of the Secret Santa services: the error class, lean document
 // shapes, server-side constants and the notification helper.
 import { DomainError } from "@hype/contracts/errors";
-import type { mongoose } from "@hype/db";
-import { NotificationModel } from "@hype/db";
+import { type mongoose, NotificationModel } from "@hype/db";
 
 import {
 	BUY_GEMS_PER_REFINED,
 	SELL_GEM_CREDIT_CENTS,
 } from "../commerce/constants";
+import { GIFT_BLOCKED_FUNCTION_RE } from "../market/tradable";
 
 export type ObjectId = mongoose.Types.ObjectId;
 export type Session = mongoose.ClientSession;
@@ -26,13 +26,8 @@ export const SANTA_MIN_ITEM_VALUE_CENTS =
 /** Upper bound of a staff-set minimum ($100 000.00). */
 export const SANTA_MIN_ITEM_VALUE_CAP = 10_000_000;
 
-/**
- * Items that stand in for currency and cannot be given: gift cards
- * (`Item_Gift<N>`, credits), Titan+ passes (`Item_GiftPlus`), EXP packs
- * (`Item_EXPPack<N>`, XP) and refund tickets (`Item_Refund`, credits).
- * Matched on StoreItem.function.
- */
-export const SANTA_BLOCKED_FUNCTION_RE = /gift|exppack|refund/iu;
+/** Currency stand-ins that are never a gift: the shared rule of ../market/tradable.ts. */
+export const SANTA_BLOCKED_FUNCTION_RE = GIFT_BLOCKED_FUNCTION_RE;
 
 /** Path every Secret Santa notification links to. */
 export const SANTA_PATH = "/secret-santa";

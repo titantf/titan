@@ -14,7 +14,7 @@ import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
-
+import { PurchasesNav } from "@/components/commerce/purchases-nav";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -60,14 +60,15 @@ export function OrdersView({ query = "" }: { query?: string }) {
 
 	return (
 		<PageContainer className="max-w-3xl">
+			<PurchasesNav />
 			<PageHeader
 				actions={
 					<Button nativeButton={false} render={<Link href="/gems" />} size="sm">
-						Exchange
+						Gems
 					</Button>
 				}
 				description="Orders are processed by a human within 16 hours. Open a support ticket if an item is no longer available or a delivered order never arrived."
-				title={view === "pending" ? "Pending orders" : "Order history"}
+				title="Gem orders"
 			/>
 			<Tabs
 				className="mb-4"

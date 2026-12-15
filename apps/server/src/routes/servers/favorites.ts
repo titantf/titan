@@ -2,16 +2,19 @@
 //   GET /api/servers/favorites           → FavoriteServerList
 //   PUT /api/servers/:id/favorite        { favorited, seedingAlerts? } → SetFavoriteServerResponse
 // Contracts: @hype/contracts/push.
-import type { FavoriteServerDto } from "@hype/contracts/push";
+
 import {
+	type FavoriteServerDto,
 	MAX_FAVORITE_SERVERS,
 	setFavoriteServerSchema,
 } from "@hype/contracts/push";
 import { FavoriteServerModel, GameServerModel, mongoose } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
+
 import {
+	type AppEnv,
 	currentUser,
 	HttpError,
 	notFound,
@@ -88,7 +91,7 @@ export const favoritesRoutes = new Hono<AppEnv>()
 				return [
 					{
 						address: server.address,
-						createdAt: f.createdAt.toISOString(),
+						createdAt: createdIsoOf(f),
 						live:
 							ping && isLive(ping, now)
 								? {

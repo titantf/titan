@@ -7,8 +7,12 @@ import { isSteamId64 } from "@hype/db/lib/steamid";
 import { flairRefOf } from "../flair/ref";
 import { activeLoadoutPreset, loadNameTags } from "../inventory/name-tags";
 import { titleRefOf } from "../titles/holders";
-import type { StoredBirthday } from "./birthday";
-import { BIRTHDAY_PROJECTION, isBirthdayToday } from "./birthday";
+
+import {
+	BIRTHDAY_PROJECTION,
+	isBirthdayToday,
+	type StoredBirthday,
+} from "./birthday";
 import { calculateLevel } from "./level";
 import {
 	CASE_INSENSITIVE,
@@ -18,7 +22,7 @@ import {
 	withSearchSlot,
 } from "./text-search";
 
-const HEX_COLOR_RE = /^[0-9a-f]{6}$/iu;
+const HEX_COLOR_RE = /^[0-9a-f]{6}$/i;
 
 /** Escape user input for a literal (case-insensitive) regex match — no wildcard DoS. */
 export { escapeRegex } from "@hype/db/lib/text";

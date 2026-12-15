@@ -1,7 +1,6 @@
 import type { MapDetail } from "@hype/contracts/maps";
-
+import { Num } from "@/components/core/num";
 import { BarChart } from "@/components/stats/charts";
-import { formatNumber } from "@/lib/format";
 
 import { Panel, PanelEmpty } from "./panel";
 import { busiestHour, dailySeries, hourSeries } from "./view-model";
@@ -22,7 +21,7 @@ export function MapActivity({
 			<div className="grid gap-6 lg:grid-cols-2">
 				<div className="min-w-0 space-y-2">
 					<div className="flex flex-wrap items-baseline justify-between gap-x-3">
-						<h3 className="text-sm font-medium">By hour of day</h3>
+						<h3 className="font-medium text-sm">By hour of day</h3>
 						<p className="text-muted-foreground text-xs">
 							{busiest
 								? `Busiest at ${busiest.hour}, ${fmt1.format(busiest.players)} players on average`
@@ -44,10 +43,10 @@ export function MapActivity({
 				</div>
 				<div className="min-w-0 space-y-2">
 					<div className="flex flex-wrap items-baseline justify-between gap-x-3">
-						<h3 className="text-sm font-medium">Day by day</h3>
+						<h3 className="font-medium text-sm">Day by day</h3>
 						{peak > 0 ? (
 							<p className="text-muted-foreground text-xs">
-								Peak {formatNumber(peak)} players at once
+								Peak <Num value={peak} /> players at once
 							</p>
 						) : null}
 					</div>

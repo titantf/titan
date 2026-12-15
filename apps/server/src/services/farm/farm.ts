@@ -17,10 +17,8 @@ import type { FarmCtx } from "./context";
 import { FARM_ERRORS } from "./errors";
 import { waterFriend } from "./friends";
 import { harvestCrop } from "./harvest";
-import type { Session } from "./plot";
-import { peekPlot, toObjectId } from "./plot";
-import type { FarmRng } from "./rolls";
-import { FAIR_RNG } from "./rolls";
+import { peekPlot, type Session, toObjectId } from "./plot";
+import { FAIR_RNG, type FarmRng } from "./rolls";
 import { farmState, loadFarmState } from "./state";
 import { paidThisWeek } from "./weekly-pay";
 

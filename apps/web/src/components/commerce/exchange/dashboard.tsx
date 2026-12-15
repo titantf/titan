@@ -28,7 +28,7 @@ function RecentHistory() {
 		<section aria-labelledby="history-heading" className="space-y-2">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<h2
-					className="font-display text-xl font-extrabold uppercase"
+					className="font-display font-extrabold text-xl uppercase"
 					id="history-heading"
 				>
 					Latest activity
@@ -39,15 +39,15 @@ function RecentHistory() {
 					size="sm"
 					variant="secondary"
 				>
-					Full history
+					Full ledger
 				</Button>
 			</div>
 			<QueryView
 				data={data}
 				empty={
-					<p className="bg-card text-muted-foreground rounded-xl px-4 py-6 text-sm">
-						Nothing has moved in your wallets yet. Rewards, purchases, market
-						sales, trades and conversions are listed here as they happen.
+					<p className="rounded-xl bg-card px-4 py-6 text-muted-foreground text-sm">
+						Nothing has changed yet. XP, rewards, purchases, market sales,
+						trades and conversions are listed here as they happen.
 					</p>
 				}
 				error={error}

@@ -20,8 +20,7 @@
 // - GamePresence: 90 days after it ended (history for admin/audit).
 // - GameInstall, GamePlayerRev, GameRevCursor, GamePlayerState,
 //   GameLoadoutRoll: no TTL (small, one document per install/player/slot).
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

@@ -1,7 +1,6 @@
 // Scheduler models: the delayed job queue (apps/server/src/jobs/queue).
 // The job lock and run bookkeeping (`JobRun`) live in ./core.ts.
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

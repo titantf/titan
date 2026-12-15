@@ -3,12 +3,12 @@ import type {
 	ContractTask,
 	MyContract,
 } from "@hype/contracts/progression";
-import type { UnifiedContract } from "../unified";
-import { unifiedId } from "../unified";
+
+import { type UnifiedContract, unifiedId } from "../unified";
 import { contract } from "./shared";
 
-/** The old board lives on the quests page. */
-const BOARD_HREF = "/quests";
+/** The old board lives on the quest pool. */
+const BOARD_HREF = "/contracts?view=pool";
 
 /**
  * Progress over a board contract's tasks: one task shows its own count, more

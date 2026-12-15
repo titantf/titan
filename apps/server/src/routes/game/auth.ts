@@ -1,19 +1,19 @@
 // Game API v1 middleware (ARCHITECTURE.md §9.1, §9.2): the existing per-server
 // Bearer token (sha256 stored on GameServer, rotation grace window), the
 // suspension check, HTTPS in production and per-class capabilities.
-import type { EventClass } from "@hype/game-contract";
-import { LIMITS } from "@hype/game-contract";
+import { type EventClass, LIMITS } from "@hype/game-contract";
 import { createMiddleware } from "hono/factory";
 
 import { ENV } from "../../env.server";
-import type { AppEnv } from "../../lib/http";
 import {
+	type AppEnv,
 	getClientIp,
 	HttpError,
 	rateLimit,
 	unauthorized,
 } from "../../lib/http";
 import { tagRoute } from "../../lib/route-meta";
+import { privateReadsAllowed } from "../../services/game/core/presence";
 import { hasCapability, toServerCtx } from "../../services/game/core/trust";
 import type { GameServerCtx } from "../../services/game/core/types";
 import {
@@ -29,7 +29,7 @@ export type GameEnv = AppEnv & {
 };
 
 /** Shape of a server token header (`Bearer gs_<base64url>`). */
-const BEARER_RE = /^Bearer gs_[A-Za-z0-9_-]{20,200}$/u;
+const BEARER_RE = /^Bearer gs_[A-Za-z0-9_-]{20,200}$/;
 
 /** Failed token lookups per client IP and minute (memory; never touches Mongo). */
 const AUTH_FAILURES_PER_MINUTE = 30;
@@ -118,7 +118,50 @@ export const bearerPrecheck = createMiddleware<AppEnv>(async (c, next) => {
 	await next();
 });
 
-/** Resolve the calling server from `Authorization: Bearer gs_…` (403 SUSPENDED when suspended). */
+const BAN_LOOKUP_PATH_RE = /^\/api\/game\/v1\/players\/[^/]+\/snapshot$/;
+
+/**
+ * Ban-only snapshot reads stay open while a server token is suspended so
+ * banned players are still refused on join; every other route keeps 403
+ * SUSPENDED.
+ */
+function isSuspendedBanLookup(c: {
+	req: {
+		method: string;
+		path: string;
+		queries: (key: string) => string[] | undefined;
+	};
+}): boolean {
+	if (c.req.method !== "GET" && c.req.method !== "HEAD") {
+		return false;
+	}
+	if (!BAN_LOOKUP_PATH_RE.test(c.req.path)) {
+		return false;
+	}
+	const values = c.req.queries("sections");
+	if (values?.length !== 1) {
+		return false;
+	}
+	const raw = values[0] ?? "";
+	if (raw.length > 512) {
+		return false;
+	}
+	const list = [
+		...new Set(
+			raw
+				.split(",")
+				.map((x) => x.trim())
+				.filter(Boolean)
+		),
+	];
+	return list.length === 1 && list[0] === "bans";
+}
+
+/**
+ * Resolve the calling server from `Authorization: Bearer gs_…` (403 SUSPENDED
+ * when suspended, except ban-only snapshot lookups for servers allowed private
+ * reads).
+ */
 export const requireGameServer = tagRoute(
 	createMiddleware<GameEnv>(async (c, next) => {
 		const header = c.req.header("authorization") ?? "";
@@ -139,15 +182,20 @@ export const requireGameServer = tagRoute(
 			countAuthFailure(getClientIp(c));
 			throw unauthorized("Invalid server token");
 		}
-		if (server.suspendedAt) {
+		const serverCtx = toServerCtx(server);
+		if (
+			serverCtx.suspended &&
+			!(privateReadsAllowed(serverCtx) && isSuspendedBanLookup(c))
+		) {
 			throw new HttpError(403, "SUSPENDED", "Server token suspended");
 		}
-		c.set("gameServer", toServerCtx(server));
+		c.set("gameServer", serverCtx);
 		// Every game request's wide event names its server (and whether the
 		// token is the current one or the previous one in its rotation grace).
 		c.get("log")?.set({
 			game: {
 				serverId: String(server._id),
+				...(serverCtx.suspended ? { suspended: true } : {}),
 				tokenGeneration:
 					server.apiKeyHash === hashServerToken(token) ? "current" : "previous",
 				trust: server.trust,

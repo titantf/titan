@@ -4,8 +4,9 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-import type { ContentFileInput } from "./manifest";
+
 import {
+	type ContentFileInput,
 	contentUrl,
 	isSafeContentPath,
 	sortFiles,
@@ -81,7 +82,7 @@ export interface ScanResult {
 const DEFAULT_CONCURRENCY = 8;
 const MAX_CONCURRENCY = 32;
 
-const CONCURRENCY_RE = /^\d+$/u;
+const CONCURRENCY_RE = /^\d+$/;
 
 /** CLI `--concurrency`: an integer in 1..32, else an error (never NaN). */
 export function parseConcurrency(raw: string | undefined): number {

@@ -1,11 +1,12 @@
 import { cn } from "@hype/ui/lib/utils";
-import type { LucideIcon } from "lucide-react";
 import {
 	BriefcaseIcon,
+	type LucideIcon,
 	StarIcon,
 	SwordsIcon,
 	TargetIcon,
 	TimerIcon,
+	TrophyIcon,
 } from "lucide-react";
 import type { CSSProperties } from "react";
 
@@ -29,6 +30,13 @@ export const KIND: Record<
 		plural: string;
 	}
 > = {
+	challenge: {
+		color: "var(--accent-purple)",
+		Icon: TrophyIcon,
+		ink: LIGHT_INK,
+		label: "Challenge",
+		plural: "Challenges",
+	},
 	class: {
 		color: "var(--accent-red)",
 		Icon: SwordsIcon,
@@ -91,7 +99,7 @@ export function KindTab({
 	return (
 		<span
 			className={cn(
-				"font-display inline-flex h-6 items-center gap-1.5 rounded-b-md bg-(--kind) px-2 text-[13px] leading-none font-extrabold tracking-wide text-(--kind-ink) uppercase",
+				"inline-flex h-6 items-center gap-1.5 rounded-b-md bg-(--kind) px-2 font-display font-extrabold text-(--kind-ink) text-[13px] uppercase leading-none tracking-wide",
 				className
 			)}
 		>

@@ -43,9 +43,9 @@ const MODELS = [
 
 const CALL_RE = new RegExp(
 	`\\b(${MODELS.join("|")})\\s*\\.\\s*(${WRITE_METHODS.join("|")})\\b`,
-	"gu"
+	"g"
 );
-const NEW_RE = new RegExp(`\\bnew\\s+(${MODELS.join("|")})\\s*\\(`, "gu");
+const NEW_RE = new RegExp(`\\bnew\\s+(${MODELS.join("|")})\\s*\\(`, "g");
 
 export interface DirectWrite {
 	method: string;
@@ -129,7 +129,7 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 
 // Test support: suites, their helpers, fixtures and harnesses (only test
 // files import them) and testing folders, the top-level src/testing too.
-const FIXTURE_RE = /[.-](?:fixtures?|harness)\.ts$/u;
+const FIXTURE_RE = /[.-](fixtures?|harness)\.ts$/;
 const isTestFile = (path: string): boolean =>
 	path.endsWith(".test.ts") ||
 	path.endsWith("test-helpers.ts") ||

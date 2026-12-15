@@ -1,7 +1,6 @@
-import type { ItemSpec, Quality } from "./item-spec";
-import { KILLSTREAK_NAMES } from "./item-spec";
+import { type ItemSpec, KILLSTREAK_NAMES, type Quality } from "./item-spec";
 
-const LEADING_THE = /^The /u;
+const LEADING_THE = /^The /;
 
 export const QUALITY_NAMES: Readonly<Record<Quality, string>> = {
 	collectors: "Collector's",

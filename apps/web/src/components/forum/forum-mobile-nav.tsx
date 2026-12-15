@@ -7,29 +7,48 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@hype/ui/components/select";
-import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { NavFeed } from "./forum-nav";
-import { FEED_ITEMS, feedHref } from "./forum-nav";
+
+import { SubNav } from "@/components/site/sub-nav";
+
+import { FEED_ITEMS, feedHref, type NavFeed } from "./forum-nav";
 import { categoryHref } from "./tag-pill";
-import type { Category } from "./types";
-import { FEED_LABELS } from "./types";
+import { type Category, FEED_LABELS } from "./types";
 
 const ALL = "all";
 
+/** The forum's feeds below `md`: the site's SubNav, above the title. */
+export function ForumFeedSubNav({
+	activeFeed,
+	activeCategory,
+}: {
+	activeFeed: NavFeed;
+	activeCategory: string | null;
+}) {
+	return (
+		<SubNav
+			className="md:hidden"
+			items={FEED_ITEMS.map(({ feed }) => ({
+				active: activeFeed === feed,
+				href: feedHref(feed, activeCategory),
+				title: FEED_LABELS[feed],
+			}))}
+			label="Forum feeds"
+		/>
+	);
+}
+
 /**
- * Compact forum navigation below `md`: a horizontally scrolling feed bar and
- * a tag select, so threads are visible without scrolling past the full nav.
+ * The rest of the forum navigation below `md`: a tag select and a New
+ * Thread button, so threads are visible without scrolling past the full nav.
  */
 export function ForumMobileNav({
-	activeFeed,
 	activeCategory,
 	categories,
 }: {
-	activeFeed: NavFeed;
 	activeCategory: string | null;
 	categories: Category[];
 }) {
@@ -39,33 +58,7 @@ export function ForumMobileNav({
 		...categories.map((c) => ({ label: c.name, value: c.id })),
 	];
 	return (
-		<nav aria-label="Forum" className="space-y-2 md:hidden">
-			<div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1">
-				<Link
-					aria-label="New Thread"
-					className="bg-primary text-primary-foreground inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium"
-					href={"/forum/new" as Route}
-				>
-					<PlusIcon className="size-4" />
-					New
-				</Link>
-				{FEED_ITEMS.map(({ feed, icon: Icon }) => (
-					<Link
-						aria-current={activeFeed === feed ? "page" : undefined}
-						className={cn(
-							"inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors",
-							activeFeed === feed
-								? "bg-brand/15 text-foreground font-medium"
-								: "text-muted-foreground"
-						)}
-						href={feedHref(feed, activeCategory)}
-						key={feed}
-					>
-						<Icon className="size-3.5" />
-						{FEED_LABELS[feed]}
-					</Link>
-				))}
-			</div>
+		<nav aria-label="Forum tags" className="flex gap-2 md:hidden">
 			<Select
 				items={tagItems}
 				onValueChange={(value) => {
@@ -73,12 +66,14 @@ export function ForumMobileNav({
 						return;
 					}
 					router.push(
-						value === ALL ? ("/forum" as Route) : categoryHref(String(value))
+						(value === ALL
+							? "/forum"
+							: (categoryHref(String(value)) as string)) as Route
 					);
 				}}
 				value={activeCategory ?? ALL}
 			>
-				<SelectTrigger aria-label="Tag" className="w-full">
+				<SelectTrigger aria-label="Tag" className="min-w-0 flex-1">
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
@@ -89,6 +84,14 @@ export function ForumMobileNav({
 					))}
 				</SelectContent>
 			</Select>
+			<Link
+				aria-label="New Thread"
+				className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 font-medium text-primary-foreground text-sm"
+				href={"/forum/new" as Route}
+			>
+				<PlusIcon className="size-4" />
+				New
+			</Link>
 		</nav>
 	);
 }

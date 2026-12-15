@@ -7,6 +7,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { DownloadIcon, PlayIcon, SquareIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useMemo } from "react";
+import { Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryError } from "@/components/site/query-state";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
@@ -14,9 +15,7 @@ import { useMe } from "@/hooks/use-me";
 import { api, parseApiResponse } from "@/lib/api-client";
 import { computePeaks } from "@/lib/audio/peaks";
 import { readDesignerWav } from "@/lib/audio/wav-read";
-import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
-
 import { errorMessage } from "../client";
 import { useClipPlayer } from "./use-audio";
 import { Waveform } from "./waveform";
@@ -115,20 +114,20 @@ export function AudioBlock({
 	let body = <Player audio={audio} />;
 	if (audio.removed) {
 		body = (
-			<p className="bg-tint rounded-xl px-3 py-4 text-sm">
+			<p className="rounded-xl bg-tint px-3 py-4 text-sm">
 				Staff removed this sound. The submission stays, without it.
 			</p>
 		);
 	} else if (!me) {
 		body = (
-			<div className="bg-tint flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-4">
+			<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tint px-3 py-4">
 				<p className="text-sm">Sign in to listen to this sound.</p>
 				<SteamSignInButton label="Sign in with Steam" size="default" />
 			</div>
 		);
 	} else if (!audio.canListen) {
 		body = (
-			<p className="bg-tint rounded-xl px-3 py-4 text-sm">
+			<p className="rounded-xl bg-tint px-3 py-4 text-sm">
 				This submission is closed. Its sound can be heard by its author and by
 				staff only.
 			</p>
@@ -141,7 +140,7 @@ export function AudioBlock({
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="text-muted-foreground text-sm tabular-nums">
 					{(audio.durationMs / 1000).toFixed(2)} s, {audio.sampleRate / 1000}{" "}
-					kHz, mono 16 bit WAV, {formatNumber(Math.ceil(audio.bytes / 1024))} KB
+					kHz, mono 16 bit WAV, <Num value={Math.ceil(audio.bytes / 1024)} /> KB
 				</p>
 				<div className="flex flex-wrap gap-2">
 					{audio.canDownload ? (

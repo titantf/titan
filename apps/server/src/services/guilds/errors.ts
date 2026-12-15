@@ -6,7 +6,7 @@ import { DomainError } from "@hype/contracts/errors";
  * `{ error: { code, message } }`.
  */
 export class GuildError extends DomainError {
-	declare readonly status: 400 | 403 | 404 | 409;
+	declare readonly status: 400 | 403 | 404 | 409 | 429;
 	constructor(status: GuildError["status"], code: string, message: string) {
 		super(status, code, message);
 		this.name = "GuildError";

@@ -7,11 +7,9 @@ import { Button } from "@hype/ui/components/button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SearchIcon, ShieldIcon, UserPlusIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-
+import { Num } from "@/components/core/num";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
-
 import { FilterBar, SearchField, SortSelect } from "./kit/controls";
 import { EmptyState, StaffPage, StatTile } from "./kit/surface";
 import { useUrlFilters } from "./kit/use-url-filters";
@@ -95,7 +93,7 @@ export function StaffManager({ viewerId }: { viewerId: string }) {
 					<StatTile
 						hint="Owners, admins and moderators"
 						label="Team size"
-						value={formatNumber(members.length)}
+						value={<Num value={members.length} />}
 					/>
 					<StatTile
 						hint={
@@ -105,7 +103,7 @@ export function StaffManager({ viewerId }: { viewerId: string }) {
 						}
 						label={`Ending within ${ROLE_ENDING_DAYS} days`}
 						tone={endingSoon > 0 ? "attention" : "plain"}
-						value={formatNumber(endingSoon)}
+						value={<Num value={endingSoon} />}
 					/>
 				</div>
 			) : null}

@@ -3,6 +3,8 @@
 // glides along. Plain numbers, so every frame of a video is the same shot
 // as a still at that second.
 
+import { keepInFrame } from "./framing";
+
 export type Vec3 = readonly [number, number, number];
 
 export const CAMERA_PRESETS = [
@@ -33,9 +35,12 @@ export interface CameraKey extends Shot {
 }
 
 /** What a shot frames: the cast's middle on the floor, how tall the
- * tallest stands, and how wide the cast stands. */
+ * tallest stands, and how wide the cast stands. `head` holds where their
+ * heads go as they play their clips (the crown and the chin, stage space):
+ * a framed shot keeps every one of them in the picture. */
 export interface Focus {
 	center: Vec3;
+	head?: readonly Vec3[];
 	height: number;
 	width: number;
 }
@@ -220,6 +225,29 @@ export function zoomed(shot: Shot, zoom: number): Shot {
 	};
 }
 
+/** The narrowest and widest lens a camera takes, in degrees of view. */
+export const MIN_LENS = 5;
+export const MAX_LENS = 100;
+
+/** A lens kept between MIN_LENS and MAX_LENS. */
+export function clampLens(fov: number): number {
+	return Math.min(MAX_LENS, Math.max(MIN_LENS, fov));
+}
+
+/** How many times closer a camera stands when its lens goes from `from` to
+ * `to` degrees, so what it looks at stays the same size: a wider lens
+ * stands closer, a longer one further back. */
+export function lensZoom(from: number, to: number): number {
+	const half = (fov: number) => Math.tan((clampLens(fov) * DEG) / 2);
+	return half(to) / half(from);
+}
+
+/** The shot through another lens, what it looks at as big as before. */
+export function withLens(shot: Shot, fov: number): Shot {
+	const lens = clampLens(fov);
+	return { ...zoomed(shot, lensZoom(shot.fov, lens)), fov: lens };
+}
+
 /** Closest a cleared camera comes to what it looks at, in metres. */
 const CLEAR_NEAREST = 0.6;
 /** How far in front of a wall a cleared camera stops, in metres. */
@@ -259,18 +287,29 @@ export function clearShot(
 }
 
 /** Every key as a shot in a frame of this aspect. `focus` answers what a
- * preset frames: the merc of that id, or the whole cast. */
+ * preset frames: the merc of that id, or the whole cast. A preset, and a
+ * hand camera zoomed from where it was put, slide to keep the heads in the
+ * picture at any zoom and through any lens (keepInFrame); a hand camera
+ * as it was put stays exactly there. */
 export function resolvePath(
 	keys: readonly CameraKeyInput[],
 	focus: (subject?: string) => Focus,
 	aspect: number
 ): CameraKey[] {
 	return keys.map((key) => {
+		const framing = focus(key.subject);
+		const byHand = Boolean(key.position && key.target);
 		const framed: Shot =
 			key.position && key.target
 				? { fov: HAND_FOV, position: key.position, target: key.target }
-				: presetShot(key.preset ?? "three-quarter", focus(key.subject), aspect);
-		const shot = zoomed(framed, key.zoom ?? 1);
-		return { ...shot, ease: key.ease, fov: key.fov ?? shot.fov, t: key.t };
+				: presetShot(key.preset ?? "three-quarter", framing, aspect);
+		const zoom = key.zoom ?? 1;
+		const zoomedShot = zoomed(framed, zoom);
+		const shot = { ...zoomedShot, fov: key.fov ?? zoomedShot.fov };
+		const kept =
+			byHand && zoom === 1
+				? shot
+				: keepInFrame(shot, framing.head ?? [], aspect);
+		return { ...kept, ease: key.ease, t: key.t };
 	});
 }

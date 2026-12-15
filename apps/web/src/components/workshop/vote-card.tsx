@@ -10,8 +10,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits, Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatCredits, formatNumber } from "@/lib/format";
 import { StatusBadge } from "./shared";
 import type { VoteCard as VoteCardData } from "./types";
 
@@ -34,7 +34,7 @@ export function Distribution({
 	}
 	return (
 		<div className="space-y-1">
-			<div className="bg-muted flex h-1.5 overflow-hidden rounded-full">
+			<div className="flex h-1.5 overflow-hidden rounded-full bg-muted">
 				{segments.map((s, i) => (
 					<div
 						className={cn(SHADES[i % SHADES.length])}
@@ -44,7 +44,7 @@ export function Distribution({
 					/>
 				))}
 			</div>
-			<div className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+			<div className="flex flex-wrap gap-x-3 gap-y-0.5 text-muted-foreground text-xs">
 				{segments.map((s) => (
 					<span className="inline-flex items-center gap-1" key={s.optionId}>
 						{s.winner ? <TrophyIcon className="size-3" /> : null}
@@ -60,7 +60,7 @@ export function Distribution({
 export function VoteCard({ vote }: { vote: VoteCardData }) {
 	return (
 		<Link
-			className="group bg-card hover:bg-tint-strong relative flex min-h-40 flex-col justify-end overflow-hidden rounded-xl border transition-colors"
+			className="group relative flex min-h-40 flex-col justify-end overflow-hidden rounded-xl border bg-card transition-colors hover:bg-tint-strong"
 			href={`/votes/${vote.id}`}
 		>
 			{vote.banner ? (
@@ -73,7 +73,7 @@ export function VoteCard({ vote }: { vote: VoteCardData }) {
 					width={640}
 				/>
 			) : null}
-			<div className="from-background via-background/80 absolute inset-0 bg-gradient-to-t to-transparent" />
+			<div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent" />
 			<div className="relative space-y-2 p-4">
 				<div className="flex flex-wrap items-center gap-1">
 					{vote.responded ? (
@@ -85,7 +85,8 @@ export function VoteCard({ vote }: { vote: VoteCardData }) {
 					{vote.maxReward > 0 ? (
 						<Badge variant="outline">
 							<CreditsIcon />
-							{formatCredits(vote.minReward)} – {formatCredits(vote.maxReward)}
+							<Credits cents={vote.minReward} /> –{" "}
+							<Credits cents={vote.maxReward} />
 						</Badge>
 					) : null}
 					{vote.allowMultiple ? (
@@ -103,22 +104,22 @@ export function VoteCard({ vote }: { vote: VoteCardData }) {
 						</Badge>
 					))}
 				</div>
-				<h3 className="line-clamp-2 leading-snug font-semibold">
+				<h3 className="line-clamp-2 font-semibold leading-snug">
 					{vote.title}
 				</h3>
-				<div className="text-muted-foreground flex flex-wrap items-center gap-3 text-xs">
+				<div className="flex flex-wrap items-center gap-3 text-muted-foreground text-xs">
 					<span className="inline-flex items-center gap-1">
 						<EyeIcon className="size-3" />
-						{formatNumber(vote.views)}
+						<Num value={vote.views} />
 					</span>
 					<span className="inline-flex items-center gap-1">
 						<VoteIcon className="size-3" />
-						{formatNumber(vote.votes)}
+						<Num value={vote.votes} />
 					</span>
 					{vote.allowVotingTickets ? (
 						<span className="inline-flex items-center gap-1">
 							<TicketIcon className="size-3" />
-							{formatNumber(vote.votingTickets)}
+							<Num value={vote.votingTickets} />
 						</span>
 					) : null}
 					<span className="ml-auto">

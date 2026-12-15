@@ -12,7 +12,7 @@ own (`DEFAULT_BANNER` in `src/components/flair/profile-banner.tsx`).
 
 | File | What it is | Source |
 | --- | --- | --- |
-| `public/art/banners/2fort-menu.webp` | The 2Fort main menu background, widescreen | The game's own menu art, from the "Main menu backgrounds" gallery of the Official TF2 Wiki ([Main menu](https://wiki.teamfortress.com/wiki/Main_menu)): [Background_2fort_widescreen_copy.png](https://wiki.teamfortress.com/wiki/File:Background_2fort_widescreen_copy.png) (1600 x 900), downloaded 9 December 2026. Cropped to the middle 1600 x 640 band and saved as WebP. |
+| `public/art/banners/titan-hq.webp` | The bar of the Titan headquarters cafeteria, with nobody in the room | titan.tf's own Source Filmmaker scene, built from Team Fortress 2 models and props: the background plate of the headquarters cafeteria poster (the poster with the players in it is `public/landing/cafeteria.webp`). From the titan.tf art archive, 1920 x 1080; cropped to the 1920 x 640 band that starts 215 pixels from the top and saved as WebP. No AI-generated art. |
 
 ## Titan Farm (`/arcade/farm`, the farm card on `/arcade`)
 

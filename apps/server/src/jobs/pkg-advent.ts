@@ -1,8 +1,7 @@
 // Advent calendar jobs.
 import { ensureDefaultCalendar } from "../services/advent/calendar";
 import { sendLastDoorReminder } from "../services/advent/reminder";
-import type { Job } from "./types";
-import { defineJob } from "./types";
+import { defineJob, type Job } from "./types";
 
 /**
  * Creates the 2026 calendar when it is missing, so it goes live by itself
@@ -13,6 +12,11 @@ export const adventEnsureCalendarJob = defineJob({
 	name: "advent-ensure-calendar",
 	async run(ctx) {
 		const result = await ensureDefaultCalendar(ctx.startedAt);
+		if (result.plusAdded) {
+			ctx.log("advent last door now holds a month of Titan Plus", {
+				year: result.year,
+			});
+		}
 		if (result.created) {
 			ctx.log("advent calendar created", { ...result });
 			if (result.missingItems?.length) {

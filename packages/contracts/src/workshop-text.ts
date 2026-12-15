@@ -9,15 +9,18 @@
  * submission is saved. This file ties a designer kind to its game type and
  * words the problems for the designer.
  */
-import type { EffectTextProblem } from "./item-effect-functions";
-import { effectTextMessage, effectTextProblem } from "./item-effect-functions";
+import {
+	type EffectTextProblem,
+	effectTextMessage,
+	effectTextProblem,
+} from "./item-effect-functions";
 import { ITEM_EFFECTS } from "./item-effects";
 import { paletteColor } from "./item-text-rules";
 import type { DesignerKind } from "./workshop-designer-kinds";
 
 /* --------------------------------- colour --------------------------------- */
 
-const LEADING_HASH = /^#/u;
+const LEADING_HASH = /^#/;
 
 /**
  * The colour of a text kind as the designer keeps it (6 lower-case hex

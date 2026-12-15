@@ -8,10 +8,11 @@
 //
 // Pure and zod free: client bundles, the API and the game snapshot all read
 // names, tones and wording from here. Do not copy the list anywhere else.
-import type { PlayerRegion } from "./player-regions";
+import { fullNumber } from "./number-format";
 import {
 	isPlayerRegion,
 	PLAYER_REGIONS,
+	type PlayerRegion,
 	playerRegionName,
 } from "./player-regions";
 
@@ -261,8 +262,6 @@ export const titleXpBoostPct = (id: string): number =>
 
 /* --------------------------------- wording -------------------------------- */
 
-const integer = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-
 /** "6 h 12 min", "45 min" (whole minutes, rounded down). */
 export function formatPlayed(seconds: number): string {
 	const minutes = Math.max(0, Math.floor(seconds / 60));
@@ -281,9 +280,9 @@ export function titleAmountText(id: string, value: number): string {
 		return formatPlayed(value);
 	}
 	if (unit === "xp") {
-		return `${integer.format(value)} XP`;
+		return `${fullNumber(Math.round(value))} XP`;
 	}
-	const count = integer.format(value);
+	const count = fullNumber(Math.round(value));
 	if (!unit) {
 		return count;
 	}

@@ -1,20 +1,17 @@
 "use client";
 
-import type {
-	StaffItemFieldGroup,
-	StaffItemFieldKey,
-} from "@hype/contracts/staff-item-registry";
 import {
 	STAFF_ITEM_FIELD_BY_KEY,
 	STAFF_ITEM_GROUPS,
+	type StaffItemFieldGroup,
+	type StaffItemFieldKey,
 } from "@hype/contracts/staff-item-registry";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 import { LockIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 
@@ -65,7 +62,7 @@ export function EditorField({
 				{def.label}
 				{locked ? (
 					<>
-						<LockIcon aria-hidden className="text-muted-foreground size-3" />
+						<LockIcon aria-hidden className="size-3 text-muted-foreground" />
 						<span className="sr-only">(only the owner can change this)</span>
 					</>
 				) : null}
@@ -129,7 +126,7 @@ export function NumberBox({
 		<div className={cn("flex items-center gap-2", className)}>
 			<Input
 				aria-label={ariaLabel}
-				className="max-w-36 tabular-nums"
+				className="min-w-0 max-w-36 tabular-nums"
 				disabled={disabled}
 				id={id}
 				inputMode={decimals > 0 ? "decimal" : "numeric"}
@@ -141,7 +138,9 @@ export function NumberBox({
 				value={text}
 			/>
 			{suffix ? (
-				<span className="text-muted-foreground text-sm">{suffix}</span>
+				<span className="shrink-0 whitespace-nowrap text-muted-foreground text-sm">
+					{suffix}
+				</span>
 			) : null}
 		</div>
 	);
@@ -162,16 +161,16 @@ export function FlagRow({
 	const def = STAFF_ITEM_FIELD_BY_KEY[field];
 	const id = fieldId(field);
 	return (
-		<div className="bg-tint flex items-start justify-between gap-4 rounded-lg p-3 sm:col-span-2">
+		<div className="flex items-start justify-between gap-4 rounded-lg bg-tint p-3 sm:col-span-2">
 			<div className="min-w-0">
 				<label
-					className="flex items-center gap-1.5 text-sm font-medium"
+					className="flex items-center gap-1.5 font-medium text-sm"
 					htmlFor={id}
 				>
 					{def.label}
 					{locked ? (
 						<>
-							<LockIcon aria-hidden className="text-muted-foreground size-3" />
+							<LockIcon aria-hidden className="size-3 text-muted-foreground" />
 							<span className="sr-only">(only the owner can change this)</span>
 						</>
 					) : null}

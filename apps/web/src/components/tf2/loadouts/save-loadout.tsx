@@ -19,18 +19,17 @@ import { useMe } from "@/hooks/use-me";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { createLoadout, forkLoadout, updateLoadout } from "@/lib/tf2/loadouts";
 import { toast } from "@/lib/toast";
-import type { LoadoutLink } from "../loadout-link";
-import { writeLoadout } from "../loadout-link";
+
+import { type LoadoutLink, writeLoadout } from "../loadout-link";
 import { loadoutErrorText } from "./loadout-errors";
-import type { LoadoutPayload } from "./loadout-payload";
 import {
+	type LoadoutPayload,
 	loadoutPayload,
 	openHref,
 	payloadProblem,
 	samePayload,
 } from "./loadout-payload";
-import type { LoadoutDetail } from "./loadout-queries";
-import { useRefreshLoadouts } from "./loadout-queries";
+import { type LoadoutDetail, useRefreshLoadouts } from "./loadout-queries";
 import { OwnerChip } from "./owner-chip";
 import { SaveToggle } from "./save-toggle";
 import type { OpenedLoadout } from "./use-opened-loadout";
@@ -141,8 +140,13 @@ export function SaveLoadout({
 		save.mutate({ name, payload, visibility });
 	};
 
+	// A row of its own on a phone: squeezed in next to Copy link, the select
+	// and Save would shrink under the buttons beside them.
 	return (
-		<div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+		<div
+			className="flex flex-1 basis-full items-center gap-2 sm:flex-none sm:basis-auto"
+			data-save-row=""
+		>
 			<VisibilitySelect
 				className="h-8"
 				disabled={save.isPending}
@@ -177,7 +181,7 @@ export function OpenedBy({
 		return null;
 	}
 	return (
-		<div className="bg-muted/50 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2">
+		<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-muted/50 px-3 py-2">
 			{detail.owner.name === null ? null : (
 				<span className="text-muted-foreground text-sm">Made by</span>
 			)}

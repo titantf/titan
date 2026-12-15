@@ -41,7 +41,7 @@ function Row({
 	return (
 		<li className="cg-widget-row" style={style}>
 			<div className="flex items-baseline justify-between gap-2">
-				<p className="text-sm font-semibold">{label}</p>
+				<p className="font-semibold text-sm">{label}</p>
 				<p className="cg-widget-pct">{shownPercent(percent)}%</p>
 			</div>
 			<GoalMeter
@@ -53,8 +53,8 @@ function Row({
 				percent={percent}
 				size="sm"
 			/>
-			<p className="text-muted-foreground mt-1.5 truncate text-xs">
-				<span className="text-foreground font-semibold">Next:</span>{" "}
+			<p className="mt-1.5 truncate text-muted-foreground text-xs">
+				<span className="font-semibold text-foreground">Next:</span>{" "}
 				{nextMilestoneText(milestones)}
 			</p>
 			{extra}
@@ -64,8 +64,9 @@ function Row({
 
 /**
  * The home page card: this week's and this season's community goals as two
- * slim meters with their next milestone, and a link to /community. Either
- * can be null (no goal running). Styles: `.cg-widget` in community.css.
+ * slim meters with their next milestone, and a link to /challenges (the page
+ * that shows the community goal in full; there is no /community page).
+ * Either can be null (no goal running). Styles: `.cg-widget` in community.css.
  */
 export function CommunityWidget({
 	weekly,
@@ -81,8 +82,8 @@ export function CommunityWidget({
 	return (
 		<section className={cn("cg-widget", className)}>
 			<header className="flex items-center justify-between gap-2">
-				<h2 className="text-base font-bold">Community goals</h2>
-				<Link className="cg-widget-link" href={"/community" as Route}>
+				<h2 className="font-bold text-base">Community goals</h2>
+				<Link className="cg-widget-link" href={"/challenges" as Route}>
 					See all
 					<ArrowRightIcon aria-hidden="true" className="size-3.5" />
 				</Link>
@@ -121,7 +122,7 @@ export function CommunityWidget({
 					) : null}
 				</ul>
 			) : (
-				<p className="text-muted-foreground mt-2 text-sm">
+				<p className="mt-2 text-muted-foreground text-sm">
 					No community goal is running right now.
 				</p>
 			)}

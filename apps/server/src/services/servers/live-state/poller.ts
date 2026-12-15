@@ -2,10 +2,9 @@
 // the job lock): queries every enabled game server at once with a short
 // timeout and applies each answer or miss to its live document. A2S_PLAYER
 // is only asked when the plugin has not reported the player list recently.
-import type { mongoose } from "@hype/db";
-import { GameServerModel } from "@hype/db";
-import type { A2SStatus } from "../a2s";
-import { queryStatus } from "../a2s";
+import { GameServerModel, type mongoose } from "@hype/db";
+
+import { type A2SStatus, queryStatus } from "../a2s";
 import { applyA2sAnswer, applyA2sMiss } from "./reduce-a2s";
 import { pluginListFresh } from "./state";
 import { loadLive, updateLive } from "./store";

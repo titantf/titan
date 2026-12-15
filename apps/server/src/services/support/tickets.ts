@@ -2,23 +2,29 @@
 // external/admin ticket(s).php, rss_tickets.php).
 
 import { hasRole } from "@hype/auth";
-import type { TicketRefType, TicketStatus } from "@hype/db";
 import {
 	nextSupportNumber,
 	RateLimitModel,
 	SupportReplyModel,
 	SupportTicketModel,
 	TICKET_STATUS,
+	type TicketRefType,
+	type TicketStatus,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
+import { appealUnderReview, reviewAppeal } from "../admin/ban-review-cases";
 import { emailTicketReply } from "../email/triggers";
 import { renderTicketMarkdown } from "./content";
 import { alertStaff, DISCORD_COLORS } from "./discord";
-import { supportForbidden, supportNotFound } from "./errors";
+import { supportConflict, supportForbidden, supportNotFound } from "./errors";
 import type { ClientSession, ObjectIdType } from "./mongo";
 import { notifyUser } from "./notify";
-import type { PersonSummary } from "./people";
-import { loadPeople, personOrUnknown, SITE_AUTHOR } from "./people";
+import {
+	loadPeople,
+	type PersonSummary,
+	personOrUnknown,
+	SITE_AUTHOR,
+} from "./people";
 import { statusLabel } from "./ticket-list";
 import {
 	supportReplyNotification,
@@ -52,7 +58,11 @@ export interface OpenTicketInput {
 	subject: string;
 }
 
-/** Insert a ticket (status 1 Open) with the next ticket number. */
+/**
+ * Insert a ticket (status 1 Open) with the next ticket number. A ban appeal
+ * from a banned player also goes to a staff vote, in the same transaction
+ * (services/admin/ban-reviews.ts).
+ */
 export async function openTicket(input: OpenTicketInput) {
 	return await withTransaction(
 		async (session) => {
@@ -74,6 +84,21 @@ export async function openTicket(input: OpenTicketInput) {
 			);
 			if (!ticket) {
 				throw new Error("ticket insert failed");
+			}
+			if (input.category === BAN_APPEAL_CATEGORY) {
+				await reviewAppeal(
+					{
+						message: input.message,
+						target: {
+							id: input.actor.userId,
+							label: input.actor.name,
+							steamId: input.actor.steamId ?? null,
+						},
+						ticketNumber: number,
+					},
+					new Date(),
+					session
+				);
 			}
 			return ticket;
 		},
@@ -196,6 +221,9 @@ export async function replyToTicket(
 	const asStaff = opts.asStaff === true;
 	const result = await withTransaction(async (session) => {
 		const ticket = await loadTicketFor(number, actor, asStaff, session);
+		if (asStaff && opts.close) {
+			await assertNotUnderReview(ticket, session);
+		}
 		let status: TicketStatus = TICKET_STATUS.open;
 		if (asStaff) {
 			status = opts.close ? TICKET_STATUS.closed : TICKET_STATUS.supportReply;
@@ -252,8 +280,10 @@ export async function replyToTicket(
 		emailTicketReply({
 			appeal: result.category === BAN_APPEAL_CATEGORY,
 			closed: result.status === TICKET_STATUS.closed,
+			message,
 			ownerId: result.ownerId,
 			replyId: result.replyId,
+			staffName: actor.name,
 			subject: result.subject,
 			ticketNumber: result.number,
 		});
@@ -266,6 +296,22 @@ export async function replyToTicket(
 	};
 }
 
+/** Staff can not close an appeal while the staff vote on it runs: the vote closes it. */
+async function assertNotUnderReview(
+	ticket: { category: string; number: number },
+	session: ClientSession
+): Promise<void> {
+	if (
+		ticket.category === BAN_APPEAL_CATEGORY &&
+		(await appealUnderReview(ticket.number, session))
+	) {
+		throw supportConflict(
+			"BAN_REVIEW_OPEN",
+			"A staff vote decides this appeal and closes it. Vote on it under Ban reviews."
+		);
+	}
+}
+
 /** Close (status 0). Idempotent: closing a closed ticket is a no-op (no duplicate notification). */
 export async function closeTicket(
 	number: number,
@@ -275,6 +321,9 @@ export async function closeTicket(
 	const asStaff = opts.asStaff === true;
 	const changed = await withTransaction(async (session) => {
 		const ticket = await loadTicketFor(number, actor, asStaff, session);
+		if (asStaff) {
+			await assertNotUnderReview(ticket, session);
+		}
 		const res = await SupportTicketModel.updateOne(
 			{ _id: ticket._id, status: { $ne: TICKET_STATUS.closed } },
 			{ $set: { status: TICKET_STATUS.closed } },
@@ -342,7 +391,7 @@ const XML_ESCAPES: Record<string, string> = {
 	"<": "&lt;",
 	">": "&gt;",
 };
-const xml = (s: string) => s.replace(/[&<>"']/gu, (c) => XML_ESCAPES[c] ?? c);
+const xml = (s: string) => s.replace(/[&<>"']/g, (c) => XML_ESCAPES[c] ?? c);
 
 /** rss_tickets.php: 10 latest tickets as RSS 2.0 (staff only). */
 export async function ticketsRss(siteUrl: string): Promise<string> {

@@ -47,7 +47,6 @@
  */
 html,
 body {
-	/* biome-ignore lint/suspicious/useBaseline: WebView2 and WebKitGTK both have it; it only undoes the site's stable gutter */
 	scrollbar-gutter: auto;
 	background: var(--background);
 }
@@ -58,7 +57,6 @@ body,
 	height: 100%;
 	overflow: hidden;
 	-webkit-user-select: none;
-	/* biome-ignore lint/suspicious/useBaseline: the -webkit- spelling above covers Safari */
 	user-select: none;
 }
 
@@ -66,7 +64,6 @@ input,
 textarea,
 .selectable {
 	-webkit-user-select: text;
-	/* biome-ignore lint/suspicious/useBaseline: the -webkit- spelling above covers Safari */
 	user-select: text;
 }
 

@@ -5,7 +5,6 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Step } from "./check";
 import {
 	allSteps,
 	checkManifests,
@@ -13,6 +12,7 @@ import {
 	DB_TEST_PACKAGES,
 	EXCLUDED_TEST_PACKAGES,
 	parseArgs,
+	type Step,
 	selectSteps,
 	testWorkspaces,
 	withDefaults,
@@ -27,11 +27,11 @@ const WORKSPACES = [
 const CODEGEN = [{ dir: "apps/extension", name: "extension" }];
 const STEPS = allSteps({}, WORKSPACES, CODEGEN);
 const names = (steps: Step[]) => steps.map((step) => step.name);
-const TEST_FILE = /\.test\.tsx?$/u;
+const TEST_FILE = /\.test\.tsx?$/;
 // Same markers as scripts/hygiene/test-suites.test.ts.
 const USES_MONGO =
-	/createDb\(|mongoose\.connect\(|testDatabaseUrl\(|setupGameTests\(/u;
-const SHELL_SYNTAX = /&&|\|\||[|;<>$`]/u;
+	/createDb\(|mongoose\.connect\(|testDatabaseUrl\(|setupGameTests\(/;
+const SHELL_SYNTAX = /&&|\|\||[|;<>$`]/;
 const NOT_SOURCE = new Set([
 	".git",
 	".next",

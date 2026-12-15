@@ -12,10 +12,9 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 
 import { ItemImage } from "../item-tile";
 import { ItemSearch } from "./item-search";
-import type { PostDraft } from "./post-draft";
-import { wantCount } from "./post-draft";
+import { type PostDraft, wantCount } from "./post-draft";
 
-const NON_DIGITS = /\D/gu;
+const NON_DIGITS = /\D/g;
 
 /** A labelled amount field (credits in dollars, gems as a whole number). */
 export function AmountField({
@@ -100,7 +99,7 @@ export function WantsEditor({
 				<ul aria-label="Wanted items" className="space-y-1">
 					{draft.wantItems.map((item) => (
 						<li
-							className="bg-tint flex items-center gap-2 rounded-lg p-1.5"
+							className="flex items-center gap-2 rounded-lg bg-tint p-1.5"
 							key={item.id}
 						>
 							<ItemImage className="size-9 shrink-0" item={item} />
@@ -157,7 +156,7 @@ export function WantsEditor({
 					value={draft.wantGems}
 				/>
 			</div>
-			<div className="bg-tint flex items-start gap-3 rounded-lg p-3">
+			<div className="flex items-start gap-3 rounded-lg bg-tint p-3">
 				<Switch
 					checked={draft.wantOffers}
 					id={fieldIds.offers}

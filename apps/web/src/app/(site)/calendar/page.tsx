@@ -1,7 +1,7 @@
 import type { CursorPage } from "@hype/contracts/pagination";
 import type { Metadata } from "next";
 import { CalendarList } from "@/components/events/calendar-views";
-import { EventsNav } from "@/components/events/events-nav";
+import { EventsNav, NewEventButton } from "@/components/events/events-nav";
 import type { CalendarListItem } from "@/components/events/types";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { AdventEntry } from "@/components/xmas/advent/advent-entry";
@@ -23,11 +23,12 @@ export default async function CalendarPage({
 	).catch(() => null);
 	return (
 		<PageContainer>
+			<EventsNav />
 			<PageHeader
+				actions={<NewEventButton />}
 				description="Townhall announcements and seasonal events."
 				title="Calendar"
 			/>
-			<EventsNav />
 			<AdventEntry className="mb-4" />
 			<CalendarList drafts={drafts} initial={initial} />
 		</PageContainer>

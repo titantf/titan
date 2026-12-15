@@ -17,7 +17,7 @@
 //     on record (no Donation, no promotion or trial claim, no Titan Plus
 //     coupon claim). The second half covers a role whose end date was moved
 //     earlier after the perk had been applied.
-import { STAFF_ROLE_PATTERN } from "@hype/auth";
+import { staffRoleQuery } from "@hype/auth";
 import {
 	CouponClaimModel,
 	CouponModel,
@@ -113,7 +113,7 @@ interface Candidate {
 async function perkCandidates(now: Date, only?: Id[]): Promise<Candidate[]> {
 	const staff = await UserModel.find(
 		{
-			role: { $regex: STAFF_ROLE_PATTERN },
+			role: staffRoleQuery(),
 			...(only ? { _id: { $in: only } } : {}),
 		},
 		{ steamId: 1 }
@@ -152,6 +152,18 @@ async function perkCandidates(now: Date, only?: Id[]): Promise<Candidate[]> {
 				]
 			: [];
 	});
+}
+
+/**
+ * End of the Titan Plus a staff role gives this player (ms; the lifetime date
+ * for a permanent role), or null when no active staff grant gives it.
+ */
+export async function staffPerkUntil(
+	userId: Id,
+	now = new Date()
+): Promise<number | null> {
+	const [candidate] = await perkCandidates(now, [userId]);
+	return candidate ? candidate.perkUntil : null;
 }
 
 /**

@@ -1,4 +1,5 @@
 import { ApiError } from "@/lib/api-client";
+import { safeDateFormat } from "@/lib/utc";
 
 /** Legacy ItemImage() (shared resolver). */
 export { itemImageUrl } from "@/lib/items";
@@ -12,10 +13,12 @@ export function formatDuration(totalSeconds: number): string {
 	return `${days}d ${hours}h ${minutes}m ${s % 60}s`;
 }
 
-const dateTime = new Intl.DateTimeFormat("en-US", {
-	dateStyle: "medium",
-	timeStyle: "short",
-});
+const dateTime = safeDateFormat(
+	new Intl.DateTimeFormat("en-US", {
+		dateStyle: "medium",
+		timeStyle: "short",
+	})
+);
 
 export const formatDateTime = (iso: string): string =>
 	dateTime.format(new Date(iso));

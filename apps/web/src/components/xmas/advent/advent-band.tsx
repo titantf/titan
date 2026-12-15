@@ -52,19 +52,19 @@ export function AdventBand({
 	return (
 		<Link
 			className={cn(
-				"group bg-tint hover:bg-tint-strong focus-visible:ring-ring flex items-center gap-3 rounded-2xl px-4 py-2 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset",
+				"group flex items-center gap-3 rounded-2xl bg-tint px-4 py-2 outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
 				className
 			)}
 			href="/advent"
 		>
 			<WindowMark lit={Boolean(ready)} />
-			<span className="min-w-0 flex-1 truncate text-sm">
+			<span className="line-clamp-2 min-w-0 flex-1 text-sm">
 				<span className="font-bold">Advent calendar:</span>{" "}
 				<span className="text-muted-foreground">{line}</span>
 			</span>
 			<ArrowRightIcon
 				aria-hidden="true"
-				className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+				className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
 			/>
 		</Link>
 	);

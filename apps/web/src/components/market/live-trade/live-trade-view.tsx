@@ -15,12 +15,15 @@ import { TradeActions } from "./trade-actions";
 import { TradeChat } from "./trade-chat";
 import { TradeDone, TradeEnded } from "./trade-ending";
 import { InviteWaiting } from "./trade-invite";
-import type { TradeState, ViewerAction } from "./trade-machine";
-import { allowed, isLive } from "./trade-machine";
+import {
+	allowed,
+	isLive,
+	type TradeState,
+	type ViewerAction,
+} from "./trade-machine";
 import { CalmNotices, swapsToCheck } from "./trade-notices";
 import { TradeTable } from "./trade-table";
-import type { LiveTradeSession, TradeMessage } from "./types";
-import { otherSeat } from "./types";
+import { type LiveTradeSession, otherSeat, type TradeMessage } from "./types";
 
 type Pane = "main" | "chat";
 
@@ -40,7 +43,7 @@ function PaneSwitch({
 		<button
 			aria-pressed={pane === value}
 			className={cn(
-				"focus-visible:ring-ring flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm font-medium outline-none focus-visible:ring-2",
+				"flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg font-medium text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
 				pane === value ? "bg-card shadow-sm" : "text-muted-foreground"
 			)}
 			onClick={() => onChange(value)}
@@ -48,7 +51,7 @@ function PaneSwitch({
 		>
 			{label}
 			{badge > 0 ? (
-				<span className="bg-foreground text-background rounded-full px-1.5 text-[11px] tabular-nums">
+				<span className="rounded-full bg-foreground px-1.5 text-[11px] text-background tabular-nums">
 					{badge}
 					<span className="sr-only"> new</span>
 				</span>
@@ -56,7 +59,7 @@ function PaneSwitch({
 		</button>
 	);
 	return (
-		<div className="bg-tint flex gap-1 rounded-xl p-1 lg:hidden">
+		<div className="flex gap-1 rounded-xl bg-tint p-1 lg:hidden">
 			{tab("main", mainLabel)}
 			{tab("chat", "Chat", unread)}
 		</div>
@@ -120,7 +123,7 @@ export function LiveTradeView({
 			<BackLink href="/trading">Trade offers</BackLink>
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="min-w-0 space-y-1">
-					<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold uppercase">
+					<h1 className="font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
 						Live trade
 					</h1>
 					<p className="text-muted-foreground text-sm">

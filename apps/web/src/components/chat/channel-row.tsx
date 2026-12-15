@@ -5,8 +5,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 
 import { ChannelAvatar } from "./channel-avatar";
-import type { ChannelState } from "./channel-identity";
 import {
+	type ChannelState,
 	channelName,
 	channelState,
 	channelSubline,
@@ -44,7 +44,7 @@ export function SlotsCount({
 }) {
 	return (
 		<span
-			className={cn("text-muted-foreground shrink-0 tabular-nums", className)}
+			className={cn("shrink-0 text-muted-foreground tabular-nums", className)}
 		>
 			<span aria-hidden="true">{slotsText(channel)}</span>
 			<span className="sr-only">{slotsLabel(channel)}</span>
@@ -78,11 +78,11 @@ export function ChannelRow({
 			>
 				<ChannelAvatar channel={channel} size={compact ? "sm" : "lg"} />
 				<span className="min-w-0 flex-1">
-					<span className="text-muted-foreground block truncate text-[15px] font-bold">
+					<span className="block truncate font-bold text-[15px] text-muted-foreground">
 						Unavailable
 					</span>
 					{compact ? null : (
-						<span className="text-muted-foreground block truncate text-sm">
+						<span className="block truncate text-muted-foreground text-sm">
 							Server is offline
 						</span>
 					)}
@@ -95,7 +95,7 @@ export function ChannelRow({
 			<button
 				aria-current={active ? "true" : undefined}
 				className={cn(
-					"hover:bg-tint focus-visible:ring-ring flex w-full items-center text-left transition-colors outline-none focus-visible:ring-2",
+					"flex w-full items-center text-left outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring",
 					compact
 						? "gap-2.5 rounded-xl px-2 py-1.5"
 						: "gap-3 rounded-2xl px-3 py-2.5",
@@ -123,7 +123,7 @@ export function ChannelRow({
 						/>
 					</span>
 					{compact ? null : (
-						<span className="text-muted-foreground mt-0.5 flex items-center gap-1.5 text-sm">
+						<span className="mt-0.5 flex items-center gap-1.5 text-muted-foreground text-sm">
 							<StateDot channel={channel} />
 							<span className="truncate">{channelSubline(channel)}</span>
 						</span>
@@ -133,7 +133,7 @@ export function ChannelRow({
 					<CheckIcon
 						aria-hidden="true"
 						className={cn(
-							"text-brand-text size-4 shrink-0",
+							"size-4 shrink-0 text-brand-text",
 							active ? "opacity-100" : "opacity-0"
 						)}
 					/>

@@ -91,7 +91,13 @@ export const STATUS_LABEL: Record<ChapterStatus, string> = {
 	rolling: "Rolling out",
 };
 
-export type ChapterScene = "loadout" | "servers" | "taunts" | "winter";
+export type ChapterScene =
+	| "launcher"
+	| "loadout"
+	| "servers"
+	| "bounties"
+	| "taunts"
+	| "winter";
 
 export type ChapterTone = "dusk" | "ember" | "teal" | "frost";
 
@@ -139,14 +145,35 @@ export function chapterCopy(chapter: Chapter, festiveOpen: boolean): Chapter {
 
 export const CHAPTERS: readonly Chapter[] = [
 	{
-		body: "Hats, frames, backdrops, nameplates, banners, name styles and profile effects. They show on your profile, in chat and on every leaderboard you top. Tap a hat to try it on. Nobody is judging. Everybody is judging.",
+		// The Titan Desktop (apps/desktop), v0.1.1 on the Downloads page:
+		// a Windows installer, an MSI and a Mac (Apple silicon) disk image.
+		body: "Joining a Titan server used to start with a wait while the custom content trickled in. The Titan Desktop installs it before you join, so servers load without downloads. Browse the live servers, manage your tf/custom folder and launch TF2, all from one app.",
+		cta: { href: "/downloads", label: "Get the Titan Desktop" },
+		id: "launcher",
+		kicker: "Titan Desktop",
+		nav: "Launcher",
+		numeral: "II",
+		points: [
+			"Titan's custom content, installed before you join",
+			"The live server list on your desktop",
+			"Your tf/custom folder, managed in one place",
+			"One click to launch TF2",
+		],
+		status: "live",
+		statusNote:
+			"Free for Windows and Mac (Apple silicon) on the Downloads page.",
+		title: "Skip the loading screen",
+		tone: "ember",
+	},
+	{
+		body: "Hats, frames, backdrops, nameplates, banners, name styles and profile effects. They show on your profile, in chat and on every leaderboard you top. Nobody is judging. Everybody is judging.",
 		cta: { href: "/loadout#look", label: "Open your Loadout" },
 		id: "loadout",
 		kicker: "Your look",
 		nav: "Loadout",
-		numeral: "II",
+		numeral: "III",
 		points: [
-			"Seven kinds of cosmetics, all drawn for titan",
+			"Seven kinds of cosmetics, all drawn for Titan",
 			"Try anything on before you own it",
 		],
 		status: "live",
@@ -160,7 +187,7 @@ export const CHAPTERS: readonly Chapter[] = [
 		id: "servers",
 		kicker: "Servers",
 		nav: "Servers",
-		numeral: "III",
+		numeral: "IV",
 		points: [
 			"Your own ping, timed from your connection",
 			"A live globe of where the fights are",
@@ -177,12 +204,37 @@ export const CHAPTERS: readonly Chapter[] = [
 		},
 	},
 	{
+		// titan-bounty.sp: the board (!bounty), placing (pick a player, then
+		// !setbounty, $0.10 to $100,000, held by the server) and the claim (the
+		// killer collects every open bounty; suicides and feign deaths never do).
+		body: "Someone keeps backstabbing you? Put money on their head. Type !bounty to see every open bounty on the server, press 7, pick the player and name your price with !setbounty. Whoever takes them out collects every open bounty on them. Suicides and Dead Ringer fake deaths do not count.",
+		cta: { href: "/servers", label: "Find a server" },
+		id: "bounties",
+		kicker: "Bounties",
+		nav: "Bounties",
+		numeral: "V",
+		points: [
+			"From $0.10 to $100,000 on any other player",
+			"The killer collects every open bounty",
+			"Suicides and fake deaths never pay",
+		],
+		status: "rolling",
+		statusNote: "Type !bounty on a server that runs this update.",
+		title: "Put a price on their head",
+		tone: "dusk",
+		whileClosed: {
+			href: "/servers",
+			status: "rolling",
+			statusNote: "Built into this update's game plugins.",
+		},
+	},
+	{
 		body: "The taunt menu now holds every taunt in the game: 125 of them, 26 more than before. Conga into a crit rocket with confidence. The menu builds itself from the item schema, so new taunts show up without anyone typing them in.",
 		cta: { href: "/servers", label: "Find a server" },
 		id: "taunts",
 		kicker: "Taunts",
 		nav: "Taunts",
-		numeral: "IV",
+		numeral: "VI",
 		points: [
 			"125 taunts in one menu",
 			"26 new ones",
@@ -199,7 +251,7 @@ export const CHAPTERS: readonly Chapter[] = [
 		},
 	},
 	{
-		body: "Snow falls on titan from 1 December to 15 January. Turn it off with one switch if your laptop fan objects.",
+		body: "Snow falls on Titan from 1 December to 15 January. Turn it off with one switch if your laptop fan objects.",
 		cta: { href: "/settings", label: "Snow settings" },
 		festive: {
 			body: "Finish five different festive contracts to earn Santa Hat 2026, a hat that is never sold, so everybody wearing one earned it.",
@@ -208,7 +260,7 @@ export const CHAPTERS: readonly Chapter[] = [
 		id: "winter",
 		kicker: "Season",
 		nav: "Winter",
-		numeral: "V",
+		numeral: "VII",
 		points: ["Snow on the site, with an off switch"],
 		status: "rolling",
 		statusNote: "Snow is falling now.",
@@ -216,8 +268,6 @@ export const CHAPTERS: readonly Chapter[] = [
 		tone: "frost",
 	},
 ];
-
-/* ------------------------------ patch notes ------------------------------- */
 
 /** A note line, or one that needs the festive contracts (shown while open). */
 export type NoteLine = string | { festive: string };
@@ -234,17 +284,27 @@ export interface NoteGroup {
 export const PATCH_NOTES: readonly NoteGroup[] = [
 	{
 		items: [
-			"Added the Loadout: profile cosmetics and the Wardrobe in one place",
+			"Added the Titan Desktop for Windows and Mac: it installs Titan's custom content before you join, lists the live servers and launches TF2",
+			"Moved the forum and the statistics onto the new site",
+			"Added the Loadout: your look, your presets and every cosmetic you earn in one place",
 			"Added seven kinds of cosmetics: hats, frames, backdrops, nameplates, banners, name styles and profile effects",
 			// Earned only through festive contracts (apps/server services/flair/season.ts).
 			{
 				festive:
 					"Added Santa Hat 2026, the Christmas 2026 season reward. It can be earned, never bought",
 			},
-			"Added snow from 1 December to 15 January, with a switch in Settings, Look & Feel. It stays off with reduced motion and the Quiet look",
+			"Added snow from 1 December to 15 January, with a switch in Settings, Customization. It stays off with reduced motion and the Quiet look",
 			"The server list now shows your own ping to every server that has a ping point, timed from your connection",
 			"The desktop sidebar now sits centred, and the phone bar has a menu button and Steam sign-in",
 			"Comment now sits right next to Like on posts",
+			"Added Trading Cards: collect full sets and craft them into supply crates",
+			"Added the Arcade with Titan Farm, The Climb, Fort Fortune, Coinflips, Lottery, Break the Safe, Giveaways, Super Jackpot and Chests",
+			"Added the advent calendar, Secret Santa and the Supply Store",
+			"Added Daily tasks, the Daily Raid, Contracts on the web, Titles and Easy SFM",
+			"Added the Map database, Recent drops, the Collection book and the Gems exchange",
+			"Added your ledger: every change to your XP, credits, gems, lucky coins and daily tokens",
+			"Titan Plus can now be paid by card",
+			"Added Parties, Chat across every server, Trade posts, monthly Seasons, Country leaderboards and the Dodgeball League",
 		],
 		title: "Website",
 	},
@@ -252,6 +312,8 @@ export const PATCH_NOTES: readonly NoteGroup[] = [
 		items: [
 			"The taunt menu now lists all 125 taunts in the game, 26 more than before",
 			"The taunt list is now generated from the item schema, so new taunts are not typed in by hand",
+			"Added bounties: !bounty shows the open bounties, !setbounty puts $0.10 to $100,000 on another player, and the killer collects every open bounty on them",
+			"Suicides and Dead Ringer fake deaths never claim a bounty",
 			"Exotic odds in Supply Fragments rose from 0.09% to 0.45% a roll",
 			"Fixed several battle cries that did not play",
 			"Retired the old Novus Mann vs. Machine servers",
@@ -281,37 +343,3 @@ export const patchNotes = (
 		}),
 		title: group.title,
 	}));
-
-/* --------------------------------- hall ----------------------------------- */
-
-/** The hall: which banners are up, and what the final one says. */
-export function raise(
-	raised: ReadonlySet<string>,
-	id: string
-): ReadonlySet<string> {
-	if (raised.has(id) || !LEGENDS.some((l) => l.id === id)) {
-		return raised;
-	}
-	const next = new Set(raised);
-	next.add(id);
-	return next;
-}
-
-export function raiseAll(): ReadonlySet<string> {
-	return new Set(LEGENDS.map((l) => l.id));
-}
-
-export function allRaised(raised: ReadonlySet<string>): boolean {
-	return LEGENDS.every((l) => raised.has(l.id));
-}
-
-export function hallStatus(raised: ReadonlySet<string>): string {
-	const up = LEGENDS.filter((l) => raised.has(l.id)).length;
-	if (up === LEGENDS.length) {
-		return "Every legend is home.";
-	}
-	if (up === 0) {
-		return "Seven banners wait in the dark. Raise them.";
-	}
-	return `${up} of ${LEGENDS.length} banners raised.`;
-}

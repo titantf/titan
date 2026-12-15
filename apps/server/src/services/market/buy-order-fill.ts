@@ -10,19 +10,22 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { handOver, pruneLoadout } from "../inventory";
-import type { OrderLean } from "./buy-order-views";
-import { bestOrderFor } from "./buy-order-views";
-import type { Actor, Id, ObjectId, Session } from "./common";
+import { bestOrderFor, type OrderLean } from "./buy-order-views";
 import {
+	type Actor,
 	dollars,
+	type Id,
 	itemLabel,
 	loadItemViews,
 	MarketError,
 	notify,
+	type ObjectId,
+	type Session,
 	toObjectId,
 } from "./common";
 import { afterItemWrite, paySeller, recordSale } from "./settlement";
 import { assertItemMarketable } from "./tradable";
+import { assertTransferAllowed } from "./transfer-guard";
 
 const ORDER_REF = "MarketBuyOrder";
 
@@ -77,7 +80,8 @@ async function sellInTransaction(
 	// Earned and season Flair never turns into credits.
 	await assertItemMarketable(inv.itemId, session);
 	const now = new Date();
-	// Never the seller's own order, never an expired one.
+	// Never the seller's own order, never an expired one, never the order of
+	// a banned buyer: that one is passed over, the next best is taken.
 	const best = await bestOrderFor(inv.itemId, actor.userId, now, {
 		minPrice: minPriceCents,
 		session,
@@ -112,6 +116,17 @@ async function sellInTransaction(
 			"That buy order was just filled. Try again."
 		);
 	}
+	// An order placed before a ban buys nothing after it. The pick above has
+	// passed over banned buyers; this is the check every move asks, on the
+	// order as it was written: a refusal aborts the transaction and the unit
+	// stays in the order.
+	await assertTransferAllowed({
+		actor,
+		givers: [{ steamId: order.steamId, userId: order.userId }],
+		kind: "market",
+		now,
+		session,
+	});
 	// The item goes to the buyer through the item gateway (a `sold` history
 	// entry at the order's price): owner-scoped, so it can leave the seller once.
 	const moved = await handOver(
@@ -170,6 +185,7 @@ async function sellInTransaction(
 				}`,
 				payload,
 				recipientId: order.userId,
+				senderId: actor.userId,
 				title: "Buy Order Filled",
 				type: "market.buyorder.filled",
 			},

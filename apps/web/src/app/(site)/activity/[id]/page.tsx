@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ComposerRoot } from "@/components/composer/composer-root";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { PostDetail } from "@/components/social/post-detail";
@@ -62,10 +63,16 @@ export default async function PostPage({ params, searchParams }: Props) {
 			<h1 className="sr-only">
 				{data.post.author ? `Post by ${data.post.author.name}` : "Post"}
 			</h1>
-			<BackLink className="mb-3" href="/activity">
-				Feed
-			</BackLink>
-			<PostDetail data={data} mode={mode} />
+			<ComposerRoot
+				// Desktop: the width of the post column, beside the Likes card.
+				className="lg:mr-[calc(280px+1.5rem)]"
+				replyable={data.post.deleted === 0 && mode === "view"}
+			>
+				<BackLink className="mb-3" href="/activity">
+					Feed
+				</BackLink>
+				<PostDetail data={data} mode={mode} />
+			</ComposerRoot>
 		</PageContainer>
 	);
 }

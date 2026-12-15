@@ -1,7 +1,14 @@
 "use client";
 
 import { Button, buttonVariants } from "@hype/ui/components/button";
+import { ColorPicker } from "@hype/ui/components/color-picker";
 import { Input } from "@hype/ui/components/input";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupInput,
+	InputGroupText,
+} from "@hype/ui/components/input-group";
 import { Label } from "@hype/ui/components/label";
 import { SparklesIcon } from "lucide-react";
 import Link from "next/link";
@@ -18,7 +25,7 @@ import type { SettingsResponse } from "@/components/core/types";
 import { useSaveSettings, useSettings } from "@/components/core/use-settings";
 import { formatDate } from "@/lib/format";
 
-const HEX = /^[0-9a-f]{6}$/iu;
+const HEX = /^[0-9a-f]{6}$/i;
 
 function ColorField({
 	id,
@@ -35,14 +42,11 @@ function ColorField({
 		<div className="space-y-1.5">
 			<Label htmlFor={id}>{label}</Label>
 			<div className="flex gap-2">
-				<input
-					aria-label={`${label} picker`}
-					className="h-8 w-10 shrink-0 cursor-pointer rounded-md border bg-transparent"
-					onChange={(e) =>
-						onChange(e.target.value.replace("#", "").toUpperCase())
-					}
-					type="color"
-					value={HEX.test(value) ? `#${value}` : "#ffffff"}
+				<ColorPicker
+					className="w-10"
+					label={label}
+					onValueChange={(hex) => onChange(hex.slice(1).toUpperCase())}
+					value={HEX.test(value) ? value : null}
 				/>
 				<Input
 					aria-invalid={value !== "" && !HEX.test(value)}
@@ -124,18 +128,22 @@ function PlusForm({ data }: { data: SettingsResponse }) {
 				<div className="grid gap-4 py-3 sm:grid-cols-2">
 					<div className="space-y-1.5">
 						<Label htmlFor="custom-url">Profile URL</Label>
-						<div className="text-muted-foreground flex items-center gap-1 text-sm">
-							<span className="font-mono text-xs">/p/</span>
-							<Input
+						<InputGroup>
+							<InputGroupAddon>
+								<InputGroupText className="font-mono text-xs">
+									/p/
+								</InputGroupText>
+							</InputGroupAddon>
+							<InputGroupInput
 								id="custom-url"
 								maxLength={32}
 								onChange={(e) =>
-									set("customUrl", e.target.value.replace(/[^a-z0-9]/giu, ""))
+									set("customUrl", e.target.value.replace(/[^a-z0-9]/gi, ""))
 								}
 								placeholder="yourname"
 								value={form.customUrl}
 							/>
-						</div>
+						</InputGroup>
 					</div>
 					<div className="space-y-1.5">
 						<Label htmlFor="banner">Profile banner (https image URL)</Label>

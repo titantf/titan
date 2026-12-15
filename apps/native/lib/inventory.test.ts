@@ -11,20 +11,17 @@ describe("canList", () => {
 });
 
 describe("inventoryCountsLabel", () => {
-	test("no expander: no '/ 0 slots'", () => {
-		const label = inventoryCountsLabel({ held: 2, total: 6 }, 0);
+	test("items and copies in games, no slot count", () => {
+		const label = inventoryCountsLabel({ held: 2, total: 6 });
 		expect(label).toBe("6 items · 2 in games");
-		expect(label).not.toContain("/ 0");
-	});
-
-	test("extra slots are labelled as extra", () => {
-		expect(inventoryCountsLabel({ held: 0, total: 1 }, 1)).toBe(
-			"1 item · 1 extra slot · 0 in games"
+		expect(label).not.toContain("slot");
+		expect(inventoryCountsLabel({ held: 0, total: 1 })).toBe(
+			"1 item · 0 in games"
 		);
 		expect(
-			inventoryCountsLabel({ held: 0, total: 1200 }, 50, (n) =>
+			inventoryCountsLabel({ held: 0, total: 1200 }, (n) =>
 				n.toLocaleString("en-US")
 			)
-		).toBe("1,200 items · 50 extra slots · 0 in games");
+		).toBe("1,200 items · 0 in games");
 	});
 });

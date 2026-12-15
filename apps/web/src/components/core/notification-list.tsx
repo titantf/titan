@@ -1,7 +1,9 @@
 "use client";
 
-// The notifications page's list: rows grouped by day, a coloured icon per
-// category, read and unread toggles, the empty states and the skeleton.
+// The notifications page's list: rows grouped by day, the acting player's
+// face (or a coloured icon per category for system rows), one sentence per
+// row ("Ana liked your comment", the quote below), likes on one thing folded
+// into one row, read and unread toggles, the empty states and the skeleton.
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
@@ -9,23 +11,30 @@ import type {
 	InfiniteData,
 	UseInfiniteQueryResult,
 } from "@tanstack/react-query";
-import type { LucideIcon } from "lucide-react";
 import {
 	BellOffIcon,
 	CheckCheckIcon,
 	CheckIcon,
 	InboxIcon,
+	type LucideIcon,
 	SearchXIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode, RefObject } from "react";
-import { RelativeTime } from "@/components/site/relative-time";
+import { NotificationTypeIcon } from "@/components/birthday/gifts/notice-icon";
+import { MoreSkeleton } from "@/components/site/load-more";
+import { useOpenHref } from "@/hooks/use-feature-switches";
 import type { CursorPage } from "@/lib/types";
 
+import { ActorFace, NotificationBody } from "./notification-actor";
 import { categoryOf, TILE, tileStyle } from "./notification-categories";
-import type { NotificationView } from "./notification-view";
-import { groupByDay } from "./notification-view";
+import {
+	groupNotifications,
+	type NotificationEntry,
+} from "./notification-groups";
+import { notificationText } from "./notification-text";
+import { groupByDay, type NotificationView } from "./notification-view";
 import type { CoreNotification } from "./types";
 
 export function NotificationList({
@@ -40,7 +49,7 @@ export function NotificationList({
 	view: NotificationView;
 	anyFilter: boolean;
 	onClear: () => void;
-	onMark: (id: string, read: boolean) => void;
+	onMark: (ids: string[], read: boolean) => void;
 	endRef: RefObject<HTMLDivElement | null>;
 }) {
 	const items = list.data?.pages.flatMap((p) => p.items) ?? [];
@@ -88,20 +97,20 @@ export function NotificationList({
 			>
 				{groups.map((group) => (
 					<section aria-label={group.label} key={group.label}>
-						<h2 className="font-display text-muted-foreground mb-2 px-1 text-[11px] font-extrabold tracking-[0.08em] uppercase">
+						<h2 className="mb-2 px-1 font-display font-extrabold text-[11px] text-muted-foreground uppercase tracking-[0.08em]">
 							{group.label}
 						</h2>
 						<ul className="space-y-1">
-							{group.items.map((n) => (
-								<li key={n.id}>
+							{groupNotifications(group.items).map((entry) => (
+								<li key={entry.item.id}>
 									<NotificationRow
-										item={n}
+										entry={entry}
 										onOpen={() => {
-											if (!n.read) {
-												onMark(n.id, true);
+											if (!entry.read) {
+												onMark(entry.ids, true);
 											}
 										}}
-										onToggleRead={() => onMark(n.id, !n.read)}
+										onToggleRead={() => onMark(entry.ids, !entry.read)}
 										query={view.q}
 									/>
 								</li>
@@ -112,20 +121,22 @@ export function NotificationList({
 			</div>
 
 			<div ref={endRef} />
-			{list.hasNextPage ? (
+			{list.isFetchingNextPage ? (
+				<MoreSkeleton label="Loading more notifications" />
+			) : null}
+			{list.hasNextPage && !list.isFetchingNextPage ? (
 				<div className="flex justify-center">
 					<Button
-						disabled={list.isFetchingNextPage}
 						onClick={() => list.fetchNextPage()}
 						size="sm"
 						variant="ghost"
 					>
-						{list.isFetchingNextPage ? "Loading…" : "Load more"}
+						Load more
 					</Button>
 				</div>
 			) : null}
 			{list.isSuccess && items.length > 0 && !list.hasNextPage ? (
-				<p className="text-muted-foreground py-2 text-center text-xs">
+				<p className="py-2 text-center text-muted-foreground text-xs">
 					That's everything.
 				</p>
 			) : null}
@@ -167,97 +178,107 @@ function emptyDescription(view: NotificationView) {
 }
 
 function NotificationRow({
-	item: n,
+	entry,
 	onOpen,
 	onToggleRead,
 	query,
 }: {
-	item: CoreNotification;
+	entry: NotificationEntry;
 	onOpen: () => void;
 	onToggleRead: () => void;
 	query?: string;
 }) {
+	const n = entry.item;
 	const meta = categoryOf(n.category);
 	const Icon = meta.icon;
-	const content = (
-		<>
+	const href = useOpenHref(n.href);
+	const sentence = notificationText(entry);
+	const lead =
+		n.actor && entry.actors.length < 2 ? (
+			<ActorFace
+				actor={n.actor}
+				badgeClassName="bg-[oklch(0.6_0.16_var(--tile-h))] text-white ring-background"
+				badgeStyle={tileStyle(meta.hue)}
+				className="size-10"
+				icon={Icon}
+				named={sentence.lead.kind === "players"}
+			/>
+		) : (
 			<span
 				aria-hidden="true"
 				className={cn(TILE, "mt-0.5 size-10 rounded-xl")}
 				style={tileStyle(meta.hue)}
 			>
-				<Icon className="size-5" />
+				<NotificationTypeIcon
+					className="size-5"
+					fallback={Icon}
+					type={n.type}
+				/>
 			</span>
-			<span className="min-w-0 flex-1">
-				<span className="flex items-baseline gap-2">
-					<span
-						className={cn(
-							"min-w-0 truncate text-[15px]",
-							n.read ? "text-foreground/80 font-medium" : "font-semibold"
-						)}
-					>
-						{n.read ? null : <span className="sr-only">Unread: </span>}
-						<Highlight query={query} text={n.title || n.type} />
-					</span>
-				</span>
-				{n.message ? (
-					<span className="text-muted-foreground mt-0.5 line-clamp-2 block text-sm leading-snug">
-						<Highlight query={query} text={n.message} />
-					</span>
-				) : null}
-				<span className="text-muted-foreground mt-1.5 flex items-center gap-2 text-xs">
-					<span
-						className="font-display text-[10px] font-extrabold tracking-[0.08em] text-[oklch(0.52_0.17_var(--tile-h))] uppercase dark:text-[oklch(0.84_0.13_var(--tile-h))]"
-						style={tileStyle(meta.hue)}
-					>
-						{meta.label}
-					</span>
-					<span aria-hidden="true">·</span>
-					<RelativeTime date={n.createdAt} withTitle />
-				</span>
-			</span>
-		</>
-	);
-	const mainClass =
-		"flex min-w-0 flex-1 gap-3.5 rounded-xl py-3 pl-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring";
+		);
+	// The row's link lies under the content, so the player links inside it
+	// stay links of their own (no link in a link).
+	const label = `${entry.read ? "" : "Unread: "}${n.title || n.type}. ${n.message}`;
+	const hit =
+		"absolute inset-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring";
 	return (
 		<div
 			className={cn(
 				"group relative flex items-start rounded-xl transition-colors",
-				n.read ? "hover:bg-muted/60" : "bg-brand/[0.07] hover:bg-brand/[0.12]"
+				entry.read
+					? "hover:bg-muted/60"
+					: "bg-brand/[0.07] hover:bg-brand/[0.12]"
 			)}
 		>
-			{n.href ? (
-				<Link className={mainClass} href={n.href as Route} onClick={onOpen}>
-					{content}
-				</Link>
-			) : (
-				<button className={mainClass} onClick={onOpen} type="button">
-					{content}
-				</button>
-			)}
+			<div className="relative flex min-w-0 flex-1 py-3 pl-3">
+				{href ? (
+					<Link
+						aria-label={label}
+						className={hit}
+						href={href as Route}
+						onClick={onOpen}
+					/>
+				) : (
+					<button
+						aria-label={label}
+						className={hit}
+						onClick={onOpen}
+						type="button"
+					/>
+				)}
+				<div className="pointer-events-none flex min-w-0 flex-1 gap-3.5">
+					{lead}
+					<NotificationBody
+						entry={entry}
+						ringClassName="ring-background"
+						sentence={sentence}
+						size="page"
+						text={(text) => <Highlight query={query} text={text} />}
+					/>
+				</div>
+			</div>
 			<div className="flex shrink-0 items-center gap-1 py-3 pr-2 pl-1">
 				<button
-					aria-label={n.read ? "Mark as unread" : "Mark as read"}
+					aria-label={entry.read ? "Mark as unread" : "Mark as read"}
 					className={cn(
-						"text-muted-foreground flex size-8 items-center justify-center rounded-full transition-[opacity,background-color,color] outline-none",
-						"hover:bg-background hover:text-foreground focus-visible:ring-ring focus-visible:opacity-100 focus-visible:ring-2",
-						"md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"
+						"flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-[opacity,background-color,color]",
+						"hover:bg-background hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring",
+						"md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
 					)}
 					onClick={onToggleRead}
-					title={n.read ? "Mark as unread" : "Mark as read"}
+					title={entry.read ? "Mark as unread" : "Mark as read"}
 					type="button"
 				>
-					{n.read ? (
+					{entry.read ? (
 						<span className="size-2.5 rounded-full ring-2 ring-current" />
 					) : (
 						<CheckIcon className="size-4" />
 					)}
 				</button>
-				{n.read ? (
+				{entry.read ? (
 					<span aria-hidden="true" className="size-2" />
 				) : (
-					<span aria-hidden="true" className="bg-brand size-2 rounded-full" />
+					<span aria-hidden="true" className="size-2 rounded-full bg-brand" />
 				)}
 			</div>
 		</div>
@@ -278,7 +299,7 @@ function Highlight({ text, query }: { text: string; query?: string }) {
 	while (at !== -1) {
 		parts.push(text.slice(from, at));
 		parts.push(
-			<mark className="bg-brand/30 text-foreground rounded-sm px-0.5" key={at}>
+			<mark className="rounded-sm bg-brand/30 px-0.5 text-foreground" key={at}>
 				{text.slice(at, at + q.length)}
 			</mark>
 		);
@@ -301,7 +322,7 @@ function EmptyState({
 	action?: ReactNode;
 }) {
 	return (
-		<div className="bg-muted/40 flex flex-col items-center gap-3 rounded-2xl px-6 py-14 text-center">
+		<div className="flex flex-col items-center gap-3 rounded-2xl bg-muted/40 px-6 py-14 text-center">
 			<span
 				aria-hidden="true"
 				className={cn(TILE, "size-14 rounded-2xl")}
@@ -310,9 +331,9 @@ function EmptyState({
 				<Icon className="size-7" />
 			</span>
 			<div className="space-y-1">
-				<p className="font-display text-lg font-bold">{title}</p>
+				<p className="font-bold font-display text-lg">{title}</p>
 				{description ? (
-					<p className="text-muted-foreground max-w-sm text-sm">
+					<p className="max-w-sm text-muted-foreground text-sm">
 						{description}
 					</p>
 				) : null}

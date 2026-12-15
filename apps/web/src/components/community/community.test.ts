@@ -21,9 +21,9 @@ import {
 } from "./logic";
 import type { CommunityMilestone } from "./types";
 
-const SIGN_IN_RE = /^Sign in/u;
+const SIGN_IN_RE = /^Sign in/;
 
-const YOU_QUALIFY_RE = /^You qualify/u;
+const YOU_QUALIFY_RE = /^You qualify/;
 
 const ms = (
 	percent: number,
@@ -49,9 +49,9 @@ describe("formatCompact", () => {
 		expect(formatCompact(31_200_000)).toBe("31.2M");
 		expect(formatCompact(50_000_000)).toBe("50M");
 		expect(formatCompact(2_500_000_000)).toBe("2.5B");
-		// Three digits drop the decimal to stay short.
-		expect(formatCompact(999_999)).toBe("999K");
-		expect(formatCompact(150_400_000)).toBe("150M");
+		// Three digits keep one decimal too (the shared rule).
+		expect(formatCompact(999_999)).toBe("999.9K");
+		expect(formatCompact(150_400_000)).toBe("150.4M");
 	});
 	test("rounds down so a total never reads as the goal early", () => {
 		expect(formatCompact(49_960_000)).toBe("49.9M");

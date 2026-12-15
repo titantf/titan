@@ -17,6 +17,7 @@ import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
@@ -76,12 +77,12 @@ function Bars({
 						</span>
 						<div
 							aria-hidden
-							className="bg-foreground/80 w-full rounded-sm"
+							className="w-full rounded-sm bg-foreground/80"
 							style={{ height: `${(v / max) * 100}%`, minHeight: v ? 2 : 0 }}
 						/>
 						<span
 							aria-hidden
-							className="text-muted-foreground font-mono text-[10px]"
+							className="font-mono text-[10px] text-muted-foreground"
 						>
 							{shortLabel(b.label)}
 						</span>
@@ -105,20 +106,20 @@ function TeamSplit({ playtime }: { playtime: ProfileAnalysis["playtime"] }) {
 	];
 	return (
 		<div className="space-y-2">
-			<p className="font-mono text-2xl font-semibold tabular-nums">
-				{formatNumber(hours(playtime.total))} h
+			<p className="font-mono font-semibold text-2xl tabular-nums">
+				<Num value={hours(playtime.total)} /> h
 			</p>
 			{rows.map((r) => (
 				<div className="space-y-1" key={r.label}>
 					<div className="flex justify-between text-xs">
 						<span>{r.label}</span>
 						<span className="font-mono tabular-nums">
-							{formatNumber(hours(r.seconds))} h
+							<Num value={hours(r.seconds)} /> h
 						</span>
 					</div>
-					<div className="bg-muted h-1.5 rounded-full">
+					<div className="h-1.5 rounded-full bg-muted">
 						<div
-							className="bg-foreground/80 h-full rounded-full"
+							className="h-full rounded-full bg-foreground/80"
 							style={{ width: `${(r.seconds / playtime.total) * 100}%` }}
 						/>
 					</div>
@@ -223,9 +224,9 @@ export function ProfileAnalysisTab({ steamId }: { steamId: string }) {
 												key={s.ip || s.server}
 											>
 												<span className="truncate">{s.server}</span>
-												<span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
-													{formatNumber(s.sessions)} ·{" "}
-													{formatNumber(hours(s.seconds))} h
+												<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
+													<Num value={s.sessions} /> ·{" "}
+													<Num value={hours(s.seconds)} /> h
 												</span>
 											</li>
 										))}

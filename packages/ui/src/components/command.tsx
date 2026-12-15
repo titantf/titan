@@ -146,6 +146,14 @@ function CommandSeparator({
 	);
 }
 
+/**
+ * A 40px row with the site sidebar's highlight: the `muted` fill in a full
+ * pill. cmdk moves its one selected row with the pointer and the arrow keys
+ * alike, so hover and keyboard share that single highlight (no `hover:`
+ * fill of its own, which would leave a second one). In dark mode `muted` is
+ * the popover's own colour, so there the fill is `accent`, one step up, the
+ * highlight the site's menus use.
+ */
 function CommandItem({
 	className,
 	children,
@@ -154,7 +162,7 @@ function CommandItem({
 	return (
 		<CommandPrimitive.Item
 			className={cn(
-				"group/command-item relative flex cursor-default select-none items-center gap-2 in-data-[slot=dialog-content]:rounded-lg! rounded-sm px-2 py-1.5 text-sm outline-hidden data-[disabled=true]:pointer-events-none data-selected:bg-muted data-selected:text-foreground data-[disabled=true]:opacity-50 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 data-selected:*:[svg]:text-foreground",
+				"group/command-item relative flex min-h-10 cursor-default select-none items-center gap-3 rounded-full px-3 py-2 text-sm outline-hidden transition-colors data-[disabled=true]:pointer-events-none data-selected:bg-muted data-selected:text-foreground data-[disabled=true]:opacity-50 dark:data-selected:bg-accent [&_svg:not([class*='size-'])]:size-[18px] [&_svg]:pointer-events-none [&_svg]:shrink-0 data-selected:*:[svg]:text-foreground",
 				className
 			)}
 			data-slot="command-item"

@@ -5,7 +5,7 @@
 // row icon with its unread badge.
 import { cn } from "@hype/ui/lib/utils";
 import type { LucideIcon } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useRef } from "react";
 
 import { RingingBell, useRises } from "@/components/core/micro/ringing-bell";
 
@@ -30,6 +30,54 @@ export const order = (index: number) =>
 
 /** The fixed 3rem box that holds a row's icon in the rail. */
 export const ICON_BOX = "grid w-12 shrink-0 place-items-center self-stretch";
+
+/**
+ * Where the rail's popovers and menus open: to the right of the closed rail,
+ * 8px off its edge, top aligned with their row, moved up only to stay on
+ * screen. Spread on a `PopoverContent` or `DropdownMenuContent` with the
+ * anchor of `useRailAnchor`.
+ */
+export const RAIL_MENU = {
+	align: "start",
+	collisionPadding: 8,
+	side: "right",
+	sideOffset: 8,
+} as const;
+
+/**
+ * A rail row as a menu anchor: its height, at the closed rail's right edge
+ * (the rail's left padding, `--rail-pad`, plus 4rem; see rail.css). The menu
+ * keeps that place while the rail opens or closes, and the rail stays closed
+ * while it is open (`[data-rail-menu]` in rail.css), so nothing lies under
+ * it. Put `ref` and `data-rail-menu` on the trigger.
+ */
+export function useRailAnchor<T extends HTMLElement>() {
+	const ref = useRef<T | null>(null);
+	const anchor = useCallback(() => {
+		const el = ref.current;
+		if (!el) {
+			return null;
+		}
+		return {
+			contextElement: el,
+			getBoundingClientRect: () => {
+				const row = el.getBoundingClientRect();
+				const rail = el.closest(".rail");
+				if (!rail) {
+					return row;
+				}
+				const rem =
+					Number.parseFloat(
+						getComputedStyle(document.documentElement).fontSize
+					) || 16;
+				const pad = Number.parseFloat(getComputedStyle(rail).paddingLeft) || 0;
+				const edge = rail.getBoundingClientRect().left + pad + 4 * rem;
+				return new DOMRect(edge, row.top, 0, row.height);
+			},
+		};
+	}, []);
+	return { anchor, ref };
+}
 
 export function RowIcon({
 	icon: Icon,
@@ -71,7 +119,7 @@ export function RowIcon({
 			{badge ? (
 				<span
 					aria-hidden="true"
-					className="badge-pop bg-brand text-brand-foreground absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold"
+					className="badge-pop absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 font-bold text-[10px] text-brand-foreground leading-none"
 					data-pop={rises > 0 ? "" : undefined}
 					// A new key pops the badge again for each new notification.
 					key={rises}
@@ -91,7 +139,7 @@ export function QuietCount({ count, rail }: { count?: number; rail: boolean }) {
 	}
 	return (
 		<span
-			className="rail-label text-brand-text ml-2 tabular-nums"
+			className="rail-label ml-2 text-brand-text tabular-nums"
 			data-quiet-word=""
 		>
 			{count > 99 ? "99+" : String(count)}

@@ -6,8 +6,8 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { PageContainer } from "@/components/site/page-header";
-import type { SampleState } from "./sample-trade";
-import { SAMPLE_STATES } from "./sample-trade";
+
+import { SAMPLE_STATES, type SampleState } from "./sample-trade";
 import type { PartnerMove } from "./use-trade-sim";
 
 const MOVES: [PartnerMove, string][] = [
@@ -42,7 +42,7 @@ export function PreviewControls({
 }) {
 	return (
 		<PageContainer>
-			<details className="rounded-2xl border border-dashed p-3 text-sm">
+			<details className="motion-details rounded-2xl border border-dashed p-3 text-sm">
 				<summary className="cursor-pointer font-medium">
 					Preview controls (not part of the page)
 				</summary>
@@ -51,7 +51,7 @@ export function PreviewControls({
 						{SAMPLE_STATES.map((name) => (
 							<Link
 								className={cn(
-									"hover:bg-muted rounded-md px-2 py-1 text-xs",
+									"rounded-md px-2 py-1 text-xs hover:bg-muted",
 									name === state ? "bg-muted font-semibold" : "bg-tint"
 								)}
 								href={`/live-trade-preview?state=${name}` as Route}

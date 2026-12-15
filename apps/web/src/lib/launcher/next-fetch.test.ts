@@ -20,14 +20,14 @@ import {
 	WINDOWS,
 	withoutSha256,
 } from "./feed-fixtures";
-import type { LauncherLoad } from "./load";
 import {
 	LAUNCHER_FEED_MAX_BYTES,
+	type LauncherLoad,
 	launcherReleaseReader,
 	loadLauncherRelease,
 } from "./load";
-import type { BodyWatch } from "./next-fetch-harness";
 import {
+	type BodyWatch,
 	downloadsServer,
 	endlessBody,
 	inRequestRender,
@@ -45,7 +45,7 @@ const WINDOW_MS = LAUNCHER_FEED_REVALIDATE_SECONDS * 1000;
 const DEADLINE_MS = 400;
 /** Socket buffer ceiling where /proc is missing (macOS, Windows). */
 const BUFFER_FALLBACK = 4 * 1024 * 1024;
-const WHITESPACE = /\s+/u;
+const WHITESPACE = /\s+/;
 
 /**
  * Bytes the kernel may hold for one loopback connection: the send ceiling
@@ -71,6 +71,9 @@ let server: ReturnType<typeof downloadsServer>;
 
 beforeEach(() => {
 	server = downloadsServer();
+	for (const entry of [APPIMAGE, WINDOWS]) {
+		server.installers.add(new URL(entry.url).pathname);
+	}
 });
 
 afterEach(() => {
@@ -178,6 +181,24 @@ describe("downloads reads through Next's patched fetch", () => {
 			expect(calls).toEqual([]);
 		}
 	);
+
+	test("an installer the feed lists but the origin does not have is not offered", async () => {
+		server.routes.set(FEED_PATH, answer(feedJson()));
+		server.routes.set(SIDECAR_PATH, answer(SIDECAR_LINE, "text/plain"));
+		server.installers.delete(new URL(APPIMAGE.url).pathname);
+		const { cache, calls } = recordingCache();
+		const { result } = await inRequestRender("/downloads", cache, () =>
+			loadLauncherRelease(server.origin, nextFetch, DEADLINE_MS)
+		);
+		expect(shown(result.release)).toEqual([`exe ${SHA_EXE}`]);
+		expect(result.problems).toMatchObject([
+			{ reason: "missing", source: "installer" },
+		]);
+		expect(server.heads.toSorted()).toEqual(
+			[APPIMAGE, WINDOWS].map((entry) => new URL(entry.url).pathname).toSorted()
+		);
+		expect(calls).toEqual([]);
+	});
 });
 
 /** Serves `watch` on the feed (`file` feed) or on the AppImage sidecar. */

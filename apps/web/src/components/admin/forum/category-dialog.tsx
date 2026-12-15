@@ -17,8 +17,9 @@ import { useId, useState } from "react";
 
 import { hexColor } from "@/components/forum/author-chip";
 import { useFormErrors } from "@/hooks/use-form-errors";
-import type { CategoryDraft } from "./category-form";
+
 import {
+	type CategoryDraft,
 	cleanColor,
 	colorError,
 	DESCRIPTION_MAX,
@@ -94,7 +95,7 @@ function Form({
 				<div className="flex items-center gap-2">
 					<span
 						aria-hidden
-						className="bg-tint-strong size-8 shrink-0 rounded-lg"
+						className="size-8 shrink-0 rounded-lg bg-tint-strong"
 						style={{ backgroundColor: hexColor(cleanColor(draft.color)) }}
 					/>
 					<Input

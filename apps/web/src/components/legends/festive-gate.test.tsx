@@ -14,9 +14,7 @@ import {
 import { FESTIVE_CONTRACTS_PATH, festiveOpenFrom } from "./festive-gate";
 import { LegendsPage } from "./legends-page";
 
-const FESTIVE = /festive|santa hat/iu;
-/** The snow button: its label follows reduced motion. */
-const SNOW_BUTTON = /Make it stop|Let it snow/u;
+const FESTIVE = /festive|santa hat/i;
 
 /** The season read answering `answer` (an Error makes it fail). */
 const answering = (answer: unknown) => {
@@ -70,13 +68,13 @@ describe("/legends", () => {
 		);
 		for (const html of pages) {
 			expect(html).not.toMatch(FESTIVE);
-			expect(html).not.toContain("One hat. No shortcuts.");
+			expect(html).not.toContain("Earned, never sold");
 			expect(html).toContain("Snow is falling now.");
 			expect(html).toContain(
-				"Snow falls on titan from 1 December to 15 January."
+				"Snow falls on Titan from 1 December to 15 January."
 			);
 			expect(html).toContain("Snow settings");
-			expect(html).toMatch(SNOW_BUTTON);
+			expect(html).toContain("1 December to 15 January</li>");
 		}
 	});
 
@@ -84,9 +82,8 @@ describe("/legends", () => {
 		const html = await page(OPEN);
 		expect(html).toContain("Finish five different festive contracts");
 		expect(html).toContain("Santa Hat 2026 for five different ones");
-		expect(html).toContain("Five festive contracts. One hat. No shortcuts.");
-		expect(html).toContain('aria-label="Festive contract 5"');
-		expect(html).toContain("The plaque says: Earned, never sold.");
+		expect(html).toContain("Five festive contracts</li>");
+		expect(html).toContain("Earned, never sold</li>");
 		expect(html).toContain(
 			"Added Santa Hat 2026, the Christmas 2026 season reward"
 		);

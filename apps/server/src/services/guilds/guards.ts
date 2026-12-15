@@ -14,8 +14,13 @@
 // - the member cap is a guarded `$inc` on Guild.memberCount against
 //   Guild.seats in the same transaction as the member insert; one guild per
 //   player is the unique index on GuildMember.userId.
-import type { GuildAction, GuildRank } from "@hype/contracts/guilds-limits";
-import { GUILD_PENDING_DAYS, guildCan } from "@hype/contracts/guilds-limits";
+import { guildLookKey } from "@hype/contracts/guild-keys";
+import {
+	GUILD_PENDING_DAYS,
+	type GuildAction,
+	type GuildRank,
+	guildCan,
+} from "@hype/contracts/guilds-limits";
 import {
 	GUILD_BASE_SEATS,
 	GUILD_MAX_SEATS,
@@ -59,9 +64,83 @@ export const oid = (id: string | ObjectId): ObjectId =>
 
 export const opts = (session: Session) => ({ session });
 
+/**
+ * Same account? Ids compared as ObjectIds, so an upper-case hex spelling of
+ * the actor's own id is still the actor.
+ */
+export const sameAccount = (
+	a: string | ObjectId | null | undefined,
+	b: string | ObjectId | null | undefined
+): boolean =>
+	Boolean(a && b) &&
+	mongoose.isObjectIdOrHexString(String(a)) &&
+	mongoose.isObjectIdOrHexString(String(b)) &&
+	oid(a as string).equals(oid(b as string));
+
+/**
+ * Guard of every transfer between two members (today: the ownership
+ * transfer). Refuses when both sides are one account: the same user id, the
+ * same member row, or the same SteamID. A later transfer of credits, items
+ * or a guild bank must call it too, so a member can never move value to
+ * themselves through the guild.
+ */
+export function requireOtherAccount(
+	from: Pick<MemberLean, "_id" | "steamId" | "userId">,
+	to: Pick<MemberLean, "_id" | "steamId" | "userId">
+): void {
+	if (
+		sameAccount(from.userId, to.userId) ||
+		String(from._id) === String(to._id) ||
+		(from.steamId && from.steamId === to.steamId)
+	) {
+		throw new GuildError(
+			400,
+			"CANNOT_TRANSFER_TO_SELF",
+			"You cannot transfer to yourself."
+		);
+	}
+}
+
+/**
+ * Stored keys of a tag and name: the lower-case name and the look-alike keys
+ * of both. 400 when nothing visible is left of either (the schemas refuse
+ * that first; this guards the service when called directly).
+ */
+export function guildKeys(input: { name?: string; tag?: string }): {
+	nameKey?: string;
+	nameLookKey?: string;
+	tagLookKey?: string;
+} {
+	const out: { nameKey?: string; nameLookKey?: string; tagLookKey?: string } =
+		{};
+	if (input.tag !== undefined) {
+		out.tagLookKey = guildLookKey(input.tag);
+		if (!out.tagLookKey) {
+			throw new GuildError(
+				400,
+				"GUILD_TAG_INVALID",
+				"Use visible letters or digits."
+			);
+		}
+	}
+	if (input.name !== undefined) {
+		out.nameKey = input.name.toLowerCase();
+		out.nameLookKey = guildLookKey(input.name);
+		if (!out.nameLookKey) {
+			throw new GuildError(
+				400,
+				"GUILD_NAME_INVALID",
+				"Use visible letters or digits."
+			);
+		}
+	}
+	return out;
+}
+
 export const openPending = (now: Date) => ({ expiresAt: { $gt: now } });
 
 const ACTION_TEXT: Record<GuildAction, string> = {
+	contracts: "pick or pin guild contracts",
 	disband: "disband it",
 	edit: "change its settings",
 	invite: "invite players",
@@ -117,16 +196,16 @@ export async function loadGuildByTag(
 	return guild;
 }
 
-/** The actor's member row in `guild`, or 403 NOT_A_MEMBER. */
+/** The actor's member row in `guild`, or 403 NOT_A_MEMBER (reads pass no session). */
 export async function requireMember(
 	guild: GuildLean,
 	userId: string,
-	session: Session
+	session?: Session
 ): Promise<MemberLean> {
 	const member = await GuildMemberModel.findOne(
 		{ guildId: guild._id, userId: oid(userId) },
 		null,
-		opts(session)
+		session ? opts(session) : {}
 	).lean<MemberLean>();
 	if (!member) {
 		throw notAMember();
@@ -139,7 +218,7 @@ export async function requireRank(
 	guild: GuildLean,
 	userId: string,
 	action: GuildAction,
-	session: Session
+	session?: Session
 ): Promise<MemberLean> {
 	const member = await requireMember(guild, userId, session);
 	if (!guildCan(member.rank, action)) {
@@ -262,9 +341,37 @@ function duplicateField(error: unknown): string | null {
 
 /** 409 for a taken tag or name (pre-check and E11000 share it). */
 export const tagTaken = () =>
-	new GuildError(409, "GUILD_TAG_TAKEN", "Another guild has this tag.");
+	new GuildError(
+		409,
+		"GUILD_TAG_TAKEN",
+		"Another guild has this tag or one that looks the same."
+	);
 export const nameTaken = () =>
-	new GuildError(409, "GUILD_NAME_TAKEN", "Another guild has this name.");
+	new GuildError(
+		409,
+		"GUILD_NAME_TAKEN",
+		"Another guild has this name or one that looks the same."
+	);
+
+/** Filter: another guild (not `exceptId`) holds this tag or one that reads the same. */
+export const tagClash = (
+	tag: string,
+	tagLookKey: string,
+	exceptId?: ObjectId
+) => ({
+	$or: [{ tag }, { tagLookKey }],
+	...(exceptId ? { _id: { $ne: exceptId } } : {}),
+});
+
+/** Filter: another guild holds this name (any case) or one that reads the same. */
+export const nameClash = (
+	nameKey: string,
+	nameLookKey: string,
+	exceptId?: ObjectId
+) => ({
+	$or: [{ nameKey }, { nameLookKey }],
+	...(exceptId ? { _id: { $ne: exceptId } } : {}),
+});
 
 /** Map an E11000 on guilds / guild_members to its domain error. */
 export function mapDuplicate(error: unknown): unknown {
@@ -272,10 +379,10 @@ export function mapDuplicate(error: unknown): unknown {
 		return error;
 	}
 	const field = duplicateField(error);
-	if (field === "tag") {
+	if (field === "tag" || field === "tagLookKey") {
 		return tagTaken();
 	}
-	if (field === "nameKey") {
+	if (field === "nameKey" || field === "nameLookKey") {
 		return nameTaken();
 	}
 	if (field === "userId") {

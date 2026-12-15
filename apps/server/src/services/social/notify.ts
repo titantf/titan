@@ -1,6 +1,5 @@
 // Notifications + @mentions for the activity feed.
-import type { mongoose } from "@hype/db";
-import { NotificationModel, ProfileModel } from "@hype/db";
+import { type mongoose, NotificationModel, ProfileModel } from "@hype/db";
 
 type Id = string | mongoose.Types.ObjectId;
 
@@ -36,9 +35,9 @@ export async function notify(
 }
 
 /** Legacy mention regex: /(^|[^a-z0-9_])@([a-z0-9_]+)/i. */
-const MENTION_RE = /(?<lead>^|[^a-z0-9_])@(?<handle>[a-z0-9_]+)/giu;
-const STEAMID64_RE = /^7656\d{13}$/u;
-const DIGITS_RE = /^\d+$/u;
+const MENTION_RE = /(^|[^a-z0-9_])@([a-z0-9_]+)/gi;
+const STEAMID64_RE = /^7656\d{13}$/;
+const DIGITS_RE = /^\d+$/;
 /** Bound the fan-out (legacy had none). */
 export const MAX_MENTIONS = 10;
 

@@ -4,8 +4,7 @@
 // attempt, and retire it on final answers. Requests are let through to the
 // real API with `route.fetch()` and the answer is replaced, so the server
 // state is real.
-import type { Page, Route } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, type Route, test } from "@playwright/test";
 
 import { me, openSession, runId } from "./helpers";
 
@@ -63,7 +62,7 @@ test("cart: a lost checkout ack refetches the cart, and a changed cart never rep
 	const before = await me(api);
 
 	await page.goto("/cart");
-	const checkoutButton = page.getByRole("button", { name: /^Checkout \(/u });
+	const checkoutButton = page.getByRole("button", { name: /^Checkout \(/ });
 	await expect(checkoutButton).toBeEnabled();
 
 	const keys: string[] = [];
@@ -109,7 +108,7 @@ test("cart: a lost checkout ack refetches the cart, and a changed cart never rep
 	const request = page.waitForRequest((r) =>
 		r.url().endsWith("/api/commerce/cart/checkout")
 	);
-	await page.getByRole("button", { name: /^Checkout \(/u }).click();
+	await page.getByRole("button", { name: /^Checkout \(/ }).click();
 	const second = await checkout;
 	const secondKey = (await request).headers()["idempotency-key"];
 	expect(secondKey).toBeTruthy();
@@ -175,7 +174,7 @@ test("shop: a final 409 retires the attempt key, so the next Buy now is a new pu
 	await page.goto("/shop");
 	await page.getByRole("textbox", { name: "Search items" }).fill("Sandvich");
 	await page
-		.getByRole("button", { name: /Sandvich/u })
+		.getByRole("button", { name: /Sandvich/ })
 		.first()
 		.click();
 	const dialog = page.getByRole("dialog");
@@ -199,12 +198,12 @@ test("shop: a final 409 retires the attempt key, so the next Buy now is a new pu
 			}),
 		{ times: 1 }
 	);
-	await dialog.getByRole("button", { name: /Buy now/u }).click();
-	await expect(page.getByText(/already went through/u)).toBeVisible();
+	await dialog.getByRole("button", { name: /Buy now/ }).click();
+	await expect(page.getByText(/already went through/)).toBeVisible();
 	const bought = page.waitForResponse((r) =>
 		r.url().endsWith("/api/commerce/shop/buy")
 	);
-	await dialog.getByRole("button", { name: /Buy now/u }).click();
+	await dialog.getByRole("button", { name: /Buy now/ }).click();
 	expect((await bought).status()).toBe(200);
 	expect(keys).toHaveLength(2);
 	expect(keys[1]).not.toBe(keys[0]);
@@ -221,12 +220,12 @@ test("an ended session shows one sign-in toast and the shell signs out", async (
 	).toHaveCount(0);
 	await page.getByRole("textbox", { name: "Search items" }).fill("Sandvich");
 	await page
-		.getByRole("button", { name: /Sandvich/u })
+		.getByRole("button", { name: /Sandvich/ })
 		.first()
 		.click();
 	const buyNow = page
 		.getByRole("dialog")
-		.getByRole("button", { name: /Buy now/u });
+		.getByRole("button", { name: /Buy now/ });
 	await expect(buyNow).toBeEnabled();
 	// The session ends while the page is open (expiry, sign-out elsewhere).
 	await context.clearCookies();
@@ -249,5 +248,5 @@ test("an ended session shows one sign-in toast and the shell signs out", async (
 	await expect(
 		page.getByRole("link", { name: "Sign in with Steam" }).first()
 	).toBeVisible();
-	await expect(page.getByRole("button", { name: /^Credits:/u })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /^Credits:/ })).toHaveCount(0);
 });

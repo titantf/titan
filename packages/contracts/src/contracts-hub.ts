@@ -124,8 +124,15 @@ export type LawRule = z.infer<typeof LawRuleSchema>;
 export const ContractCategorySchema = z.enum(CONTRACT_CATEGORIES);
 export const ClassTierSchema = z.enum(CLASS_TIERS);
 
-/** job, side, class: contracts (one at a time). quest: a Titan Law quest (up to 5). */
-export const ContractKindSchema = z.enum([...CONTRACT_CATEGORIES, "quest"]);
+/**
+ * job, side, class: contracts (one at a time). quest: a Titan Law quest (up
+ * to 5). challenge: a challenge pack (its challenges are the tasks).
+ */
+export const ContractKindSchema = z.enum([
+	...CONTRACT_CATEGORIES,
+	"quest",
+	"challenge",
+]);
 export type ContractKind = z.infer<typeof ContractKindSchema>;
 
 /**
@@ -165,6 +172,8 @@ export const RewardKindSchema = z.enum([
 	"battlepassXp",
 	"luckycoins",
 	"item",
+	/** Months of Titan Plus (31 days each). */
+	"plus",
 ]);
 export type RewardKind = z.infer<typeof RewardKindSchema>;
 
@@ -304,6 +313,14 @@ export type HubDropResult = z.infer<typeof HubDropResultSchema>;
 
 /** Answer of the quest pin and report actions: the hub after the change. */
 export const HubResultSchema = z.object({ hub: ContractsHubSchema });
+
+/** A challenge pack started, resumed or dropped from the hub. */
+export const HubPackResultSchema = z.object({
+	hub: ContractsHubSchema,
+	name: z.string(),
+	status: z.enum(["accepted", "reenabled", "disabled"]),
+});
+export type HubPackResult = z.infer<typeof HubPackResultSchema>;
 export type HubResult = z.infer<typeof HubResultSchema>;
 
 /**

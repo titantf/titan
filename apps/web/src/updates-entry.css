@@ -1,0 +1,241 @@
+/*
+ * The entry page of the Updates hub (/updates/<slug>): hero, body, contents,
+ * source and the older and newer links. The kind colours and the hub live in
+ * updates.css; this file uses the same --upd variables.
+ */
+@layer components {
+	/* ---------- Entry page ---------- */
+
+	/* The shared detail hero (components/site/detail-hero.tsx) on every record
+	   page: a wash of the accent colour, no border. */
+	.upd-hero {
+		--upd-hero-bg: linear-gradient(
+			160deg,
+			color-mix(in oklab, var(--upd) var(--upd-stub-share), var(--card)) 0%,
+			color-mix(in oklab, var(--upd) var(--upd-wash-share), var(--card)) 45%,
+			var(--card) 100%
+		);
+		position: relative;
+		overflow: hidden;
+		background: var(--upd-hero-bg);
+		border-radius: 1.25rem;
+	}
+	.upd-hero[data-major] {
+		--upd-hero-bg:
+			repeating-linear-gradient(
+				-45deg,
+				color-mix(in oklab, var(--upd) 10%, transparent) 0 18px,
+				transparent 18px 36px
+			),
+			linear-gradient(
+				160deg,
+				color-mix(in oklab, var(--upd) 62%, var(--card)) 0%,
+				color-mix(in oklab, var(--upd) 30%, var(--card)) 45%,
+				color-mix(in oklab, var(--upd) 10%, var(--card)) 100%
+			);
+	}
+	/* With a picture: the picture fills the hero over the wash (which shows if
+	   the picture fails), the text sits on a scrim of the page colour. */
+	.upd-hero[data-cover] {
+		background:
+			var(--upd-cover) center / cover no-repeat,
+			var(--upd-hero-bg);
+	}
+	.upd-hero-scrim {
+		background: linear-gradient(
+			to top,
+			var(--background) 0%,
+			color-mix(in oklab, var(--background) 88%, transparent) 55%,
+			color-mix(in oklab, var(--background) 20%, transparent) 100%
+		);
+	}
+	.upd-hero-date {
+		color: var(--upd-text);
+	}
+	.upd-hero[data-major] .upd-hero-date {
+		color: inherit;
+	}
+
+	/* The body: a reading measure, tables that scroll on their own. */
+	.upd-body h2 {
+		scroll-margin-top: 5rem;
+	}
+	.upd-body h2::before {
+		display: block;
+		width: 2rem;
+		height: 0.25rem;
+		margin-bottom: 0.625rem;
+		content: "";
+		background: var(--upd);
+		border-radius: 999px;
+	}
+	.upd-body table {
+		display: block;
+		max-width: 100%;
+		overflow-x: auto;
+	}
+	.upd-body img:not(.emote) {
+		max-width: 100%;
+		height: auto;
+	}
+	.upd-body a {
+		overflow-wrap: anywhere;
+	}
+	/* Server addresses and commands: a fill block in the page face, wrapped. */
+	.upd-body pre,
+	.upd-body code {
+		font-family: inherit;
+	}
+	.upd-body pre {
+		overflow-wrap: anywhere;
+		white-space: pre-wrap;
+	}
+
+	.upd-toc-link {
+		display: block;
+		padding: 0.3rem 0.625rem;
+		font-size: 0.8125rem;
+		line-height: 1.35;
+		color: var(--muted-foreground);
+		border-radius: 0.375rem;
+		transition:
+			background-color 150ms ease,
+			color 150ms ease;
+	}
+	.upd-toc-link:hover {
+		color: var(--foreground);
+		background: var(--tint);
+	}
+}
+
+/* Steam quotes hold long lists (item tables, server lists): a quiet fill
+   in the reading face, upright (outside the layer, so it wins over the
+   prose italic), so a page of them stays readable. */
+.upd-body blockquote {
+	padding: 0.75rem 1rem;
+	font-style: normal;
+	color: inherit;
+	overflow-wrap: anywhere;
+	quotes: none;
+	background: var(--tint);
+	border-inline-start: 0;
+	border-radius: 0.75rem;
+}
+.upd-body blockquote p::before,
+.upd-body blockquote p::after {
+	content: none;
+}
+.upd-body blockquote > :first-child {
+	margin-top: 0;
+}
+.upd-body blockquote > :last-child {
+	margin-bottom: 0;
+}
+
+/* A video its host will not let us embed: a link card to the video's own
+   page, its picture on the left (on top on a phone) over a wash of the
+   kind's colour that shows when there is no picture. Outside the layer, so
+   the prose link colour and underline do not reach it. */
+.upd-body .upd-video-card {
+	display: flex;
+	flex-direction: column;
+	margin-block: 1.5rem;
+	overflow: hidden;
+	color: inherit;
+	text-decoration: none;
+	background: color-mix(in oklab, var(--upd) 12%, var(--card));
+	border-radius: 1rem;
+	transition: background-color 150ms ease;
+}
+.upd-body .upd-video-card:hover {
+	background: color-mix(in oklab, var(--upd) 20%, var(--card));
+}
+.upd-body .upd-video-card:focus-visible {
+	outline: 2px solid var(--upd);
+	outline-offset: 3px;
+}
+.upd-video-thumb {
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	aspect-ratio: 16 / 9;
+	background: linear-gradient(
+		160deg,
+		color-mix(in oklab, var(--upd) 62%, var(--card)) 0%,
+		color-mix(in oklab, var(--upd) 24%, var(--card)) 100%
+	);
+}
+.upd-video-card[data-thumb] .upd-video-thumb {
+	background:
+		var(--upd-thumb) center / cover no-repeat,
+		linear-gradient(
+			160deg,
+			color-mix(in oklab, var(--upd) 62%, var(--card)) 0%,
+			color-mix(in oklab, var(--upd) 24%, var(--card)) 100%
+		);
+}
+.upd-video-play {
+	display: grid;
+	place-items: center;
+	width: 3.5rem;
+	height: 3.5rem;
+	color: #fff;
+	background: color-mix(in oklab, var(--upd) 85%, #000);
+	border-radius: 999px;
+	box-shadow: 0 6px 20px rgb(0 0 0 / 0.35);
+	transition: transform 150ms ease;
+}
+.upd-video-play svg {
+	width: 1.5rem;
+	height: 1.5rem;
+	margin-left: 0.15rem;
+}
+.upd-video-card:hover .upd-video-play {
+	transform: scale(1.08);
+}
+.upd-video-text {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem;
+	justify-content: center;
+	padding: 1rem 1.25rem 1.125rem;
+}
+.upd-video-title {
+	display: inline-flex;
+	gap: 0.375rem;
+	align-items: center;
+	font-size: 1.0625rem;
+	font-weight: 600;
+	line-height: 1.3;
+	color: var(--upd-text, inherit);
+}
+.upd-video-title svg {
+	width: 1rem;
+	height: 1rem;
+}
+.upd-video-note {
+	font-size: 0.875rem;
+	line-height: 1.45;
+	color: var(--muted-foreground);
+}
+@media (min-width: 40rem) {
+	.upd-body .upd-video-card {
+		flex-direction: row;
+		align-items: stretch;
+	}
+	.upd-video-thumb {
+		width: 44%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.upd-toc-link,
+	.upd-body .upd-video-card,
+	.upd-video-play {
+		transition: none;
+	}
+	.upd-video-card:hover .upd-video-play {
+		transform: none;
+	}
+}

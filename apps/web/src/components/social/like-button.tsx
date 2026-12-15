@@ -3,13 +3,12 @@
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
-import type { Ref } from "react";
-import { useImperativeHandle, useState } from "react";
+import { type Ref, useImperativeHandle, useState } from "react";
 
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatCompact } from "@/lib/format";
+import { formatCompact, formatNumberFull } from "@/lib/format";
 
 import { errorToast, rewardToast } from "./feedback";
 import { LikeHeart } from "./like-heart";
@@ -17,6 +16,7 @@ import type { DailyReward } from "./types";
 
 /** A small like shows no count at zero. */
 const compactOrNothing = (n: number) => (n > 0 ? formatCompact(n) : "");
+const fullOrNothing = (n: number) => (n > 0 ? formatNumberFull(n) : "");
 
 /** Likes from outside the button (a double tap on the post). */
 export interface LikeControl {
@@ -120,6 +120,7 @@ export function LikeButton({
 			<RollingNumber
 				className={cn(lg && "text-muted-foreground")}
 				format={lg ? formatCompact : compactOrNothing}
+				full={lg ? formatNumberFull : fullOrNothing}
 				value={state.count}
 			/>
 		</Button>

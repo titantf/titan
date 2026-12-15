@@ -1,7 +1,8 @@
-import type { Compare, ListOption } from "@hype/contracts/list-options";
 import {
 	byText,
 	byValue,
+	type Compare,
+	type ListOption,
 	pickOption,
 	sortRows,
 } from "@hype/contracts/list-options";
@@ -60,7 +61,7 @@ function yearOf(card: DatedCard): string {
 	return String(new Date(card.publishedAt).getUTCFullYear());
 }
 
-const YEAR_RE = /^20\d{2}$/u;
+const YEAR_RE = /^20\d{2}$/;
 
 /**
  * The year filter's choices, newest first: the years that have posts, plus

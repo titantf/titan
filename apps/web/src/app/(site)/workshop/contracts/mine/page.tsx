@@ -3,12 +3,11 @@ import type { PlayerContractMine } from "@hype/contracts/player-contracts";
 import { buttonVariants } from "@hype/ui/components/button";
 import type { Metadata } from "next";
 import Link from "next/link";
-
+import { Credits, Num } from "@/components/core/num";
 import { JobCard } from "@/components/player-contracts/job-card";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
-import { formatCredits } from "@/lib/format";
 
 export const metadata: Metadata = { title: "My jobs" };
 
@@ -19,15 +18,15 @@ export default async function MyJobsPage() {
 		{ callbackURL: "/workshop/contracts/mine" }
 	);
 	const stats = [
-		["Funded", formatCredits(mine.stats.fundedCents)],
-		["Paid to players", formatCredits(mine.stats.paidCents)],
-		["Refunded", formatCredits(mine.stats.refundedCents)],
-		["Fees", formatCredits(mine.stats.feesCents)],
-		["Completions", String(mine.stats.completions)],
+		["Funded", mine.stats.fundedCents, "credits"],
+		["Paid to players", mine.stats.paidCents, "credits"],
+		["Refunded", mine.stats.refundedCents, "credits"],
+		["Fees", mine.stats.feesCents, "credits"],
+		["Completions", mine.stats.completions, "count"],
 	] as const;
 	return (
 		<PageContainer className="max-w-7xl">
-			<BackLink href="/workshop/contracts">Player Jobs</BackLink>
+			<BackLink href="/workshop/contracts">Player jobs</BackLink>
 			<PageHeader
 				actions={
 					mine.author.eligibility.ok ? (
@@ -45,15 +44,21 @@ export default async function MyJobsPage() {
 			/>
 			<div className="space-y-4">
 				<div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-					{stats.map(([label, value]) => (
-						<div className="bg-card rounded-lg px-3 py-2" key={label}>
+					{stats.map(([label, value, kind]) => (
+						<div className="rounded-lg bg-card px-3 py-2" key={label}>
 							<p className="text-muted-foreground text-xs">{label}</p>
-							<p className="font-semibold">{value}</p>
+							<p className="font-semibold">
+								{kind === "credits" ? (
+									<Credits cents={value} />
+								) : (
+									<Num value={value} />
+								)}
+							</p>
 						</div>
 					))}
 				</div>
 				{mine.author.eligibility.ok ? null : (
-					<div className="bg-muted/50 rounded-xl p-4 text-sm">
+					<div className="rounded-xl bg-muted/50 p-4 text-sm">
 						<p className="font-medium">You cannot post a job yet</p>
 						<ul className="text-muted-foreground">
 							{mine.author.eligibility.reasons.map((r) => (
@@ -63,7 +68,7 @@ export default async function MyJobsPage() {
 					</div>
 				)}
 				{mine.items.length === 0 ? (
-					<p className="bg-muted/40 text-muted-foreground rounded-xl p-6 text-center text-sm">
+					<p className="rounded-xl bg-muted/40 p-6 text-center text-muted-foreground text-sm">
 						You have not posted a job yet.
 					</p>
 				) : (
@@ -71,10 +76,10 @@ export default async function MyJobsPage() {
 						{mine.items.map((job) => (
 							<div className="space-y-1" key={job.id}>
 								<JobCard job={job} />
-								<p className="text-muted-foreground px-1 text-xs">
-									In escrow {formatCredits(job.ledger.escrowCents)}, paid{" "}
-									{formatCredits(job.ledger.paidCents)}, refunded{" "}
-									{formatCredits(job.ledger.refundedCents)}
+								<p className="px-1 text-muted-foreground text-xs">
+									In escrow <Credits cents={job.ledger.escrowCents} />, paid{" "}
+									<Credits cents={job.ledger.paidCents} />, refunded{" "}
+									<Credits cents={job.ledger.refundedCents} />
 								</p>
 							</div>
 						))}

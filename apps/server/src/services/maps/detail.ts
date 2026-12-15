@@ -9,15 +9,17 @@ import type { Types } from "mongoose";
 
 import { cached } from "../stats/cache";
 import { loadPeople } from "./detail-people";
-import type { PlayNumbers } from "./detail-play";
-import { loadPlayNumbers } from "./detail-play";
-import type { RecordParts } from "./detail-record";
-import { loadRecordParts } from "./detail-record";
+import { loadPlayNumbers, type PlayNumbers } from "./detail-play";
+import { loadRecordParts, type RecordParts } from "./detail-record";
 import { readHeat } from "./heat";
 import { mapKey } from "./keys";
 import { liveMapCounts, mapCatalog, toSummary } from "./list";
-import type { LibraryMap, LiveCounts, MapEntryFacts } from "./list-sources";
-import { loadEntryFacts } from "./list-sources";
+import {
+	type LibraryMap,
+	type LiveCounts,
+	loadEntryFacts,
+	type MapEntryFacts,
+} from "./list-sources";
 
 /** Cache keys of the map pages (`clearCache(MAP_DETAIL_CACHE)` drops them). */
 export const MAP_DETAIL_CACHE = "maps:detail:";

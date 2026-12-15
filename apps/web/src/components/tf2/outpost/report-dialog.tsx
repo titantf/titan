@@ -3,10 +3,10 @@
 // Report a trade or a comment to the moderators: one reason, and the
 // reporter's own words if they have any.
 
-import type { ReportInput } from "@hype/contracts/tf2-trading";
 import {
 	MAX_REPORT_DETAILS,
 	REPORT_REASONS,
+	type ReportInput,
 } from "@hype/contracts/tf2-trading";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -78,7 +78,7 @@ export function ReportDialog({
 				<div className="flex flex-wrap gap-1.5">
 					{REPORT_REASONS.map((id) => (
 						<Choice
-							className="h-9 px-3 text-sm font-medium"
+							className="h-9 px-3 font-medium text-sm"
 							key={id}
 							on={reason === id}
 							onClick={() => setReason(id)}

@@ -10,7 +10,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { BriefcaseIcon, HammerIcon, PlusIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
-
+import { Num } from "@/components/core/num";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import {
 	ON_MEDIA_BADGE,
@@ -26,7 +26,6 @@ import {
 	WorkshopToolbar,
 } from "@/components/workshop/workshop-filters";
 import { apiGet, apiGetPublic } from "@/lib/api";
-import { formatNumber } from "@/lib/format";
 
 export const metadata: Metadata = {
 	description:
@@ -99,7 +98,7 @@ export default async function WorkshopPage({
 							href="/workshop/contracts"
 						>
 							<BriefcaseIcon />
-							Player Jobs
+							Player jobs
 						</Link>
 						<Link className={cn(buttonVariants())} href="/workshop/new">
 							<PlusIcon />
@@ -116,7 +115,7 @@ export default async function WorkshopPage({
 					{list.items.length === 0 ? (
 						<Empty className="border">
 							<EmptyHeader>
-								<HammerIcon className="text-muted-foreground mx-auto size-8" />
+								<HammerIcon className="mx-auto size-8 text-muted-foreground" />
 								<EmptyTitle>No Submissions</EmptyTitle>
 								<EmptyDescription>
 									Nothing matches these filters yet.
@@ -127,11 +126,11 @@ export default async function WorkshopPage({
 						<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
 							{list.items.map((item) => (
 								<Link
-									className="group bg-card hover:bg-tint-strong overflow-hidden rounded-xl border transition-colors"
+									className="group overflow-hidden rounded-xl border bg-card transition-colors hover:bg-tint-strong"
 									href={`/workshop/${item.id}`}
 									key={item.id}
 								>
-									<div className="bg-muted relative aspect-square">
+									<div className="relative aspect-square bg-muted">
 										{item.thumbnail ? (
 											// biome-ignore lint/performance/noImgElement: arbitrary user-provided image hosts
 											<img
@@ -143,7 +142,7 @@ export default async function WorkshopPage({
 												width={200}
 											/>
 										) : (
-											<HammerIcon className="text-muted-foreground absolute inset-0 m-auto size-8" />
+											<HammerIcon className="absolute inset-0 m-auto size-8 text-muted-foreground" />
 										)}
 										<div className="absolute top-2 left-2 flex gap-1">
 											{item.result === "pending" ? null : (
@@ -157,15 +156,15 @@ export default async function WorkshopPage({
 										</div>
 									</div>
 									<div className="space-y-1 p-3">
-										<h2 className="truncate text-sm font-medium">
+										<h2 className="truncate font-medium text-sm">
 											{item.title}
 										</h2>
 										<Stars stars={item.rating.stars} />
-										<p className="text-muted-foreground truncate text-xs">
+										<p className="truncate text-muted-foreground text-xs">
 											{item.type}
 											{item.subtitle ? `, ${item.subtitle}` : ""}
 										</p>
-										<p className="text-muted-foreground truncate text-xs">
+										<p className="truncate text-muted-foreground text-xs">
 											by {item.author.name}
 										</p>
 									</div>
@@ -173,10 +172,10 @@ export default async function WorkshopPage({
 							))}
 						</div>
 					)}
-					<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
+					<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
 						<span>
-							Showing {formatNumber(from)}–{formatNumber(to)} of{" "}
-							{formatNumber(list.total)} submissions
+							Showing <Num value={from} />–<Num value={to} /> of{" "}
+							<Num value={list.total} /> submissions
 						</span>
 						{list.pages > 1 ? (
 							<div className="flex gap-2">

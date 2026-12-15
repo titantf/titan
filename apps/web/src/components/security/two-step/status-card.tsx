@@ -30,23 +30,23 @@ function StepTile({
 				"flex items-start gap-3 rounded-lg p-3",
 				on
 					? "bg-tint"
-					: "border-muted-foreground/60 border border-dashed bg-transparent"
+					: "border border-muted-foreground/60 border-dashed bg-transparent"
 			)}
 		>
 			<span
 				aria-hidden="true"
 				className={cn(
-					"font-display flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-extrabold tabular-nums",
+					"flex size-7 shrink-0 items-center justify-center rounded-full font-display font-extrabold text-sm tabular-nums",
 					on
 						? "bg-brand text-brand-foreground"
-						: "border-muted-foreground/60 text-muted-foreground border border-dashed"
+						: "border border-muted-foreground/60 border-dashed text-muted-foreground"
 				)}
 			>
 				{n}
 			</span>
 			<div className="min-w-0 flex-1 space-y-0.5">
 				<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-					<p className="text-sm font-medium">{title}</p>
+					<p className="font-medium text-sm">{title}</p>
 					<Badge variant={on ? "secondary" : "outline"}>{badge}</Badge>
 				</div>
 				<p className="text-muted-foreground text-xs">{note}</p>
@@ -76,7 +76,7 @@ export function StatusCard({
 	return (
 		<section
 			aria-labelledby="two-step-title"
-			className="bg-card space-y-4 rounded-xl p-4 sm:p-5"
+			className="space-y-4 rounded-xl bg-card p-4 sm:p-5"
 		>
 			<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
 				<div className="flex items-center gap-4 sm:contents">
@@ -86,12 +86,12 @@ export function StatusCard({
 					/>
 					<div className="min-w-0 flex-1 space-y-1">
 						<h2
-							className="text-muted-foreground text-sm font-medium"
+							className="font-medium text-muted-foreground text-sm"
 							id="two-step-title"
 						>
 							Two-step verification
 						</h2>
-						<p className="font-display text-5xl leading-[0.9] font-extrabold uppercase">
+						<p className="font-display font-extrabold text-5xl uppercase leading-[0.9]">
 							{enabled ? "On" : "Off"}
 						</p>
 					</div>
@@ -114,7 +114,7 @@ export function StatusCard({
 					</div>
 				) : (
 					<Button
-						className="bg-brand text-brand-foreground hover:bg-brand/90 h-11 rounded-full px-5 text-[15px] font-bold"
+						className="h-11 rounded-full bg-brand px-5 font-bold text-[15px] text-brand-foreground hover:bg-brand/90"
 						disabled={starting}
 						onClick={onStart}
 					>

@@ -1,7 +1,11 @@
 // Shared helpers of the store game domain: item lookup inside the event
 // transaction and the `StoreItemRef` shape returned to the plugin.
-import type { mongoose, StoreItem } from "@hype/db";
-import { InventoryItemModel, StoreItemModel } from "@hype/db";
+import {
+	InventoryItemModel,
+	type mongoose,
+	type StoreItem,
+	StoreItemModel,
+} from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
 import type { GrantedItem, StoreItemRef } from "@hype/game-contract";
 import { cleanItemName } from "../../commerce/items";
@@ -11,7 +15,7 @@ import type { ObjectId } from "../core/types";
 
 export type StoreItemDoc = StoreItem & { _id: ObjectId };
 
-const LEGACY_ID_RE = /^\d{1,10}$/u;
+const LEGACY_ID_RE = /^\d{1,10}$/;
 
 /** Mongo filter of an `itemRef` (StoreItem `_id` or legacy id). */
 export function itemRefFilter(ref: string): Record<string, unknown> {

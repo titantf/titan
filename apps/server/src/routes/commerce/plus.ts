@@ -5,8 +5,14 @@ import {
 	checkoutResponseSchema,
 } from "@hype/contracts/commerce";
 import { Hono } from "hono";
-import type { AppEnv } from "../../lib/http";
-import { currentUser, rateLimit, requireUser, validate } from "../../lib/http";
+
+import {
+	type AppEnv,
+	currentUser,
+	rateLimit,
+	requireUser,
+	validate,
+} from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { startCheckout } from "../../services/commerce/checkout";

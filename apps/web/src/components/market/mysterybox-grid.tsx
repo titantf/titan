@@ -14,12 +14,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
-
 import { UserChip } from "./item-tile";
 import { RevealDialog } from "./mysterybox-dialogs";
 import { BoxArt } from "./mysterybox-pack";
@@ -68,7 +68,7 @@ export function MysteryboxGrid({
 	return (
 		<div className="space-y-3">
 			<a
-				className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
+				className="inline-flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground"
 				href="https://universe.titan.tf/items/black-market/mystery-boxes"
 				rel="noopener noreferrer"
 				target="_blank"
@@ -106,14 +106,14 @@ export function MysteryboxGrid({
 						const own = myId === box.seller.userId;
 						return (
 							<div
-								className="box-card arcade-row-in bg-muted/40 flex flex-col gap-3 rounded-2xl p-3"
+								className="box-card arcade-row-in flex flex-col gap-3 rounded-2xl bg-muted/40 p-3"
 								key={box.id}
 							>
 								<div className="flex gap-3">
 									<BoxArt shaking={buy.isPending && buy.variables === box.id} />
 									<div className="min-w-0 flex-1 space-y-1">
 										<p className="truncate font-medium">{box.name}</p>
-										<div className="text-muted-foreground flex items-center gap-2 text-xs">
+										<div className="flex items-center gap-2 text-muted-foreground text-xs">
 											<UserChip user={box.seller} />
 											<span>·</span>
 											<span>
@@ -126,7 +126,7 @@ export function MysteryboxGrid({
 									</div>
 								</div>
 								{box.message ? (
-									<p className="text-muted-foreground line-clamp-3 text-sm whitespace-pre-line">
+									<p className="line-clamp-3 whitespace-pre-line text-muted-foreground text-sm">
 										{box.message}
 									</p>
 								) : null}
@@ -145,7 +145,7 @@ export function MysteryboxGrid({
 											<span className="inline-flex items-center">
 												Buy (
 												<CreditsIcon className="mx-0.5 size-3.5 scale-100" />
-												{formatCredits(box.price)})
+												<Credits cents={box.price} />)
 											</span>
 										</ConfirmButton>
 									) : (
@@ -159,7 +159,7 @@ export function MysteryboxGrid({
 											<span className="inline-flex items-center">
 												Login to Buy (
 												<CreditsIcon className="mx-0.5 size-3.5 scale-100" />
-												{formatCredits(box.price)})
+												<Credits cents={box.price} />)
 											</span>
 										</Link>
 									)}

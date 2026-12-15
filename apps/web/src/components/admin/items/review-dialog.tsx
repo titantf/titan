@@ -1,9 +1,9 @@
 "use client";
 
-import type { StaffItemFieldChange } from "@hype/contracts/staff-item-registry";
 import {
 	formatStaffItemValue,
 	STAFF_ITEM_FIELD_BY_KEY,
+	type StaffItemFieldChange,
 } from "@hype/contracts/staff-item-registry";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
@@ -17,8 +17,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { Field, FieldLabel } from "@hype/ui/components/field";
 import { Textarea } from "@hype/ui/components/textarea";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -50,7 +49,7 @@ function ConfirmRow({
 	error: ReactNode;
 }) {
 	return (
-		<div className="bg-warning/15 rounded-lg p-3">
+		<div className="rounded-lg bg-warning/15 p-3">
 			<div className="flex items-start gap-2.5">
 				<Checkbox
 					checked={checked}
@@ -144,11 +143,11 @@ export function ReviewDialog({
 								: "Check what changes. It applies to the shop and the game at once."}
 						</DialogDescription>
 					</DialogHeader>
-					<div className="bg-tint rounded-lg p-3">
+					<div className="rounded-lg bg-tint p-3">
 						<table className="w-full text-sm">
 							<caption className="sr-only">Changed fields</caption>
 							<thead>
-								<tr className="text-muted-foreground text-left text-xs">
+								<tr className="text-left text-muted-foreground text-xs">
 									<th className="pb-1 font-normal" scope="col">
 										Field
 									</th>
@@ -169,11 +168,11 @@ export function ReviewDialog({
 											{STAFF_ITEM_FIELD_BY_KEY[change.field].label}
 										</th>
 										{creating ? null : (
-											<td className="text-muted-foreground py-0.5 pr-3 break-all tabular-nums">
+											<td className="break-all py-0.5 pr-3 text-muted-foreground tabular-nums">
 												{formatStaffItemValue(change.field, change.before)}
 											</td>
 										)}
-										<td className="py-0.5 break-all tabular-nums">
+										<td className="break-all py-0.5 tabular-nums">
 											{formatStaffItemValue(change.field, change.after)}
 										</td>
 									</tr>
@@ -218,7 +217,7 @@ export function ReviewDialog({
 						</ConfirmRow>
 					) : null}
 					{pendingSubmission ? (
-						<div className="bg-tint flex items-start gap-2.5 rounded-lg p-3">
+						<div className="flex items-start gap-2.5 rounded-lg bg-tint p-3">
 							<Checkbox
 								checked={accept}
 								className="mt-0.5"
@@ -253,7 +252,7 @@ export function ReviewDialog({
 					) : null}
 					{notice ? (
 						<p
-							className="bg-destructive/14 text-destructive rounded-lg p-3 text-sm"
+							className="rounded-lg bg-destructive/14 p-3 text-destructive text-sm"
 							role="alert"
 						>
 							{notice}

@@ -5,15 +5,13 @@ import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { RepeatIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
+import { Credits, Num } from "@/components/core/num";
 import { HistoryTileLink } from "@/components/items/history/history-link";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
-import { formatCredits, formatNumber } from "@/lib/format";
 import { MiniItem, UserChip } from "./item-tile";
 import { acceptSummary } from "./offer-summary";
 import type { OfferSide, TradeOffer, TradeStatus } from "./types";
@@ -59,26 +57,20 @@ function SideColumn({
 	return (
 		<div className="min-w-0 flex-1 space-y-2">
 			<div className="flex items-center justify-between gap-2">
-				<Link
-					className="min-w-0 text-sm hover:underline"
-					href={`/u/${side.user.steamId}` as Route}
-					prefetch={false}
-				>
-					<UserChip user={side.user} />
-				</Link>
-				<span className="text-muted-foreground shrink-0 text-xs">{label}</span>
+				<UserChip className="min-w-0 text-sm" user={side.user} />
+				<span className="shrink-0 text-muted-foreground text-xs">{label}</span>
 			</div>
 			<div className="flex min-h-12 flex-wrap gap-1.5">
 				{side.credits > 0 ? (
 					<span className="inline-flex h-10 items-center gap-1 rounded-md border px-2 font-mono text-xs">
 						<CreditsIcon className="size-3.5" />
-						{formatCredits(side.credits)}
+						<Credits cents={side.credits} />
 					</span>
 				) : null}
 				{side.gems > 0 ? (
 					<span className="inline-flex h-10 items-center gap-1 rounded-md border px-2 font-mono text-xs">
 						<GemsIcon className="size-3.5" />
-						{formatNumber(side.gems)} Gems
+						<Num value={side.gems} /> Gems
 					</span>
 				) : null}
 				{side.items.map((entry) => (
@@ -143,12 +135,12 @@ export function OfferCard({
 		<article className="rounded-lg border" id={`trade-${offer.id}`}>
 			<header className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
 				<div className="flex min-w-0 items-center gap-2 text-sm">
-					<RepeatIcon className="text-muted-foreground size-4 shrink-0" />
+					<RepeatIcon className="size-4 shrink-0 text-muted-foreground" />
 					<span className="font-medium">
 						{offer.role === "sender" ? "To" : "From"}{" "}
 						<Highlight text={theirs.user.name} words={words} />
 					</span>
-					<span className="text-muted-foreground font-mono text-xs">
+					<span className="font-mono text-muted-foreground text-xs">
 						#{offer.ref}
 					</span>
 					<Badge variant={STATUS_VARIANT[offer.status]}>
@@ -212,12 +204,12 @@ export function OfferCard({
 			</header>
 			<div className="flex flex-col gap-4 p-3 sm:flex-row">
 				<SideColumn gives label="You give" side={mine} />
-				<div className="bg-border hidden w-px sm:block" />
+				<div className="hidden w-px bg-border sm:block" />
 				<SideColumn gives={false} label="You get" side={theirs} />
 			</div>
 			<footer className="border-t px-3 py-2 text-sm">
 				{offer.message ? (
-					<p className="break-words whitespace-pre-line">
+					<p className="whitespace-pre-line break-words">
 						<Highlight text={offer.message} words={words} />
 					</p>
 				) : (

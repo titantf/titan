@@ -1,5 +1,6 @@
 "use client";
 
+import { ColorPicker } from "@hype/ui/components/color-picker";
 import { Label } from "@hype/ui/components/label";
 import { cn } from "@hype/ui/lib/utils";
 import { TriangleAlertIcon } from "lucide-react";
@@ -39,8 +40,8 @@ export function SwatchRow({
 					aria-label={`${label}: ${swatch.name}`}
 					aria-pressed={selected === swatch.hex}
 					className={cn(
-						"ring-offset-background focus-visible:ring-ring size-7 rounded-full ring-offset-2 outline-none focus-visible:ring-3",
-						selected === swatch.hex && "ring-foreground ring-2"
+						"size-7 rounded-full outline-none ring-offset-2 ring-offset-background focus-visible:ring-3 focus-visible:ring-ring",
+						selected === swatch.hex && "ring-2 ring-foreground"
 					)}
 					key={swatch.hex}
 					onClick={() => onPick(swatch.hex)}
@@ -54,7 +55,7 @@ export function SwatchRow({
 }
 
 /**
- * One colour: the browser's colour picker, quick swatches, and a warning in
+ * One colour: the shared colour picker, quick swatches, and a warning in
  * words when the colour is hard to read on TF2's chat background.
  */
 export function ColorField({
@@ -76,13 +77,13 @@ export function ColorField({
 		<div className="grid gap-2">
 			<Label htmlFor={id}>{label}</Label>
 			<div className="flex flex-wrap items-center gap-3">
-				<input
-					aria-describedby={warning ? `${id}-warning` : undefined}
-					className="bg-tint focus-visible:ring-ring h-9 w-14 cursor-pointer rounded-lg p-1 outline-none focus-visible:ring-3"
+				<ColorPicker
+					className="h-9 w-14"
+					describedBy={warning ? `${id}-warning` : undefined}
 					id={id}
-					onChange={(event) => onChange(event.target.value.replace("#", ""))}
-					type="color"
-					value={`#${value}`}
+					label={label}
+					onValueChange={(hex) => onChange(hex.slice(1))}
+					value={value}
 				/>
 				<span className="text-muted-foreground text-sm uppercase tabular-nums">
 					#{value}
@@ -91,7 +92,7 @@ export function ColorField({
 			<SwatchRow label={label} onPick={onChange} selected={value} />
 			{warning ? (
 				<p
-					className="text-warning flex items-center gap-1.5 text-sm"
+					className="flex items-center gap-1.5 text-sm text-warning"
 					id={`${id}-warning`}
 					role="status"
 				>

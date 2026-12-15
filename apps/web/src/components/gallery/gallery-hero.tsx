@@ -3,7 +3,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
-import { formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
 
 export interface GalleryTab {
 	current: boolean;
@@ -37,7 +37,7 @@ export function GalleryHero({
 					<Link
 						aria-current={tab.current ? "page" : undefined}
 						className={cn(
-							"focus-visible:ring-ring inline-flex h-8 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2",
+							"inline-flex h-8 items-center gap-2 rounded-lg px-3 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
 							tab.current
 								? "bg-foreground text-background"
 								: "bg-tint text-foreground hover:bg-tint-strong"
@@ -48,13 +48,13 @@ export function GalleryHero({
 					>
 						{tab.title}
 						<span className="text-xs tabular-nums opacity-70">
-							{formatNumber(tab.total)}
+							<Num value={tab.total} />
 						</span>
 					</Link>
 				))}
 			</nav>
 			<h1
-				className="gallery-title font-display w-fit max-w-full text-[clamp(3.25rem,13.5vw,11rem)] leading-[0.95] font-extrabold text-balance uppercase"
+				className="gallery-title w-fit max-w-full text-balance font-display font-extrabold text-[clamp(3.25rem,13.5vw,11rem)] uppercase leading-[0.95]"
 				data-montage={montage ? "" : undefined}
 				style={
 					montage
@@ -64,7 +64,7 @@ export function GalleryHero({
 			>
 				{title}
 			</h1>
-			<div className="text-muted-foreground max-w-2xl space-y-1 text-[15px]">
+			<div className="max-w-2xl space-y-1 text-[15px] text-muted-foreground">
 				{children}
 			</div>
 		</header>

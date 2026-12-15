@@ -9,11 +9,11 @@ import { OptionSelect, SettingsCard } from "@/components/core/setting-controls";
 import { formatCredits } from "@/lib/format";
 
 import { RECOVERY_WAIT_DAYS, REMEMBER_DAYS } from "./prompt-state";
-import type { ProtectionChoices } from "./protection";
 import {
 	DEFAULT_PROTECTION,
 	FRESH_FOR_MS,
 	PROTECTION_ROWS,
+	type ProtectionChoices,
 	SALE_AMOUNTS,
 } from "./protection";
 
@@ -44,7 +44,7 @@ function CheckRow({
 	return (
 		<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
 			<div className="min-w-0 space-y-0.5">
-				<p className="text-sm font-medium">{label}</p>
+				<p className="font-medium text-sm">{label}</p>
 				<p className="text-muted-foreground text-xs">{why}</p>
 			</div>
 			{extra ? (
@@ -144,8 +144,8 @@ export function WhatChangesCard() {
 		<SettingsCard title="What changes when it is on">
 			{CHANGES.map((change) => (
 				<div className="space-y-0.5 py-3" key={change.label}>
-					<p className="text-sm font-medium">{change.label}</p>
-					<p className="text-muted-foreground max-w-[80ch] text-xs">
+					<p className="font-medium text-sm">{change.label}</p>
+					<p className="max-w-[80ch] text-muted-foreground text-xs">
 						{change.why}
 					</p>
 				</div>

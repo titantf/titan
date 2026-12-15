@@ -5,8 +5,11 @@ import { Button } from "@hype/ui/components/button";
 import { useDeferredValue, useState } from "react";
 
 import { ChannelFilterMenu } from "./channel-filter-menu";
-import type { ChannelFilter } from "./channel-filters";
-import { filterChannels, filterCounts } from "./channel-filters";
+import {
+	type ChannelFilter,
+	filterChannels,
+	filterCounts,
+} from "./channel-filters";
 import { ChannelList } from "./channel-list";
 import { SearchPill } from "./search-pill";
 import { useChatChannels } from "./use-chat-channels";
@@ -67,7 +70,7 @@ export function ChannelListPane({
 			<div className="space-y-3 px-4 pb-3 md:pt-5">
 				<div className="flex items-center justify-between gap-3">
 					{/* The page's h1 is chat-app.tsx's (this pane is hidden on a phone in a channel). */}
-					<h2 className="font-display text-[28px] leading-none font-extrabold uppercase">
+					<h2 className="font-display font-extrabold text-[28px] uppercase leading-none">
 						Chat
 					</h2>
 					<ChannelFilterMenu

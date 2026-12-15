@@ -23,8 +23,7 @@ import {
 	ensureCurrentRound,
 } from "../../../services/coinflip/jackpot";
 import { stakeableRows } from "../../../services/inventory/stakeable";
-import type { Seeder, SeedUser } from "../context";
-import { daysFromNow, rng } from "../context";
+import { daysFromNow, rng, type Seeder, type SeedUser } from "../context";
 
 /** `n` inventory rows of `u` a game can take (the rows the stake picker offers). */
 async function stakeOf(u: SeedUser, n: number): Promise<string[]> {

@@ -1,17 +1,22 @@
 "use client";
 
-import { buttonVariants } from "@hype/ui/components/button";
-import { BookOpenIcon, ListIcon } from "lucide-react";
-import Link from "next/link";
+import { Button } from "@hype/ui/components/button";
 import type { ReactNode } from "react";
-
-import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { PageContainer } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
+import { countLabel } from "@/lib/format";
 
 import { ContractCard } from "./contract-card";
+import { ContractsHeader } from "./contracts-header";
 import { useHubClock } from "./hub-clock";
 import { HubFilters } from "./hub-filters";
-import { matchesFilter, ms, openCount, sortContracts } from "./hub-model";
+import {
+	displayState,
+	matchesFilter,
+	ms,
+	openCount,
+	sortContracts,
+} from "./hub-model";
 import {
 	FilterEmpty,
 	HubEmpty,
@@ -70,56 +75,98 @@ function TwoZones({
 	hub,
 	nowMs,
 	actions,
+	onFilterChange,
 	visible,
 }: BoardProps & {
 	visible: HubContract[];
 }) {
-	const contracts = visible.filter((c) => c.kind !== "quest");
+	const contracts = visible.filter(
+		(c) => c.kind !== "quest" && c.kind !== "challenge"
+	);
 	const quests = visible.filter((c) => c.kind === "quest");
 	const held = openCount(hub.contracts, "quest", nowMs);
+	// Packs you run and packs with an end date (events) show here; packs that
+	// are always open wait under the Challenges filter.
+	const allPacks = visible.filter((c) => c.kind === "challenge");
+	const packs = allPacks.filter(
+		(c) => displayState(c, nowMs) !== "offered" || c.offerEndsAt !== null
+	);
+	const morePacks = allPacks.length - packs.length;
 	return (
-		<div className="grid gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
-			<section aria-labelledby="zone-contracts">
-				<ZoneHeading
-					id="zone-contracts"
-					note={`Side contracts today: ${hub.side.today} of ${hub.side.perDay}`}
-					title="On the clock"
-				/>
-				<Cards
-					actions={actions}
-					className="grid gap-4 md:grid-cols-2"
-					hub={hub}
-					list={contracts}
-					nowMs={nowMs}
-					tail={
-						<RestockTile
-							nowMs={nowMs}
-							restockMs={ms(hub.jobs.nextRestockAt) ?? nowMs}
-						/>
-					}
-				/>
-			</section>
-			<section aria-labelledby="zone-quests">
-				<ZoneHeading
-					id="zone-quests"
-					note={`No time limit. ${held} of ${hub.quests.max} slots`}
-					title="Quests"
-				/>
-				<div className="space-y-4">
+		<div className="space-y-8">
+			<div className="grid gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+				<section aria-labelledby="zone-contracts">
+					<ZoneHeading
+						id="zone-contracts"
+						note={`Side contracts today: ${hub.side.today} of ${hub.side.perDay}`}
+						title="On the clock"
+					/>
 					<Cards
 						actions={actions}
-						className="grid gap-4 md:grid-cols-2 lg:grid-cols-1"
+						className="grid gap-4 md:grid-cols-2"
 						hub={hub}
-						list={quests}
+						list={contracts}
 						nowMs={nowMs}
+						tail={
+							<RestockTile
+								nowMs={nowMs}
+								restockMs={ms(hub.jobs.nextRestockAt) ?? nowMs}
+							/>
+						}
 					/>
-					<QuestSlots
-						free={hub.quests.max - held}
-						nextDropMs={ms(hub.quests.nextDropAt)}
-						nowMs={nowMs}
+				</section>
+				<section aria-labelledby="zone-quests">
+					<ZoneHeading
+						id="zone-quests"
+						note={`No time limit. ${held} of ${hub.quests.max} slots`}
+						title="Quests"
 					/>
-				</div>
-			</section>
+					<div className="space-y-4">
+						<Cards
+							actions={actions}
+							className="grid gap-4 md:grid-cols-2 lg:grid-cols-1"
+							hub={hub}
+							list={quests}
+							nowMs={nowMs}
+						/>
+						<QuestSlots
+							free={hub.quests.max - held}
+							nextDropMs={ms(hub.quests.nextDropAt)}
+							nowMs={nowMs}
+						/>
+					</div>
+				</section>
+			</div>
+			{packs.length > 0 || morePacks > 0 ? (
+				<section aria-labelledby="zone-packs">
+					<ZoneHeading
+						id="zone-packs"
+						note="Each challenge pays when you finish it, the pack bonus when the pack is done"
+						title="Challenge packs"
+					/>
+					<div className="space-y-4">
+						<Cards
+							actions={actions}
+							className="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+							hub={hub}
+							list={packs}
+							nowMs={nowMs}
+						/>
+						{morePacks > 0 ? (
+							<Button
+								onClick={() =>
+									onFilterChange({ kind: "challenge", show: "open" })
+								}
+								variant="outline"
+							>
+								{packs.length > 0
+									? `See ${countLabel(morePacks, "more pack")}`
+									: `See ${countLabel(morePacks, "challenge pack")}`}
+							</Button>
+						) : null}
+					</div>
+				</section>
+			) : null}
 		</div>
 	);
 }
@@ -240,26 +287,7 @@ export function ContractsHubView({
 
 	return (
 		<PageContainer>
-			<PageHeader
-				actions={
-					<>
-						<Link
-							className={buttonVariants({ size: "sm", variant: "outline" })}
-							href="/quests"
-						>
-							<ListIcon /> Quest pool
-						</Link>
-						<Link
-							className={buttonVariants({ size: "sm", variant: "outline" })}
-							href="/challenges/law-modules"
-						>
-							<BookOpenIcon /> LAW modules
-						</Link>
-					</>
-				}
-				description="Jobs, side contracts, class contracts and quests in one place. Everything you hold is tracked while you play; pin the ones you want first."
-				title="Contracts"
-			/>
+			<ContractsHeader view="hub" />
 			{body}
 		</PageContainer>
 	);

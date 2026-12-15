@@ -4,8 +4,7 @@
 import type { mongoose } from "@hype/db";
 
 import type { ItemCause } from "./item-history";
-import type { Owner } from "./items";
-import { grantItems as grantWithCause } from "./items";
+import { grantItems as grantWithCause, type Owner } from "./items";
 
 type ObjectId = mongoose.Types.ObjectId;
 

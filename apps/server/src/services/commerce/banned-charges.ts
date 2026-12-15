@@ -20,8 +20,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logEvent } from "../../lib/request-log";
-import type { PolarProductIds } from "./polar";
-import { slugFor, userIdOf } from "./polar";
+import { type PolarProductIds, slugFor, userIdOf } from "./polar";
 import type { ClientSession, ObjectId } from "./types";
 import { notify } from "./users";
 
@@ -167,15 +166,15 @@ export async function flagBannedCharge(
 /** order.paid: any paid order of a banned player is refunded; a renewal is also cancelled. */
 export function checkOrder(order: PolarOrder, now = new Date()) {
 	const userId = userIdOf(order);
-	if (!userId || order.total_amount <= 0) {
+	if (!userId || order.totalAmount <= 0) {
 		return Promise.resolve(false);
 	}
-	const subscriptionId = order.subscription_id ?? undefined;
+	const subscriptionId = order.subscriptionId ?? undefined;
 	return flagBannedCharge(
 		{
 			actions: subscriptionId ? ["refund", "cancel"] : ["refund"],
-			amountCents: order.total_amount,
-			billingReason: order.billing_reason ?? "",
+			amountCents: order.totalAmount,
+			billingReason: order.billingReason ?? "",
 			currency: order.currency ?? "",
 			key: `order:${order.id}`,
 			polarOrderId: order.id,
@@ -196,13 +195,13 @@ export function checkSubscription(
 	const userId = userIdOf(sub);
 	if (
 		!userId ||
-		sub.cancel_at_period_end ||
-		slugFor(sub.product_id, ids) !== "titan-plus"
+		sub.cancelAtPeriodEnd ||
+		slugFor(sub.productId, ids) !== "titan-plus"
 	) {
 		return Promise.resolve(false);
 	}
-	const periodEnd = sub.current_period_end
-		? new Date(sub.current_period_end).toISOString()
+	const periodEnd = sub.currentPeriodEnd
+		? new Date(sub.currentPeriodEnd).toISOString()
 		: "none";
 	return flagBannedCharge(
 		{

@@ -19,8 +19,11 @@ import {
 	send,
 	someId,
 } from "../../services/commerce/supply/supply-http-harness";
-import type { Oid } from "../../services/commerce/test-helpers";
-import { profileOf, setupTestDb } from "../../services/commerce/test-helpers";
+import {
+	type Oid,
+	profileOf,
+	setupTestDb,
+} from "../../services/commerce/test-helpers";
 
 setupTestDb("supply-routes");
 

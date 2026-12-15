@@ -16,10 +16,10 @@ import { Label } from "@hype/ui/components/label";
 import { Switch } from "@hype/ui/components/switch";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useQuery } from "@tanstack/react-query";
+import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
-import { useId, useMemo, useState } from "react";
+import { type ReactNode, useId, useMemo, useState } from "react";
 
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
@@ -31,27 +31,28 @@ import type { InventoryEntry, Items } from "../types";
 import { MARKET_KEY, useMarketAction } from "../use-market-action";
 import { InventoryPicker } from "./inventory-picker";
 import { PostCard } from "./post-card";
-import type { PostDraft } from "./post-draft";
 import {
 	draftErrors,
 	draftFromPost,
 	draftToBody,
 	draftToPreview,
 	EMPTY_DRAFT,
+	type PostDraft,
 } from "./post-draft";
-import type {
-	TradePost,
-	TradePostBody,
-	TradePostUsage,
-	TradePostUser,
+import {
+	POSTS_KEY,
+	postHref,
+	type TradePost,
+	type TradePostBody,
+	type TradePostUsage,
+	type TradePostUser,
 } from "./types";
-import { POSTS_KEY, postHref } from "./types";
 import { AmountField, WantsEditor } from "./wants-editor";
 
 function Step({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<section className="bg-card space-y-4 rounded-xl p-4">
-			<h2 className="font-display text-lg leading-none font-extrabold uppercase">
+		<section className="space-y-4 rounded-xl bg-card p-4">
+			<h2 className="font-display font-extrabold text-lg uppercase leading-none">
 				{title}
 			</h2>
 			{children}
@@ -155,7 +156,7 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 	const openPosts = usage.data?.openPosts ?? 0;
 	if (!initialPost && usage.data && openPosts >= usage.data.maxOpenPosts) {
 		return (
-			<Empty className="bg-card rounded-xl">
+			<Empty className="rounded-xl bg-card">
 				<EmptyHeader>
 					<EmptyTitle>You have {openPosts} open trade posts</EmptyTitle>
 					<EmptyDescription>
@@ -166,7 +167,7 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 				<EmptyContent>
 					<Link
 						className={buttonVariants({ size: "sm" })}
-						href="/market/posts/mine"
+						href="/market/posts?scope=mine"
 					>
 						My trade posts
 					</Link>
@@ -298,7 +299,7 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 						posts are closed by moderators.
 					</p>
 				</div>
-				<div className="bg-tint flex items-start gap-3 rounded-lg p-3">
+				<div className="flex items-start gap-3 rounded-lg bg-tint p-3">
 					<Switch
 						checked={draft.allowOffers}
 						id={ids.offers}
@@ -318,7 +319,7 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 
 			<Step title="4. Preview">
 				{user ? (
-					<div className="bg-tint rounded-xl p-2">
+					<div className="rounded-xl bg-tint p-2">
 						<PostCard post={draftToPreview(draft, byId, user)} preview />
 					</div>
 				) : null}
@@ -334,7 +335,11 @@ export function PostForm({ initialPost }: { initialPost?: TradePost }) {
 					</Button>
 					<Link
 						className={buttonVariants({ variant: "ghost" })}
-						href={initialPost ? postHref(initialPost) : "/market/posts"}
+						href={
+							(initialPost
+								? (postHref(initialPost) as string)
+								: "/market/posts") as Route
+						}
 					>
 						Cancel
 					</Link>

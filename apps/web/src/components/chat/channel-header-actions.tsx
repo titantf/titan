@@ -6,7 +6,7 @@ import { InfoIcon, UsersIcon } from "lucide-react";
 import { lazy } from "react";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
-import { formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
 
 const ICON_BUTTON = "rounded-full text-foreground";
 
@@ -32,7 +32,7 @@ export function ChannelPlayersButton({ players }: { players: ChatAuthor[] }) {
 	const label = (
 		<>
 			<UsersIcon aria-hidden="true" />
-			{formatNumber(players.length)}
+			<Num value={players.length} />
 		</>
 	);
 	return (

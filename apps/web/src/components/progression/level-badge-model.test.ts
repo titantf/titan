@@ -52,6 +52,7 @@ describe("career badges follow the game's level-up tiers", () => {
 		expect(name(-5)).toBe("Civilian I");
 		expect(name(Number.NaN)).toBe("Civilian I");
 		expect(careerLabel(812)).toBe("Level 812, Mercenary VI");
+		expect(careerLabel(11_756).startsWith("Level 11,756, ")).toBe(true);
 	});
 });
 

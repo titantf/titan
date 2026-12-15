@@ -13,6 +13,7 @@ import {
 	MarketListingModel,
 	StoreItemModel,
 } from "@hype/db";
+import { createdAtOf, createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorPage } from "@hype/db/lib/pagination";
 import { getBalances } from "@hype/db/lib/wallet";
 import { Effect } from "effect";
@@ -22,12 +23,14 @@ import { runPromise } from "../../lib/effect/runtime";
 import { historyBriefs } from "../inventory/history-briefs";
 import { cached } from "../stats/cache";
 import { topOrderByItem } from "./buy-order-views";
-import type { Id, ItemView, ObjectId } from "./common";
 import {
 	cursorFilterEffect,
+	type Id,
+	type ItemView,
 	isObjectIdString,
 	loadItemViewsEffect,
 	loadUserSummariesEffect,
+	type ObjectId,
 	toItemView,
 	toObjectId,
 	unknownUser,
@@ -35,11 +38,12 @@ import {
 import { listingAttributes } from "./listing-attributes";
 import { volume24hByItem } from "./sales";
 
-const NUMERIC_RE = /^\d{1,12}$/u;
+const NUMERIC_RE = /^\d{1,12}$/;
 
 export interface ListingLean {
 	_id: ObjectId;
-	createdAt: Date;
+	/** Absent on rows of the legacy import (see createdAtOf). */
+	createdAt?: Date | null;
 	forItems?: boolean | null;
 	itemId: ObjectId;
 	legacyId?: number | string | null;
@@ -117,7 +121,7 @@ export const toListingViewsEffect = Effect.fnUntraced(function* (
 		const own = viewerId ? String(d.sellerId) === String(viewerId) : false;
 		return {
 			attributes: listingAttributes(d.snapshot),
-			createdAt: d.createdAt.toISOString(),
+			createdAt: createdIsoOf(d),
 			forItems: Boolean(d.forItems),
 			history: briefs.get(serialOf(d) ?? 0) ?? null,
 			id: String(d._id),
@@ -307,7 +311,7 @@ export const listingsOfUserEffect = Effect.fn("market.listingsOfUser")(
 		);
 		const page = cursorPage(docs, limit, (d) => ({
 			id: d._id,
-			v: d.createdAt,
+			v: createdAtOf(d),
 		}));
 		const listings: CursorPage<ListingView> = {
 			items: yield* toListingViewsEffect(page.items, userId),

@@ -3,8 +3,7 @@
 // lottery or a mystery box holds, and open market listings (a listed or held
 // copy has left the backpack).
 // `players` counts the owners of the backpack copies.
-import type { mongoose } from "@hype/db";
-import { BankItemModel, InventoryItemModel } from "@hype/db";
+import { BankItemModel, InventoryItemModel, type mongoose } from "@hype/db";
 
 import type { CopiesHeld } from "./audit";
 import { listedByItem } from "./facts";

@@ -49,8 +49,7 @@ import type { Subprocess } from "bun";
 import { file, sleep, spawn, spawnSync } from "bun";
 import { seededRng } from "../rng";
 import { installClock, realNow } from "./clock";
-import type { NetFault, Row, Terminal } from "./plugin";
-import { PluginBox } from "./plugin";
+import { type NetFault, PluginBox, type Row, type Terminal } from "./plugin";
 
 /* ---------------------------------- options --------------------------------- */
 
@@ -267,8 +266,7 @@ function procStat(pid: number): { cpu: number; rss: number } | null {
 		const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
 		const cpu = (Number(fields[11]) + Number(fields[12])) / CLK_TCK;
 		const status = readFileSync(`/proc/${pid}/status`, "utf8");
-		const rss =
-			Number(/VmRSS:\s+(?<rssKb>\d+)/u.exec(status)?.[1] ?? "0") * 1024;
+		const rss = Number(/VmRSS:\s+(\d+)/.exec(status)?.[1] ?? "0") * 1024;
 		return { cpu, rss };
 	} catch {
 		return null;
@@ -1409,7 +1407,7 @@ async function verify(leftRows: number): Promise<Verdict> {
 		).length;
 		eq(`${tag} purchases unresolved`, "purchase", unresolved, 0);
 		const shop = await ShopPurchaseModel.countDocuments({
-			requestId: /^game:/u,
+			requestId: /^game:/,
 			userId: profile.userId,
 		});
 		eq(`${tag} shop purchases`, "purchase", shop, applied);
@@ -1440,7 +1438,7 @@ async function verify(leftRows: number): Promise<Verdict> {
 			const k = `${l.currency}|${l.reason}`;
 			byReason[k] = (byReason[k] ?? 0) + l.delta;
 		}
-		const levelUp = sum("credits", (l) => /level/iu.test(String(l.reason)));
+		const levelUp = sum("credits", (l) => /level/i.test(String(l.reason)));
 		const challengeCredits =
 			p.medic && p.heal >= CHALLENGE_GOAL ? CHALLENGE_REWARD_DOLLARS * 100 : 0;
 		const contractCredits = turnedIn ? CONTRACT_REWARD_DOLLARS * 100 : 0;
@@ -1454,7 +1452,7 @@ async function verify(leftRows: number): Promise<Verdict> {
 				applied * SHOP_PRICE_CENTS +
 				levelUp
 		);
-		const questGems = sum("gems", (l) => /quest/iu.test(String(l.reason)));
+		const questGems = sum("gems", (l) => /quest/i.test(String(l.reason)));
 		eq(
 			`${tag} gems (playtime + quest)`,
 			"gems",
@@ -1506,11 +1504,11 @@ function apiLogStats() {
 			continue;
 		}
 		for (const m of text.matchAll(
-			/\{"method":"(?<method>\w+)","path":"(?<path>[^"]+)"[^\n]*?"status":(?<status>\d+),"durationMs":(?<durationMs>\d+)/gu
+			/\{"method":"(\w+)","path":"([^"]+)"[^\n]*?"status":(\d+),"durationMs":(\d+)/g
 		)) {
 			const path = String(m[2])
-				.replace(/players\/\d+\/snapshot/u, "players/:id/snapshot")
-				.replace(/\?.*$/u, "");
+				.replace(/players\/\d+\/snapshot/, "players/:id/snapshot")
+				.replace(/\?.*$/, "");
 			const k = `${m[1]} ${path}`;
 			const r = byRoute[k] ?? { ms: [], n: 0, status: {} };
 			r.n += 1;
@@ -1518,7 +1516,7 @@ function apiLogStats() {
 			r.status[String(m[3])] = (r.status[String(m[3])] ?? 0) + 1;
 			byRoute[k] = r;
 		}
-		for (const m of text.matchAll(/"message":"(?<message>[^"]{0,120})/gu)) {
+		for (const m of text.matchAll(/"message":"([^"]{0,120})/g)) {
 			const k = String(m[1]);
 			errors[k] = (errors[k] ?? 0) + 1;
 		}
@@ -1673,7 +1671,6 @@ function buildReport(v: Verdict, proxyStats: unknown) {
 }
 
 for (const sig of ["SIGINT", "SIGTERM"] as const) {
-	// biome-ignore lint/suspicious/noLoopFunc: the signal handler must kill whichever api and proxy processes are running at the time
 	process.on(sig, async () => {
 		log(`${sig}: cleaning up`);
 		api?.kill("SIGKILL");

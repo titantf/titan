@@ -7,10 +7,9 @@ import { Switch } from "@hype/ui/components/switch";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-
-import { MarkdownField } from "./markdown-field";
 
 export interface CalendarFormValues {
 	banner: string;
@@ -74,7 +73,7 @@ export function CalendarForm({
 			</div>
 			<div className="space-y-1.5">
 				<Label htmlFor="content">Content</Label>
-				<MarkdownField
+				<MarkdownEditor
 					id="content"
 					maxLength={50_000}
 					onChange={(content) => setV({ ...v, content })}

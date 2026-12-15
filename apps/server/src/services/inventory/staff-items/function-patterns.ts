@@ -5,10 +5,6 @@
 // (checked against the plugins), the fixed lists from the game contract and
 // the inventory services, so a new consumable or seasonal chest shows up here
 // without touching this file.
-import type {
-	ItemKindGroup,
-	ItemKindId,
-} from "@hype/contracts/staff-item-kinds";
 import {
 	ITEM_EXP_MAX,
 	ITEM_FUNCTION_FORMATS,
@@ -17,6 +13,8 @@ import {
 	ITEM_GROUP_TYPES,
 	ITEM_KIND_BY_ID,
 	ITEM_KINDS,
+	type ItemKindGroup,
+	type ItemKindId,
 } from "@hype/contracts/staff-item-kinds";
 import { CONSUMABLE_FUNCTIONS, FRAGMENT_ROLLS } from "@hype/game-contract";
 
@@ -30,7 +28,7 @@ export const CHEST_FUNCTIONS: readonly string[] = [
 
 /** Site and game items with a handler of their own (use.ts, game store/use.ts). */
 export const SPECIAL_FUNCTIONS: readonly { label: string; value: string }[] = [
-	{ label: "Backpack expander", value: "Item_BackpackExpander" },
+	{ label: "Shelf Expander", value: "Item_BackpackExpander" },
 	{ label: "Refund ($15.00 of credits)", value: "Item_Refund" },
 	{ label: "Mystery bundle", value: "Item_Mystery" },
 	{ label: "Titan Plus gift (31 days)", value: "Item_GiftPlus" },
@@ -144,10 +142,10 @@ export function unknownFunctionReason(
 	return null;
 }
 
-const GIFT_OR_EXP = /^Item_(?:Gift|EXPPack)/iu;
-const CHEST = /chest/iu;
-const FRAGMENT = /fragment/iu;
-const NAME_TAG = /Name Tag/u;
+const GIFT_OR_EXP = /^Item_(Gift|EXPPack)/i;
+const CHEST = /chest/i;
+const FRAGMENT = /fragment/i;
+const NAME_TAG = /Name Tag/;
 
 const currency = {
 	$or: [{ function: GIFT_OR_EXP }, { function: "Item_Refund" }],

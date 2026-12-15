@@ -333,13 +333,13 @@ export default function Titan2Page() {
 			>
 				<div className="t2-copy t2-copy--wide">
 					<p>
-						The Wardrobe: stances, taunts, animated avatars and unusual effects
-						for your profile, each priced in hours of play. Hold to unlock.
-						Profile cosmetics join it: hats, frames, nameplates, effects,
-						banners and name styles.
+						Cosmetics, in your Loadout: stances, taunts, animated avatars and
+						unusual effects for your profile, each priced in hours of play. Hold
+						to unlock. Hats, frames, nameplates, effects, banners and name
+						styles sit next to them.
 					</p>
 				</div>
-				<ul aria-label="From the Wardrobe" className="t2-wardrobe">
+				<ul aria-label="From Cosmetics" className="t2-wardrobe">
 					{[
 						["pose-1", "A stance"],
 						["taunt-kazotsky", "Kazotsky Kick"],
@@ -415,7 +415,7 @@ export default function Titan2Page() {
 			</section>
 
 			{/* ---------- Every change ---------- */}
-			<details className="t2-notes">
+			<details className="motion-details t2-notes">
 				<summary>The full list of changes</summary>
 				<div className="t2-notes__body">
 					{CHANGES.map((g) => (

@@ -10,11 +10,11 @@ export const metadata: Metadata = { title: "Participated Events" };
 export default function ParticipatedEventsPage() {
 	return (
 		<PageContainer>
+			<EventsNav />
 			<PageHeader
 				description="Events you responded to (going, interested or can't go)."
 				title="Participated"
 			/>
-			<EventsNav />
 			<RequireSignIn callbackURL="/events/participated">
 				<EventTable
 					empty={{

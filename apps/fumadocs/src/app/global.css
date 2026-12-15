@@ -2,63 +2,319 @@
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
 @import "fumadocs-openapi/css/preset.css";
+@import "../../../../packages/ui/src/styles/springs.css";
 
 /*
- * titan.tf docs — monochrome tokens mirrored from packages/ui/src/styles/globals.css
- * (Vercel / X style): white surfaces + near-black ink in light mode, pure black
- * background + hairline borders in dark mode. No accent hue.
+ * Titan docs: the site's own tokens (packages/ui/src/styles/globals.css), so a
+ * docs page reads as a page of titan.tf. Ink on white in light mode, black in
+ * dark mode (the winter night while the Christmas season is on, as in
+ * apps/web/src/holiday.css). Titan blue marks links and the page you are on.
+ * Borderless like the site: `--color-fd-border` is transparent and surfaces
+ * are told apart by their fill.
  */
 @theme {
-	--font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+	--font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+	--font-display: var(--font-mona-sans), ui-sans-serif, system-ui, sans-serif;
 	--font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
 	--color-fd-background: oklch(1 0 0);
-	--color-fd-foreground: oklch(0.145 0 0);
-	--color-fd-muted: oklch(0.97 0 0);
-	--color-fd-muted-foreground: oklch(0.52 0 0);
+	--color-fd-foreground: oklch(0.21 0.02 245);
+	--color-fd-muted: oklch(0.95 0.007 245);
+	--color-fd-muted-foreground: oklch(0.47 0.02 245);
 	--color-fd-popover: oklch(1 0 0);
-	--color-fd-popover-foreground: oklch(0.145 0 0);
-	--color-fd-card: oklch(0.985 0 0);
-	--color-fd-card-foreground: oklch(0.145 0 0);
-	--color-fd-border: oklch(0.922 0 0);
-	--color-fd-primary: oklch(0.145 0 0);
-	--color-fd-primary-foreground: oklch(0.985 0 0);
-	--color-fd-secondary: oklch(0.97 0 0);
-	--color-fd-secondary-foreground: oklch(0.205 0 0);
-	--color-fd-accent: oklch(0.96 0 0);
-	--color-fd-accent-foreground: oklch(0.145 0 0);
-	--color-fd-ring: oklch(0.708 0 0);
+	--color-fd-popover-foreground: oklch(0.21 0.02 245);
+	--color-fd-card: oklch(0.971 0.005 245);
+	--color-fd-card-foreground: oklch(0.21 0.02 245);
+	--color-fd-border: transparent;
+	--color-fd-primary: oklch(0.5 0.09 224);
+	--color-fd-primary-foreground: oklch(0.985 0.004 245);
+	--color-fd-secondary: oklch(0.945 0.008 245);
+	--color-fd-secondary-foreground: oklch(0.26 0.02 245);
+	--color-fd-accent: oklch(0.935 0.012 245);
+	--color-fd-accent-foreground: oklch(0.21 0.02 245);
+	--color-fd-ring: oklch(0.5 0.09 224);
 	--color-fd-overlay: oklch(0 0 0 / 20%);
+	--color-fd-brand: oklch(0.837 0.129 216.1);
+	--color-fd-brand-foreground: oklch(0.21 0.02 245);
+	--color-fd-brand-text: oklch(0.5 0.09 224);
+}
+
+/* Callout colours. Plain variables, not @theme: callouts read them by name
+ * at runtime, and @theme only emits the ones a class uses. */
+:root {
+	--color-fd-info: oklch(0.5 0.09 224);
+	--color-fd-success: oklch(0.5 0.13 150);
+	--color-fd-warning: oklch(0.53 0.13 70);
+	--color-fd-error: oklch(0.5 0.2 27.3);
 }
 
 .dark {
 	--color-fd-background: oklch(0 0 0);
-	--color-fd-foreground: oklch(0.985 0 0);
-	--color-fd-muted: oklch(0.18 0 0);
-	--color-fd-muted-foreground: oklch(0.65 0 0);
-	--color-fd-popover: oklch(0.12 0 0);
-	--color-fd-popover-foreground: oklch(0.985 0 0);
-	--color-fd-card: oklch(0.1 0 0);
-	--color-fd-card-foreground: oklch(0.985 0 0);
-	--color-fd-border: oklch(1 0 0 / 12%);
-	--color-fd-primary: oklch(0.985 0 0);
-	--color-fd-primary-foreground: oklch(0.145 0 0);
-	--color-fd-secondary: oklch(0.2 0 0);
-	--color-fd-secondary-foreground: oklch(0.985 0 0);
-	--color-fd-accent: oklch(0.2 0 0);
-	--color-fd-accent-foreground: oklch(0.985 0 0);
-	--color-fd-ring: oklch(0.556 0 0);
+	--color-fd-foreground: oklch(0.965 0.008 245);
+	--color-fd-muted: oklch(0.215 0.007 245);
+	--color-fd-muted-foreground: oklch(0.72 0.02 245);
+	--color-fd-popover: oklch(0.215 0.008 245);
+	--color-fd-popover-foreground: oklch(0.965 0.008 245);
+	--color-fd-card: oklch(0.185 0.006 245);
+	--color-fd-card-foreground: oklch(0.965 0.008 245);
+	--color-fd-border: transparent;
+	--color-fd-primary: oklch(0.837 0.129 216.1);
+	--color-fd-primary-foreground: oklch(0.21 0.02 245);
+	--color-fd-secondary: oklch(0.24 0.008 245);
+	--color-fd-secondary-foreground: oklch(0.965 0.008 245);
+	--color-fd-accent: oklch(0.265 0.01 245);
+	--color-fd-accent-foreground: oklch(0.965 0.008 245);
+	--color-fd-ring: oklch(0.837 0.129 216.1);
 	--color-fd-overlay: oklch(0 0 0 / 50%);
+	--color-fd-brand-text: oklch(0.837 0.129 216.1);
+	--color-fd-info: oklch(0.837 0.129 216.1);
+	--color-fd-success: oklch(0.72 0.17 150);
+	--color-fd-warning: oklch(0.82 0.15 80);
+	--color-fd-error: oklch(0.704 0.191 22.216);
 }
 
-.dark #nd-sidebar {
-	--color-fd-muted: oklch(0.18 0 0);
-	--color-fd-secondary: oklch(0.2 0 0);
-	--color-fd-muted-foreground: oklch(0.65 0 0);
+/* The Christmas season's winter night instead of pure black (holiday.css). */
+html[data-season="christmas"].dark {
+	--color-fd-background: oklch(0.155 0.026 262);
+	--color-fd-card: oklch(0.205 0.028 260);
+	--color-fd-popover: oklch(0.235 0.03 260);
+	--color-fd-secondary: oklch(0.255 0.026 260);
+	--color-fd-muted: oklch(0.225 0.026 260);
+	--color-fd-accent: oklch(0.285 0.028 260);
+}
+
+/* The display face is set wide, as on the site: heavy, wide capitals read as
+ * a game title, not a document heading. */
+.font-display {
+	font-stretch: 120%;
+}
+
+/* ------------------------------------------------------------------ */
+/* The site rail (after apps/web/src/rail.css)                         */
+/* ------------------------------------------------------------------ */
+:root {
+	--rail-pad: 1rem;
+}
+@media (min-width: 1700px) {
+	:root {
+		--rail-pad: 2.5rem;
+	}
+}
+
+@layer components {
+	.rail {
+		--rail-open: 0;
+		--rail-fade: 2.5rem;
+		width: calc(
+			var(--rail-pad) +
+			4rem +
+			var(--rail-open) *
+			(13rem + var(--rail-fade))
+		);
+		padding-right: calc(1rem + var(--rail-open) * var(--rail-fade));
+		padding-left: var(--rail-pad);
+		overflow: clip;
+		transition-delay: calc((1 - var(--rail-open)) * 110ms);
+		transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+		transition-duration: 340ms;
+		transition-property: width, padding-right;
+	}
+	.rail:has(:focus-visible) {
+		--rail-open: 1;
+	}
+	@media (hover: hover) {
+		.rail:hover {
+			--rail-open: 1;
+		}
+	}
+
+	/* Open, the rail lies over the page: a soft blur of the page under it, no
+	 * panel, line or shadow, fading out on its right edge. */
+	.rail-backdrop {
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+		pointer-events: none;
+		background: color-mix(
+			in oklab,
+			var(--color-fd-background) 70%,
+			transparent
+		);
+		opacity: var(--rail-open);
+		-webkit-backdrop-filter: blur(18px) saturate(1.3);
+		backdrop-filter: blur(18px) saturate(1.3);
+		mask-image: linear-gradient(
+			to right,
+			black calc(100% - 1rem - var(--rail-fade)),
+			transparent
+		);
+		transition: opacity 200ms ease-out;
+	}
+	.rail > :not(.rail-backdrop) {
+		position: relative;
+		z-index: 1;
+	}
+
+	.rail-label {
+		white-space: nowrap;
+		opacity: var(--rail-open);
+		transform: translateX(calc((1 - var(--rail-open)) * -0.5rem));
+		transition:
+			opacity calc(110ms + var(--rail-open) * 130ms) ease-out,
+			transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+		transition-delay: calc(var(--rail-open) * (var(--i, 0) * 18ms + 50ms));
+	}
+
+	/* A row: a circle around the icon in the closed rail and a pill around the
+	 * whole row in the open one. The page you are on keeps its pill. */
+	.rail-row {
+		position: relative;
+		display: flex;
+		align-items: center;
+		width: fit-content;
+		max-width: 100%;
+		padding-right: 1.25rem;
+		outline: none;
+		border-radius: 9999px;
+		isolation: isolate;
+	}
+	.rail-row::before {
+		position: absolute;
+		inset-block: 0;
+		left: 0;
+		z-index: -1;
+		width: calc(3rem + var(--rail-open) * (100% - 3rem));
+		content: "";
+		background: var(--color-fd-muted);
+		border-radius: 9999px;
+		opacity: 0;
+		transition:
+			width 340ms cubic-bezier(0.22, 1, 0.36, 1),
+			opacity 150ms ease-out;
+	}
+	.rail-row:hover::before,
+	.rail-row:focus-visible::before {
+		opacity: 0.6;
+	}
+	.rail-row[data-active]::before {
+		opacity: 1;
+	}
+
+	.rail-scroll {
+		scrollbar-width: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.rail,
+		.rail-label,
+		.rail-backdrop,
+		.rail-row::before {
+			transition: none;
+		}
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* Docs chrome in the site's look                                      */
+/* ------------------------------------------------------------------ */
+
+/* The docs menu sits on the page like the site's rail, not on a panel. When
+ * it is collapsed and peeks out on hover it keeps the popover fill. */
+#nd-sidebar:not([data-collapsed="true"]) {
+	background-color: transparent;
+}
+
+/* The page you are on in the docs menu: the rail's grey pill and full ink,
+ * not a blue tint. */
+#nd-sidebar a[data-active="true"],
+#nd-sidebar-mobile a[data-active="true"] {
+	color: var(--color-fd-foreground);
+	background-color: var(--color-fd-muted);
+}
+/* No thin bar beside a nested page: the pill already marks it. */
+#nd-sidebar a[data-active="true"]::before,
+#nd-sidebar-mobile a[data-active="true"]::before {
+	display: none;
+}
+
+/* Page headings in the site's display face. Section titles are capitals like
+ * the site's SectionTitle; smaller headings keep their case. */
+.prose :where(h2):not(:where(.not-prose, .not-prose *)) {
+	font-family: var(--font-display);
+	font-size: 1.4rem;
+	font-weight: 800;
+	font-stretch: 120%;
+	line-height: 1.1;
+	text-transform: uppercase;
+}
+.prose :where(h3, h4):not(:where(.not-prose, .not-prose *)) {
+	font-family: var(--font-display);
+	font-weight: 700;
+	font-stretch: 110%;
+}
+
+/* Links in Titan blue, as on the site. */
+.prose {
+	--tw-prose-links: var(--color-fd-brand-text);
+}
+
+/* Tables without lines: a filled header row and soft bands. */
+.prose :where(thead th):not(:where(.not-prose, .not-prose *)) {
+	background-color: var(--color-fd-muted);
+}
+.prose
+	:where(tbody tr:nth-child(even) td):not(:where(.not-prose, .not-prose *)) {
+	background-color: color-mix(in oklab, var(--color-fd-card) 70%, transparent);
+}
+
+/*
+ * Floating sheets, as on the site: every drawer floats as a card, clear of the
+ * screen edges, with all four corners rounded. Same gap and radius as
+ * packages/ui/src/styles/sheet-motion.css (scripts/hygiene/sheet-tokens.test.ts
+ * keeps the two in step). The bottom gap adds the home indicator.
+ */
+:root {
+	--sheet-gap: 0.5rem;
+	--sheet-gap-bottom: calc(var(--sheet-gap) + env(safe-area-inset-bottom));
+	--sheet-radius: 1.5rem;
+}
+@media (min-width: 640px) {
+	:root {
+		--sheet-gap: 0.75rem;
+	}
+}
+
+/* The phone menu: a card on the right instead of a full-height strip with one
+ * edge line. It takes the popover colour like the site's sheets, so it stands
+ * off the page in dark mode without a border, and slides the gap out too. */
+#nd-sidebar-mobile {
+	inset-inline-end: var(--sheet-gap);
+	top: var(--sheet-gap);
+	bottom: var(--sheet-gap-bottom);
+	max-width: min(380px, calc(100% - 2 * var(--sheet-gap)));
+	overflow: hidden;
+	background-color: var(--color-fd-popover);
+	border-width: 0;
+	border-radius: var(--sheet-radius);
+}
+#nd-sidebar-mobile[data-state="open"] {
+	animation-name: titan-sheet-in;
+}
+#nd-sidebar-mobile[data-state="closed"] {
+	animation-name: titan-sheet-out;
+}
+@keyframes titan-sheet-in {
+	from {
+		transform: translateX(calc(100% + var(--sheet-gap)));
+	}
+}
+@keyframes titan-sheet-out {
+	to {
+		transform: translateX(calc(100% + var(--sheet-gap)));
+	}
 }
 
 html {
-	/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): no reserved gutter where unsupported */
 	scrollbar-gutter: stable;
 	font-feature-settings: "ss01", "cv11";
 }
@@ -148,10 +404,43 @@ kbd {
 	font-family: inherit;
 }
 
-/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): default selection colours where unsupported */
 ::selection {
 	color: var(--color-fd-background);
 	background: var(--color-fd-foreground);
+}
+
+/*
+ * Accordions (fumadocs <Accordions>) open and close on the same springs as
+ * the web app (packages/ui/src/styles/springs.css). Only the motion changes:
+ * borders, colours, type and radius stay fumadocs'. The header is an h3 with
+ * data-accordion-value and its panel is the next sibling.
+ */
+[data-accordion-value] + [role="region"] {
+	transition:
+		height var(--spring-open-dur) var(--spring-open),
+		opacity var(--spring-fade-dur) var(--spring-fade);
+}
+
+[data-accordion-value] + [role="region"][data-starting-style],
+[data-accordion-value] + [role="region"][data-ending-style] {
+	opacity: 0;
+}
+
+[data-accordion-value] + [role="region"][data-ending-style] {
+	transition:
+		height var(--spring-close-dur) var(--spring-close),
+		opacity var(--spring-fade-dur) var(--spring-fade);
+}
+
+/* Closing, the rows below are pulled up past the rest point and settle. The
+   header carries the pull: Base UI warns when a panel has an animation too. */
+[data-accordion-value]:has(+ [role="region"][data-ending-style]) {
+	animation: spring-close-pull var(--spring-close-dur) linear;
+}
+
+[data-accordion-value] > button:first-child > svg:first-child {
+	transition-timing-function: var(--spring-chevron);
+	transition-duration: var(--spring-chevron-dur);
 }
 
 html > body[data-scroll-locked] {

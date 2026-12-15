@@ -12,8 +12,10 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
+import { useIsMinor } from "@/components/age/use-minor";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
+import { useFlags } from "@/hooks/use-flags";
 import { api } from "@/lib/api-client";
 
 import { SellCard, Tf2Card, WithdrawCard } from "./exchange/convert-cards";
@@ -35,19 +37,24 @@ export function ExchangeView() {
 	});
 	const metaQuery = useCommerceMeta();
 	const meta = metaQuery.data;
+	// Staff switch metal withdrawals off at /admin/flags: the tab goes away
+	// (the API refuses new ones too); placed orders stay in /orders.
+	const { exchangeWithdrawals } = useFlags();
+	// Card payments are 18+: hidden for a player who said they are under 18.
+	const minor = useIsMinor();
 
 	const failed = error ?? metaQuery.error;
 	if (failed && !(data && meta)) {
 		return (
 			<PageContainer>
-				<PageHeader title="Gems Exchange" />
+				<PageHeader title="Gems" />
 				<QueryError
 					error={failed}
 					onRetry={() => {
 						refetch();
 						metaQuery.refetch();
 					}}
-					title="Couldn't load the exchange"
+					title="Couldn't load your gems"
 				/>
 			</PageContainer>
 		);
@@ -55,13 +62,16 @@ export function ExchangeView() {
 	if (isPending || !data || !meta) {
 		return (
 			<PageContainer>
-				<PageHeader title="Gems Exchange" />
+				<PageHeader title="Gems" />
 				<Skeleton className="mb-4 h-44 w-full rounded-xl" />
 				<Skeleton className="h-64 w-full rounded-xl" />
 			</PageContainer>
 		);
 	}
 	const { gems } = data.wallets;
+	// Metal orders need the site's Steam trade link (SITE_TRADE_URL); without it
+	// the Buy gems and Store tabs are not offered.
+	const metal = Boolean(meta.tradeUrl);
 
 	return (
 		<PageContainer>
@@ -73,7 +83,7 @@ export function ExchangeView() {
 							render={<Link href="/gems/history" />}
 							variant="outline"
 						>
-							History
+							Ledger
 						</Button>
 						<Button
 							nativeButton={false}
@@ -82,10 +92,17 @@ export function ExchangeView() {
 						>
 							Orders
 						</Button>
+						<Button
+							nativeButton={false}
+							render={<Link href="/gems/tickets" />}
+							variant="outline"
+						>
+							Tickets
+						</Button>
 					</>
 				}
-				description="Your wallets, what came in and went out, and every way to turn gems into credits or TF2 metal."
-				title="Gems Exchange"
+				description="Buy gems, and swap them for items and Titan+."
+				title="Gems"
 			/>
 			{data.hasTradeUrl ? null : (
 				<Alert className="mb-4">
@@ -104,10 +121,14 @@ export function ExchangeView() {
 				<TabsList className="flex-wrap">
 					<TabsTrigger value="overview">Overview</TabsTrigger>
 					<TabsTrigger value="sell">Convert gems</TabsTrigger>
-					<TabsTrigger value="withdraw">Withdraw metal</TabsTrigger>
-					<TabsTrigger value="buy">Buy gems</TabsTrigger>
-					<TabsTrigger value="tf2">Keys &amp; refined</TabsTrigger>
-					<TabsTrigger value="store">Store</TabsTrigger>
+					{exchangeWithdrawals ? (
+						<TabsTrigger value="withdraw">Withdraw metal</TabsTrigger>
+					) : null}
+					{metal ? <TabsTrigger value="buy">Buy gems</TabsTrigger> : null}
+					{minor ? null : (
+						<TabsTrigger value="tf2">Keys &amp; refined</TabsTrigger>
+					)}
+					{metal ? <TabsTrigger value="store">Store</TabsTrigger> : null}
 					<TabsTrigger value="exppacks">EXP packs</TabsTrigger>
 				</TabsList>
 				<TabsContent className="pt-4" value="overview">
@@ -116,18 +137,26 @@ export function ExchangeView() {
 				<TabsContent className="pt-4" value="sell">
 					<SellCard gems={gems} meta={meta} />
 				</TabsContent>
-				<TabsContent className="pt-4" value="withdraw">
-					<WithdrawCard data={data} meta={meta} />
-				</TabsContent>
-				<TabsContent className="pt-4" value="buy">
-					<BuyGemsCard />
-				</TabsContent>
-				<TabsContent className="pt-4" value="tf2">
-					<Tf2Card data={data} enabled={meta.checkout.exchange} />
-				</TabsContent>
-				<TabsContent className="pt-4" value="store">
-					<StoreCard />
-				</TabsContent>
+				{exchangeWithdrawals ? (
+					<TabsContent className="pt-4" value="withdraw">
+						<WithdrawCard data={data} meta={meta} />
+					</TabsContent>
+				) : null}
+				{metal ? (
+					<TabsContent className="pt-4" value="buy">
+						<BuyGemsCard />
+					</TabsContent>
+				) : null}
+				{minor ? null : (
+					<TabsContent className="pt-4" value="tf2">
+						<Tf2Card data={data} enabled={meta.checkout.exchange} />
+					</TabsContent>
+				)}
+				{metal ? (
+					<TabsContent className="pt-4" value="store">
+						<StoreCard />
+					</TabsContent>
+				) : null}
 				<TabsContent className="pt-4" value="exppacks">
 					<ExpPackGrid />
 				</TabsContent>

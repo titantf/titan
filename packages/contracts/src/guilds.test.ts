@@ -10,12 +10,17 @@ import {
 	staffGuildRenameSchema,
 	updateGuildSchema,
 } from "./guilds";
-import type { GuildAction } from "./guilds-limits";
-import { canKickRank, GUILD_RANKS, guildCan } from "./guilds-limits";
+import {
+	canKickRank,
+	GUILD_RANKS,
+	type GuildAction,
+	guildCan,
+} from "./guilds-limits";
 
 describe("guild permissions", () => {
 	test("rank table", () => {
 		const table: Record<GuildAction, string[]> = {
+			contracts: ["owner", "officer"],
 			disband: ["owner"],
 			edit: ["owner"],
 			invite: ["owner", "officer"],

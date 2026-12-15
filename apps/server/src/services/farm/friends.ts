@@ -15,6 +15,10 @@ import {
 	farmDay,
 	spendDrips,
 } from "@hype/contracts/farm-catalog";
+import {
+	FRIEND_MIN_AGE_MS,
+	isSettledFriendship,
+} from "@hype/contracts/friends";
 import { FarmFriendWaterModel, FarmPlotModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
@@ -22,12 +26,16 @@ import { loadProfileCards } from "../core/user-cards";
 import { friendsSince, mutualFriends, userBySteamId } from "../social/follows";
 import type { FarmCtx } from "./context";
 import { FARM_ERRORS } from "./errors";
-import type { ObjectId, Plot, PlotCrop } from "./plot";
-import { clockFields, clockOf, loadPlot, savePlot } from "./plot";
+import {
+	clockFields,
+	clockOf,
+	loadPlot,
+	type ObjectId,
+	type Plot,
+	type PlotCrop,
+	savePlot,
+} from "./plot";
 import { cropState, isRipe } from "./state";
-
-const DAY_MS = 86_400_000;
-const MIN_AGE_MS = FARM_RULES.friendMinAgeDays * DAY_MS;
 
 /** Friends watered today by a plot's owner. */
 export const friendsToday = (plot: Plot, now: Date): number =>
@@ -41,7 +49,7 @@ function friendDto(
 	now: Date
 ): FarmFriend {
 	const state = crop ? cropState(crop) : null;
-	const eligibleAt = since.getTime() + MIN_AGE_MS;
+	const eligibleAt = since.getTime() + FRIEND_MIN_AGE_MS;
 	return {
 		avatar: card.avatar,
 		crop: state
@@ -124,7 +132,7 @@ export async function waterFriend(
 	if (!since) {
 		throw FARM_ERRORS.notFriends();
 	}
-	if (ctx.now.getTime() - since.getTime() < MIN_AGE_MS) {
+	if (!isSettledFriendship(since, ctx.now)) {
 		throw FARM_ERRORS.friendTooNew(FARM_RULES.friendMinAgeDays);
 	}
 	const day = farmDay(ctx.now);

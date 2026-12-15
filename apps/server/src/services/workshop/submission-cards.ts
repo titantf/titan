@@ -6,14 +6,22 @@ import type {
 	SubmissionSocial,
 	VoteValue,
 } from "@hype/contracts/workshop-social";
-import type {
-	ReviewResult,
-	WorkshopFavouriteKind,
-	WorkshopSubmission,
+import {
+	type ReviewResult,
+	type WorkshopFavouriteKind,
+	WorkshopFavouriteModel,
+	WorkshopRatingModel,
+	type WorkshopSubmission,
 } from "@hype/db";
-import { WorkshopFavouriteModel, WorkshopRatingModel } from "@hype/db";
-import type { Actor, AuthorView, ObjectId } from "./common";
-import { authorOf, loadAuthors, toObjectId } from "./common";
+
+import {
+	type Actor,
+	type AuthorView,
+	authorOf,
+	loadAuthors,
+	type ObjectId,
+	toObjectId,
+} from "./common";
 import { voteOfResponse, WORKSHOP_FAVOURITES_MAX } from "./social-rules";
 import { ratingSummary } from "./submission-rules";
 

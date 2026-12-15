@@ -2,18 +2,21 @@
 // with what Cloudflare holds (routing rules, destination addresses) into the
 // page's view, and tie rules set up by hand in Cloudflare to staff members
 // where that is obvious. No database, no network: tested on plain data.
-import type {
-	StaffEmail,
-	StaffEmailMatch,
-	StaffEmailOutsideRule,
-	StaffEmailState,
-} from "@hype/contracts/staff-email";
 import {
 	isReservedStaffHandle,
+	type StaffEmail,
+	type StaffEmailMatch,
+	type StaffEmailOutsideRule,
+	type StaffEmailState,
 	staffHandleProblem,
 } from "@hype/contracts/staff-email";
-import type { CfAddress, CfRule } from "./cloudflare";
-import { ruleAddress, ruleForwardTo } from "./cloudflare";
+
+import {
+	type CfAddress,
+	type CfRule,
+	ruleAddress,
+	ruleForwardTo,
+} from "./cloudflare";
 
 export interface AliasRecord {
 	destination: string;
@@ -43,7 +46,7 @@ export interface Viewer {
 }
 
 const RULE_PREFIX = "hype staff email: ";
-const RULE_MARKER = /\(user (?<userId>[a-f0-9]{24})\)$/u;
+const RULE_MARKER = /\(user ([a-f0-9]{24})\)$/;
 
 /** Name of a rule hype creates; names the user so a lost row can be found again. */
 export const hypeRuleName = (address: string, userId: string): string =>

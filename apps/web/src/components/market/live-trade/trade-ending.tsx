@@ -2,12 +2,12 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { Button, buttonVariants } from "@hype/ui/components/button";
-import type { LucideIcon } from "lucide-react";
 import {
 	BanIcon,
 	CheckIcon,
 	ClockIcon,
 	LogOutIcon,
+	type LucideIcon,
 	PackageXIcon,
 	XIcon,
 } from "lucide-react";
@@ -16,11 +16,15 @@ import Link from "next/link";
 import { describeSide } from "@/components/market/offer-summary";
 
 import { OfferRows } from "./table-items";
-import type { EndReason, TradeState } from "./trade-machine";
-import { GONE_GRACE_MS, IDLE_TIMEOUT_MS, INVITE_TTL_MS } from "./trade-machine";
+import {
+	type EndReason,
+	GONE_GRACE_MS,
+	IDLE_TIMEOUT_MS,
+	INVITE_TTL_MS,
+	type TradeState,
+} from "./trade-machine";
 import { TEAM_NAME } from "./trade-side";
-import type { LiveTradeSession, Seat } from "./types";
-import { otherSeat } from "./types";
+import { type LiveTradeSession, otherSeat, type Seat } from "./types";
 
 const minutes = (ms: number) => {
 	const n = Math.round(ms / 60_000);
@@ -51,16 +55,16 @@ function Got({
 			data-team={getter}
 		>
 			<header className="trade-side-head flex items-baseline justify-between gap-3 px-4 pt-3.5 pb-2.5">
-				<h2 className="font-display text-xl leading-none font-extrabold uppercase">
+				<h2 className="font-display font-extrabold text-xl uppercase leading-none">
 					{title}
 				</h2>
-				<span className="text-[10px] font-bold tracking-wide">
+				<span className="font-bold text-[10px] tracking-wide">
 					{TEAM_NAME[getter]}
 				</span>
 			</header>
 			<div className="px-4 py-2">
 				{empty ? (
-					<p className="text-muted-foreground py-4 text-sm">Nothing.</p>
+					<p className="py-4 text-muted-foreground text-sm">Nothing.</p>
 				) : (
 					<OfferRows items={session.items} offer={offer} />
 				)}
@@ -85,15 +89,15 @@ export function TradeDone({
 	return (
 		<div className="space-y-4">
 			<div className="space-y-1.5">
-				<p className="font-display flex items-center gap-2 text-3xl leading-none font-extrabold uppercase sm:text-4xl">
+				<p className="flex items-center gap-2 font-display font-extrabold text-3xl uppercase leading-none sm:text-4xl">
 					<CheckIcon
 						aria-hidden="true"
-						className="text-success size-7"
+						className="size-7 text-success"
 						strokeWidth={3.5}
 					/>
 					Trade complete
 				</p>
-				<p className="text-muted-foreground max-w-prose" role="status">
+				<p className="max-w-prose text-muted-foreground" role="status">
 					You got {describeSide(trade.sides[them])} from {partner}. It is in
 					your inventory now. The trade is in your history as #{session.ref}.
 				</p>
@@ -206,18 +210,18 @@ export function TradeEnded({
 	const Icon = ICON[trade.end?.reason ?? "cancelled"];
 	const partner = session.players[otherSeat(session.you)].name;
 	return (
-		<div className="bg-card rounded-2xl border px-4 py-10 text-center sm:py-14">
-			<span className="bg-tint text-muted-foreground mx-auto flex size-12 items-center justify-center rounded-full">
+		<div className="rounded-2xl border bg-card px-4 py-10 text-center sm:py-14">
+			<span className="mx-auto flex size-12 items-center justify-center rounded-full bg-tint text-muted-foreground">
 				<Icon aria-hidden="true" className="size-6" />
 			</span>
-			<h2 className="font-display mt-4 text-2xl leading-none font-extrabold text-balance uppercase sm:text-3xl">
+			<h2 className="mt-4 text-balance font-display font-extrabold text-2xl uppercase leading-none sm:text-3xl">
 				{title}
 			</h2>
-			<p className="text-muted-foreground mx-auto mt-2 max-w-md" role="status">
+			<p className="mx-auto mt-2 max-w-md text-muted-foreground" role="status">
 				{text}
 			</p>
-			<p className="bg-tint mx-auto mt-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium">
-				<CheckIcon aria-hidden="true" className="text-success size-4" />
+			<p className="mx-auto mt-4 inline-flex items-center gap-1.5 rounded-full bg-tint px-3 py-1 font-medium text-sm">
+				<CheckIcon aria-hidden="true" className="size-4 text-success" />
 				Nothing moved. Your items, credits and gems are where they were.
 			</p>
 			<div className="mt-6 flex flex-wrap justify-center gap-2">

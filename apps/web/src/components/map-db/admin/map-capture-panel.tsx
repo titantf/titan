@@ -9,8 +9,7 @@ import { CameraIcon } from "lucide-react";
 import { RelativeTime } from "@/components/site/relative-time";
 
 import { Panel } from "./admin-bits";
-import type { CaptureTone } from "./map-admin-status";
-import { captureSummary } from "./map-admin-status";
+import { type CaptureTone, captureSummary } from "./map-admin-status";
 import type { MapAdminActions } from "./use-map-admin";
 
 const TONE: Record<CaptureTone, string> = {
@@ -36,7 +35,7 @@ export function MapCapturePanel({
 			<div aria-live="polite" className="space-y-1" role="status">
 				<p
 					className={cn(
-						"flex items-center gap-2 text-sm font-semibold",
+						"flex items-center gap-2 font-semibold text-sm",
 						TONE[s.tone]
 					)}
 				>
@@ -62,12 +61,12 @@ export function MapCapturePanel({
 				))}
 			</dl>
 			{capture.status === "failed" && capture.error ? (
-				<p className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-sm">
+				<p className="rounded-lg bg-destructive/10 px-3 py-2 text-destructive text-sm">
 					{capture.error}
 				</p>
 			) : null}
 			{s.staleNote ? (
-				<p className="bg-warning/12 rounded-lg px-3 py-2 text-sm">
+				<p className="rounded-lg bg-warning/12 px-3 py-2 text-sm">
 					{s.staleNote}
 				</p>
 			) : null}

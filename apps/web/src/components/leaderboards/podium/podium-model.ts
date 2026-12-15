@@ -21,6 +21,8 @@ export interface PodiumEntry {
 	href?: string;
 	name: string;
 	rank: 1 | 2 | 3;
+	/** A player: the name opens their profile hover card. */
+	steamId?: string | null;
 	team?: "red" | "blu" | null;
 	/** For a class silhouette when there is no figure and no avatar. */
 	tf2Class?: string | null;

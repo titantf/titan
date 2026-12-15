@@ -4,6 +4,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
+	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
@@ -26,19 +27,29 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CreditCardIcon, GiftIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { useIsMinor } from "@/components/age/use-minor";
 import { BirthdayGiftNote } from "@/components/birthday/birthday-gift-note";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
+import { Credits } from "@/components/core/num";
+import { BrandCard } from "@/components/items/brand-cards/brand-card";
+import { useBrandReveal } from "@/components/items/brand-cards/brand-card-reveal";
+import { brandCardOf, giftSpec } from "@/components/items/brand-cards/spec";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatCredits, formatNumber } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
-
 import { SAMPLE_GIFT_SHOP } from "./commerce-sample";
+import {
+	boughtWords,
+	buyGift,
+	buyLabel,
+	type Kind,
+	priceLabel,
+} from "./gift-purchase";
 import {
 	useAttemptKeys,
 	useCommerceMeta,
@@ -48,13 +59,8 @@ import { ItemCard } from "./item-card";
 import { ItemImage, QualityTag } from "./item-visuals";
 import { startCheckout } from "./polar-checkout";
 import { RecipientPicker } from "./recipient-picker";
-import type { GiftShop, PurchaseResult, Recipient, ShopItem } from "./types";
+import type { GiftShop, Recipient, ShopItem } from "./types";
 import { toastError } from "./use-api-error";
-
-type Kind = "plus" | "giftcard" | "exppack";
-
-const priceLabel = (kind: Kind, price: number) =>
-	kind === "giftcard" ? formatCredits(price) : `${formatNumber(price)} gems`;
 
 /** The player behind a `?to=<steamId>` link, found with the recipient search. */
 function usePresetRecipient(steamId: string | undefined) {
@@ -88,6 +94,8 @@ export function GiftShopView({
 	});
 	const preset = usePresetRecipient(to);
 	const { data: meta } = useCommerceMeta();
+	// Card payments are 18+: hidden for a player who said they are under 18.
+	const minor = useIsMinor();
 	const [selected, setSelected] = useState<{
 		item: ShopItem;
 		kind: Kind;
@@ -126,7 +134,7 @@ export function GiftShopView({
 							onSelect={setSelected}
 							title="Gift cards"
 						/>
-						{meta?.checkout.giftcard ? <RealMoneyGiftCard /> : null}
+						{meta?.checkout.giftcard && !minor ? <RealMoneyGiftCard /> : null}
 						<Section
 							description="Paid in gems. Use them from your inventory for bonus EXP."
 							items={shop.exppacks}
@@ -134,7 +142,7 @@ export function GiftShopView({
 							onSelect={setSelected}
 							title="EXP Packs"
 						/>
-						{meta?.checkout.expPack ? (
+						{meta?.checkout.expPack && !minor ? (
 							<Card size="sm">
 								<CardHeader>
 									<CardTitle>EXP pack with card</CardTitle>
@@ -224,58 +232,6 @@ function Section({
 	);
 }
 
-/** The buy button: send or buy for the price, or which balance is short. */
-function buyLabel(kind: Kind, price: number, affordable: boolean): string {
-	if (!affordable) {
-		return `Not enough ${kind === "giftcard" ? "credits" : "gems"}`;
-	}
-	return `${kind === "exppack" ? "Buy" : "Send"} for ${priceLabel(kind, price)}`;
-}
-
-/** The moment's label and stamp and the toast after a purchase or a gift. */
-function boughtWords(res: PurchaseResult): {
-	label: string;
-	stamp: string;
-	toast: string;
-} {
-	const first = res.items[0]?.name ? plainText(res.items[0].name) : undefined;
-	const name = first ?? "a gift";
-	if (res.recipient) {
-		return {
-			label: `Sent ${name} to ${res.recipient.name}`,
-			stamp: "Sent",
-			toast: `You sent ${name} to ${res.recipient.name}`,
-		};
-	}
-	return {
-		label: `Bought: ${name}`,
-		stamp: "Purchased",
-		toast: `${first ?? "Item"} added to your inventory`,
-	};
-}
-
-/** Buys the selected item: an exp pack for the buyer, a gift for the recipient. */
-function buyGift(
-	{ item, kind }: { item: ShopItem; kind: Kind },
-	recipient: Recipient | null,
-	idempotencyKey: string
-) {
-	if (kind === "exppack") {
-		return api.post<PurchaseResult>(
-			"/api/commerce/exppacks/buy",
-			{ itemId: item.id },
-			{ idempotencyKey }
-		);
-	}
-	return api.post<PurchaseResult>(
-		kind === "plus"
-			? "/api/commerce/gifts/plus"
-			: "/api/commerce/gifts/giftcard",
-		{ itemId: item.id, recipientId: recipient?.id },
-		{ idempotencyKey }
-	);
-}
-
 /** Who the gift is for: the picker, or the buyer themself. */
 function GiftRecipient({
 	me,
@@ -288,7 +244,7 @@ function GiftRecipient({
 }) {
 	return (
 		<div className="space-y-1.5">
-			<p className="text-xs font-medium">Recipient</p>
+			<p className="font-medium text-xs">Recipient</p>
 			<RecipientPicker onChange={onChange} value={recipient} />
 			<button
 				className="text-muted-foreground text-xs underline-offset-2 hover:underline"
@@ -327,6 +283,7 @@ function GiftDialog({
 	const recipient = picked === undefined ? (preset ?? null) : picked;
 	const attempts = useAttemptKeys();
 	const moment = usePurchaseMoment();
+	const brandReveal = useBrandReveal();
 	const buyButton = useRef<HTMLElement | null>(null);
 	const what = selected
 		? `${selected.kind}:${selected.item.id}:${recipient?.id ?? ""}`
@@ -344,13 +301,28 @@ function GiftDialog({
 		},
 		onSuccess: async (res) => {
 			const words = boughtWords(res);
-			moment.celebrate({
-				// A Titan+ pass is a big buy.
-				big: selected?.kind === "plus",
-				from: buyButton.current,
-				label: words.label,
-				stamp: words.stamp,
-			});
+			const card = selected
+				? brandCardOf(selected.item.image, selected.item.name)
+				: null;
+			if (selected && card) {
+				// Our own cards turn over in front of the buyer before they go.
+				brandReveal.reveal({
+					line: res.recipient
+						? `On its way to ${res.recipient.name}`
+						: "Added to your inventory",
+					quality: selected.item.quality,
+					spec: card,
+					title: selected.item.name,
+				});
+			} else {
+				moment.celebrate({
+					// A Titan+ pass is a big buy.
+					big: selected?.kind === "plus",
+					from: buyButton.current,
+					label: words.label,
+					stamp: words.stamp,
+				});
+			}
 			toast.success(words.toast);
 			attempts.done(what);
 			setRecipient(undefined);
@@ -361,7 +333,12 @@ function GiftDialog({
 
 	if (!selected) {
 		// The moment outlives the dialog it was bought in.
-		return <>{moment.layer}</>;
+		return (
+			<>
+				{moment.layer}
+				{brandReveal.layer}
+			</>
+		);
 	}
 	const { item, kind } = selected;
 	const balance =
@@ -374,6 +351,7 @@ function GiftDialog({
 	return (
 		<>
 			{moment.layer}
+			{brandReveal.layer}
 			<Dialog
 				onOpenChange={(open) => {
 					if (!open) {
@@ -396,9 +374,12 @@ function GiftDialog({
 							className="size-24 shrink-0"
 							image={item.image}
 							name={plainText(item.name)}
+							// The dialog already shows this item in full: no preview card.
+							preview={null}
 							quality={item.quality}
+							sizes="96px"
 						/>
-						<p className="text-muted-foreground text-sm whitespace-pre-line">
+						<p className="whitespace-pre-line text-muted-foreground text-sm">
 							{item.description}
 						</p>
 					</div>
@@ -424,7 +405,7 @@ function GiftDialog({
 									<>
 										Send for
 										<CreditsIcon className="size-4 scale-100" />
-										{formatCredits(item.price)}
+										<Credits cents={item.price} />
 									</>
 								) : (
 									buyLabel(kind, item.price, affordable)
@@ -457,6 +438,9 @@ function RealMoneyGiftCard() {
 					Pay by card and get a redeemable code worth site credits. Optionally
 					pick a friend and we will send them the code.
 				</CardDescription>
+				<CardAction className="aspect-[1000/630] w-28 sm:w-36">
+					<BrandCard label="Digital gift card" spec={giftSpec(null)} />
+				</CardAction>
 			</CardHeader>
 			<CardContent className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
 				{me ? (

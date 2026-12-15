@@ -7,8 +7,8 @@ import { LayersIcon, LibraryIcon, StarIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
-import { countLabel, formatCompact } from "@/lib/format";
+import { Num } from "@/components/core/num";
+import { countLabel } from "@/lib/format";
 
 /** Tint of the player's accent: the mark of a staff pick. */
 export const FEATURED_BADGE = "bg-brand/15 text-brand-text";
@@ -43,7 +43,7 @@ export function CollectionMosaic({
 }) {
 	const { cover, thumbnails } = card;
 	const frame = cn(
-		"bg-muted relative aspect-square overflow-hidden rounded-lg",
+		"relative aspect-square overflow-hidden rounded-lg bg-muted",
 		className
 	);
 	const ownCover = cover && cover !== thumbnails[0] ? cover : "";
@@ -58,7 +58,7 @@ export function CollectionMosaic({
 	if (thumbnails.length === 0) {
 		return (
 			<div className={frame}>
-				<LibraryIcon className="text-muted-foreground absolute inset-0 m-auto size-8" />
+				<LibraryIcon className="absolute inset-0 m-auto size-8 text-muted-foreground" />
 			</div>
 		);
 	}
@@ -89,7 +89,7 @@ export function CollectionCounts({
 	return (
 		<p
 			className={cn(
-				"text-muted-foreground flex items-center gap-3 text-xs tabular-nums",
+				"flex items-center gap-3 text-muted-foreground text-xs tabular-nums",
 				className
 			)}
 		>
@@ -100,7 +100,7 @@ export function CollectionCounts({
 			<span className="inline-flex items-center gap-1">
 				<StarIcon aria-hidden="true" className="size-3.5" />
 				<span className="sr-only">Favourites:</span>
-				{formatCompact(card.favouriteCount)}
+				<Num value={card.favouriteCount} />
 			</span>
 		</p>
 	);
@@ -155,7 +155,7 @@ export function CollectionCard({
 	const Title = level === 2 ? "h2" : "h3";
 	return (
 		<Link
-			className="group bg-card hover:bg-tint-strong flex flex-col gap-2 rounded-xl p-2 transition-colors"
+			className="group flex flex-col gap-2 rounded-xl bg-card p-2 transition-colors hover:bg-tint-strong"
 			href={`/workshop/collections/${card.id}` as Route}
 		>
 			<div className="relative">
@@ -165,8 +165,8 @@ export function CollectionCard({
 				</div>
 			</div>
 			<div className="min-w-0 space-y-1 px-1 pb-1">
-				<Title className="truncate text-sm font-medium">{card.title}</Title>
-				<p className="text-muted-foreground truncate text-xs">
+				<Title className="truncate font-medium text-sm">{card.title}</Title>
+				<p className="truncate text-muted-foreground text-xs">
 					by {card.author.name}
 				</p>
 				<CollectionCounts card={card} />

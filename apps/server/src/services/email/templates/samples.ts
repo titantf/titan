@@ -1,5 +1,7 @@
 // Made-up sample data for every template: the admin preview, the test send
-// and the template tests. No real player, order or address.
+// and the template tests. No real player, order or address, but the shapes,
+// item names, icons and art are the ones the site really ships, so a preview
+// looks like the real mail.
 import type { EmailKind } from "../types";
 import type { EmailContext } from "./layout";
 
@@ -9,22 +11,60 @@ export const SAMPLE_CONTEXT: EmailContext = {
 	unsubscribeUrl: "https://titan.example.com/email/unsubscribe?t=sample-token",
 };
 
+/** Steam's own default avatar (avatarfull). */
+const STEAM_AVATAR =
+	"https://avatars.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_full.jpg";
+
+/** Valve's public example SteamID64 (Steam Web API docs). */
+const SAMPLE_STEAM_ID = "76561197960287930";
+
 export const SAMPLE_DATA: Readonly<Record<EmailKind, Record<string, unknown>>> =
 	{
 		"appeal-result": { ticketNumber: 1042 },
 		"ban-notice": {
 			expiresAt: "2026-12-14T00:00:00.000Z",
-			reason: "Sample reason: mic spam after warnings",
+			reason: "Mic spam after two warnings",
 		},
-		birthday: { years: 3 },
+		birthday: {
+			avatarUrl: STEAM_AVATAR,
+			hatName: "Confetti Cone",
+			joinedAt: "2023-11-02T00:00:00.000Z",
+			stats: {
+				hours: 412,
+				kills: 9184,
+				level: 27,
+				roundsWon: 1306,
+				topMap: { hours: 96, name: "pl_upward", rounds: 540 },
+				xp: 48_210,
+			},
+			year: 2026,
+			yearsOnTitan: 3,
+		},
 		"gift-received": {
+			fromAvatarUrl: STEAM_AVATAR,
 			fromName: "Another Player",
-			items: ["Unusual Team Captain", "Mann Co. Supply Crate Key"],
+			items: [
+				{
+					imageUrl: "/assets/images/items/consumables/anomaly.png",
+					name: "Anomaly",
+					quality: "Legendary",
+				},
+				{
+					imageUrl: "/assets/images/items/consumables/space_warp.png",
+					name: "Space Warp",
+					quality: "Epic",
+				},
+			],
 		},
 		"market-sold": {
-			itemLabel: "Strange Rocket Launcher",
-			listingId: "000000000000000000000001",
-			priceCents: 1250,
+			feeCents: 250,
+			imageUrl: "/assets/images/items/consumables/eternal_midnight.png",
+			itemLabel: "Eternal Midnight",
+			listingId: "6b17c15ec0fdef37b62ce3e9",
+			netCents: 9650,
+			priceCents: 9900,
+			quality: "Epic",
+			soldAt: "2026-12-11T14:20:00.000Z",
 		},
 		"monthly-recap": {
 			creditsEarnedCents: 48_250,
@@ -51,20 +91,22 @@ export const SAMPLE_DATA: Readonly<Record<EmailKind, Record<string, unknown>>> =
 				rank: 87,
 				xp: 24_500,
 			},
-			steamId: "76561197960287930",
+			steamId: SAMPLE_STEAM_ID,
 			topServer: { name: "TITAN | Trade #1", seconds: 90_000 },
 			xpGained: 24_500,
 		},
 		news: {
 			body: "The winter update is live.\n\nNew maps, a fresh season and the gift shop sale run until the end of the month.",
-			link: { label: "Read the patch notes", url: "/patches" },
+			image: null,
+			link: { label: "Read the patch notes", url: "/updates?type=patch" },
 			title: "The winter update is here",
 		},
 		receipt: {
 			amountCents: 499,
 			currency: "usd",
-			orderId: "sample-order-0001",
+			orderId: "a4c1e7d2-5b8f-4e3a-9c61-2f0d8b7e4a19",
 			paidAt: "2026-11-29T08:00:00.000Z",
+			productArt: "titan-plus-pass",
 			productName: "Titan+ (1 month)",
 		},
 		"season-result": {
@@ -78,12 +120,69 @@ export const SAMPLE_DATA: Readonly<Record<EmailKind, Record<string, unknown>>> =
 		},
 		"ticket-reply": {
 			closed: false,
+			excerpt:
+				"Thanks for the trade ID. The Anomaly is back in your inventory now, and the trade that ate it is fixed.",
+			staffName: "Titan staff",
 			subject: "Missing item after trade",
 			ticketNumber: 1043,
 		},
 		"trade-completed": {
-			offerId: "000000000000000000000002",
+			acceptedAt: "2026-12-11T16:05:00.000Z",
+			gave: [
+				{
+					imageUrl: "/assets/images/tradingcards/series1/engineer.png",
+					name: "Trading Card Series 1: Engineer",
+					quality: "Rare",
+					serial: 20_417,
+				},
+				{ amount: 1500, currency: "credits" },
+			],
+			got: [
+				{
+					imageUrl: "/assets/images/items/consumables/quest_alter.png",
+					name: "Quest Alter",
+					quality: "Legendary",
+					serial: 18_302,
+				},
+			],
+			offerId: "6b17c15ec0fdef37b62ce394",
+			partnerAvatarUrl: STEAM_AVATAR,
 			partnerName: "Another Player",
+			partnerSteamId: SAMPLE_STEAM_ID,
+			sentAt: "2026-12-10T09:30:00.000Z",
+			tradeRef: "2CE394",
+		},
+		"trade-offer": {
+			asked: [
+				{
+					imageUrl: "/assets/images/tradingcards/series1/engineer.png",
+					name: "Trading Card Series 1: Engineer",
+					quality: "Rare",
+					serial: 20_417,
+				},
+				{
+					imageUrl: "/assets/images/items/consumables/space_warp.png",
+					name: "Space Warp",
+					quality: "Epic",
+					serial: 19_655,
+				},
+			],
+			expiresAt: "2026-12-24T09:30:00.000Z",
+			offerId: "6b17c15ec0fdef37b62ce394",
+			offered: [
+				{
+					imageUrl: "/assets/images/items/consumables/quest_alter.png",
+					name: "Quest Alter",
+					quality: "Legendary",
+					serial: 18_302,
+				},
+				{ amount: 250, currency: "gems" },
+			],
+			partnerAvatarUrl: STEAM_AVATAR,
+			partnerName: "Another Player",
+			partnerSteamId: SAMPLE_STEAM_ID,
+			sentAt: "2026-12-10T09:30:00.000Z",
+			tradeRef: "2CE394",
 		},
 		"verify-address": { code: "482913", expiresInMinutes: 15 },
 	};

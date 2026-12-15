@@ -15,8 +15,13 @@ import {
 } from "@hype/contracts/fortune-combat";
 import { FortuneBoardModel, FortuneHitModel } from "@hype/db";
 import { openBoard } from "./actions";
-import type { Board, ObjectId, StoredPending } from "./board";
-import { coreOf, saveBoard } from "./board";
+import {
+	type Board,
+	coreOf,
+	type ObjectId,
+	type StoredPending,
+	saveBoard,
+} from "./board";
 import type { FortuneCtx } from "./context";
 import { fortuneError, rule } from "./errors";
 import { closeRaid, recordHit } from "./pending";

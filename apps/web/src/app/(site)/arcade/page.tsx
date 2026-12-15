@@ -1,6 +1,7 @@
 import { buttonVariants } from "@hype/ui/components/button";
 import {
 	Card,
+	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
@@ -15,17 +16,6 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { cn } from "@hype/ui/lib/utils";
-import type { LucideIcon } from "lucide-react";
-import {
-	BoxIcon,
-	CoinsIcon,
-	GiftIcon,
-	LockKeyholeIcon,
-	MountainIcon,
-	SproutIcon,
-	TicketIcon,
-	TrophyIcon,
-} from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
@@ -38,9 +28,12 @@ import type {
 } from "@/components/casino/types";
 import { UserChip } from "@/components/casino/user-chip";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits, Num } from "@/components/core/num";
+import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet, apiGetPublic } from "@/lib/api";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { getFeatureFlags } from "@/lib/feature-flags";
+import { formatNumber } from "@/lib/format";
 
 export const metadata: Metadata = {
 	description:
@@ -50,7 +43,7 @@ export const metadata: Metadata = {
 
 function GameCard({
 	href,
-	icon: Icon,
+	art,
 	title,
 	description,
 	stat,
@@ -58,7 +51,8 @@ function GameCard({
 	footer,
 }: {
 	href: Route;
-	icon: LucideIcon;
+	/** A file in public/art (see CardArt). */
+	art: string;
 	title: string;
 	description: string;
 	stat?: React.ReactNode;
@@ -68,18 +62,20 @@ function GameCard({
 }) {
 	return (
 		<Link className="group" href={href}>
-			<Card className="group-hover:bg-tint-strong h-full transition-colors">
-				<CardHeader>
-					<div className="flex items-center gap-2">
-						<Icon className="text-muted-foreground size-4" />
-						<CardTitle>{title}</CardTitle>
-					</div>
+			<Card className="h-full transition-colors group-hover:bg-tint-strong">
+				<CardHeader className="gap-x-3">
+					<CardTitle className="font-display font-extrabold text-lg uppercase leading-tight">
+						{title}
+					</CardTitle>
 					<CardDescription>{description}</CardDescription>
+					<CardAction>
+						<CardArt src={art} />
+					</CardAction>
 				</CardHeader>
 				{stat || footer ? (
 					<CardContent className="space-y-1">
 						{stat ? (
-							<p className="flex items-center gap-2 font-mono text-2xl font-semibold tabular-nums">
+							<p className="flex items-center gap-2 font-mono font-semibold text-2xl tabular-nums">
 								{credits ? <CreditsIcon className="size-6" /> : null}
 								{stat}
 								{credits ? <span className="sr-only"> credits</span> : null}
@@ -96,13 +92,14 @@ function GameCard({
 }
 
 export default async function ArcadePage() {
-	const [overview, leaderboard] = await Promise.all([
+	const [overview, leaderboard, flags] = await Promise.all([
 		apiGet<CasinoOverview>("/api/casino/overview"),
 		apiGetPublic<{ items: CasinoLeaderboardRow[] }>(
 			"/api/casino/leaderboard",
 			{},
 			{ revalidate: 60 }
 		),
+		getFeatureFlags(),
 	]);
 	return (
 		<PageContainer className="space-y-6">
@@ -113,68 +110,76 @@ export default async function ArcadePage() {
 			<FarmTeaser />
 			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				<GameCard
+					art="/art/site/lottery.svg"
 					credits
 					description="Weekly draw. One lucky coin per ticket."
 					footer={
 						<>
 							Lottery #{overview.lottery.number} ·{" "}
-							{formatNumber(overview.lottery.ticketCount)} tickets · draws in{" "}
+							<Num value={overview.lottery.ticketCount} /> tickets · draws in{" "}
 							<Countdown to={overview.lottery.drawAt} />
 						</>
 					}
 					href="/arcade/lottery"
-					icon={TicketIcon}
-					stat={formatCredits(overview.lottery.pot)}
+					stat={<Credits cents={overview.lottery.pot} />}
 					title="Lottery"
 				/>
 				<GameCard
+					art="/art/site/safe.svg"
 					credits
 					description="Guess the 4-digit PIN for 5 lucky coins."
 					footer={`The ${ordinal(overview.safe.number)} safe · ${formatNumber(overview.safe.attemptCount)} attempts`}
 					href="/arcade/breakthesafe"
-					icon={LockKeyholeIcon}
-					stat={formatCredits(overview.safe.pot)}
+					stat={<Credits cents={overview.safe.pot} />}
 					title="Break the Safe"
 				/>
 				<GameCard
+					art="/art/tf2/gift.webp"
 					credits
 					description="Host or join item giveaways."
 					footer={`${formatNumber(overview.giveaways.active)} active giveaways`}
 					href="/arcade/giveaways"
-					icon={GiftIcon}
-					stat={formatCredits(overview.giveaways.pot)}
+					stat={<Credits cents={overview.giveaways.pot} />}
 					title="Giveaways"
 				/>
 				<GameCard
+					art="/art/site/coinflip.svg"
 					description="1v1 item flips within ±3% of the host's wager."
 					href="/arcade/coinflips"
-					icon={CoinsIcon}
 					title="Coinflips"
 				/>
 				<GameCard
+					art="/art/site/jackpot.svg"
 					description="Pool items; your share is your chance."
 					href="/arcade/jackpot"
-					icon={TrophyIcon}
 					title="Super Jackpot"
 				/>
 				<GameCard
+					art="/art/tf2/supply-crate-key.webp"
 					description="Open crates and chests."
 					href="/arcade/chests"
-					icon={BoxIcon}
 					title="Chests"
 				/>
 				<GameCard
+					art="/arcade/farm/tf2/fruit/pumpkin.webp"
 					description="Grow crops with drips and harvest them for credits and XP. No stakes."
 					href="/arcade/farm"
-					icon={SproutIcon}
 					title="Titan Farm"
 				/>
 				<GameCard
+					art="/art/site/climb.svg"
 					description="Climb today's tower. A new one every day at 00:00 UTC, the same for everyone."
 					href="/arcade/climb"
-					icon={MountainIcon}
 					title="The Climb"
 				/>
+				{flags.fortune ? (
+					<GameCard
+						art="/arcade/fortune/crate.webp"
+						description="Spin, build your maps, then attack and raid other players."
+						href="/arcade/fortune"
+						title="Fort Fortune"
+					/>
+				) : null}
 			</div>
 
 			<Card>
@@ -186,7 +191,7 @@ export default async function ArcadePage() {
 				</CardHeader>
 				<CardContent className="px-0">
 					{leaderboard.items.length === 0 ? (
-						<p className="text-muted-foreground px-6 py-8 text-center text-sm">
+						<p className="px-6 py-8 text-center text-muted-foreground text-sm">
 							No players yet.
 						</p>
 					) : (
@@ -207,7 +212,7 @@ export default async function ArcadePage() {
 							<TableBody>
 								{leaderboard.items.map((row) => (
 									<TableRow key={row.user.id}>
-										<TableCell className="text-muted-foreground pl-6 font-mono text-xs">
+										<TableCell className="pl-6 font-mono text-muted-foreground text-xs">
 											{row.rank}
 										</TableCell>
 										<TableCell>
@@ -219,7 +224,7 @@ export default async function ArcadePage() {
 												row.coinflipWins > 0 && "text-success"
 											)}
 										>
-											{formatNumber(row.coinflipWins)}
+											<Num value={row.coinflipWins} />
 										</TableCell>
 										<TableCell
 											className={cn(
@@ -227,7 +232,7 @@ export default async function ArcadePage() {
 												row.coinflipLosses > 0 && "text-destructive"
 											)}
 										>
-											{formatNumber(row.coinflipLosses)}
+											<Num value={row.coinflipLosses} />
 										</TableCell>
 										<TableCell
 											className={cn(
@@ -235,13 +240,13 @@ export default async function ArcadePage() {
 												row.jackpotWins > 0 && "text-success"
 											)}
 										>
-											{formatNumber(row.jackpotWins)}
+											<Num value={row.jackpotWins} />
 										</TableCell>
 										<TableCell className="text-right font-mono tabular-nums">
-											{formatNumber(row.safesOpened)}
+											<Num value={row.safesOpened} />
 										</TableCell>
 										<TableCell className="pr-6 text-right font-mono tabular-nums">
-											{formatNumber(row.lotteriesWon)}
+											<Num value={row.lotteriesWon} />
 										</TableCell>
 									</TableRow>
 								))}

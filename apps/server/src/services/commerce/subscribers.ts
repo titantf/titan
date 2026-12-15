@@ -5,21 +5,19 @@
 //
 // Two ways to build a page:
 //  - the default order (by end date) with no derived filter pages straight
-//    over the `Profile.plusUntil` index;
+//    over the partial `Profile.plusUntil` index (the counts use it too);
 //  - `source`, `renews` and the orders by `since` or name are derived from
 //    several collections (./subscriber-facts.ts), so no index can serve them.
 //    The rows of the status are read (at most DERIVED_SCAN_CAP; the players
 //    with Titan Plus are a small set), then filtered, sorted and paged in
 //    memory.
-import type {
-	SubscriberCounts,
-	SubscriberSort,
-	SubscriberSource,
-	SubscriberStatus,
-} from "@hype/contracts/staff-people";
 import {
 	SUBSCRIBER_ENDED_DAYS,
 	SUBSCRIBER_ENDING_DAYS,
+	type SubscriberCounts,
+	type SubscriberSort,
+	type SubscriberSource,
+	type SubscriberStatus,
 } from "@hype/contracts/staff-people";
 import { PLUS_LIFETIME, ProfileModel } from "@hype/db";
 
@@ -78,8 +76,11 @@ const PROFILE_FIELDS = {
 	userId: 1,
 } as const;
 
-/** `Profile.plusUntil` range of a status (served by the plusUntil index). */
-function untilRange(
+/**
+ * `Profile.plusUntil` range of a status, served by the partial
+ * `{ plusUntil: 1, _id: 1 }` index (packages/db/src/models/profile-indexes.ts).
+ */
+export function untilRange(
 	status: SubscriberSearch["status"],
 	now: Date
 ): Record<string, Date> {

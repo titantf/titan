@@ -11,6 +11,7 @@ import {
 	AlertDialogTitle,
 } from "@hype/ui/components/alert-dialog";
 import { ItemImg, itemFrame, QualityDot } from "@/components/items/item-image";
+import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { countLabel } from "@/lib/format";
 
@@ -64,7 +65,12 @@ export function CraftConfirmDialog({
 									className="item-frame flex size-9 shrink-0 items-center justify-center p-1"
 									{...itemFrame(item.quality)}
 								>
-									<ItemImg alt="" image={item.image} size={36} />
+									<ItemImg
+										alt=""
+										image={item.image}
+										preview={fromBasic(item)}
+										size={36}
+									/>
 								</span>
 								<span className="min-w-0 flex-1 truncate">
 									<QualityDot className="mr-1.5" quality={item.quality} />
@@ -78,7 +84,7 @@ export function CraftConfirmDialog({
 						);
 					})}
 				</ul>
-				<div className="bg-tint space-y-1.5 rounded-lg p-3 text-sm">
+				<div className="space-y-1.5 rounded-lg bg-tint p-3 text-sm">
 					<dl className="space-y-1.5">
 						<div className="flex justify-between gap-4">
 							<dt className="text-muted-foreground">You get</dt>

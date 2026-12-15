@@ -4,13 +4,12 @@
 //
 // Env (optional, read at call time; never committed):
 //   GAME_ADMIN_DISCORD_WEBHOOK — Discord webhook URL of the staff/admin channel.
-import type { mongoose } from "@hype/db";
-import { NotificationModel } from "@hype/db";
+import { type mongoose, NotificationModel } from "@hype/db";
 import { ENV } from "../../../env.server";
 import { postJsonWebhook } from "../../../lib/webhook";
 
 const WEBHOOK_RE =
-	/^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/u;
+	/^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
 
 export function adminWebhookUrl(): string | null {
 	const value = ENV.GAME_ADMIN_DISCORD_WEBHOOK?.trim();

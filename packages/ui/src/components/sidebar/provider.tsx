@@ -20,11 +20,24 @@ const SIDEBAR_WIDTH = "16rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
 const SIDEBAR_KEYBOARD_SHORTCUT = "b";
 
+/** Ctrl/Cmd+B in a field or a rich text editor means bold, not the sidebar. */
+function isTyping(target: EventTarget | null) {
+	if (!(target instanceof HTMLElement)) {
+		return false;
+	}
+	return (
+		target.isContentEditable ||
+		target.closest("input, textarea, select, [contenteditable]") !== null
+	);
+}
+
 /**
  * Owns the sidebar's open state (desktop rail and phone drawer), keeps it in a
  * cookie, binds Ctrl/Cmd+B, and sets the width variables for the layout.
+ * `cookieName` keeps a second shell's choice apart (the admin console).
  */
 export function SidebarProvider({
+	cookieName = SIDEBAR_COOKIE_NAME,
 	defaultOpen = true,
 	open: openProp,
 	onOpenChange: setOpenProp,
@@ -33,6 +46,7 @@ export function SidebarProvider({
 	children,
 	...props
 }: React.ComponentProps<"div"> & {
+	cookieName?: string;
 	defaultOpen?: boolean;
 	open?: boolean;
 	onOpenChange?: (open: boolean) => void;
@@ -54,9 +68,9 @@ export function SidebarProvider({
 			}
 
 			// This sets the cookie to keep the sidebar state.
-			document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+			document.cookie = `${cookieName}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
 		},
-		[setOpenProp, open]
+		[setOpenProp, open, cookieName]
 	);
 
 	// Helper to toggle the sidebar.
@@ -70,8 +84,11 @@ export function SidebarProvider({
 	React.useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {
 			if (
-				event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
-				(event.metaKey || event.ctrlKey)
+				event.key.toLowerCase() === SIDEBAR_KEYBOARD_SHORTCUT &&
+				(event.metaKey || event.ctrlKey) &&
+				!(event.altKey || event.shiftKey) &&
+				!event.defaultPrevented &&
+				!isTyping(event.target)
 			) {
 				event.preventDefault();
 				toggleSidebar();

@@ -20,11 +20,20 @@ import {
 
 import { Choice } from "../choice";
 import { LEAD } from "./sfm-mark";
-import type { LensId, ReelShot } from "./sfm-shots";
-import { ANGLES, handOn, isPlainShot, LENSES, ZOOM_STEP } from "./sfm-shots";
+import {
+	ANGLES,
+	handOn,
+	isPlainShot,
+	LENSES,
+	type LensId,
+	type ReelShot,
+	ZOOM_STEP,
+} from "./sfm-shots";
 
 /** A swing step of the arrow buttons, in radians. */
 const SWING = Math.PI / 12;
+/** How far Raise and Lower take the camera up or down, in metres. */
+const LIFT = 0.15;
 
 /** "1.5x" for a zoom. */
 function zoomLabel(zoom: number): string {
@@ -38,8 +47,8 @@ const SWINGS: readonly {
 }[] = [
 	{ icon: ArrowLeftIcon, move: { orbit: [-SWING, 0] }, name: "Swing left" },
 	{ icon: ArrowRightIcon, move: { orbit: [SWING, 0] }, name: "Swing right" },
-	{ icon: ArrowUpIcon, move: { orbit: [0, SWING / 1.5] }, name: "Raise" },
-	{ icon: ArrowDownIcon, move: { orbit: [0, -SWING / 1.5] }, name: "Lower" },
+	{ icon: ArrowUpIcon, move: { height: LIFT }, name: "Raise" },
+	{ icon: ArrowDownIcon, move: { height: -LIFT }, name: "Lower" },
 ];
 
 export function SfmCamera({
@@ -69,10 +78,10 @@ export function SfmCamera({
 	return (
 		<fieldset
 			aria-label={`Camera of shot ${at + 1}`}
-			className="bg-muted/50 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl p-1.5 pr-3"
+			className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-muted/50 p-1.5 pr-3"
 		>
 			<span className="flex items-center gap-2">
-				<b className="bg-primary font-display text-primary-foreground grid size-9 shrink-0 place-items-center rounded-lg font-extrabold">
+				<b className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary font-display font-extrabold text-primary-foreground">
 					{at + 1}
 				</b>
 				<NativeSelect
@@ -104,7 +113,7 @@ export function SfmCamera({
 				<input
 					aria-label="Zoom"
 					aria-valuetext={zoomLabel(shot.zoom)}
-					className="accent-primary h-1.5 min-w-0 flex-1 cursor-pointer disabled:cursor-default"
+					className="h-1.5 min-w-0 flex-1 cursor-pointer accent-primary disabled:cursor-default"
 					disabled={disabled}
 					max={3}
 					min={-2}
@@ -122,18 +131,18 @@ export function SfmCamera({
 				>
 					<PlusIcon aria-hidden />
 				</Button>
-				<output className="text-muted-foreground w-10 shrink-0 text-right text-sm tabular-nums">
+				<output className="w-10 shrink-0 text-right text-muted-foreground text-sm tabular-nums">
 					{zoomLabel(shot.zoom)}
 				</output>
 			</span>
 
 			<fieldset
 				aria-label="Lens"
-				className="bg-card flex gap-1 rounded-lg p-0.5"
+				className="flex gap-1 rounded-lg bg-card p-0.5"
 			>
 				{LENSES.map((lens) => (
 					<Choice
-						className="h-8 bg-transparent px-2.5 text-sm font-medium"
+						className="h-8 bg-transparent px-2.5 font-medium text-sm"
 						disabled={disabled}
 						key={lens.id}
 						on={shot.lens === lens.id}

@@ -59,7 +59,7 @@ export function CategoryCard({
 		>
 			<div
 				className={cn(
-					"absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105",
+					"absolute inset-0 bg-center bg-cover transition-transform duration-500 group-hover:scale-105",
 					!image && "bg-gradient-to-br",
 					!(image || rainbow) && gradientFor(category.id),
 					rainbow &&
@@ -70,7 +70,7 @@ export function CategoryCard({
 			<div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10" />
 			<div className="relative space-y-1 p-4">
 				<div className="flex items-center gap-2">
-					<h3 className="text-lg leading-tight font-semibold">
+					<h3 className="font-semibold text-lg leading-tight">
 						<Highlight text={category.name} words={words} />
 					</h3>
 					{expiring ? (
@@ -81,11 +81,11 @@ export function CategoryCard({
 					) : null}
 				</div>
 				{category.description ? (
-					<p className="line-clamp-2 text-xs whitespace-pre-line text-white/75">
+					<p className="line-clamp-2 whitespace-pre-line text-white/75 text-xs">
 						{category.description}
 					</p>
 				) : null}
-				<p className="font-mono text-[11px] tracking-wider text-white/60 uppercase">
+				<p className="font-mono text-[11px] text-white/60 uppercase tracking-wider">
 					{count} {count === 1 ? "set" : "sets"}
 				</p>
 				{footer}

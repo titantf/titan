@@ -4,14 +4,21 @@
 
 import type { WardrobeItemDto } from "@hype/contracts/wardrobe";
 import type { WornModels } from "@/components/worn-look/look";
-import type { SampleClip } from "@/components/worn-look/sample-looks";
-import { sampleLook, samplePose } from "@/components/worn-look/sample-looks";
+import {
+	type SampleClip,
+	sampleLook,
+	samplePose,
+} from "@/components/worn-look/sample-looks";
 import type { TfClass } from "@/lib/class-avatar";
 
-/** A stance is one held moment of a clip; a taunt or avatar plays it. */
+/**
+ * A stance is one held moment of a clip; a taunt or avatar plays it. At Ease
+ * holds the idle loop at 0.1: both hands hang at the hips from 0 to 0.18,
+ * and from 0.19 the right hand comes up to the head.
+ */
 const POSES: Record<string, { clip: SampleClip; hold?: number }> = {
 	"avatar-laugh": { clip: "laugh" },
-	"stance-1": { clip: "idle", hold: 0.2 },
+	"stance-1": { clip: "idle", hold: 0.1 },
 	"stance-2": { clip: "laugh", hold: 0.45 },
 	"stance-3": { clip: "conga", hold: 0.3 },
 	"stance-4": { clip: "kazotsky", hold: 0.3 },
@@ -31,6 +38,14 @@ const EFFECTS: Record<string, number> = {
 /** Only an effect can be tried on every class; the clips are the Soldier's. */
 export const wardrobeFitsEveryClass = (item: WardrobeItemDto): boolean =>
 	item.id in EFFECTS;
+
+/**
+ * How the figure moves when left alone. It opens facing the viewer and sways
+ * a little; a drag turns it and it eases back. A taunt plays its clip without
+ * turning.
+ */
+export const wardrobeTurn = (item: WardrobeItemDto): "sway" | "none" =>
+	item.kind === "taunt" ? "none" : "sway";
 
 /** The live figure for an item, or null when it has no model: keep the picture. */
 export function wardrobeModels(

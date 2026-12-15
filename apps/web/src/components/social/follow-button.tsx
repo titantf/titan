@@ -8,8 +8,9 @@ import { cn } from "@hype/ui/lib/utils";
 import { UserCheckIcon, UserPlusIcon } from "lucide-react";
 
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import type { FollowLink } from "./follow-queries";
+
 import {
+	type FollowLink,
 	useFollowLink,
 	useSetFollow,
 	useViewerSteamId,
@@ -112,7 +113,7 @@ export function FollowsYouBadge({
 	}
 	return (
 		<Badge
-			className={cn("h-4 shrink-0 px-1.5 text-[10px] font-normal", className)}
+			className={cn("h-4 shrink-0 px-1.5 font-normal text-[10px]", className)}
 			variant="secondary"
 		>
 			Follows you

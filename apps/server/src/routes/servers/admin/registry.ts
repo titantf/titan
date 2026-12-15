@@ -5,10 +5,11 @@ import {
 	SERVERS_CONFIG_KEY,
 	ServersConfigModel,
 } from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../../lib/http";
 import {
+	type AppEnv,
 	badRequest,
 	HttpError,
 	notFound,
@@ -25,8 +26,8 @@ import {
 	isDiscordWebhookUrl,
 } from "../../../services/servers/discord";
 import { toGameServerDto } from "../../../services/servers/dto";
-import { isoOrNull } from "../../../services/servers/format";
 import {
+	forgetServerTokens,
 	rotateServerToken,
 	TOKEN_GRACE_SECONDS,
 } from "../../../services/servers/game";
@@ -128,6 +129,8 @@ export const registryRoutes = new Hono<AppEnv>()
 			if (!doc) {
 				throw notFound("Server not found");
 			}
+			// Disabling or re-tiering a server must not wait for the token cache.
+			forgetServerTokens(doc._id);
 			await logStaffAction(
 				staffActorOf(c),
 				`updated game server ${serverLabel(doc)} (${String(doc._id)}): ${Object.keys(body).sort().join(", ")}`
@@ -147,6 +150,7 @@ export const registryRoutes = new Hono<AppEnv>()
 			if (!doc) {
 				throw notFound("Server not found");
 			}
+			forgetServerTokens(doc._id);
 			await logStaffAction(
 				staffActorOf(c),
 				`deleted game server ${serverLabel(doc)} (${doc.address}, ${String(doc._id)})`

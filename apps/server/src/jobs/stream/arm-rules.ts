@@ -3,7 +3,6 @@
 // own "is it due" query; DUE_MARGIN_MS (1 s) is added to every row, so a
 // strict `$lt` cut-off is passed too. A record that closed (drawn, joined,
 // paid, deleted) cancels its row.
-import type { mongoose } from "@hype/db";
 import {
 	CoinflipModel,
 	CommunityChallengeWeekModel,
@@ -16,6 +15,7 @@ import {
 	GiveawayModel,
 	JackpotModel,
 	KeyPaymentOrderModel,
+	type mongoose,
 	RenewalStopModel,
 	RoleGrantModel,
 	TRADE_OFFER_TTL_MS,
@@ -45,8 +45,7 @@ import { expireRoleGrants } from "../pkg-core";
 import { expireTradeOffersJob } from "../pkg-market";
 import { pushEventReminders } from "../pkg-push";
 import { expireKeyOrders } from "../pkg-tradebot";
-import type { ArmRule } from "./arming";
-import { dateOf, dueEach, plus } from "./arming";
+import { type ArmRule, dateOf, dueEach, plus } from "./arming";
 
 const collectionOf = (model: { collection: { collectionName: string } }) =>
 	model.collection.collectionName;

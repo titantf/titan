@@ -9,8 +9,7 @@
 // Shapes are typed by @hype/contracts/tf2-trading, so a field cannot drift
 // from its zod schema without a type error here.
 
-import type { Intent } from "@hype/contracts/tf2-trading/classified";
-import { INTENTS } from "@hype/contracts/tf2-trading/classified";
+import { INTENTS, type Intent } from "@hype/contracts/tf2-trading/classified";
 import type { ItemSpec } from "@hype/contracts/tf2-trading/item-spec";
 import {
 	KILLSTREAK_TIERS,
@@ -21,22 +20,22 @@ import type {
 	DescribedItem,
 	OwnedItem,
 } from "@hype/contracts/tf2-trading/items";
-import type { Want } from "@hype/contracts/tf2-trading/listing";
-import { WANT_KINDS } from "@hype/contracts/tf2-trading/listing";
-import type {
-	ReportState,
-	ReportTargetKind,
-} from "@hype/contracts/tf2-trading/moderation";
+import { WANT_KINDS, type Want } from "@hype/contracts/tf2-trading/listing";
 import {
 	REPORT_REASONS,
 	REPORT_STATES,
 	REPORT_TARGET_KINDS,
+	type ReportState,
+	type ReportTargetKind,
 } from "@hype/contracts/tf2-trading/moderation";
-import type { PostKind, PostStatus } from "@hype/contracts/tf2-trading/posts";
-import { POST_KINDS, POST_STATUSES } from "@hype/contracts/tf2-trading/posts";
+import {
+	POST_KINDS,
+	POST_STATUSES,
+	type PostKind,
+	type PostStatus,
+} from "@hype/contracts/tf2-trading/posts";
 import type { Price } from "@hype/contracts/tf2-trading/price";
-import type { Types } from "mongoose";
-import mongoose, { Schema } from "mongoose";
+import mongoose, { Schema, type Types } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

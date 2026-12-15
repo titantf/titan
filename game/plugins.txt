@@ -35,3 +35,4 @@ titan-dodgeball.sp
 titan-seasonal.sp
 titan-farm.sp
 titan-maps.sp
+titan-legends.sp

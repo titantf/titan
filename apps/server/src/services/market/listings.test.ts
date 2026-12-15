@@ -7,6 +7,7 @@ import {
 	LedgerEntryModel,
 	MarketListingModel,
 	NotificationModel,
+	ProfileModel,
 } from "@hype/db";
 
 import { MarketError } from "./common";
@@ -24,6 +25,7 @@ import {
 	makeTrader,
 	setupMarketDatabase,
 } from "./market.fixtures";
+import { marketShelves } from "./shelves";
 
 setupMarketDatabase();
 
@@ -91,6 +93,8 @@ describe("marketplace listings", () => {
 		const seller = await makeTrader("seller");
 		const buyer = await makeTrader("buyer", { credits: 1000 });
 		const item = await makeItem(0);
+		// 6 listings: one shelf more than the 5 every stall starts with.
+		await ProfileModel.updateOne({ userId: seller.userId }, { maxSlots: 100 });
 		const listingIds: string[] = [];
 		for (let i = 0; i < 6; i += 1) {
 			// biome-ignore lint/performance/noAwaitInLoops: setup
@@ -155,5 +159,70 @@ describe("retries of the caller's own completed action (chaos-01)", () => {
 		await expect(buyListing(other, listing.id)).rejects.toMatchObject({
 			code: "SOLD",
 		});
+	});
+});
+
+describe("market stall shelves", () => {
+	test("5 shelves to start: the 6th listing is refused and the item stays", async () => {
+		const seller = await makeTrader("seller");
+		const item = await makeItem(0);
+		const listed: string[] = [];
+		for (let i = 0; i < 5; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: setup
+			const inv = await giveItem(seller, item._id);
+			listed.push((await createListing(seller, inv._id, 100)).id);
+		}
+		const sixth = await giveItem(seller, item._id);
+		await expect(createListing(seller, sixth._id, 100)).rejects.toMatchObject({
+			code: "SHELVES_FULL",
+		});
+		expect(await InventoryItemModel.exists({ _id: sixth._id })).not.toBeNull();
+		expect(await marketShelves(seller.userId)).toMatchObject({
+			total: 5,
+			used: 5,
+		});
+		// Removing a listing frees its shelf.
+		await removeListing(seller, listed[0] as string);
+		await createListing(seller, sixth._id, 100);
+		expect(
+			await MarketListingModel.countDocuments({
+				sellerId: seller.userId,
+				status: "active",
+			})
+		).toBe(5);
+	});
+
+	test("old backpack slots count: every 100 is one more shelf, up to 30", async () => {
+		const seller = await makeTrader("seller");
+		await ProfileModel.updateOne({ userId: seller.userId }, { maxSlots: 250 });
+		expect((await marketShelves(seller.userId)).total).toBe(7);
+		await ProfileModel.updateOne(
+			{ userId: seller.userId },
+			{ maxSlots: 29_900 }
+		);
+		expect((await marketShelves(seller.userId)).total).toBe(30);
+	});
+
+	test("listings at the same moment never take more shelves than there are", async () => {
+		const seller = await makeTrader("seller");
+		const item = await makeItem(0);
+		const invs = await Promise.all(
+			Array.from({ length: 8 }, () => giveItem(seller, item._id))
+		);
+		const results = await Promise.allSettled(
+			invs.map((inv) => createListing(seller, inv._id, 100))
+		);
+		expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(5);
+		for (const r of results) {
+			if (r.status === "rejected") {
+				expect(codeOf(r.reason)).toBe("SHELVES_FULL");
+			}
+		}
+		expect(
+			await MarketListingModel.countDocuments({
+				sellerId: seller.userId,
+				status: "active",
+			})
+		).toBe(5);
 	});
 });

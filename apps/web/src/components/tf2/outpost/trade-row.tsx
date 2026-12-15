@@ -6,8 +6,7 @@
 // comments, closed until the count is pressed. When the row is too long the
 // arrow and the wanted items move to the next line together.
 
-import type { Listing } from "@hype/contracts/tf2-trading";
-import { tradeOfferPartner } from "@hype/contracts/tf2-trading";
+import { type Listing, tradeOfferPartner } from "@hype/contracts/tf2-trading";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
@@ -79,9 +78,9 @@ export function TradeRow({
 	return (
 		<article
 			aria-label={`Trade by ${listing.owner.name}`}
-			className="bg-card overflow-hidden rounded-xl"
+			className="overflow-hidden rounded-xl bg-card"
 		>
-			<header className="bg-tint flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:px-4">
+			<header className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-tint px-3 py-2 sm:px-4">
 				<TraderChip trader={listing.owner} />
 				<RelativeTime
 					className="text-muted-foreground text-xs"
@@ -154,7 +153,7 @@ export function TradeRow({
 					<div className="flex min-w-0 items-center gap-3">
 						<span
 							aria-hidden
-							className="bg-brand text-brand-foreground flex size-9 shrink-0 items-center justify-center rounded-full"
+							className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground"
 						>
 							<ArrowRightIcon className="size-5" />
 						</span>
@@ -166,7 +165,7 @@ export function TradeRow({
 					</div>
 				</div>
 				{listing.note ? (
-					<p className="text-sm break-words whitespace-pre-line">
+					<p className="whitespace-pre-line break-words text-sm">
 						{listing.note}
 					</p>
 				) : null}
@@ -174,7 +173,7 @@ export function TradeRow({
 					aria-controls={talking ? threadId : undefined}
 					aria-expanded={talking}
 					className={cn(
-						"text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex items-center gap-1.5 rounded-md text-sm font-medium outline-none focus-visible:ring-3",
+						"inline-flex items-center gap-1.5 rounded-md font-medium text-muted-foreground text-sm outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring",
 						talking && "text-foreground"
 					)}
 					onClick={() => setTalking(!talking)}

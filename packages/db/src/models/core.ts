@@ -1,12 +1,12 @@
 // Work package: core (foundation). Shared by every other package.
-import type { PushCategory } from "@hype/contracts/push";
-import { PUSH_CATEGORIES } from "@hype/contracts/push";
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { PUSH_CATEGORIES, type PushCategory } from "@hype/contracts/push";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
 import { flairLoadoutSchema } from "./flair";
+import { indexLedgerEntrySchema } from "./ledger-indexes";
+import { indexProfileSchema } from "./profile-indexes";
 import {
 	birthdaySchema,
 	siteSettingsSchema,
@@ -201,17 +201,17 @@ const profileSchema = new Schema(
 		gameSettingsUpdatedAt: { default: () => new Map(), of: Date, type: Map },
 		gems: { default: 0, min: 0, type: Number }, // gems
 		/**
-		 * Bumped by every season contract turn-in, in its transaction
-		 * (apps/server/src/services/flair/season.ts). Not a count anyone reads:
-		 * the write makes two turn-ins of one player at the same moment conflict,
-		 * so the second one counts again and the season reward is not missed.
+		 * Write locks bumped in the transaction of each season contract turn-in (flair/season.ts)
+		 * and each new market listing (market/shelves.ts): two at once by one player conflict, so
+		 * the second counts again (no missed season reward, no shelf taken twice). Nobody reads them.
 		 */
+		listingWrites: { required: false, type: Number },
 		seasonTurnIns: { required: false, type: Number },
 		joinedAt: { default: Date.now, type: Date }, // joined
 		lastPlayedAt: { type: Date }, // lastplayed
 		lastSeenWebAt: { type: Date }, // lastseen_web
 		luckycoins: { default: 0, min: 0, type: Number }, // luckycoins
-		maxSlots: { default: 0, type: Number }, // maxslots (extra inventory slots)
+		maxSlots: { default: 0, type: Number }, // maxslots (old backpack slots): market shelves now, 100 = 1 shelf (shelvesFromSlots)
 
 		// Identity / display
 		name: { default: "", type: String }, // name (Steam persona, mirrored to User.name)
@@ -225,6 +225,8 @@ const profileSchema = new Schema(
 		plusUpdatedAt: { default: () => new Map(), of: Date, type: Map },
 		score: { default: 0, type: Number }, // score (XP)
 		secretKey: { select: false, type: String }, // secretkey (per-user API key, regenerate_key.php)
+		/** (new) "New" badge ids this account has opened; add-only, capped (services/core/seen-badges). */
+		seenBadges: { default: () => [], type: [String] },
 		serverIp: { default: "", type: String }, // serverip
 
 		settings: { default: () => ({}), type: siteSettingsSchema },
@@ -261,33 +263,7 @@ profileSchema.index(
 		unique: true,
 	}
 );
-// Leaderboards sort (score desc, _id asc); the prefix serves rank counts.
-profileSchema.index({ score: -1, _id: 1 });
-// Directory + admin search sort on (lastSeenWebAt, _id); the prefix also serves range scans.
-profileSchema.index({ lastSeenWebAt: -1, _id: -1 });
-profileSchema.index({ joinedAt: -1 });
-// Home "Birthdays today": only players who saved a birthday are indexed.
-profileSchema.index(
-	{ "birthday.month": 1, "birthday.day": 1 },
-	{ partialFilterExpression: { "birthday.month": { $gt: 0 } } }
-);
-profileSchema.index({ name: 1 });
-// Profile view: country rank / total (countDocuments by country and score).
-profileSchema.index({ country: 1, score: -1, _id: 1 });
-// Dodgeball leaderboards / records (services/game/presentation-gamemodes/
-// dodgeball.ts): only ranked (non-zero) players are indexed.
-for (const field of [
-	"srDodgeball",
-	"speedDodgeball",
-	"srDodgeballS2",
-	"speedDodgeballS2",
-	"shDodgeballS2",
-]) {
-	profileSchema.index(
-		{ [`stats.${field}`]: -1, _id: 1 },
-		{ partialFilterExpression: { [`stats.${field}`]: { $gt: 0 } } }
-	);
-}
+indexProfileSchema(profileSchema);
 
 export const ProfileModel = defineModel("Profile", profileSchema);
 export type Profile = InferSchemaType<typeof profileSchema>;
@@ -309,12 +285,7 @@ const ledgerEntrySchema = new Schema(
 	},
 	{ collection: "ledger_entries", versionKey: false }
 );
-// A player's own history pages by (createdAt, _id); the currency and reason
-// variants serve the history filters and the profit / sparkline aggregations.
-ledgerEntrySchema.index({ userId: 1, createdAt: -1, _id: -1 });
-ledgerEntrySchema.index({ userId: 1, currency: 1, createdAt: -1, _id: -1 });
-ledgerEntrySchema.index({ userId: 1, reason: 1, createdAt: -1, _id: -1 });
-ledgerEntrySchema.index({ refType: 1, refId: 1 });
+indexLedgerEntrySchema(ledgerEntrySchema);
 
 export const LedgerEntryModel = defineModel("LedgerEntry", ledgerEntrySchema);
 export type LedgerEntry = InferSchemaType<typeof ledgerEntrySchema>;
@@ -648,7 +619,7 @@ export const coreLegacyTableMap: Record<string, LegacyTableMapping> = {
 			battlepass_tourofdestruction: "stats.battlepassTourOfDestruction",
 			bio: "bio",
 			botchat: "gameSettings.botChat",
-			boxed: "settings.boxed",
+			boxed: null, // dropped: "Boxed layout" gave way to "Full width" (9 Dec 2026); boxed players get the default
 			challengenotifications: "gameSettings.challengeNotifications",
 			chatprefix: "gameSettings.chatPrefix", // never a real column (buggy $$ reference)
 			class: null, // dropped: lives on heartbeat_players (servers package)

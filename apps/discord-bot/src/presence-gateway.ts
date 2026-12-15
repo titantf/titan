@@ -11,7 +11,7 @@
 
 export const GATEWAY_URL = "wss://gateway.discord.gg/?v=10&encoding=json";
 const GATEWAY_QUERY = "v=10&encoding=json";
-const TRAILING_SLASHES = /\/+$/u;
+const TRAILING_SLASHES = /\/+$/;
 
 /** Gateway opcodes this client sends or reads. */
 export const Op = {

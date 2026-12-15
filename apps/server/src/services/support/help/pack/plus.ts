@@ -21,29 +21,29 @@ If you do not see **Manage subscription**, you have no card payments on your acc
 Only Titan+ paid by card is a subscription. These end by themselves, so there is nothing to cancel:
 
 - Titan+ paid with TF2 keys
-- a Titan Plus Access Pass from the [Gifts](/gifts) shop
+- a Titan+ Access Pass from the [Gifts](/gifts) shop
 - the 7-day free trial
 - months from a promo code
 
 ## Checking your time and payments
 
-The [Billing](/billing) page lists your Titan Plus bills, gems exchange bills and card payments.
+The [Billing](/billing) page lists your Titan+ bills, gems exchange bills and card payments.
 
 ## Other things that can end Titan+
 
 - If a subscription is revoked instead of cancelled, the remaining paid time is removed straight away.
 - If your account is banned, the subscription is set to end at the end of the current period.
 
-Want your money back instead? See [Can I refund Titan Plus?](/help/article/20).
+Want your money back instead? See [Can I refund Titan+?](/help/article/20).
 
-Related: [Terms](/terms), [What is Titan Plus?](/help/article/19). Need help? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Terms](/terms), [What is Titan+?](/help/article/19). Need help? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 146,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T14:40:00.000Z",
 		slug: "plus-manage-cancel-subscription",
-		title: "How do I manage or cancel my Titan Plus subscription?",
+		title: "How do I manage or cancel my Titan+ subscription?",
 	},
 	{
 		category: "plus",
@@ -68,14 +68,14 @@ If Steam reverses a key trade that was used for Titan+, the Titan+ time from tha
 
 Titan+ from the free trial, a gift pass or a promo code was not a card payment, so there is no card payment to refund.
 
-Related: [Terms](/terms), [Billing](/billing), [What is Titan Plus?](/help/article/19).
+Related: [Terms](/terms), [Billing](/billing), [What is Titan+?](/help/article/19).
 `,
 		featured: false,
 		legacy: true,
 		number: 20,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T14:40:00.000Z",
 		slug: "plus-refunds",
-		title: "Can I refund Titan Plus?",
+		title: "Can I refund Titan+?",
 	},
 	{
 		category: "plus",
@@ -112,14 +112,14 @@ Several settings also have chat commands, such as \`!tag\`, \`!tcolor\`, \`!hudc
 - If your Titan+ ends, saving is no longer possible until you have Titan+ again.
 - Everything you set is public, so the rules apply.
 
-Related: [What is Titan Plus?](/help/article/19), [Titan+ docs](https://titan.tf/docs/economy/titan-plus). Need help? Open a ticket at [/tickets/new](/tickets/new).
+Related: [What is Titan+?](/help/article/19), [Titan+ docs](https://titan.tf/docs/economy/titan-plus). Need help? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 147,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T14:40:00.000Z",
 		slug: "plus-settings",
-		title: "How do I change my Titan Plus settings?",
+		title: "How do I change my Titan+ settings?",
 	},
 	{
 		category: "plus",
@@ -155,13 +155,13 @@ Related: [Commands](https://titan.tf/docs/commands), [Titan+ docs](https://titan
 		featured: false,
 		legacy: true,
 		number: 24,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T14:40:00.000Z",
 		slug: "plus-tag-customization",
-		title: "How do I set a custom tag and tag colour with Titan Plus?",
+		title: "How do I set a custom tag and tag colour with Titan+?",
 	},
 	{
 		category: "plus",
-		content: `Titan Plus (Titan+) is Titan's membership. It gives you extra gems, custom tags and colours in game, and profile extras on the site, and it helps keep the servers running.
+		content: `Titan+ is Titan's membership. It gives you extra gems, custom tags and colours in game, and profile extras on the site, and it helps keep the servers running.
 
 ## Perks
 
@@ -192,19 +192,19 @@ All options are on the [Titan+](/plus) page.
 | **Gift pass** from the [Gifts](/gifts) shop, paid in gems | 1 month when used from the inventory |
 | **Card** subscription through our payment partner, Polar | Monthly, renews until you cancel |
 
-Key payments are credited by staff. Put your SteamID64 and name in the trade offer message so they can find your account. If the card button reads **Unavailable right now**, card payments are switched off at the moment and you can use one of the other ways.
+Key payments are credited by staff. Put your SteamID64 and name in the trade offer message so they can find your account. If the Titan+ page shows no **Subscribe** tab, card payments are switched off at the moment and you can use one of the other ways.
 
 New time is added on top of the Titan+ you already have. A Titan+ month is 31 days.
 
 Once you have Titan+, use **Personalize** on the [Titan+](/plus) page to set your look.
 
-Related: [Titan+ docs](https://titan.tf/docs/economy/titan-plus), [Can I refund Titan Plus?](/help/article/20). Questions? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Titan+ docs](https://titan.tf/docs/economy/titan-plus), [Can I refund Titan+?](/help/article/20). Questions? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: true,
 		legacy: true,
 		number: 19,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T14:40:00.000Z",
 		slug: "plus-what-is-titan-plus",
-		title: "What is Titan Plus?",
+		title: "What is Titan+?",
 	},
 ];

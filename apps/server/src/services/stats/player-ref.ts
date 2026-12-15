@@ -1,8 +1,12 @@
 // Public player card shared by every leaderboard.
 import type { PlayerRef } from "@hype/contracts/stats";
 import { mongoose, ProfileModel } from "@hype/db";
-import type { StoredBirthday } from "../core/birthday";
-import { BIRTHDAY_PROJECTION, isBirthdayToday } from "../core/birthday";
+
+import {
+	BIRTHDAY_PROJECTION,
+	isBirthdayToday,
+	type StoredBirthday,
+} from "../core/birthday";
 import { FLAIR_PROFILE_FIELD, flairRefOf } from "../flair/ref";
 import {
 	activeLoadoutPreset,
@@ -29,7 +33,7 @@ export interface ProfileLean {
 	userId: mongoose.Types.ObjectId;
 }
 
-const HEX_COLOR = /^[0-9a-f]{3,8}$/iu;
+const HEX_COLOR = /^[0-9a-f]{3,8}$/i;
 
 /** Public player fields; nameColor only when it is a plain hex colour (legacy injected it into a style attr). */
 export const playerRef = (p: ProfileLean): PlayerRef => ({

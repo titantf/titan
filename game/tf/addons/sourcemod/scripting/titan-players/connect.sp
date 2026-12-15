@@ -5,6 +5,7 @@
 // - 5 s after their account loaded: "[★ ]<name> (Level X Pos Y) joined from
 //   <country>" to every player with the `connectNotifications` setting
 //   ("Connects", default on); ★ when they joined from their server favourites.
+//   The joining player then gets the Titan+ line (plus.sp).
 // Map changes are not announced: the players carried over by a map change
 // (TitanAPI_OnPlayerUnloading with mapChange) are remembered by IP for a few
 // minutes and skipped when they reconnect on the new map.
@@ -122,5 +123,6 @@ public Action Timer_ConnectMessage(Handle timer, int userid)
 				g_Player[client].level, g_Player[client].rankGlobal, country);
 		}
 	}
+	Plus_PrintLine(client);
 	return Plugin_Stop;
 }

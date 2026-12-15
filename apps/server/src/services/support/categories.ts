@@ -8,11 +8,11 @@ import {
 	STAFF_POSITIONS,
 } from "@hype/contracts/staff-applications";
 import type { TicketCategoryGroup } from "@hype/contracts/support";
-import type {
-	TicketGroupId,
-	TicketQueue,
+import {
+	TICKET_GROUP_IDS,
+	type TicketGroupId,
+	type TicketQueue,
 } from "@hype/contracts/support-queues";
-import { TICKET_GROUP_IDS } from "@hype/contracts/support-queues";
 
 interface GroupDef {
 	label: string;
@@ -41,9 +41,9 @@ const FORM_SECTIONS = {
 	behaviour: "Behavioural Issues",
 	bugs: "Bug Reports",
 	exploits: "Exploits",
-	gems: "Gems Exchange",
+	gems: "Gems",
 	other: "Other",
-	plus: "Titan Plus",
+	plus: "Titan+",
 	staff: "Staff Applications",
 	titanium: "Titanium Items",
 } as const;
@@ -90,7 +90,7 @@ const CATEGORIES: readonly CategoryDef[] = [
 	{ form: "exploits", group: "exploits", name: "Website Exploit" },
 	{ form: "exploits", group: "exploits", name: "Forum Exploit" },
 	{ form: "plus", group: "payments", name: "Titan Plus Not Assigned" },
-	{ form: "plus", group: "payments", name: "Missing Donation Records" },
+	{ form: "plus", group: "payments", name: "Missing Titan+ Payment" },
 	{ form: "bans", group: "bans", name: "Appeal a Ban" },
 	{ form: "gems", group: "payments", name: "Recover a Failed Delivery" },
 	{ form: "gems", group: "payments", name: "Missing Items" },
@@ -126,6 +126,7 @@ const CATEGORIES: readonly CategoryDef[] = [
 	{ group: "applications", name: "Sponsorship Request" },
 	{ group: "payments", name: "Sponsor Order" },
 	// Imported legacy tickets only.
+	{ group: "payments", name: "Missing Donation Records" },
 	{ group: "bugs", name: "Item Bug" },
 	{ group: "payments", name: "Startup Order" },
 ];

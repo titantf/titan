@@ -1,12 +1,14 @@
 // Per-server privilege model (ARCHITECTURE.md §9.2): trust tier, capability
 // classes and value-flow budgets, resolved once per request.
 import { devTrustProblem } from "@hype/db";
-import type { EventClass, ServerBudgets, Trust } from "@hype/game-contract";
 import {
 	DEFAULT_BUDGETS,
 	DEFAULT_CAPABILITIES,
 	EVENT_CLASSES,
+	type EventClass,
+	type ServerBudgets,
 	TRUST_TIERS,
+	type Trust,
 } from "@hype/game-contract";
 
 import type { GameServerCtx, ObjectId } from "./types";
@@ -20,6 +22,7 @@ export interface GameServerDoc {
 	devSteamIds?: string[] | null;
 	locked?: boolean | null;
 	region?: string | null;
+	suspendedAt?: Date | null;
 	tags?: string[] | null;
 	trust?: string | null;
 }
@@ -83,6 +86,7 @@ export function toServerCtx(doc: GameServerDoc): GameServerCtx {
 		devSteamIds: doc.devSteamIds ?? [],
 		name: doc.alias || doc.address,
 		region: doc.region ?? "",
+		suspended: Boolean(doc.suspendedAt),
 		tags: doc.tags ?? [],
 		trust,
 	};

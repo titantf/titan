@@ -1,6 +1,7 @@
 // Profile Analysis + Sessions tabs and Hours Played (legacy profiles.php:
 // connect / disconnect charts and the `mostactive` playtime row). Read-only
 // over the servers package's ServerConnect / ServerDisconnect / ServerPlaytime.
+
 import type {
 	AnalysisBucket,
 	AnalysisRange,
@@ -14,6 +15,7 @@ import {
 	ServerDisconnectModel,
 	ServerPlaytimeModel,
 } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 const DAY_MS = 86_400_000;
@@ -213,7 +215,7 @@ export async function listSessions(
 	const page = cursorPage(docs, limit, (d) => ({ id: d._id, v: d.createdAt }));
 	return {
 		items: page.items.map((d) => ({
-			endedAt: d.createdAt.toISOString(),
+			endedAt: createdIsoOf(d),
 			id: String(d._id),
 			ip: d.ip ?? "",
 			map: d.map ?? "",

@@ -6,8 +6,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { LoadMore } from "@/components/market/use-cursor-list";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
-import type { EventTone } from "./event-text";
-import { eventKind, eventParts } from "./event-text";
+
+import { type EventTone, eventKind, eventParts } from "./event-text";
 import { qualityVar, Sentence } from "./history-parts";
 
 /** The marker of each kind of step. `found` is filled with the item's quality colour. */
@@ -30,7 +30,7 @@ function StaffRefs({ staff }: { staff: NonNullable<HistoryEvent["staff"]> }) {
 		return null;
 	}
 	return (
-		<p className="text-muted-foreground text-xs break-all tabular-nums">
+		<p className="break-all text-muted-foreground text-xs tabular-nums">
 			Staff: {refs.join(", ")}
 		</p>
 	);
@@ -48,7 +48,7 @@ function EventRow({
 	return (
 		<li className="relative flex gap-3 py-2.5">
 			{/* The card colour under the tint keeps the rail from showing through. */}
-			<span className="bg-card relative size-10 shrink-0 rounded-full">
+			<span className="relative size-10 shrink-0 rounded-full bg-card">
 				<span
 					className={cn(
 						"flex size-full items-center justify-center rounded-full",
@@ -97,11 +97,11 @@ export function HistoryTimeline({
 	return (
 		<section
 			aria-labelledby="item-history-title"
-			className="bg-card rounded-3xl p-4 sm:p-6"
+			className="rounded-3xl bg-card p-4 sm:p-6"
 		>
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3 pb-2">
 				<h2
-					className="font-display text-2xl leading-none font-extrabold uppercase"
+					className="font-display font-extrabold text-2xl uppercase leading-none"
 					id="item-history-title"
 				>
 					History
@@ -113,14 +113,14 @@ export function HistoryTimeline({
 			<ol className="relative">
 				<span
 					aria-hidden="true"
-					className="bg-tint-strong absolute top-6 bottom-6 left-[19px] w-0.5 rounded-full"
+					className="absolute top-6 bottom-6 left-[19px] w-0.5 rounded-full bg-tint-strong"
 				/>
 				{events.map((event) => (
 					<EventRow event={event} key={event.id} quality={quality} />
 				))}
 			</ol>
 			{more.error && !more.isFetchingNextPage ? (
-				<p className="text-destructive pt-2 text-sm" role="alert">
+				<p className="pt-2 text-destructive text-sm" role="alert">
 					The older events could not be loaded. Try again.
 				</p>
 			) : null}

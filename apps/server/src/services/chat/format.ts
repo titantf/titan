@@ -1,7 +1,6 @@
 // Pure helpers shared by the chat package (no DB / env access).
 
-import type { ChatBadge } from "@hype/contracts/chat";
-import { EMOTE_NAME_RE } from "@hype/contracts/chat";
+import { type ChatBadge, EMOTE_NAME_RE } from "@hype/contracts/chat";
 import { hasPlus, userBadge } from "../core/badges";
 
 export type { ChatBadge } from "@hype/contracts/chat";
@@ -23,7 +22,7 @@ export const CHANNEL_INITIAL_LIMIT = 100;
 export const CHANNEL_PAGE_LIMIT = 50;
 
 /** Legacy emote token regex: `/:[^:\s]*(?:::[^:\s]*)*:/`. */
-const EMOTE_TOKEN_RE = /:[^:\s]*(?:::[^:\s]*)*:/gu;
+const EMOTE_TOKEN_RE = /:[^:\s]*(?:::[^:\s]*)*:/g;
 
 /** Unique emote names referenced as `:name:` in a message (colons stripped, trimmed). */
 export function extractEmoteNames(message: string): string[] {
@@ -37,11 +36,11 @@ export function extractEmoteNames(message: string): string[] {
 	return [...names];
 }
 
-const TITAN_PREFIX_RE = /Titan.TF.*[|-] /iu;
-const AOT_PREFIX_RE = /Attack on Teufort Official Server.*[|-] /u;
-const WINNER_PREFIX_RE = /WINNER.TF.*[|-] /u;
-const DECORATION_RE = /[◄►✦]/gu;
-const GLOBAL_LABEL_RE = /Titan.TF /iu;
+const TITAN_PREFIX_RE = /Titan.TF.*[|-] /i;
+const AOT_PREFIX_RE = /Attack on Teufort Official Server.*[|-] /;
+const WINNER_PREFIX_RE = /WINNER.TF.*[|-] /;
+const DECORATION_RE = /[◄►✦]/g;
+const GLOBAL_LABEL_RE = /Titan.TF /i;
 
 /**
  * Display name of a game server from its hostname (legacy chat_post /
@@ -116,5 +115,5 @@ export const normaliseChatMessage = (message: string): string =>
 		.replaceAll("\\n", "")
 		.normalize("NFC")
 		// biome-ignore lint/suspicious/noControlCharactersInRegex: strip control chars from user input
-		.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/gu, "")
+		.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, "")
 		.trim();

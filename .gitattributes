@@ -22,3 +22,7 @@
 # Copied to the CI server from any checkout, Windows included (docs/ops/ci.md
 # "Runners"): the scripts must stay LF.
 docker/ci-runner/* text eol=lf
+
+# `git archive` (the image builds, images/hype.sh) writes the commit and its
+# date into this file; a checkout keeps the placeholder (scripts/build-info).
+scripts/build-info/commit.txt export-subst

@@ -10,8 +10,7 @@ import { Hono } from "hono";
 import { validate } from "../../../lib/http";
 import { topBounties } from "../../../services/game/casino/bounty";
 import { currentJackpot } from "../../../services/game/casino/jackpot";
-import type { GameEnv } from "../auth";
-import { perServerLimit, requireCapability } from "../auth";
+import { type GameEnv, perServerLimit, requireCapability } from "../auth";
 
 export const casinoGameRoutes = new Hono<GameEnv>()
 	.get(

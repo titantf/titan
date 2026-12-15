@@ -1,27 +1,31 @@
 // Staff events list (GET /api/events/admin): single events and series roots by
 // review state and time, with what one row of the staff console needs. A
 // series is one row: it counts as upcoming while any of its dates is ahead.
-import type {
-	StaffEventCounts,
-	StaffEventHost,
-	StaffEventList,
-	StaffEventRow,
-	StaffEventSeries,
-	StaffEventSort,
-	StaffEventState,
-	StaffEventStatus,
-} from "@hype/contracts/staff-events-news";
-import { STAFF_EVENT_DEFAULT_SORT } from "@hype/contracts/staff-events-news";
-import { EventModel } from "@hype/db";
-import type { PageParams } from "@hype/db/lib/pagination";
-import { pageResult } from "@hype/db/lib/pagination";
-import { escapeRegex } from "@hype/db/lib/text";
-import type { Actor, EventLean, PublicProfile } from "./access";
+
 import {
+	STAFF_EVENT_DEFAULT_SORT,
+	type StaffEventCounts,
+	type StaffEventHost,
+	type StaffEventList,
+	type StaffEventRow,
+	type StaffEventSeries,
+	type StaffEventSort,
+	type StaffEventState,
+	type StaffEventStatus,
+} from "@hype/contracts/staff-events-news";
+import { EventModel } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
+import { type PageParams, pageResult } from "@hype/db/lib/pagination";
+import { escapeRegex } from "@hype/db/lib/text";
+
+import {
+	type Actor,
 	canEdit,
 	canRemoveAsStaff,
+	type EventLean,
 	hostRoles,
 	isHost,
+	type PublicProfile,
 	profilesFor,
 } from "./access";
 import { DAY_MS, effectiveEnd, isAllDay, isLive } from "./schedule";
@@ -269,7 +273,7 @@ function toRow(
 			no: e.rsvpCounts.no,
 			yes: e.rsvpCounts.yes,
 		},
-		createdAt: e.createdAt.toISOString(),
+		createdAt: createdIsoOf(e),
 		deleted: e.deleted,
 		endAt: e.endAt ? e.endAt.toISOString() : null,
 		host: hostId ? hostOf(e, hostId, profiles.get(hostId)) : null,

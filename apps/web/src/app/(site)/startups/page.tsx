@@ -1,23 +1,16 @@
 import { buttonVariants } from "@hype/ui/components/button";
 import {
 	Card,
+	CardAction,
 	CardDescription,
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import type { LucideIcon } from "lucide-react";
-import {
-	GiftIcon,
-	PlusIcon,
-	ReceiptIcon,
-	ServerIcon,
-	SparklesIcon,
-	TagIcon,
-	WrenchIcon,
-} from "lucide-react";
+import { PlusIcon, ReceiptIcon, ServerIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { StartupFaq } from "@/components/support/startup-faq";
 import { SupportTabs } from "@/components/support/support-tabs";
@@ -28,24 +21,25 @@ export const metadata: Metadata = {
 	title: "Sponsored Servers",
 };
 
-const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
+/** `art` is a card picture in public/art (see CardArt). */
+const FEATURES: { art: string; title: string; text: string }[] = [
 	{
-		icon: WrenchIcon,
+		art: "/art/tf2/wrench.webp",
 		text: "You do not need any technical knowledge of running servers. Your server is run by us and is part of the network.",
 		title: "Fully managed",
 	},
 	{
-		icon: SparklesIcon,
+		art: "/art/currency/xp.webp",
 		text: "Your name is featured on the servers you sponsor (server list, server name and chat), and you get a permanent 5X XP boost while playing on them.",
 		title: "5X XP boost & featured name",
 	},
 	{
-		icon: GiftIcon,
-		text: "Every monthly payment includes 1X Titan Plus Gift Pass per server: use it yourself or gift it to someone else.",
-		title: "Titan Plus",
+		art: "/art/tf2/store-package.webp",
+		text: "Every monthly payment includes 1X Titan+ Gift Pass per server: use it yourself or gift it to someone else.",
+		title: "Titan+",
 	},
 	{
-		icon: TagIcon,
+		art: "/art/drawn/tag.webp",
 		text: "All it costs is 4 keys or 6.99 USD each month and we will get your server running.",
 		title: "Pricing",
 	},
@@ -71,7 +65,7 @@ export default function StartupsPage() {
 							className={buttonVariants({ variant: "ghost" })}
 							href="/startups/billing"
 						>
-							<ReceiptIcon /> Billing
+							<ReceiptIcon /> Server invoices
 						</Link>
 					</>
 				}
@@ -82,16 +76,20 @@ export default function StartupsPage() {
 			<section className="mb-8 grid gap-3 sm:grid-cols-2">
 				{FEATURES.map((f) => (
 					<Card key={f.title} size="sm">
-						<CardHeader>
-							<CardTitle className="flex items-center gap-2">
-								<f.icon className="size-4" /> {f.title}
-							</CardTitle>
+						<CardHeader className="gap-x-3">
+							<CardTitle>{f.title}</CardTitle>
 							<CardDescription>{f.text}</CardDescription>
+							<CardAction>
+								<CardArt size="sm" src={f.art} />
+							</CardAction>
 						</CardHeader>
 					</Card>
 				))}
 				<Card className="sm:col-span-2" size="sm">
-					<CardHeader>
+					<CardHeader className="gap-x-3">
+						<CardAction>
+							<CardArt size="sm" src="/art/tf2/service-medal.webp" />
+						</CardAction>
 						<CardTitle>Recognition</CardTitle>
 						<CardDescription>
 							Being part of the network gives your server better discoverability
@@ -105,7 +103,7 @@ export default function StartupsPage() {
 			</section>
 			<section aria-labelledby="faq-title" className="space-y-4" id="faq">
 				<h2
-					className="font-display text-2xl leading-none font-extrabold uppercase"
+					className="font-display font-extrabold text-2xl uppercase leading-none"
 					id="faq-title"
 				>
 					Frequently asked

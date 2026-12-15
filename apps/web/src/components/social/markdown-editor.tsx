@@ -13,10 +13,12 @@ import {
 	QuoteIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useState } from "react";
-import type { RichEditorHandle } from "@/components/core/rich-editor";
-import { RichEditor } from "@/components/core/rich-editor";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+
+import {
+	RichEditor,
+	type RichEditorHandle,
+} from "@/components/core/rich-editor";
 import { Prose } from "@/components/site/prose";
 import { SkeletonOf } from "@/components/site/skullet";
 import { api } from "@/lib/api-client";
@@ -63,16 +65,34 @@ function useDebounced<T>(value: T, ms: number): T {
 	return debounced;
 }
 
+/**
+ * Which server formatter draws the text once saved: `post` is the site's
+ * Markdown (posts, comments, help, events, workshop); `rich` adds mentions
+ * and the legacy tags, as profile biographies use.
+ */
+export type MarkdownFlavor = "post" | "rich";
+
+const PREVIEW_PATH: Record<MarkdownFlavor, string> = {
+	post: "/api/social/preview",
+	rich: "/api/core/format/preview",
+};
+
 /** Server-rendered (sanitised) Markdown preview. */
-export function MarkdownPreview({ content }: { content: string }) {
+export function MarkdownPreview({
+	content,
+	flavor = "post",
+}: {
+	content: string;
+	flavor?: MarkdownFlavor;
+}) {
 	const debounced = useDebounced(content, 300);
 	const preview = useQuery({
 		enabled: debounced.trim().length > 0,
 		queryFn: () =>
-			api.post<{ html: string }>("/api/social/preview", { content: debounced }),
+			api.post<{ html: string }>(PREVIEW_PATH[flavor], { content: debounced }),
 		// Keep the last preview up while the next one renders: no flicker.
 		placeholderData: (previous) => previous,
-		queryKey: ["social", "preview", debounced],
+		queryKey: ["markdown-preview", flavor, debounced],
 		staleTime: Number.POSITIVE_INFINITY,
 	});
 	if (!content.trim()) {
@@ -94,28 +114,35 @@ export function MarkdownPreview({ content }: { content: string }) {
  * its own formatting, so this shows only for what stays text in it, such as
  * emotes (`wantsPreview`).
  */
-function LivePreview({ value }: { value: string }) {
+function LivePreview({
+	value,
+	flavor,
+}: {
+	value: string;
+	flavor: MarkdownFlavor;
+}) {
 	if (!wantsPreview(value)) {
 		return null;
 	}
 	return (
 		<section
 			aria-label="Preview"
-			className="bg-muted/60 mt-2 rounded-xl px-3 py-2.5"
+			className="mt-2 rounded-xl bg-muted/60 px-3 py-2.5"
 			data-live-preview=""
 		>
-			<p className="text-muted-foreground mb-1 text-[11px] font-semibold tracking-wider uppercase">
+			<p className="mb-1 font-semibold text-[11px] text-muted-foreground uppercase tracking-wider">
 				Preview
 			</p>
-			<MarkdownPreview content={value} />
+			<MarkdownPreview content={value} flavor={flavor} />
 		</section>
 	);
 }
 
 /**
- * The text box of posts and comments: a rich editor (bold shows as bold, a
- * list as a list) with a small toolbar. It reads and writes the same
- * Markdown as before.
+ * The site's one Markdown text box (posts, comments, biographies, tickets,
+ * events, workshop): a rich editor (bold shows as bold, a list as a list)
+ * with a small toolbar, so there is no separate Write / Preview step. It
+ * reads and writes the same Markdown as before.
  */
 export function MarkdownEditor({
 	value,
@@ -126,6 +153,10 @@ export function MarkdownEditor({
 	className,
 	autoFocus,
 	id,
+	"aria-label": ariaLabel,
+	invalid,
+	describedBy,
+	flavor = "post",
 	minimal,
 	actions,
 	trailing,
@@ -139,6 +170,13 @@ export function MarkdownEditor({
 	className?: string;
 	autoFocus?: boolean;
 	id?: string;
+	/** Name of the text box when no external Label (htmlFor = id) names it. */
+	"aria-label"?: string;
+	/** Inline validation state (see `useFormErrors`). */
+	invalid?: boolean;
+	describedBy?: string;
+	/** The formatter the saved text goes through, for the preview. */
+	flavor?: MarkdownFlavor;
 	/**
 	 * Seamless mode: the text sits straight on its card with no box of its
 	 * own, and the toolbar fades in only while the editor has focus.
@@ -156,6 +194,18 @@ export function MarkdownEditor({
 	// A tool that asks for an address is open: the toolbar must stay.
 	const [asking, setAsking] = useState(false);
 	const over = maxLength !== undefined && value.length > maxLength;
+	const editorProps = {
+		"aria-describedby": describedBy,
+		"aria-invalid": invalid || over || undefined,
+		"aria-label": ariaLabel,
+		autoFocus,
+		id,
+		onChange,
+		onReady: setEditor,
+		placeholder,
+		value,
+	};
+	const livePreview = <LivePreview flavor={flavor} value={value} />;
 
 	const toolButtons = TOOLS.map((tool) =>
 		"url" in tool ? (
@@ -202,7 +252,7 @@ export function MarkdownEditor({
 		<span
 			className={cn(
 				"tabular-nums",
-				over ? "text-destructive font-semibold" : "text-muted-foreground",
+				over ? "font-semibold text-destructive" : "text-muted-foreground",
 				className_
 			)}
 		>
@@ -217,21 +267,15 @@ export function MarkdownEditor({
 			<div className={cn("min-w-0", className)}>
 				<div className="flex items-end gap-2">
 					<RichEditor
-						aria-invalid={over || undefined}
-						autoFocus={autoFocus}
+						{...editorProps}
 						className="max-h-40 min-w-0 flex-1 overflow-y-auto py-1.5 text-base leading-6"
-						id={id}
-						onChange={onChange}
-						onReady={setEditor}
-						placeholder={placeholder}
-						value={value}
 					/>
 					{maxLength && value.length >= maxLength * 0.8
 						? counter("mb-2.5 shrink-0 text-[11px]")
 						: null}
 					{trailing}
 				</div>
-				<LivePreview value={value} />
+				{livePreview}
 			</div>
 		);
 	}
@@ -242,17 +286,8 @@ export function MarkdownEditor({
 		const rowOpen = value.length > 0 || asking;
 		return (
 			<div className={cn("group/editor", className)}>
-				<RichEditor
-					aria-invalid={over || undefined}
-					autoFocus={autoFocus}
-					className="py-2 text-[15px] leading-6"
-					id={id}
-					onChange={onChange}
-					onReady={setEditor}
-					placeholder={placeholder}
-					value={value}
-				/>
-				<LivePreview value={value} />
+				<RichEditor {...editorProps} className="py-2 text-[15px] leading-6" />
+				{livePreview}
 				<div
 					className={cn(
 						"grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
@@ -273,7 +308,7 @@ export function MarkdownEditor({
 										: "hidden opacity-0 group-focus-within/editor:flex group-focus-within/editor:opacity-100 group-focus-within/editor:starting:opacity-0"
 								)}
 							>
-								<div className="-ml-1.5 flex min-w-0 [scrollbar-width:none] items-center overflow-x-auto">
+								<div className="-ml-1.5 flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]">
 									{toolButtons}
 								</div>
 							</div>
@@ -293,7 +328,7 @@ export function MarkdownEditor({
 
 	return (
 		<div className={cn("space-y-2", className)}>
-			<div className="-ml-1.5 flex min-w-0 [scrollbar-width:none] items-center overflow-x-auto">
+			<div className="-ml-1.5 flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]">
 				{toolButtons}
 			</div>
 			<div
@@ -303,21 +338,15 @@ export function MarkdownEditor({
 				}
 			>
 				<RichEditor
-					aria-invalid={over || undefined}
-					autoFocus={autoFocus}
+					{...editorProps}
 					// The same box as a Textarea.
-					className="bg-input focus-visible:border-ring focus-visible:ring-ring aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 min-h-(--editor-min) w-full rounded-lg border border-transparent px-2.5 py-2 text-base leading-6 transition-colors focus-visible:ring-3 aria-invalid:ring-3 md:text-sm"
-					id={id}
-					onChange={onChange}
-					onReady={setEditor}
-					placeholder={placeholder}
-					value={value}
+					className="min-h-(--editor-min) w-full rounded-lg border border-transparent bg-input px-2.5 py-2 text-base leading-6 transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
 				/>
 			</div>
 			{maxLength ? (
 				<p className="-mt-1 text-right">{counter("text-[10px]")}</p>
 			) : null}
-			<LivePreview value={value} />
+			{livePreview}
 		</div>
 	);
 }

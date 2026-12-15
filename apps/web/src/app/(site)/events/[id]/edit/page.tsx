@@ -9,7 +9,7 @@ import { apiGetForPage } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Edit Event" };
 
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 
 export default async function EditEventPage({
 	params,
@@ -25,6 +25,7 @@ export default async function EditEventPage({
 	);
 	return (
 		<PageContainer className="max-w-4xl">
+			<EventsNav />
 			<PageHeader
 				description={
 					event.id === id
@@ -33,7 +34,6 @@ export default async function EditEventPage({
 				}
 				title="Edit Event"
 			/>
-			<EventsNav />
 			<EventForm eventId={event.id} initial={event} />
 		</PageContainer>
 	);

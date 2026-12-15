@@ -15,10 +15,8 @@ import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
 import { registerRevWatch } from "./registry";
-import type { ChangeEvent } from "./rev-changes";
-import { applyChanges } from "./rev-changes";
-import type { RevWatcher } from "./rev-watcher";
-import { startRevWatcher } from "./rev-watcher";
+import { applyChanges, type ChangeEvent } from "./rev-changes";
+import { type RevWatcher, startRevWatcher } from "./rev-watcher";
 
 const COLL = "rev_watch_test_docs";
 const BY_USER = "rev_watch_test_by_user";

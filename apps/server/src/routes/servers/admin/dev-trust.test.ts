@@ -48,7 +48,7 @@ const { hashServerToken, serverFromToken } = await import(
 const USER_ID = new mongoose.Types.ObjectId();
 const PUBLIC = "203.0.113.7:27015"; // TEST-NET-3: public, never routed
 const DEV_IDS = ["76561198000000001"];
-const REGISTERED_RE = /registered game server/u;
+const REGISTERED_RE = /registered game server/;
 
 function buildApp(): HonoType<AppEnv> {
 	const app = new Hono<AppEnv>();

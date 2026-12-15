@@ -7,20 +7,24 @@ import { ChevronRightIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
-
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { ItemImage } from "@/components/market/item-tile";
 import type { Listing, MarketItem } from "@/components/market/types";
-import { countLabel, formatCredits } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 
 import { timeLeftText } from "./auction-clock";
 import { priceOf } from "./auction-list";
 import { msLeft } from "./auction-rules";
 import { Panel } from "./panel";
-import type { ExpanderActions } from "./shelf-parts";
-import { AddShelves } from "./shelf-parts";
-import type { ShelfState } from "./shelves";
-import { freeShelves, SHELF_RULES, shelfLabel, shelfState } from "./shelves";
+import { AddShelves, type ExpanderActions } from "./shelf-parts";
+import {
+	freeShelves,
+	SHELF_RULES,
+	type ShelfState,
+	shelfLabel,
+	shelfState,
+} from "./shelves";
 import { StallRack, stallIdOf, stallItemOf } from "./stall-rack";
 import type { Auction, Stall } from "./types";
 
@@ -93,7 +97,7 @@ export function MyStall({
 				<p
 					className={cn(
 						"text-xs",
-						blocked ? "text-foreground font-medium" : "text-muted-foreground"
+						blocked ? "font-medium text-foreground" : "text-muted-foreground"
 					)}
 				>
 					{NOTE[state](
@@ -105,14 +109,14 @@ export function MyStall({
 				<div className="sm:hidden">{addShelves}</div>
 			</div>
 			{stall.entries.length === 0 ? (
-				<p className="text-muted-foreground px-4 py-6 text-center text-sm">
+				<p className="px-4 py-6 text-center text-muted-foreground text-sm">
 					Nothing on your shelves. Sell an item or start an auction.
 				</p>
 			) : (
 				<ul className="space-y-0.5 px-2 pb-2">
 					{rows.map((entry) => (
 						<li
-							className="hover:bg-tint flex items-center gap-3 rounded-lg px-2 py-2"
+							className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-tint"
 							key={stallIdOf(entry)}
 						>
 							<ItemImage
@@ -123,9 +127,9 @@ export function MyStall({
 								<Link
 									className="block truncate font-medium hover:underline"
 									href={
-										entry.kind === "auction"
-											? hrefOf(entry.auction)
-											: listingHref(entry.listing)
+										(entry.kind === "auction"
+											? (hrefOf(entry.auction) as string)
+											: (listingHref(entry.listing) as string)) as Route
 									}
 									prefetch={false}
 								>
@@ -137,13 +141,15 @@ export function MyStall({
 										: "Fixed price"}
 								</p>
 							</div>
-							<span className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums">
+							<span className="inline-flex items-center gap-1 font-semibold text-sm tabular-nums">
 								<CreditsIcon className="size-3.5" />
-								{formatCredits(
-									entry.kind === "auction"
-										? priceOf(entry.auction)
-										: entry.listing.price
-								)}
+								<Credits
+									cents={
+										entry.kind === "auction"
+											? priceOf(entry.auction)
+											: entry.listing.price
+									}
+								/>
 							</span>
 							{entry.kind === "auction" ? (
 								<Button

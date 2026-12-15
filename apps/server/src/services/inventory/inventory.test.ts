@@ -27,8 +27,7 @@ import {
 	setupInventoryDatabase,
 	stake,
 } from "./inventory.fixtures";
-import type { Owner } from "./items";
-import { deleteItem, sellItem, setFavourite } from "./items";
+import { deleteItem, type Owner, sellItem, setFavourite } from "./items";
 import { equipItem } from "./loadout";
 import { listInventory } from "./queries";
 import { stakeableRows } from "./stakeable";
@@ -138,17 +137,44 @@ describe("use item", () => {
 		expect(await credits()).toBe(1000);
 	});
 
-	test("backpack expander respects the 30,000 cap and is not consumed", async () => {
+	test("Shelf Expander adds shelves: Epic +1, Legendary +2", async () => {
+		const epic = await makeItem({
+			function: "Item_BackpackExpander",
+			quality: "Epic",
+		});
+		const legendary = await makeItem({
+			function: "Item_BackpackExpander",
+			quality: "Legendary",
+		});
+		const [a] = await grantItems(owner, epic._id);
+		const [b] = await grantItems(owner, legendary._id);
+		expect((await applyItem(owner, String(a))).message).toBe(
+			"Your market stall now has 6 shelves."
+		);
+		expect((await applyItem(owner, String(b))).message).toBe(
+			"Your market stall now has 8 shelves."
+		);
+		const profile = await ProfileModel.findOne({ userId: owner.userId }).lean();
+		expect(profile?.maxSlots).toBe(300);
+		expect(await InventoryItemModel.countDocuments()).toBe(0);
+	});
+
+	test("Shelf Expander stops at 30 shelves and is not consumed", async () => {
 		const exp = await makeItem({
 			function: "Item_BackpackExpander",
 			quality: "Legendary",
 		});
+		// 29 shelves: a Legendary (+2) would make 31.
+		await ProfileModel.updateOne({ userId: owner.userId }, { maxSlots: 2400 });
+		const [id] = await grantItems(owner, exp._id);
+		await expect(applyItem(owner, String(id))).rejects.toThrow("30 shelves");
+		expect(await InventoryItemModel.countDocuments()).toBe(1);
+		// An old account far past the cap (Backpack Expanders) is refused too.
 		await ProfileModel.updateOne(
 			{ userId: owner.userId },
 			{ maxSlots: 29_900 }
 		);
-		const [id] = await grantItems(owner, exp._id);
-		await expect(applyItem(owner, String(id))).rejects.toThrow("30,000");
+		await expect(applyItem(owner, String(id))).rejects.toThrow("30 shelves");
 		expect(await InventoryItemModel.countDocuments()).toBe(1);
 	});
 

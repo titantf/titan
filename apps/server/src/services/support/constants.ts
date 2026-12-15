@@ -3,6 +3,7 @@
 
 import type { StartupPlan } from "@hype/db";
 import { SITE_ORIGIN } from "../../lib/site";
+import { SITE_TRADE_URL } from "../commerce/constants";
 
 /** Public site origin used in staff links (Discord embeds, RSS). */
 export const SITE_URL = SITE_ORIGIN;
@@ -82,11 +83,13 @@ export const INVOICE_WINDOW_MS = 864_000 * 1000;
 /** Reminder window: 7 days (604800 s). */
 export const REMINDER_WINDOW_MS = 604_800 * 1000;
 
-/** Manual payment channels (invoice.php / server.php). */
+/**
+ * Manual payment channels (invoice.php / server.php). The Steam trade offer is
+ * the SITE_TRADE_URL setting; null when unset, then only PayPal is offered.
+ */
 export const PAYMENT_CHANNELS = {
 	paypalMe: "https://www.paypal.me/titantf",
-	steamTradeOffer:
-		"https://steamcommunity.com/tradeoffer/new/?partner=39734273&token=example",
+	steamTradeOffer: SITE_TRADE_URL,
 } as const;
 
 /** invoice.php: price → number of Mann Co. Supply Crate Keys. */
@@ -100,7 +103,11 @@ export function keysForCents(cents: number): number | null {
 		: null;
 }
 
-export function payOptions(cents: number) {
+export function payOptions(cents: number): {
+	keys: number | null;
+	paypal: string;
+	steam: string | null;
+} {
 	return {
 		keys: keysForCents(cents),
 		paypal: `${PAYMENT_CHANNELS.paypalMe}/${(cents / 100).toFixed(2)}USD`,

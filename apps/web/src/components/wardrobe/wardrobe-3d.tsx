@@ -2,16 +2,18 @@
 
 import type { WardrobeItemDto } from "@hype/contracts/wardrobe";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
 	CLASS_NAME,
 	TeamToggle,
 	WornStageScene,
 } from "@/components/worn-look/worn-look-stage";
-import type { TfClass } from "@/lib/class-avatar";
-import { TF_CLASSES } from "@/lib/class-avatar";
-import { wardrobeFitsEveryClass, wardrobeModels } from "./wardrobe-models";
+import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
+import {
+	wardrobeFitsEveryClass,
+	wardrobeModels,
+	wardrobeTurn,
+} from "./wardrobe-models";
 
 /**
  * A Wardrobe item on a live 3D figure: a stance holds its pose, a taunt or
@@ -81,7 +83,7 @@ export function Wardrobe3D({
 			fill
 			label={`${item.name} on the ${CLASS_NAME[shown]}, ${team === "red" ? "RED" : "BLU"}, 3D model`}
 			models={models}
-			turn={item.kind === "taunt" ? "none" : "spin"}
+			turn={wardrobeTurn(item)}
 		/>
 	);
 }

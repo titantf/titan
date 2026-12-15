@@ -5,8 +5,7 @@
 import type { ElementDef, PanelDef, ScreenId } from "@hype/tf-hud";
 
 import { panelKey } from "./layout";
-import type { PreviewState } from "./moment";
-import { STATE_VALUES } from "./moment";
+import { type PreviewState, STATE_VALUES } from "./moment";
 
 type Sample = string | ((state: PreviewState) => string);
 
@@ -106,9 +105,9 @@ const TEXT: Readonly<Record<string, Sample>> = {
 	"winpanel:winPanel.winner": "BLU wins!",
 };
 
-const WORD_ENDINGS = / (?:button|heading|label|notice|count)$/iu;
-const NUMBERED = /(?<slot>\d)(?<field>Name|Class|Score)$/u;
-const COUNT = /Count$/u;
+const WORD_ENDINGS = / (button|heading|label|notice|count)$/i;
+const NUMBERED = /(\d)(Name|Class|Score)$/;
+const COUNT = /Count$/;
 
 /** A row of a table ("player2Name"): a name, a class or a score. */
 function numbered(id: string): string | undefined {

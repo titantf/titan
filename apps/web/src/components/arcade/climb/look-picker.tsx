@@ -1,7 +1,10 @@
 "use client";
 
-import type { ClimbClass, ClimbLook } from "@hype/contracts/climb";
-import { CLIMB_TEAMS } from "@hype/contracts/climb";
+import {
+	CLIMB_TEAMS,
+	type ClimbClass,
+	type ClimbLook,
+} from "@hype/contracts/climb";
 import { cn } from "@hype/ui/lib/utils";
 
 import { ClassIcon } from "@/components/servers/player-faces";
@@ -37,7 +40,7 @@ export function LookPicker({
 						<button
 							aria-pressed={look.team === t}
 							className={cn(
-								"font-display h-11 min-w-11 rounded-xl px-3 text-xs font-extrabold tracking-wider uppercase transition-opacity",
+								"h-11 min-w-11 rounded-xl px-3 font-display font-extrabold text-xs uppercase tracking-wider transition-opacity",
 								RING,
 								look.team === t
 									? "opacity-100 ring-2 ring-white"

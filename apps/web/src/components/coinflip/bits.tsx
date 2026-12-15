@@ -6,20 +6,14 @@ import {
 	AvatarFallback,
 	AvatarImage,
 } from "@hype/ui/components/avatar";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
-import type { Route } from "next";
-import Link from "next/link";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { Credits } from "@/components/core/num";
 import { ItemImg } from "@/components/items/item-image";
-import { ColouredText } from "@/components/name-tags/coloured-text";
+import { ItemHover } from "@/components/items/preview/item-hover";
 import { Highlight } from "@/components/site/highlight";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { smallAvatar } from "@/lib/avatar";
-import { formatCredits } from "@/lib/format";
 import { nameColorStyle, SIDE_DOT, SIDE_LABEL } from "./lib";
 import type { ItemView, PlayerCard, Side } from "./types";
 
@@ -94,14 +88,13 @@ export function PlayerName({
 		return <span className={cn("text-muted-foreground", className)}>—</span>;
 	}
 	return (
-		<Link
+		<PlayerLink
 			className={cn("truncate font-medium hover:underline", className)}
-			href={`/u/${player.steamId}` as Route}
-			prefetch={false}
+			steamId={player.steamId}
 			style={nameColorStyle(player.nameColor)}
 		>
 			<Highlight text={player.name || "Unknown player"} words={words} />
-		</Link>
+		</PlayerLink>
 	);
 }
 
@@ -123,7 +116,7 @@ export function PlayerChip({
 	);
 }
 
-/** Item thumbnail with a tooltip (quality, name, description, price). */
+/** Item thumbnail that opens the item preview card (with its price). */
 export function ItemTile({
 	item,
 	selected,
@@ -141,10 +134,10 @@ export function ItemTile({
 	const tile = (
 		<span
 			className={cn(
-				"bg-muted/40 relative flex shrink-0 items-center justify-center overflow-hidden rounded-md border",
+				"relative flex shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted/40",
 				box,
-				onClick && "hover:bg-tint-strong cursor-pointer",
-				selected && "border-foreground ring-foreground ring-1"
+				onClick && "cursor-pointer hover:bg-tint-strong",
+				selected && "border-foreground ring-1 ring-foreground"
 			)}
 		>
 			<ItemImg
@@ -155,37 +148,38 @@ export function ItemTile({
 				size={64}
 			/>
 			{showPrice ? (
-				<span className="bg-background/85 absolute inset-x-0 bottom-0 text-center font-mono text-[10px] tabular-nums">
-					{formatCredits(item.price)}
+				<span className="absolute inset-x-0 bottom-0 bg-background/85 text-center font-mono text-[10px] tabular-nums">
+					<Credits cents={item.price} />
 				</span>
 			) : null}
 		</span>
 	);
+	// `item.id` is the staked copy, not the item definition, so the preview
+	// card shows the fields the game sends (no catalog lookup).
 	return (
-		<Tooltip>
-			<TooltipTrigger
-				render={
-					onClick ? (
-						<button aria-pressed={selected} onClick={onClick} type="button" />
-					) : (
-						<span />
-					)
-				}
-			>
-				{tile}
-			</TooltipTrigger>
-			<TooltipContent className="max-w-60">
-				<div className="space-y-0.5">
-					<p className="font-medium">
-						{item.quality} <ColouredText text={item.name} />
+		<ItemHover
+			item={{
+				description: item.description,
+				extra: (
+					<p className="tabular-nums">
+						<Credits cents={item.price} />
 					</p>
-					{item.description ? (
-						<p className="text-xs opacity-80">{item.description}</p>
-					) : null}
-					<p className="font-mono text-xs">{formatCredits(item.price)}</p>
-				</div>
-			</TooltipContent>
-		</Tooltip>
+				),
+				image: item.image,
+				name: item.name,
+				quality: item.quality,
+			}}
+			label={`${item.quality} ${plainText(item.name)}`}
+			render={
+				onClick ? (
+					<button aria-pressed={selected} onClick={onClick} type="button">
+						{tile}
+					</button>
+				) : (
+					<span>{tile}</span>
+				)
+			}
+		/>
 	);
 }
 
@@ -204,7 +198,7 @@ export function ItemStrip({
 				<ItemTile item={item} key={item.id} />
 			))}
 			{rest > 0 ? (
-				<span className="text-muted-foreground px-1 font-mono text-xs">
+				<span className="px-1 font-mono text-muted-foreground text-xs">
 					+{rest}
 				</span>
 			) : null}
@@ -220,7 +214,7 @@ export function Mono({
 	className?: string;
 }) {
 	return (
-		<span className={cn("font-mono text-xs break-all", className)}>
+		<span className={cn("break-all font-mono text-xs", className)}>
 			{children}
 		</span>
 	);

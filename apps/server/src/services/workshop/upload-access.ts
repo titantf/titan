@@ -12,16 +12,15 @@ import {
 	WorkshopUploadModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import type { StaffActor } from "../admin/logs";
-import { logStaffAction } from "../admin/logs";
-import type { Actor } from "./common";
-import { isModerator, notifyUser, toObjectId } from "./common";
+
+import { logStaffAction, type StaffActor } from "../admin/logs";
+import { type Actor, isModerator, notifyUser, toObjectId } from "./common";
 import { uploadKey, uploadStorage } from "./upload-storage";
-import type { UploadDoc } from "./uploads";
 import {
 	finishRemoval,
 	LIVE,
 	uploadNotFound as notFound,
+	type UploadDoc,
 	UploadError,
 } from "./uploads";
 
@@ -121,7 +120,7 @@ export async function readUploadAudio(actor: Actor, uploadId: string) {
 	return { bytes, canDownload: mayDownload(actor, upload), upload };
 }
 
-const SAFE_NAME = /^[A-Za-z0-9_-]{1,64}$/u;
+const SAFE_NAME = /^[A-Za-z0-9_-]{1,64}$/;
 
 /**
  * File name for `Content-Disposition`: the sound's game name when it has one

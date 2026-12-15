@@ -3,10 +3,11 @@
 // confirmations and the reason. Function formats per kind are in
 // function-formats.test.ts.
 import { describe, expect, test } from "bun:test";
-import type { StaffItemFieldKey } from "@hype/contracts/staff-item-registry";
+
 import {
 	STAFF_ITEM_DEFAULTS,
 	STAFF_ITEM_FIELDS,
+	type StaffItemFieldKey,
 } from "@hype/contracts/staff-item-registry";
 
 import type { StaffItemError } from "./rules";

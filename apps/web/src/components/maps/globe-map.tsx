@@ -17,6 +17,7 @@
  *
  * If the browser cannot draw WebGL, `fallback` shows instead.
  */
+import { formatNumber } from "@/lib/format";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./globe-map.css";
 
@@ -27,10 +28,11 @@ import type {
 	MapOptions,
 	Marker,
 } from "maplibre-gl";
-import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
-import type { GlobePalette } from "./globe-palette";
-import { globePalette, shade } from "./globe-palette";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+
+import { useIsSample } from "@/components/site/skullet";
+
+import { type GlobePalette, globePalette, shade } from "./globe-palette";
 
 export const COUNTRIES_URL = "/maps/countries-110m.json";
 
@@ -188,7 +190,7 @@ const stillMotion = () =>
 export function GlobeMap({
 	label,
 	countries,
-	countLabel = (n) => `${n.toLocaleString("en")} players`,
+	countLabel = (n) => `${formatNumber(n)} players`,
 	pins = [],
 	selectedPin = null,
 	onPinSelect,
@@ -224,6 +226,8 @@ export function GlobeMap({
 	const [ready, setReady] = useState(false);
 	const [failed, setFailed] = useState(false);
 	const [tip, setTip] = useState<Tip | null>(null);
+	/** Drawn as a loading screen's layout: only the box, no MapLibre. */
+	const sample = useIsSample();
 	// The latest props, for the map's own event handlers.
 	const latest = useRef({ countLabel, countries, onPinSelect });
 	useEffect(() => {
@@ -234,7 +238,7 @@ export function GlobeMap({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: made once on mount
 	useEffect(() => {
 		const container = box.current;
-		if (!container) {
+		if (!container || sample) {
 			return;
 		}
 		let cancelled = false;
@@ -456,12 +460,12 @@ export function GlobeMap({
 					aria-hidden="true"
 					className="pointer-events-none absolute inset-0 flex items-center justify-center"
 				>
-					<span className="bg-tint-strong aspect-square h-[78%] animate-pulse rounded-full motion-reduce:animate-none" />
+					<span className="aspect-square h-[78%] animate-pulse rounded-full bg-tint-strong motion-reduce:animate-none" />
 				</div>
 			)}
 			{tip ? (
 				<div
-					className="bg-foreground text-background pointer-events-none absolute z-10 rounded-lg px-2.5 py-1.5 text-xs shadow-lg"
+					className="pointer-events-none absolute z-10 rounded-lg bg-foreground px-2.5 py-1.5 text-background text-xs shadow-lg"
 					style={{ left: tip.x, maxWidth: TIP_WIDTH, top: tip.y }}
 				>
 					<p className="font-semibold">{tip.name}</p>

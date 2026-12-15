@@ -10,11 +10,11 @@ export const metadata: Metadata = { title: "New Event" };
 export default function NewEventPage() {
 	return (
 		<PageContainer className="max-w-4xl">
+			<EventsNav />
 			<PageHeader
 				description="Host an event for the community."
 				title="New Event"
 			/>
-			<EventsNav />
 			<RequireSignIn callbackURL="/events/new">
 				<EventForm />
 			</RequireSignIn>

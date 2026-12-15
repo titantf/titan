@@ -18,11 +18,10 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-
+import { Num } from "@/components/core/num";
 import { GAMES } from "./games";
 import { BONUS_ONE_IN, describeRewards, REWARD_TIERS } from "./rules/rewards";
-import type { DailyWeek } from "./types";
-import { GAME_IDS } from "./types";
+import { type DailyWeek, GAME_IDS } from "./types";
 
 /** "8 to 12" or "150". */
 const range = ([min, max]: readonly [number, number]) =>
@@ -50,7 +49,7 @@ export function RewardsDialog({ week }: { week: DailyWeek }) {
 				<div className="space-y-5">
 					{GAME_IDS.map((id) => (
 						<section aria-labelledby={`rewards-${id}`} key={id}>
-							<h3 className="text-sm font-semibold" id={`rewards-${id}`}>
+							<h3 className="font-semibold text-sm" id={`rewards-${id}`}>
 								{GAMES[id].name}
 							</h3>
 							<Table>
@@ -69,7 +68,7 @@ export function RewardsDialog({ week }: { week: DailyWeek }) {
 												{range(tier.gems)}
 											</TableCell>
 											<TableCell className="text-right tabular-nums">
-												{tier.xp}
+												<Num value={tier.xp} />
 											</TableCell>
 										</TableRow>
 									))}
@@ -78,7 +77,7 @@ export function RewardsDialog({ week }: { week: DailyWeek }) {
 						</section>
 					))}
 					<section aria-labelledby="rewards-extras" className="space-y-1.5">
-						<h3 className="text-sm font-semibold" id="rewards-extras">
+						<h3 className="font-semibold text-sm" id="rewards-extras">
 							Extras
 						</h3>
 						<ul className="list-disc space-y-1 pl-5 text-sm">

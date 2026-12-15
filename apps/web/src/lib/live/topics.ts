@@ -4,10 +4,13 @@
  * `id` narrows a key to one record where the topic names one. React-free
  * (bun-tested; `lib/query-policy.ts` reads it to pick poll intervals).
  */
-import type { LiveHint, LiveScope, LiveTopic } from "@hype/contracts/live";
-import { liveScopeOf } from "@hype/contracts/live";
-import type { QueryKey } from "@tanstack/react-query";
-import { partialMatchKey } from "@tanstack/react-query";
+import {
+	type LiveHint,
+	type LiveScope,
+	type LiveTopic,
+	liveScopeOf,
+} from "@hype/contracts/live";
+import { partialMatchKey, type QueryKey } from "@tanstack/react-query";
 
 import {
 	ACTIVITIES_AFTER_KEY,
@@ -18,6 +21,7 @@ import {
 	ADMIN_RCON_KEY,
 	ADMIN_SEEDS_KEY,
 	adminGameSyncKey,
+	BIRTHDAY_GIFTS_KEY,
 	CHALLENGE_BOARD_KEY,
 	CHALLENGES_HUB_KEY,
 	COINFLIP_DETAIL_KEY,
@@ -33,11 +37,13 @@ import {
 	GIVEAWAY_DETAIL_KEY,
 	GIVEAWAYS_ACTIVE_KEY,
 	giveawayDetailKey,
+	INVENTORY_QUERIES_KEY,
 	JACKPOT_KEY,
 	KEY_ORDER_KEY,
 	LOTTERY_KEY,
 	ME_QUERY_KEY,
 	MY_CONTRACTS_KEY,
+	NOTIFICATIONS_KEY,
 	SAFE_KEY,
 	SERVER_BROWSER_KEY,
 	SERVER_DETAIL_KEY,
@@ -46,8 +52,7 @@ import {
 	TRADE_COUNTS_KEY,
 	TRADES_KEY,
 } from "./query-keys";
-import type { LiveState } from "./status-store";
-import { liveCovers } from "./status-store";
+import { type LiveState, liveCovers } from "./status-store";
 
 /**
  * One key a topic refreshes: `key` is a prefix (every query under it), and
@@ -86,6 +91,12 @@ export const LIVE_TOPIC_KEYS: Readonly<
 	"admin-orders": [{ key: ADMIN_ORDERS_KEY }],
 	"admin-rcon": [{ key: ADMIN_RCON_KEY }],
 	"admin-seeds": [{ key: ADMIN_SEEDS_KEY }],
+	// Sent, opened or returned: both sides' lists, the friends' "sent" marks
+	// and the inventory the items left or reached.
+	"birthday-gifts": [
+		{ key: BIRTHDAY_GIFTS_KEY },
+		{ key: INVENTORY_QUERIES_KEY },
+	],
 	"challenge-boards": [{ byId: boardById, key: CHALLENGE_BOARD_KEY }],
 	challenges: [{ key: CHALLENGES_HUB_KEY }],
 	coinflips: [
@@ -106,7 +117,8 @@ export const LIVE_TOPIC_KEYS: Readonly<
 	jackpot: [{ key: JACKPOT_KEY }],
 	"key-order": [{ key: KEY_ORDER_KEY }],
 	lottery: [{ key: LOTTERY_KEY }],
-	me: [{ key: ME_QUERY_KEY }],
+	// A notification row changed: the badge and any open notification list.
+	me: [{ key: ME_QUERY_KEY }, { key: NOTIFICATIONS_KEY }],
 	orders: [{ key: EXCHANGE_ORDERS_KEY }],
 	safe: [{ key: SAFE_KEY }],
 	servers: [

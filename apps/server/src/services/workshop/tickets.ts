@@ -7,8 +7,7 @@ import {
 } from "@hype/db";
 
 import { spendFromStack } from "../inventory";
-import type { ClientSession, ObjectId } from "./common";
-import { toObjectId } from "./common";
+import { type ClientSession, type ObjectId, toObjectId } from "./common";
 
 export class NoVotingTickets extends DomainError {
 	declare readonly code: "NO_VOTING_TICKETS";

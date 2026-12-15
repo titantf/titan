@@ -215,11 +215,11 @@ Related: [How do I check which Titan version a server runs?](/help/article/3)
 	},
 	{
 		category: "servers",
-		content: `Open [Patch Notes](/patches) for the full list, or subscribe to its RSS feed so new patch notes come to you.
+		content: `Open [Patch notes](/updates?type=patch) for the full list, or subscribe to its RSS feed so new patch notes come to you.
 
 ## Subscribe with RSS
 
-1. Open [Patch Notes](/patches).
+1. Open [Patch notes](/updates?type=patch).
 2. Press **RSS** at the top of the page.
 3. Copy the address of the page that opens and add it to your feed reader.
 
@@ -245,7 +245,7 @@ Related: [Where can I find the patch notes?](/help/article/5)
 		featured: false,
 		legacy: false,
 		number: 114,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "servers-patch-notes-page",
 		title: "How do I follow new patch notes?",
 	},

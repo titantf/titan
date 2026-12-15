@@ -1,8 +1,8 @@
 "use client";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatCredits } from "@/lib/format";
 
 import { BlockBody } from "./block-state";
 import { Panel } from "./panel";
@@ -23,10 +23,10 @@ function PricedCells({
 			<td className="px-4 py-2 font-semibold tabular-nums">
 				<span className="inline-flex items-center gap-1">
 					<CreditsIcon className="size-3.5 scale-100" />
-					{formatCredits(sale.price)}
+					<Credits cents={sale.price} />
 				</span>
 				{sale.viaBuyOrder ? (
-					<span className="text-muted-foreground block text-xs font-normal">
+					<span className="block font-normal text-muted-foreground text-xs">
 						Buy order
 					</span>
 				) : null}
@@ -34,7 +34,7 @@ function PricedCells({
 			<td className="px-4 py-2">
 				{sale.counted ? (
 					<TrendChip
-						className="text-xs font-medium"
+						className="font-medium text-xs"
 						pct={median === null ? null : percentChange(median, sale.price)}
 					/>
 				) : (
@@ -60,14 +60,14 @@ function SaleRow({
 			{sale.forItems ? (
 				<td className="px-4 py-2 font-medium" colSpan={2}>
 					Traded for items
-					<span className="text-muted-foreground block text-xs font-normal">
+					<span className="block font-normal text-muted-foreground text-xs">
 						Not counted in prices
 					</span>
 				</td>
 			) : (
 				<PricedCells median={median} sale={sale} />
 			)}
-			<td className="text-muted-foreground px-4 py-2 text-right">
+			<td className="px-4 py-2 text-right text-muted-foreground">
 				<RelativeTime
 					date={sale.soldAt}
 					prefix={sale.approximate ? "about" : undefined}
@@ -100,12 +100,12 @@ export function RecentSales({
 			<BlockBody block={sales} rows={5} what="the recent sales">
 				{({ items }) =>
 					items.length === 0 ? (
-						<p className="text-muted-foreground px-4 py-8 text-center text-sm">
+						<p className="px-4 py-8 text-center text-muted-foreground text-sm">
 							No sales yet. The first sale starts the chart.
 						</p>
 					) : (
 						<table className="w-full text-sm">
-							<thead className="text-muted-foreground text-left text-xs">
+							<thead className="text-left text-muted-foreground text-xs">
 								<tr>
 									<th className="px-4 py-2 font-medium" scope="col">
 										Price

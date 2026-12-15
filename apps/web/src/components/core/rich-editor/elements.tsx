@@ -3,8 +3,12 @@
 import { cn } from "@hype/ui/lib/utils";
 import { isOrderedList } from "@platejs/list";
 import type { TElement, TImageElement, TLinkElement } from "platejs";
-import type { PlateElementProps, RenderNodeWrapper } from "platejs/react";
-import { PlateElement, useSelected } from "platejs/react";
+import {
+	PlateElement,
+	type PlateElementProps,
+	type RenderNodeWrapper,
+	useSelected,
+} from "platejs/react";
 import type { ReactNode } from "react";
 
 /** A link: drawn by the typography, not followed while editing. */
@@ -41,7 +45,7 @@ export function ImageElement(props: PlateElementProps<TImageElement>) {
 					alt={alt ?? ""}
 					className={cn(
 						"max-h-80 max-w-full rounded-xl",
-						selected && "ring-ring ring-offset-background ring-2 ring-offset-2"
+						selected && "ring-2 ring-ring ring-offset-2 ring-offset-background"
 					)}
 					src={props.element.url}
 				/>
@@ -59,7 +63,7 @@ export function RuleElement(props: PlateElementProps) {
 			<div contentEditable={false}>
 				<hr
 					className={cn(
-						"bg-muted-foreground/30 my-0! h-0.5 rounded-full border-0",
+						"my-0! h-0.5 rounded-full border-0 bg-muted-foreground/30",
 						selected && "bg-ring"
 					)}
 				/>

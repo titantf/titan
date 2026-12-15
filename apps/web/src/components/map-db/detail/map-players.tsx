@@ -1,9 +1,8 @@
 import type { MapDetail } from "@hype/contracts/maps";
-import Link from "next/link";
-
-import { profileHref, UserAvatar } from "@/components/core/user-chip";
-import { formatDate, formatNumber } from "@/lib/format";
-
+import { Num } from "@/components/core/num";
+import { UserAvatar } from "@/components/core/user-chip";
+import { PlayerLink } from "@/components/social/profile-hover";
+import { formatDate } from "@/lib/format";
 import { formatHours } from "../shared/format";
 import { recordText, winRate } from "./format";
 import { Panel, PanelEmpty } from "./panel";
@@ -13,12 +12,11 @@ type Player = Pick<
 	"avatarUrl" | "name" | "steamId"
 >;
 
-function PlayerLink({ player }: { player: Player }) {
+function MapPlayer({ player }: { player: Player }) {
 	return (
-		<Link
+		<PlayerLink
 			className="flex min-w-0 items-center gap-2 font-medium hover:underline"
-			href={profileHref(player.steamId)}
-			prefetch={false}
+			steamId={player.steamId}
 		>
 			<UserAvatar
 				user={{
@@ -28,7 +26,7 @@ function PlayerLink({ player }: { player: Player }) {
 				}}
 			/>
 			<span className="truncate">{player.name || player.steamId}</span>
-		</Link>
+		</PlayerLink>
 	);
 }
 
@@ -44,21 +42,21 @@ export function MapTopPlayers({
 				<ol className="space-y-1">
 					{players.slice(0, 10).map((p, i) => (
 						<li
-							className="odd:bg-muted/40 flex items-center gap-3 rounded-lg px-2 py-1.5"
+							className="flex items-center gap-3 rounded-lg px-2 py-1.5 odd:bg-muted/40"
 							key={p.steamId}
 						>
-							<span className="font-display text-muted-foreground w-5 shrink-0 text-right font-extrabold tabular-nums">
+							<span className="w-5 shrink-0 text-right font-display font-extrabold text-muted-foreground tabular-nums">
 								{i + 1}
 							</span>
 							<div className="min-w-0 flex-1">
-								<PlayerLink player={p} />
+								<MapPlayer player={p} />
 							</div>
 							<div className="shrink-0 text-right text-xs tabular-nums">
-								<p className="text-sm font-semibold">
+								<p className="font-semibold text-sm">
 									{formatHours(p.secondsPlayed)}
 								</p>
 								<p className="text-muted-foreground">
-									{formatNumber(p.kills)} kills
+									<Num value={p.kills} /> kills
 									{p.rounds > 0 ? ` · ${winRate(p.wins, p.rounds)} won` : null}
 								</p>
 							</div>
@@ -81,19 +79,19 @@ export function MapRecords({ records }: { records: MapDetail["records"] }) {
 					{records.map((r) => {
 						const text = recordText(r.kind, r.value);
 						return (
-							<li className="bg-muted/50 rounded-lg p-3" key={r.kind}>
+							<li className="rounded-lg bg-muted/50 p-3" key={r.kind}>
 								<p className="text-muted-foreground text-xs">{text.title}</p>
-								<p className="font-display text-2xl leading-tight font-extrabold tabular-nums">
+								<p className="font-display font-extrabold text-2xl tabular-nums leading-tight">
 									{text.value}
 								</p>
 								<div className="mt-1 flex items-center justify-between gap-2 text-xs">
 									{r.player ? (
-										<PlayerLink player={r.player} />
+										<MapPlayer player={r.player} />
 									) : (
 										<span className="text-muted-foreground">Team record</span>
 									)}
 									{r.at ? (
-										<span className="text-muted-foreground shrink-0">
+										<span className="shrink-0 text-muted-foreground">
 											{formatDate(r.at)}
 										</span>
 									) : null}

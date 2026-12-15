@@ -12,28 +12,29 @@ import { HeartIcon, SmileIcon, StarIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Credits, Num } from "@/components/core/num";
 import { useMe } from "@/hooks/use-me";
 import { boardHref } from "./board-scope";
-import type { Column } from "./data-table";
-import { DataTable } from "./data-table";
+import { type Column, DataTable } from "./data-table";
 import { flagEmoji, fmt, fmt2 } from "./format";
 import { PlayerCell } from "./player-cell";
+import { statNum } from "./stat-num";
 
 interface PlayerRow {
 	player: OverallRow["player"];
 }
 
 /** SteamID of the signed-in viewer (null when signed out): their row is marked. */
-const useMySteamId = (): string | null =>
+export const useMySteamId = (): string | null =>
 	useMe().data?.profile?.steamId ?? null;
 
 /** Tint of the viewer's own row (on the cells: the body stripes rows itself). */
-const mine =
+export const mine =
 	(steamId: string | null) =>
 	(r: PlayerRow): string | undefined =>
 		steamId && r.player.steamId === steamId ? "[&>td]:bg-brand/15" : undefined;
 
-const rank = <T extends { rank: number }>(): Column<T> => ({
+export const rank = <T extends { rank: number }>(): Column<T> => ({
 	align: "right",
 	cell: (r) => <span className="text-muted-foreground">{r.rank}</span>,
 	className: "w-8",
@@ -43,12 +44,14 @@ const rank = <T extends { rank: number }>(): Column<T> => ({
 });
 
 /** Avatar and name; the viewer's own row also says "You" (not only a tint). */
-const player = <T extends PlayerRow>(steamId: string | null): Column<T> => ({
+export const player = <T extends PlayerRow>(
+	steamId: string | null
+): Column<T> => ({
 	cell: (r) =>
 		steamId && r.player.steamId === steamId ? (
 			<span className="flex min-w-0 items-center gap-2">
 				<PlayerCell player={r.player} />
-				<span className="bg-brand text-brand-foreground shrink-0 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-bold uppercase">
+				<span className="shrink-0 rounded-full bg-brand px-1.5 py-0.5 font-bold text-[10px] text-brand-foreground uppercase leading-none">
 					You
 				</span>
 			</span>
@@ -70,11 +73,15 @@ interface BoardProps<Row> {
 	where?: string;
 }
 
+/** A score cell: "9,999", then "12.3K" with the exact value on hover and for screen readers. */
+const numCell = (v: number | null): ReactNode =>
+	v === null || v === undefined ? "—" : <Num value={Math.round(v)} />;
+
 const num = <T,>(
 	id: string,
 	header: ReactNode,
 	get: (r: T) => number | null,
-	format: (v: number | null) => ReactNode = fmt
+	format: (v: number | null) => ReactNode = numCell
 ): Column<T> => ({
 	align: "right",
 	cell: (r) => format(get(r)),
@@ -118,7 +125,11 @@ const globalRank: Column<OverallRow> = {
 	align: "right",
 	cell: (r) => (
 		<span className="text-muted-foreground">
-			{r.globalRank ? `#${fmt(r.globalRank)}` : `${fmt(GLOBAL_RANK_CAP)}+`}
+			{r.globalRank ? (
+				<>#{statNum(r.globalRank)}</>
+			) : (
+				<>{statNum(GLOBAL_RANK_CAP)}+</>
+			)}
 		</span>
 	),
 	header: "Global",
@@ -145,7 +156,7 @@ export function OverallTable({ rows, where = "" }: BoardProps<OverallRow>) {
 			"credits",
 			"Currency",
 			(r) => r.credits,
-			(v) => fmt2((v ?? 0) / 100)
+			(v) => <Credits cents={v ?? 0} />
 		),
 		num("gems", "Gems", (r) => r.gems),
 		num("kills", "Kills", (r) => r.kills),
@@ -184,7 +195,7 @@ const tone = (value: number, icon: ReactNode, className: string) => (
 			value > 0 ? className : "text-muted-foreground/60"
 		)}
 	>
-		{fmt(value)}
+		{numCell(value)}
 		{icon}
 	</span>
 );
@@ -201,7 +212,7 @@ export function ActivityTable({ rows, where = "" }: BoardProps<ActivityRow>) {
 			"score",
 			"Score",
 			(r) => r.score,
-			(v) => <b>{fmt(v)}</b>
+			(v) => <b>{numCell(v)}</b>
 		),
 		num("posts", "Posts", (r) => r.posts),
 		num("comments", "Comments", (r) => r.comments),
@@ -295,13 +306,13 @@ export function CasinoTable({ rows, where = "" }: BoardProps<CasinoRow>) {
 			"wins",
 			"Coinflip wins",
 			(r) => r.coinflipWins,
-			(v) => <span className="text-success">{fmt(v)}</span>
+			(v) => <span className="text-success">{numCell(v)}</span>
 		),
 		num(
 			"losses",
 			"Coinflip losses",
 			(r) => r.coinflipLosses,
-			(v) => <span className="text-destructive">{fmt(v)}</span>
+			(v) => <span className="text-destructive">{numCell(v)}</span>
 		),
 		num("jackpot", "Jackpot wins", (r) => r.jackpotWins),
 		num("safes", "Safes opened", (r) => r.safesOpened),

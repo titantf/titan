@@ -7,15 +7,15 @@ import { Slider } from "@hype/ui/components/slider";
 import { Switch } from "@hype/ui/components/switch";
 import { DownloadIcon } from "lucide-react";
 import { useId } from "react";
-
+import { Num } from "@/components/core/num";
 import { formatNumber } from "@/lib/format";
 
 /** A slider's value (Base UI hands back a number or a one-element array). */
 export const one = (value: number | readonly number[]): number =>
 	typeof value === "number" ? value : (value[0] ?? 0);
 
-const NOT_FILE_SAFE = /[^a-z0-9]+/gu;
-const EDGE_DASHES = /^-+|-+$/gu;
+const NOT_FILE_SAFE = /[^a-z0-9]+/g;
+const EDGE_DASHES = /^-+|-+$/g;
 
 /** The downloaded file is named after the item. */
 export const fileSlug = (name: string, fallback: string): string =>
@@ -190,11 +190,11 @@ export function CutOutput({
 	onDownload: () => void;
 }) {
 	return (
-		<div className="bg-tint flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-2.5">
+		<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tint px-3 py-2.5">
 			<div className="space-y-0.5">
-				<p className="text-sm font-medium tabular-nums">
+				<p className="font-medium text-sm tabular-nums">
 					{facts.seconds.toFixed(2)} s, {facts.sampleRate / 1000} kHz, mono 16
-					bit WAV, {formatNumber(Math.ceil(facts.bytes / 1024))} KB
+					bit WAV, <Num value={Math.ceil(facts.bytes / 1024)} /> KB
 				</p>
 				<p className="text-muted-foreground text-xs">
 					Staff convert accepted sounds to MP3 for the game.

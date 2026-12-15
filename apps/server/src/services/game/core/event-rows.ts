@@ -2,14 +2,12 @@
 // stored event carries, its retention dates, and the terminal (rejected /
 // expired) rows written outside any transaction.
 import { GameEventModel } from "@hype/db";
-import type {
-	EventEnvelope,
-	EventResult,
-	Retention,
-} from "@hype/game-contract";
 import {
+	type EventEnvelope,
+	type EventResult,
 	LIMITS,
 	RETENTION_BY_CLASS,
+	type Retention,
 	UNIX_SECONDS_MAX,
 } from "@hype/game-contract";
 

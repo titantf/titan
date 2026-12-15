@@ -1,6 +1,7 @@
-// Wallet history (GET /api/commerce/ledger, /wallets, /profit): the table that
-// turns a ledger `reason` into a group and a plain sentence, and the response
-// shapes. No imports (zod-free): client components read the labels from here.
+// Wallet history (GET /api/commerce/ledger, /ledger/chart, /wallets, /profit):
+// the table that turns a ledger `reason` into a group and a plain sentence,
+// and the response shapes. No imports (zod-free): client components read the
+// labels from here.
 
 export const WALLET_CURRENCIES = [
 	"credits",
@@ -9,6 +10,13 @@ export const WALLET_CURRENCIES = [
 	"tokens",
 ] as const;
 export type WalletCurrency = (typeof WALLET_CURRENCIES)[number];
+
+/**
+ * What the ledger lists: the four wallets plus XP (the profile's score, logged
+ * in `xp_entries` since the ledger began showing it; older XP has no rows).
+ */
+export const LEDGER_CURRENCIES = [...WALLET_CURRENCIES, "xp"] as const;
+export type LedgerCurrency = (typeof LEDGER_CURRENCIES)[number];
 
 export const LEDGER_GROUPS = [
 	"market",
@@ -129,7 +137,15 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "shop",
 		text: "Gift card payment refunded",
 	},
+	// Never written: the server adds it to a player's ledger (one per currency)
+	// for the balance held before the first row, see LEDGER_OPENING_REASON.
+	"history.opening": { group: "other", text: "Before history started" },
+	"inventory.collection": {
+		group: "rewards",
+		text: "Put an item in the collection book",
+	},
 	"inventory.sell": { group: "shop", text: "Sold an item back to the shop" },
+	"inventory.use.exppack": { group: "rewards", text: "Used an EXP pack" },
 	"inventory.use.giftcard": { group: "gifts", text: "Used a gift card" },
 	"inventory.use.refund": { group: "shop", text: "Used a refund voucher" },
 	"market.buyorder.cancel": {
@@ -263,14 +279,104 @@ export function ledgerSentence(reason: string, delta: number): string {
 export interface LedgerItem {
 	balanceAfter: number;
 	createdAt: string;
-	currency: WalletCurrency;
+	currency: LedgerCurrency;
 	delta: number;
 	group: LedgerGroup;
+	/**
+	 * Site path of what the entry came from (the order, trade, item, server…),
+	 * or null when no page shows it to this viewer.
+	 */
+	href: string | null;
 	id: string;
+	/**
+	 * Whose row it is: only on the whole economy's ledger
+	 * (/api/admin/economy/ledger), where rows of every player mix.
+	 */
+	player?: LedgerPlayer;
 	/** Machine reason (kept for support: a ticket can quote it). */
 	reason: string;
 	/** Plain sentence, e.g. "Sold Skull Charm on the market". */
 	text: string;
+}
+
+/** The player a row of the whole economy's ledger belongs to. */
+export interface LedgerPlayer {
+	avatar: string;
+	/** `Profile.country` ("" when unknown). */
+	country: string;
+	id: string;
+	name: string;
+}
+
+/**
+ * The reason of the one row per currency that stands for everything before
+ * the ledger began: its amount is the balance just before the first row (or
+ * the whole balance when there is none). It has no source and no link.
+ */
+export const LEDGER_OPENING_REASON = "history.opening";
+
+/* ------------------------------ balance check ----------------------------- */
+
+/** One currency of a player: the balance against what the ledger adds up to. */
+export interface LedgerCheckLine {
+	/** The balance on the profile (XP: the score). */
+	balance: number;
+	currency: LedgerCurrency;
+	/** The balance after the newest row; null without rows. */
+	last: number | null;
+	/** The opening row plus every row since. */
+	ledger: number;
+	ok: boolean;
+	/** Balance before the first row ("Before history started"). */
+	opening: number;
+	rows: number;
+}
+
+/** GET /api/admin/ledger/:id/check: one player, every currency. */
+export interface LedgerCheck {
+	checkedAt: string;
+	lines: LedgerCheckLine[];
+	ok: boolean;
+}
+
+/** One player whose balance does not match the ledger. */
+export interface LedgerCheckFlag {
+	balance: number;
+	currency: LedgerCurrency;
+	last: number | null;
+	ledger: number;
+	name: string;
+	userId: string;
+}
+
+/** GET /api/admin/ledger-check: the latest check of every player. */
+export interface LedgerCheckRun {
+	/** Player and currency pairs with ledger rows that were compared. */
+	checked: number;
+	/** Up to 200 mismatches, the rest only counted in `flaggedCount`. */
+	flagged: LedgerCheckFlag[];
+	flaggedCount: number;
+	/** null: never run yet. */
+	ranAt: string | null;
+}
+
+/** One UTC day of GET /api/commerce/ledger/chart. */
+export interface LedgerChartDay {
+	/** Balance at the end of the day. */
+	balance: number;
+	/** "YYYY-MM-DD" (UTC). */
+	date: string;
+	/** Sum of what came in that day. */
+	in: number;
+	/** Sum of what went out that day, as a positive number. */
+	out: number;
+}
+
+/** GET /api/commerce/ledger/chart: one currency's balance and daily change. */
+export interface LedgerChart {
+	currency: LedgerCurrency;
+	/** Every UTC day of the range, oldest first. */
+	days: LedgerChartDay[];
 }
 
 export const PROFIT_RANGES = ["7d", "30d", "all"] as const;

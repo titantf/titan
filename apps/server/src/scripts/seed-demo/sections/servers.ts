@@ -7,15 +7,15 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { GameServerModel } from "@hype/db";
+import { GameServerModel, type GameServerRegion } from "@hype/db";
 import type { Trust } from "@hype/game-contract";
 
 import {
 	canonicalRequest,
 	signCanonical,
 } from "../../../services/tradebot/signing";
-import type { Seeder, SeedUser } from "../context";
-import { rng } from "../context";
+
+import { rng, type Seeder, type SeedUser } from "../context";
 
 export interface DemoServer {
 	address: string;
@@ -28,7 +28,7 @@ export interface DemoServer {
 	live: boolean;
 	map: string;
 	mission?: string;
-	region: "SEA" | "EU" | "US" | "BR" | "UK" | "AU" | "RU";
+	region: GameServerRegion;
 	slots: number;
 	tags: string[];
 	/** Game API trust tier (`/api/game/v1/admin/servers/:id/trust`). */
@@ -124,6 +124,18 @@ export const DEMO_SERVERS: DemoServer[] = [
 		region: "BR",
 		slots: 10,
 		tags: ["MvM"],
+		trust: "community",
+	},
+	{
+		address: "hk1.demo.titan.tf:27015",
+		alias: "",
+		countryId: "HK",
+		host: "titan.tf HK | x1000",
+		live: true,
+		map: "cp_orange_x3",
+		region: "HK",
+		slots: 24,
+		tags: ["test"],
 		trust: "community",
 	},
 ];

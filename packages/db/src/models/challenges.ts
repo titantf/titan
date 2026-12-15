@@ -9,8 +9,7 @@
 //   unlockAt  = set_date + set_unlock
 //   expiresAt = set_expires > 0 ? set_date + set_unlock + set_expires : null
 //   challenge.unlockAt = challenge_date + challenge_unlock
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
@@ -78,9 +77,19 @@ const challengeSetSchema = new Schema(
 		/** null = never expires. */
 		expiresAt: { default: null, type: Date }, // set_date + set_unlock + set_expires
 		name: { required: true, trim: true, type: String }, // set_name
+		/**
+		 * Months of Titan Plus (31 days each) paid with the set bonus, on top
+		 * of its item rewards. 0: none.
+		 */
+		plusMonths: { default: 0, min: 0, type: Number },
 		publishedAt: { default: Date.now, type: Date }, // set_date
 		/** 0 = all challenges, -1 = no set reward, N = any N (1 hides the bonus row, legacy quirk). */
 		rewardRequirement: { default: 0, type: Number }, // set_reward_requirements
+		/**
+		 * A seasonal pack the server keeps in place (e.g. "smissmas-2026"):
+		 * services/challenges/season-pack.ts. Unset: a set staff made.
+		 */
+		seasonKey: { type: String },
 		unlockAt: { default: Date.now, type: Date }, // set_date + set_unlock
 		/** 0 = unlimited. */
 		uses: { default: 0, min: 0, type: Number }, // set_uses
@@ -96,6 +105,13 @@ challengeSetSchema.index(
 	{ code: 1 },
 	{
 		partialFilterExpression: { code: { $gt: "" } },
+		unique: true,
+	}
+);
+challengeSetSchema.index(
+	{ seasonKey: 1 },
+	{
+		partialFilterExpression: { seasonKey: { $gt: "" } },
 		unique: true,
 	}
 );
@@ -254,6 +270,11 @@ export type UserChallenge = InferSchemaType<typeof userChallengeSchema>;
  */
 const challengeUserStateSchema = new Schema(
 	{
+		/**
+		 * Sets whose Titan Plus months this user got: a set pays its Plus once,
+		 * even when staff add a challenge and the set completes again.
+		 */
+		plusSetIds: { default: [], type: [ObjectId] },
 		userId: { ref: "User", required: true, type: ObjectId, unique: true },
 		version: { default: 0, type: Number },
 	},

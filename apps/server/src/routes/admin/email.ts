@@ -15,8 +15,10 @@ import {
 } from "@hype/contracts/staff-email";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppContext, AppEnv } from "../../lib/http";
+
 import {
+	type AppContext,
+	type AppEnv,
 	currentUser,
 	objectId,
 	rateLimit,
@@ -24,8 +26,7 @@ import {
 	validate,
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
-import type { RouteError } from "../../lib/route-meta";
-import { describe } from "../../lib/route-meta";
+import { describe, type RouteError } from "../../lib/route-meta";
 import {
 	deleteOutsideRule,
 	linkOutsideRule,
@@ -83,7 +84,7 @@ const resendLimit = () =>
 
 const userParam = z.object({ userId: objectId });
 const ruleParam = z.object({
-	ruleId: z.string().regex(/^[a-zA-Z0-9]{1,64}$/u, "Invalid rule id"),
+	ruleId: z.string().regex(/^[a-zA-Z0-9]{1,64}$/, "Invalid rule id"),
 });
 
 const viewerOf = (c: AppContext): Viewer => ({

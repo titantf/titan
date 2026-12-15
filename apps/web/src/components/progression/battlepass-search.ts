@@ -9,7 +9,7 @@ import {
 import type { BattlepassLevel } from "./types";
 
 /**
- * The levels a reward search keeps: a level named by the words ("level 10")
+ * The levels a reward search keeps: a tier named by the words ("tier 10", or "level 10" as legacy said)
  * with all its rewards, else only the rewards whose quality and name hold
  * every word. All levels for no words.
  */
@@ -23,7 +23,7 @@ export function searchLevels(
 	}
 	return levels
 		.map((l) =>
-			hasAllWords(`Level ${l.level}`, words)
+			hasAllWords(`Tier ${l.level} Level ${l.level}`, words)
 				? l
 				: {
 						...l,

@@ -24,8 +24,13 @@ function onIdle(run: (deadline: Deadline) => void) {
 	}, 16);
 }
 
-/** Runs the jobs a slice at a time; resolves once the last has run. */
-export function runInSlices(jobs: Iterable<() => void>): Promise<void> {
+/** Runs the jobs a slice at a time, `most` of them a slice at the most
+ * (one for jobs whose cost the page cannot see, such as a texture the GPU
+ * takes in later); resolves once the last has run. */
+export function runInSlices(
+	jobs: Iterable<() => void>,
+	most = Number.POSITIVE_INFINITY
+): Promise<void> {
 	const list = [...jobs];
 	let at = 0;
 	return new Promise((resolve) => {
@@ -36,6 +41,7 @@ export function runInSlices(jobs: Iterable<() => void>): Promise<void> {
 		const slice = (deadline: Deadline) => {
 			const room = Math.min(BUDGET_MS, Math.max(1, deadline.timeRemaining()));
 			const end = performance.now() + room;
+			let ran = 0;
 			do {
 				try {
 					(list[at] as () => void)();
@@ -43,7 +49,8 @@ export function runInSlices(jobs: Iterable<() => void>): Promise<void> {
 					// One job failing (a texture already gone) leaves the rest to run.
 				}
 				at += 1;
-			} while (at < list.length && performance.now() < end);
+				ran += 1;
+			} while (at < list.length && ran < most && performance.now() < end);
 			if (at < list.length) {
 				onIdle(slice);
 			} else {

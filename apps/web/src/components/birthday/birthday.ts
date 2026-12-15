@@ -1,6 +1,6 @@
 /**
  * Birthdays, as announced for TITAN 2.0: a free birthday package every year,
- * gifts from faction mates, and a special message when you join a server.
+ * gifts from friends, and a special message when you join a server.
  *
  * A birthday is a month and a day only. Hype never stores a birth year or an
  * age. 29 February falls on 28 February in years without one.
@@ -9,6 +9,7 @@
  * timezone) and sends `birthdayToday`; the helpers here are for showing dates
  * and counting down, and for the settings field.
  */
+import { birthdayGiftPath } from "@hype/contracts/birthday-gifts";
 
 export interface Birthday {
 	/** 1 to 31, valid for the month. */
@@ -17,33 +18,19 @@ export interface Birthday {
 	month: number;
 }
 
-/** The birthday fields the settings API adds to `general`. */
-export interface BirthdaySettings {
-	birthday?: Birthday | null;
-	/** When the birthday can next be changed (once a year), or null. */
-	birthdayLockedUntil?: string | null;
-	/** Shown on the profile, in chat and to faction mates. */
-	birthdayPublic?: boolean;
-}
-
 /** The yearly package, on the owner's own profile only. */
 export interface BirthdayPackage {
 	itemId: string;
 	status: "waiting" | "opened";
 }
 
-export interface BirthdayGiftSender {
-	avatar: string;
-	name: string;
-	steamId: string;
-}
-
-/** The birthday fields the profile API adds. */
+/**
+ * The birthday fields the profile API adds. Presents from friends come
+ * from `GET /api/birthday-gifts/received` (gifts/use-birthday-gifts.ts).
+ */
 export interface ProfileBirthday {
 	/** Null when not set, or hidden from this viewer. */
 	birthday?: Birthday | null;
-	/** Gifts received today, owner only. */
-	birthdayGifts?: { count: number; from: BirthdayGiftSender[] } | null;
 	birthdayPackage?: BirthdayPackage | null;
 	birthdayToday?: boolean;
 }
@@ -142,6 +129,13 @@ export function upcomingBirthdays<T extends { birthday: Birthday | null }>(
 		.sort((a, b) => a.days - b.days);
 }
 
-/** The gift shop, set up to send a birthday gift to one player. */
-export const birthdayGiftHref = (steamId: string) =>
+/**
+ * The birthday gift flow (items from your own inventory, for a friend), set
+ * up for one player. Not the gift card shop.
+ */
+export const birthdayGiftHref = (steamId: string): string =>
+	birthdayGiftPath(steamId);
+
+/** The gift shop (a Titan+ pass or a gift card), set up for one player's birthday. */
+export const birthdayShopHref = (steamId: string): string =>
 	`/gifts?to=${encodeURIComponent(steamId)}&occasion=birthday`;

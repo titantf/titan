@@ -3,15 +3,23 @@
 // (LedgerEntry reason "admin"), is idempotent per request key, notifies the
 // player and is written to the staff audit log.
 import { MAX_BALANCE_ADJUSTMENT } from "@hype/contracts/admin";
-import type { mongoose } from "@hype/db";
-import { LedgerEntryModel, NotificationModel, ProfileModel } from "@hype/db";
+import {
+	LedgerEntryModel,
+	type mongoose,
+	NotificationModel,
+	ProfileModel,
+} from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import type { Balances, Currency } from "@hype/db/lib/wallet";
-import { applyDeltas, formatCredits, getBalances } from "@hype/db/lib/wallet";
+import {
+	applyDeltas,
+	type Balances,
+	type Currency,
+	formatCredits,
+	getBalances,
+} from "@hype/db/lib/wallet";
 import { SUPPORT_SENDER } from "../../lib/site";
 import { AdminError } from "./errors";
-import type { StaffActor } from "./logs";
-import { logStaffAction } from "./logs";
+import { logStaffAction, type StaffActor } from "./logs";
 
 type Id = string | mongoose.Types.ObjectId;
 

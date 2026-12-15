@@ -3,9 +3,12 @@
 import { useEffect, useState } from "react";
 
 import type { TfClass } from "@/lib/class-avatar";
-import type { LobbyLook, LobbyTeam, LookPick } from "./lobby-look";
+
 import {
 	LOOK_STORAGE_KEY,
+	type LobbyLook,
+	type LobbyTeam,
+	type LookPick,
 	lobbyLook,
 	parseSavedLooks,
 	savePick,

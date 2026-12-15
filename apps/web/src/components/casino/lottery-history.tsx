@@ -1,18 +1,17 @@
 "use client";
 
-import type { WonWho } from "@hype/contracts/casino-history";
-import { WON_WHO } from "@hype/contracts/casino-history";
+import { WON_WHO, type WonWho } from "@hype/contracts/casino-history";
 import { Badge } from "@hype/ui/components/badge";
 import { Card, CardContent } from "@hype/ui/components/card";
 import Link from "next/link";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits, Num } from "@/components/core/num";
 import { useMe } from "@/hooks/use-me";
-import { formatCredits, formatNumber } from "@/lib/format";
 import { CursorList, useCursorList } from "./cursor-list";
 import { formatDateTime, padTicket } from "./format";
-import type { HistoryFilter } from "./history-controls";
 import {
 	HistoryControls,
+	type HistoryFilter,
 	historyNoMatches,
 	useHistoryView,
 } from "./history-controls";
@@ -69,22 +68,22 @@ export function LotteryHistory() {
 								<CardContent className="space-y-3">
 									<div className="flex flex-wrap items-center gap-3">
 										<span className="font-medium">
-											Lottery #{formatNumber(l.number)}
+											Lottery #<Num value={l.number} />
 										</span>
-										<span className="inline-flex items-center gap-1 font-mono">
+										<span className="inline-flex items-center gap-1 tabular-nums">
 											<CreditsIcon className="size-3.5" />
-											{formatCredits(l.pot)}
+											<Credits cents={l.pot} />
 										</span>
 										<span className="text-muted-foreground text-xs">
 											{l.endedAt ? formatDateTime(l.endedAt) : ""} ·{" "}
-											{formatNumber(l.ticketCount)} tickets
+											<Num value={l.ticketCount} /> tickets
 										</span>
 										<span className="ml-auto flex items-center gap-2 text-sm">
 											{l.winner ? (
 												<>
 													<UserChip user={l.winner} />
 													{l.winningTicket ? (
-														<Badge className="font-mono" variant="outline">
+														<Badge className="tabular-nums" variant="outline">
 															{padTicket(l.winningTicket)}
 														</Badge>
 													) : null}
@@ -103,7 +102,7 @@ export function LotteryHistory() {
 									) : null}
 									{l.serverSeed ? (
 										<Link
-											className="text-muted-foreground block font-mono text-xs break-all hover:underline"
+											className="block break-all text-muted-foreground text-xs tabular-nums hover:underline"
 											href={`/arcade/lottery/fair?hash=${l.serverSeedHash}`}
 										>
 											Verify {l.serverSeedHash}

@@ -8,12 +8,9 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { assetBase, classModelUrl } from "./assets";
 import { promiseCache } from "./cache";
-import type { StageKit } from "./kit";
-import { loadStageKit } from "./kit";
-import type { LightId, Lighting } from "./lighting";
-import { createLighting } from "./lighting";
-import type { TeamSkins } from "./team-skins";
-import { createTeamSkins } from "./team-skins";
+import { loadStageKit, type StageKit } from "./kit";
+import { createLighting, type LightId, type Lighting } from "./lighting";
+import { createTeamSkins, type TeamSkins } from "./team-skins";
 import { disposeTree } from "./tree";
 
 export interface StageCoreOptions {
@@ -41,10 +38,24 @@ export interface StageCore {
 		url: string,
 		onProgress?: (event: ProgressEvent) => void
 	) => Promise<GLTF>;
+	/** `load` for a map: its textures come back decoded, the decoding done
+	 * off the main thread, so a map's hundred-odd textures never decode in
+	 * a frame. */
+	loadMap: (
+		url: string,
+		onProgress?: (event: ProgressEvent) => void
+	) => Promise<GLTF>;
 	renderer: Three.WebGLRenderer;
 	scene: Three.Scene;
 	/** The team skins (BLU), their textures loaded once per stage. */
 	skins: TeamSkins;
+}
+
+/** Resolves in a task of its own, after the work already queued. */
+function nextTask(): Promise<void> {
+	return new Promise((resolve) => {
+		setTimeout(resolve, 0);
+	});
 }
 
 export async function createStageCore(
@@ -67,16 +78,58 @@ export async function createStageCore(
 	const camera = new THREE.PerspectiveCamera(fov, 1, 0.05, 100);
 	const lighting = createLighting(kit, renderer, scene, options.light);
 
-	const loader = new GLTFLoader();
-	loader.setMeshoptDecoder(MeshoptDecoder);
-	// Textures inside a GLB load as <img>, not through fetch: the site's
-	// content policy lets images come from blob: but not connections.
-	loader.register((parser) => {
-		parser.textureLoader = new THREE.TextureLoader(parser.options.manager);
-		return { name: "TITAN_img_textures" };
-	});
-	const load = (url: string, onProgress?: (event: ProgressEvent) => void) =>
-		loader.loadAsync(url, onProgress);
+	/** A texture inside a GLB decoded to a bitmap off the main thread (three
+	 * fetches its blob: URL, which the site's content policy lets through),
+	 * or as an <img> when that fails. */
+	class BitmapOrImageLoader extends THREE.ImageBitmapLoader {
+		override load(
+			url: string,
+			onLoad?: (image: ImageBitmap) => void,
+			onProgress?: (event: ProgressEvent) => void,
+			onError?: (error: unknown) => void
+		) {
+			super.load(url, onLoad, onProgress, () => {
+				new THREE.ImageLoader(this.manager).load(
+					url,
+					// The parser makes a texture of whichever it gets.
+					onLoad as unknown as (image: HTMLImageElement) => void,
+					onProgress,
+					onError
+				);
+			});
+		}
+	}
+	/** A GLB loader. Its textures are <img>, decoded when first drawn, or
+	 * for a map bitmaps decoded off the main thread as they load, wherever
+	 * three's own parser would use them (not older Safari and Firefox): a
+	 * map has a hundred-odd textures to decode, a merc a few. A map's
+	 * images also start a task apart: the parser makes a blob of each, and
+	 * a hundred-odd blobs in one task held a frame up for 80 ms and more. */
+	const gltfLoader = (bitmaps: boolean) => {
+		const loader = new GLTFLoader();
+		loader.setMeshoptDecoder(MeshoptDecoder);
+		loader.register((parser) => {
+			const { manager } = parser.options;
+			parser.textureLoader =
+				bitmaps && parser.textureLoader instanceof THREE.ImageBitmapLoader
+					? new BitmapOrImageLoader(manager)
+					: new THREE.TextureLoader(manager);
+			if (bitmaps) {
+				const loadSource = parser.loadImageSource.bind(parser);
+				let queue = Promise.resolve();
+				parser.loadImageSource = (index, imageLoader) => {
+					const turn = queue.then(nextTask);
+					queue = turn;
+					return turn.then(() => loadSource(index, imageLoader));
+				};
+			}
+			return { name: "TITAN_textures" };
+		});
+		return (url: string, onProgress?: (event: ProgressEvent) => void) =>
+			loader.loadAsync(url, onProgress);
+	};
+	const load = gltfLoader(false);
+	const loadMap = gltfLoader(true);
 	const classModels = promiseCache(
 		(cls): Promise<GLTF> => load(classModelUrl(base, cls))
 	);
@@ -107,6 +160,7 @@ export async function createStageCore(
 		kit,
 		lighting,
 		load,
+		loadMap,
 		renderer,
 		scene,
 		skins,

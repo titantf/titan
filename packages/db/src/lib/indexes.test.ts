@@ -34,7 +34,7 @@ async function planStages(
 		.find(filter, options)
 		.explain("queryPlanner")) as { queryPlanner: { winningPlan: unknown } };
 	const plan = JSON.stringify(explained.queryPlanner.winningPlan);
-	return [...plan.matchAll(/"stage":"(?<stage>[A-Z_]+)"/gu)]
+	return [...plan.matchAll(/"stage":"([A-Z_]+)"/g)]
 		.map((match) => match[1])
 		.join(",");
 }
@@ -115,6 +115,42 @@ describe("partial unique indexes serve equality lookups", () => {
 			{ collation: { locale: "en", strength: 2 } }
 		);
 		expect(plan).toContain("IXSCAN");
+	});
+});
+
+describe("Titan Plus subscribers", () => {
+	test("every status range pages over the partial plusUntil index", async () => {
+		const now = Date.now();
+		await ProfileModel.collection.insertMany(
+			[-40, -5, 3, 20, 400].map((days, i) => ({
+				legacyId: 10_000 + i,
+				plusUntil: new Date(now + days * 86_400_000),
+				steamId: String(76_561_198_100_000_000n + BigInt(i)),
+				userId: new mongoose.Types.ObjectId(),
+				username: `Plus${i}`,
+			}))
+		);
+		const at = new Date(now);
+		const ranges = [
+			{ $gt: at },
+			{ $gte: new Date(now - 30 * 86_400_000), $lte: at },
+		];
+		const plans = await Promise.all(
+			ranges.map(async (plusUntil) => {
+				const explained = (await ProfileModel.collection
+					.find({ plusUntil, userId: { $nin: [] } })
+					.sort({ plusUntil: 1, _id: 1 })
+					.limit(25)
+					.explain("queryPlanner")) as {
+					queryPlanner: { winningPlan: unknown };
+				};
+				return JSON.stringify(explained.queryPlanner.winningPlan);
+			})
+		);
+		for (const plan of plans) {
+			expect(plan).toContain("plusUntil_1__id_1");
+			expect(plan).not.toContain("COLLSCAN");
+		}
 	});
 });
 

@@ -1,6 +1,10 @@
 import { DomainError } from "@hype/contracts/errors";
-import type { mongoose } from "@hype/db";
-import { ProfileModel, REFERRAL_REWARD_GEMS, ReferralModel } from "@hype/db";
+import {
+	type mongoose,
+	ProfileModel,
+	REFERRAL_REWARD_GEMS,
+	ReferralModel,
+} from "@hype/db";
 import { isSteamId64 } from "@hype/db/lib/steamid";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -14,7 +18,7 @@ import {
 export { REFERRAL_CLAIM_WINDOW_MS } from "./referral-rules";
 
 type ObjectId = mongoose.Types.ObjectId;
-const LEGACY_ID_RE = /^\d{1,10}$/u;
+const LEGACY_ID_RE = /^\d{1,10}$/;
 
 export type ReferralClaimError =
 	| "INVALID_CODE"
@@ -136,6 +140,7 @@ export async function claimReferral({
 					href: "/referrals",
 					message: `A new player joined through your referral link. You both receive ${reward} gems once they reach ${bar}.`,
 					recipientId: referrer.userId,
+					senderId: referred.userId,
 					title: "New referral",
 					type: "referral.waiting",
 				},
@@ -147,6 +152,7 @@ export async function claimReferral({
 					href: "/referrals",
 					message: `Thank you for signing up through a referral link. You and the player who referred you receive ${reward} gems each once you reach ${bar}.`,
 					recipientId: referred.userId,
+					senderId: referrer.userId,
 					title: "Referral recorded",
 					type: "referral.waiting",
 				},

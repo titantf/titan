@@ -4,8 +4,10 @@ import {
 	IDEMPOTENCY_HEADER,
 	newIdempotencyKey,
 } from "@hype/contracts/idempotency";
-import type { DesignerKind } from "@hype/contracts/workshop-designer";
-import { AUDIO_UPLOAD_PATH } from "@hype/contracts/workshop-designer";
+import {
+	AUDIO_UPLOAD_PATH,
+	type DesignerKind,
+} from "@hype/contracts/workshop-designer";
 import type { WorkshopUploadResult } from "@hype/contracts/workshop-designs";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -14,19 +16,23 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation } from "@tanstack/react-query";
 import { GemIcon, TriangleAlertIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import type { RefObject } from "react";
-import { useId, useState } from "react";
+import { type RefObject, useId, useState } from "react";
+import { Num } from "@/components/core/num";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
 import { moveFocus } from "@/lib/a11y";
 import { ApiError, api, parseApiResponse } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
-
-import { errorMessage, MarkdownEditor, TagsInput } from "../client";
-import type { DesignState } from "./designer-state";
-import { designInput, EDITOR_ID, itemNameOf } from "./designer-state";
+import { errorMessage, TagsInput } from "../client";
+import {
+	type DesignState,
+	designInput,
+	EDITOR_ID,
+	itemNameOf,
+} from "./designer-state";
 import type { SoundHandle } from "./sound-editor";
 
 /** Gems a player must hold to submit (checked by the server, never spent). */
@@ -143,10 +149,10 @@ export function SubmitStep({
 	}
 	if (!me) {
 		return (
-			<div className="bg-tint flex flex-wrap items-center justify-between gap-3 rounded-xl p-4">
+			<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-tint p-4">
 				<div className="space-y-1">
-					<p className="text-sm font-medium">Sign in to submit</p>
-					<p className="text-muted-foreground max-w-prose text-sm">
+					<p className="font-medium text-sm">Sign in to submit</p>
+					<p className="max-w-prose text-muted-foreground text-sm">
 						You can design and download without an account. Submitting to the
 						workshop needs your Steam sign-in.
 					</p>
@@ -158,14 +164,14 @@ export function SubmitStep({
 	const gems = me.balances.gems ?? 0;
 	if (gems < GEMS_REQUIRED) {
 		return (
-			<div className="bg-tint flex flex-col items-center gap-2 rounded-xl px-4 py-8 text-center">
-				<GemIcon aria-hidden className="text-muted-foreground size-8" />
+			<div className="flex flex-col items-center gap-2 rounded-xl bg-tint px-4 py-8 text-center">
+				<GemIcon aria-hidden className="size-8 text-muted-foreground" />
 				<p className="font-medium">No Gems</p>
 				<p className="text-muted-foreground text-sm">
 					You need {GEMS_REQUIRED} gems to submit a workshop item.
 				</p>
 				<p className="text-muted-foreground text-xs">
-					You have {formatNumber(gems)}. The gems are not spent: you only need
+					You have <Num value={gems} />. The gems are not spent: you only need
 					to hold them. You can still download what you made.
 				</p>
 			</div>
@@ -220,20 +226,24 @@ export function SubmitStep({
 						</p>
 					</div>
 					<div className="grid gap-2">
-						<span className="text-sm font-medium">Tags</span>
+						<span className="font-medium text-sm">Tags</span>
 						<TagsInput onChange={setTags} value={tags} />
 					</div>
 				</div>
 				<div className="grid content-start gap-2">
-					<span className="text-sm font-medium">Description</span>
-					<MarkdownEditor onChange={setDescription} value={description} />
+					<span className="font-medium text-sm">Description</span>
+					<MarkdownEditor
+						aria-label="Description"
+						onChange={setDescription}
+						value={description}
+					/>
 				</div>
 			</div>
 
 			<div className="flex flex-col items-end gap-2">
 				{tried && problem ? (
 					<p
-						className="text-destructive flex items-center gap-1.5 text-sm"
+						className="flex items-center gap-1.5 text-destructive text-sm"
 						role="alert"
 					>
 						<TriangleAlertIcon aria-hidden className="size-4 shrink-0" />

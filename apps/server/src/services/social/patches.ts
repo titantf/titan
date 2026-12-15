@@ -12,12 +12,14 @@ import {
 	wordsFilter,
 } from "../core/list-search";
 import { announcePublished } from "./announce";
-import type { AuthorSummary } from "./authors";
-import { loadAuthors } from "./authors";
-import type { PatchCard } from "./content-common";
+import { type AuthorSummary, loadAuthors } from "./authors";
 import {
 	createFeedPost,
+	isPublished,
 	likeState,
+	NOT_PUBLISHED,
+	type PatchCard,
+	PUBLISHED,
 	recordView,
 	toPatchCard,
 	validId,
@@ -40,9 +42,9 @@ export async function listPatches(isEditor: boolean, q?: string) {
 	const words = searchWords(q);
 	const fields =
 		words.length > 0 ? `${PATCH_CARD_FIELDS} content` : PATCH_CARD_FIELDS;
-	const find = (visible: boolean) =>
+	const find = (live: boolean) =>
 		PatchModel.find({
-			visible,
+			...(live ? PUBLISHED : NOT_PUBLISHED),
 			...wordsFilter(words, ["number", "title", "content"]),
 		})
 			.sort("-publishedAt -_id")
@@ -78,21 +80,21 @@ export async function getPatch(
 	isEditor: boolean
 ): Promise<PatchDetail> {
 	const patch = await PatchModel.findOne({ number }).lean();
-	if (!(patch && (patch.visible || isEditor))) {
+	if (!(patch && (isPublished(patch) || isEditor))) {
 		throw socialNotFound("Patch not found");
 	}
 	const [authors, previous, next, blog, likes] = await Promise.all([
 		loadAuthors([patch.authorId]),
 		PatchModel.findOne({
-			publishedAt: { $lt: patch.publishedAt },
-			visible: true,
+			...PUBLISHED,
+			publishedAt: { ...PUBLISHED.publishedAt, $lt: patch.publishedAt },
 		})
 			.sort("-publishedAt")
 			.select("number title")
 			.lean(),
 		PatchModel.findOne({
-			publishedAt: { $gt: patch.publishedAt },
-			visible: true,
+			...PUBLISHED,
+			publishedAt: { $gt: patch.publishedAt ?? PUBLISHED.publishedAt.$gt },
 		})
 			.sort("publishedAt")
 			.select("number title")
@@ -100,7 +102,7 @@ export async function getPatch(
 		patch.blogId
 			? BlogPostModel.findOne({
 					_id: patch.blogId,
-					...(isEditor ? {} : { visible: true }),
+					...(isEditor ? {} : PUBLISHED),
 				})
 					.select("title banner visible")
 					.lean()
@@ -261,7 +263,7 @@ export async function recordPatchView(
 	number: string,
 	viewer: (Viewer & { steamId: string }) | null
 ): Promise<number> {
-	const patch = await PatchModel.findOne({ number, visible: true })
+	const patch = await PatchModel.findOne({ number, ...PUBLISHED })
 		.select("_id")
 		.lean();
 	if (!patch) {

@@ -56,9 +56,9 @@ initLogger({
 	silent: true,
 });
 
-const REQUEST_ID_SHAPE = /^[\w-]{8,}$/u;
-const GENERIC_TOPIC_ENTRY = /POST \/api\/support\/admin\/help\/categories/u;
-const SPECIFIC_STOCK_ENTRY = /set key stock: priceCents/u;
+const REQUEST_ID_SHAPE = /^[\w-]{8,}$/;
+const GENERIC_TOPIC_ENTRY = /POST \/api\/support\/admin\/help\/categories/;
+const SPECIFIC_STOCK_ENTRY = /set key stock: priceCents/;
 
 const settle = () => new Promise((r) => setTimeout(r, 20));
 
@@ -406,7 +406,7 @@ describe("staff audit trail", () => {
 		expect(
 			await ServerLogModel.exists({
 				actorId: admin.id,
-				message: new RegExp(`moderated forum thread ${thread._id}`, "u"),
+				message: new RegExp(`moderated forum thread ${thread._id}`),
 			})
 		).toBeTruthy();
 	});

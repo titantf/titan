@@ -10,7 +10,7 @@ import { apiGetForPage } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Player" };
 
-const OBJECT_ID = /^[a-f0-9]{24}$/iu;
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
 export default async function AdminUserPage({
 	params,
@@ -30,7 +30,7 @@ export default async function AdminUserPage({
 	return (
 		<PageContainer className="max-w-7xl">
 			<Link
-				className="text-muted-foreground hover:text-foreground mb-4 inline-flex items-center gap-1 rounded-md text-sm"
+				className="mb-4 inline-flex items-center gap-1 rounded-md text-muted-foreground text-sm hover:text-foreground"
 				href="/admin/users"
 			>
 				<ChevronLeftIcon aria-hidden className="size-4" />

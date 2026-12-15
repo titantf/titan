@@ -24,8 +24,7 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Switch } from "@hype/ui/components/switch";
 import { useMutation } from "@tanstack/react-query";
-import type { ReactNode } from "react";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
@@ -34,8 +33,12 @@ import { toast } from "@/lib/toast";
 
 import { linesLabel } from "../format";
 import { ItemPicker } from "./item-picker";
-import type { OfferDraft } from "./offer-draft";
-import { draftErrors, draftOf, offerBody } from "./offer-draft";
+import {
+	draftErrors,
+	draftOf,
+	type OfferDraft,
+	offerBody,
+} from "./offer-draft";
 
 function Row({
 	label,
@@ -196,7 +199,7 @@ export function OfferForm({
 					<div className="grid gap-4 sm:grid-cols-2">
 						{editing ? null : (
 							<fieldset className="space-y-1">
-								<legend className="text-sm font-medium">Paid in</legend>
+								<legend className="font-medium text-sm">Paid in</legend>
 								<div className="flex gap-2">
 									{(["credits", "gems"] as const).map((currency) => (
 										<Button

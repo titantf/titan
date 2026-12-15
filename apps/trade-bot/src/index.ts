@@ -1,9 +1,11 @@
 // Hype trade bot: receives TF2 Mann Co. Supply Crate Keys as payment for
-// Titan+. See README.md for setup, secrets and the operational runbook.
+// Titan+ (payments mode) or accepts every donation (donations mode). See
+// README.md for setup, secrets and the operational runbook.
 import { createAlerter } from "./alert";
 import { BackendClient, BackendError } from "./backend";
 import { backoffDelay, sleep } from "./backoff";
-import { ConfigError, loadConfig } from "./config";
+import { backendSettings, ConfigError, loadConfig } from "./config";
+import { DonationProcessor } from "./donations";
 import { evaluateHealth, startHealthServer } from "./health";
 import { acquireInstanceLock, InstanceLockError } from "./instance-lock";
 import { createLifecycle, ExitCode } from "./lifecycle";
@@ -67,17 +69,15 @@ async function main() {
 	// The refresh token is a credential too: scrub it from logs once known.
 	scrubber.add(tokens.read());
 
-	const backend = new BackendClient({
-		baseUrl: config.BACKEND_URL,
-		hmacSecret: config.BOT_HMAC_SECRET,
-		token: config.BOT_API_TOKEN,
-	});
-
-	let processor: OfferProcessor | null = null;
+	const donations = config.TRADEBOT_MODE === "donations";
+	let processor: OfferProcessor | DonationProcessor | null = null;
 	const timers: ReturnType<typeof setInterval>[] = [];
 
 	const reconcile = () => {
-		processor?.reconcile().catch((err: unknown) => {
+		if (!(processor instanceof OfferProcessor)) {
+			return;
+		}
+		processor.reconcile().catch((err: unknown) => {
 			logger.warn({ err }, "reconciliation failed");
 		});
 	};
@@ -122,28 +122,6 @@ async function main() {
 		},
 	});
 
-	processor = new OfferProcessor({
-		alert: (event, fields) => alert(event, fields),
-		backend,
-		escrowPolicy: config.ESCROW_POLICY,
-		logger,
-		steam,
-	});
-
-	const monitor = new BotMonitor({
-		alert: (event, fields) => alert(event, fields),
-		backend,
-		countKeys: () => steam.countKeys(),
-		hardCap: config.INVENTORY_HARD_CAP,
-		healthy: () => evaluateHealth(steam.status, config.POLL_INTERVAL_MS).ok,
-		logger,
-		onLeaseLost: () => {
-			life.fatal("lease-lost", ExitCode.LeaseHeld);
-		},
-		softCap: config.INVENTORY_SOFT_CAP,
-		status: steam.status,
-	});
-
 	const health = startHealthServer({
 		host: config.HEALTH_HOST,
 		pollIntervalMs: config.POLL_INTERVAL_MS,
@@ -161,6 +139,53 @@ async function main() {
 	});
 	life.onStop("processor", () => processor?.stop(20_000));
 	life.onStop("steam", () => steam.shutdown());
+
+	if (donations) {
+		// No backend: accept every receive-only offer (see donations.ts).
+		processor = new DonationProcessor({
+			alert: (event, fields) => alert(event, fields),
+			logger,
+			steam,
+		});
+		life.onStop("health", () => health.stop());
+		life.onStop("lock", () => lock.release());
+		steam.start();
+		logger.info(
+			{
+				healthPort: health.port,
+				mode: config.TRADEBOT_MODE,
+				playingAppId: config.PLAYING_APP_ID,
+				pollIntervalMs: config.POLL_INTERVAL_MS,
+			},
+			"trade bot started"
+		);
+		return;
+	}
+
+	const backend = new BackendClient(backendSettings(config));
+	const payments = new OfferProcessor({
+		alert: (event, fields) => alert(event, fields),
+		backend,
+		escrowPolicy: config.ESCROW_POLICY,
+		logger,
+		steam,
+	});
+	processor = payments;
+
+	const monitor = new BotMonitor({
+		alert: (event, fields) => alert(event, fields),
+		backend,
+		countKeys: () => steam.countKeys(),
+		hardCap: config.INVENTORY_HARD_CAP,
+		healthy: () => evaluateHealth(steam.status, config.POLL_INTERVAL_MS).ok,
+		logger,
+		onLeaseLost: () => {
+			life.fatal("lease-lost", ExitCode.LeaseHeld);
+		},
+		softCap: config.INVENTORY_SOFT_CAP,
+		status: steam.status,
+	});
+
 	life.onStop("lease", () => monitor.release());
 	life.onStop("health", () => health.stop());
 	life.onStop("lock", () => lock.release());
@@ -198,7 +223,7 @@ async function main() {
 	timers.push(
 		setInterval(() => {
 			reconcile();
-			processor?.verifyPayments().catch((err: unknown) => {
+			payments.verifyPayments().catch((err: unknown) => {
 				logger.warn({ err }, "payment verification failed");
 			});
 		}, config.RECONCILE_INTERVAL_MS),
@@ -211,6 +236,8 @@ async function main() {
 			escrowPolicy: config.ESCROW_POLICY,
 			healthPort: health.port,
 			instanceId: monitor.instanceId,
+			mode: config.TRADEBOT_MODE,
+			playingAppId: config.PLAYING_APP_ID,
 			pollIntervalMs: config.POLL_INTERVAL_MS,
 		},
 		"trade bot started"

@@ -45,7 +45,6 @@
 
 .season-hero[data-season-motif="xmas"] .season-hero-title {
 	font-size: clamp(2rem, 8.4vw, 4.25rem);
-	/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): lines wrap normally where unsupported */
 	text-wrap: balance;
 	text-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
 }
@@ -470,6 +469,8 @@
 	display: none;
 }
 [data-quiet] .xmas-reward-flakes circle {
-	transform: translateY(var(--y, 60px));
 	animation: none;
+}
+[data-quiet] .xmas-reward-flakes circle {
+	transform: translateY(var(--y, 60px));
 }

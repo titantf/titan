@@ -17,6 +17,7 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
+import { Num } from "@/components/core/num";
 import { MIN_REASON_LENGTH } from "@/components/core/reason-dialog";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
@@ -80,8 +81,8 @@ export function RestockDialog({
 					<DialogHeader>
 						<DialogTitle>Restock {offer.title}</DialogTitle>
 						<DialogDescription>
-							{formatNumber(offer.stock?.remaining ?? 0)} of{" "}
-							{formatNumber(offer.stock?.total ?? 0)} left. The units you add go
+							<Num value={offer.stock?.remaining ?? 0} /> of{" "}
+							<Num value={offer.stock?.total ?? 0} /> left. The units you add go
 							on sale at once.
 						</DialogDescription>
 					</DialogHeader>

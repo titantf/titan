@@ -1,22 +1,27 @@
 // Trade posts as the API returns them: the lean document, the DTO mapping
 // (item art, poster card, "no longer has this item" marks, the owner's offer
 // count) and the id / share-code lookup. Reads only.
-import type {
-	TradePost,
-	TradePostCloseReason,
-	TradePostStatus,
-	TradePostUser,
-	TradePostWantKind,
-} from "@hype/contracts/trade-posts";
+
 import {
 	TRADE_POST_BUMP_MINUTES,
 	TRADE_POST_CODE_RE,
+	type TradePost,
+	type TradePostCloseReason,
+	type TradePostStatus,
+	type TradePostUser,
+	type TradePostWantKind,
 } from "@hype/contracts/trade-posts";
 import { InventoryItemModel, TradeOfferModel, TradePostModel } from "@hype/db";
-import type { UserCard } from "../core/user-cards";
-import { loadUserCards } from "../core/user-cards";
-import type { Id, ObjectId } from "./common";
-import { isObjectIdString, loadItemViews, toObjectId } from "./common";
+import { createdIsoOf } from "@hype/db/lib/created-at";
+
+import { loadUserCards, type UserCard } from "../core/user-cards";
+import {
+	type Id,
+	isObjectIdString,
+	loadItemViews,
+	type ObjectId,
+	toObjectId,
+} from "./common";
 
 export const BUMP_COOLDOWN_MS = TRADE_POST_BUMP_MINUTES * 60_000;
 
@@ -146,7 +151,7 @@ export async function toPostViews(
 			closedAt: p.closedAt ? p.closedAt.toISOString() : null,
 			closedReason: p.closedReason ?? null,
 			code: p.code,
-			createdAt: p.createdAt.toISOString(),
+			createdAt: createdIsoOf(p),
 			expiresAt: p.expiresAt.toISOString(),
 			has: {
 				credits: p.hasCredits,

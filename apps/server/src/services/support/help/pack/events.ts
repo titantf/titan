@@ -148,7 +148,7 @@ The in-game taunt menu now lists all **125** taunts in the game, 26 more than be
 
 ### Snow
 
-Snow falls on the website from **1 December to 15 January**. You can turn it off with one switch in [Settings](/settings), under **Look & Feel**. It also stays off if you use reduced motion or the Quiet look.
+Snow falls on the website from **1 December to 15 January**. You can turn it off with one switch in [Settings](/settings), under **Customization**. It also stays off if you use reduced motion or the Quiet look.
 
 ## Other changes
 
@@ -157,16 +157,16 @@ Snow falls on the website from **1 December to 15 January**. You can turn it off
 - Comment now sits right next to Like on posts.
 - Security fixes for the website and its servers.
 
-## The hall of legends
+## The seven legends
 
-The page also remembers the old major updates of Titan: Summer Challenge, Break the Safe, Grand Quest and Santa's Lottery Race (2017), Killing Camp and Tour of Destruction (2018), and Temperature of Love (2019).
+Chapter I of the page shows the seven legends: Jun, Poot Man, Lecubon, Eightsheer, Leeroy, dude and fk456, seven of the best known players in Titan history. Each has a poster with their class, their power and one real number. Pick a poster to see that legend up close in the loadout they really wear.
 
 Related: [What are the types of events?](/help/article/17), [Return of the Legends](/return-of-the-legends). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 181,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "events-what-is-return-of-the-legends",
 		title: "What is Return of the Legends?",
 	},

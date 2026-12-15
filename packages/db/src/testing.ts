@@ -16,10 +16,10 @@
 import { hostname } from "node:os";
 import mongoose from "mongoose";
 
-const TEST_DB_PREFIX = /^hype_test/u;
-const SCOPE_RE = /^[a-z0-9_]+$/u;
+const TEST_DB_PREFIX = /^hype_test/;
+const SCOPE_RE = /^[a-z0-9_]+$/;
 /** `hype_test_<scope>_p<pid>` — the only shape `sweepTestDatabases` touches. */
-const OWNED_DB_RE = /^hype_test_[a-z0-9_]+_p(?<pid>\d+)$/u;
+const OWNED_DB_RE = /^hype_test_[a-z0-9_]+_p(\d+)$/;
 /** Records which host/process owns a database; kept by `clearTestDatabase`. */
 export const TEST_DB_OWNER_COLLECTION = "__hype_test_owner";
 const DEFAULT_TEST_MONGO = "mongodb://127.0.0.1:27017/?replicaSet=rs0";
@@ -46,6 +46,23 @@ export function testDatabaseUrl(scope: string, override?: string): string {
 	const url = new URL(process.env.TEST_MONGO_URL || DEFAULT_TEST_MONGO);
 	url.pathname = `/${testDatabaseName(scope)}`;
 	return url.toString();
+}
+
+let objectIdSeq = 0;
+
+/**
+ * Hex of a new ObjectId whose time is `at`, distinct on every call: the
+ * legacy import wrote many rows within one second, each with its own id,
+ * while `ObjectId.createFromTime` gives the same id for the same second (a
+ * second row would collide on `_id`). Hex, so a suite wraps it in the
+ * ObjectId class of the driver it writes with.
+ */
+export function objectIdHexAt(at: Date): string {
+	objectIdSeq += 1;
+	const seconds = Math.floor(at.getTime() / 1000)
+		.toString(16)
+		.padStart(8, "0");
+	return seconds + objectIdSeq.toString(16).padStart(16, "0");
 }
 
 export function assertTestDatabaseName(name: string | undefined): void {

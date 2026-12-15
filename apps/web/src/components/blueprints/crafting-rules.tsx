@@ -7,10 +7,12 @@ import {
 	StarIcon,
 	TagIcon,
 } from "lucide-react";
-import type { ExplainerFact, ExplainerStep } from "@/components/core/explainer";
+
 import {
+	type ExplainerFact,
 	ExplainerFacts,
 	ExplainerFigure,
+	type ExplainerStep,
 	ExplainerSteps,
 } from "@/components/core/explainer";
 

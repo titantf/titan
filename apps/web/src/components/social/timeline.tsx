@@ -1,18 +1,21 @@
+import type { AdventState } from "@hype/contracts/advent";
 import { ArrowRightIcon, RssIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import type { ComponentProps, ComponentType, ReactNode } from "react";
 
 import { BirthdayBand } from "@/components/birthday/birthday-band";
+import { Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
 import type { HomeResponse } from "@/components/core/types";
+import { LegendsBanner } from "@/components/legends/legends-banner";
 import { SeasonalSeparator } from "@/components/seasonal/seasonal-separator";
 import type { BrowserResponse } from "@/components/servers/types";
+import { PageHeader } from "@/components/site/page-header";
+import { AdventBand } from "@/components/xmas/advent/advent-band";
 import { apiGet, apiGetOrNull } from "@/lib/api";
-import { formatNumber } from "@/lib/format";
 import { getMe } from "@/lib/session";
 
-import type { ActivityFeed } from "./feed";
+import { ActivityFeed } from "./feed";
 import { HomeRail, LiveDot, liveTotals } from "./home-rail";
 import type { FeedPage, HomePanel } from "./types";
 
@@ -24,60 +27,36 @@ async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
 	}
 }
 
-function Title({
-	children,
-	action,
-}: {
-	children: ReactNode;
-	action?: ReactNode;
-}) {
-	return (
-		<div className="flex items-end justify-between gap-3 px-4 pb-3">
-			<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold uppercase">
-				{children}
-			</h1>
-			{action}
-		</div>
-	);
-}
-
 /**
  * The timeline: public feed in the middle column, live servers / news /
  * community numbers in the right column (from `xl`). `/` (signed in) and
  * `/activity` share it, both titled Home. Signed-out visitors of `/` get the
  * landing page instead (components/landing); `/activity` is their way to the feed.
- * `Feed` is ActivityFeed, or ActivityFeedChunk (./feed-chunk) on `/`, where
- * signed-out visitors get the landing and should not download the feed.
  */
-export async function Timeline({
-	Feed,
-	variant,
-}: {
-	Feed: ComponentType<ComponentProps<typeof ActivityFeed>>;
-	variant: "home" | "activity";
-}) {
-	const [me, home, initial, panel, servers] = await Promise.all([
+export async function Timeline({ variant }: { variant: "home" | "activity" }) {
+	const [me, home, initial, panel, servers, advent] = await Promise.all([
 		getMe(),
 		apiGetOrNull<HomeResponse>("/api/core/home"),
 		safe(() => apiGet<FeedPage>("/api/social/feed", { limit: 25 })),
 		safe(() => apiGet<HomePanel>("/api/social/home")),
 		safe(() => apiGet<BrowserResponse>("/api/servers")),
+		safe(() => apiGet<AdventState>("/api/advent")),
 	]);
 	const totals = liveTotals(servers);
 
 	const heading = (
-		<Title
-			action={
+		<PageHeader
+			actions={
 				<a
-					className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring inline-flex items-center gap-1.5 self-center rounded-full px-3 py-1 text-sm font-semibold transition-colors outline-none focus-visible:ring-2"
+					className="inline-flex items-center gap-1.5 self-center rounded-full px-3 py-1 font-semibold text-muted-foreground text-sm outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 					href="/api/social/rss/activity"
 				>
 					<RssIcon aria-hidden="true" className="size-4" /> RSS
 				</a>
 			}
-		>
-			Home
-		</Title>
+			className="px-4 pb-3"
+			title="Home"
+		/>
 	);
 
 	return (
@@ -96,18 +75,18 @@ export async function Timeline({
 				{heading}
 				{home?.viewer?.needsSetup ? (
 					<Link
-						className="group bg-brand/10 hover:bg-brand/15 focus-visible:ring-ring mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
+						className="group mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-brand/10 px-4 py-3 outline-none transition-colors hover:bg-brand/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 						href={"/setup" as Route}
 					>
 						<span>
-							<span className="block text-[15px] font-bold">
+							<span className="block font-bold text-[15px]">
 								Welcome to the new site
 							</span>
-							<span className="text-muted-foreground block text-sm">
+							<span className="block text-muted-foreground text-sm">
 								Take a quick tour of what changed and set up your profile.
 							</span>
 						</span>
-						<span className="text-brand-text inline-flex shrink-0 items-center gap-1 text-sm font-bold">
+						<span className="inline-flex shrink-0 items-center gap-1 font-bold text-brand-text text-sm">
 							Get started
 							<ArrowRightIcon
 								aria-hidden="true"
@@ -130,11 +109,18 @@ export async function Timeline({
 						}
 					/>
 				) : null}
+				{/* The right column is hidden below xl: keep the major update's
+				    banner and the advent calendar's row here. The quiet look has
+				    no right column: they show on wide screens too. */}
+				<div className="mx-4 mb-2 space-y-2 xl:hidden" data-quiet-show="">
+					<LegendsBanner />
+					<AdventBand state={advent} />
+				</div>
 				{/* The right column is hidden below xl: keep its headline here,
 				    while the server list is open. */}
 				<OpenSection href="/servers">
 					<Link
-						className="bg-muted/60 hover:bg-muted focus-visible:ring-ring mx-4 mb-1 flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset xl:hidden"
+						className="mx-4 mb-1 flex items-center gap-2.5 rounded-full bg-muted/60 px-4 py-2.5 text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset xl:hidden"
 						// The quiet look has no right column: this line shows on wide screens too.
 						data-quiet-flat=""
 						data-quiet-show=""
@@ -143,23 +129,24 @@ export async function Timeline({
 						<LiveDot />
 						<span className="min-w-0 flex-1 truncate">
 							<span className="font-bold">
-								{formatNumber(totals.players)} playing
+								<Num value={totals.players} /> playing
 							</span>{" "}
 							<span className="text-muted-foreground">
-								on {formatNumber(totals.servers)} servers right now
+								on <Num value={totals.servers} /> servers right now
 							</span>
 						</span>
 						<ArrowRightIcon
 							aria-hidden="true"
-							className="text-muted-foreground size-4"
+							className="size-4 text-muted-foreground"
 						/>
 					</Link>
 				</OpenSection>
-				<Feed initial={initial ?? undefined} showComposer showScope />
+				<ActivityFeed initial={initial ?? undefined} showComposer showScope />
 			</div>
 			<aside className="hidden w-[380px] shrink-0 xl:block" data-side-panel="">
-				<div className="sticky top-(--page-top) max-h-[calc(100svh-var(--page-top))] [scrollbar-gutter:stable] overflow-y-auto overscroll-contain pr-1.5 pl-5">
+				<div className="sticky top-(--page-top) max-h-[calc(100svh-var(--page-top))] overflow-y-auto overscroll-contain pr-1.5 pl-5 [scrollbar-gutter:stable]">
 					<HomeRail
+						advent={advent}
 						announcements={variant}
 						home={home}
 						panel={panel}

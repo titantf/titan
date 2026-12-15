@@ -2,9 +2,10 @@
 // economy bound (the farm can never print more than the weekly cap from a
 // player's own drips, and alts gain nothing net).
 import { describe, expect, test } from "bun:test";
-import type { DripClock } from "./farm-catalog";
+
 import {
 	addBonusDrips,
+	type DripClock,
 	dripsAt,
 	FARM_CROP_IDS,
 	FARM_CROPS,

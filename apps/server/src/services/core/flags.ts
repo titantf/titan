@@ -11,15 +11,13 @@
 // This file holds no permission check: the admin routes that call `setFlag`
 // and `listFlags` own the role guard and the staff audit entry.
 import { DomainError } from "@hype/contracts/errors";
-import type {
-	AdminFeatureFlag,
-	FeatureFlagKey,
-	FeatureFlags,
-} from "@hype/contracts/flag-registry";
 import {
+	type AdminFeatureFlag,
 	defaultFeatureFlags,
 	FEATURE_FLAG_KEYS,
 	FEATURE_FLAGS,
+	type FeatureFlagKey,
+	type FeatureFlags,
 	isFeatureFlagKey,
 } from "@hype/contracts/flag-registry";
 import { FeatureFlagModel, mongoose } from "@hype/db";
@@ -127,6 +125,33 @@ export async function isFlagEnabled(
 	return (await getFlags(now))[key];
 }
 
+/**
+ * Whether one registered flag is on, read from the database past the cache:
+ * for a value another process keeps (a game snapshot section refetched right
+ * after a switch), where a 5 s old answer would stay until the next refetch.
+ */
+export async function isFlagEnabledFresh(
+	key: FeatureFlagKey
+): Promise<boolean> {
+	return (await loadFlags()).flags[key];
+}
+
+type FlagSwitchListener = (
+	key: FeatureFlagKey,
+	enabled: boolean
+) => Promise<void> | void;
+
+const switchListeners: FlagSwitchListener[] = [];
+
+/**
+ * Run `listener` after every `setFlag` (the game API refetches what a flag
+ * hides in game). A listener logs its own failures; one that throws never
+ * fails the switch.
+ */
+export function onFlagSwitch(listener: FlagSwitchListener): void {
+	switchListeners.push(listener);
+}
+
 export function clearFlagsCache(): void {
 	flagsCache = null;
 }
@@ -184,5 +209,8 @@ export async function setFlag(
 		{ returnDocument: "after", upsert: true }
 	).lean<FlagDoc>();
 	clearFlagsCache();
+	await Promise.allSettled(
+		switchListeners.map(async (listener) => listener(key, enabled))
+	);
 	return toAdminFlag(key, doc);
 }

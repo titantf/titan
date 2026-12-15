@@ -1,11 +1,26 @@
 // Read side of events: listings (live / starting soon / range / mine /
 // participated / admin review) and DTO serialization.
-import type { EventRepeatInterval, EventRsvpResponse } from "@hype/db";
-import { EventBoostModel, EventModel, EventRegistrationModel } from "@hype/db";
-import type { PageParams } from "@hype/db/lib/pagination";
-import { pageResult } from "@hype/db/lib/pagination";
-import type { Actor, EventLean, PublicProfile } from "./access";
-import { canEdit, isHost, isStaff, profilesFor, VISIBLE } from "./access";
+
+import {
+	EventBoostModel,
+	EventModel,
+	EventRegistrationModel,
+	type EventRepeatInterval,
+	type EventRsvpResponse,
+} from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
+import { type PageParams, pageResult } from "@hype/db/lib/pagination";
+import { previewSource } from "../../lib/sanitize";
+import {
+	type Actor,
+	canEdit,
+	type EventLean,
+	isHost,
+	isStaff,
+	type PublicProfile,
+	profilesFor,
+	VISIBLE,
+} from "./access";
 import { integrations, safely } from "./integrations";
 import { rsvpMap } from "./rsvp";
 import {
@@ -24,13 +39,13 @@ const RANGE_LIMIT = 500;
 /** Card description preview length (legacy: 250 chars + "..."). */
 const EXCERPT_LENGTH = 250;
 
-const MD_NOISE_RE = /[#*_`>~[\]()!|]/gu;
-const WS_RE = /\s+/gu;
+const MD_NOISE_RE = /[#*_`>~[\]()!|]/g;
+const WS_RE = /\s+/g;
 
 /** Cheap plain-text preview of markdown (no HTML is ever returned here). */
 export function previewText(markdown: string, max = EXCERPT_LENGTH): string {
-	const text = markdown
-		.replace(/<[^>]*>/gu, " ")
+	const text = previewSource(markdown)
+		.replace(/<[^>]*>/g, " ")
 		.replace(MD_NOISE_RE, "")
 		.replace(WS_RE, " ")
 		.trim();
@@ -78,7 +93,7 @@ export function toEventDto(
 			no: e.rsvpCounts.no,
 			yes: e.rsvpCounts.yes,
 		},
-		createdAt: e.createdAt.toISOString(),
+		createdAt: createdIsoOf(e),
 		deleted: e.deleted,
 		endAt: e.endAt ? e.endAt.toISOString() : null,
 		excerpt: previewText(e.description),

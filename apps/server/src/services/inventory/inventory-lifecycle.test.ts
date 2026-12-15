@@ -29,8 +29,7 @@ import {
 	setupInventoryDatabase,
 	stake,
 } from "./inventory.fixtures";
-import type { Owner } from "./items";
-import { deleteItem, sellItem, setFavourite } from "./items";
+import { deleteItem, type Owner, sellItem, setFavourite } from "./items";
 import { equipItem, getLoadout, pruneLoadout } from "./loadout";
 import { grantItems } from "./testing";
 import { grantTitanium } from "./titanium";

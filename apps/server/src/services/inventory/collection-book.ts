@@ -1,19 +1,15 @@
 // load_collection.php / load_available_items_for_collection.php: the
 // collection book (slotted items) and checklist (owned items) views.
-import type { mongoose } from "@hype/db";
 import {
 	CollectionSlotModel,
 	InventoryItemModel,
 	ITEM_QUALITIES,
+	type mongoose,
 	StoreItemModel,
 } from "@hype/db";
-import type { ItemDefView, StoreItemLike } from "./catalog";
-import { inLegacySet, SUPPLY_EXCLUSIVE_RANGE, toItemDefView } from "./catalog";
-import {
-	COLLECTION_CATEGORIES,
-	COLLECTION_CATEGORY_EXCLUDE,
-	COLLECTION_EVENTS,
-} from "./collection-data";
+
+import { type ItemDefView, type StoreItemLike, toItemDefView } from "./catalog";
+import { COLLECTION_SECTIONS } from "./collection-sections";
 import { ownedCounts } from "./queries";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -90,50 +86,17 @@ export async function collectionBook(
 			quality: d.quality,
 		};
 	};
-	const section = (
-		key: string,
-		title: string,
-		pick: (d: ItemDefView) => boolean,
-		extra: Partial<CollectionSection> = {}
-	): CollectionSection => {
-		const list = views.filter((v) => pick(v.def)).map((v) => toView(v.def));
-		return {
-			count: list.filter((i) => i.owned).length,
-			items: list,
-			key,
-			title,
-			total: list.length,
-			...extra,
-		};
-	};
-	const [exLo, exHi] = COLLECTION_CATEGORY_EXCLUDE;
-	const [suLo, suHi] = SUPPLY_EXCLUSIVE_RANGE;
-	const sections: CollectionSection[] = [
-		...COLLECTION_CATEGORIES.map(([type, title]) =>
-			section(
-				`type-${type.toLowerCase().replaceAll(" ", "-")}`,
-				title,
-				(d) =>
-					d.type === type &&
-					d.price > 0 &&
-					!(d.legacyId !== null && d.legacyId >= exLo && d.legacyId <= exHi)
-			)
-		),
-		section(
-			"supply",
-			"Exclusive Items",
-			(d) =>
-				(d.legacyId !== null && d.legacyId >= suLo && d.legacyId <= suHi) ||
-				(d.type === "Consumable" && d.price === 0 && d.quality !== "Titanium"),
-			{ subtitle: "Only in Supply Drops and Supply Crates" }
-		),
-		...COLLECTION_EVENTS.map((ev) =>
-			section(ev.key, ev.title, (d) => inLegacySet(d.legacyId, ev.set), {
-				note: ev.note,
-				subtitle: ev.subtitle,
-			})
-		),
-	];
+	const sections: CollectionSection[] = COLLECTION_SECTIONS.map(
+		({ pick, ...head }) => {
+			const list = views.filter((v) => pick(v.def)).map((v) => toView(v.def));
+			return {
+				...head,
+				count: list.filter((i) => i.owned).length,
+				items: list,
+				total: list.length,
+			};
+		}
+	);
 	const count = sections.reduce((s, x) => s + x.count, 0);
 	const total = sections.reduce((s, x) => s + x.total, 0);
 	return {

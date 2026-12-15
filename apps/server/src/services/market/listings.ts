@@ -15,21 +15,24 @@ import { Effect } from "effect";
 import { fromPromise, tryFromPromise, trySync } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
 import { now, transaction } from "../../lib/effect/services";
+import { emailListingSold } from "../email/triggers";
 import { moveFromMarket, moveToMarket, pruneLoadout } from "../inventory";
-import type { Actor, Id, Session } from "./common";
+
 import {
+	type Actor,
 	dollars,
+	type Id,
 	isInsufficientFunds,
 	isMarketError,
 	itemLabel,
 	loadItemViewsEffect,
 	marketFail,
 	notifyEffect,
+	type Session,
 	toItemView,
 	toObjectId,
 } from "./common";
-import type { WantInput } from "./item-trades";
-import { validateWants } from "./item-trades";
+import { validateWants, type WantInput } from "./item-trades";
 import type { ListingLean } from "./listing-views";
 import { referencePrice, validateListingPrice } from "./price-cap";
 import {
@@ -38,7 +41,9 @@ import {
 	paySeller,
 	recordSale,
 } from "./settlement";
+import { assertShelfFreeEffect } from "./shelves";
 import { assertItemMarketable, assertMarketable } from "./tradable";
+import { transferAllowedEffect } from "./transfer-guard";
 
 export {
 	type ListingKind,
@@ -126,6 +131,7 @@ export const createListingEffect = Effect.fn("market.createListing")(function* (
 					"That item is not in your inventory."
 				);
 			}
+			yield* transferAllowedEffect({ actor, kind: "market", session });
 			if (inv.favourite) {
 				return yield* marketFail(
 					409,
@@ -142,6 +148,8 @@ export const createListingEffect = Effect.fn("market.createListing")(function* (
 			// Earned and season Flair never reaches the Marketplace.
 			yield* trySync(() => assertMarketable(def), isMarketError);
 			const stored = yield* listingTerms(def, priceCents, wants, session);
+			// Every active listing uses a shelf of the seller's stall.
+			yield* assertShelfFreeEffect(actor, session);
 			// Conditional delete (through the item gateway, which records the
 			// listing in the item history): only succeeds once even under
 			// concurrent requests. The snapshot carries the copy's own data.
@@ -245,7 +253,7 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 	actor: Actor,
 	listingId: Id
 ) {
-	return yield* transaction((session) =>
+	const result = yield* transaction((session) =>
 		Effect.gen(function* () {
 			const at = yield* now;
 			const listing = yield* fromPromise(() =>
@@ -258,7 +266,7 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 			if (!listing) {
 				const own = yield* ownRecentPurchaseEffect(listingId, actor, session);
 				if (own) {
-					return own;
+					return { sale: null, view: own };
 				}
 				return yield* marketFail(
 					409,
@@ -281,6 +289,14 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 					"This listing asks for items. Use Trade for it."
 				);
 			}
+			// A listing made before a ban sells nothing after it.
+			yield* transferAllowedEffect({
+				actor,
+				givers: [{ steamId: listing.sellerSteamId, userId: listing.sellerId }],
+				kind: "market",
+				now: at,
+				session,
+			});
 			yield* marketCall(() => assertItemMarketable(listing.itemId, session));
 			// Debit before credit: the buyer pays, then the seller is paid
 			// through the one payout function (the same two ledger rows as
@@ -340,9 +356,25 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 				],
 				session
 			);
-			return { item: item ?? null, label, price: listing.price };
+			const sale = {
+				feeCents: fee,
+				item: item ?? null,
+				itemLabel: label,
+				listingId: listing._id,
+				netCents: net,
+				priceCents: listing.price,
+				sellerId: listing.sellerId,
+				soldAt: at,
+			};
+			const view = { item: item ?? null, label, price: listing.price };
+			return { sale, view };
 		})
 	);
+	// Committed, and bought by this request (not a retry of an earlier buy).
+	if (result.sale) {
+		emailListingSold(result.sale);
+	}
+	return result.view;
 }, afterWriteEffect);
 
 export const buyListing = (actor: Actor, listingId: Id) =>

@@ -10,13 +10,11 @@ import { ZONES } from "@hype/contracts/climb-engine";
 import type { PlayStage } from "@hype/tf-stage";
 import { createCameraRig } from "./camera-rig";
 import type { Vec3 } from "./clearance";
-import type { Look } from "./climber";
-import { createClimber } from "./climber";
+import { createClimber, type Look } from "./climber";
 import { CRATE_H, feetOn } from "./layout";
 import type { Game } from "./scene";
 import { createTower } from "./tower";
-import type { LiveZone } from "./zones";
-import { createZones } from "./zones";
+import { createZones, type LiveZone } from "./zones";
 
 /** Floors the climber moves before the map's light on him is looked up
  * again. */

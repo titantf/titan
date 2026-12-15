@@ -1,15 +1,22 @@
-import { Skeleton } from "@hype/ui/components/skeleton";
+import { Dailies } from "@/components/progression/dailies";
+import { SAMPLE_DAILIES } from "@/components/progression/samples";
+import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { SampleSkeleton } from "@/components/site/skullet";
 
-import { PageContainer } from "@/components/site/page-header";
-
+/**
+ * Daily tasks while they load: the real header and task lists drawn from
+ * layout samples, every word hidden behind Skullet's bars.
+ */
 export default function DailiesLoading() {
 	return (
-		<PageContainer className="space-y-6">
-			<Skeleton className="h-8 w-48" />
-			<div className="grid gap-4 lg:grid-cols-2">
-				<Skeleton className="h-80 w-full" />
-				<Skeleton className="h-48 w-full" />
-			</div>
+		<PageContainer>
+			<SampleSkeleton id="dailies" label="Loading your daily tasks">
+				<PageHeader
+					description="Complete tasks every day to earn gems."
+					title="Daily tasks"
+				/>
+				<Dailies initial={SAMPLE_DAILIES} />
+			</SampleSkeleton>
 		</PageContainer>
 	);
 }

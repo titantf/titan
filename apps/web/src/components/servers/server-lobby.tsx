@@ -11,7 +11,7 @@ import {
 } from "@hype/ui/components/empty";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 
 import { LiveStatus } from "@/components/live/live-status";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -21,38 +21,20 @@ import type { TfClass } from "@/lib/class-avatar";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 import { usePings } from "@/lib/ping/use-pings";
 import { livePoll } from "@/lib/query-policy";
-import type { Row } from "./browser-model";
-import { pingTargets, toRows } from "./browser-model";
+
+import { pingTargets, type Row, toRows } from "./browser-model";
 import type { LobbyMe } from "./lobby/you-figure";
-import type { PickerView } from "./lobby-picker";
-import { LobbyView } from "./lobby-view";
-import { coverOf } from "./modes";
+import { PlayView } from "./play/play-view";
 import type { BrowserResponse } from "./types";
 import { useFavorites } from "./use-favorites";
 import { useMapThumbnails } from "./use-map-thumbnails";
 
 const CONNECT_RE = /^[\w.-]+:\d{1,5}$/u;
 
-/** Writes the lobby's place and view into the address bar (no navigation). */
-function useUrlParam(name: string, initial: string) {
-	const [value, setValue] = useState(initial);
-	const set = (next: string) => {
-		setValue(next);
-		const url = new URL(window.location.href);
-		if (next) {
-			url.searchParams.set(name, next);
-		} else {
-			url.searchParams.delete(name);
-		}
-		window.history.replaceState(window.history.state, "", url);
-	};
-	return [value, set] as const;
-}
-
 /**
- * The servers page's ONE data container: every request the lobby makes is
- * here (the server list polled every 5 s, the player's ping from their own
- * browser, their favourites, the staff map thumbnails, who is signed in).
+ * The Play page's ONE data container: every request the page makes for the
+ * servers is here (the list polled every 5 s, the player's ping from their
+ * own browser, their favourites, who is signed in, staff map thumbnails).
  * The view under it gets plain props, so when Engineering's new status
  * system replaces the heartbeat list, only this file changes.
  */
@@ -60,17 +42,15 @@ export function ServerLobby({
 	initial,
 	region,
 	connect,
-	place: initialPlace = "",
-	view: initialView = "shelves",
 	live3d,
 	stockClass,
 }: {
 	initial: BrowserResponse | null;
 	region: string;
 	connect?: string;
-	place?: string;
-	view?: PickerView;
+	/** The converted 3D class models are served here. */
 	live3d: boolean;
+	/** The figure's class for a first visit or a signed-out visitor. */
 	stockClass: TfClass;
 }) {
 	const browser = useQuery({
@@ -82,10 +62,10 @@ export function ServerLobby({
 		refetchIntervalInBackground: false,
 		retry: false,
 	});
-	const thumbnails = useMapThumbnails();
 	const { data: viewer } = useMe();
 	const profile = viewer?.profile ?? null;
 	const favoritesQuery = useFavorites(profile !== null);
+	const thumbnails = useMapThumbnails();
 
 	// Discord seed links: /servers?connect=<host:port> opens Steam.
 	useEffect(() => {
@@ -93,12 +73,6 @@ export function ServerLobby({
 			window.location.href = `steam://connect/${connect}`;
 		}
 	}, [connect]);
-
-	const [place, setPlace] = useUrlParam("place", initialPlace);
-	const [view, setView] = useUrlParam(
-		"view",
-		initialView === "list" ? "list" : ""
-	);
 
 	const servers = browser.data?.servers;
 	const targets = useMemo(() => pingTargets(servers ?? []), [servers]);
@@ -124,10 +98,9 @@ export function ServerLobby({
 					steamId: profile.steamId,
 				}
 			: null;
-
 	if (!browser.data) {
 		return browser.isError ? (
-			<Empty className="bg-card rounded-2xl">
+			<Empty className="rounded-2xl bg-card">
 				<EmptyHeader>
 					<EmptyTitle>The server list did not load</EmptyTitle>
 					<EmptyDescription>
@@ -142,28 +115,24 @@ export function ServerLobby({
 				</EmptyContent>
 			</Empty>
 		) : (
-			<Skeleton className="h-[72vh] min-h-[560px] w-full rounded-3xl" />
+			<Skeleton className="h-[64vh] min-h-[32rem] w-full rounded-3xl" />
 		);
 	}
 
 	return (
 		<>
-			<LobbyView
-				coverOf={(row) => coverOf(row.server, thumbnails)}
+			<PlayView
 				favorites={favorites}
 				live3d={live3d}
 				me={me}
-				onPlace={(code) => setPlace(code ?? "")}
-				onView={(next) => setView(next === "list" ? "list" : "")}
-				place={place}
 				region={region}
 				rows={rows}
 				sections={browser.data.sections}
 				servers={browser.data.servers}
 				stockClass={stockClass}
-				view={view === "list" ? "list" : "shelves"}
+				thumbnails={thumbnails}
 			/>
-			<p className="text-muted-foreground mt-6 flex items-center justify-center gap-1.5 text-center text-xs">
+			<p className="mt-6 flex items-center justify-center gap-1.5 text-center text-muted-foreground text-xs">
 				<LiveStatus pollingText="Refreshed every 5 seconds" /> · updated{" "}
 				<RelativeTime date={browser.dataUpdatedAt || browser.data.updatedAt} />
 			</p>

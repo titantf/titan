@@ -9,8 +9,11 @@ import { rollback, snapshot } from "@/hooks/optimistic";
 import { useInfiniteApi } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useUserId } from "@/hooks/use-me";
-import type { InfiniteData, ItemsPage } from "@/lib/cache";
-import { mapInfiniteItems } from "@/lib/cache";
+import {
+	type InfiniteData,
+	type ItemsPage,
+	mapInfiniteItems,
+} from "@/lib/cache";
 import { timeAgo } from "@/lib/format";
 import { openLink } from "@/lib/navigate";
 import { keys, paths } from "@/lib/query-keys";
@@ -83,7 +86,7 @@ function NotificationRow({
 			}
 			accessibilityLabel={`${item.read ? "" : "Unread. "}${item.title}. ${item.message}. ${timeAgo(item.createdAt)}`}
 			accessibilityRole="button"
-			className="border-border flex-row gap-3 border-b px-4 py-3 active:opacity-60"
+			className="flex-row gap-3 border-border border-b px-4 py-3 active:opacity-60"
 			onPress={onPress}
 		>
 			<View
@@ -144,7 +147,7 @@ export default function NotificationsScreen() {
 
 	return (
 		<FlatList
-			className="bg-background flex-1"
+			className="flex-1 bg-background"
 			data={list.items}
 			keyExtractor={(item) => item.id}
 			ListEmptyComponent={

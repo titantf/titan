@@ -71,7 +71,7 @@ export function ActivityFeed({ initial }: { initial: ActivityItem[] }) {
 					{item.actor ? (
 						<UserChip className="max-w-48 shrink-0" user={item.actor} />
 					) : null}
-					<span className="text-muted-foreground min-w-0 flex-1 truncate text-sm">
+					<span className="min-w-0 flex-1 truncate text-muted-foreground text-sm">
 						{href ? (
 							<Link
 								className="hover:underline"
@@ -85,7 +85,7 @@ export function ActivityFeed({ initial }: { initial: ActivityItem[] }) {
 						)}
 					</span>
 					<RelativeTime
-						className="text-muted-foreground shrink-0 text-xs"
+						className="shrink-0 text-muted-foreground text-xs"
 						date={item.createdAt}
 					/>
 				</li>

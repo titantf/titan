@@ -1,22 +1,24 @@
 "use client";
 
-import type { SafeOutcome } from "@hype/contracts/casino-history";
-import { SAFE_OUTCOMES } from "@hype/contracts/casino-history";
+import {
+	SAFE_OUTCOMES,
+	type SafeOutcome,
+} from "@hype/contracts/casino-history";
 import { Badge } from "@hype/ui/components/badge";
 import { useQuery } from "@tanstack/react-query";
 import { BombIcon, ChevronRightIcon, LockKeyholeOpenIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits, Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
-import { formatCredits, formatNumber } from "@/lib/format";
 import { CursorList, useCursorList } from "./cursor-list";
 import { formatDateTime, formatDuration, padCode } from "./format";
-import type { HistoryFilter } from "./history-controls";
 import {
 	HistoryControls,
+	type HistoryFilter,
 	historyNoMatches,
 	useHistoryView,
 } from "./history-controls";
@@ -79,15 +81,15 @@ function Attempts({ safeId }: { safeId: string }) {
 						>
 							<UserChip user={a.user} />
 							<div className="flex items-center gap-3">
-								<span className="font-mono">{padCode(a.code)}</span>
-								<span className="text-muted-foreground w-24 text-right text-xs">
+								<span className="tabular-nums">{padCode(a.code)}</span>
+								<span className="w-24 text-right text-muted-foreground text-xs">
 									<RelativeTime date={a.createdAt} />
 								</span>
 							</div>
 						</div>
 					))}
 					{items.length === 100 ? (
-						<p className="text-muted-foreground pt-2 text-xs">
+						<p className="pt-2 text-muted-foreground text-xs">
 							Showing the latest 100 attempts.
 						</p>
 					) : null}
@@ -103,7 +105,7 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 	return (
 		<div className="rounded-lg border">
 			<button
-				className="hover:bg-accent/40 flex w-full flex-wrap items-center gap-3 p-3 text-left"
+				className="flex w-full flex-wrap items-center gap-3 p-3 text-left hover:bg-accent/40"
 				onClick={() => setOpen((o) => !o)}
 				type="button"
 			>
@@ -111,21 +113,21 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 					className={`size-4 transition-transform ${open ? "rotate-90" : ""}`}
 				/>
 				{unlocked ? (
-					<LockKeyholeOpenIcon className="text-success size-4" />
+					<LockKeyholeOpenIcon className="size-4 text-success" />
 				) : (
-					<BombIcon className="text-destructive size-4" />
+					<BombIcon className="size-4 text-destructive" />
 				)}
 				<span className="font-medium">Safe #{safe.number}</span>
-				<span className="text-success inline-flex items-center gap-1 font-mono">
+				<span className="inline-flex items-center gap-1 text-success tabular-nums">
 					<CreditsIcon className="size-4" />
-					{formatCredits(safe.pot)}
+					<Credits cents={safe.pot} />
 				</span>
-				<Badge className="font-mono" variant="outline">
+				<Badge className="tabular-nums" variant="outline">
 					PIN {padCode(safe.code)}
 				</Badge>
 				<span className="text-muted-foreground text-xs">
 					{formatDuration(safe.durationSec ?? 0)} ·{" "}
-					{formatNumber(safe.attemptCount)} attempts
+					<Num value={safe.attemptCount} /> attempts
 				</span>
 				<span className="ml-auto text-sm">
 					{unlocked ? (
@@ -143,7 +145,7 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 					<dl className="grid gap-1 text-xs">
 						<div className="flex flex-wrap gap-2">
 							<dt className="text-muted-foreground">Hash</dt>
-							<dd className="font-mono break-all">
+							<dd className="break-all tabular-nums">
 								<Link
 									className="hover:underline"
 									href={`/arcade/breakthesafe/fair?hash=${safe.hash}`}
@@ -154,11 +156,11 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 						</div>
 						<div className="flex flex-wrap gap-2">
 							<dt className="text-muted-foreground">Server seed</dt>
-							<dd className="font-mono">{safe.serverSeed}</dd>
+							<dd className="tabular-nums">{safe.serverSeed}</dd>
 						</div>
 						<div className="flex flex-wrap gap-2">
 							<dt className="text-muted-foreground">Public seed</dt>
-							<dd className="font-mono">{safe.publicSeed}</dd>
+							<dd className="tabular-nums">{safe.publicSeed}</dd>
 						</div>
 						<div className="flex flex-wrap gap-2">
 							<dt className="text-muted-foreground">Ended</dt>

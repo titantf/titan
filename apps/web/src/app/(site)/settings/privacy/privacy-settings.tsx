@@ -26,7 +26,7 @@ import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 const TRADE_URL_RE =
-	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d{1,12}&token=[a-zA-Z0-9_-]{1,16}$/u;
+	/^https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=\d{1,12}&token=[a-zA-Z0-9_-]{1,16}$/;
 
 export function PrivacySettings() {
 	const { data, isPending } = useSettings();
@@ -74,11 +74,11 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 				}}
 			>
 				<div className="flex items-center justify-between gap-2">
-					<label className="text-sm font-medium" htmlFor="steam-trade-url">
+					<label className="font-medium text-sm" htmlFor="steam-trade-url">
 						Steam trade URL
 					</label>
 					<a
-						className="text-muted-foreground inline-flex items-center gap-1 text-xs hover:underline"
+						className="inline-flex items-center gap-1 text-muted-foreground text-xs hover:underline"
 						href="https://steamcommunity.com/my/tradeoffers/privacy#trade_offer_access_url"
 						rel="noopener noreferrer"
 						target="_blank"
@@ -128,7 +128,7 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 				description="Anyone with this link can send you Titan trade offers. Regenerating invalidates the previous link."
 				label="Titan trade URL"
 			>
-				<span className="text-muted-foreground max-w-56 truncate font-mono text-xs">
+				<span className="max-w-56 truncate font-mono text-muted-foreground text-xs">
 					{titanTradeUrl}
 				</span>
 				<CopyButton label="Copy trade URL" value={titanTradeUrl} />

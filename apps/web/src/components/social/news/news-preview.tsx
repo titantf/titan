@@ -2,8 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import type { SampleFeedsState } from "@/components/admin/feeds/sample-feeds-source";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -11,12 +10,13 @@ import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 
 import { ActivityFeed } from "../feed";
 import type { FeedPage } from "../types";
-import type { NewsLinks } from "./news-links";
-import { NewsLinksProvider } from "./news-links";
-import type { PreviewView } from "./preview-nav";
-import { PreviewNav, previewHref } from "./preview-nav";
-import type { SampleApi, SampleOptions } from "./sample-api";
-import { createSampleApi } from "./sample-api";
+import { type NewsLinks, NewsLinksProvider } from "./news-links";
+import { PreviewNav, type PreviewView, previewHref } from "./preview-nav";
+import {
+	createSampleApi,
+	type SampleApi,
+	type SampleOptions,
+} from "./sample-api";
 import { SAMPLE_VIEWER, TF2_BOT } from "./sample-news";
 import type { BotProfile } from "./types";
 import { useSampleApi } from "./use-sample-api";
@@ -94,14 +94,14 @@ function Columns({
 			<div className="relative min-w-0 flex-1">{children}</div>
 			<aside className="hidden w-[380px] shrink-0 xl:block">
 				<div className="sticky top-(--page-top) pr-4 pl-5">
-					<div className="bg-card rounded-2xl p-4">
-						<h2 className="text-[15px] font-bold">Try on this page</h2>
-						<ul className="text-muted-foreground mt-2 list-disc space-y-1.5 pl-4 text-sm">
+					<div className="rounded-2xl bg-card p-4">
+						<h2 className="font-bold text-[15px]">Try on this page</h2>
+						<ul className="mt-2 list-disc space-y-1.5 pl-4 text-muted-foreground text-sm">
 							{notes.map((note) => (
 								<li key={note}>{note}</li>
 							))}
 						</ul>
-						<p className="text-muted-foreground mt-3 text-xs">
+						<p className="mt-3 text-muted-foreground text-xs">
 							Sample data. Nothing is sent to the site, and a reload starts
 							over.
 						</p>
@@ -164,7 +164,7 @@ export function NewsPreview({
 		body = (
 			<Columns notes={TRY.feed}>
 				<div className="px-4 pt-5 pb-3">
-					<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold uppercase">
+					<h1 className="font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
 						Public activity
 					</h1>
 				</div>

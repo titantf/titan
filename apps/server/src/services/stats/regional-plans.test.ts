@@ -12,8 +12,7 @@ import { clearCache } from "./cache";
 import { casinoLeaderboard } from "./casino-leaderboard";
 import { dodgeballLeaderboard, overallLeaderboard } from "./leaderboards";
 import { standingRanks } from "./player-standing";
-import type { Scope } from "./scope";
-import { scopeCountryValues } from "./scope";
+import { type Scope, scopeCountryValues } from "./scope";
 
 const DB_URL = testDatabaseUrl("region_boards_plans");
 

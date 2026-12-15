@@ -2,8 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
-import type { RefObject } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { playSfx } from "@/lib/sfx";
@@ -96,7 +95,7 @@ export function PackingBox({
 
 	return (
 		<div className="space-y-2">
-			<p className="text-sm font-medium">
+			<p className="font-medium text-sm">
 				Packed <RollingNumber value={entries.length} />/{max}
 			</p>
 			<div className="px-1 py-2">
@@ -126,7 +125,7 @@ export function PackingBox({
 									<li key={entry.id}>
 										<button
 											aria-label={`Take ${plainText(entry.item.name)} out of the box`}
-											className="pack-slot w-full transition-transform outline-none hover:scale-105 focus-visible:ring-2 focus-visible:ring-white active:scale-95"
+											className="pack-slot w-full outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-white active:scale-95"
 											disabled={sealed}
 											onClick={() => onRemove(entry.id)}
 											ref={(el) => {

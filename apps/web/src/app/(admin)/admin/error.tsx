@@ -3,7 +3,9 @@
 import { Button } from "@hype/ui/components/button";
 import { useEffect } from "react";
 
+import { ApiDownScreen } from "@/components/core/api-down-screen";
 import { StatusScreen } from "@/components/core/status-screen";
+import { isApiDownError } from "@/lib/api-down";
 import { useBoundaryRetry } from "@/lib/use-boundary-retry";
 
 export default function AdminError({
@@ -19,6 +21,9 @@ export default function AdminError({
 	useEffect(() => {
 		console.error(error);
 	}, [error]);
+	if (isApiDownError(error)) {
+		return <ApiDownScreen errorBoundary="admin" />;
+	}
 	return (
 		<StatusScreen
 			code={500}

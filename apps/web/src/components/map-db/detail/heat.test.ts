@@ -2,12 +2,13 @@
 
 import { describe, expect, test } from "bun:test";
 import type { MapHeatPoint } from "@hype/contracts/maps";
-import type { Placement } from "./heat";
+
 import {
 	binPoints,
 	buildHeatLayers,
 	cellStrength,
 	layerIsEmpty,
+	type Placement,
 	worldToPicture,
 } from "./heat";
 

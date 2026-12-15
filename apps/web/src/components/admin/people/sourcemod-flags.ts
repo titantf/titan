@@ -27,14 +27,14 @@ const FLAG_WORDS: Record<string, string> = {
 	o: "Moderator commands",
 	p: "Custom flag 2",
 	q: "Custom flag 3",
-	r: "Titan Plus perks",
+	r: "Titan+ perks",
 	s: "Custom flag 5",
-	t: "Titan Plus commands",
+	t: "Titan+ commands",
 	z: "Everything (root)",
 };
 
-const LETTER_RE = /^[a-z]$/u;
-const IMMUNITY_RE = /^\d{1,3}$/u;
+const LETTER_RE = /^[a-z]$/;
+const IMMUNITY_RE = /^\d{1,3}$/;
 
 export interface StaffFlags {
 	/** What each known letter allows, in the order the letters were written. */
@@ -72,7 +72,7 @@ export function parseStaffFlags(raw: string | null | undefined): StaffFlags {
 }
 
 const lowerFirst = (text: string) =>
-	// "RCON" and "Titan Plus" keep their capitals.
+	// "RCON" and "Titan+" keep their capitals.
 	text.startsWith("RCON") || text.startsWith("Titan")
 		? text
 		: text.charAt(0).toLowerCase() + text.slice(1);

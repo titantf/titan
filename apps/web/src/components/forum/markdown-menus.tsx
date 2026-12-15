@@ -13,8 +13,7 @@ import {
 	PopoverTrigger,
 } from "@hype/ui/components/popover";
 import { useQuery } from "@tanstack/react-query";
-import type { ReactElement, ReactNode } from "react";
-import { useState } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 import type { MentionSuggestion } from "./types";
@@ -124,18 +123,18 @@ export function MentionSearch({
 				/>
 				<div className="max-h-56 overflow-y-auto">
 					{isError ? (
-						<p className="text-destructive p-2 text-xs">
+						<p className="p-2 text-destructive text-xs">
 							Couldn't search users. Try again.
 						</p>
 					) : null}
 					{debounced.length >= MENTION_MIN &&
 					!isFetching &&
 					data?.items.length === 0 ? (
-						<p className="text-muted-foreground p-2 text-xs">No users found.</p>
+						<p className="p-2 text-muted-foreground text-xs">No users found.</p>
 					) : null}
 					{data?.items.map((s) => (
 						<button
-							className="hover:bg-muted flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm"
+							className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted"
 							key={s.steamId}
 							onClick={() => {
 								onPick(s);

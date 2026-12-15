@@ -1,8 +1,11 @@
 "use client";
 
 import type { MapMode } from "@hype/contracts/maps";
-import type { MapAdminDetail } from "@hype/contracts/maps-admin";
-import { MAP_DESCRIPTION_MAX, MAP_TITLE_MAX } from "@hype/contracts/maps-admin";
+import {
+	MAP_DESCRIPTION_MAX,
+	MAP_TITLE_MAX,
+	type MapAdminDetail,
+} from "@hype/contracts/maps-admin";
 import { Button } from "@hype/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
@@ -16,8 +19,8 @@ import { toast } from "@/lib/toast";
 import { MODE_LABEL } from "../mode-meta";
 import { Panel } from "./admin-bits";
 import { CreatorsField } from "./creators-field";
-import type { DetailsDraft } from "./map-admin-logic";
 import {
+	type DetailsDraft,
 	draftFromDetail,
 	FIELD,
 	isDraftDirty,
@@ -181,7 +184,7 @@ export function MapDetailsForm({
 				</Field>
 				<div className="flex flex-wrap items-center justify-end gap-2 md:col-span-2">
 					{detail.updatedAt ? (
-						<p className="text-muted-foreground mr-auto text-xs">
+						<p className="mr-auto text-muted-foreground text-xs">
 							<RelativeTime date={detail.updatedAt} prefix="Saved" withTitle />
 							{detail.updatedBy ? ` by ${detail.updatedBy.name}` : ""}
 						</p>

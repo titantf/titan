@@ -38,6 +38,7 @@ const set = (
 	id,
 	lockedBy: [],
 	name,
+	plusMonths: 0,
 	progressPercent: 0,
 	rewards: [],
 });

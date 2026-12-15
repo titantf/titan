@@ -10,20 +10,19 @@ import {
 
 import { FeedFetchError, fetchErrorFrom } from "./errors";
 import { feedTextToPlain, httpUrl } from "./text";
-import type { XmlElement } from "./xml";
 import {
 	child,
 	childrenNamed,
 	childText,
 	deepText,
 	parseXml,
+	type XmlElement,
 	XmlError,
 } from "./xml";
 
-const PROLOG_ENCODING_RE =
-	/<\?xml[^>]*encoding\s*=\s*["'](?<encoding>[\w-]+)["']/iu;
+const PROLOG_ENCODING_RE = /<\?xml[^>]*encoding\s*=\s*["']([\w-]+)["']/i;
 
-const CHARSET_RE = /charset\s*=\s*"?(?<charset>[\w-]+)/iu;
+const CHARSET_RE = /charset\s*=\s*"?([\w-]+)/i;
 
 export interface ParsedItem {
 	excerpt: string;
@@ -135,7 +134,6 @@ function atomLink(el: XmlElement, base: string): string | null {
 	const links = childrenNamed(el, "link");
 	const alternate =
 		links.find(
-			// biome-ignore lint/suspicious/noUnnecessaryConditions: attrs is a string record, but an absent rel attribute reads undefined at run time
 			(l) => (l.attrs.rel ?? "alternate") === "alternate" && l.attrs.href
 		) ?? links.find((l) => l.attrs.href);
 	return alternate ? httpUrl(alternate.attrs.href ?? "", base) : null;

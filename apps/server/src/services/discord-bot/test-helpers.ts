@@ -10,8 +10,11 @@ import { afterAll, beforeAll } from "bun:test";
 import { createHash } from "node:crypto";
 
 import { clearTestDatabase, resetTestDatabase } from "../../testing/db";
-import type { LeaderboardRow, PlayerCard } from "./schemas";
-import { DISCORD_USER_HEADER } from "./schemas";
+import {
+	DISCORD_USER_HEADER,
+	type LeaderboardRow,
+	type PlayerCard,
+} from "./schemas";
 
 export const sha256 = (s: string) =>
 	createHash("sha256").update(s).digest("hex");

@@ -16,9 +16,9 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { toastError } from "@/components/commerce/use-api-error";
+import { Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
@@ -129,10 +129,10 @@ function OfferRow({
 					? `${formatNumber(offer.stock.remaining)} of ${formatNumber(offer.stock.total)} left`
 					: "Unlimited"}
 				<p className="text-muted-foreground text-xs">
-					{formatNumber(offer.sold)} ordered
+					<Num value={offer.sold} /> ordered
 				</p>
 			</TableCell>
-			<TableCell className="text-xs whitespace-normal tabular-nums">
+			<TableCell className="whitespace-normal text-xs tabular-nums">
 				<p>{utcLabel(offer.startsAt)}</p>
 				<p className="text-muted-foreground">
 					{offer.endsAt ? `to ${utcLabel(offer.endsAt)}` : "No end"}
@@ -145,7 +145,7 @@ function OfferRow({
 			</TableCell>
 			<TableCell>
 				<span
-					className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATE_TONE[offer.state]}`}
+					className={`rounded-full px-2 py-0.5 font-medium text-xs ${STATE_TONE[offer.state]}`}
 				>
 					{STATE_LABEL[offer.state]}
 				</span>
@@ -218,14 +218,14 @@ export function OffersTable({ isRoot }: { isRoot: boolean }) {
 				/>
 			) : null}
 			{data && data.items.length === 0 ? (
-				<p className="bg-card text-muted-foreground rounded-xl p-4 text-sm">
+				<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
 					{state === "all"
 						? "No supply offers yet. Create the first one with New offer."
 						: "No offer is in this state."}
 				</p>
 			) : null}
 			{data && data.items.length > 0 ? (
-				<div className="bg-card rounded-xl p-2">
+				<div className="rounded-xl bg-card p-2">
 					<Table aria-label="Supply offers">
 						<TableHeader>
 							<TableRow>

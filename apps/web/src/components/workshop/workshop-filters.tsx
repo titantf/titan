@@ -10,10 +10,16 @@ import { SearchIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { InlineSkeleton } from "@/components/site/load-more";
 
 import { useMe } from "@/hooks/use-me";
-import type { WorkshopFilters } from "./types";
-import { SORT_OPTIONS, STATUS_OPTIONS, WORKSHOP_TYPES } from "./types";
+
+import {
+	SORT_OPTIONS,
+	STATUS_OPTIONS,
+	WORKSHOP_TYPES,
+	type WorkshopFilters,
+} from "./types";
 
 type ListKey = "types" | "statuses" | "scope" | "items" | "maps";
 
@@ -72,12 +78,12 @@ function CheckGroup({
 	const active = list(listKey);
 	return (
 		<fieldset className="space-y-2">
-			<legend className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
+			<legend className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
 				{title}
 			</legend>
 			{options.map((o) => (
 				<Label
-					className="flex items-center gap-2 text-sm font-normal"
+					className="flex items-center gap-2 font-normal text-sm"
 					key={o.value}
 				>
 					<Checkbox
@@ -228,9 +234,7 @@ export function WorkshopToolbar({ query }: { query: string }) {
 							<XIcon />
 						</Badge>
 					))}
-					{pending ? (
-						<span className="text-muted-foreground text-xs">Loading…</span>
-					) : null}
+					{pending ? <InlineSkeleton label="Updating results" /> : null}
 				</div>
 			) : null}
 		</div>

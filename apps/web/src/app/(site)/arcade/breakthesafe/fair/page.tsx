@@ -13,12 +13,12 @@ import { FairRow, ProvablyFairCard } from "@/components/casino/provably-fair";
 import type { SafeVerify } from "@/components/casino/types";
 import { UserChip } from "@/components/casino/user-chip";
 import { VerifyForm } from "@/components/casino/verify-form";
+import { Credits } from "@/components/core/num";
 import { apiGetOrNull } from "@/lib/api";
-import { formatCredits } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Break the Safe — Provably fair" };
 
-const HASH_RE = /^[a-f0-9]{64}$/iu;
+const HASH_RE = /^[a-f0-9]{64}$/i;
 
 function Result({ hash, result }: { hash: string; result: SafeVerify | null }) {
 	if (!(result?.found && result.ended)) {
@@ -39,7 +39,7 @@ function Result({ hash, result }: { hash: string; result: SafeVerify | null }) {
 					<XIcon className="size-4" />
 				)}
 				{result.valid ? "Verified" : "Hash mismatch"}
-				<span className="text-muted-foreground font-mono text-xs break-all">
+				<span className="break-all font-mono text-muted-foreground text-xs">
 					{hash}
 				</span>
 			</p>
@@ -56,7 +56,7 @@ function Result({ hash, result }: { hash: string; result: SafeVerify | null }) {
 					label="Recomputed hash"
 					value={<span className="text-success">{result.recomputedHash}</span>}
 				/>
-				<FairRow label="Safe" value={formatCredits(result.pot ?? 0)} />
+				<FairRow label="Safe" value={<Credits cents={result.pot ?? 0} />} />
 				<FairRow
 					label="Status"
 					value={

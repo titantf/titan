@@ -13,15 +13,15 @@ import {
 	isValidEffectFunction,
 	parseEffectFunction,
 } from "@hype/contracts/item-effect-functions";
-import type { ItemEffectSpec } from "@hype/contracts/item-effects";
-import { itemEffectOf } from "@hype/contracts/item-effects";
+import {
+	type ItemEffectSpec,
+	itemEffectOf,
+} from "@hype/contracts/item-effects";
 import { normalizeItemText } from "@hype/contracts/item-text-rules";
-import type { mongoose } from "@hype/db";
-import { ItemTextModel } from "@hype/db";
+import { ItemTextModel, type mongoose } from "@hype/db";
 
 import { InventoryError } from "./errors";
-import type { Id, Owner } from "./owned";
-import { loadOwned } from "./owned";
+import { type Id, loadOwned, type Owner } from "./items";
 
 type ObjectId = mongoose.Types.ObjectId;
 

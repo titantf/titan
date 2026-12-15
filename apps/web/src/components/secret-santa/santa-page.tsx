@@ -8,13 +8,12 @@ import type {
 	SantaViewer,
 } from "@hype/contracts/secret-santa";
 import type { CSSProperties, ReactNode } from "react";
-
+import { Num } from "@/components/core/num";
 import { PageContainer } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { SkeletonOf } from "@/components/site/skullet";
 import { XMAS } from "@/components/xmas/shared/season";
-import { formatNumber } from "@/lib/format";
 
 import { missingText, utcDate, utcStamp } from "./format";
 import { HowItWorks } from "./how-it-works";
@@ -24,8 +23,12 @@ import { SAMPLE_SANTA_STATE } from "./santa-sample";
 import { ConfirmPanel, NotEligible, Panel, SignupForm } from "./signup-desk";
 import { StaffPanel } from "./staff-panel";
 import { DeskCountdown, StageStrip } from "./stage-strip";
-import type { SantaActions } from "./use-santa";
-import { useSantaActions, useSantaState, useServerNow } from "./use-santa";
+import {
+	type SantaActions,
+	useSantaActions,
+	useSantaState,
+	useServerNow,
+} from "./use-santa";
 
 const PATH = "/secret-santa";
 
@@ -97,10 +100,10 @@ function Desk({
 		<header className="overflow-hidden rounded-3xl">
 			<div className="sd-desk grid items-end gap-6 px-5 pt-7 sm:px-8 sm:pt-9 md:grid-cols-[minmax(0,1fr)_15rem]">
 				<div className="min-w-0 pb-2 md:pb-20">
-					<p className="sd-desk-soft text-sm font-semibold">
+					<p className="sd-desk-soft font-semibold text-sm">
 						titan.tf, December {event.year}
 					</p>
-					<h1 className="font-display mt-1 text-[clamp(2.5rem,12vw,4.5rem)] leading-[0.9] font-extrabold text-balance uppercase">
+					<h1 className="mt-1 text-balance font-display font-extrabold text-[clamp(2.5rem,12vw,4.5rem)] uppercase leading-[0.9]">
 						Secret Santa
 					</h1>
 					<p className="mt-3 max-w-md text-[15px]">{stageLine(event)}</p>
@@ -124,7 +127,7 @@ function Desk({
 function Note({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<Panel title={title}>
-			<div className="text-muted-foreground max-w-prose space-y-2">
+			<div className="max-w-prose space-y-2 text-muted-foreground">
 				{children}
 			</div>
 		</Panel>
@@ -141,7 +144,7 @@ function outcomeNote(viewer: SantaViewer): ReactNode {
 					You were matched and wrapped nothing before gift submissions closed,
 					so there is no gift for you this year.
 				</p>
-				<p className="text-foreground font-semibold">
+				<p className="font-semibold text-foreground">
 					{viewer.banUntil
 						? `You cannot take part in Secret Santa until ${utcDate(viewer.banUntil)}.`
 						: "Staff lifted your Secret Santa ban: you can join the next event."}
@@ -220,7 +223,7 @@ function Unmatched({
 	return (
 		<Note title="Sign-ups are closed">
 			<p>
-				{formatNumber(event.joinedCount)} players are taking part this year.
+				<Num value={event.joinedCount} /> players are taking part this year.
 				Sign-ups for the next event open in December.
 			</p>
 			{viewer.banUntil ? (
@@ -292,7 +295,7 @@ function SantaBody({
 		return (
 			<Panel title="Secret Santa">
 				<h1 className="sr-only">Secret Santa</h1>
-				<p className="text-muted-foreground max-w-prose">
+				<p className="max-w-prose text-muted-foreground">
 					There is no Secret Santa event right now. It runs every December:
 					sign-ups open on 1 December.
 				</p>

@@ -1,21 +1,29 @@
 "use client";
 
-// The "…" button beside Follow and Message in a profile header. Its menu
-// (profile-more-popup.tsx) and the menu code under it are a chunk of their
-// own, loaded on the first press (LazyMenu): a profile page that nobody opens
-// the menu on never downloads them.
+// The "…" button beside Follow and Message in a profile header: the links that
+// used to sit in the sidebar's status card and Featured Items card, plus
+// copying the profile link.
 import { Button } from "@hype/ui/components/button";
-import { EllipsisIcon } from "lucide-react";
-import { lazy } from "react";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@hype/ui/components/dropdown-menu";
+import {
+	BackpackIcon,
+	EllipsisIcon,
+	LibraryIcon,
+	LinkIcon,
+	PlugIcon,
+} from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 
-import { preloadChunk } from "@/components/core/lazy-dialog";
-import { LazyMenu } from "@/components/core/lazy-menu";
+import { SteamIcon } from "@/components/site/steam-sign-in-button";
+import { toast } from "@/lib/toast";
 
-const loadPopup = () => import("./profile-more-popup");
-const ProfileMorePopup = lazy(() =>
-	loadPopup().then((m) => ({ default: m.ProfileMorePopup }))
-);
-const preloadPopup = preloadChunk(loadPopup);
+import { steamProfileUrl } from "./profile-links";
 
 export function ProfileMoreMenu({
 	name,
@@ -27,21 +35,60 @@ export function ProfileMoreMenu({
 	serverIp: string;
 	steamId: string;
 }) {
+	const copyLink = async () => {
+		try {
+			await navigator.clipboard.writeText(
+				`${window.location.origin}/u/${steamId}`
+			);
+			toast.success("Link copied");
+		} catch {
+			toast.error("Could not copy the link");
+		}
+	};
 	return (
-		<LazyMenu
-			popup={
-				<ProfileMorePopup name={name} serverIp={serverIp} steamId={steamId} />
-			}
-			preload={preloadPopup}
-			trigger={
-				<Button
-					aria-label={`More for ${name}`}
-					size="icon-sm"
-					variant="outline"
+		<DropdownMenu>
+			<DropdownMenuTrigger
+				render={
+					<Button
+						aria-label={`More for ${name}`}
+						size="icon-sm"
+						variant="outline"
+					/>
+				}
+			>
+				<EllipsisIcon />
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="end" className="w-52">
+				<DropdownMenuItem onClick={copyLink}>
+					<LinkIcon /> Copy profile link
+				</DropdownMenuItem>
+				<DropdownMenuItem
+					render={
+						<a
+							href={steamProfileUrl(steamId)}
+							rel="noopener noreferrer"
+							target="_blank"
+						/>
+					}
 				>
-					<EllipsisIcon />
-				</Button>
-			}
-		/>
+					<SteamIcon className="size-4" /> Steam profile
+				</DropdownMenuItem>
+				{serverIp ? (
+					<DropdownMenuItem render={<a href={`steam://connect/${serverIp}`} />}>
+						<PlugIcon /> Join {name}'s game
+					</DropdownMenuItem>
+				) : null}
+				<DropdownMenuItem
+					render={<Link href={`/inventory/${steamId}` as Route} />}
+				>
+					<BackpackIcon /> Inventory
+				</DropdownMenuItem>
+				<DropdownMenuItem
+					render={<Link href={`/collection/${steamId}` as Route} />}
+				>
+					<LibraryIcon /> Collection
+				</DropdownMenuItem>
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }

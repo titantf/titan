@@ -9,8 +9,11 @@ import type {
 	MyGuildPending,
 	MyGuilds,
 } from "@hype/contracts/guilds";
-import type { GuildRank } from "@hype/contracts/guilds-limits";
-import { GUILD_RANKS, guildCan } from "@hype/contracts/guilds-limits";
+import {
+	GUILD_RANKS,
+	type GuildRank,
+	guildCan,
+} from "@hype/contracts/guilds-limits";
 import type { PageResult } from "@hype/contracts/pagination";
 import {
 	GuildMemberModel,
@@ -19,11 +22,13 @@ import {
 	mongoose,
 	ServerPlaytimeModel,
 } from "@hype/db";
-import type { UserCard } from "../core/user-cards";
-import { loadUserCards } from "../core/user-cards";
-import type { GuildLean, MemberLean, PendingLean } from "./dto";
+
+import { loadUserCards, type UserCard } from "../core/user-cards";
 import {
+	type GuildLean,
 	hours,
+	type MemberLean,
+	type PendingLean,
 	SUMMARY_FIELDS,
 	safeColor,
 	toPendingDto,

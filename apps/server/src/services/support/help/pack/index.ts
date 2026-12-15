@@ -83,7 +83,7 @@ export const HELP_PACK_CATEGORIES: readonly HelpPackCategory[] = [
 		description: "Our membership: perks, billing and customization.",
 		key: "plus",
 		legacyNames: ["Titan Plus"],
-		name: "Titan Plus",
+		name: "Titan+",
 		priority: 8,
 	},
 	{

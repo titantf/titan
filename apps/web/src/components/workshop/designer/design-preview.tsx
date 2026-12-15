@@ -14,8 +14,9 @@ import { decodeTagText } from "@hype/contracts/workshop-tags";
 import type { ReactNode } from "react";
 
 import { readableColor } from "@/lib/name-color";
-import type { ChatTeam } from "./chat-colors";
+
 import {
+	type ChatTeam,
 	cssHex,
 	TEAM_LABEL,
 	TF2_BLU,
@@ -24,8 +25,8 @@ import {
 	TF2_WHITE,
 } from "./chat-colors";
 import { DeathCard, TargetHud } from "./game-scenes";
-import type { ChatLook } from "./tf2-chat";
 import {
+	type ChatLook,
 	Ink,
 	StripNote,
 	Tf2ChatLine,
@@ -82,11 +83,11 @@ function Template({
 /** How the website shows the same colours next to a name (both themes). */
 function OnTheWebsite({ children }: { children: ReactNode }) {
 	return (
-		<div className="bg-tint rounded-xl px-3 py-2.5">
-			<p className="font-display text-muted-foreground text-[11px] font-extrabold tracking-wide uppercase">
+		<div className="rounded-xl bg-tint px-3 py-2.5">
+			<p className="font-display font-extrabold text-[11px] text-muted-foreground uppercase tracking-wide">
 				On the website
 			</p>
-			<p className="mt-1 text-sm font-medium break-words">{children}</p>
+			<p className="mt-1 break-words font-medium text-sm">{children}</p>
 		</div>
 	);
 }

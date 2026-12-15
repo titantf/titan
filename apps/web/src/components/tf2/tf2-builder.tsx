@@ -17,10 +17,14 @@ import { toast } from "@/lib/toast";
 import { Backpack } from "./backpack";
 import { SAMPLE_CATALOG } from "./backpack-sample";
 import { ClassPicker } from "./class-picker";
-import type { SlotId } from "./loadout-kit";
-import { isWeaponSlot, mercSpec, slotPick, starterKit } from "./loadout-kit";
-import type { LoadoutLink } from "./loadout-link";
-import { filmHref, MAX_LOADOUT_NAME } from "./loadout-link";
+import {
+	isWeaponSlot,
+	mercSpec,
+	type SlotId,
+	slotPick,
+	starterKit,
+} from "./loadout-kit";
+import { filmHref, type LoadoutLink, MAX_LOADOUT_NAME } from "./loadout-link";
 import { LoadoutSlots } from "./loadout-slots";
 import { OpenedBy, SaveLoadout } from "./loadouts/save-loadout";
 import { useOpenedLoadout } from "./loadouts/use-opened-loadout";
@@ -89,7 +93,7 @@ export function Tf2Builder() {
 						/>
 						{nameMissing ? (
 							<p
-								className="text-destructive order-last basis-full text-sm font-medium"
+								className="order-last basis-full font-medium text-destructive text-sm"
 								id={NAME_ERROR_ID}
 								role="alert"
 							>
@@ -183,7 +187,7 @@ export function Tf2Builder() {
 
 function CatalogFailed() {
 	return (
-		<div className="bg-muted/50 text-muted-foreground flex min-h-48 items-center justify-center rounded-2xl p-6 text-sm">
+		<div className="flex min-h-48 items-center justify-center rounded-2xl bg-muted/50 p-6 text-muted-foreground text-sm">
 			The TF2 item list didn't load. Reload the page to try again.
 		</div>
 	);

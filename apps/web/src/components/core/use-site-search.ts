@@ -37,9 +37,11 @@ export function useSiteSearch(query: string) {
 		queryKey: ["core", "search", query],
 	});
 	return {
+		error: ready ? search.error : null,
 		isPending: ready && search.isPending,
 		isSuccess: ready && search.isSuccess,
 		ready,
+		refetch: search.refetch,
 		...searchResults(query, search.data?.sections),
 	};
 }

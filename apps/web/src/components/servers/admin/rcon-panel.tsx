@@ -153,7 +153,7 @@ export function RconPanel() {
 						</Button>
 					</form>
 					{data?.online.length === 0 ? (
-						<p className="text-muted-foreground mt-3 text-xs">
+						<p className="mt-3 text-muted-foreground text-xs">
 							No server has sent a heartbeat in the last 3 minutes.
 						</p>
 					) : null}
@@ -177,7 +177,7 @@ export function RconPanel() {
 							<TableRow key={String(r.id)}>
 								<TableCell className="pl-4 font-mono text-xs">{r.id}</TableCell>
 								<TableCell
-									className="text-muted-foreground text-xs whitespace-nowrap"
+									className="whitespace-nowrap text-muted-foreground text-xs"
 									title={formatDateTime(r.createdAt)}
 								>
 									<RelativeTime date={r.createdAt} />
@@ -187,7 +187,7 @@ export function RconPanel() {
 								</TableCell>
 								<TableCell className="text-xs">
 									{r.issuer.name || "-"}
-									<div className="text-muted-foreground font-mono">
+									<div className="font-mono text-muted-foreground">
 										{r.issuer.steamId}
 									</div>
 								</TableCell>
@@ -195,7 +195,7 @@ export function RconPanel() {
 									{r.command}
 								</TableCell>
 								<TableCell className="max-w-72">
-									<pre className="text-muted-foreground font-mono text-[11px] whitespace-pre-wrap">
+									<pre className="whitespace-pre-wrap font-mono text-[11px] text-muted-foreground">
 										{r.response ?? "No response."}
 									</pre>
 								</TableCell>

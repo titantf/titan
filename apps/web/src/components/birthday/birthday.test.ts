@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { birthdayGiftPath } from "@hype/contracts/birthday-gifts";
 import {
 	birthdayGiftHref,
 	birthdayIn,
@@ -75,8 +76,12 @@ describe("counting down", () => {
 	});
 });
 
-test("gift link carries the player and the occasion", () => {
+test("gift link opens the birthday gift flow for the player, not the gift card shop", () => {
 	expect(birthdayGiftHref("76561198000000001")).toBe(
-		"/gifts?to=76561198000000001&occasion=birthday"
+		"/inventory/gift?to=76561198000000001"
 	);
+	expect(birthdayGiftHref("76561198000000001")).toBe(
+		birthdayGiftPath("76561198000000001")
+	);
+	expect(birthdayGiftHref("76561198000000001")).not.toContain("/gifts");
 });

@@ -6,6 +6,7 @@ import {
 	tagByteLength,
 } from "@hype/contracts/workshop-tags";
 import { Button } from "@hype/ui/components/button";
+import { ColorPicker } from "@hype/ui/components/color-picker";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { Switch } from "@hype/ui/components/switch";
@@ -24,7 +25,7 @@ function SpaceMeter({ used }: { used: number }) {
 	const share = Math.min(100, Math.round((used / TAG_MAX_BYTES) * 100));
 	return (
 		<div className="grid gap-1">
-			<div aria-hidden className="bg-tint h-1.5 overflow-hidden rounded-full">
+			<div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-tint">
 				<div
 					className={cn(
 						"h-full rounded-full",
@@ -63,6 +64,8 @@ export function TagEditor({
 	const textId = useId();
 	const afterId = useId();
 	const customId = useId();
+	// The last colour picked with "Another colour", so the picker opens on it.
+	const [custom, setCustom] = useState("#ffffff");
 	// The last selection made in the text field: it survives the click on a colour.
 	const [range, setRange] = useState<[number, number] | null>(null);
 	const selected = range ? state.tagText.slice(range[0], range[1]) : "";
@@ -116,9 +119,9 @@ export function TagEditor({
 				value={state.color}
 			/>
 
-			<fieldset className="bg-tint grid gap-2 rounded-xl p-3">
+			<fieldset className="grid gap-2 rounded-xl bg-tint p-3">
 				<legend className="sr-only">Colour part of the text</legend>
-				<p aria-hidden className="text-sm font-medium">
+				<p aria-hidden className="font-medium text-sm">
 					Colour part of the text
 				</p>
 				<p className="text-muted-foreground text-sm" role="status">
@@ -130,18 +133,19 @@ export function TagEditor({
 					<>
 						<SwatchRow label="Colour the selection" onPick={paint} />
 						<div className="flex flex-wrap items-center gap-3">
-							<label
-								className="flex items-center gap-2 text-sm"
-								htmlFor={customId}
-							>
-								<input
-									className="bg-card focus-visible:ring-ring h-8 w-12 cursor-pointer rounded-lg p-1 outline-none focus-visible:ring-3"
+							<div className="flex items-center gap-2 text-sm">
+								<ColorPicker
+									className="h-8 w-12"
 									id={customId}
-									onChange={(event) => paint(event.target.value)}
-									type="color"
+									label="Another colour"
+									onValueChange={(hex) => {
+										setCustom(hex);
+										paint(hex);
+									}}
+									value={custom}
 								/>
-								Another colour
-							</label>
+								<label htmlFor={customId}>Another colour</label>
+							</div>
 							<Button
 								onClick={() => paint(null)}
 								size="sm"

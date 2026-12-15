@@ -4,19 +4,19 @@
 import { hasRole } from "@hype/auth";
 import { PROFILE_COMMENT_MAX_LENGTH } from "@hype/contracts/social";
 import { DELETED, mongoose, ProfileCommentModel } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
-import type { AuthorSummary } from "./authors";
-import { loadAuthors, unknownAuthor } from "./authors";
-import { renderContentHtml } from "./content-text";
+import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
+import { loadContentRenderContext, renderContentHtml } from "./content-text";
 import { emptyContent, socialForbidden, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
 import { notify } from "./notify";
 import { canViewProfile, loadProfileDoc } from "./profiles";
-import type { DeleteOptions } from "./removal";
 import {
 	authorLabel,
+	type DeleteOptions,
 	deletedFields,
 	isStaffRemoval,
 	logStaffDelete,
@@ -46,7 +46,10 @@ interface WallLean {
 }
 
 async function serializeWall(docs: WallLean[], viewer: Viewer | null) {
-	const authors = await loadAuthors(docs.map((d) => d.authorId));
+	const [authors, text] = await Promise.all([
+		loadAuthors(docs.map((d) => d.authorId)),
+		loadContentRenderContext(docs),
+	]);
 	const moderator = Boolean(viewer && hasRole(viewer.role, "mod"));
 	return docs.map((d) => {
 		const authorId = String(d.authorId);
@@ -58,8 +61,8 @@ async function serializeWall(docs: WallLean[], viewer: Viewer | null) {
 						viewer.id === String(d.targetId) ||
 						moderator)
 			),
-			createdAt: d.createdAt.toISOString(),
-			html: renderContentHtml(d),
+			createdAt: createdIsoOf(d),
+			html: renderContentHtml(d, text),
 			id: String(d._id),
 		};
 	});

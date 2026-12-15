@@ -12,12 +12,14 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
+import { Credits } from "@/components/core/num";
+import { PageHeader } from "@/components/site/page-header";
 import { Prose } from "@/components/site/prose";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { GIVEAWAYS_KEY, giveawayDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
@@ -117,17 +119,17 @@ function FairCard({ g }: { g: GiveawayDetail }) {
 					bits / 2^52 × entries, over entries in join order.
 				</CardDescription>
 			</CardHeader>
-			<CardContent className="space-y-1 font-mono text-xs break-all">
+			<CardContent className="space-y-1 break-all font-mono text-xs">
 				<p>
-					<span className="text-muted-foreground font-sans">Hash </span>
+					<span className="font-sans text-muted-foreground">Hash </span>
 					{g.serverSeedHash}
 				</p>
 				<p>
-					<span className="text-muted-foreground font-sans">Client seed </span>
+					<span className="font-sans text-muted-foreground">Client seed </span>
 					{g.clientSeed}
 				</p>
 				<p>
-					<span className="text-muted-foreground font-sans">Server seed </span>
+					<span className="font-sans text-muted-foreground">Server seed </span>
 					{g.serverSeed ?? "revealed when the giveaway ends"}
 				</p>
 				{g.seedValid === null ? null : (
@@ -141,24 +143,49 @@ function FairCard({ g }: { g: GiveawayDetail }) {
 }
 
 export function GiveawayDetailView({ initial }: { initial: GiveawayDetail }) {
-	const queryClient = useQueryClient();
-	const me = useMe();
-	const key = giveawayDetailKey(initial.id);
 	const query = useQuery({
 		initialData: initial,
 		queryFn: () =>
 			api.get<GiveawayDetail>(`/api/casino/giveaways/${initial.id}`),
-		queryKey: key,
+		queryKey: giveawayDetailKey(initial.id),
 		refetchInterval: livePoll<GiveawayDetail>((d) =>
 			d?.status === "active" ? 3000 : false
 		),
 		retry: false,
 	});
+	const g = query.data;
+	const activeNow = g.status === "active";
+	return (
+		<>
+			<PageHeader
+				badge={
+					<Badge variant={activeNow ? "default" : "secondary"}>
+						{activeNow ? "Active" : "Ended"}
+					</Badge>
+				}
+				className="pb-0"
+				description={
+					<span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
+						Giveaway #{g.number} by <UserChip size="sm" user={g.host} />
+						<span aria-hidden>·</span> started{" "}
+						<RelativeTime date={g.startedAt} />
+					</span>
+				}
+				title={g.title}
+			/>
+			<GiveawayBody g={g} />
+		</>
+	);
+}
 
+/** The message, the items and the entry side of one giveaway. */
+function GiveawayBody({ g }: { g: GiveawayDetail }) {
+	const me = useMe();
+	const queryClient = useQueryClient();
 	const join = useMutation({
 		mutationFn: () =>
 			api.post<{ drawn: boolean; won: boolean; entryCount: number }>(
-				`/api/casino/giveaways/${initial.id}/join`
+				`/api/casino/giveaways/${g.id}/join`
 			),
 		onError: (error) => toast.error(error.message),
 		onSuccess: (res) => {
@@ -170,39 +197,26 @@ export function GiveawayDetailView({ initial }: { initial: GiveawayDetail }) {
 			queryClient.invalidateQueries({ queryKey: GIVEAWAYS_KEY });
 		},
 	});
-	const g = query.data;
 	const activeNow = g.status === "active";
 	const full = g.maxEntries > 0 && g.entryCount >= g.maxEntries;
 	const joinLabel = joinLabelFor(g, Boolean(me.data), full);
 	return (
 		<div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
 			<div className="space-y-4">
-				<Card>
-					<CardHeader>
-						<div className="flex flex-wrap items-center gap-2">
-							<UserChip size="default" user={g.host} />
-							<Badge variant={activeNow ? "default" : "secondary"}>
-								{activeNow ? "Active" : "Ended"}
-							</Badge>
-						</div>
-						<CardTitle className="text-lg">{g.title}</CardTitle>
-						<CardDescription>
-							Giveaway #{g.number} · started <RelativeTime date={g.startedAt} />
-						</CardDescription>
-					</CardHeader>
-					{g.messageHtml ? (
+				{g.messageHtml ? (
+					<Card>
 						<CardContent>
 							<Prose html={g.messageHtml} />
 						</CardContent>
-					) : null}
-				</Card>
+					</Card>
+				) : null}
 				<Card>
 					<CardHeader>
 						<CardTitle>
 							Items{" "}
-							<span className="text-muted-foreground inline-flex items-center font-mono">
+							<span className="inline-flex items-center font-mono text-muted-foreground">
 								(<CreditsIcon className="mr-1 size-4" />
-								{formatCredits(g.pot)})
+								<Credits cents={g.pot} />)
 							</span>
 						</CardTitle>
 					</CardHeader>
@@ -224,7 +238,7 @@ export function GiveawayDetailView({ initial }: { initial: GiveawayDetail }) {
 				<Card>
 					<CardHeader>
 						<CardTitle className="font-mono text-2xl tabular-nums">
-							<RollingNumber format={formatNumber} value={g.entryCount} />
+							<RollingNumber value={g.entryCount} />
 							{g.maxEntries > 0 ? ` / ${formatNumber(g.maxEntries)}` : ""}
 						</CardTitle>
 						<CardDescription>Entries</CardDescription>

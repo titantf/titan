@@ -9,13 +9,17 @@ import { useState } from "react";
 
 import { useMe } from "@/hooks/use-me";
 import { useAttemptKey } from "@/lib/attempt-keys";
-import type { OfferPost } from "../offer-source";
-import { sendOfferRequest } from "../offer-source";
+
+import { type OfferPost, sendOfferRequest } from "../offer-source";
 import type { MarketUser } from "../types";
 import { useMarketAction } from "../use-market-action";
 import { OfferCurrencyInputs } from "./offer-currency-inputs";
-import type { Side } from "./offer-draft";
-import { lockedAmounts, offerBlocker, sendOfferBody } from "./offer-draft";
+import {
+	lockedAmounts,
+	offerBlocker,
+	type Side,
+	sendOfferBody,
+} from "./offer-draft";
 import { OfferInventoryPicker } from "./offer-inventory-picker";
 import { OfferSidePanel } from "./offer-side-panel";
 import { SendOfferButton } from "./send-offer-button";
@@ -79,7 +83,7 @@ export function OfferBuilder({
 					title="You"
 					user={null}
 				/>
-				<ArrowLeftRightIcon className="text-muted-foreground mx-auto size-5 shrink-0" />
+				<ArrowLeftRightIcon className="mx-auto size-5 shrink-0 text-muted-foreground" />
 				<OfferSidePanel
 					entries={entriesOf("theirs")}
 					onClearCredits={() => setAmount("theirs", "credits", "")}

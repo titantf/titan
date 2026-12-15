@@ -24,12 +24,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useInvalidateStakeItems } from "@/components/casino/stake-item-picker";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { QueryError } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
-import { formatCredits } from "@/lib/format";
 import { COINFLIP_LOBBY_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
@@ -69,11 +69,12 @@ function CoinflipRow({
 			>
 				<p className="flex items-center justify-end gap-1 font-mono font-semibold tabular-nums">
 					<CreditsIcon className="size-4" />
-					{formatCredits(cf.hostSum)}
+					<Credits cents={cf.hostSum} />
 				</p>
-				<p className="text-muted-foreground inline-flex items-center gap-1 font-mono text-xs tabular-nums">
+				<p className="inline-flex items-center gap-1 font-mono text-muted-foreground text-xs tabular-nums">
 					<ScaleIcon className="size-3" />
-					{formatCredits(cf.joinRange.min)} – {formatCredits(cf.joinRange.max)}
+					<Credits cents={cf.joinRange.min} /> –{" "}
+					<Credits cents={cf.joinRange.max} />
 				</p>
 			</div>
 			<div className="flex items-center justify-end gap-2 sm:w-32">
@@ -207,7 +208,7 @@ function CoinflipRows({
 			) : null}
 			{recent.length > 0 ? (
 				<>
-					<h3 className="bg-muted/40 text-muted-foreground border-y px-4 py-1.5 text-xs font-medium">
+					<h3 className="border-y bg-muted/40 px-4 py-1.5 font-medium text-muted-foreground text-xs">
 						Recently closed
 					</h3>
 					<ul aria-label="Recently closed coinflips" className="divide-y">
@@ -367,10 +368,10 @@ export function CoinflipLobbyView({
 				/>
 			) : (
 				<Card className="gap-0 py-0">
-					<CardHeader className="border-b py-3">
+					<CardHeader className="py-3">
 						<CardTitle className="flex items-center justify-between text-sm">
 							<span>Coinflips</span>
-							<span className="text-muted-foreground text-xs font-normal">
+							<span className="font-normal text-muted-foreground text-xs">
 								{data
 									? `${data.open.length} open · ${data.recent.length} recently closed`
 									: null}

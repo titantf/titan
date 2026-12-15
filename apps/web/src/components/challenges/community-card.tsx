@@ -2,8 +2,8 @@ import { Badge } from "@hype/ui/components/badge";
 import { UsersIcon } from "lucide-react";
 
 import { SloshGauge } from "@/components/core/micro/slosh-gauge";
+import { Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatNumber } from "@/lib/format";
 
 import type { CommunityOverview } from "./types";
 import { UserChip } from "./user-chip";
@@ -12,13 +12,13 @@ import { UserChip } from "./user-chip";
 export function CommunityCard({ data }: { data: CommunityOverview }) {
 	const week = data.current;
 	return (
-		<section className="bg-card rounded-xl border p-4">
+		<section className="rounded-xl border bg-card p-4">
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="space-y-1">
-					<p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+					<p className="font-semibold text-muted-foreground text-xs uppercase tracking-wider">
 						Community challenge{week ? ` · Week ${week.week}` : ""}
 					</p>
-					<h2 className="text-lg font-semibold">
+					<h2 className="font-semibold text-lg">
 						{week ? week.challengeName : "No community challenge this week"}
 					</h2>
 					{week ? (
@@ -52,14 +52,14 @@ export function CommunityCard({ data }: { data: CommunityOverview }) {
 					<div className="flex items-center justify-between text-xs tabular-nums">
 						<span>
 							<span className="font-semibold">
-								{formatNumber(week.progress)}
+								<Num value={week.progress} />
 							</span>{" "}
 							<span className="text-muted-foreground">
-								/ {formatNumber(week.goal)}
+								/ <Num value={week.goal} />
 							</span>
 						</span>
-						<span className="text-muted-foreground inline-flex items-center gap-1">
-							<UsersIcon className="size-3" /> {formatNumber(week.participants)}
+						<span className="inline-flex items-center gap-1 text-muted-foreground">
+							<UsersIcon className="size-3" /> <Num value={week.participants} />
 						</span>
 					</div>
 					{/* Liquid fill: pours in, waves at its edge, settles. */}
@@ -73,7 +73,7 @@ export function CommunityCard({ data }: { data: CommunityOverview }) {
 								>
 									<UserChip user={t.user} />
 									<span className="text-muted-foreground tabular-nums">
-										{formatNumber(t.points)}
+										<Num value={t.points} />
 									</span>
 								</span>
 							))}

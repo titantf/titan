@@ -1,13 +1,14 @@
 /**
  * Titan+ loyalty: the longer someone has had Titan+, the higher their crest.
- * Pure data and maths, no React, so the server can share it later.
+ * Pure data and maths, no React.
  *
  * Tenure is "months with Titan+": time actually spent subscribed, added up
  * across every stretch (card, keys, gifts, coupons). A lapse pauses it, it
  * never resets it. Prepaid time still to come and the free trial do not count.
- * The server works it out and the site only receives the number. No page
- * shows the ladder or anyone's progress while the server sends no tenure:
- * this model and the crest art (plus-crest.tsx) are kept for that page.
+ * A month is a Titan+ month (31 days). The server works it out
+ * (apps/server/src/services/commerce/plus-loyalty.ts) and sends it in the Plus
+ * status; the site only receives the number. A tier is a crest on the ladder
+ * of the Plus page and nothing more: no reward is granted for reaching one.
  */
 
 export type PlusTierId =
@@ -27,8 +28,6 @@ export interface PlusTier {
 	/** Months with Titan+ needed to reach it. */
 	months: number;
 	name: string;
-	/** What the tier adds, besides its crest. Shown on the ladder. */
-	reward: string;
 }
 
 export const PLUS_TIERS: readonly PlusTier[] = [
@@ -37,56 +36,48 @@ export const PLUS_TIERS: readonly PlusTier[] = [
 		index: 1,
 		months: 1,
 		name: "Steel",
-		reward: "Your crest next to your name, on the site and in game",
 	},
 	{
 		id: "bronze",
 		index: 2,
 		months: 3,
 		name: "Bronze",
-		reward: "Bronze Heart frame for your avatar",
 	},
 	{
 		id: "silver",
 		index: 3,
 		months: 6,
 		name: "Silver",
-		reward: "Your in-game Plus tag turns silver",
 	},
 	{
 		id: "gold",
 		index: 4,
 		months: 12,
 		name: "Gold",
-		reward: "Gold nameplate, and the server toasts your anniversary",
 	},
 	{
 		id: "platinum",
 		index: 5,
 		months: 24,
 		name: "Platinum",
-		reward: "Platinum profile banner",
 	},
 	{
 		id: "ruby",
 		index: 6,
 		months: 36,
 		name: "Ruby",
-		reward: "Ruby name style",
 	},
 	{
 		id: "obsidian",
 		index: 7,
 		months: 48,
 		name: "Obsidian",
-		reward: "Ember trail effect on your avatar",
 	},
 	{
 		id: "titan",
 		index: 8,
 		months: 60,
 		name: "Titan",
-		reward: "The Titan crest in full colour, and a name style to match",
 	},
 ];
 

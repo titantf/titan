@@ -1,10 +1,11 @@
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
-import Link from "next/link";
+import { LevelNum } from "@/components/core/num";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
 import { SantaHat } from "@/components/seasonal/santa-hat";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { smallAvatar } from "@/lib/avatar";
 import { ClassAvatarFallback } from "./class-avatar";
 import type { UserHit } from "./types";
@@ -41,18 +42,17 @@ export function UserChip({
 	className?: string;
 }) {
 	return (
-		<Link
+		<PlayerLink
 			className={cn(
 				"inline-flex min-w-0 items-center gap-2 hover:underline",
 				className
 			)}
-			href={profileHref(user.steamId)}
-			prefetch={false}
+			steamId={user.steamId}
 		>
 			<UserAvatar user={user} />
 			<PlayerName
 				birthday={user.birthday}
-				className="truncate text-sm font-medium"
+				className="truncate font-medium text-sm"
 				flair={user.flair}
 				nameColor={user.nameColor}
 				steamId={user.steamId}
@@ -61,10 +61,10 @@ export function UserChip({
 				{user.name || user.steamId}
 			</PlayerName>
 			{showLevel ? (
-				<span className="text-muted-foreground shrink-0 font-mono text-xs">
-					Lvl {user.level}
+				<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
+					Lvl <LevelNum value={user.level} />
 				</span>
 			) : null}
-		</Link>
+		</PlayerLink>
 	);
 }

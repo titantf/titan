@@ -19,7 +19,7 @@ const marked = new Marked({
 	},
 });
 
-const EMOTE_ALT_RE = /^:[A-Za-z0-9_]{1,32}:$/u;
+const EMOTE_ALT_RE = /^:[A-Za-z0-9_]{1,32}:$/;
 
 /**
  * The one Markdown tag allow-list. Dialect sanitizers (forum, core rich text)
@@ -75,7 +75,7 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
 		td: ["align"],
 		th: ["align"],
 	},
-	allowedClasses: { code: [/^language-[\w-]+$/u], img: ["emote"] },
+	allowedClasses: { code: [/^language-[\w-]+$/], img: ["emote"] },
 	allowedSchemesByTag: { img: ["https"] },
 	allowedTags: [...BASE_ALLOWED_TAGS, "input", "span"],
 	transformTags: {
@@ -113,7 +113,7 @@ const HTML_ESCAPES: Record<string, string> = {
 
 /** Escape text for inclusion in HTML. */
 export const escapeHtml = (text: string): string =>
-	text.replace(/[&<>"']/gu, (ch) => HTML_ESCAPES[ch] ?? ch);
+	text.replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch] ?? ch);
 
 /** Sanitize already-rendered HTML with the allow-list above. */
 export const sanitize = (html: string): string =>
@@ -126,10 +126,38 @@ export function renderMarkdown(markdown: string): string {
 }
 
 /** Strip all tags → plain text (e.g. legacy HTML columns, previews, notifications). */
+/** A Markdown image, also a broken one whose title never closes. */
+const MD_IMAGE_RE = /!\[[^\]\n]*\]\([^\s)]*(?:\s+"[^"\n]*"?)?\)?/g;
+/** Old titan.tf media tags: their content is a link, not prose. */
+const LEGACY_MEDIA_RE = /\[(img|video)(?:[=:][^\]\n]*)?\][\s\S]*?\[\/\1\]/gi;
+/** Old titan.tf spoilers stay hidden in a preview. */
+const LEGACY_SPOILER_RE = /\[spoiler\][\s\S]*?\[\/spoiler\]/gi;
+/** Old titan.tf block tags: they end a line. */
+const LEGACY_BLOCK_TAG_RE =
+	/\[\/?(?:center|left|right|justify|quote|code|list|\*|h[1-6]|hr|br)(?:[=:][^\]\n]*)?\]/gi;
+/** Old titan.tf inline tags ([b], [color: orange], [url=...], ...): only the text stays. */
+const LEGACY_INLINE_TAG_RE =
+	/\[\/?(?:b|i|u|s|color|colour|size|font|url|sub|sup|spoiler|img|video)(?:[=:][^\]\n]*)?\]/gi;
+
+/**
+ * The source of a plain-text preview: the old site's rich-text tags
+ * ([center], [color: orange], [img], ...) and image Markdown removed, so a
+ * card never shows raw markup. Brackets that are not those tags, such as a
+ * title's "[ENDED]", stay.
+ */
+export const previewSource = (text: string): string =>
+	text
+		.replace(LEGACY_MEDIA_RE, " ")
+		.replace(LEGACY_SPOILER_RE, "(spoiler)")
+		.replace(MD_IMAGE_RE, " ")
+		.replace(LEGACY_BLOCK_TAG_RE, "\n")
+		.replace(LEGACY_INLINE_TAG_RE, "");
+
+/** Plain text of HTML, Markdown or an old titan.tf post: no tags, no markup. */
 export const toPlainText = (html: string): string =>
-	sanitizeHtml(html, { allowedAttributes: {}, allowedTags: [] })
-		.replace(/&nbsp;/gu, " ")
-		.replace(/\s+/gu, " ")
+	sanitizeHtml(previewSource(html), { allowedAttributes: {}, allowedTags: [] })
+		.replace(/&nbsp;/g, " ")
+		.replace(/\s+/g, " ")
 		.trim();
 
 /** Normalise user plain text: NFC, strip control chars (keeps \n \t), trim, max length. */
@@ -138,11 +166,25 @@ export function cleanText(input: string, maxLength = 10_000): string {
 		input
 			.normalize("NFC")
 			// biome-ignore lint/suspicious/noControlCharactersInRegex: intentional
-			.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/gu, "")
+			.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
 			.trim()
 			.slice(0, maxLength)
 	);
 }
+
+const NOTE_BLANK_LINES_RE = /\s*\n\s*/g;
+const NOTE_SPACES_RE = /[ \t]+/g;
+
+/**
+ * A short plain-text note (Secret Santa card and chat, birthday gift note):
+ * trimmed, single spaces and line breaks, capped at `max` characters.
+ */
+export const cleanNote = (input: string, max: number): string =>
+	cleanText(input, max * 2)
+		.replace(NOTE_SPACES_RE, " ")
+		.replace(NOTE_BLANK_LINES_RE, "\n")
+		.slice(0, max)
+		.trim();
 
 /** Plain-text excerpt of sanitized HTML, cut to `maxLength` with an ellipsis. */
 export function htmlExcerpt(html: string, maxLength = 200): string {
@@ -152,4 +194,4 @@ export function htmlExcerpt(html: string, maxLength = 200): string {
 
 /** Plain-text excerpt of Markdown (for cards / meta descriptions). */
 export const excerpt = (markdown: string, maxLength = 200): string =>
-	htmlExcerpt(renderMarkdown(markdown), maxLength);
+	htmlExcerpt(renderMarkdown(previewSource(markdown)), maxLength);

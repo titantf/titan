@@ -26,8 +26,7 @@ import {
 	SERVER_TEST_DB_URL,
 } from "../../../testing/db";
 import type { A2SStatus } from "../a2s";
-import type { StatusQuery } from "./poller";
-import { pollServers } from "./poller";
+import { pollServers, type StatusQuery } from "./poller";
 import { onServerLiveChange } from "./publish";
 import { liveRows } from "./read";
 import { applyLiveChange, loadLive, updateLive } from "./store";

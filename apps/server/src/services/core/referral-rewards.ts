@@ -8,6 +8,7 @@
 // for that flip (job against page visit, two visits) finds no waiting row and
 // does nothing. Rows without a `status` were paid before the gate existed and
 // are never touched.
+
 import type {
 	ReferralCheckResult,
 	ReferralItem,
@@ -15,14 +16,16 @@ import type {
 	ReferralState,
 	ReferralsOverview,
 } from "@hype/contracts/referrals";
-import type { mongoose, ReferralStatus } from "@hype/db";
 import {
 	GamePlaytimeDayModel,
+	type mongoose,
 	ProfileModel,
 	REFERRAL_REWARD_GEMS,
 	ReferralModel,
+	type ReferralStatus,
 	UserModel,
 } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
@@ -205,6 +208,7 @@ async function payOrCap(
 					href: "/referrals",
 					message: `A player you referred reached the bar, but you already have ${REFERRAL_MAX_PAID_PER_30_DAYS} paid referrals in 30 days or ${REFERRAL_MAX_PAID_TOTAL} in total, so this one was recorded without a reward.`,
 					recipientId: referrerId,
+					senderId: referredId,
 					title: "Referral not counted",
 					type: "referral.capped",
 				},
@@ -230,6 +234,7 @@ async function payOrCap(
 				href: "/referrals",
 				message: `A player you referred reached level ${REFERRAL_MIN_LEVEL} and ${REFERRAL_MIN_PLAY_SECONDS / 3600} hours of play. You both received ${gems(reward)} gems.`,
 				recipientId: referrerId,
+				senderId: referredId,
 				title: "Referral Reward",
 				type: "referral.reward",
 			},
@@ -241,6 +246,7 @@ async function payOrCap(
 				href: "/referrals",
 				message: `You reached level ${REFERRAL_MIN_LEVEL} and ${REFERRAL_MIN_PLAY_SECONDS / 3600} hours of play. You and the player who referred you received ${gems(reward)} gems each.`,
 				recipientId: referredId,
+				senderId: referrerId,
 				title: "Referral Reward",
 				type: "referral.reward",
 			},
@@ -368,7 +374,7 @@ function toItem(
 	const state = referralStateOf(row);
 	const paidAt = row.paidAt ?? (row.status ? null : row.createdAt);
 	return {
-		createdAt: row.createdAt.toISOString(),
+		createdAt: createdIsoOf(row),
 		deadline:
 			state === "waiting"
 				? referralDeadline(row.createdAt).toISOString()

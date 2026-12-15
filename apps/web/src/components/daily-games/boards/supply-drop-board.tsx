@@ -4,12 +4,12 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { Crate } from "../art/crate";
 import { tierFor } from "../rules/rewards";
-import type {
-	SupplyDropBoard as Board,
-	Haul,
-	SupplyDropMove,
+import {
+	type SupplyDropBoard as Board,
+	HAULS,
+	type Haul,
+	type SupplyDropMove,
 } from "../rules/supply-drop";
-import { HAULS } from "../rules/supply-drop";
 
 const haulLabel = (haul: Haul) =>
 	tierFor("supply-drop", HAULS.indexOf(haul)).label;
@@ -41,7 +41,7 @@ export function SupplyDropBoard({
 	return (
 		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: number keys are a shortcut for the buttons inside
 		<fieldset
-			className="mx-auto grid max-w-xl min-w-0 grid-cols-3 gap-2 pt-3 sm:gap-5"
+			className="mx-auto grid min-w-0 max-w-xl grid-cols-3 gap-2 pt-3 sm:gap-5"
 			onKeyDown={(event) => {
 				const crate = ["1", "2", "3"].indexOf(event.key);
 				if (crate >= 0) {
@@ -61,9 +61,9 @@ export function SupplyDropBoard({
 								: `Pick crate ${index + 1}`
 						}
 						className={cn(
-							"group focus-visible:ring-ring flex flex-col items-center gap-1 rounded-2xl px-1 pt-3 pb-2 transition-colors outline-none focus-visible:ring-3 sm:px-4",
+							"group flex flex-col items-center gap-1 rounded-2xl px-1 pt-3 pb-2 outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring sm:px-4",
 							board.picked === null && !locked && "hover:bg-tint",
-							picked && "bg-tint ring-brand ring-2",
+							picked && "bg-tint ring-2 ring-brand",
 							board.picked !== null && !picked && "opacity-70"
 						)}
 						data-autofocus={index === 0 ? "" : undefined}
@@ -80,7 +80,7 @@ export function SupplyDropBoard({
 								{haul ? haulLabel(haul) : `Crate ${index + 1}`}
 							</span>
 							{picked ? (
-								<span className="text-brand-text block text-xs font-semibold">
+								<span className="block font-semibold text-brand-text text-xs">
 									Your pick
 								</span>
 							) : null}

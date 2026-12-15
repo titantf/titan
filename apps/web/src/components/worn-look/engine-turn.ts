@@ -7,6 +7,10 @@ import type { ViewerOptions } from "./engine";
 export const REST_YAW = -0.42;
 const SWAY = 0.3;
 const SPIN_PER_SECOND = 0.45;
+/** A spinning figure first faces the viewer this long (seconds)... */
+export const FIRST_SPIN_AFTER = 4;
+/** ...and starts again this long after a drag. */
+const SPIN_AFTER = 1.5;
 const DRAG_RADIANS_PER_PX = 0.011;
 
 /**
@@ -20,7 +24,7 @@ export function createTurn(canvas: HTMLCanvasElement, options: ViewerOptions) {
 	let dragging = false;
 	let lastX = 0;
 	let moved = 0;
-	let idle = 10;
+	let idle = 0;
 	let spin = 0;
 	let dirty = 3;
 	const onDown = (e: PointerEvent) => {
@@ -70,7 +74,8 @@ export function createTurn(canvas: HTMLCanvasElement, options: ViewerOptions) {
 	};
 	const alone = (dt: number, time: number): number => {
 		const resting = !dragging;
-		if (options.turn === "spin" && resting && idle > 1.5) {
+		const wait = spin === 0 ? FIRST_SPIN_AFTER : SPIN_AFTER;
+		if (options.turn === "spin" && resting && idle > wait) {
 			spin += SPIN_PER_SECOND * dt;
 		}
 		if (options.turn !== "sway") {

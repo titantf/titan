@@ -19,7 +19,7 @@ export interface DemoItem {
 	type: string;
 }
 
-const VOWEL_RE = /^[AEIOU]/u;
+const VOWEL_RE = /^[AEIOU]/;
 
 /** Trading card series 1 "The Nine" (CARD_SERIES: legacy ids 3201–3209). */
 export const CARD_FIRST_LEGACY_ID = 3201;
@@ -132,9 +132,9 @@ export const DEMO_ITEMS: DemoItem[] = [
 	],
 	["Earbuds", "Miscellaneous", "Legendary", `${M}/earbuds.png`, 2500],
 	[
-		"Backpack Expander",
+		"Shelf Expander",
 		"Miscellaneous",
-		"Rare",
+		"Epic",
 		`${M}/backpack_expander.png`,
 		800,
 		"Item_BackpackExpander",

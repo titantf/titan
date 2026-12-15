@@ -15,8 +15,9 @@ import {
 } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
+
 import {
+	type AppEnv,
 	cacheFor,
 	currentProfile,
 	currentUser,
@@ -65,7 +66,7 @@ const YEAR_SECONDS = 31_556_926;
 
 const regionQuery = z.object({
 	region: z
-		.enum(["asia", "eu", "us", "br", "uk", "au", "ru", "dev", ""])
+		.enum(["asia", "hk", "eu", "us", "br", "uk", "au", "ru", "dev", ""])
 		.optional(),
 });
 
@@ -73,7 +74,7 @@ const regionQuery = z.object({
 export const SERVER_LIST_TTL_MS = 2000;
 
 export const publicRoutes = new Hono<AppEnv>()
-	/** GET /api/servers?region=asia|eu|us|br|uk|au|ru|dev — full browser payload. */
+	/** GET /api/servers?region=asia|hk|eu|us|br|uk|au|ru|dev — full browser payload. */
 	.get("/", validate("query", regionQuery), async (c) => {
 		const slug = c.req.valid("query").region ?? "";
 		const region =
@@ -257,7 +258,7 @@ export const publicRoutes = new Hono<AppEnv>()
 			"json",
 			z.object({
 				link: z
-					.union([z.url({ protocol: /^https?$/u }).max(500), z.literal("")])
+					.union([z.url({ protocol: /^https?$/ }).max(500), z.literal("")])
 					.default(""),
 				mapName: z.string().trim().min(1).max(128),
 				reason: z.string().trim().min(1).max(2000),

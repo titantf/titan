@@ -15,8 +15,7 @@ import {
 } from "@hype/db";
 import type { z } from "zod";
 import { clearTestDatabase, SERVER_TEST_DB_URL } from "../../testing/db";
-import type { Actor } from "./access";
-import { EventError } from "./access";
+import { type Actor, EventError } from "./access";
 import { recordCalendarView } from "./calendar";
 import type { DiscordMessage } from "./discord";
 import { recordEventView } from "./engagement";
@@ -28,8 +27,7 @@ import {
 	startDailyRaid,
 } from "./reports";
 import { setRsvp } from "./rsvp";
-import type { EventInput } from "./validation";
-import { eventInputSchema } from "./validation";
+import { type EventInput, eventInputSchema } from "./validation";
 
 const DB_URL = process.env.EVENTS_TEST_DATABASE_URL ?? SERVER_TEST_DB_URL;
 

@@ -10,12 +10,17 @@ import { cn } from "@hype/ui/lib/utils";
 import { Trash2Icon } from "lucide-react";
 
 import { RelativeTime } from "@/components/site/relative-time";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { formatDateTime } from "@/lib/format";
 
 import { AuthorAvatar, AuthorName, LevelPill, RoleBadge } from "./author";
 import { EmoteText } from "./emote-text";
-import type { BubblePosition, BubbleSide } from "./message-groups";
-import { bubblePosition, originText } from "./message-groups";
+import {
+	type BubblePosition,
+	type BubbleSide,
+	bubblePosition,
+	originText,
+} from "./message-groups";
 
 /** The page's bubbles, or the mini chat's smaller ones. */
 export type BubbleSize = "default" | "compact";
@@ -70,7 +75,7 @@ function NameRow({
 			<LevelPill author={author} />
 			<RoleBadge badge={author.badge} />
 			{origin ? (
-				<span className="bg-tint text-muted-foreground rounded-full px-2 py-0.5">
+				<span className="rounded-full bg-tint px-2 py-0.5 text-muted-foreground">
 					{origin}
 				</span>
 			) : null}
@@ -115,10 +120,16 @@ export function MessageGroup({
 			<div className="flex w-full items-end gap-2">
 				{own ? null : (
 					// Decorative (the name links to the profile): kept out of the
-					// log's spoken text (initials) and the Tab order.
-					<span aria-hidden="true" className="shrink-0">
+					// log's spoken text (initials) and the Tab order, but a pointer
+					// or long press still opens the profile card.
+					<PlayerLink
+						aria-hidden="true"
+						className="shrink-0"
+						steamId={author.steamId}
+						tabIndex={-1}
+					>
 						<AuthorAvatar author={author} size={s.avatar} />
-					</span>
+					</PlayerLink>
 				)}
 				<div
 					className={cn(
@@ -140,7 +151,7 @@ export function MessageGroup({
 						>
 							<p
 								className={cn(
-									"min-w-0 rounded-[20px] leading-snug break-words whitespace-pre-wrap",
+									"min-w-0 whitespace-pre-wrap break-words rounded-[20px] leading-snug",
 									s.bubble,
 									CORNERS[side][bubblePosition(i, msgs.length)],
 									own ? "bg-brand text-brand-foreground" : "bg-tint-strong"
@@ -153,7 +164,7 @@ export function MessageGroup({
 							{canModerate ? (
 								<Button
 									aria-label="Delete message"
-									className="text-muted-foreground shrink-0 rounded-full opacity-0 group-hover/msg:opacity-100 focus-visible:opacity-100"
+									className="shrink-0 rounded-full text-muted-foreground opacity-0 focus-visible:opacity-100 group-hover/msg:opacity-100"
 									onClick={() => onDelete(m.id)}
 									size="icon-xs"
 									variant="ghost"
@@ -180,7 +191,7 @@ export function MessageGroup({
 export function PresenceLine({ ev }: { ev: ChatPresence }) {
 	const verb = ev.kind === "join" ? "joined" : "left";
 	return (
-		<p className="text-muted-foreground flex items-center justify-center gap-1.5 text-center text-xs">
+		<p className="flex items-center justify-center gap-1.5 text-center text-muted-foreground text-xs">
 			<span aria-hidden="true">
 				<AuthorAvatar author={ev.author} className="size-4" size="sm" />
 			</span>
@@ -193,7 +204,7 @@ export function PresenceLine({ ev }: { ev: ChatPresence }) {
 /** Where the unread messages start: a thin centred label, no rule. */
 export function NewMessagesMarker() {
 	return (
-		<p className="bg-brand/15 text-brand-text mx-auto w-fit rounded-full px-3 py-0.5 text-xs font-semibold">
+		<p className="mx-auto w-fit rounded-full bg-brand/15 px-3 py-0.5 font-semibold text-brand-text text-xs">
 			New messages
 		</p>
 	);

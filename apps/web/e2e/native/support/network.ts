@@ -1,10 +1,14 @@
 // What the app sends and keeps: mutation requests and their Idempotency-Key,
 // the online state, and the persisted offline cache.
-import type { BrowserContext, Page, Request } from "@playwright/test";
-import { expect } from "@playwright/test";
+import {
+	type BrowserContext,
+	expect,
+	type Page,
+	type Request,
+} from "@playwright/test";
 
 const UUID_RE =
-	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Persisted TanStack cache + its owner (lib/query-client.ts, lib/session-gate.ts). */
 const CACHE_KEY = "hype.query-cache.v1";
 const OWNER_KEY = "hype.cache.owner";

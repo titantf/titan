@@ -19,8 +19,8 @@ import type { App } from "../../../app";
 import { registerTestEvents } from "../testing/fixtures";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
-import type { Sections } from "./protocol.fixtures";
-import { A, B, REV_RE } from "./protocol.fixtures";
+import { A, B, REV_RE, type Sections } from "./protocol.fixtures";
+import { getSnapshotSection } from "./registry";
 
 let app: App;
 
@@ -72,10 +72,14 @@ describe("snapshot, revs and hot values", () => {
 		}
 		expect(foreignSections.settings).toEqual({ error: "NOT_PRESENT" });
 		expect(foreign.body?.flat).not.toHaveProperty("settings");
-		// A community server never gets private sections at all.
+		// A community server never gets the player's private sections: only
+		// public ones and a fixed body that is the same for every player.
 		const community = await createSimServer(app, { trust: "community" });
 		const fromCommunity = await community.snapshot(A);
 		for (const name of Object.keys(fromCommunity.body?.sections as object)) {
+			if (getSnapshotSection(name)?.fixedFor) {
+				continue;
+			}
 			expect(
 				SNAPSHOT_SECTIONS[name as keyof typeof SNAPSHOT_SECTIONS]?.visibility
 			).toBe("public");

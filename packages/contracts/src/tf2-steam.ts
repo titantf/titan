@@ -12,8 +12,10 @@
 import { z } from "zod";
 
 import { TF_CLASSES } from "./tf2-creations/common";
-import type { LoadoutItem } from "./tf2-creations/loadout-item";
-import { loadoutItemSchema } from "./tf2-creations/loadout-item";
+import {
+	type LoadoutItem,
+	loadoutItemSchema,
+} from "./tf2-creations/loadout-item";
 import { steamId64Schema } from "./tf2-shared/ids";
 import { plainTextSchema } from "./tf2-shared/plain-text";
 
@@ -40,9 +42,9 @@ export const PLAYER_QUERY_MAX = 200;
 /** Longest titan.tf username or profile key looked up. */
 const TITAN_NAME_MAX = 64;
 /** What Steam allows in a custom profile URL. */
-const VANITY_NAME = /^[\w-]{2,32}$/u;
+const VANITY_NAME = /^[\w-]{2,32}$/;
 const PROFILE_LINK =
-	/^(?:[Hh][Tt][Tt][Pp][Ss]?:\/\/)?(?:[Ww][Ww][Ww]\.)?[Ss][Tt][Ee][Aa][Mm][Cc][Oo][Mm][Mm][Uu][Nn][Ii][Tt][Yy]\.[Cc][Oo][Mm]\/(?<kind>[Ii][Dd]|[Pp][Rr][Oo][Ff][Ii][Ll][Ee][Ss])\/(?<value>[^/?#]+)(?:[/?#].*)?$/u;
+	/^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/(id|profiles)\/([^/?#]+)(?:[/?#].*)?$/i;
 
 export const resolvePlayerQuerySchema = z.strictObject({
 	q: z.string().trim().min(1).max(PLAYER_QUERY_MAX),

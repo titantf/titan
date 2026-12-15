@@ -4,13 +4,13 @@
 // and the hex), a whole number that keeps to its range, and a text field
 // that only takes what a HUD file can hold.
 
+import { ColorPicker } from "@hype/ui/components/color-picker";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { RotateCcwIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useEffect, useId, useState } from "react";
-import type { KeyDownLike } from "@/lib/keys";
-import { isSubmitEnter } from "@/lib/keys";
+import { type ReactNode, useEffect, useId, useState } from "react";
+
+import { isSubmitEnter, type KeyDownLike } from "@/lib/keys";
 import { SWATCHES } from "@/lib/tf2/hud/look";
 
 export function Field({
@@ -26,7 +26,7 @@ export function Field({
 }) {
 	return (
 		<div className={cn("flex min-h-8 items-center gap-3 text-sm", className)}>
-			<label className="text-muted-foreground w-28 shrink-0" htmlFor={htmlFor}>
+			<label className="w-28 shrink-0 text-muted-foreground" htmlFor={htmlFor}>
 				{label}
 			</label>
 			<div className="flex min-w-0 flex-1 items-center gap-1.5">{children}</div>
@@ -45,7 +45,7 @@ export function ResetButton({
 	return (
 		<button
 			aria-label={label}
-			className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring grid size-7 shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-3"
+			className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring"
 			onClick={onReset}
 			title={label}
 			type="button"
@@ -55,7 +55,7 @@ export function ResetButton({
 	);
 }
 
-const HEX = /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/iu;
+const HEX = /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i;
 
 /** A typed colour, with or without its #, as the layout keeps it; undefined when it is not one. */
 export function readHex(text: string): string | undefined {
@@ -106,7 +106,6 @@ export function ColourField({
 	value: string | undefined;
 }) {
 	const id = useId();
-	const shown = value ?? fallback;
 	const draft = useDraft(value ?? "", (text) => {
 		if (text.trim() === "") {
 			onChange(undefined);
@@ -120,18 +119,15 @@ export function ColourField({
 	});
 	return (
 		<Field htmlFor={id} label={label}>
-			<span
-				className="ring-border relative size-7 shrink-0 overflow-hidden rounded-lg ring-1"
-				style={{ background: shown }}
-			>
-				<input
-					aria-label={`${label}, pick a colour`}
-					className="absolute inset-0 size-full cursor-pointer opacity-0"
-					onChange={(event) => onChange(event.target.value)}
-					type="color"
-					value={(value ?? "#ffffff").slice(0, 7)}
-				/>
-			</span>
+			<ColorPicker
+				alpha
+				className="size-7"
+				fallback={fallback}
+				label={label}
+				onValueChange={onChange}
+				swatches={SWATCHES}
+				value={value}
+			/>
 			<Input
 				className="h-8 w-28 font-mono text-xs"
 				id={id}
@@ -145,7 +141,7 @@ export function ColourField({
 					<button
 						aria-label={swatch.name}
 						aria-pressed={value === swatch.hex}
-						className="ring-border focus-visible:ring-ring aria-pressed:ring-primary size-5 rounded-full ring-1 outline-none focus-visible:ring-3 aria-pressed:ring-2"
+						className="size-5 rounded-full outline-none ring-1 ring-border focus-visible:ring-3 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-primary"
 						key={swatch.hex}
 						onClick={() => onChange(swatch.hex)}
 						style={{ background: swatch.hex }}

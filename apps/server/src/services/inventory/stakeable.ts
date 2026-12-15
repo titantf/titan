@@ -4,8 +4,7 @@
 // for the three pickers
 // (casino, coinflip, mystery box), so they always offer the same rows that
 // `holdItems` (./holds.ts) accepts.
-import type { mongoose } from "@hype/db";
-import { InventoryItemModel } from "@hype/db";
+import { InventoryItemModel, type mongoose } from "@hype/db";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Id = string | ObjectId;

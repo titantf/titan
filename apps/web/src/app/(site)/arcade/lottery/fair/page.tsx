@@ -13,12 +13,12 @@ import { FairRow, ProvablyFairCard } from "@/components/casino/provably-fair";
 import type { LotteryVerify } from "@/components/casino/types";
 import { UserChip } from "@/components/casino/user-chip";
 import { VerifyForm } from "@/components/casino/verify-form";
+import { Credits, Num } from "@/components/core/num";
 import { apiGetOrNull } from "@/lib/api";
-import { formatCredits, formatNumber } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Lottery — Provably fair" };
 
-const HASH_RE = /^[a-f0-9]{64}$/iu;
+const HASH_RE = /^[a-f0-9]{64}$/i;
 
 function Result({ result }: { result: LotteryVerify | null }) {
 	if (!result?.found) {
@@ -57,7 +57,7 @@ function Result({ result }: { result: LotteryVerify | null }) {
 				<FairRow label="Client seed" value={result.clientSeed} />
 				<FairRow
 					label="Tickets"
-					value={formatNumber(result.ticketCount ?? 0)}
+					value={<Num value={result.ticketCount ?? 0} />}
 				/>
 				<FairRow
 					label="Winning index"
@@ -67,7 +67,10 @@ function Result({ result }: { result: LotteryVerify | null }) {
 					label="Winning ticket"
 					value={result.winningTicket ? padTicket(result.winningTicket) : "—"}
 				/>
-				<FairRow label="Prize pool" value={formatCredits(result.pot ?? 0)} />
+				<FairRow
+					label="Prize pool"
+					value={<Credits cents={result.pot ?? 0} />}
+				/>
 				<FairRow
 					label="Winner"
 					value={

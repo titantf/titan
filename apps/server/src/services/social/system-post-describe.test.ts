@@ -48,11 +48,11 @@ const SYSTEM_KINDS: PostKind[] = [
 
 /** Text a card must never show: "0th", "$0", "#" without a number, a missing value, loose spaces. */
 const NEVER = [
-	/\b0th\b/u,
-	/\$0(?![.\d])/u,
-	/#(?!\d)/u,
-	/undefined|null|NaN/u,
-	/ {2}| [.,!]|^ | $/u,
+	/\b0th\b/,
+	/\$0(?![.\d])/,
+	/#(?!\d)/,
+	/undefined|null|NaN/,
+	/ {2}| [.,!]|^ | $/,
 ];
 
 function expectWhole(text: string) {
@@ -153,7 +153,7 @@ describe("describeSystemPost on legacy posts", () => {
 			{ ...ctx, blog: { banner: "b.png", id: "x", title: "Hello" } }
 		);
 		expect(blog?.subtitle).toBe("Hello");
-		expect(card("patch", "126").href).toBe("/patches");
+		expect(card("patch", "126").href).toBe("/updates?type=patch");
 	});
 
 	test("type 11 giveaway", () => {
@@ -192,9 +192,9 @@ describe("describeSystemPost on legacy posts", () => {
 	test("type 14 plus_donation", () => {
 		const out = card("plus_donation", "9.41,3", {}, "Ann");
 		expect(out.title).toBe("Ann has donated S$9.41");
-		expect(out.subtitle).toBe("for 3 months of Titan Plus!");
+		expect(out.subtitle).toBe("for 3 months of Titan+!");
 		expect(card("plus_donation", "3.27,1", {}, "Ann").subtitle).toBe(
-			"for 1 month of Titan Plus!"
+			"for 1 month of Titan+!"
 		);
 	});
 

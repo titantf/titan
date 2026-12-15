@@ -10,8 +10,7 @@ import { randomInt } from "@hype/db/lib/fair";
 import { CHEST_UPGRADE_THRESHOLD, toItemDefView } from "./catalog";
 import { chestDropFilter } from "./chests";
 import { InventoryError } from "./errors";
-import type { Id, Owner } from "./items";
-import { loadOwned } from "./items";
+import { type Id, loadOwned, type Owner } from "./items";
 
 /** Tiles in one reel. The web lands the real result near the end of the strip. */
 export const REEL_TILES = 40;

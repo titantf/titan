@@ -3,7 +3,6 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	CalendarDaysIcon,
-	ChevronsUpIcon,
 	LinkIcon,
 	MapPinIcon,
 	MessageSquareIcon,
@@ -17,11 +16,10 @@ import { BadgeShelf } from "@/components/achievements/shelf";
 import { PlayerName } from "@/components/flair/player-name";
 import { ProfileBanner } from "@/components/flair/profile-banner";
 import { GuildTag } from "@/components/guilds/guild-tag";
+import { PlayerLevels } from "@/components/progression/player-levels";
 import { Prose } from "@/components/site/prose";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
-import { StreakChip } from "@/components/streaks/streak-chip";
-import { StreakFire } from "@/components/streaks/streak-fire";
-import { formatNumber } from "@/lib/format";
+import { StreakChip, StreakFire } from "@/components/streaks/streak-fire";
 
 import { AuthorAvatar, RoleBadge } from "./author";
 import { fmtDate } from "./content-cards";
@@ -31,9 +29,12 @@ import { steamProfileUrl } from "./profile-links";
 import { ProfileMoreMenu } from "./profile-more-menu";
 import type { Presence, PrivateProfile, ProfileView } from "./types";
 
-/** The page's own fill (background plus the site tint), for rings cut out of the banner. */
-const PAGE_FILL =
-	"[background:linear-gradient(var(--tint),var(--tint)),var(--background)]";
+/**
+ * The page's own fill, for rings cut out of the banner. The profile sits
+ * straight on the page, so it is the plain background: a tint on top would
+ * show the ring as a grey band below the banner.
+ */
+const PAGE_FILL = "bg-background";
 
 const PRESENCE: Record<Presence["state"], { dot: string; label: string }> = {
 	offline: { dot: "bg-muted-foreground/50", label: "Offline" },
@@ -95,7 +96,10 @@ export function ProfileHeader({
 				flair={user.flair}
 				steamId={user.steamId}
 			/>
-			<div className="px-4">
+			{/* From md up the banner has round corners: the header's content sits
+			    further in, so the avatar's ring cuts the banner's straight bottom
+			    edge and not its corner. */}
+			<div className="px-4 md:px-8">
 				<div className="flex items-start justify-between gap-3">
 					<div
 						className={cn(
@@ -170,7 +174,7 @@ export function ProfileHeader({
 				</div>
 				<div className="mt-3 min-w-0 space-y-3">
 					<div className="min-w-0">
-						<h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xl leading-tight font-bold tracking-tight">
+						<h1 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold text-2xl leading-tight tracking-tight">
 							<GuildTag guild={view?.guild} link={guildLink} />
 							<PlayerName
 								birthday={user.birthday}
@@ -190,13 +194,16 @@ export function ProfileHeader({
 							<p className="text-muted-foreground text-sm">@{user.username}</p>
 						) : null}
 					</div>
+					{/* Career, season and collector levels. A private profile shows
+					    only the career level. */}
+					<PlayerLevels
+						career={user.level}
+						steamId={view ? user.steamId : null}
+					/>
 					{view?.bio.html ? (
 						<Prose className="max-w-2xl" html={view.bio.html} />
 					) : null}
-					<p className="text-muted-foreground flex flex-wrap gap-x-4 gap-y-1 text-sm">
-						<Meta icon={<ChevronsUpIcon />}>
-							Level {formatNumber(user.level)}
-						</Meta>
+					<p className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground text-sm">
 						{view?.country ? (
 							<Meta icon={<MapPinIcon />}>{view.country}</Meta>
 						) : null}

@@ -2,15 +2,25 @@
 
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { cn } from "@hype/ui/lib/utils";
-import type { KeyboardEvent, PointerEvent } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+	type KeyboardEvent,
+	type PointerEvent,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
+
+import { StreakChip } from "@/components/streaks/streak-fire";
+import type { StreakAuthor } from "@/components/streaks/streak-tiers-dialog";
 
 import type { ProfileActivity } from "../types";
-import type { Level, Metric } from "./graph-model";
 import {
 	buildGraph,
 	cellLabel,
 	hasXp,
+	type Level,
+	type Metric,
 	moveCell,
 	summaryLabel,
 	WEEKS,
@@ -46,13 +56,25 @@ const DAY_NAMES = [
  * the Less to More legend. Pointing at a day, tapping it or moving with the
  * arrow keys swaps the sentence for that day.
  */
-export function ActivityGraph({ activity }: { activity: ProfileActivity }) {
+export function ActivityGraph({
+	activity,
+	author,
+}: {
+	activity: ProfileActivity;
+	/** The player: with it, the play streak chip (it opens the tiers). */
+	author?: StreakAuthor;
+}) {
 	const xp = hasXp(activity);
 	const [picked, setPicked] = useState<number | null>(null);
 	const [wanted, setWanted] = useState<Metric>("hours");
 	const metric: Metric = xp ? wanted : "hours";
 	const scroller = useRef<HTMLDivElement>(null);
 	const graph = useMemo(() => buildGraph(activity, metric), [activity, metric]);
+	// The streak always counts days played (hours), whichever metric is drawn.
+	const streak = useMemo(
+		() => buildGraph(activity, "hours").currentStreak,
+		[activity]
+	);
 	const cell = picked === null ? undefined : graph.cells[picked];
 
 	// On a narrow screen the graph scrolls sideways: start at today.
@@ -89,37 +111,40 @@ export function ActivityGraph({ activity }: { activity: ProfileActivity }) {
 	return (
 		<section
 			aria-labelledby="activity-graph-title"
-			className="bg-card rounded-xl p-4 sm:p-5"
+			className="rounded-xl bg-card p-4 sm:p-5"
 		>
 			<div className="flex min-h-8 flex-wrap items-center justify-between gap-3 pb-2">
-				<h2 className="text-sm font-semibold" id="activity-graph-title">
+				<h2 className="font-semibold text-sm" id="activity-graph-title">
 					The last 12 months
 				</h2>
-				{xp ? (
-					<ToggleGroup
-						aria-label="Show"
-						onValueChange={(value) => {
-							if (value[0] === "hours" || value[0] === "xp") {
-								setWanted(value[0]);
-							}
-						}}
-						size="sm"
-						value={[metric]}
-					>
-						{(["hours", "xp"] as const).map((value) => (
-							<ToggleGroupItem
-								className="aria-pressed:bg-brand aria-pressed:text-brand-foreground aria-pressed:hover:bg-brand"
-								key={value}
-								value={value}
-							>
-								{value === "hours" ? "Hours" : "XP"}
-							</ToggleGroupItem>
-						))}
-					</ToggleGroup>
-				) : null}
+				<div className="flex flex-wrap items-center gap-2">
+					{author ? <StreakChip author={author} days={streak} long /> : null}
+					{xp ? (
+						<ToggleGroup
+							aria-label="Show"
+							onValueChange={(value) => {
+								if (value[0] === "hours" || value[0] === "xp") {
+									setWanted(value[0]);
+								}
+							}}
+							size="sm"
+							value={[metric]}
+						>
+							{(["hours", "xp"] as const).map((value) => (
+								<ToggleGroupItem
+									className="aria-pressed:bg-brand aria-pressed:text-brand-foreground aria-pressed:hover:bg-brand"
+									key={value}
+									value={value}
+								>
+									{value === "hours" ? "Hours" : "XP"}
+								</ToggleGroupItem>
+							))}
+						</ToggleGroup>
+					) : null}
+				</div>
 			</div>
 			<div
-				className="-mx-1 [scrollbar-width:none] overflow-x-auto px-1"
+				className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none]"
 				ref={scroller}
 			>
 				{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: the graph is one keyboard stop; arrows move the day, the line below reads it */}
@@ -133,7 +158,7 @@ export function ActivityGraph({ activity }: { activity: ProfileActivity }) {
 					// Fills the card on a wide screen (the blocks grow a little, like
 					// GitHub's own graph); never smaller than its drawn size, so on a
 					// phone it scrolls instead of shrinking to dots.
-					className="focus-visible:ring-ring focus-visible:ring-offset-card mx-auto block h-auto w-full max-w-[1000px] rounded-md outline-none focus-visible:ring-2 focus-visible:ring-offset-4"
+					className="mx-auto block h-auto w-full max-w-[1000px] rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card"
 					onBlur={() => setPicked(null)}
 					onKeyDown={onKeyDown}
 					onPointerDown={pick}
@@ -169,7 +194,7 @@ export function ActivityGraph({ activity }: { activity: ProfileActivity }) {
 						<rect
 							className={cn(
 								SHADE[c.level].fill,
-								index === picked && "stroke-foreground stroke-2"
+								index === picked && "stroke-2 stroke-foreground"
 							)}
 							data-day={index}
 							height={BLOCK}
@@ -196,7 +221,7 @@ export function ActivityGraph({ activity }: { activity: ProfileActivity }) {
 				</p>
 				<p
 					aria-hidden="true"
-					className="text-muted-foreground flex items-center gap-1"
+					className="flex items-center gap-1 text-muted-foreground"
 				>
 					Less
 					{([0, 1, 2, 3, 4] as const).map((level) => (

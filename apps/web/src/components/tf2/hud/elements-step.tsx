@@ -6,8 +6,8 @@
 
 import { Button } from "@hype/ui/components/button";
 import { EyeOffIcon } from "lucide-react";
-import type { BoardElement } from "@/lib/tf2/hud/frames";
-import { findPanel } from "@/lib/tf2/hud/frames";
+
+import { type BoardElement, findPanel } from "@/lib/tf2/hud/frames";
 import { resetScreen } from "@/lib/tf2/hud/layout";
 import { ELEMENT_GROUPS, SCREEN_SHORT } from "@/lib/tf2/hud/look";
 import { Choice } from "../choice";
@@ -80,7 +80,7 @@ export function ElementsStep({
 				}
 				return (
 					<div className="space-y-1.5" key={group.name}>
-						<h3 className="text-muted-foreground text-xs font-medium uppercase">
+						<h3 className="font-medium text-muted-foreground text-xs uppercase">
 							{group.name}
 						</h3>
 						<div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">

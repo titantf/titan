@@ -1,34 +1,97 @@
-import { EXTERNAL_LINKS } from "@/lib/legacy-redirects";
-
 import { SPRAYS } from "./sprays";
-import type { DownloadSection } from "./types";
+import type { DownloadPicture, DownloadSection } from "./types";
 
-/** Static catalogue ported from downloads.php + accounts portal downloads.php. */
+/** Where the collage pictures live in `public/`, one folder per download. */
+export const ART_DIR = "/downloads/art";
+
+/**
+ * A collage picture: `<dir>/<file>.webp` and its `-thumb.webp` copy (half
+ * size), cut from real screenshots, the mod's own files or the brand kit.
+ */
+const pic = (
+	dir: string,
+	file: string,
+	alt: string,
+	extra: Partial<DownloadPicture> = {}
+): DownloadPicture => ({
+	alt,
+	height: 900,
+	src: `${ART_DIR}/${dir}/${file}.webp`,
+	thumb: `${ART_DIR}/${dir}/${file}-thumb.webp`,
+	width: 1600,
+	...extra,
+});
+
+/**
+ * Static catalogue ported from downloads.php + accounts portal downloads.php.
+ * Titan's own content is no longer a manual download: the GitHub DLC, the
+ * Ultimate DLC and the file-host mirrors were retired on 11 Dec 2026. It
+ * comes in game from the servers, or ahead of time from Titan Desktop (the
+ * launcher banner above the catalogue).
+ */
 export const SECTIONS: DownloadSection[] = [
 	{
 		items: [
 			{
-				description:
-					"Custom item sounds, particles and models used on the servers. Join the Content Distributor server once to download it automatically, or install it manually.",
-				links: [
-					["One-step install", "steam://connect/download.titan.tf:11111"],
-					["Manual download", EXTERNAL_LINKS.content],
+				art: [
+					pic(
+						"titan-content",
+						"glow",
+						"A Titan custom effect swirling around a robot"
+					),
+					pic(
+						"titan-content",
+						"crowd",
+						"Titan custom effects floating over a wave"
+					),
+					pic(
+						"titan-content",
+						"fire",
+						"Robots in a room full of Titan custom fire"
+					),
+					pic(
+						"titan-content",
+						"ice",
+						"A robot Heavy in a Titan custom ice effect"
+					),
+					pic("titan-content", "village", "A wave in a village square"),
 				],
+				description:
+					"Titan's custom item sounds, models, particles and maps. They download by themselves when you join a titan server and update the same way. Titan Desktop installs them ahead of time, so joining is quick.",
 				icon: "core",
-				name: "Titan DLC / Content Pack",
-			},
-			{
-				description: "Every optional content pack bundled together.",
-				links: [["Download", EXTERNAL_LINKS.ucp]],
-				icon: "ultimate",
-				name: "Ultimate DLC Pack",
+				install: [
+					"In TF2, open Options, then Multiplayer, and set custom downloads to Allow all custom files from server.",
+					"Join any titan server. The content downloads while you connect.",
+					"Or install Titan Desktop for Windows or Mac from the top of this page to get it all before you join. It also keeps it up to date.",
+				],
+				links: [["Find a server", "/servers"]],
+				name: "Titan content",
 			},
 		],
-		title: "DLC",
+		title: "Game content",
 	},
 	{
 		items: [
 			{
+				art: [
+					pic(
+						"mvm-hud",
+						"enhanced",
+						"The Enhanced MvM Upgrade HUD open at an upgrade station"
+					),
+					pic(
+						"mvm-hud",
+						"classic",
+						"The Enhanced MvM Upgrade HUD in the classic TF2 look",
+						{ caption: "Classic" }
+					),
+					pic(
+						"mvm-hud",
+						"machine-attacks",
+						"The Enhanced MvM Upgrade HUD in the Machine Attacks look",
+						{ caption: "Machine Attacks" }
+					),
+				],
 				description:
 					"The upgrade HUD to use on Machine Attacks now. It has room for the long upgrade lists of the newer maps and comes in two looks: classic TF2 and Machine Attacks. Made by kamuixmod.",
 				icon: "mvm-hud",
@@ -37,28 +100,47 @@ export const SECTIONS: DownloadSection[] = [
 				released: "4 Feb 2023",
 			},
 			{
+				art: [
+					pic(
+						"premium-hud",
+						"upgrades",
+						"The Premium Upgrades HUD's upgrade list",
+						{ height: 720, width: 1280 }
+					),
+					pic(
+						"premium-hud",
+						"list",
+						"The Premium Upgrades HUD with a long list of upgrades",
+						{ height: 720, width: 1280 }
+					),
+					pic(
+						"premium-hud",
+						"station",
+						"The Premium Upgrades HUD at an upgrade station",
+						{ height: 720, width: 1280 }
+					),
+				],
 				description:
 					'The older "Blue Moon Update" HUD for Machine Attacks premium upgrades. Keep it only for older maps.',
-				links: [
-					["GameBanana", "https://gamebanana.com/dl/377913"],
-					[
-						"Dropbox",
-						"https://www.dropbox.com/s/5s9y3slamdn4vw7/premium_upgrade_hud_for_machine_att_6b9c9.rar?dl=0",
-					],
-					[
-						"Google Drive",
-						"https://drive.google.com/open?id=1UfRiPRcVuzSHepAGogvgqSdUpU6wl6QG",
-					],
-					[
-						"Mediafire",
-						"http://www.mediafire.com/file/qbbq6jhse07kcve/premium_upgrade_hud_for_machine_att_6b9c9.rar",
-					],
-				],
+				links: [["GameBanana", "https://gamebanana.com/dl/377913"]],
 				icon: "upgrades",
 				name: "Machine Attacks Premium Upgrades HUD v4.1",
 				released: "30 Mar 2018",
 			},
 			{
+				art: [
+					pic(
+						"particles",
+						"rings",
+						"A reduced robot effect: red rings in a dark room"
+					),
+					pic("particles", "flash", "A shot with the reduced effects"),
+					pic(
+						"particles",
+						"map",
+						"A Machine Attacks room with the reduced effects"
+					),
+				],
 				description:
 					"Reduces particle effects in Machine Attacks for better performance.",
 				links: [["GameBanana", "https://gamebanana.com/mods/395747"]],
@@ -67,6 +149,21 @@ export const SECTIONS: DownloadSection[] = [
 				released: "13 Aug 2022",
 			},
 			{
+				art: [
+					pic(
+						"mysthud",
+						"banner",
+						"The mysthud banner: the HUD's health and ammo numbers on a dark background",
+						{ height: 500 }
+					),
+					pic(
+						"mysthud",
+						"colours",
+						"mysthud's number colours: health, overhealed, hurt, ammo and damage dealt",
+						{ height: 288 }
+					),
+				],
+				artLayout: "stack",
 				description: "A clean, minimal TF2 HUD.",
 				links: [
 					["Download", "https://github.com/my3t/mysthud2/archive/master.zip"],
@@ -81,6 +178,25 @@ export const SECTIONS: DownloadSection[] = [
 	{
 		items: [
 			{
+				art: [
+					pic(
+						"brand",
+						"icon",
+						"The Titan app icon: the sword on a Titan blue tile"
+					),
+					pic("brand", "lockup-ink", "The Titan lockup in ink on Titan blue"),
+					pic("brand", "lockup-white", "The Titan lockup in white on black"),
+					pic(
+						"brand",
+						"wallpaper-blue",
+						"A Titan blue wallpaper with the sword"
+					),
+					pic(
+						"brand",
+						"wallpaper-black",
+						"A black wallpaper with the white sword"
+					),
+				],
 				description:
 					"The Titan sword, app icons, lockups, colours and wallpapers, with usage notes. Older and seasonal logos are in the old press kit.",
 				links: [
@@ -100,7 +216,27 @@ export const SECTIONS: DownloadSection[] = [
 	{
 		items: [
 			{
-				description: "Wallpapers and artwork from the community.",
+				art: [
+					pic("image-pack", "team", "Titan players crowding a room"),
+					pic(
+						"image-pack",
+						"blast",
+						"A huge explosion with a 205,568 damage number"
+					),
+					pic(
+						"image-pack",
+						"bunny",
+						"Players in bunny costumes on a snowy map"
+					),
+					pic(
+						"image-pack",
+						"rocks",
+						"An explosion throwing rocks into the sky"
+					),
+					pic("image-pack", "snow", "A frying pan swing on a snowy map"),
+				],
+				description:
+					"Every picture from the We Are Titan site: about 3,600 screenshots of titan players, maps and moments.",
 				links: [
 					[
 						"Download",
@@ -112,7 +248,31 @@ export const SECTIONS: DownloadSection[] = [
 				released: "28 Aug 2021",
 			},
 			{
-				description: "Replaces the TF2 main menu backgrounds.",
+				art: [
+					pic(
+						"main-menu",
+						"2fort",
+						"Titan players watching a film in a cinema",
+						{ caption: "2Fort" }
+					),
+					pic(
+						"main-menu",
+						"gravelpit",
+						"Titan players at night under street lamps",
+						{ caption: "Gravel Pit" }
+					),
+					pic("main-menu", "upward", "Titan players at a long dinner table", {
+						caption: "Upward",
+					}),
+					pic(
+						"main-menu",
+						"mvm",
+						"A player in a Santa hat in a chair before a wall of screens",
+						{ caption: "Mann vs. Machine" }
+					),
+				],
+				description:
+					"Swaps TF2's four main menu backgrounds (2Fort, Gravel Pit, Upward and Mann vs. Machine) for Titan scenes made in SFM by Sarah, ported by myst. Custom HUDs with their own main menu hide them.",
 				links: [
 					[
 						"Download",

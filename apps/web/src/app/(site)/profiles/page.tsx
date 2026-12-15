@@ -11,11 +11,8 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { Flag } from "@/components/core/flag";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import {
-	AuthorAvatar,
-	AuthorLine,
-	profileHref,
-} from "@/components/social/author";
+import { AuthorAvatar, AuthorLine } from "@/components/social/author";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { ProfileLookup } from "@/components/social/profile-lookup";
 import type { ProfileDirectory } from "@/components/social/types";
 import { apiGet } from "@/lib/api";
@@ -73,16 +70,12 @@ export default async function ProfilesPage({ searchParams }: Props) {
 						<ul className="divide-y rounded-lg border">
 							{data.items.map((p) => (
 								<li className="flex items-center gap-3 px-3 py-2" key={p.id}>
-									<Link
-										aria-label={p.name}
-										href={profileHref(p.steamId)}
-										prefetch={false}
-									>
+									<PlayerLink aria-label={p.name} steamId={p.steamId}>
 										<AuthorAvatar author={p} size="sm" />
-									</Link>
+									</PlayerLink>
 									<AuthorLine author={p} className="flex-1" />
 									{p.country ? (
-										<span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs">
+										<span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs">
 											<Flag code={p.countryCode} />
 											<span className="hidden sm:inline">{p.country}</span>
 										</span>

@@ -17,6 +17,7 @@ import { useMutation } from "@tanstack/react-query";
 import { FlagIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { creditsToastIcon } from "@/components/core/credits-toast";
+import { Credits } from "@/components/core/num";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { ApiError, api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
@@ -55,8 +56,8 @@ export function CancelJobButton({
 					<DialogTitle>Cancel this job?</DialogTitle>
 					<DialogDescription>
 						It leaves the board at once and the unpaid{" "}
-						{formatCredits(escrowCents)} comes back to you. The listing fee is
-						kept.
+						<Credits cents={escrowCents} /> comes back to you. The listing fee
+						is kept.
 					</DialogDescription>
 				</DialogHeader>
 				<DialogFooter>

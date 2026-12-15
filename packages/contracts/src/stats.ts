@@ -85,6 +85,54 @@ export interface CasinoRow {
 	safesOpened: number | null;
 }
 
+/** A player with open bounties on them (the in-game `!bounty` list). */
+export interface BountyTargetRow {
+	/** Open bounties on them. */
+	bounties: number;
+	/** ISO time of the newest open bounty. */
+	lastPlacedAt: string;
+	player: PlayerRef;
+	rank: number;
+	/** Credits (cents) their killer collects. */
+	totalCents: number;
+}
+
+/** A player by the bounty credits they collected. */
+export interface BountyHunterRow {
+	/** Bounties collected (several can pay out on one kill). */
+	bounties: number;
+	collectedCents: number;
+	/** Kills that paid a bounty. */
+	kills: number;
+	player: PlayerRef;
+	rank: number;
+}
+
+/** One kill that collected every open bounty on the victim. */
+export interface BountyClaimRow {
+	bounties: number;
+	cents: number;
+	/** ISO time of the kill. */
+	claimedAt: string;
+	hunter: PlayerRef;
+	target: PlayerRef;
+}
+
+/** `GET /api/stats/leaderboards/bounties`. */
+export interface BountyBoard {
+	hunters: BountyHunterRow[];
+	recent: BountyClaimRow[];
+	totals: {
+		claimedBounties: number;
+		claimedCents: number;
+		hunters: number;
+		openBounties: number;
+		openCents: number;
+		targets: number;
+	};
+	wanted: BountyTargetRow[];
+}
+
 export interface CountryRow {
 	assists: number;
 	/** Total XP divided by players, rounded. */

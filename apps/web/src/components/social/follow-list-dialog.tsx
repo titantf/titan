@@ -2,7 +2,9 @@
 
 // The Followers and Following lists of a profile, in a dialog with a tab for
 // each (like X). Every row says "Follows you" where it applies and has a
-// follow button.
+// follow button. A friend in their birthday window gets the birthday badge
+// and "Send a gift" (the viewer's /birthday-gifts/friends, read once).
+import type { BirthdayFriend } from "@hype/contracts/birthday-gifts";
 import type { FollowListKind } from "@hype/contracts/follows";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -19,14 +21,17 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
-import Link from "next/link";
+import { useMemo } from "react";
 
+import { BirthdayFriendBadge } from "@/components/birthday/gifts/friend-badge";
+import { useBirthdayFriends } from "@/components/birthday/gifts/use-birthday-friends";
+import { MoreSkeleton } from "@/components/site/load-more";
 import { QueryView } from "@/components/site/query-state";
-
-import { AuthorAvatar, AuthorLine, profileHref } from "./author";
+import { PlayerLink } from "@/components/social/profile-hover";
+import { useMe } from "@/hooks/use-me";
+import { AuthorAvatar, AuthorLine } from "./author";
 import { FollowButton, FollowsYouBadge } from "./follow-button";
-import type { FollowRow } from "./follow-queries";
-import { useFollowList } from "./follow-queries";
+import { type FollowRow, useFollowList } from "./follow-queries";
 import { SAMPLE_FOLLOWS } from "./social-samples";
 
 const TABS: { label: string; value: FollowListKind }[] = [
@@ -45,21 +50,29 @@ const EMPTY: Record<FollowListKind, { text: string; title: string }> = {
 	},
 };
 
-function Row({ row }: { row: FollowRow }) {
+/** Friends in their birthday window, by SteamID64. */
+type BirthdayFriends = ReadonlyMap<string, BirthdayFriend>;
+
+function Row({
+	row,
+	birthday,
+}: {
+	row: FollowRow;
+	birthday: BirthdayFriend | undefined;
+}) {
 	const { player } = row;
 	const seed = { followedBy: row.followsYou, following: row.following };
 	return (
 		<li className="flex items-center gap-3 py-2">
 			{/* The name next to it is the link that keyboards and readers use. */}
-			<Link
+			<PlayerLink
 				aria-hidden="true"
 				className="shrink-0"
-				href={profileHref(player.steamId)}
-				prefetch={false}
+				steamId={player.steamId}
 				tabIndex={-1}
 			>
 				<AuthorAvatar author={player} />
-			</Link>
+			</PlayerLink>
 			<div className="min-w-0 flex-1">
 				<AuthorLine author={player} />
 				<FollowsYouBadge
@@ -67,6 +80,11 @@ function Row({ row }: { row: FollowRow }) {
 					seed={seed}
 					steamId={player.steamId}
 				/>
+				{birthday ? (
+					<div className="mt-1">
+						<BirthdayFriendBadge compact friend={birthday} />
+					</div>
+				) : null}
 			</div>
 			<FollowButton seed={seed} steamId={player.steamId} />
 		</li>
@@ -76,9 +94,11 @@ function Row({ row }: { row: FollowRow }) {
 function FollowList({
 	steamId,
 	kind,
+	birthdays,
 }: {
 	steamId: string;
 	kind: FollowListKind;
+	birthdays: BirthdayFriends;
 }) {
 	const list = useFollowList(steamId, kind, true);
 	const rows = list.data?.pages.flatMap((page) => page.items) ?? [];
@@ -107,18 +127,26 @@ function FollowList({
 				<>
 					<ul className="divide-y">
 						{shown.map((row) => (
-							<Row key={row.player.steamId} row={row} />
+							<Row
+								birthday={birthdays.get(row.player.steamId)}
+								key={row.player.steamId}
+								row={row}
+							/>
 						))}
 					</ul>
-					{list.hasNextPage ? (
+					{list.isFetchingNextPage ? (
+						<div className="pt-3">
+							<MoreSkeleton className="h-10 rounded-lg" />
+						</div>
+					) : null}
+					{list.hasNextPage && !list.isFetchingNextPage ? (
 						<div className="flex justify-center pt-3">
 							<Button
-								disabled={list.isFetchingNextPage}
 								onClick={() => list.fetchNextPage()}
 								size="sm"
 								variant="outline"
 							>
-								{list.isFetchingNextPage ? "Loading…" : "Load more"}
+								Load more
 							</Button>
 						</div>
 					) : null}
@@ -145,6 +173,14 @@ export function FollowListDialog({
 	onKindChange: (kind: FollowListKind | null) => void;
 }) {
 	const close = () => onKindChange(null);
+	const me = useMe();
+	const friends = useBirthdayFriends({
+		enabled: kind !== null && Boolean(me.data),
+	});
+	const birthdays = useMemo<BirthdayFriends>(
+		() => new Map(friends.data?.items.map((f) => [f.steamId, f]) ?? []),
+		[friends.data]
+	);
 	return (
 		<Dialog
 			onOpenChange={(open) => {
@@ -180,7 +216,12 @@ export function FollowListDialog({
 							</TabsList>
 						</Tabs>
 						<div className="min-h-64">
-							<FollowList key={kind} kind={kind} steamId={steamId} />
+							<FollowList
+								birthdays={birthdays}
+								key={kind}
+								kind={kind}
+								steamId={steamId}
+							/>
 						</div>
 					</>
 				) : null}

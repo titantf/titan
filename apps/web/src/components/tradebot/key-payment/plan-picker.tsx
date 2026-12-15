@@ -10,8 +10,8 @@ import { KeyRoundIcon, TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 
 import { countLabel } from "@/lib/format";
-import type { KeyOrder, TradebotConfig } from "../types";
-import { keysFor } from "../types";
+
+import { type KeyOrder, keysFor, type TradebotConfig } from "../types";
 import { KeyCard } from "./key-card";
 import { closedNotice, monthsValid, planSavings } from "./view";
 
@@ -36,7 +36,7 @@ export function PlanPicker({
 
 	return (
 		<KeyCard
-			description="Send Mann Co. Supply Crate Keys to our trade bot — Titan Plus is activated automatically once the trade completes."
+			description="Send Mann Co. Supply Crate Keys to our trade bot — Titan+ is activated automatically once the trade completes."
 			footer={
 				<Button disabled={!valid || creating} onClick={() => onCreate(months)}>
 					{creating ? <Spinner /> : <KeyRoundIcon />}
@@ -64,7 +64,7 @@ export function PlanPicker({
 					{config.plans.map((plan) => (
 						<button
 							className={cn(
-								"hover:bg-muted/50 rounded-lg border p-3 text-left transition-colors",
+								"rounded-lg border p-3 text-left transition-colors hover:bg-muted/50",
 								months === plan.months && "border-foreground bg-muted/40"
 							)}
 							key={plan.months}
@@ -78,7 +78,7 @@ export function PlanPicker({
 								{countLabel(plan.keys, "key")}
 							</p>
 							{planSavings(config, plan) > 0 ? (
-								<p className="text-success mt-1 text-xs">
+								<p className="mt-1 text-success text-xs">
 									Save {countLabel(planSavings(config, plan), "key")}
 								</p>
 							) : null}

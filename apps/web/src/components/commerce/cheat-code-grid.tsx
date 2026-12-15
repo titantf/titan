@@ -9,10 +9,10 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { Num } from "@/components/core/num";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { SAMPLE_GIFT_SHOP } from "./commerce-sample";
@@ -87,7 +87,7 @@ export function CheatCodeGrid() {
 										size="sm"
 										variant="secondary"
 									>
-										{formatNumber(item.price)} gems
+										<Num value={item.price} /> gems
 									</Button>
 								}
 								item={item}

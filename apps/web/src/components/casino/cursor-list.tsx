@@ -8,9 +8,9 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import type { QueryKey } from "@tanstack/react-query";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { type QueryKey, useInfiniteQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { MoreSkeleton } from "@/components/site/load-more";
 
 import { QueryView } from "@/components/site/query-state";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
@@ -120,21 +120,17 @@ export function CursorList<T>({
 			{(value, isSample) => (
 				<div className="space-y-3">
 					{children(value)}
-					{!isSample && (query.hasNextPage || query.isFetchNextPageError) ? (
+					{!isSample && query.isFetchingNextPage ? <MoreSkeleton /> : null}
+					{!(isSample || query.isFetchingNextPage) &&
+					(query.hasNextPage || query.isFetchNextPageError) ? (
 						<Button
 							className="w-full"
-							disabled={query.isFetchingNextPage}
 							onClick={() => query.fetchNextPage()}
 							variant="outline"
 						>
-							{(() => {
-								if (query.isFetchingNextPage) {
-									return "Loading…";
-								}
-								return query.isFetchNextPageError
-									? "Couldn't load more. Retry"
-									: "Load more";
-							})()}
+							{query.isFetchNextPageError
+								? "Couldn't load more. Retry"
+								: "Load more"}
 						</Button>
 					) : null}
 				</div>

@@ -8,23 +8,31 @@
 // snapshot fetched before `session.start` applied is refetched. A `dev`
 // server never serves players outside its dev list: their private sections
 // are `{ error: "DEV_SERVER_RESTRICTED" }` (also without a profile), so the
-// plugin can tell "not allowed here" from "no answer".
+// plugin can tell "not allowed here" from "no answer". A section with a
+// `fixedFor` body for the calling server (registry.ts) gets that body instead,
+// on every tier and without presence (the casino gate's "no casino on this
+// server" on a community server).
 
 import { createHash } from "node:crypto";
 import { DomainError } from "@hype/contracts/errors";
-import type { FlatValues, SnapshotResponse } from "@hype/game-contract";
+
 import {
 	DEV_RESTRICTED_ERROR,
+	type FlatValues,
 	LIMITS,
 	SECTION_ERROR,
+	type SnapshotResponse,
 } from "@hype/game-contract";
 
 import { flatValue } from "./hot-values";
 import { logGameError } from "./log";
 import { findGameProfile } from "./players";
 import { presentOnServer, privateReadsAllowed } from "./presence";
-import type { RegisteredSection } from "./registry";
-import { getSnapshotSection, registeredSnapshotSections } from "./registry";
+import {
+	getSnapshotSection,
+	type RegisteredSection,
+	registeredSnapshotSections,
+} from "./registry";
 import { getRevs, ZERO_REV } from "./revs";
 import { steamIdAllowed } from "./trust";
 import type { GameServerCtx, ObjectId } from "./types";
@@ -122,6 +130,21 @@ export interface SnapshotResult {
 	etag: string | null;
 }
 
+/** The `fixedFor` bodies the calling server gets instead of loading (registry.ts). */
+function fixedBodies(
+	providers: readonly RegisteredSection[],
+	server: GameServerCtx
+): Map<string, unknown> {
+	const out = new Map<string, unknown>();
+	for (const p of providers) {
+		const body = p.fixedFor?.(server);
+		if (body !== undefined) {
+			out.set(p.name, body);
+		}
+	}
+	return out;
+}
+
 /** Only the private stubs of a player this dev server does not serve. */
 function restrictedSnapshot(
 	providers: readonly RegisteredSection[],
@@ -150,6 +173,33 @@ function restrictedSnapshot(
  * `null` when the player has no profile yet (never connected), unless this
  * is a dev server that does not serve them (restricted stubs instead).
  */
+function resolveProviders(
+	requested: readonly string[] | null
+): RegisteredSection[] {
+	if (!requested?.length) {
+		return registeredSnapshotSections();
+	}
+	return requested.map((name) => {
+		const p = getSnapshotSection(name);
+		if (!p) {
+			throw new UnknownSection(name);
+		}
+		return p;
+	});
+}
+
+const isSuspendedBanLookup = (
+	server: GameServerCtx,
+	canPrivate: boolean,
+	restricted: boolean,
+	providers: readonly RegisteredSection[]
+): boolean =>
+	server.suspended &&
+	canPrivate &&
+	!restricted &&
+	providers.length === 1 &&
+	providers[0]?.name === "bans";
+
 export async function buildSnapshot(
 	server: GameServerCtx,
 	steamId: string,
@@ -161,54 +211,58 @@ export async function buildSnapshot(
 ): Promise<SnapshotResult | null> {
 	const now = options.now ?? new Date();
 	const log = options.log ?? logGameError;
-	let providers: RegisteredSection[];
-	if (requested && requested.length > 0) {
-		providers = requested.map((name) => {
-			const p = getSnapshotSection(name);
-			if (!p) {
-				throw new UnknownSection(name);
-			}
-			return p;
-		});
-	} else {
-		providers = registeredSnapshotSections();
-	}
+	const providers = resolveProviders(requested);
 	const canPrivate = privateReadsAllowed(server);
 	const restricted = !steamIdAllowed(server, steamId);
+	// While a server token is suspended, session.start is blocked, so newly
+	// joining players have no presence row (and first-time visitors have no
+	// profile yet). Ban-only lookups still answer so banned players are refused.
+	const suspendedBanLookup = isSuspendedBanLookup(
+		server,
+		canPrivate,
+		restricted,
+		providers
+	);
 	// Profile, presence and revs do not depend on each other: one round trip.
 	// Revs are still read before any section loads, so a section changed while
 	// it loads carries an older rev and is refetched (never stale content under
 	// a new rev).
 	const [profile, presentIds, revsBySteamId] = await Promise.all([
 		findGameProfile(steamId),
-		canPrivate
+		canPrivate && !suspendedBanLookup
 			? presentOnServer(server._id, [steamId], now)
 			: Promise.resolve(new Set<string>()),
 		getRevs([steamId]),
 	]);
-	if (!profile) {
+	if (!(profile || suspendedBanLookup)) {
 		return restricted ? restrictedSnapshot(providers, steamId, now) : null;
 	}
 	const present = canPrivate && presentIds.has(steamId);
+	const fixed = fixedBodies(providers, server);
 	const visible = providers.filter(
-		(p) => p.visibility === "public" || canPrivate || restricted
+		(p) =>
+			p.visibility === "public" || canPrivate || restricted || fixed.has(p.name)
 	);
 	const stored = revsBySteamId[steamId] ?? {};
 	const ctx = {
 		profile,
 		steamId,
-		userId: (profile.userId as ObjectId | undefined) ?? null,
+		userId: (profile?.userId as ObjectId | undefined) ?? null,
 	};
 	let failed = false;
 	const loaded = await Promise.all(
 		visible.map(async (p) => {
-			if (p.visibility === "private" && (restricted || !present)) {
+			const own = fixed.has(p.name);
+			const allowPrivate = present || own || suspendedBanLookup;
+			if (p.visibility === "private" && (restricted || !allowPrivate)) {
 				failed = true;
 				const error = restricted ? DEV_RESTRICTED_ERROR : NOT_PRESENT_ERROR;
 				return [p.name, { error }] as const;
 			}
 			try {
-				const raw = await withTimeout(p.load(ctx), LIMITS.sectionTimeoutMs);
+				const raw = own
+					? fixed.get(p.name)
+					: await withTimeout(p.load(ctx), LIMITS.sectionTimeoutMs);
 				const parsed = p.schema.safeParse(raw);
 				if (!parsed.success) {
 					throw parsed.error;
@@ -230,7 +284,8 @@ export async function buildSnapshot(
 			flat[name] = flatten(body, name);
 		}
 	}
-	const etag = failed ? null : weakEtag({ revs, sections });
+	const etag =
+		failed || suspendedBanLookup ? null : weakEtag({ revs, sections });
 	return {
 		body: {
 			flat,
@@ -238,7 +293,7 @@ export async function buildSnapshot(
 			sections,
 			serverTime: Math.floor(now.getTime() / 1000),
 			steamId,
-			userId: profile.userId ? String(profile.userId) : null,
+			userId: profile?.userId ? String(profile.userId) : null,
 		},
 		etag,
 	};
@@ -258,8 +313,10 @@ export async function revsForServer(
 	const ids = [...present];
 	const revs = await getRevs(ids);
 	const canPrivate = privateReadsAllowed(server);
-	const names = registeredSnapshotSections()
-		.filter((p) => p.visibility === "public" || canPrivate)
+	const providers = registeredSnapshotSections();
+	const fixed = fixedBodies(providers, server);
+	const names = providers
+		.filter((p) => p.visibility === "public" || canPrivate || fixed.has(p.name))
 		.map((p) => p.name);
 	return Object.fromEntries(
 		ids.map((id) => {

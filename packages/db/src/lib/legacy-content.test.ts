@@ -2,6 +2,7 @@
 // in social_posts) come out clean; new posts and fixed posts never change.
 import { describe, expect, test } from "bun:test";
 import {
+	cleanLegacyText,
 	fixLegacyText,
 	hasRawLegacyText,
 	legacyAwareText,
@@ -101,6 +102,40 @@ describe("legacyAwareText", () => {
 			expect(hasRawLegacyText({ message })).toBe(false);
 		}
 		expect(legacyAwareText({})).toBe("");
+	});
+});
+
+describe("cleanLegacyText (escapes left after the one unescape)", () => {
+	test("text line breaks and quotes become the real characters", () => {
+		expect(cleanLegacyText("GG everyone!\\nSee you\\r\\nnext wipe")).toBe(
+			"GG everyone!\nSee you\nnext wipe"
+		);
+		expect(cleanLegacyText("He said \\\"gg ez\\\" and \\'left\\'")).toBe(
+			"He said \"gg ez\" and 'left'"
+		);
+	});
+
+	test("HTML entities are decoded once", () => {
+		expect(
+			cleanLegacyText("&quot;Strange&quot; don&#039;t &gt;:( &amp;lt;b&amp;gt;")
+		).toBe('"Strange" don\'t >:( &lt;b&gt;');
+	});
+
+	test("code and Windows paths keep their backslashes", () => {
+		expect(cleanLegacyText("Path: C:\\new\\folder")).toBe(
+			"Path: C:\\new\\folder"
+		);
+		expect(cleanLegacyText("use `a\\nb` here\\nok")).toBe(
+			"use `a\\nb` here\nok"
+		);
+	});
+
+	test("legacy rows are cleaned, new posts are not", () => {
+		const raw = 'line\\\\nnext \\\\\\"quoted\\\\\\" &quot;x&quot;';
+		expect(legacyAwareText({ legacyId: 7, message: raw })).toBe(
+			'line\nnext "quoted" "x"'
+		);
+		expect(legacyAwareText({ message: raw })).toBe(raw);
 	});
 });
 

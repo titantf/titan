@@ -14,8 +14,7 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ShieldAlertIcon } from "lucide-react";
-import type { FormEvent } from "react";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
@@ -154,7 +153,7 @@ export function TitaniumForm({
 							<div className="max-h-80 space-y-3 overflow-y-auto">
 								{[...groups.entries()].map(([group, rows]) => (
 									<div key={group}>
-										<p className="text-muted-foreground mb-1 text-xs uppercase">
+										<p className="mb-1 text-muted-foreground text-xs uppercase">
 											{group}
 										</p>
 										<div className="flex flex-wrap gap-2">

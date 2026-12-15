@@ -5,8 +5,7 @@ import {
 	restockContracts,
 } from "../services/progression/contracts";
 import { runSeasonRollover } from "../services/progression/seasons/freeze";
-import type { Job } from "./types";
-import { defineJob } from "./types";
+import { defineJob, type Job } from "./types";
 
 /**
  * Legacy: dailyjobs.php (cron with a hardcoded GET key; `?new` restocked only

@@ -26,11 +26,12 @@ import { pingTarget } from "./servers-limits";
 import { PROFILE_COMMENT_MAX_LENGTH as socialProfileComment } from "./social";
 import { PROFILE_COMMENT_MAX_LENGTH } from "./social-limits";
 
-const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"(?<spec>[^"]+)";/gmu;
+const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
 
 describe("zod-free contract entry points", () => {
 	for (const file of [
 		"chat-limits.ts",
+		"collector-levels.ts",
 		"colour-codes.ts",
 		"contract-time.ts",
 		"creator-limits.ts",

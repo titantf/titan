@@ -23,6 +23,13 @@ COPY . .
 RUN bun install --frozen-lockfile --ignore-scripts --filter server
 WORKDIR /repo/apps/server
 RUN bun run env:generate && bun run build
+# What the image is built from (images/hype.sh passes them; scripts/build-info):
+# full commit sha, its build number (commits it contains) and the GitHub repo.
+ARG HYPE_COMMIT=
+ARG HYPE_BUILD=
+ARG HYPE_SOURCE=
+# build-info.json: answered at GET /api/version.
+RUN bun ../../scripts/build-info/write.ts server build-info.json
 
 FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS deps
 WORKDIR /repo
@@ -44,7 +51,13 @@ COPY --chown=root:root --chmod=755 docker/env-from-files.sh /usr/local/bin/env-f
 COPY --from=deps --chown=root:root /repo/node_modules /app/node_modules
 COPY --from=deps --chown=root:root /repo/apps/server/node_modules /app/apps/server/node_modules
 COPY --from=build --chown=root:root /repo/apps/server/package.json /repo/apps/server/.env.schema /app/apps/server/
+# GET /api/version reads it from the working directory (scripts/build-info).
+COPY --from=build --chown=root:root /repo/apps/server/build-info.json /app/apps/server/
 COPY --from=build --chown=root:root /repo/apps/server/dist /app/apps/server/dist
+# The hat-on-avatar picture of the birthday email is drawn from the site art
+# (hat-avatar-render.ts reads apps/web/public next to the server).
+COPY --from=build --chown=root:root /repo/apps/web/public/email/hat-*.png /app/apps/web/public/email/
+COPY --from=build --chown=root:root /repo/apps/web/public/avatars/class/sniper.svg /app/apps/web/public/avatars/class/sniper.svg
 # varlock resolves .env.schema from the working directory: keep this.
 WORKDIR /app/apps/server
 USER hype

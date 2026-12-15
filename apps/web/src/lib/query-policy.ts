@@ -20,6 +20,13 @@ export const ECONOMY_QUERY_KEYS: readonly QueryKey[] = [
 ];
 
 const MAX_QUERY_RETRIES = 2;
+/**
+ * A 502 or 504 comes from the proxy, never from the API: the site is being
+ * switched to a new version (about 20 s) or restarted. Five retries wait
+ * 1 + 2 + 4 + 8 + 16 = 31 s, long enough to ride out a deploy.
+ */
+const MAX_GATEWAY_RETRIES = 5;
+const GATEWAY_STATUSES: ReadonlySet<number> = new Set([502, 504]);
 /** An automatic retry waits at most this long; a longer Retry-After is left to the next poll / the user. */
 const MAX_AUTO_RETRY_WAIT_MS = 10_000;
 /** Polling never backs off further than this. */
@@ -29,11 +36,14 @@ const retryAfterOf = (error: unknown): number | undefined =>
 	error instanceof ApiError ? error.retryAfterMs : undefined;
 
 /**
- * Reads retry network errors and 5xx twice; 4xx answers (429 included) are
- * final, and so is a 5xx whose Retry-After is longer than a retry would wait.
+ * Reads retry network errors and 5xx twice, and a proxy's 502/504 five
+ * times (a deploy); 4xx answers (429 included) are final, and so is a 5xx
+ * whose Retry-After is longer than a retry would wait.
  */
 export function shouldRetryQuery(failureCount: number, error: unknown) {
-	if (failureCount >= MAX_QUERY_RETRIES) {
+	const gateway =
+		error instanceof ApiError && GATEWAY_STATUSES.has(error.status);
+	if (failureCount >= (gateway ? MAX_GATEWAY_RETRIES : MAX_QUERY_RETRIES)) {
 		return false;
 	}
 	if (error instanceof ApiError && error.status < 500) {

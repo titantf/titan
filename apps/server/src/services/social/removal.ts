@@ -3,12 +3,11 @@
 // wall comments delete in ./comments and ./wall with the same options.
 import { DELETED, mongoose, PostModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import type { StaffActor } from "../admin/logs";
-import { logStaffAction } from "../admin/logs";
+
+import { logStaffAction, type StaffActor } from "../admin/logs";
 import { SocialError, socialForbidden, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
-import type { Viewer } from "./viewer";
-import { isModerator } from "./viewer";
+import { isModerator, type Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
 

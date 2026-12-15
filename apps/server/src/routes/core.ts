@@ -3,16 +3,24 @@
 import type { Me } from "@hype/contracts/core";
 import { NotificationModel } from "@hype/db";
 import { CURRENCY_FIELDS } from "@hype/db/lib/wallet";
-import type { Context } from "hono";
-import { Hono } from "hono";
-import type { AppEnv, ProfileDoc } from "../lib/http";
-import { currentUser, requireUser } from "../lib/http";
+import { type Context, Hono } from "hono";
+
+import {
+	type AppEnv,
+	currentUser,
+	type ProfileDoc,
+	requireUser,
+} from "../lib/http";
 import { describe } from "../lib/route-meta";
 import { toMeProfileDto } from "../services/core/dto";
 import { calculateLevel } from "../services/core/level";
+import { seenBadgesOf } from "../services/core/seen-badges";
 import { isPlus } from "../services/core/settings";
 import { accountDataRoutes } from "./core/account-data";
+import { ageRoutes, ageStatusOf } from "./core/age";
 import { clientErrorRoutes } from "./core/client-errors";
+import { emailSettingsRoutes, emailUnsubscribeRoutes } from "./core/email";
+import { emailHatRoutes } from "./core/email-hat";
 import { flagsRoutes } from "./core/flags";
 import { homeRoutes } from "./core/home";
 import { legacyLinkRoutes } from "./core/legacy-links";
@@ -21,6 +29,7 @@ import { notificationPrefsRoutes, pushTokenRoutes } from "./core/push";
 import { referralsRoutes } from "./core/referrals";
 import { meResponse } from "./core/schemas";
 import { searchRoutes } from "./core/search";
+import { seenBadgesRoutes } from "./core/seen-badges";
 import { sessionsRoutes } from "./core/sessions";
 import { settingsRoutes } from "./core/settings";
 
@@ -42,10 +51,12 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		}),
 	]);
 	return {
+		age: ageStatusOf(user),
 		balances: balancesOf(profile),
 		level: calculateLevel(profile?.score ?? 0),
 		plus: isPlus(profile, user.role),
 		profile: profile ? toMeProfileDto(profile) : null,
+		seenBadges: seenBadgesOf(profile),
 		unreadNotifications,
 		unviewedNotifications,
 		user: {
@@ -81,10 +92,15 @@ export const coreRoutes = new Hono<AppEnv>()
 		}),
 		async (c) => c.json(c.get("user") ? await meDto(c) : null)
 	)
+	.route("/age", ageRoutes)
 	.route("/notifications", notificationsRoutes)
 	.route("/push-tokens", pushTokenRoutes)
 	.route("/settings/notifications", notificationPrefsRoutes)
+	.route("/settings/email", emailSettingsRoutes)
+	.route("/email", emailUnsubscribeRoutes)
+	.route("/email", emailHatRoutes)
 	.route("/settings", settingsRoutes)
+	.route("/seen-badges", seenBadgesRoutes)
 	.route("/sessions", sessionsRoutes)
 	.route("/account", accountDataRoutes)
 	.route("/referrals", referralsRoutes)

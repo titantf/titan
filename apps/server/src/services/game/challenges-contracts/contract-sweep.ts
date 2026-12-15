@@ -9,8 +9,7 @@
 // Each run is claimed with a conditional update in its own transaction, so a
 // concurrent or repeated sweep never charges twice.
 import { CONTRACT_GRACE_SECONDS } from "@hype/contracts/contract-time";
-import type { mongoose } from "@hype/db";
-import { ContractRunModel, NotificationModel } from "@hype/db";
+import { ContractRunModel, type mongoose, NotificationModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { debit, getBalances, InsufficientFunds } from "@hype/db/lib/wallet";
 import {
@@ -19,8 +18,12 @@ import {
 } from "@hype/game-contract";
 
 import { releasePlayerSlots } from "../../player-contracts/slots";
-import type { ContractInfo } from "./contract-info";
-import { categoryOf, contractInfos, runClock } from "./contract-info";
+import {
+	type ContractInfo,
+	categoryOf,
+	contractInfos,
+	runClock,
+} from "./contract-info";
 
 type Id = mongoose.Types.ObjectId;
 

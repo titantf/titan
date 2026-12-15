@@ -22,6 +22,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { EffectPreview } from "@/components/items/effect-preview";
 import {
 	itemKindLabel,
@@ -31,7 +32,6 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatCredits } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 
@@ -128,6 +128,8 @@ export function ItemDialog({
 									effect={item.effect}
 									image={item.image}
 									name={plainText(item.name)}
+									// The dialog already shows this item in full: no preview card.
+									preview={null}
 									quality={item.quality}
 									type={item.type}
 								/>
@@ -135,7 +137,7 @@ export function ItemDialog({
 							<EffectPreview item={{ fn: item.effect, type: item.type }} />
 							<Variants onSelect={onSelect} variants={item.variants} />
 							{item.description ? (
-								<p className="text-muted-foreground text-sm whitespace-pre-line">
+								<p className="whitespace-pre-line text-muted-foreground text-sm">
 									{item.description}
 								</p>
 							) : null}
@@ -160,7 +162,7 @@ export function ItemDialog({
 										variant="outline"
 									>
 										<ArrowLeftRightIcon />
-										Marketplace
+										Market
 									</Button>
 									<PreviewButton item={item} />
 								</div>
@@ -213,7 +215,7 @@ function Variants({
 						<QualityTag quality={v.quality} />
 						<CreditsIcon className="size-3" />
 						<span className="tabular-nums">
-							{formatCredits(v.salePrice)}
+							<Credits cents={v.salePrice} />
 							<span className="sr-only"> credits</span>
 						</span>
 					</button>
@@ -300,7 +302,7 @@ function ItemActions({
 				<ShoppingCartIcon />
 				{affordable ? "Buy now" : "Not enough credits"} ·
 				<CreditsIcon className="size-3.5" />
-				{formatCredits(item.salePrice)}
+				<Credits cents={item.salePrice} />
 			</Button>
 		</div>
 	);

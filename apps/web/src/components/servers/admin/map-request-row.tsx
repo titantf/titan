@@ -10,8 +10,7 @@ import { ExternalLinkIcon } from "lucide-react";
 
 import { Person } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
-import type { Tone } from "@/components/admin/kit/status-pill";
-import { StatusPill } from "@/components/admin/kit/status-pill";
+import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 
 import { STATUS_LABEL } from "./map-request-filters";
 
@@ -100,7 +99,7 @@ export function MapRequestRow({
 }) {
 	const reviewed = request.status !== "open" && request.reviewer;
 	return (
-		<li className="even:bg-tint flex flex-col gap-4 p-4 md:flex-row md:items-start md:gap-6 md:p-5">
+		<li className="flex flex-col gap-4 p-4 even:bg-tint md:flex-row md:items-start md:gap-6 md:p-5">
 			<div className="min-w-0 flex-1 space-y-2">
 				<div className="flex flex-wrap items-center gap-2">
 					<StatusPill tone={TYPE_TONE[request.type] ?? "neutral"}>
@@ -110,12 +109,12 @@ export function MapRequestRow({
 						{STATUS_LABEL[request.status]}
 					</StatusPill>
 				</div>
-				<h2 className="text-lg leading-snug font-semibold break-all tabular-nums">
+				<h2 className="break-all font-semibold text-lg tabular-nums leading-snug">
 					{request.mapName}
 				</h2>
 				{request.link ? (
 					<a
-						className="text-brand-text flex max-w-full items-center gap-1.5 text-sm underline-offset-4 hover:underline"
+						className="flex max-w-full items-center gap-1.5 text-brand-text text-sm underline-offset-4 hover:underline"
 						href={request.link}
 						rel="noopener noreferrer nofollow"
 						target="_blank"
@@ -125,22 +124,22 @@ export function MapRequestRow({
 						<span className="sr-only">(opens in a new tab)</span>
 					</a>
 				) : null}
-				<p className="text-sm break-words whitespace-pre-line">
+				<p className="whitespace-pre-line break-words text-sm">
 					{request.reason}
 				</p>
 				{reviewed ? (
-					<div className="bg-tint space-y-1 rounded-lg p-3 text-sm">
-						<div className="text-muted-foreground flex flex-wrap items-baseline gap-x-2">
+					<div className="space-y-1 rounded-lg bg-tint p-3 text-sm">
+						<div className="flex flex-wrap items-baseline gap-x-2 text-muted-foreground">
 							<span>
 								{STATUS_LABEL[request.status]} by{" "}
-								<span className="text-foreground font-medium">
+								<span className="font-medium text-foreground">
 									{request.reviewer?.name}
 								</span>
 							</span>
 							<StaffTime date={request.reviewedAt} empty="" relative={false} />
 						</div>
 						{request.reviewNote ? (
-							<p className="break-words whitespace-pre-line">
+							<p className="whitespace-pre-line break-words">
 								<span className="text-muted-foreground">
 									Note to the player:{" "}
 								</span>

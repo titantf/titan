@@ -1,4 +1,5 @@
 // Supply Store: document shapes, the derived offer state and the DTOs.
+
 import type {
 	SupplyAdminOffer,
 	SupplyAdminOrder,
@@ -10,8 +11,9 @@ import type {
 	SupplyPlayer,
 } from "@hype/contracts/supply";
 import { ProfileModel, StoreItemModel } from "@hype/db";
-import type { StoreItemLean } from "../items";
-import { cleanItemName } from "../items";
+import { isoOrNull } from "@hype/db/lib/created-at";
+
+import { cleanItemName, type StoreItemLean } from "../items";
 import type { ObjectId } from "../types";
 
 export type Id = string | ObjectId;
@@ -67,9 +69,6 @@ export interface OrderLean {
 	stockTaken?: boolean | null;
 	title?: string | null;
 }
-
-const iso = (date: Date | null | undefined): string | null =>
-	date ? new Date(date).toISOString() : null;
 
 /** True when the offer sells a counted number of units. */
 export const isLimited = (offer: Pick<OfferLean, "stockTotal">): boolean =>
@@ -132,14 +131,14 @@ export function toOfferDto(
 		bought,
 		currency: offer.currency,
 		deliveryHours: offer.deliveryHours,
-		endsAt: iso(offer.endsAt),
+		endsAt: isoOrNull(offer.endsAt),
 		exclusive: Boolean(offer.exclusive),
 		id: String(offer._id),
 		items: offer.items.map((l) => toLine(items.get(String(l.itemId)), l)),
 		perPlayerLimit: offer.perPlayerLimit ?? null,
 		pitch: offer.pitch ?? "",
 		price: offer.price,
-		soldOutAt: iso(offer.soldOutAt),
+		soldOutAt: isoOrNull(offer.soldOutAt),
 		sort: offer.sort ?? 0,
 		startsAt: new Date(offer.startsAt).toISOString(),
 		state: offerState(offer, now),
@@ -222,10 +221,10 @@ export function toOrderDto(
 		closedAt:
 			order.status === "queued" || order.status === "delivered"
 				? null
-				: iso(closedAt),
+				: isoOrNull(closedAt),
 		currency: order.currency,
 		deliverAt: new Date(order.deliverAt).toISOString(),
-		deliveredAt: iso(order.deliveredAt),
+		deliveredAt: isoOrNull(order.deliveredAt),
 		id: String(order._id),
 		items: order.items.map((l) => ({
 			id: String(l.itemId),
@@ -253,7 +252,7 @@ export const toAdminOrderDto = (
 ): SupplyAdminOrder => ({
 	...toOrderDto(order, players),
 	buyer: players.get(String(order.buyerId)) ?? unknownPlayer(order.buyerId),
-	handledAt: iso(order.handledAt),
+	handledAt: isoOrNull(order.handledAt),
 	reason: order.reason ?? "",
 });
 

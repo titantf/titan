@@ -2,6 +2,7 @@
 
 import type { DiscordChannelOption } from "@hype/contracts/admin";
 import { Button } from "@hype/ui/components/button";
+import { ColorPicker } from "@hype/ui/components/color-picker";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Textarea } from "@hype/ui/components/textarea";
@@ -13,7 +14,7 @@ import { toast } from "@/lib/toast";
 import { errorMessage } from "./shared";
 import { SimpleSelect } from "./simple-select";
 
-const HEX = /^#[0-9a-f]{6}$/iu;
+const HEX = /^#[0-9a-f]{6}$/i;
 
 const randomHex = () =>
 	`#${Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) =>
@@ -66,7 +67,7 @@ export function DiscordForm({
 
 	return (
 		<div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-			<div className="bg-card space-y-4 rounded-xl p-4">
+			<div className="space-y-4 rounded-xl bg-card p-4">
 				<div className="grid gap-4 md:grid-cols-2">
 					<Field>
 						<FieldLabel htmlFor="dc-channel">Channel *</FieldLabel>
@@ -83,11 +84,10 @@ export function DiscordForm({
 					<Field>
 						<FieldLabel htmlFor="dc-color">Colour *</FieldLabel>
 						<div className="flex gap-2">
-							<input
-								aria-label="Pick colour"
-								className="h-8 w-10 cursor-pointer rounded-md bg-transparent"
-								onChange={(e) => setColor(e.target.value)}
-								type="color"
+							<ColorPicker
+								className="w-10"
+								label="Colour"
+								onValueChange={setColor}
 								value={HEX.test(color) ? color : "#000000"}
 							/>
 							<Input
@@ -165,10 +165,10 @@ export function DiscordForm({
 						style={{ borderLeftColor: HEX.test(color) ? color : undefined }}
 					>
 						<div className="min-w-0 flex-1 space-y-1">
-							<div className="text-sm font-semibold break-words">
+							<div className="break-words font-semibold text-sm">
 								{title || "Title"}
 							</div>
-							<div className="text-xs break-words whitespace-pre-wrap text-neutral-300">
+							<div className="whitespace-pre-wrap break-words text-neutral-300 text-xs">
 								{message || "Message"}
 							</div>
 						</div>

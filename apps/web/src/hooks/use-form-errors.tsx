@@ -1,8 +1,7 @@
 "use client";
 
 import { FieldError } from "@hype/ui/components/field";
-import type { FormEvent, ReactNode } from "react";
-import { useCallback, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useState } from "react";
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -11,7 +10,7 @@ const isControl = (el: Element): el is Control =>
 	el instanceof HTMLSelectElement ||
 	el instanceof HTMLTextAreaElement;
 
-const REQUIRED_MARK = /\s*\*\s*$/u;
+const REQUIRED_MARK = /\s*\*\s*$/;
 
 /** The visible label of a control (for the error summary). */
 function fieldName(el: Control): string {
@@ -112,7 +111,6 @@ export function useFormErrors(): FormErrors {
 		for (const [id, message] of Object.entries(extra)) {
 			if (message && !next[id]) {
 				next[id] = message;
-				// biome-ignore lint/style/useDomQuerySelector: the id is data, and getElementById needs no CSS escaping for it
 				const el = form.ownerDocument.getElementById(id);
 				names[id] = el && isControl(el) ? fieldName(el) : id;
 				first ??= el;

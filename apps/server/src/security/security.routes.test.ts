@@ -17,8 +17,7 @@ import {
 
 import { clearTestDatabase, resetTestDatabase } from "../testing/db";
 import { captureDiscordWebhooks } from "../testing/discord-webhooks";
-import type { SessionUser } from "../testing/session-users";
-import { sessionUserFactory } from "../testing/session-users";
+import { type SessionUser, sessionUserFactory } from "../testing/session-users";
 import { loadTestApp } from "../testing/test-app";
 import { createTestClient } from "../testing/test-client";
 
@@ -184,7 +183,7 @@ describe("activity relay carries no raw user Markdown (security-discord-activity
 		const relay = posted.find((p) => p.url.includes("/activity"));
 		expect(relay?.body.allowed_mentions).toEqual({ parse: [] });
 		expect(String(relay?.body.content)).toMatch(
-			new RegExp(`^New Post https?://\\S+/activity/${postId}$`, "u")
+			new RegExp(`^New Post https?://\\S+/activity/${postId}$`)
 		);
 		expect(String(relay?.body.content)).not.toContain("evil");
 		expect(String(relay?.body.content)).not.toContain("Staff");

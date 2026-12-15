@@ -39,7 +39,7 @@ export function PageHeader({
 					<h1 className={TITLE}>{title}</h1>
 				)}
 				{description ? (
-					<p className="text-muted-foreground max-w-prose text-[15px]">
+					<p className="max-w-prose text-[15px] text-muted-foreground">
 						{description}
 					</p>
 				) : null}
@@ -71,7 +71,10 @@ export const PAGE_FLUSH = { "data-page-flush": "" } as const;
 /** The layout's page top from `md` only: a scene that bleeds on a phone. */
 export const PAGE_TOP_DESKTOP = "md:pt-(--page-top)";
 
-/** Centered page container used by (site) pages. */
+/**
+ * Centered page container used by (site) pages. `data-page` lets "Full width"
+ * in Settings widen the wide ones (src/site-looks.css).
+ */
 export function PageContainer({
 	children,
 	className,
@@ -85,6 +88,7 @@ export function PageContainer({
 	return (
 		<div
 			className={cn("mx-auto w-full max-w-6xl px-4 pb-6 md:px-6", className)}
+			data-page=""
 			data-shell-wide={wide ? "" : undefined}
 		>
 			{children}

@@ -1,8 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useState } from "react";
-import { SETTINGS_TABS, SettingsNav } from "@/components/core/settings-nav";
+import { type ReactNode, useState } from "react";
+import {
+	SETTINGS_SUMMARY,
+	SETTINGS_TABS,
+	SettingsNav,
+	SettingsSubNav,
+} from "@/components/core/settings-nav";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { toast } from "@/lib/toast";
 
@@ -11,8 +15,8 @@ import type { RecoveryActions } from "./lost-phone";
 import { PreviewActions } from "./preview-actions";
 import { PreviewBar, PreviewSignIn } from "./preview-parts";
 import { recoveryRemovesAt } from "./prompt-state";
-import type { PreviewState } from "./sample-two-step";
 import {
+	type PreviewState,
 	SAMPLE_NEW_CODES,
 	SAMPLE_PLAYER,
 	SAMPLE_SETUP,
@@ -38,12 +42,10 @@ const TABS = SETTINGS_TABS.flatMap((tab) =>
 function SettingsFrame({ children }: { children: ReactNode }) {
 	return (
 		<PageContainer>
-			<PageHeader
-				description="Manage your profile, privacy, appearance, in-game preferences and devices."
-				title="Settings"
-			/>
+			<SettingsSubNav activeHref={SECURITY_HREF} tabs={TABS} />
+			<PageHeader description={SETTINGS_SUMMARY} title="Settings" />
 			<div className="grid grid-cols-1 gap-6 md:grid-cols-[180px_minmax(0,1fr)]">
-				<aside className="min-w-0 md:sticky md:top-16 md:self-start">
+				<aside className="hidden min-w-0 md:sticky md:top-16 md:block md:self-start">
 					<SettingsNav activeHref={SECURITY_HREF} tabs={TABS} />
 				</aside>
 				<div className="min-w-0 space-y-4">{children}</div>

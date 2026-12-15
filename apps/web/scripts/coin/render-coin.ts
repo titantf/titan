@@ -1,13 +1,13 @@
-// Renders the credits coin pictures from the 3D coin
-// (src/components/core/coin/coin-scene.js) into public/art/currency:
+// Renders the currency pictures (credits, luckycoins, gems) from the 3D
+// scene (src/components/core/coin/coin-scene.js) into public/art/currency:
 //
-//   credits.webp          512px still (the master; items use it too)
-//   credits-96.webp       96px still (CurrencyIcon, next to amounts)
-//   credits-spin-64.webp  one full turn, 36 frames of 64px (coin.css)
+//   <kind>.webp          512px still (the master; items use it too)
+//   <kind>-96.webp       96px still (CurrencyIcon, next to amounts)
+//   <kind>-spin-64.webp  one spin loop, 36 frames of 64px (coin.css)
 //
 //   bun apps/web/scripts/coin/render-coin.ts [--out dir]
 //
-// Run it after changing the coin's look (GOLD, the logo, the lighting) so
+// Run it after changing a look (GOLD, ENAMEL, GEM, a mark, the lighting) so
 // the small coins match the live one. It bundles render-coin-page.ts, opens
 // it in headless Chromium (Playwright's, `bunx playwright install chromium`
 // once) and writes the files it hands back. If the frame count changes,

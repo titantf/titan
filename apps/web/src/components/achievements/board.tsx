@@ -1,14 +1,14 @@
 "use client";
 
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
-import type { CSSProperties } from "react";
-import { useMemo, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
+import { Num } from "@/components/core/num";
 import { fmtDate } from "@/components/social/content-cards";
 import type { ProfileView } from "@/components/social/types";
-import { formatNumber } from "@/lib/format";
-import type { AchievementState } from "./catalog";
+import { formatNumber, formatNumberFull } from "@/lib/format";
 import {
 	ACHIEVEMENT_GROUPS,
+	type AchievementState,
 	achievementStates,
 	COIN_METALS,
 	COIN_TOTAL,
@@ -17,8 +17,7 @@ import {
 	taskText,
 } from "./catalog";
 import { AchievementCoin } from "./coin";
-import type { Service } from "./service";
-import { daysUntil, serviceOf, serviceTitle } from "./service";
+import { daysUntil, type Service, serviceOf, serviceTitle } from "./service";
 import { ServicePatch } from "./service-patch";
 import { useStruckToasts } from "./struck";
 
@@ -53,8 +52,8 @@ function countText(state: AchievementState, goal: number): string {
 	const { achievement, next, value } = state;
 	if (achievement.unit === "level") {
 		return next === null
-			? `Level ${formatNumber(value)}`
-			: `Level ${formatNumber(value)} of ${formatNumber(goal)}`;
+			? `Level ${formatNumberFull(value)}`
+			: `Level ${formatNumberFull(value)} of ${formatNumberFull(goal)}`;
 	}
 	if (next === null) {
 		return `${formatNumber(value)} ${achievement.unit}`;
@@ -78,17 +77,17 @@ function Card({ state }: { state: AchievementState }) {
 				<p className="ach-card-metal">
 					{metal ? metal.name : "Not struck yet"}
 				</p>
-				<h4 className="text-[15px] leading-tight font-bold">
+				<h4 className="font-bold text-[15px] leading-tight">
 					{achievement.name}
 				</h4>
-				<p className="text-muted-foreground text-[13px] leading-snug">
+				<p className="text-[13px] text-muted-foreground leading-snug">
 					{next === null
 						? `${taskText(achievement, top)}. Every metal struck.`
 						: `${taskText(achievement, goal)} for ${upcoming?.name}.`}
 				</p>
 				<Bar max={goal} tier={(upcoming ?? metal)?.id} value={value} />
 				<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-					<p className="text-muted-foreground text-[12px] tabular-nums">
+					<p className="text-[12px] text-muted-foreground tabular-nums">
 						{countText(state, goal)}
 					</p>
 					<ol aria-label="Goals" className="ach-ladder">
@@ -127,7 +126,7 @@ function ServiceLine({ service, own }: { service: Service; own: boolean }) {
 			{service.kind === "recruit"
 				? "The first patch"
 				: `The ${nextYear} year patch`}{" "}
-			arrives in {formatNumber(days)} {days === 1 ? "day" : "days"}.
+			arrives in <Num value={days} /> {days === 1 ? "day" : "days"}.
 		</p>
 	);
 }
@@ -147,7 +146,7 @@ function ServicePanel({ service, own }: { service: Service; own: boolean }) {
 			/>
 			<div className="ach-service-text">
 				<p className="ach-eyebrow">Years of service</p>
-				<h3 className="font-display text-[clamp(1.5rem,5vw,2rem)] leading-none font-extrabold uppercase">
+				<h3 className="font-display font-extrabold text-[clamp(1.5rem,5vw,2rem)] uppercase leading-none">
 					{serviceTitle(service)}
 				</h3>
 				<ServiceLine own={own} service={service} />
@@ -200,18 +199,20 @@ export function AchievementsBoard({ profile }: { profile: ProfileView }) {
 			<header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
 				<div className="max-w-md space-y-1.5">
 					<p className="ach-eyebrow">Service record</p>
-					<h3 className="font-display text-[clamp(1.5rem,5vw,2rem)] leading-none font-extrabold uppercase">
+					<h3 className="font-display font-extrabold text-[clamp(1.5rem,5vw,2rem)] uppercase leading-none">
 						Achievements
 					</h3>
-					<p className="text-muted-foreground text-[14px]">
+					<p className="text-[14px] text-muted-foreground">
 						Every feat is a coin. Reach its first goal and it is struck in
 						Bronze, then again in Silver, Gold and Australium.
 					</p>
 				</div>
 				<div className="ach-tally">
 					<p className="text-sm">
-						<b className="font-display text-2xl font-extrabold">{coins}</b> of{" "}
-						{COIN_TOTAL} coins struck
+						<b className="font-display font-extrabold text-2xl">
+							<Num value={coins} />
+						</b>{" "}
+						of {COIN_TOTAL} coins struck
 					</p>
 					<Bar max={COIN_TOTAL} value={coins} />
 					<ul className="flex flex-wrap gap-x-4 gap-y-1">
@@ -237,7 +238,7 @@ export function AchievementsBoard({ profile }: { profile: ProfileView }) {
 			</Tabs>
 
 			{none ? (
-				<p className="text-muted-foreground rounded-2xl border border-dashed px-4 py-10 text-center text-sm">
+				<p className="rounded-2xl border border-dashed px-4 py-10 text-center text-muted-foreground text-sm">
 					{filter === "struck"
 						? "No coins struck yet. The first goals are close."
 						: "Every coin is struck in Australium. Nothing left to do here."}
@@ -253,12 +254,12 @@ export function AchievementsBoard({ profile }: { profile: ProfileView }) {
 				return (
 					<section aria-label={group.name} className="space-y-3" key={group.id}>
 						<div className="flex items-baseline justify-between gap-3 border-b pb-2">
-							<h4 className="text-base font-bold">{group.name}</h4>
+							<h4 className="font-bold text-base">{group.name}</h4>
 							<p className="text-muted-foreground text-xs tabular-nums">
 								{coinCount(all)} of {all.length * COIN_METALS.length} coins
 							</p>
 						</div>
-						<p className="text-muted-foreground text-[13px]">{group.blurb}</p>
+						<p className="text-[13px] text-muted-foreground">{group.blurb}</p>
 						<ul className="grid gap-3 xl:grid-cols-2">
 							{list.map((s) => (
 								<Card key={s.achievement.id} state={s} />

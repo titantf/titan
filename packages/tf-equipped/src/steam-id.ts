@@ -3,17 +3,17 @@
 
 import { z } from "zod";
 
-// BigInt() calls, not 123n literals: the web app type checks for ES2018 (BigInt literals need ES2020).
+// BigInt() calls, not 123n literals: the web app type checks for ES2017.
 /** SteamID64 of the first individual account: universe 1, type 1, instance 1. */
 const INDIVIDUAL_BASE = BigInt("76561197960265728");
 /** Account numbers are 32 bits; 0 is no account. */
 const ACCOUNT_MAX = BigInt(0xff_ff_ff_ff);
 const NO_ACCOUNT = BigInt(0);
-const STEAM_ID64 = /^\d{17}$/u;
+const STEAM_ID64 = /^\d{17}$/;
 /** What Steam allows in a custom profile URL. */
-const VANITY_NAME = /^[\w-]{2,32}$/u;
+const VANITY_NAME = /^[\w-]{2,32}$/;
 const PROFILE_LINK =
-	/^(?:[Hh][Tt][Tt][Pp][Ss]?:\/\/)?(?:[Ww][Ww][Ww]\.)?[Ss][Tt][Ee][Aa][Mm][Cc][Oo][Mm][Mm][Uu][Nn][Ii][Tt][Yy]\.[Cc][Oo][Mm]\/(?<kind>[Ii][Dd]|[Pp][Rr][Oo][Ff][Ii][Ll][Ee][Ss])\/(?<value>[^/?#]+)(?:[/?#].*)?$/u;
+	/^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/(id|profiles)\/([^/?#]+)(?:[/?#].*)?$/i;
 
 /** Longest profile input read; a profile link with a long path still fits. */
 export const PROFILE_INPUT_MAX = 200;

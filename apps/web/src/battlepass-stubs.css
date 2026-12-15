@@ -55,15 +55,15 @@
 	.bp-stub[data-quality] {
 		--bp-edge: inset 0 0 0 2px var(--bp-rim);
 	}
-	.bp-stub:is([data-state="claimed"], [data-state="claimable"]) {
-		--bp-lit: inset 0 -4px 0 var(--bp-accent);
-	}
 	.bp-cell[data-lane="premium"] .bp-stub {
 		background-color: color-mix(
 			in oklab,
 			var(--bp-accent) 20%,
 			var(--bp-paper)
 		);
+	}
+	.bp-stub:is([data-state="claimed"], [data-state="claimable"]) {
+		--bp-lit: inset 0 -4px 0 var(--bp-accent);
 	}
 	.bp-stub[data-state="upcoming"] {
 		background-color: var(--bp-paper-dim);
@@ -83,7 +83,6 @@
 		margin-top: 0.35rem;
 		overflow: hidden;
 		-webkit-line-clamp: 2;
-		/* biome-ignore lint/suspicious/useBaseline: standard spelling beside -webkit-line-clamp, which does the clamping */
 		line-clamp: 2;
 		font-size: 0.72rem;
 		font-weight: 700;
@@ -197,16 +196,16 @@
 	@keyframes bp-lock-off {
 		0% {
 			opacity: 1;
-			rotate: 0deg;
 			translate: 0 0;
+			rotate: 0deg;
 		}
 		35% {
 			rotate: -22deg;
 		}
 		100% {
 			opacity: 0;
-			rotate: 30deg;
 			translate: 0.4rem -1.2rem;
+			rotate: 30deg;
 		}
 	}
 }

@@ -2,8 +2,7 @@
 // lockers; a pair stays open, a miss closes again on the next pick. Seven tries.
 // With a perfect memory seven tries are always enough, and six are not (see
 // the test).
-import type { Rng } from "./rng";
-import { shuffled } from "./rng";
+import { type Rng, shuffled } from "./rng";
 
 export const LOCKER_KINDS = ["sandvich", "key", "bottle", "gift"] as const;
 export type LockerKind = (typeof LOCKER_KINDS)[number];
@@ -70,7 +69,6 @@ export function viewLockerMatch(
 		open = null;
 	}
 	const visible = (index: number) =>
-		// biome-ignore lint/suspicious/noUnnecessaryConditions: the loop above can leave miss set; Biome loses that reassignment
 		matched[index] || open === index || miss?.includes(index);
 	return {
 		board: {

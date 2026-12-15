@@ -8,8 +8,8 @@ import type {
 	FortuneBuildResult,
 	FortuneOutcome,
 } from "@hype/contracts/fortune";
-import type { FortuneBuilt } from "@hype/contracts/fortune-board";
 import {
+	type FortuneBuilt,
 	fortuneBuild,
 	fortuneCheckIn,
 	fortuneRepair,
@@ -17,8 +17,8 @@ import {
 	fortuneSettleLine,
 	fortuneSpendBet,
 } from "@hype/contracts/fortune-board";
-import type { FortuneReels } from "@hype/contracts/fortune-catalog";
 import {
+	type FortuneReels,
 	fortuneLandmarkIndex,
 	fortuneMap,
 } from "@hype/contracts/fortune-catalog";
@@ -31,8 +31,15 @@ import { applyDeltas } from "@hype/db/lib/wallet";
 
 import { grantProfileXp } from "../core/grant-xp";
 import { claimWeeklyCredits } from "../farm/weekly-pay";
-import type { Board, ObjectId, StoredPending } from "./board";
-import { coreOf, loadBoard, saveBoard, saveCore } from "./board";
+import {
+	type Board,
+	coreOf,
+	loadBoard,
+	type ObjectId,
+	type StoredPending,
+	saveBoard,
+	saveCore,
+} from "./board";
 import type { FortuneCtx } from "./context";
 import { fortuneError, rule } from "./errors";
 import { expirePending, newAttack, newRaid } from "./pending";
@@ -147,7 +154,12 @@ async function payMapReward(
 	board: Board,
 	built: FortuneBuilt
 ): Promise<number> {
-	if (!(await grantProfileXp(board.userId, built.xp, ctx.session))) {
+	const line = {
+		meta: { mapId: fortuneMap(board.mapIndex).id },
+		reason: "fortune.map_reward",
+		ref: { id: board._id, type: "FortuneBoard" },
+	};
+	if (!(await grantProfileXp(board.userId, built.xp, line, ctx.session))) {
 		throw fortuneError("PROFILE_NOT_FOUND");
 	}
 	const paid = await claimWeeklyCredits(

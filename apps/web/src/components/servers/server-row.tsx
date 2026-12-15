@@ -1,13 +1,7 @@
 "use client";
 
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
-import {
-	HoverCard,
-	HoverCardContent,
-	HoverCardTrigger,
-} from "@hype/ui/components/hover-card";
 import {
 	Tooltip,
 	TooltipContent,
@@ -19,28 +13,25 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { profileHref } from "@/components/core/user-chip";
 import { RelativeTime } from "@/components/site/relative-time";
-import { smallAvatar } from "@/lib/avatar";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { isTfClass } from "@/lib/class-avatar";
-import { formatNumber } from "@/lib/format";
 
 import type { Row } from "./browser-model";
+import { coverOf } from "./modes";
 import { PingMeter } from "./ping-meter";
-import { ClassIcon, PlusBadge } from "./player-faces";
+import { ClassIcon } from "./player-faces";
 import { SeatMeter } from "./seat-meter";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { ServerInfoButton } from "./server-info";
 import type { LivePlayer } from "./types";
-import { serverHref, serverName, titleCase } from "./utils";
+import { serverHref, serverName } from "./utils";
 
 /** Faces shown before the rest fold into "+N". */
 const MAX_FACES = 9;
 
 /** Column template shared by the rows and the list header (md and up). */
-export const ROW_GRID =
-	"md:grid-cols-[3.25rem_minmax(0,1fr)_11.5rem_5.25rem_auto] lg:grid-cols-[3.25rem_minmax(0,1.5fr)_minmax(0,1fr)_12.5rem_5.5rem_auto]";
+export const ROW_GRID = "md:grid-cols-[minmax(0,1fr)_11.5rem_6.5rem_auto]";
 
 function Hint({ children, tip }: { children: ReactNode; tip: ReactNode }) {
 	return (
@@ -55,49 +46,18 @@ function Hint({ children, tip }: { children: ReactNode; tip: ReactNode }) {
 
 function Face({ player }: { player: LivePlayer }) {
 	return (
-		<HoverCard>
-			<HoverCardTrigger
-				render={
-					<Link
-						aria-label={player.name}
-						className="class-face"
-						data-team={player.team}
-						href={profileHref(player.steamId)}
-						prefetch={false}
-					/>
-				}
-			>
-				{player.team === "spectator" || !isTfClass(player.className) ? (
-					<EyeIcon className="m-auto size-3" />
-				) : (
-					<ClassIcon className="size-full" tfClass={player.className} />
-				)}
-			</HoverCardTrigger>
-			<HoverCardContent className="w-60">
-				<div className="flex items-center gap-3">
-					<Avatar>
-						<AvatarImage alt="" src={smallAvatar(player.avatar)} />
-						<ClassAvatarFallback seed={player.name} />
-					</Avatar>
-					<div className="min-w-0 space-y-0.5 text-xs">
-						<div className="flex items-center gap-1.5 text-sm font-medium">
-							<span className="truncate">{player.name}</span>
-							{player.plus ? <PlusBadge /> : null}
-						</div>
-						<div className="text-muted-foreground">
-							Lvl {formatNumber(player.level)} · {titleCase(player.className)} ·{" "}
-							{player.team === "spectator"
-								? "Spectating"
-								: player.team.toUpperCase()}
-						</div>
-						<div className="text-muted-foreground">
-							{player.country ? `${player.country.toUpperCase()} · ` : ""}
-							Session: {formatNumber(player.sessionMinutes)}m
-						</div>
-					</div>
-				</div>
-			</HoverCardContent>
-		</HoverCard>
+		<PlayerLink
+			aria-label={player.name}
+			className="class-face"
+			data-team={player.team}
+			steamId={player.steamId}
+		>
+			{player.team === "spectator" || !isTfClass(player.className) ? (
+				<EyeIcon className="m-auto size-3" />
+			) : (
+				<ClassIcon className="size-full" tfClass={player.className} />
+			)}
+		</PlayerLink>
 	);
 }
 
@@ -113,7 +73,7 @@ function Faces({ players }: { players: LivePlayer[] }) {
 				<Face key={p.steamId} player={p} />
 			))}
 			{more > 0 ? (
-				<span className="text-muted-foreground ml-1.5 text-xs tabular-nums">
+				<span className="ml-1.5 text-muted-foreground text-xs tabular-nums">
 					+{more}
 				</span>
 			) : null}
@@ -143,7 +103,7 @@ function Seats({ row }: { row: Row }) {
 					<span
 						className={cn(
 							"truncate text-xs",
-							full ? "text-foreground font-medium" : "text-muted-foreground"
+							full ? "font-medium text-foreground" : "text-muted-foreground"
 						)}
 					>
 						{note}
@@ -162,7 +122,7 @@ function Badges({ row }: { row: Row }) {
 		<>
 			{row.server.featured ? (
 				<Hint tip="Featured server">
-					<StarIcon className="text-warning size-3.5 fill-current" />
+					<StarIcon className="size-3.5 fill-current text-warning" />
 				</Hint>
 			) : null}
 			{row.kinds.includes("new") ? (
@@ -191,14 +151,36 @@ function Badges({ row }: { row: Row }) {
 	);
 }
 
+/** The map's picture, else its mode's cover (modes.ts `coverOf`). */
+function Cover({ src, dead }: { src: string; dead: boolean }) {
+	return (
+		// biome-ignore lint/performance/noImgElement: staff thumbnails live on any https host staff choose
+		<img
+			alt=""
+			className={cn(
+				"hidden aspect-video w-16 shrink-0 rounded-md bg-muted object-cover sm:block",
+				dead && "opacity-50 grayscale"
+			)}
+			decoding="async"
+			height={36}
+			loading="lazy"
+			src={src}
+			width={64}
+		/>
+	);
+}
+
 /** One server: where, what is on, who is on it, your ping, and the way in. */
 export function ServerRow({
 	row,
 	onPick,
+	thumbnails,
 }: {
 	row: Row;
 	/** The lobby: the name puts this server on the stage instead of opening its page. */
 	onPick?: (row: Row) => void;
+	/** Staff map thumbnails by map (use-map-thumbnails.ts), for the cover. */
+	thumbnails?: ReadonlyMap<string, string>;
 }) {
 	const { server } = row;
 	const s = server.state;
@@ -218,86 +200,69 @@ export function ServerRow({
 			)}
 			data-mode={row.mode.key}
 		>
-			<Tooltip>
-				<TooltipTrigger
-					render={<span className="hidden flex-col leading-tight md:flex" />}
-				>
-					<span className="text-sm font-semibold">{server.countryId}</span>
-					<span className="text-muted-foreground text-xs tabular-nums">
-						#{server.id}
-					</span>
-				</TooltipTrigger>
-				<TooltipContent>
-					{place} · server {server.id}
-				</TooltipContent>
-			</Tooltip>
-
-			<div className="min-w-0 md:order-1">
-				<div className="flex items-center gap-1.5">
-					<span className="bg-tint-strong shrink-0 rounded px-1.5 py-0.5 text-[11px] leading-none font-semibold md:hidden">
-						{server.countryId}
-					</span>
-					{s?.locked ? (
-						<Hint tip="This server is locked with a password">
-							<LockIcon className="text-warning size-3.5" />
+			<div className="flex min-w-0 items-center gap-3 md:order-1">
+				<Cover dead={dead} src={coverOf(server, thumbnails)} />
+				<div className="min-w-0">
+					<div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+						<Hint
+							tip={
+								<>
+									{place} · server {server.id}
+								</>
+							}
+						>
+							<span className="rounded bg-tint-strong px-1.5 py-0.5 font-semibold text-[11px] leading-none">
+								{server.countryId}
+							</span>
 						</Hint>
-					) : null}
-					{onPick ? (
-						<button
-							className="focus-visible:ring-ring truncate rounded-sm text-left text-[15px] font-medium outline-none hover:underline focus-visible:ring-2"
-							onClick={() => onPick(row)}
-							type="button"
-						>
-							{serverName(server)}
-						</button>
+						{s?.locked ? (
+							<Hint tip="This server is locked with a password">
+								<LockIcon className="size-3.5 text-warning" />
+							</Hint>
+						) : null}
+						{onPick ? (
+							<button
+								className="min-w-0 max-w-full truncate rounded-sm text-left font-medium text-[15px] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+								onClick={() => onPick(row)}
+								type="button"
+							>
+								{serverName(server)}
+							</button>
+						) : (
+							<Link
+								className="min-w-0 max-w-full truncate font-medium text-[15px] hover:underline"
+								href={serverHref(server) as Route}
+							>
+								{serverName(server)}
+							</Link>
+						)}
+						<Badges row={row} />
+					</div>
+					{s ? (
+						<p className="truncate text-muted-foreground text-xs">
+							<Link
+								className="hover:text-foreground hover:underline"
+								href={`/maps/${encodeURIComponent(s.map)}` as Route}
+							>
+								{s.mapName}
+							</Link>
+							{[mission, wave, s.status]
+								.filter(Boolean)
+								.map((part) => ` · ${part}`)
+								.join("")}
+						</p>
 					) : (
-						<Link
-							className="truncate text-[15px] font-medium hover:underline"
-							href={serverHref(server) as Route}
-						>
-							{serverName(server)}
-						</Link>
+						<p className="truncate text-xs">
+							Offline
+							{server.lastHeartbeatAt ? (
+								<>
+									{" "}
+									· last seen <RelativeTime date={server.lastHeartbeatAt} />
+								</>
+							) : null}
+						</p>
 					)}
-					<Badges row={row} />
 				</div>
-				{s ? (
-					<p className="text-muted-foreground truncate text-xs lg:hidden">
-						{[s.mapName, mission, wave, s.status].filter(Boolean).join(" · ")}
-					</p>
-				) : (
-					<p className="truncate text-xs">
-						Offline
-						{server.lastHeartbeatAt ? (
-							<>
-								{" "}
-								· last seen <RelativeTime date={server.lastHeartbeatAt} />
-							</>
-						) : null}
-					</p>
-				)}
-				{s?.status ? (
-					<p className="text-muted-foreground hidden truncate text-xs lg:block">
-						{s.status}
-					</p>
-				) : null}
-			</div>
-
-			<div className="order-2 hidden min-w-0 lg:block">
-				{s ? (
-					<>
-						<Link
-							className="block truncate text-sm hover:underline"
-							href={`/maps/${encodeURIComponent(s.map)}` as Route}
-						>
-							{s.mapName}
-						</Link>
-						{mission || wave ? (
-							<p className="text-muted-foreground truncate text-xs">
-								{[mission, wave].filter(Boolean).join(" · ")}
-							</p>
-						) : null}
-					</>
-				) : null}
 			</div>
 
 			<div className="md:order-4">
@@ -342,13 +307,11 @@ export function ServerListHeader() {
 		<div
 			aria-hidden="true"
 			className={cn(
-				"text-muted-foreground hidden items-center gap-x-4 px-4 pt-3 pb-1 text-xs font-medium md:grid",
+				"hidden items-center gap-x-4 px-4 pt-3 pb-1 font-medium text-muted-foreground text-xs md:grid",
 				ROW_GRID
 			)}
 		>
 			<span>Server</span>
-			<span>Gamemode</span>
-			<span className="hidden lg:block">Map</span>
 			<span>Players</span>
 			<span>Your ping</span>
 			<span />

@@ -1,6 +1,10 @@
 // Coupons / promo codes (promotions.php) and staff code creation (edit.php).
-import type { CouponRewardType } from "@hype/db";
-import { CouponClaimModel, CouponModel, PLUS_MONTH_MS } from "@hype/db";
+import {
+	CouponClaimModel,
+	CouponModel,
+	type CouponRewardType,
+	PLUS_MONTH_MS,
+} from "@hype/db";
 import { randomHex } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import { applyDeltas } from "@hype/db/lib/wallet";
@@ -17,10 +21,9 @@ export interface CouponReward {
 	type: CouponRewardType;
 }
 
-const GEMS_REWARD = /^\s*(?<amount>[\d,]+)\s+[Gg][Ee][Mm][Ss]\s*$/u;
-const CREDITS_REWARD = /^\s*\$\s*(?<amount>[\d,]+(?:\.\d{1,2})?)\s*$/u;
-const PLUS_REWARD =
-	/^\s*(?<months>\d+)\s+[Mm][Oo][Nn][Tt][Hh]\([Ss]\)\s+[Tt][Ii][Tt][Aa][Nn] [Pp][Ll][Uu][Ss]\s*$/u;
+const GEMS_REWARD = /^\s*([\d,]+)\s+Gems\s*$/i;
+const CREDITS_REWARD = /^\s*\$\s*([\d,]+(?:\.\d{1,2})?)\s*$/;
+const PLUS_REWARD = /^\s*(\d+)\s+Month\(s\)\s+Titan Plus\s*$/i;
 
 /**
  * Parse the legacy free-text reward: "<n> Gems", "$<n>", "<n> Month(s) Titan Plus".
@@ -311,7 +314,7 @@ export async function createCoupon(
 
 /** Random gift-card code, e.g. GIFT-3F9A-0B7C-11D2. */
 export const generateGiftCode = (): string =>
-	`GIFT-${randomHex(6).toUpperCase().match(/.{4}/gu)?.join("-")}`;
+	`GIFT-${randomHex(6).toUpperCase().match(/.{4}/g)?.join("-")}`;
 
 export async function listCoupons(limit = 200) {
 	const rows = await CouponModel.find({})

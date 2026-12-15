@@ -2,6 +2,7 @@
 // delete feeds. Every change writes one audit line in the same transaction
 // (feed-log.ts). A new or changed address is fetched once first and must
 // pass; what it holds then is marked seen, so a new feed posts nothing old.
+
 import type { AdminFeed, FeedDraft, FeedsSnapshot } from "@hype/contracts/news";
 import {
 	describeFeedChanges,
@@ -15,20 +16,23 @@ import {
 	NewsFeedModel,
 	PostModel,
 } from "@hype/db";
+import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import type { StaffActor } from "../../admin/logs";
 import { socialNotFound } from "../errors";
 import { markSeen } from "./dedupe";
 import { logFeedAction, recentFeedLog } from "./feed-log";
-import type { CheckedAddress } from "./feed-rules";
-import { assertUnique, checkAddress, freeSlug } from "./feed-rules";
-import type { FetchDeps } from "./fetch";
-import { defaultFetchDeps } from "./fetch";
+import {
+	assertUnique,
+	type CheckedAddress,
+	checkAddress,
+	freeSlug,
+} from "./feed-rules";
+import { defaultFetchDeps, type FetchDeps } from "./fetch";
 import { assertStoredPicture, attachPicture } from "./media";
 import { nextCheckAt, utcDay } from "./schedule";
-import type { BotLean } from "./serialize";
-import { toBotSummary } from "./serialize";
+import { type BotLean, toBotSummary } from "./serialize";
 
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -52,8 +56,6 @@ interface FeedLean {
 	url: string;
 }
 
-const isoOrNull = (d: Date | null | undefined) => (d ? d.toISOString() : null);
-
 function toAdminFeed(
 	feed: FeedLean,
 	bot: BotLean,
@@ -63,7 +65,7 @@ function toAdminFeed(
 	const current = feed.day === today;
 	return {
 		bot: toBotSummary(bot),
-		createdAt: feed.createdAt.toISOString(),
+		createdAt: createdIsoOf(feed),
 		dailyCap: feed.dailyCap,
 		failures: feed.failures ?? 0,
 		id: String(feed._id),

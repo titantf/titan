@@ -2,10 +2,14 @@
 // (legacy load_activities.php, update_followup.php, submit_followup.php and
 // external/admin/_list_activity.php, _followup_update.php, _followup_submit.php).
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { ServerLogRow } from "@hype/contracts/admin";
-import { FOLLOWUP_MAX_LENGTH } from "@hype/contracts/admin";
-import type { mongoose, ServerLogStatus } from "@hype/db";
-import { NotificationModel, ServerLogModel } from "@hype/db";
+
+import { FOLLOWUP_MAX_LENGTH, type ServerLogRow } from "@hype/contracts/admin";
+import {
+	type mongoose,
+	NotificationModel,
+	ServerLogModel,
+	type ServerLogStatus,
+} from "@hype/db";
 import { escapeRegex } from "@hype/db/lib/text";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -17,7 +21,7 @@ type Id = string | mongoose.Types.ObjectId;
 export const ACTIVITY_WINDOW_MS = 604_800 * 1000;
 
 /** Legacy excluded map-rating logs (`log LIKE '%<> rated%'`) from the follow-up queue. */
-const RATED_LOG = /<> rated/u;
+const RATED_LOG = /<> rated/;
 
 export interface StaffActor {
 	id: Id;

@@ -4,8 +4,7 @@
 // for each answer of the feed. The feed module is replaced, so no ENV and no
 // network are needed.
 import { describe, expect, mock, test } from "bun:test";
-import type { ReactElement } from "react";
-import { isValidElement, Suspense } from "react";
+import { isValidElement, type ReactElement, Suspense } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { LauncherRelease } from "@/lib/launcher/platforms";
@@ -35,11 +34,6 @@ mock.module("@/lib/launcher/release", () => ({
 		return Promise.resolve(answer);
 	},
 }));
-/** Whether the visitor's cookie says the strip was closed. */
-let stripClosed = false;
-mock.module("./launcher-strip-server", () => ({
-	isLauncherStripClosed: () => Promise.resolve(stripClosed),
-}));
 // Only connection() is replaced: other test files share this module.
 const nextServer = await import("next/server");
 mock.module("next/server", () => ({
@@ -53,7 +47,7 @@ mock.module("next/server", () => ({
 const { LauncherPromo } = await import("./launcher-promo");
 
 interface Props {
-	variant: "banner" | "compact";
+	className?: string;
 }
 
 /** The boundary's child rendered as the server would, after the feed. */
@@ -66,7 +60,7 @@ async function renderInside(boundary: ReactElement) {
 
 describe("LauncherPromo", () => {
 	test("sits in a Suspense boundary with an empty fallback, so no page waits on the feed", () => {
-		const element = LauncherPromo({ variant: "compact" });
+		const element = LauncherPromo({});
 		expect(isValidElement(element)).toBe(true);
 		expect(element.type).toBe(Suspense);
 		expect((element.props as { fallback?: unknown }).fallback).toBeNull();
@@ -75,36 +69,19 @@ describe("LauncherPromo", () => {
 	test("it waits for connection() before it reads the feed", async () => {
 		steps.length = 0;
 		answer = null;
-		await renderInside(LauncherPromo({ variant: "banner" }));
+		await renderInside(LauncherPromo({}));
 		expect(steps).toEqual(["connection", "feed"]);
 	});
 
 	test("no valid release: nothing at all", async () => {
 		answer = null;
-		expect(await renderInside(LauncherPromo({ variant: "banner" }))).toBe("");
+		expect(await renderInside(LauncherPromo({}))).toBe("");
 	});
 
-	test("a release: the promo in the asked form", async () => {
+	test("a release: the banner", async () => {
 		answer = RELEASE;
-		const html = await renderInside(LauncherPromo({ variant: "compact" }));
+		const html = await renderInside(LauncherPromo({}));
 		expect(html).toContain('data-promo="launcher"');
-		expect(html).toContain('data-variant="compact"');
-	});
-
-	test("a visitor who closed the strip: no strip, and the feed is not read", async () => {
-		answer = RELEASE;
-		stripClosed = true;
-		steps.length = 0;
-		expect(await renderInside(LauncherPromo({ variant: "compact" }))).toBe("");
-		expect(steps).toEqual(["connection"]);
-		stripClosed = false;
-	});
-
-	test("the banner ignores the strip's cookie", async () => {
-		answer = RELEASE;
-		stripClosed = true;
-		const html = await renderInside(LauncherPromo({ variant: "banner" }));
-		expect(html).toContain('data-variant="banner"');
-		stripClosed = false;
+		expect(html).toContain(">v0.1.0</span>");
 	});
 });

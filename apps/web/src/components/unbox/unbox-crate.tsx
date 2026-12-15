@@ -3,8 +3,7 @@
 // The crate of the unbox stage: the lit pit it stands in, the drawn crate
 // (pine planks, steel lid and posts, seams that glow knock by knock) and the
 // burst of sparks, splinters and embers when the lid pops.
-import type { CSSProperties, ReactNode } from "react";
-import { useId, useState } from "react";
+import { type CSSProperties, type ReactNode, useId, useState } from "react";
 
 interface Piece {
 	kind: "spark" | "splinter" | "ember";
@@ -121,7 +120,7 @@ export function Burst() {
  * knock by knock.
  */
 function CrateArt() {
-	const uid = useId().replace(/[^a-zA-Z0-9_-]/gu, "");
+	const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
 	const id = (name: string) => `unbox-${name}-${uid}`;
 	const url = (name: string) => `url(#${id(name)})`;
 	return (

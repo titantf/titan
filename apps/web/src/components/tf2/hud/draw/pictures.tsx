@@ -1,6 +1,6 @@
 // The two pictures the board draws: a class emblem (where the game shows a
 // class, from the site's class sprites) and the map a screen is drawn over
-// (the site's painted map covers). CSS sets the shown size; width and height
+// (the TF2 main menu art the server covers use). CSS sets the shown size; width and height
 // only give the browser the shape before the file arrives.
 
 import type { TfClass } from "@hype/tf-stage";
@@ -14,7 +14,7 @@ export function ClassEmblem({ cls }: { cls: TfClass }) {
 	);
 }
 
-/** The painted cover each screen's map set is drawn over. */
+/** The server cover each screen's map set is drawn over. */
 const COVERS: Readonly<Record<string, string>> = {
 	"2fort": "classic",
 	badlands: "koth",

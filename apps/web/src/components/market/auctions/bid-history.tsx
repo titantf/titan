@@ -4,8 +4,8 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { TimerResetIcon } from "lucide-react";
 import { Fragment, useState } from "react";
-
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel, formatCredits } from "@/lib/format";
 
@@ -42,14 +42,14 @@ export function BidHistory({
 			title="Bid history"
 		>
 			{bids.length === 0 ? (
-				<p className="text-muted-foreground px-4 py-8 text-center text-sm">
+				<p className="px-4 py-8 text-center text-muted-foreground text-sm">
 					{ended
 						? "Nobody bid on this auction."
 						: `No bids yet. The first bid has to be ${formatCredits(nextMinBid(auction))} or more.`}
 				</p>
 			) : (
 				<table className="w-full text-sm">
-					<thead className="text-muted-foreground text-left text-xs">
+					<thead className="text-left text-muted-foreground text-xs">
 						<tr>
 							<th className="px-4 py-2 font-medium" scope="col">
 								Bidder
@@ -71,7 +71,7 @@ export function BidHistory({
 											{bidderLabel(bid.bidder, bid.mine)}
 										</span>
 										{index === 0 ? (
-											<span className="bg-muted text-muted-foreground ml-2 rounded-full px-1.5 py-0.5 text-xs font-medium">
+											<span className="ml-2 rounded-full bg-muted px-1.5 py-0.5 font-medium text-muted-foreground text-xs">
 												{ended ? "Won" : "Leads"}
 											</span>
 										) : null}
@@ -84,17 +84,17 @@ export function BidHistory({
 									>
 										<span className="inline-flex items-center gap-1">
 											<CreditsIcon className="size-3.5 scale-100" />
-											{formatCredits(bid.amount)}
+											<Credits cents={bid.amount} />
 										</span>
 									</td>
-									<td className="text-muted-foreground px-4 py-2 text-right whitespace-nowrap">
+									<td className="whitespace-nowrap px-4 py-2 text-right text-muted-foreground">
 										<RelativeTime date={bid.at} withTitle />
 									</td>
 								</tr>
 								{bid.extendedTo ? (
 									<tr className={cn(bid.mine && "bg-brand/10")}>
 										<td
-											className="text-muted-foreground px-4 pb-2 text-xs"
+											className="px-4 pb-2 text-muted-foreground text-xs"
 											colSpan={3}
 										>
 											<TimerResetIcon

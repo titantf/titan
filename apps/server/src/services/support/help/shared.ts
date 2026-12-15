@@ -1,6 +1,10 @@
 // Help center shared helpers: article cards, category names, vote tallies.
-import type { HelpArticleStatus } from "@hype/db";
-import { HELP_FEEDBACK, HelpCategoryModel, HelpFeedbackModel } from "@hype/db";
+import {
+	HELP_FEEDBACK,
+	type HelpArticleStatus,
+	HelpCategoryModel,
+	HelpFeedbackModel,
+} from "@hype/db";
 
 import { renderMarkdown, toPlainText } from "../../../lib/sanitize";
 import type { ObjectIdType } from "../mongo";
@@ -11,7 +15,7 @@ export const articleHref = (n: number) => `/help/article/${n}`;
 
 /** Card excerpt: plain text, '#' removed, 250 chars (legacy help_topics.php). */
 export function articleExcerpt(markdown: string, max = 250): string {
-	const text = toPlainText(renderMarkdown(markdown)).replace(/#/gu, "").trim();
+	const text = toPlainText(renderMarkdown(markdown)).replace(/#/g, "").trim();
 	return text.length > max ? `${text.slice(0, max - 3)}...` : text;
 }
 

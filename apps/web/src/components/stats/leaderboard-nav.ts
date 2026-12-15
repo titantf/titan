@@ -1,11 +1,13 @@
-import type { FeatureSwitches } from "@hype/contracts/feature-switches";
-import { withoutHeldOff } from "@hype/contracts/feature-switches";
+import {
+	type FeatureSwitches,
+	withoutHeldOff,
+} from "@hype/contracts/feature-switches";
 
-import type { SubNavItem } from "@/components/stats/sub-nav";
+import type { SubNavItem } from "@/components/site/sub-nav";
 
 /**
  * The four player boards keep the chosen scope (`?region=` / `?country=`)
- * from tab to tab; the standings and the couples page have no scope. The
+ * from tab to tab; the standings and the Couples tab have no scope. The
  * Guilds tab shows only while the API lets guilds answer
  * (`leaderboardTabItems`). Kept out of sub-nav.tsx: a server component cannot
  * read a value exported by a client module.
@@ -15,10 +17,12 @@ export const LEADERBOARD_NAV: SubNavItem[] = [
 	{ href: "/leaderboards/seasons", title: "Seasons" },
 	{ href: "/leaderboards/activity", title: "Activity" },
 	{ href: "/leaderboards/arcade", title: "Arcade" },
+	{ href: "/leaderboards/bounties", plain: true, title: "Bounties" },
 	{ href: "/leaderboards/countries", plain: true, title: "Countries" },
 	{ href: "/leaderboards/dodgeball", title: "Dodgeball League" },
 	{ href: "/guilds", plain: true, title: "Guilds" },
-	{ href: "/couples", plain: true, title: "Couples" },
+	// A tab of the Overall page (the old /couples page redirects there).
+	{ href: "/leaderboards?tab=couples", plain: true, title: "Couples" },
 ];
 
 /**

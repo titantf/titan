@@ -26,6 +26,7 @@ const SITE_SERVER: GameServerCtx = {
 	devSteamIds: [],
 	name: "titan.tf",
 	region: "UTC",
+	suspended: false,
 	tags: [],
 	trust: "official",
 };

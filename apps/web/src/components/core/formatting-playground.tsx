@@ -3,8 +3,7 @@
 import { useState } from "react";
 
 import { SectionTitle } from "@/components/site/section-title";
-
-import { MarkdownEditor } from "./markdown-editor";
+import { MarkdownEditor } from "@/components/social/markdown-editor";
 
 const SAMPLE = `# Hello!
 **Bold**, *italics* and \`code\`.
@@ -21,9 +20,10 @@ export function FormattingPlayground() {
 	return (
 		<section aria-labelledby="playground" className="mt-10 space-y-4">
 			<SectionTitle id="playground">Try it</SectionTitle>
-			<div className="bg-card rounded-2xl p-4">
+			<div className="rounded-2xl bg-card p-4">
 				<MarkdownEditor
 					aria-label="Formatting playground"
+					flavor="rich"
 					onChange={setValue}
 					rows={10}
 					value={value}

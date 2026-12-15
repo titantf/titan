@@ -6,15 +6,13 @@ import { Input } from "@hype/ui/components/input";
 import { ScrollArea } from "@hype/ui/components/scroll-area";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
-import type { ReactNode } from "react";
-import { useMemo, useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { QueryError } from "@/components/site/query-state";
 import { toast } from "@/lib/toast";
 
 import { ItemImage, ItemTooltip } from "../item-tile";
 import type { InventoryEntry, MarketUser } from "../types";
-import type { Side } from "./offer-draft";
-import { autoAddError, availableEntries } from "./offer-draft";
+import { autoAddError, availableEntries, type Side } from "./offer-draft";
 
 /** The inventory query of the open tab. */
 interface InventorySource {
@@ -134,7 +132,7 @@ export function OfferInventoryPicker({
 					</div>
 				) : null}
 				{source.data && available.length === 0 ? (
-					<p className="text-muted-foreground p-8 text-center text-sm">
+					<p className="p-8 text-center text-muted-foreground text-sm">
 						No items found.
 					</p>
 				) : null}
@@ -146,7 +144,7 @@ export function OfferInventoryPicker({
 							trigger={
 								<button
 									aria-label={`Add ${e.item.quality} ${plainText(e.item.name)}`}
-									className="focus-visible:ring-ring rounded-md p-0.5 outline-none focus-visible:ring-2"
+									className="rounded-md p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 									onClick={() => addAt(e.inventoryItemId, i)}
 									type="button"
 								/>

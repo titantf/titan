@@ -15,13 +15,14 @@ import {
 	mongoose,
 	NotificationModel,
 } from "@hype/db";
-import { createGiveaway, joinGiveaway } from "../services/casino/giveaway";
-import type { TestUser } from "../services/casino/test-helpers";
+import { createGiveaway } from "../services/casino/giveaway";
+import { joinGiveaway } from "../services/casino/giveaway-join";
 import {
 	clearCollections,
 	makeStakeItems,
 	makeUser,
 	setupTestDb,
+	type TestUser,
 } from "../services/casino/test-helpers";
 import {
 	COINFLIP_EXPIRY_MS,

@@ -4,8 +4,7 @@ import { listingCap } from "@/components/market/browse/price-words";
 
 import { DAY_MS, MINUTE_MS, minIncrement } from "./auction-rules";
 import { iso, SAMPLE_SELLER, SELLERS } from "./sample-items";
-import type { Spec } from "./sample-specs";
-import { SPECS } from "./sample-specs";
+import { SPECS, type Spec } from "./sample-specs";
 import type { AuctionBid, AuctionDetail } from "./types";
 
 /** Small seeded generator (Lehmer): the server and the browser draw the same. */

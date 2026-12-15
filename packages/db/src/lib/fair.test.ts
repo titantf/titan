@@ -15,8 +15,8 @@ import {
 	verifySeed,
 } from "./fair";
 
-const HEX16 = /^[0-9a-f]{16}$/u;
-const HEX64 = /^[0-9a-f]{64}$/u;
+const HEX16 = /^[0-9a-f]{16}$/;
+const HEX64 = /^[0-9a-f]{64}$/;
 
 describe("secure RNG", () => {
 	test("randomInt stays in [min, max) and covers the range", () => {

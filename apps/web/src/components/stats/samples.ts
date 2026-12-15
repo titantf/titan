@@ -9,6 +9,7 @@ import type {
 	OverallRow,
 	StatisticsData,
 	WindowCounts,
+	WorldMapData,
 } from "@hype/contracts/stats";
 import type { BoardScope } from "@hype/contracts/stats-regions";
 
@@ -121,4 +122,19 @@ export const SAMPLE_STATISTICS: StatisticsData = {
 	},
 	players: { daily: [], last24h: [], windows: {} },
 	servers: { all: [], month: [], table: [] },
+};
+
+/** Twelve countries, as many rows as the list shows above its fold. */
+const MAP_COUNTRIES = Object.fromEntries(
+	["US", "DE", "GB", "SG", "FR", "BR", "PL", "CA", "AU", "SE", "NL", "RU"].map(
+		(code, i) => [code, 1000 - i * 70]
+	)
+);
+
+/** The world map's globe panel and country list. */
+export const SAMPLE_WORLD_MAP: WorldMapData = {
+	allTime: { countries: MAP_COUNTRIES, total: 12_345 },
+	last24h: { countries: MAP_COUNTRIES, total: 1234 },
+	markerSource: "heartbeat",
+	markers: [],
 };

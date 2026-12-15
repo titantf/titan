@@ -26,8 +26,8 @@ export const metadata: Metadata = {
 	title: "Seasons",
 };
 
-const ISO2_RE = /^[A-Za-z]{2}$/u;
-const NUMBER_RE = /^\d{1,6}$/u;
+const ISO2_RE = /^[A-Za-z]{2}$/;
+const NUMBER_RE = /^\d{1,6}$/;
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
@@ -48,7 +48,7 @@ export default async function SeasonsPage({
 					description="Season XP, season levels and season leaderboards."
 					title="Seasons"
 				/>
-				<p className="text-muted-foreground rounded-xl border border-dashed px-4 py-10 text-center text-sm">
+				<p className="rounded-xl border border-dashed px-4 py-10 text-center text-muted-foreground text-sm">
 					No season is running right now.
 				</p>
 			</>

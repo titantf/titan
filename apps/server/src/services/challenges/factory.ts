@@ -7,7 +7,7 @@
 //   disabled (enable it from the admin list), may add prerequisites.
 // Reward items exclude Titanium quality and are limited to the legacy picker
 // types — enforced server-side (legacy accepted any item id).
-import type { mongoose } from "@hype/db";
+
 import {
 	ChallengeCategoryModel,
 	ChallengeModel,
@@ -17,17 +17,19 @@ import {
 	ChallengeSetRewardModel,
 	COMMUNITY_EVENT_CATEGORY_LEGACY_ID,
 	LawModuleModel,
+	type mongoose,
 } from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction } from "../admin/logs";
 import { ChallengeError } from "./errors";
-import type { RewardInput } from "./factory-rewards";
 import {
 	assertRewardItems,
 	describeRewards,
 	maxRewardQuantity,
 	NON_ROOT_MAX_USES,
+	type RewardInput,
 } from "./factory-rewards";
 import { normalizeEventCode } from "./rules";
 
@@ -61,6 +63,21 @@ async function eventCategoryId(): Promise<Id | null> {
 	return category?._id ?? null;
 }
 
+/** A set as the factory lists it; legacy rows may lack the dates. */
+interface FactorySetRow {
+	_id: mongoose.Types.ObjectId;
+	categoryId: mongoose.Types.ObjectId;
+	code: string;
+	description?: string | null;
+	enabled: boolean;
+	expiresAt?: Date | null;
+	name: string;
+	/** Absent on 65 sets of the legacy import (no unlock date). */
+	unlockAt?: Date | null;
+	uses: number;
+	usesRemaining: number;
+}
+
 /** Options for the factory forms, scoped to what this staff member may use. */
 export async function factoryOptions(staff: Staff) {
 	const eventCategory = staff.isRoot ? null : await eventCategoryId();
@@ -92,7 +109,7 @@ export async function factoryOptions(staff: Staff) {
 		)
 			.sort({ createdAt: -1 })
 			.limit(500)
-			.lean(),
+			.lean<FactorySetRow[]>(),
 		LawModuleModel.find({}, { code: 1, description: 1 })
 			.sort({ code: 1 })
 			.lean(),
@@ -132,10 +149,10 @@ export async function factoryOptions(staff: Staff) {
 			code: s.code,
 			description: s.description ?? "",
 			enabled: s.enabled,
-			expiresAt: s.expiresAt ? s.expiresAt.toISOString() : null,
+			expiresAt: isoOrNull(s.expiresAt),
 			id: String(s._id),
 			name: s.name,
-			unlockAt: s.unlockAt.toISOString(),
+			unlockAt: isoOrNull(s.unlockAt),
 			uses: s.uses,
 			usesRemaining: s.usesRemaining,
 		})),

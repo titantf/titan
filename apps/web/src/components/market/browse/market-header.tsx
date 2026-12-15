@@ -3,16 +3,14 @@
 import type { MarketPulse } from "@hype/contracts/market-browse";
 import { BROWSE_SEARCH_MAX } from "@hype/contracts/market-browse-limits";
 import { Button } from "@hype/ui/components/button";
+import { Card } from "@hype/ui/components/card";
 import { Input } from "@hype/ui/components/input";
 import { PlusIcon, SearchIcon, TagIcon, XIcon } from "lucide-react";
-import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
-
+import { Num } from "@/components/core/num";
+import { PageHeader } from "@/components/site/page-header";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { formatNumber } from "@/lib/format";
 
-const TITLE =
-	"text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.75rem)] uppercase leading-[0.95]";
 /** Wait this long after the last key before the list is asked again. */
 const SEARCH_DELAY_MS = 300;
 
@@ -55,10 +53,10 @@ function SearchField({
 			>
 				<SearchIcon
 					aria-hidden="true"
-					className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2"
+					className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
 				/>
 				<Input
-					aria-label="Search the Marketplace"
+					aria-label="Search the Market"
 					className="h-11 rounded-full pr-10 pl-10 text-base sm:text-sm"
 					enterKeyHint="search"
 					maxLength={BROWSE_SEARCH_MAX}
@@ -88,12 +86,12 @@ function SearchField({
 
 function Fact({ value, label }: { value: number; label: string }) {
 	return (
-		<div className="bg-tint flex min-w-36 flex-1 flex-col-reverse rounded-2xl px-4 py-3">
-			<dt className="text-muted-foreground pt-1 text-xs">{label}</dt>
-			<dd className="font-display text-3xl leading-none font-extrabold tabular-nums">
-				{formatNumber(value)}
+		<Card className="min-w-36 flex-1 flex-col-reverse gap-1 px-4" size="sm">
+			<dt className="text-muted-foreground text-xs">{label}</dt>
+			<dd className="font-display font-extrabold text-3xl tabular-nums leading-none">
+				<Num value={value} />
 			</dd>
-		</div>
+		</Card>
 	);
 }
 
@@ -113,7 +111,7 @@ function Facts({
 		return null;
 	}
 	return (
-		<dl className="flex flex-wrap gap-2 pt-4">
+		<dl className="flex flex-wrap gap-2">
 			{facts ? (
 				<>
 					<Fact
@@ -140,9 +138,10 @@ function Facts({
 }
 
 /**
- * Top of the market page: the name, the search, the live facts and, from a
- * tablet up, the two things a player can start here. On a phone those live
- * in the bar that stays on screen (market-browser.tsx).
+ * Top of the market page, under its sections (market-tabs.tsx): the page
+ * title and, from a tablet up, the two things a player can start here (on a
+ * phone those live in the bar that stays on screen, market-browser.tsx),
+ * then the search and the live facts as a row of cards.
  */
 export function MarketHeader({
 	q,
@@ -152,7 +151,6 @@ export function MarketHeader({
 	signedIn,
 	onSell,
 	onCreateBox,
-	children,
 }: {
 	q: string;
 	onSearch: (q: string) => void;
@@ -162,39 +160,37 @@ export function MarketHeader({
 	signedIn: boolean;
 	onSell: () => void;
 	onCreateBox: () => void;
-	/** The tabs, at the foot of the header. */
-	children?: ReactNode;
 }) {
 	return (
-		<header className="bg-card rounded-3xl p-4 sm:p-6">
-			<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pb-4">
-				<div className="min-w-0 space-y-1.5">
-					<h1 className={TITLE}>Marketplace</h1>
-					<p className="text-muted-foreground max-w-prose text-[15px]">
-						Buy from other players, sell what you do not use, or trade item for
-						item.
-					</p>
-				</div>
-				<div className="hidden items-center gap-2 md:flex">
-					{signedIn ? (
-						<>
-							<Button onClick={onCreateBox} variant="outline">
-								<PlusIcon data-icon="inline-start" />
-								Create a mystery box
-							</Button>
-							<Button onClick={onSell}>
-								<TagIcon data-icon="inline-start" />
-								Sell an item
-							</Button>
-						</>
-					) : (
-						<SteamSignInButton label="Sign in to buy and sell" size="default" />
-					)}
-				</div>
-			</div>
+		<div className="space-y-4">
+			<PageHeader
+				actions={
+					<div className="hidden items-center gap-2 md:flex">
+						{signedIn ? (
+							<>
+								<Button onClick={onCreateBox} variant="outline">
+									<PlusIcon data-icon="inline-start" />
+									Create a mystery box
+								</Button>
+								<Button onClick={onSell}>
+									<TagIcon data-icon="inline-start" />
+									Sell an item
+								</Button>
+							</>
+						) : (
+							<SteamSignInButton
+								label="Sign in to buy and sell"
+								size="default"
+							/>
+						)}
+					</div>
+				}
+				className="pb-0"
+				description="Buy from other players, sell what you do not use, or trade item for item."
+				title="Market"
+			/>
 			<SearchField onSearch={onSearch} value={q} />
 			<Facts facts={facts} limited={limited} />
-			{children ? <div className="pt-4">{children}</div> : null}
-		</header>
+		</div>
 	);
 }

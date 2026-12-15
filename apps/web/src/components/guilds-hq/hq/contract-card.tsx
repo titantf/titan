@@ -4,10 +4,10 @@ import { medalFor, nextMedal } from "@hype/contracts/guilds-rules";
 import { formatLeft } from "@hype/contracts/guilds-week";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import type { LucideIcon } from "lucide-react";
 import {
 	FlagIcon,
 	HeartPulseIcon,
+	type LucideIcon,
 	PinIcon,
 	RepeatIcon,
 	RocketIcon,
@@ -15,7 +15,7 @@ import {
 	TrainTrackIcon,
 	UsersIcon,
 } from "lucide-react";
-import { formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
 import { PlayerFace } from "../parts";
 import type { ContractMetric, GuildContract } from "../types";
 import { amount, contractSentence, MEDAL_NAMES } from "../words";
@@ -107,7 +107,7 @@ function PinMark({
 		);
 	}
 	return contract.pinned ? (
-		<span className="bg-tint-strong inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-xs font-semibold">
+		<span className="inline-flex h-6 items-center gap-1 rounded-md bg-tint-strong px-1.5 font-semibold text-xs">
 			<PinIcon aria-hidden="true" className="size-3 fill-current" />
 			Focus
 		</span>
@@ -146,7 +146,7 @@ export function ContractCard({
 		<article
 			aria-label={contract.title}
 			className={cn(
-				"bg-card relative flex flex-col gap-3.5 rounded-2xl border p-4",
+				"relative flex flex-col gap-3.5 rounded-2xl border bg-card p-4",
 				wide &&
 					"lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-x-8",
 				reached === "gold" && "ring-2 ring-[#f2c14e]/70"
@@ -154,14 +154,14 @@ export function ContractCard({
 		>
 			<div className="flex flex-col gap-3.5">
 				<div className="flex items-start gap-3">
-					<span className="bg-tint-strong flex size-9 shrink-0 items-center justify-center rounded-lg">
+					<span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-tint-strong">
 						<Icon aria-hidden="true" className="size-5" />
 					</span>
 					<div className="min-w-0 flex-1">
-						<h3 className="font-display text-xl leading-none font-extrabold uppercase">
+						<h3 className="font-display font-extrabold text-xl uppercase leading-none">
 							{contract.title}
 						</h3>
-						<p className="text-muted-foreground mt-1 text-sm">
+						<p className="mt-1 text-muted-foreground text-sm">
 							{contractSentence(contract)}
 						</p>
 					</div>
@@ -194,14 +194,14 @@ export function ContractCard({
 					/>
 					<div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3">
 						<p className="text-sm">
-							<span className="font-display text-2xl leading-none font-extrabold tabular-nums">
-								{formatNumber(contract.progress)}
+							<span className="font-display font-extrabold text-2xl tabular-nums leading-none">
+								<Num value={contract.progress} />
 							</span>{" "}
 							<span className="text-muted-foreground">
-								/ {formatNumber(contract.goal)} {contract.unit}
+								/ <Num value={contract.goal} /> {contract.unit}
 							</span>
 						</p>
-						<p className="text-sm font-medium">
+						<p className="font-medium text-sm">
 							{next
 								? `${MEDAL_NAMES[next.medal]} in ${amount(next.missing)}`
 								: "All three medals earned"}

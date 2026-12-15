@@ -12,8 +12,7 @@
 //                                    mode changes, then deliver in order
 // Replies `{ stats }` to `{ stats: true }`.
 
-import type { Socket } from "bun";
-import { connect, listen } from "bun";
+import { connect, listen, type Socket } from "bun";
 
 const [listenPort, targetHost, targetPort] = process.argv.slice(2);
 

@@ -22,7 +22,7 @@ export function Flag({
 }) {
 	const file = flagFile(code);
 	const box = cn(
-		"ring-foreground/10 inline-block h-3 w-[18px] shrink-0 rounded-[2px] align-[-1px] ring-1",
+		"inline-block h-3 w-[18px] shrink-0 rounded-[2px] align-[-1px] ring-1 ring-foreground/10",
 		className
 	);
 	if (!file) {

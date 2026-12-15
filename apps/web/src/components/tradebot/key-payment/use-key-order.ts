@@ -44,7 +44,7 @@ export function useKeyOrder() {
 	useEffect(() => {
 		if (order?.status === "fulfilled" && lastStatus.current !== "fulfilled") {
 			if (lastStatus.current) {
-				toast.success("Titan Plus activated, thank you!");
+				toast.success("Titan+ activated, thank you!");
 			}
 			queryClient.invalidateQueries({ queryKey: ["commerce"] });
 			invalidateMe();

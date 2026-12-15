@@ -1,8 +1,8 @@
 // Challenges hub read model (load_challenges.php): every enabled, unlocked set
 // grouped by enabled category, with the signed-in user's progress and the tab
 // buckets each set belongs to.
+
 import type { Hub, HubChallenge, HubSet } from "@hype/contracts/challenges";
-import type { mongoose, UserChallengeStatus } from "@hype/db";
 import {
 	ACTIVE_CHALLENGES_WARNING,
 	ChallengeCategoryModel,
@@ -10,8 +10,11 @@ import {
 	ChallengeRequirementModel,
 	ChallengeSetModel,
 	MAX_ACTIVE_CHALLENGES,
+	type mongoose,
 	UserChallengeModel,
+	type UserChallengeStatus,
 } from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
 
 import { countActiveChallenges } from "./activation";
 import {
@@ -20,9 +23,15 @@ import {
 	setBonus,
 	setBuckets,
 	unescapeNewlines,
+	unlockTime,
 } from "./rules";
-import type { RewardView, UserView } from "./views";
-import { challengeRewards, setRewards, userViews } from "./views";
+import {
+	challengeRewards,
+	type RewardView,
+	setRewards,
+	type UserView,
+	userViews,
+} from "./views";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -43,7 +52,8 @@ interface ChallengeDoc {
 	name: string;
 	points: number;
 	setId: Id;
-	unlockAt: Date;
+	/** Absent or null on 189 challenges of the legacy import. */
+	unlockAt?: Date | null;
 }
 
 interface RowDoc {
@@ -123,7 +133,7 @@ function challengeView(
 	rewards: Map<string, RewardView[]>,
 	now: Date
 ): HubChallenge {
-	const locked = c.unlockAt.getTime() >= now.getTime();
+	const locked = unlockTime(c.unlockAt) >= now.getTime();
 	if (locked) {
 		return {
 			description: null,
@@ -136,7 +146,7 @@ function challengeView(
 			progress: row?.progress ?? 0,
 			rewards: [],
 			status: (row?.status as UserChallengeStatus | undefined) ?? null,
-			unlockAt: c.unlockAt.toISOString(),
+			unlockAt: isoOrNull(c.unlockAt),
 		};
 	}
 	return {
@@ -150,7 +160,7 @@ function challengeView(
 		progress: row?.progress ?? 0,
 		rewards: rewards.get(String(c._id)) ?? [],
 		status: (row?.status as UserChallengeStatus | undefined) ?? null,
-		unlockAt: c.unlockAt.toISOString(),
+		unlockAt: isoOrNull(c.unlockAt),
 	};
 }
 
@@ -173,8 +183,9 @@ interface SetDoc {
 	enabled: boolean;
 	expiresAt?: Date | null;
 	name: string;
+	plusMonths?: number | null;
 	rewardRequirement: number;
-	unlockAt: Date;
+	unlockAt?: Date | null;
 }
 
 function setView(set: SetDoc, ctx: HubContext): HubSet {
@@ -196,17 +207,21 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 		return view;
 	});
 	const rewards = ctx.setRewardMap.get(id) ?? [];
+	const plusMonths = Math.max(0, set.plusMonths ?? 0);
+	// The Plus months count as a bonus reward: a pack that pays only Plus
+	// still shows its bonus row.
+	const bonusRewards = rewards.length + (plusMonths > 0 ? 1 : 0);
 	const completed = statuses.filter((s) => s === "completed").length;
 	return {
 		bonusAvailable: setBonus(
 			set.rewardRequirement,
-			rewards.length,
+			bonusRewards,
 			list.length,
 			0
 		),
 		bonusMine: setBonus(
 			set.rewardRequirement,
-			rewards.length,
+			bonusRewards,
 			statuses.length,
 			completed
 		),
@@ -221,6 +236,7 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 		id,
 		lockedBy: ctx.lockedBy.get(id) ?? [],
 		name: set.name,
+		plusMonths,
 		progressPercent: percent(progress, points),
 		rewards,
 	};
@@ -262,7 +278,7 @@ export async function buildHub(
 	const [rewardMap, lockedBy] = await Promise.all([
 		challengeRewards(
 			challenges
-				.filter((c) => c.unlockAt.getTime() < now.getTime())
+				.filter((c) => unlockTime(c.unlockAt) < now.getTime())
 				.map((c) => c._id)
 		),
 		lockedByMap(requirements, rows),

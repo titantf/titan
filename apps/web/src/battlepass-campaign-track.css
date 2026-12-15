@@ -1,0 +1,315 @@
+/*
+ * Campaign battle pass, part 2 of 3: the tier track. One row of ticket
+ * stubs that scrolls sideways on every screen, each holding every reward of
+ * its tier in the site's item frame, the rail under it lit up to the
+ * player's tier with each tier's number punched through. A tier is as wide
+ * as its rewards (--bpc-n, set per tier); rare tiers have bigger tiles and
+ * a hex on the rail; the picked tier lifts, framed in the accent.
+ */
+@layer components {
+	.bpc-track {
+		--bpc-col: 7.5rem;
+		--bpc-big: 9.5rem;
+		/* What each further reward of a tier adds to its width. */
+		--bpc-each: 6.25rem;
+		--bpc-each-big: 7.75rem;
+		--bpc-stub: 9.75rem;
+		--bpc-rail-off: color-mix(in oklab, var(--foreground) 13%, transparent);
+		padding: 1rem 0 0.75rem;
+		background: var(--card);
+		border-radius: 1.5rem;
+	}
+	@media (max-width: 39.99rem) {
+		.bpc-track {
+			--bpc-col: 6.25rem;
+			--bpc-big: 7.75rem;
+			--bpc-each: 5.25rem;
+			--bpc-each-big: 6.5rem;
+			--bpc-stub: 8.25rem;
+		}
+	}
+	.bpc-track-head {
+		display: flex;
+		gap: 1rem;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0 1rem 0.25rem 1.25rem;
+	}
+	.bpc-track-title {
+		font-size: 0.75rem;
+		font-weight: 800;
+		color: var(--muted-foreground);
+		text-transform: uppercase;
+		letter-spacing: 0.16em;
+	}
+	.bpc-track-nav {
+		display: flex;
+		gap: 0.4rem;
+	}
+	.bpc-nav-btn {
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		color: var(--foreground);
+		cursor: pointer;
+		background: var(--muted);
+		border-radius: 9999px;
+		transition: background-color 160ms var(--micro-out);
+	}
+	.bpc-nav-btn:hover:not(:disabled) {
+		background: color-mix(in oklab, var(--foreground) 14%, var(--muted));
+	}
+	.bpc-nav-btn:disabled {
+		cursor: default;
+		opacity: 0.4;
+	}
+	.bpc-nav-btn:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+	.bpc-nav-btn svg {
+		width: 1.1rem;
+		height: 1.1rem;
+	}
+
+	.bpc-scroll {
+		overflow-x: auto;
+		overflow-y: hidden;
+		overscroll-behavior-x: contain;
+		scrollbar-width: thin;
+		mask-image: linear-gradient(
+			90deg,
+			transparent,
+			#000 1.25rem,
+			#000 calc(100% - 1.25rem),
+			transparent
+		);
+	}
+	.bpc-tiers {
+		display: flex;
+		width: max-content;
+		padding: 0.25rem 1.25rem 0.5rem;
+		margin: 0;
+		list-style: none;
+	}
+	.bpc-tier {
+		position: relative;
+		display: grid;
+		grid-template-rows: 1.6rem var(--bpc-stub) 3.25rem;
+		width: calc(var(--bpc-col) + (var(--bpc-n, 1) - 1) * var(--bpc-each));
+	}
+	.bpc-tier[data-big] {
+		width: calc(var(--bpc-big) + (var(--bpc-n, 1) - 1) * var(--bpc-each-big));
+	}
+
+	/* You are here: a tab over the player's tier. */
+	.bpc-here {
+		align-self: end;
+		justify-self: center;
+	}
+	.bpc-tier[data-current] .bpc-here {
+		padding: 0.2rem 0.6rem 0.18rem;
+		font-size: 0.62rem;
+		font-weight: 800;
+		line-height: 1.2;
+		color: var(--bp-on-accent);
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+		white-space: nowrap;
+		background: var(--bp-accent);
+		border-radius: 0.4rem 0.4rem 0 0;
+	}
+
+	.bpc-card {
+		min-width: 0;
+		height: 100%;
+		padding: 0.3rem;
+		transition: translate 180ms var(--micro-out);
+	}
+	.bpc-stub.bp-stub {
+		height: 100%;
+	}
+
+	/* Every reward of the tier side by side, each a button: its picture in
+	   the site's item frame (item-frame.css) over its name. */
+	.bpc-items {
+		display: flex;
+		flex: 1;
+		gap: 0.3rem;
+		width: 100%;
+		min-height: 0;
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+	.bpc-item {
+		display: flex;
+		flex: 1 1 0;
+		min-width: 0;
+	}
+	.bpc-item-btn {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 100%;
+		min-width: 0;
+		padding: 0;
+		color: inherit;
+		cursor: pointer;
+		border-radius: 0.5rem;
+	}
+	.bpc-item-btn:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 1px;
+	}
+	.bpc-item-tile.bp-stub-art {
+		padding: 0.25rem;
+	}
+	.bpc-item-tile .bp-art-img {
+		max-width: 100%;
+		max-height: 100%;
+	}
+	/* In a tier of several, the picked reward is ringed in the accent. */
+	.bpc-tier[data-selected]
+		.bpc-item:not(:only-child)
+		.bpc-item-btn[aria-pressed="true"]
+		.bpc-item-tile {
+		box-shadow: inset 0 0 0 2px var(--bp-accent);
+	}
+	.bpc-tier[data-current] .bpc-stub {
+		--bp-lit: inset 0 -4px 0 var(--bp-accent), inset 0 0 0 2px var(--bp-accent);
+	}
+	/* The picked tier lifts, framed in the accent. */
+	.bpc-tier[data-selected] .bpc-card {
+		translate: 0 -6px;
+	}
+	.bpc-tier[data-selected] .bpc-stub {
+		--bp-lit: inset 0 0 0 3px var(--bp-accent);
+		background-color: color-mix(
+			in oklab,
+			var(--bp-accent) 16%,
+			var(--bp-paper)
+		);
+	}
+	/* Further on than the player: the pictures greyed, the item frame's
+	   quality kept. */
+	.bpc-tier[data-state="ahead"] .bpc-item-tile img {
+		opacity: 0.6;
+		filter: grayscale(0.7);
+	}
+	.bpc-tier[data-state="ahead"] .bp-stub-name {
+		color: color-mix(in oklab, var(--bp-ink) 62%, transparent);
+	}
+	.bpc-tier[data-state="ahead"][data-selected] .bpc-item-tile img {
+		opacity: 0.9;
+		filter: grayscale(0.25);
+	}
+
+	/* The rail, lit up to the player's tier. */
+	.bpc-rail {
+		position: relative;
+		display: grid;
+		place-items: center;
+	}
+	.bpc-rail::before,
+	.bpc-rail::after {
+		position: absolute;
+		top: 50%;
+		left: 0;
+		height: 6px;
+		content: "";
+		translate: 0 -50%;
+	}
+	.bpc-rail::before {
+		right: 0;
+		background: var(--bpc-rail-off);
+	}
+	.bpc-tier[data-lit] .bpc-rail::after {
+		right: 0;
+		background: var(--bp-accent);
+	}
+	.bpc-tier[data-current] .bpc-rail::after {
+		right: 50%;
+	}
+	.bpc-tier:first-child .bpc-rail::before,
+	.bpc-tier:first-child .bpc-rail::after {
+		left: 50%;
+	}
+	.bpc-tier:last-child .bpc-rail::before {
+		right: 50%;
+	}
+	.bpc-hole {
+		position: relative;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		min-width: 2.1rem;
+		height: 2.1rem;
+		padding-inline: 0.3rem;
+		font-size: 0.8rem;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		color: var(--muted-foreground);
+		background: var(--card);
+		border: 2px dashed color-mix(in oklab, var(--foreground) 26%, transparent);
+		border-radius: 9999px;
+		transition: scale 200ms var(--micro-spring);
+	}
+	.bpc-tier[data-lit] .bpc-hole {
+		color: var(--bp-on-accent);
+		background: var(--bp-accent);
+		border: 2px solid var(--bp-accent);
+		box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.2);
+	}
+	/* Rare tiers: a struck hex instead of a hole. */
+	.bpc-tier[data-big] .bpc-hole {
+		width: 2.7rem;
+		height: 2.95rem;
+		font-size: 0.9rem;
+		color: var(--foreground);
+		background: color-mix(in oklab, var(--foreground) 16%, var(--card));
+		border: 0;
+		border-radius: 0;
+		clip-path: polygon(
+			50% 0,
+			93.3% 25%,
+			93.3% 75%,
+			50% 100%,
+			6.7% 75%,
+			6.7% 25%
+		);
+	}
+	.bpc-tier[data-big][data-lit] .bpc-hole {
+		color: var(--bp-on-accent);
+		background:
+			linear-gradient(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0) 50%),
+			var(--bp-accent);
+		box-shadow: none;
+	}
+	/* Doubled to outrank the lit and rare tiers above. */
+	.bpc-tier[data-selected][data-selected] .bpc-hole {
+		color: var(--background);
+		background: var(--foreground);
+		border-color: var(--foreground);
+		scale: 1.15;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.bpc-stage-art {
+			animation: none;
+		}
+		.bpc-card,
+		.bpc-hole,
+		.bpc-poster,
+		.bpc-fan-stub.bp-stub {
+			transition: none;
+		}
+	}
+	html[data-quiet] .bpc-stage-art {
+		animation: none;
+	}
+	html[data-quiet] :is(.bpc-stage-tier, .bpc-fan-stub) {
+		rotate: 0deg;
+	}
+}

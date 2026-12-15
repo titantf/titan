@@ -96,7 +96,7 @@ export const SELL_RATE = 0.6;
 /** Items priced above $5000 cannot be sold back (load_inventory_item.php). */
 export const SELL_MAX_PRICE = 500_000;
 
-const NON_SELLABLE_FUNCTION_RE = /gift|exppack|cheatcode/iu;
+const NON_SELLABLE_FUNCTION_RE = /gift|exppack|cheatcode/i;
 
 /** Whether an item may be sold back to the shop (rules of the inspect modal, enforced server-side). */
 export const isSellable = (item: {
@@ -137,10 +137,10 @@ export const sellPrice = (
 
 /* ------------------------------ item actions ------------------------------ */
 
-const FRAGMENT_RE = /fragment/iu;
-const CHEST_RE = /chest/iu;
+const FRAGMENT_RE = /fragment/i;
+const CHEST_RE = /chest/i;
 /** Cheat codes are used in game only (`store.use`); the website refuses them. */
-const CHEAT_CODE_RE = /^Item_CheatCode_/iu;
+const CHEAT_CODE_RE = /^Item_CheatCode_/i;
 
 /** Chest detection used by the chest list (load_chests.php, case-insensitive LIKE). */
 export const isChestFunction = (fn: string): boolean =>
@@ -246,7 +246,7 @@ export const inLegacySet = (id: unknown, set: LegacyIdSet): boolean => {
 };
 
 /** Base exclusion for chest drops: no gift cards, EXP packs, cheat codes, fragments or Titanium. */
-export const DROP_EXCLUDED_FUNCTION_RE = /gift|exppack|cheatcode|fragment/iu;
+export const DROP_EXCLUDED_FUNCTION_RE = /gift|exppack|cheatcode|fragment/i;
 
 /* ------------------------------ trading cards ----------------------------- */
 
@@ -280,11 +280,7 @@ export const SUPPLY_EXCLUSIVE_RANGE: [number, number] = [3379, 3472];
 
 /* -------------------------------- use_item -------------------------------- */
 
-export const BACKPACK_MAX_SLOTS = 30_000;
-export const BACKPACK_EXPANDER_SLOTS: Record<string, number> = {
-	Epic: 100,
-	Legendary: 200,
-};
+// The Shelf Expander's rules are SHELF_RULES in @hype/contracts/market-limits.
 /** Item_Refund credits $15.00. */
 export const REFUND_CREDITS = 1500;
 /** Item_Mystery grants 5× each of these legacy item ids. */

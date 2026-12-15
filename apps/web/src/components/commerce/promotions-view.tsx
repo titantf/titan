@@ -6,6 +6,8 @@ import { Label } from "@hype/ui/components/label";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { TicketIcon } from "lucide-react";
 import { useState } from "react";
+import { useBrandReveal } from "@/components/items/brand-cards/brand-card-reveal";
+import { codeRewardCard } from "@/components/items/brand-cards/spec";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -18,6 +20,7 @@ import type { RedeemHistoryItem } from "./types";
 import { toastError } from "./use-api-error";
 
 const CODE_ID = "promo-code";
+const RECONNECT = "Reconnect to your current server for changes to apply.";
 
 /** A few redeemed codes, the size of a usual list. Layout only, never shown. */
 const SAMPLE_HISTORY: { items: RedeemHistoryItem[] } = {
@@ -36,6 +39,7 @@ export function PromotionsView() {
 	const [code, setCode] = useState("");
 	const form = useFormErrors();
 	const invalidate = useInvalidateCommerce();
+	const brandReveal = useBrandReveal();
 	const { data, error, isPending, refetch } = useQuery({
 		queryFn: () =>
 			api.get<{ items: RedeemHistoryItem[] }>(
@@ -50,9 +54,19 @@ export function PromotionsView() {
 			}),
 		onError: (e) => toastError(e),
 		onSuccess: async (res) => {
-			toast.success(`Code redeemed: ${res.reward}`, {
-				description: "Reconnect to your current server for changes to apply.",
-			});
+			const card = codeRewardCard(res.reward);
+			if (card) {
+				// Credit and Titan+ codes turn over as their card.
+				brandReveal.reveal({
+					line: RECONNECT,
+					spec: card.spec,
+					title: card.title,
+				});
+			} else {
+				toast.success(`Code redeemed: ${res.reward}`, {
+					description: RECONNECT,
+				});
+			}
 			setCode("");
 			await invalidate();
 		},
@@ -60,12 +74,13 @@ export function PromotionsView() {
 
 	return (
 		<PageContainer className="max-w-3xl">
+			{brandReveal.layer}
 			<PageHeader
 				description="Enter a promo or gift card code. What it gives is added to your account at once, and each code works once per account."
 				title="Promotions"
 			/>
 			<form
-				className="bg-card mb-8 space-y-2 rounded-xl p-4 sm:p-5"
+				className="mb-8 space-y-2 rounded-xl bg-card p-4 sm:p-5"
 				noValidate
 				onSubmit={form.onSubmit(
 					() => redeem.mutate(),
@@ -98,7 +113,7 @@ export function PromotionsView() {
 			</form>
 			<section aria-labelledby="your-codes-heading" className="space-y-2">
 				<h2
-					className="font-display text-xl font-extrabold uppercase"
+					className="font-display font-extrabold text-xl uppercase"
 					id="your-codes-heading"
 				>
 					Your codes
@@ -106,7 +121,7 @@ export function PromotionsView() {
 				<QueryView
 					data={data}
 					empty={
-						<p className="bg-card text-muted-foreground rounded-xl px-4 py-6 text-sm">
+						<p className="rounded-xl bg-card px-4 py-6 text-muted-foreground text-sm">
 							You have not redeemed a code yet. Once you redeem one, it is
 							listed here with what it gave you.
 						</p>
@@ -120,14 +135,14 @@ export function PromotionsView() {
 					sample={SAMPLE_HISTORY}
 				>
 					{(history) => (
-						<ul className="bg-card rounded-xl p-1.5">
+						<ul className="rounded-xl bg-card p-1.5">
 							{history.items.map((r) => (
 								<li
-									className="hover:bg-tint flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg px-2.5 py-2"
+									className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg px-2.5 py-2 hover:bg-tint"
 									key={r.id}
 								>
 									<div className="min-w-0">
-										<p className="truncate text-sm font-medium tracking-wide">
+										<p className="truncate font-medium text-sm tracking-wide">
 											{r.code || "Code no longer listed"}
 										</p>
 										<p className="text-muted-foreground text-xs">
@@ -135,7 +150,7 @@ export function PromotionsView() {
 											{r.comments ? `. ${r.comments}` : ""}
 										</p>
 									</div>
-									<p className="font-display text-success shrink-0 text-lg font-extrabold uppercase tabular-nums">
+									<p className="shrink-0 font-display font-extrabold text-lg text-success uppercase tabular-nums">
 										{r.reward ? `+ ${r.reward}` : "Reward not recorded"}
 									</p>
 								</li>

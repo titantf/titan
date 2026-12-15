@@ -5,8 +5,10 @@
 // and the in-game ConTracker text. Every gate is shown before sending (level
 // and account age with the player's own numbers, credits, limits); the
 // server checks all of it again.
-import type { PlayerContractLawCode } from "@hype/contracts/player-contract-rules";
-import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contract-rules";
+import {
+	PLAYER_CONTRACT_LIMITS as L,
+	type PlayerContractLawCode,
+} from "@hype/contracts/player-contract-rules";
 import type {
 	PlayerContractCreateResult,
 	PlayerContractOptions,
@@ -98,7 +100,7 @@ export function ContractDesigner({
 				</p>
 			) : null}
 			{problems.length > 0 ? (
-				<ul className="text-muted-foreground space-y-0.5 text-xs">
+				<ul className="space-y-0.5 text-muted-foreground text-xs">
 					{problems.map((p) => (
 						<li key={p}>{p}</li>
 					))}
@@ -137,14 +139,14 @@ export function ContractDesigner({
 				</Alert>
 			) : null}
 			<div
-				className="bg-muted/60 flex gap-1 rounded-lg p-1 lg:hidden"
+				className="flex gap-1 rounded-lg bg-muted/60 p-1 lg:hidden"
 				role="tablist"
 			>
 				{(["design", "preview"] as const).map((v) => (
 					<button
 						aria-selected={view === v}
 						className={cn(
-							"flex-1 rounded-md py-1.5 text-sm font-medium",
+							"flex-1 rounded-md py-1.5 font-medium text-sm",
 							view === v ? "bg-background shadow-sm" : "text-muted-foreground"
 						)}
 						key={v}

@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-import type { Sim } from "./partner-script";
-import { act } from "./partner-script";
+
+import { act, type Sim } from "./partner-script";
 import { sampleTrade } from "./sample-trade";
 import {
 	changedSinceReady,

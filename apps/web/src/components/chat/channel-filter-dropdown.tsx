@@ -9,9 +9,9 @@ import {
 } from "@hype/ui/components/dropdown-menu";
 import type { ReactElement, ReactNode } from "react";
 
-import { formatNumber } from "@/lib/format";
-import type { ChannelFilter } from "./channel-filters";
-import { CHANNEL_FILTERS } from "./channel-filters";
+import { Num } from "@/components/core/num";
+
+import { CHANNEL_FILTERS, type ChannelFilter } from "./channel-filters";
 
 /**
  * The channel filter's menu. A chunk of its own: channel-filter-menu.tsx
@@ -48,7 +48,7 @@ export function ChannelFilterDropdown({
 						>
 							<span className="flex-1">{filter.label}</span>
 							<span className="text-muted-foreground tabular-nums">
-								{formatNumber(counts[filter.id])}
+								<Num value={counts[filter.id]} />
 							</span>
 						</DropdownMenuRadioItem>
 					))}

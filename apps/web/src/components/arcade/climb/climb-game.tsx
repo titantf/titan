@@ -1,21 +1,27 @@
 "use client";
 
-import type { Side } from "@hype/contracts/climb-engine";
 import {
 	dailyNumber,
 	dailySeed,
 	randomSeed,
+	type Side,
 } from "@hype/contracts/climb-engine";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowUpLeftIcon, ArrowUpRightIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Num } from "@/components/core/num";
 import { ClassIcon } from "@/components/servers/player-faces";
 import { useMe } from "@/hooks/use-me";
 import { readBest, writeBest } from "./climb-storage";
 import { OverPanel, ReadyPanel } from "./panels";
 import { CLIMB_TEAM_COLOR } from "./team-colors";
-import type { Finished, Hud, Mode, Stage } from "./use-climb";
-import { useClimb } from "./use-climb";
+import {
+	type Finished,
+	type Hud,
+	type Mode,
+	type Stage,
+	useClimb,
+} from "./use-climb";
 import { useClimbBests } from "./use-climb-board";
 import { useClimbLook } from "./use-climb-look";
 import { useClimbSave } from "./use-climb-save";
@@ -171,7 +177,7 @@ export function ClimbGame() {
 	};
 
 	return (
-		<div className="relative isolate aspect-[3/4] w-full overflow-hidden rounded-3xl bg-[#1b2440] select-none sm:aspect-[16/10] lg:aspect-[16/9]">
+		<div className="relative isolate aspect-[2/3] w-full select-none overflow-hidden rounded-3xl bg-[#1b2440] sm:aspect-[16/10] lg:aspect-[16/9]">
 			<canvas
 				aria-label="The Climb game, in 3D in real TF2 maps. Use the left and right arrow keys, or tap the left or right half."
 				className="absolute inset-0 size-full touch-manipulation"
@@ -182,19 +188,19 @@ export function ClimbGame() {
 			{phase === "playing" && (
 				<div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-4 p-4 text-white sm:p-6">
 					<div>
-						<p className="text-[11px] font-semibold tracking-[0.2em] uppercase opacity-80">
+						<p className="font-semibold text-[11px] uppercase tracking-[0.2em] opacity-80">
 							Floor
 						</p>
-						<p className="font-display text-5xl leading-none font-extrabold tabular-nums [text-shadow:3px_3px_0_rgba(0,0,0,0.35)] sm:text-6xl">
+						<p className="font-display font-extrabold text-5xl tabular-nums leading-none [text-shadow:3px_3px_0_rgba(0,0,0,0.35)] sm:text-6xl">
 							{hud.floor}
 						</p>
-						<p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-black/30 px-2.5 py-1 text-sm font-semibold tabular-nums">
+						<p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-black/30 px-2.5 py-1 font-semibold text-sm tabular-nums">
 							<span className="size-3 rounded-full bg-[#f6c84f]" />
-							{hud.coins}
+							<Num value={hud.coins} />
 						</p>
 					</div>
 					<div className="text-right">
-						<p className="rounded-full bg-black/30 px-2.5 py-1 text-xs font-semibold">
+						<p className="rounded-full bg-black/30 px-2.5 py-1 font-semibold text-xs">
 							{mode === "daily" ? `Daily #${day}` : "Free climb"}
 						</p>
 						<p className="mt-1.5 text-xs opacity-80">
@@ -219,11 +225,11 @@ export function ClimbGame() {
 
 			{phase === "playing" && (
 				<div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-between p-4 text-white/85 sm:p-6">
-					<span className="flex items-center gap-2 rounded-full bg-black/30 py-2 pr-3.5 pl-2.5 text-sm font-semibold">
+					<span className="flex items-center gap-2 rounded-full bg-black/30 py-2 pr-3.5 pl-2.5 font-semibold text-sm">
 						<ArrowUpLeftIcon className="size-5" />
 						<span className="hidden sm:inline">← or A</span>
 					</span>
-					<span className="flex items-center gap-2 rounded-full bg-black/30 py-2 pr-2.5 pl-3.5 text-sm font-semibold">
+					<span className="flex items-center gap-2 rounded-full bg-black/30 py-2 pr-2.5 pl-3.5 font-semibold text-sm">
 						<span className="hidden sm:inline">→ or D</span>
 						<ArrowUpRightIcon className="size-5" />
 					</span>
@@ -232,13 +238,13 @@ export function ClimbGame() {
 
 			{banner !== null && (
 				<div
-					className="motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:animate-in pointer-events-none absolute inset-x-0 top-1/4 text-center text-white"
+					className="motion-safe:fade-in motion-safe:zoom-in-95 pointer-events-none absolute inset-x-0 top-1/4 text-center text-white motion-safe:animate-in"
 					key={banner.id}
 				>
-					<p className="text-xs font-semibold tracking-[0.3em] uppercase opacity-85">
+					<p className="font-semibold text-xs uppercase tracking-[0.3em] opacity-85">
 						Now entering
 					</p>
-					<p className="font-display text-4xl font-extrabold uppercase [text-shadow:4px_4px_0_rgba(0,0,0,0.35)] sm:text-6xl">
+					<p className="font-display font-extrabold text-4xl uppercase [text-shadow:4px_4px_0_rgba(0,0,0,0.35)] sm:text-6xl">
 						{banner.name}
 					</p>
 				</div>
@@ -262,7 +268,7 @@ export function ClimbGame() {
 						phase !== "playing" && "hidden sm:flex"
 					)}
 				>
-					<p className="rounded-full bg-black/55 px-3.5 py-1.5 text-sm font-semibold text-white tabular-nums">
+					<p className="rounded-full bg-black/55 px-3.5 py-1.5 font-semibold text-sm text-white tabular-nums">
 						{loading}
 					</p>
 				</div>

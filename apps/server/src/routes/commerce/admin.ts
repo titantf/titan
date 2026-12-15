@@ -9,8 +9,12 @@ import {
 import type { ExchangeOrderType } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
-import { currentUser, requireRole, validate } from "../../lib/http";
+import {
+	type AppEnv,
+	currentUser,
+	requireRole,
+	validate,
+} from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
@@ -43,7 +47,7 @@ import { requestKey } from "./common";
 import { subscriberRoutes } from "./subscribers";
 
 const steamInput = z.string().trim().min(1).max(64);
-const objectIdStr = z.string().regex(/^[a-f0-9]{24}$/iu, "Invalid id");
+const objectIdStr = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
 /** Structured coupon reward in minor units: gems, months of Plus, credits in cents. */
 const rewardSchema = z.union([
 	z.object({
@@ -178,7 +182,7 @@ export const commerceAdminRoutes = new Hono<AppEnv>()
 					.trim()
 					.min(3)
 					.max(64)
-					.regex(/^[\w-]+$/u, "Letters, digits, - and _ only"),
+					.regex(/^[\w-]+$/, "Letters, digits, - and _ only"),
 				comments: z.string().trim().max(200).default(""),
 				reward: rewardSchema.optional(),
 				rewardText: z.string().trim().max(64).optional(),

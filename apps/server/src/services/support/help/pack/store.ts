@@ -21,7 +21,7 @@ Before checkout, type at least 3 characters of a player's name in **Gift to** an
 
 ## The Orders page
 
-Shop and cart purchases are instant and go to your inventory, so they are not listed here. [Orders](/orders) shows your orders from the [Gems](/gems) exchange, such as gem conversions and Refined Metal withdrawals, with their status (for example **Delivered** or **Refunded**).
+Shop and cart purchases are instant and go to your inventory, so they are not listed here. [Orders](/orders) shows your orders from the [Gems](/gems) exchange, such as gem conversions and orders paid with Refined Metal, with their status (for example **Delivered** or **Refunded**).
 
 - **History** lists all your orders, newest first. Use **Search your orders** to find one.
 - **Pending** lists orders still waiting for staff.
@@ -31,7 +31,7 @@ Open a ticket at [/tickets/new](/tickets/new) if an item is no longer available 
 
 ## Where else to look
 
-- Every credit and gem change: [Wallet history](/gems/history)
+- Every credit and gem change: [Ledger](/gems/history)
 - Supply Store orders: [My orders](/supply/orders)
 - Card payments and Titan+: [Billing](/billing)
 
@@ -40,7 +40,7 @@ Related: [Shop docs](https://titan.tf/docs/economy/shop).
 		featured: false,
 		legacy: false,
 		number: 137,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:20:00.000Z",
 		slug: "store-cart-and-orders",
 		title: "How do the cart and the Orders page work?",
 	},
@@ -73,14 +73,14 @@ Flair is not part of Titan+. What you get stays yours, and it cannot be listed, 
 
 ## Seeing less flair
 
-In [Settings](/settings/customization), **Look & Feel**, turn off **Show other players' flair** to hide other players' flair. Yours still shows to you. This is saved on each device.
+In [Settings](/settings/customization), **Customization**, turn off **Show other players' flair** to hide other players' flair. Yours still shows to you. This is saved on each device.
 
 Related: [Flair docs](https://titan.tf/docs/economy/flair), [Loadout](/loadout). Missing an item you earned? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 138,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "store-flair",
 		title: "What is profile flair and how do I get it?",
 	},
@@ -92,7 +92,7 @@ Related: [Flair docs](https://titan.tf/docs/economy/flair), [Loadout](/loadout).
 
 | Gift | Paid with | What the player gets |
 | --- | --- | --- |
-| **Titan Plus Access Pass** | 46,800 gems | One month of Titan+ when they use it from their inventory. It is added on top of any Titan+ they already have. |
+| **Titan+ Access Pass** | 46,800 gems | One month of Titan+ when they use it from their inventory. It is added on top of any Titan+ they already have. |
 | **Gift card** ($5 to $1,000) | Credits | The card's value in credits |
 | **EXP pack** | Gems | XP when they use it |
 
@@ -102,7 +102,7 @@ Related: [Flair docs](https://titan.tf/docs/economy/flair), [Loadout](/loadout).
 2. Search for the player: type at least 3 characters of their name.
 3. Confirm. The price leaves your balance at once.
 
-You can also buy a Titan Plus Access Pass for yourself.
+You can also buy a Titan+ Access Pass for yourself.
 
 ## Gifting shop items
 
@@ -122,7 +122,7 @@ Related: [Gifts docs](https://titan.tf/docs/economy/gifts), [Inventory](/invento
 		featured: false,
 		legacy: false,
 		number: 139,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T14:40:00.000Z",
 		slug: "store-gifts",
 		title: "How do I send a gift to another player?",
 	},
@@ -157,14 +157,14 @@ On the [Titan+](/plus) page, the **Keys** tab takes Mann Co. Supply Crate Keys: 
 
 Card payments go through Polar's checkout, and your card details go to Polar, not to us. Titan+ by card is a monthly subscription that renews until you cancel, and it is added as soon as the payment clears. When a card button reads **Unavailable right now**, card payments for that product are switched off at the moment.
 
-Your Titan Plus, exchange and card payments are listed on [Billing](/billing).
+Your Titan+, exchange and card payments are listed on [Billing](/billing).
 
 Related: [Terms](/terms), [Gems](/gems), [Titan+](/plus). Problems with a payment? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 140,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T14:40:00.000Z",
 		slug: "store-payment-methods",
 		title:
 			"How do I buy credits, gems or Titan+ and which payment methods are accepted?",
@@ -198,7 +198,7 @@ Gift card codes look like \`GIFT-XXXX-XXXX-XXXX\` and are redeemed in the same b
 | This promo code has no uses remaining. | All of its uses are taken |
 | This promo code does not exist. | Check the spelling and try again |
 
-Related: [Gifts docs](https://titan.tf/docs/economy/gifts), [Wallet history](/gems/history). Code still not working? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Gifts docs](https://titan.tf/docs/economy/gifts), [Ledger](/gems/history). Code still not working? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
@@ -218,19 +218,18 @@ Related: [Gifts docs](https://titan.tf/docs/economy/gifts), [Wallet history](/ge
 | Shop item or cart | At once | [Inventory](/inventory) |
 | Gift from someone | At once | [Inventory](/inventory) and your notifications |
 | Supply Store order | At the delivery time on the offer | [My orders](/supply/orders) |
-| Gems or credits paid with Refined Metal | After staff confirm your Steam trade | [Orders](/orders), [Wallet history](/gems/history) |
-| Refined Metal withdrawal | When staff send the Steam trade offer | [Orders](/orders), your Steam trade offers |
+| Gems or credits paid with Refined Metal | After staff confirm your Steam trade | [Orders](/orders), [Ledger](/gems/history) |
 | Titan+ paid with keys | When staff credit it | [Titan+](/plus), [Billing](/billing) |
 | Titan+ by card | As soon as the payment clears | [Billing](/billing) |
 
-[Wallet history](/gems/history) lists every change to your credits and gems, so you can see whether you were charged.
+[Ledger](/gems/history) lists every change to your credits and gems, so you can see whether you were charged.
 
 ## Common cases
 
 - **Metal order still waiting.** Nothing is added until staff have seen the metal arrive. If no trade is confirmed within 48 hours, the order closes and nothing is credited. If you did send the metal, open a ticket.
 - **Withdrawal marked as delivered.** Look for the trade offer on Steam. See [Order marked as delivered but no items](/help/article/10).
 - **Order marked as failed.** See [Gems exchange order marked as failed](/help/article/9).
-- **Titan Plus Access Pass or EXP pack.** These wait in your [Inventory](/inventory) until you use them.
+- **Titan+ Access Pass or EXP pack.** These wait in your [Inventory](/inventory) until you use them.
 
 ## Still missing?
 
@@ -245,7 +244,7 @@ Related: [Orders](/orders), [Terms](/terms).
 		featured: false,
 		legacy: false,
 		number: 142,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "store-purchase-not-arrived",
 		title: "What should I do if my purchase did not arrive?",
 	},

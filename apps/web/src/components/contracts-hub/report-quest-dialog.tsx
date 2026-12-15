@@ -80,7 +80,7 @@ export function ReportQuestDialog({
 						</DialogDescription>
 					</DialogHeader>
 					<fieldset className="space-y-2">
-						<legend className="pb-1 text-sm font-medium">What is wrong?</legend>
+						<legend className="pb-1 font-medium text-sm">What is wrong?</legend>
 						<RadioGroup
 							aria-label="What is wrong?"
 							id="report-reason"
@@ -126,8 +126,8 @@ export function ReportQuestDialog({
 					<p className="text-muted-foreground text-xs">
 						Staff read reports in the{" "}
 						<Link
-							className="text-brand-text font-medium underline-offset-4 hover:underline"
-							href="/quests"
+							className="font-medium text-brand-text underline-offset-4 hover:underline"
+							href="/contracts?view=pool"
 						>
 							reported quests list
 						</Link>

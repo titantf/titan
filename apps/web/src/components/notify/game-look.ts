@@ -29,20 +29,3 @@ export const GAME_BUTTON = `${BUTTON_BASE} bg-[#776b5f] hover:bg-[#9b5a33] focus
 
 /** The button that moves you on (OK, Next): already rust. */
 export const GAME_BUTTON_MAIN = `${BUTTON_BASE} bg-[#9b5a33] hover:bg-[#b86a3a] focus-visible:bg-[#b86a3a]`;
-
-/** Who a notice is from, by notification category (our wording). */
-export const NOTICE_KICKER: Record<string, string> = {
-	activity: "Activity",
-	casino: "Casino",
-	forum: "Forum",
-	items: "New item",
-	market: "Marketplace",
-	store: "Store",
-	support: "Support",
-	system: "Titan",
-	team: "Team",
-	trading: "Trading",
-};
-
-export const noticeKicker = (category: string) =>
-	NOTICE_KICKER[category] ?? "Titan";

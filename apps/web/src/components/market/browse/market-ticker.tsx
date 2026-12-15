@@ -8,13 +8,11 @@ import type { PulseSale } from "@hype/contracts/market-browse";
 import { Button } from "@hype/ui/components/button";
 import { PauseIcon, PlayIcon } from "lucide-react";
 import Link from "next/link";
-import type { CSSProperties } from "react";
-import { useState } from "react";
-
+import { type CSSProperties, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatCredits } from "@/lib/format";
 
 import { itemHref } from "./market-card";
 
@@ -43,7 +41,7 @@ function TapeEntries({
 			{sales.map((sale) => (
 				<li className="shrink-0 pr-2" key={sale.id}>
 					<Link
-						className="hover:bg-tint-strong focus-visible:ring-ring flex h-8 items-center gap-2 rounded-full pr-3 pl-1 text-sm transition-colors outline-none focus-visible:ring-2"
+						className="flex h-8 items-center gap-2 rounded-full pr-3 pl-1 text-sm outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
 						href={itemHref(sale.item.id)}
 						prefetch={false}
 						tabIndex={copy ? -1 : undefined}
@@ -56,6 +54,7 @@ function TapeEntries({
 							<ItemImg
 								alt={plainText(sale.item.name)}
 								image={sale.item.image}
+								preview={false}
 								quality={sale.item.quality}
 								size={24}
 							/>
@@ -65,7 +64,7 @@ function TapeEntries({
 						</span>
 						<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
 							<CreditsIcon className="size-3.5" />
-							{formatCredits(sale.price)}
+							<Credits cents={sale.price} />
 						</span>
 						<RelativeTime
 							className="text-muted-foreground text-xs"
@@ -102,10 +101,10 @@ export function MarketTicker({ sales }: { sales: PulseSale[] }) {
 	return (
 		<section
 			aria-label="Recent sales"
-			className="market-tape bg-card mb-4 flex h-10 items-center gap-1 rounded-full pr-1 pl-4"
+			className="market-tape mb-4 flex h-10 items-center gap-1 rounded-full bg-card pr-1 pl-4"
 			data-paused={paused}
 		>
-			<p className="font-display shrink-0 pr-2 text-xs font-extrabold tracking-wide uppercase">
+			<p className="shrink-0 pr-2 font-display font-extrabold text-xs uppercase tracking-wide">
 				Sold
 			</p>
 			<div className="market-tape-view min-w-0 flex-1 overflow-hidden">

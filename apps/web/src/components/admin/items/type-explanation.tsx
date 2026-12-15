@@ -19,14 +19,14 @@ export function typeExplanationOf(_type: string): string | null {
 export function TypeExplanation({ type }: { type: string }) {
 	const explanation = typeExplanationOf(type);
 	return (
-		<div className="bg-tint rounded-lg p-3 text-sm sm:col-span-2">
+		<div className="rounded-lg bg-tint p-3 text-sm sm:col-span-2">
 			<p className="font-medium">What players are told about {type} items</p>
 			{explanation ? (
-				<p className="text-muted-foreground mt-1 whitespace-pre-line">
+				<p className="mt-1 whitespace-pre-line text-muted-foreground">
 					{explanation}
 				</p>
 			) : (
-				<p className="text-muted-foreground mt-1">
+				<p className="mt-1 text-muted-foreground">
 					Each item type gets one shared explanation, shown with every item of
 					the type. It is not set up yet. Do not explain the type in the
 					description below: describe only this item.

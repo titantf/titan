@@ -1,12 +1,19 @@
 // Skeleton helpers for the worn look viewer (engine.ts): cosmetics bound to
 // the player's bones, bone lookup and the best moment for a still picture.
 
-import type { AnimationMixer, Bone, Object3D, SkinnedMesh } from "three";
-import { Quaternion, Skeleton, Vector3 } from "three";
+import {
+	type AnimationMixer,
+	type Bone,
+	type Object3D,
+	Quaternion,
+	Skeleton,
+	type SkinnedMesh,
+	Vector3,
+} from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type { ModelExtras } from "./engine-materials";
 
-const HAND_BONE = /^bip_hand_[LR]$/u;
+const HAND_BONE = /^bip_hand_[LR]$/;
 
 const isBone = (o: Object3D): o is Bone => (o as Bone).isBone === true;
 export const isSkinned = (o: Object3D): o is SkinnedMesh =>

@@ -13,8 +13,7 @@ import {
 	rowWordsFilter,
 	underSearchCap,
 } from "./list-search";
-import type { PersonKey } from "./list-search-people";
-import { peopleByWord } from "./list-search-people";
+import { type PersonKey, peopleByWord } from "./list-search-people";
 
 /**
  * For each word, the players of the rows `base` selects (their `field`, a

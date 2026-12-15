@@ -23,14 +23,13 @@ import { ADMIN_LEDGER_REASON } from "../admin/balance";
 
 const SRC = join(import.meta.dir, "..", "..");
 const TS_FILE = /\.ts$/u;
-const TEST_FILE = /(?:\.test\.ts|test-helpers\.ts|-test-app\.ts)$/u;
+const TEST_FILE = /(\.test\.ts|test-helpers\.ts|-test-app\.ts)$/u;
 /** A namespaced reason: "shop.purchase", "game:store.purchase", "loot:faucet". */
 const NAMESPACED = /^[a-z][\w-]*(?:[.:][\w-]+)+$/u;
 /** The fixed start of a templated reason: "progression.daily.", "game:", "weekly-". */
 const PREFIX_HEAD = /^[a-z][\w-]*(?:[.:][\w-]*)*$/u;
 const REASON_KEY = /\breason:\s*/gu;
-const STRING =
-	/"(?<double>[^"\\\n]*)"|'(?<single>[^'\\\n]*)'|`(?<template>[^`$\\]*)(?<interpolation>\$\{)?/gu;
+const STRING = /"([^"\\\n]*)"|'([^'\\\n]*)'|`([^`$\\]*)(\$\{)?/gu;
 /** Sentences end without a full stop, and never use an em dash. */
 const BAD_SENTENCE = /[.—]$|—/u;
 
@@ -40,6 +39,12 @@ const NOT_LEDGER = new Set<string>([
 	// moves. `chemistry.purchase` there is also the gems debit, so it stays.
 	"chemistry.drop",
 	"chemistry.grant",
+	// Reward ticket entries (reward-tickets/wallet.ts): their own ledger
+	// (RewardTicketEntryModel, sentences in @hype/contracts/reward-tickets),
+	// never a wallet balance.
+	"redeem.plus",
+	"staff.grant",
+	"staff.remove",
 ]);
 
 function walk(dir: string, out: string[] = []): string[] {

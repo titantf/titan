@@ -12,11 +12,16 @@ import { setDefaultTimeout } from "bun:test";
 import { mongoose } from "@hype/db";
 import { sweepTestDatabases } from "@hype/db/testing";
 
+import { setAgeChecksForTests } from "./lib/age-checks";
 import { SERVER_TEST_DB_URL } from "./testing/db";
 
 setDefaultTimeout(30_000);
+// The 16+ and 18+ answers (lib/age-gate.ts) are off for suites that do not
+// test them, so their test users need no age answer; age-gate tests turn
+// them on.
+setAgeChecksForTests(false);
 
-const TEST_DB_NAME = /^hype_test/u;
+const TEST_DB_NAME = /^hype_test/;
 
 // Suites that import ./services (or ./lib/http, which imports it) without
 // setting DATABASE_URL first would otherwise connect to apps/server/.env's
@@ -39,6 +44,9 @@ export function testDatabaseUrl(
 process.env.DATABASE_URL = testDatabaseUrl(process.env.DATABASE_URL);
 // A made-up owner account (OWNER_STEAM_ID) for the badge and owner-follow tests.
 process.env.OWNER_STEAM_ID ||= "76561198000000999";
+// A made-up site trade link (SITE_TRADE_URL) so the metal-order tests run.
+process.env.SITE_TRADE_URL ||=
+	"https://steamcommunity.com/tradeoffer/new/?partner=39734273&token=testTOKN";
 
 // No background index builds or collection creation (mongoose defaults): a
 // file's first writes would race them, and a build still running after

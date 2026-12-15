@@ -3,18 +3,21 @@
 // does not read and clean-up: connection-limits.test.ts.
 import { afterEach, describe, expect, test } from "bun:test";
 import type { LiveTopic } from "@hype/contracts/live";
-import type { LiveViewer } from "./audience";
-import { ANONYMOUS_VIEWER } from "./audience";
-import type { LiveConnection } from "./connection";
-import { LIVE_MAX_IDS_PER_TOPIC, LIVE_RECONNECT_MS } from "./connection";
+
+import { ANONYMOUS_VIEWER, type LiveViewer } from "./audience";
+import {
+	LIVE_MAX_IDS_PER_TOPIC,
+	LIVE_RECONNECT_MS,
+	type LiveConnection,
+} from "./connection";
 import { LiveHub } from "./hub";
-import type { RecordingSink } from "./test-helpers";
 import {
 	closeLiveConnections,
 	connectLive as connect,
 	framesOf,
 	hintsOf,
 	oid,
+	type RecordingSink,
 	sleep,
 	until,
 } from "./test-helpers";
@@ -28,7 +31,7 @@ const bob: LiveViewer = { admin: false, userId: BOB };
 const staff: LiveViewer = { admin: true, userId: oid(0xad) };
 
 /** What every cursor looks like: nothing of the position it holds. */
-const CURSOR_SHAPE = /^[A-Za-z0-9_-]{22}$/u;
+const CURSOR_SHAPE = /^[A-Za-z0-9_-]{22}$/;
 
 const readyOf = (sink: RecordingSink) =>
 	sink.frames()[0] as {

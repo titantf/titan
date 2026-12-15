@@ -1,18 +1,20 @@
-const integer = new Intl.NumberFormat("en-US");
-const compact = new Intl.NumberFormat("en-US", {
-	maximumFractionDigits: 1,
-	notation: "compact",
-});
+import {
+	compactCents,
+	compactNumber,
+	fullCents,
+	fullNumber,
+} from "@hype/contracts/number-format";
 
-/** Credits are integer cents → "$12.34". */
-export const formatCredits = (cents: number): string =>
-	`$${(cents / 100).toLocaleString("en-US", {
-		maximumFractionDigits: 2,
-		minimumFractionDigits: 2,
-	})}`;
+/** Credits are integer cents: "$435.65", then "$12.3K" from $10K up. */
+export const formatCredits = (cents: number): string => compactCents(cents);
+/** The exact credits amount ("$97,641.20"), for accessibility labels. */
+export const formatCreditsFull = (cents: number): string => fullCents(cents);
 
-export const formatNumber = (value: number): string => integer.format(value);
-export const formatCompact = (value: number): string => compact.format(value);
+/** Counts, XP, scores: "9,999", then "12.3K", "4.5M" from 10,000 up. */
+export const formatNumber = (value: number): string => compactNumber(value);
+/** The exact count ("234,645,000"), for accessibility labels. */
+export const formatNumberFull = (value: number): string => fullNumber(value);
+export const formatCompact = (value: number): string => compactNumber(value);
 
 const UNITS: [string, number][] = [
 	["y", 31_536_000],
@@ -39,7 +41,7 @@ export function timeAgo(date: string | number | Date): string {
 
 /** "coinflip.won" → "Coinflip won" */
 export const humanize = (type: string): string => {
-	const text = type.replace(/[._-]+/gu, " ").trim();
+	const text = type.replace(/[._-]+/g, " ").trim();
 	return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
@@ -51,11 +53,11 @@ const ENTITIES: Record<string, string> = {
 	nbsp: " ",
 	quot: '"',
 };
-const BLOCK_END_RE = /<\/(?:p|div|li|h[1-6]|blockquote|pre|tr)>/giu;
-const BR_RE = /<br\s*\/?>/giu;
-const TAG_RE = /<[^>]*>/gu;
-const ENTITY_RE = /&(?<entity>#x?[0-9a-f]+|[a-z]+);/giu;
-const BLANK_LINES_RE = /\n{3,}/gu;
+const BLOCK_END_RE = /<\/(p|div|li|h[1-6]|blockquote|pre|tr)>/gi;
+const BR_RE = /<br\s*\/?>/gi;
+const TAG_RE = /<[^>]*>/g;
+const ENTITY_RE = /&(#x?[0-9a-f]+|[a-z]+);/gi;
+const BLANK_LINES_RE = /\n{3,}/g;
 
 /** Sanitized server HTML → readable plain text (React Native has no HTML view). */
 export function htmlToText(html: string): string {
@@ -144,9 +146,9 @@ export function formatDateTime(date: string | number | Date): string {
 	});
 }
 
-const DOLLARS_RE = /^\d{1,7}(?:\.\d{1,2})?$/u;
-const DOLLAR_SIGN_RE = /^\$/u;
-const THOUSANDS_RE = /,/gu;
+const DOLLARS_RE = /^\d{1,7}(?:\.\d{1,2})?$/;
+const DOLLAR_SIGN_RE = /^\$/;
+const THOUSANDS_RE = /,/g;
 
 /** "12.5" / "$12.50" → 1250 cents; null when not a positive amount. */
 export function parseDollars(input: string): number | null {

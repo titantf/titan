@@ -17,8 +17,7 @@ import type { ComponentType } from "react";
 
 import { hexColor } from "./author-chip";
 import { categoryHref } from "./tag-pill";
-import type { Category, ThreadFeed } from "./types";
-import { FEED_LABELS } from "./types";
+import { type Category, FEED_LABELS, type ThreadFeed } from "./types";
 
 export type NavFeed = ThreadFeed | "overview";
 
@@ -42,13 +41,16 @@ export const feedHref = (feed: NavFeed, categoryId?: string | null) => {
 
 const itemClass = (active: boolean) =>
 	cn(
-		"flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors",
+		"relative flex h-8 items-center gap-2 pr-2 pl-3 text-sm transition-colors before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full",
 		active
-			? "bg-muted text-foreground font-medium"
-			: "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+			? "font-medium text-foreground before:bg-brand"
+			: "text-muted-foreground hover:text-foreground"
 	);
 
-/** Left column: New Thread, Feeds, Tags (legacy forum.php list view). */
+/**
+ * Left column on desktop: New Thread, Feeds, Tags (legacy forum.php list
+ * view), in SubNav's type and colours with an accent bar on the current one.
+ */
 export function ForumNav({
 	activeFeed,
 	activeCategory,
@@ -64,14 +66,14 @@ export function ForumNav({
 	return (
 		<nav aria-label="Forum" className="space-y-5">
 			<Link
-				className="bg-primary text-primary-foreground hover:bg-primary/80 flex h-9 w-full items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors"
+				className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary font-medium text-primary-foreground text-sm transition-colors hover:bg-primary/80"
 				href={"/forum/new" as Route}
 			>
 				<PlusIcon className="size-4" />
 				New Thread
 			</Link>
 			<div className="space-y-1">
-				<p className="text-muted-foreground px-2 text-xs font-medium tracking-wider uppercase">
+				<p className="pl-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">
 					Feeds
 				</p>
 				{FEED_ITEMS.map(({ feed, icon: Icon }) => (
@@ -86,7 +88,7 @@ export function ForumNav({
 				))}
 			</div>
 			<div className="space-y-1">
-				<p className="text-muted-foreground px-2 text-xs font-medium tracking-wider uppercase">
+				<p className="pl-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">
 					Tags
 				</p>
 				<Link className={itemClass(activeCategory === null)} href="/forum">
@@ -102,7 +104,7 @@ export function ForumNav({
 					>
 						<span
 							aria-hidden
-							className="bg-muted-foreground ml-1 size-2 rounded-full"
+							className="ml-1 size-2 rounded-full bg-muted-foreground"
 							style={{ backgroundColor: hexColor(c.color) }}
 						/>
 						<span className="ml-0.5 truncate">{c.name}</span>

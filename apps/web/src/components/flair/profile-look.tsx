@@ -2,8 +2,11 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import type { FlairSeasonProgress } from "@hype/contracts/flair";
-import type { FlairKind, FlairLoadout } from "@hype/contracts/flair-catalog";
-import { findFlairItem } from "@hype/contracts/flair-catalog";
+import {
+	type FlairKind,
+	type FlairLoadout,
+	findFlairItem,
+} from "@hype/contracts/flair-catalog";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { PlusIcon } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -11,10 +14,14 @@ import { useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { useMe } from "@/hooks/use-me";
 import { toast } from "@/lib/toast";
-import type { FlairSelf } from "./flair-preview";
-import { FlairPicture, FlairPreview, seasonProgressMap } from "./flair-preview";
-import type { LookSlot } from "./look-slots";
-import { LOOK_GROUPS, slotLabel } from "./look-slots";
+
+import {
+	FlairPicture,
+	FlairPreview,
+	type FlairSelf,
+	seasonProgressMap,
+} from "./flair-preview";
+import { LOOK_GROUPS, type LookSlot, slotLabel } from "./look-slots";
 import { SlotTile } from "./look-tiles";
 import { useMyFlair } from "./use-my-flair";
 
@@ -60,14 +67,14 @@ export function ProfileLookView({
 		<>
 			<section
 				aria-label="How other players see you on the site"
-				className="bg-tint scroll-mt-24 rounded-lg p-3"
+				className="scroll-mt-24 rounded-lg bg-tint p-3"
 				id="look"
 			>
 				<GroupTitle title="Your look" />
 				<FlairPreview loadout={equipped} self={self} />
 			</section>
 			{LOOK_GROUPS.map((group) => (
-				<section className="bg-tint rounded-lg p-3" key={group.title}>
+				<section className="rounded-lg bg-tint p-3" key={group.title}>
 					<GroupTitle title={group.title} />
 					<div className="flex flex-wrap gap-2">
 						{group.slots.map((slot) => {
@@ -81,7 +88,7 @@ export function ProfileLookView({
 										onClick={() => setPicking(slot)}
 										tip="Sold in the Shop's cosmetics."
 									>
-										<PlusIcon className="text-muted-foreground size-5" />
+										<PlusIcon className="size-5 text-muted-foreground" />
 									</SlotTile>
 								);
 							}
@@ -107,7 +114,7 @@ export function ProfileLookView({
 											owner={self.steamId}
 										/>
 									) : (
-										<PlusIcon className="text-muted-foreground size-5" />
+										<PlusIcon className="size-5 text-muted-foreground" />
 									)}
 								</SlotTile>
 							);
@@ -139,14 +146,14 @@ export function ProfileLookView({
 function GroupTitle({ title }: { title: string }) {
 	return (
 		<div className="mb-2 flex items-center justify-between gap-2">
-			<h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+			<h3 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
 				{title}
 			</h3>
 			<span
-				className="bg-brand/15 text-foreground/80 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+				className="inline-flex items-center gap-1 rounded-full bg-brand/15 px-2 py-0.5 font-medium text-[10px] text-foreground/80"
 				title="Shows on the website. The same for every preset."
 			>
-				<span aria-hidden className="bg-brand size-1.5 rounded-full" />
+				<span aria-hidden className="size-1.5 rounded-full bg-brand" />
 				Site, every preset
 			</span>
 		</div>
@@ -163,7 +170,7 @@ export function ProfileLook() {
 	}
 	if (mine.isError) {
 		return (
-			<section className="bg-tint text-muted-foreground rounded-lg p-3 text-sm">
+			<section className="rounded-lg bg-tint p-3 text-muted-foreground text-sm">
 				Your look on the site could not be loaded. Try again in a moment.
 			</section>
 		);

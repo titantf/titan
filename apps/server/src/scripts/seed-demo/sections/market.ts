@@ -1,6 +1,5 @@
 // Marketplace listings, mystery boxes and trade offers (as players).
-import type { Seeder, SeedUser } from "../context";
-import { rng } from "../context";
+import { rng, type Seeder, type SeedUser } from "../context";
 import { inventoryOf } from "./economy";
 
 const idOf = (body: unknown): string | null => {

@@ -18,18 +18,18 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { creditsToastIcon } from "@/components/core/credits-toast";
+import { Credits, Num } from "@/components/core/num";
 import { QueryError } from "@/components/site/query-state";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { formatCredits } from "@/lib/format";
 import { SAFE_KEY, safeAttemptsKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { LiveTimeAgo } from "./countdown";
 import { countLabel, formatDuration, ordinal, padCode } from "./format";
 import { QueryState } from "./query-state";
-import type { SafeHandle, SafeOutcome } from "./safe-3d/safe-3d";
-import { Safe3D } from "./safe-3d/safe-3d";
+import { Safe3D, type SafeHandle, type SafeOutcome } from "./safe-3d/safe-3d";
 import type { SafeAttempt, SafeView, TryCodeResult } from "./types";
 import { UserChip } from "./user-chip";
 
@@ -188,9 +188,9 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 							ref={safe3d}
 						/>
 						<div className="space-y-2">
-							<p className="text-success flex items-center gap-3 text-5xl font-semibold tabular-nums">
+							<p className="flex items-center gap-3 font-semibold text-5xl text-success tabular-nums">
 								<Coin3D size={44} />
-								{formatCredits(view.safe.pot)}
+								<Credits cents={view.safe.pot} />
 								<span className="sr-only"> credits</span>
 							</p>
 							<p className="text-muted-foreground text-sm">
@@ -209,7 +209,7 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 											<UserChip className="align-middle" user={prev.winner} />{" "}
 											in {formatDuration(prev.durationSec ?? 0)} and contained{" "}
 											<span className="text-success">
-												{formatCredits(prev.pot)}
+												<Credits cents={prev.pot} />
 											</span>
 											.
 										</>
@@ -273,7 +273,7 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 						</div>
 						<section
 							aria-label="Codes"
-							className="focus-visible:ring-ring grid max-h-[28rem] grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-1 overflow-y-auto pr-1 outline-none focus-visible:ring-2"
+							className="grid max-h-[28rem] grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-1 overflow-y-auto pr-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 							// biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard-reachable
 							tabIndex={0}
 						>
@@ -286,7 +286,7 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 										className={cn(
 											"h-7 rounded border text-xs tabular-nums transition-colors",
 											isTried
-												? "text-muted-foreground/40 cursor-not-allowed border-transparent line-through"
+												? "cursor-not-allowed border-transparent text-muted-foreground/40 line-through"
 												: "hover:border-foreground hover:bg-accent",
 											isMine && "text-destructive"
 										)}
@@ -307,8 +307,15 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 			<div className="space-y-4">
 				<Card>
 					<CardHeader>
-						<CardTitle className="text-2xl tabular-nums">
-							{signedIn ? formatNumber(luckycoins) : "—"}
+						<CardTitle className="flex items-center gap-2 text-2xl tabular-nums">
+							{signedIn ? (
+								<>
+									<Coin3D currency="luckycoins" size={30} />
+									<Num value={luckycoins} />
+								</>
+							) : (
+								"—"
+							)}
 						</CardTitle>
 						<CardDescription>
 							{signedIn ? "Lucky coins" : "Sign in to play"}
@@ -358,22 +365,22 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 					<CardHeader>
 						<CardTitle>Tutorial</CardTitle>
 					</CardHeader>
-					<CardContent className="text-muted-foreground space-y-3 text-sm">
+					<CardContent className="space-y-3 text-muted-foreground text-sm">
 						<p>
 							A frantic attempt by everyone to open a safe full of money. Use
 							your lucky coins to guess the 4-digit PIN; each try costs{" "}
 							{view.rules.attemptCost} coins. A new safe holds{" "}
-							{formatCredits(view.rules.basePot)} and grows every hour. Every
-							failed attempt adds {formatCredits(view.rules.failIncrement)}.
+							<Credits cents={view.rules.basePot} /> and grows every hour. Every
+							failed attempt adds <Credits cents={view.rules.failIncrement} />.
 						</p>
 						<p>
-							<span className="text-success font-medium">Opened: </span>the
+							<span className="font-medium text-success">Opened: </span>the
 							person who cracks it takes the entire pot.
 						</p>
 						<p>
-							<span className="text-destructive font-medium">Not opened: </span>
-							the safe explodes at {formatCredits(view.rules.explodeAt)} and a
-							new {formatCredits(view.rules.basePot)} safe spawns.
+							<span className="font-medium text-destructive">Not opened: </span>
+							the safe explodes at <Credits cents={view.rules.explodeAt} /> and
+							a new <Credits cents={view.rules.basePot} /> safe spawns.
 						</p>
 					</CardContent>
 				</Card>

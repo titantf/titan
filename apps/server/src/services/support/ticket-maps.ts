@@ -12,15 +12,14 @@ import { escapeRegex } from "@hype/db/lib/text";
 /** A map name inside an in-game subject: no spaces, brackets or "@". */
 const MAP_TOKEN = String.raw`[^\s()@]+`;
 /** A bare subject counts as a map name only in TF2's `<mode>_<name>` shape. */
-const BARE_MAP = /^[A-Za-z0-9]+_[A-Za-z0-9_.-]*$/u;
+const BARE_MAP = /^[A-Za-z0-9]+_[A-Za-z0-9_.-]*$/;
 
 const inGame = (map: string) =>
 	String.raw`[^(]+\((${map})(?: Wave \d+)? @ [^)]*\)`;
 
 /** Capture 1: in-game map, capture 2: bare map name. */
 export const MAP_SUBJECT = new RegExp(
-	`^(?:${inGame(MAP_TOKEN)}|(${BARE_MAP.source.slice(1, -1)}))$`,
-	"u"
+	`^(?:${inGame(MAP_TOKEN)}|(${BARE_MAP.source.slice(1, -1)}))$`
 );
 
 /** Map named by a ticket subject (lower case), `null` when it names none. */
@@ -44,7 +43,7 @@ export function mapSubjectFilter(map: string): Record<string, unknown> {
 	}
 	const name = escapeRegex(map);
 	const bare = BARE_MAP.test(map) ? `|${name}` : "";
-	return { subject: new RegExp(`^(?:${inGame(name)}${bare})$`, "iu") };
+	return { subject: new RegExp(`^(?:${inGame(name)}${bare})$`, "i") };
 }
 
 /** Aggregation expression: the ticket's map key (same rule as `ticketMapKey`). */

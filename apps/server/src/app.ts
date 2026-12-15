@@ -1,7 +1,11 @@
 import { CLIENT_IP_HEADER, nativeReturnProtocols } from "@hype/auth";
+import { NATIVE_CONFIRM_CSP } from "@hype/auth/plugins/steam-confirm-page";
 import { IDEMPOTENCY_HEADER, IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts";
-import type { ClientVersionsResponse } from "@hype/contracts/client";
-import { CLIENT_HEADER, MIN_CLIENT_VERSIONS } from "@hype/contracts/client";
+import {
+	CLIENT_HEADER,
+	type ClientVersionsResponse,
+	MIN_CLIENT_VERSIONS,
+} from "@hype/contracts/client";
 import {
 	PAGE_BACKGROUND_LIMITS,
 	PAGE_BACKGROUND_PATH,
@@ -15,19 +19,18 @@ import {
 import { SessionModel } from "@hype/db";
 import { setWalletObserver } from "@hype/db/lib/wallet";
 import { initLogger } from "evlog";
-import type { MiddlewareHandler } from "hono";
-import { Hono } from "hono";
+import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { etag } from "hono/etag";
 import { secureHeaders } from "hono/secure-headers";
 
 import { ENV } from "./env.server";
-import type { DeployEnv } from "./lib/deploy-config";
-import { productionConfigErrors } from "./lib/deploy-config";
+import { ageGate } from "./lib/age-gate";
+import { type DeployEnv, productionConfigErrors } from "./lib/deploy-config";
 import { healthRoutes } from "./lib/health";
-import type { AppEnv } from "./lib/http";
 import {
+	type AppEnv,
 	cacheFor,
 	csrf,
 	errorBody,
@@ -50,17 +53,19 @@ import {
 	generateOpenApi,
 	SCALAR_SCRIPT,
 } from "./lib/openapi";
+import { keepPageCsp } from "./lib/page-csp";
 import { recordEconomy } from "./lib/request-log";
-import type { LogDrain } from "./lib/telemetry";
-import { createLogDrain } from "./lib/telemetry";
+import { createLogDrain, type LogDrain } from "./lib/telemetry";
 import { apiRoutes } from "./routes";
 import { reportDiscordBotConfig } from "./routes/discord";
 import { auth } from "./services";
 import { titleHolders } from "./services/titles/holders";
 
 const NATIVE_APP_URL = "hype://";
+/** Better Auth's Steam callback: answers a native sign-in with an HTML page. */
+const STEAM_CALLBACK_PATH = "/api/auth/steam/callback";
 /** `Cache-Control` of a response a shared cache or browser may reuse. */
-const PUBLIC_CACHE_RE = /(?:^|,)\s*public\s*(?:,|$)/iu;
+const PUBLIC_CACHE_RE = /(?:^|,)\s*public\s*(?:,|$)/i;
 /** Deep-link schemes `/polar/success` may redirect to (Expo Go only in dev). */
 const allowedNativeProtocols = nativeReturnProtocols(ENV);
 
@@ -132,6 +137,9 @@ export const flushLogDrain = async () => {
 	await logDrain?.flush?.();
 };
 
+/** Where the birthday email's picture is served (routes/core/email-hat.ts). */
+const EMAIL_PICTURE_PATH = "/api/core/email/hat/";
+
 /** Build the Hono app (no side effects besides logger init). */
 export function createApp() {
 	assertProductionConfig(ENV);
@@ -165,13 +173,18 @@ export function createApp() {
 	// Events go to the global drain set by initLogger above.
 	app.use(requestEvents({}));
 
-	const apiHeaders = secureHeaders({
-		contentSecurityPolicy: {
-			defaultSrc: ["'none'"],
-			frameAncestors: ["'none'"],
-		},
-		crossOriginResourcePolicy: "same-site",
-	});
+	// The one HTML page the API serves besides the docs is the native sign-in
+	// confirmation (Steam callback): it keeps its own, equally strict policy.
+	const apiHeaders = keepPageCsp<AppEnv>(
+		secureHeaders({
+			contentSecurityPolicy: {
+				defaultSrc: ["'none'"],
+				frameAncestors: ["'none'"],
+			},
+			crossOriginResourcePolicy: "same-site",
+		}),
+		{ csp: NATIVE_CONFIRM_CSP, path: STEAM_CALLBACK_PATH }
+	);
 	const docsHeaders = secureHeaders({
 		contentSecurityPolicy: {
 			connectSrc: ["'self'"],
@@ -189,9 +202,24 @@ export function createApp() {
 		crossOriginEmbedderPolicy: false,
 		crossOriginResourcePolicy: "same-site",
 	});
-	app.use("*", (c, next) =>
-		c.req.path === "/api/docs" ? docsHeaders(c, next) : apiHeaders(c, next)
-	);
+	// The birthday email's picture is embedded by mail apps and webmail on
+	// their own origins, so it alone may be loaded cross-origin.
+	const emailPictureHeaders = secureHeaders({
+		contentSecurityPolicy: {
+			defaultSrc: ["'none'"],
+			frameAncestors: ["'none'"],
+		},
+		crossOriginResourcePolicy: "cross-origin",
+	});
+	app.use("*", (c, next) => {
+		if (c.req.path === "/api/docs") {
+			return docsHeaders(c, next);
+		}
+		if (c.req.path.startsWith(EMAIL_PICTURE_PATH)) {
+			return emailPictureHeaders(c, next);
+		}
+		return apiHeaders(c, next);
+	});
 	app.use(
 		"/*",
 		cors({
@@ -284,6 +312,12 @@ export function createApp() {
 	});
 	app.use("/api/*", sessionMiddleware);
 	app.use("/api/*", csrf);
+	// 16+: a signed-in player who has not confirmed their age reaches only the
+	// confirmation itself (`lib/age-gate.ts`). Game servers act for players
+	// through their own routes and keep working.
+	app.use("/api/*", (c, next) =>
+		isGameServerRoute(c.req.path) ? next() : ageGate(c, next)
+	);
 	// Who holds a title right now (the chip beside names): one small cached
 	// read, kept fresh here so every player reference can read it in memory.
 	// Game server routes load it themselves where they need it.

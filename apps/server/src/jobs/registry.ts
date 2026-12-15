@@ -14,6 +14,7 @@ import { chatJobs } from "./pkg-chat";
 import { coinflipJobs } from "./pkg-coinflip";
 import { commerceJobs } from "./pkg-commerce";
 import { coreJobs } from "./pkg-core";
+import { emailJobs } from "./pkg-email";
 import { eventsJobs } from "./pkg-events";
 import { factionsJobs } from "./pkg-factions";
 import { fortuneJobs } from "./pkg-fortune";
@@ -30,6 +31,7 @@ import { socialJobs } from "./pkg-social";
 import { statsJobs } from "./pkg-stats";
 import { supportJobs } from "./pkg-support";
 import { tradebotJobs } from "./pkg-tradebot";
+import { updatesJobs } from "./pkg-updates";
 import { workshopJobs } from "./pkg-workshop";
 import { job as resetWeeklyRewards } from "./reset-weekly-rewards";
 import type { Job } from "./types";
@@ -69,6 +71,8 @@ export const jobs: readonly Job[] = [
 	...factionsJobs,
 	...retentionJobs,
 	...fortuneJobs,
+	...updatesJobs,
+	...emailJobs,
 ];
 
 const jobsByName = new Map(jobs.map((j) => [j.name, j]));

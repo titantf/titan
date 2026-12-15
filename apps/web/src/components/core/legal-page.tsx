@@ -5,7 +5,8 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import { ExternalLinkIcon } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -42,12 +43,12 @@ export function LegalPage({
 		<PageContainer>
 			<PageHeader
 				actions={
-					<a
+					<Link
 						className={buttonVariants({ size: "sm", variant: "outline" })}
-						href={href}
+						href={href as Route}
 					>
-						Read the full text <ExternalLinkIcon />
-					</a>
+						Read the full text
+					</Link>
 				}
 				description={revised ? `${intro} Revised ${revised}.` : intro}
 				title={title}

@@ -7,7 +7,8 @@
  * number comes in as a prop from the server's answers.
  */
 import { CreditsIcon } from "@/components/core/currency-icon";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { Credits, LevelNum, Num } from "@/components/core/num";
+import { formatNumberFull } from "@/lib/format";
 import { DripArt, TowerArt } from "./farm-art-items";
 import {
 	cssVars,
@@ -36,8 +37,11 @@ export function FarmNamePlate({
 				<p className="tabular-nums">
 					<span className="tf-hud-soft">Week pay </span>
 					<CreditsIcon className="mr-0.5 size-3 align-middle" />
-					{formatCredits(weekPaid)}
-					<span className="tf-hud-soft"> of {formatCredits(weekCap)}</span>
+					<Credits cents={weekPaid} />
+					<span className="tf-hud-soft">
+						{" "}
+						of <Credits cents={weekCap} />
+					</span>
 				</p>
 				<span
 					aria-hidden="true"
@@ -63,11 +67,11 @@ export function FarmWallet({
 			<CreditsIcon className="tf-wallet-icon" />
 			<p className="tf-wallet-amount font-display font-extrabold tabular-nums">
 				<span className="sr-only">Credits </span>
-				{credits === null ? "-" : formatCredits(credits)}
+				{credits === null ? "-" : <Credits cents={credits} />}
 			</p>
 			{level === null ? null : (
 				<p className="tf-wallet-level font-display font-extrabold tabular-nums">
-					<span className="tf-hud-soft">LV</span> {formatNumber(level)}
+					<span className="tf-hud-soft">LV</span> <LevelNum value={level} />
 				</p>
 			)}
 			{gained.runs > 0 ? (
@@ -76,7 +80,7 @@ export function FarmWallet({
 					className="tf-float tf-float-credits font-display font-extrabold tabular-nums"
 					key={gained.runs}
 				>
-					+{formatCredits(gained.gain)}
+					+<Credits cents={gained.gain} />
 				</span>
 			) : null}
 		</div>
@@ -106,8 +110,10 @@ export function FarmTank({
 	const level = dripCap > 0 ? Math.min(1, Math.max(0, drips / dripCap)) : 0;
 	const bonus = Math.max(0, drips - dripCap);
 	const spoken = [
-		`${drips} of ${dripCap} drips`,
-		bonus > 0 ? `${bonus} of them bonus, up to ${bonusCap} in all` : "",
+		`${formatNumberFull(drips)} of ${formatNumberFull(dripCap)} drips`,
+		bonus > 0
+			? `${formatNumberFull(bonus)} of them bonus, up to ${formatNumberFull(bonusCap)} in all`
+			: "",
 		next === null ? "the tank is full" : `next drip in ${spokenClock(next)}`,
 	]
 		.filter(Boolean)
@@ -132,10 +138,18 @@ export function FarmTank({
 			</span>
 			<div aria-hidden="true" className="tf-tank-read">
 				<p className="font-display font-extrabold tabular-nums">
-					<span className="tf-tank-count">{drips}</span>
-					<span className="tf-hud-soft"> / {dripCap}</span>
+					<span className="tf-tank-count">
+						<Num value={drips} />
+					</span>
+					<span className="tf-hud-soft">
+						{" "}
+						/ <Num value={dripCap} />
+					</span>
 					{bonus > 0 ? (
-						<span className="tf-tank-bonus"> +{bonus} bonus</span>
+						<span className="tf-tank-bonus">
+							{" "}
+							+<Num value={bonus} /> bonus
+						</span>
 					) : null}
 				</p>
 				<span className="tf-tank-tube" style={cssVars({ "--level": level })}>
@@ -154,7 +168,7 @@ export function FarmTank({
 					className="tf-float tf-float-drips font-display font-extrabold tabular-nums"
 					key={`gain-${gained.runs}`}
 				>
-					+{gained.gain}
+					+<Num value={gained.gain} />
 				</span>
 			) : null}
 		</div>

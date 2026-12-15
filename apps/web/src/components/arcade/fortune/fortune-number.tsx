@@ -5,21 +5,15 @@
  * compact with at most one decimal (12.3K, 4.5M, 1.2B). The exact value always
  * stays in the tooltip and in what a screen reader reads.
  */
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatNumberFull } from "@/lib/format";
 
-const COMPACT_FROM = 10_000;
-const compact = new Intl.NumberFormat("en-US", {
-	maximumFractionDigits: 1,
-	notation: "compact",
-});
 const plural = new Intl.PluralRules("en-US");
 
 /** The exact value with separators, for tooltips, labels and screen readers. */
-export const ffExact = (value: number): string => formatNumber(value);
+export const ffExact = (value: number): string => formatNumberFull(value);
 
 /** The short value a player sees. */
-export const ffShort = (value: number): string =>
-	Math.abs(value) < COMPACT_FROM ? formatNumber(value) : compact.format(value);
+export const ffShort = (value: number): string => formatNumber(value);
 
 /** "12.3K coins" on screen; pick `ffExact` for text that is only read aloud. */
 export const ffCount = (

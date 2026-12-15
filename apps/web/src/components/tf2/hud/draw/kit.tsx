@@ -7,8 +7,13 @@ import type { SchemeFontDefaults } from "@hype/tf-hud/server";
 import type { TfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
-import type { PanelFont } from "@/lib/tf2/hud/paint";
-import { faceFont, textStyle, units } from "@/lib/tf2/hud/paint";
+
+import {
+	faceFont,
+	type PanelFont,
+	textStyle,
+	units,
+} from "@/lib/tf2/hud/paint";
 
 import type { DrawContext } from "./context";
 import { ClassEmblem } from "./pictures";

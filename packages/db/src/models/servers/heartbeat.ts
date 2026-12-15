@@ -1,8 +1,7 @@
 // Heartbeat: legacy `heartbeat_ping` (status snapshots from the plugin),
 // `heartbeat_players` (players present at a ping) and `heartbeat_seed`
 // ("looking for players" requests).
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../../lib/legacy";
 import { defineModel } from "../../lib/model";

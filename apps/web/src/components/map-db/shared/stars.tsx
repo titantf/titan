@@ -1,9 +1,7 @@
 import type { MapRating } from "@hype/contracts/maps";
 import { cn } from "@hype/ui/lib/utils";
 import { StarIcon } from "lucide-react";
-
-import { formatNumber } from "@/lib/format";
-
+import { Num } from "@/components/core/num";
 import { formatStars, ratingLabel } from "./format";
 
 const FIVE = [1, 2, 3, 4, 5] as const;
@@ -31,13 +29,13 @@ export function Stars({
 			className={cn("relative inline-flex shrink-0", className)}
 			role="img"
 		>
-			<span className="text-muted-foreground/35 inline-flex gap-0.5">
+			<span className="inline-flex gap-0.5 text-muted-foreground/35">
 				{FIVE.map((n) => (
 					<StarIcon className={cn("fill-current", starClassName)} key={n} />
 				))}
 			</span>
 			<span
-				className="text-brand-text absolute inset-y-0 left-0 inline-flex gap-0.5 overflow-hidden"
+				className="absolute inset-y-0 left-0 inline-flex gap-0.5 overflow-hidden text-brand-text"
 				style={{ width: `${share * 100}%` }}
 			>
 				{FIVE.map((n) => (
@@ -80,7 +78,7 @@ export function RatingLine({
 				{formatStars(rating.average)}
 			</span>
 			<span aria-hidden="true" className="text-muted-foreground tabular-nums">
-				({formatNumber(rating.count)})
+				(<Num value={rating.count} />)
 			</span>
 		</p>
 	);

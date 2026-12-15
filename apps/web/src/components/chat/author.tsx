@@ -6,6 +6,7 @@ import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
 import { LevelChip } from "@/components/progression/level-badge";
 import { SantaHat } from "@/components/seasonal/santa-hat";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { smallAvatar } from "@/lib/avatar";
 
 const BADGE_LABEL: Record<Exclude<ChatBadge, null>, string> = {
@@ -49,7 +50,7 @@ export function RoleBadge({ badge }: { badge: ChatBadge }) {
 	return (
 		<span
 			className={cn(
-				"inline-flex h-4 items-center rounded-sm px-1 text-[10px] font-medium tracking-wide uppercase",
+				"inline-flex h-4 items-center rounded-sm px-1 font-medium text-[10px] uppercase tracking-wide",
 				badge === "plus"
 					? "bg-tint-strong text-muted-foreground"
 					: "bg-foreground text-background"
@@ -74,9 +75,9 @@ export function AuthorName({
 	className?: string;
 }) {
 	return (
-		<a
+		<PlayerLink
 			className={cn("font-medium hover:underline", className)}
-			href={profileHref(author.steamId)}
+			steamId={author.steamId}
 		>
 			<PlayerName
 				birthday={author.birthday}
@@ -87,6 +88,6 @@ export function AuthorName({
 			>
 				{author.name}
 			</PlayerName>
-		</a>
+		</PlayerLink>
 	);
 }

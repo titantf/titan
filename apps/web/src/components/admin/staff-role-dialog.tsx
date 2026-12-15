@@ -169,7 +169,7 @@ export function StaffRoleDialog({
 					</DialogTitle>
 					<DialogDescription>
 						One role per player. It works on the website and on the game
-						servers, and comes with Titan Plus while it lasts.
+						servers, and comes with Titan+ while it lasts.
 					</DialogDescription>
 				</DialogHeader>
 				{/* The footer stays outside the form: the "Remove role" dialog has a

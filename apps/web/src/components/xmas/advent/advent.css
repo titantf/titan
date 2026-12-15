@@ -11,7 +11,6 @@
 .adv-frame {
 	overflow-x: auto;
 	overflow-y: hidden;
-	/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): scrolling chains to the page where unsupported */
 	overscroll-behavior-x: contain;
 	background: #0c1a36;
 }
@@ -147,13 +146,13 @@
 @keyframes adv-rise {
 	from {
 		opacity: 0;
-		scale: 0.86;
 		translate: 0 2.25rem;
+		scale: 0.86;
 	}
 	to {
 		opacity: 1;
-		scale: 1;
 		translate: 0 0;
+		scale: 1;
 	}
 }
 @keyframes adv-land {

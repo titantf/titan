@@ -1,19 +1,27 @@
 "use client";
 
+import { useTheme } from "next-themes";
 import { useCallback, useEffect } from "react";
 
 import { useSaveSettings, useSettings } from "@/components/core/use-settings";
-import { applyLook, useLook } from "@/hooks/use-look";
+import { applyLook, readLook, useLook } from "@/hooks/use-look";
 import { useMe } from "@/hooks/use-me";
-import type { Accent, Look } from "@/lib/accent";
 import {
+	type Accent,
 	accentFromAccount,
 	accentToAccount,
 	depthFromAccount,
+	type Look,
 	parseAccent,
+	parseDepth,
 } from "@/lib/accent";
-import type { NavbarChoice } from "@/lib/navbar";
 import {
+	modeFromAccount,
+	readAccountMode,
+	rememberAccountMode,
+} from "@/lib/mode";
+import {
+	type NavbarChoice,
 	navbarFromAccount,
 	navbarToAccount,
 	parseNavbarValue,
@@ -67,23 +75,49 @@ export function useSetNavbar() {
 /** Signed in only: brings the account's look into this browser. */
 function AccountLook() {
 	const { data } = useSettings();
+	const { setTheme } = useTheme();
 	const c = data?.customization;
 	const theme = c?.theme;
 	const dark = c?.dark;
-	const boxed = c?.boxed;
+	const fullWidth = c?.fullWidth;
 	const navbar = c?.navbar;
 	const intensity = c?.intensity;
 	const inverseNavbar = c?.inverseNavbar;
+	// The Appearance mode (theme and depth) follows the account when it was
+	// changed on another device. A pick made here is remembered first
+	// (hooks/use-mode.ts), so its own save never comes back over this
+	// browser's sun and moon toggle. The first time a browser sees the
+	// account, only Classic Titan is brought in: it needs the dark theme to
+	// show at all, and every older mode keeps working as it did.
 	useEffect(() => {
-		if (theme === undefined || dark === undefined || boxed === undefined) {
+		if (dark === undefined) {
+			return;
+		}
+		const seen = readAccountMode();
+		if (seen === dark) {
+			return;
+		}
+		rememberAccountMode(dark);
+		const mode = modeFromAccount(dark);
+		if (!mode || (seen === null && mode.id !== "classic")) {
+			return;
+		}
+		setTheme(mode.theme);
+		const current = readLook();
+		if (current.depth !== mode.depth) {
+			applyLook({ ...current, depth: mode.depth });
+		}
+	}, [dark, setTheme]);
+	useEffect(() => {
+		if (theme === undefined || dark === undefined || fullWidth === undefined) {
 			return;
 		}
 		const { dataset } = document.documentElement;
 		const current: Look = {
 			accent: parseAccent(dataset.accent),
-			boxed: "boxed" in dataset,
-			depth: dataset.depth === "dim" ? "dim" : "black",
+			depth: parseDepth(dataset.depth),
 			flairOthers: dataset.flairOthers !== "off",
+			fullWidth: "fullWidth" in dataset,
 			navbar: parseNavbarValue(dataset.navbar, "navbarInverse" in dataset),
 			quiet: "quiet" in dataset,
 		};
@@ -91,9 +125,9 @@ function AccountLook() {
 		// browser's choice stays.
 		const next: Look = {
 			accent: accentFromAccount(theme),
-			boxed,
 			depth: depthFromAccount(dark) ?? current.depth,
 			flairOthers: current.flairOthers,
+			fullWidth,
 			navbar:
 				navbar === undefined
 					? current.navbar
@@ -106,13 +140,13 @@ function AccountLook() {
 		};
 		if (
 			next.accent !== current.accent ||
-			next.boxed !== current.boxed ||
+			next.fullWidth !== current.fullWidth ||
 			next.depth !== current.depth ||
 			!sameNavbar(next.navbar, current.navbar)
 		) {
 			applyLook(next);
 		}
-	}, [theme, dark, boxed, navbar, intensity, inverseNavbar]);
+	}, [theme, dark, fullWidth, navbar, intensity, inverseNavbar]);
 	return null;
 }
 

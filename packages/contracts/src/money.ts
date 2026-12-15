@@ -1,8 +1,8 @@
 // Money helpers without zod, for client bundles (`@hype/contracts/commerce`
 // re-exports them next to its schemas).
 
-const DOLLAR_NOISE = /[$,\s]/gu;
-const DOLLAR_AMOUNT = /^\d+(?:\.\d{1,2})?$/u;
+const DOLLAR_NOISE = /[$,\s]/g;
+const DOLLAR_AMOUNT = /^\d+(\.\d{1,2})?$/;
 
 /**
  * Parse a user-typed dollar amount ("12", "12.5", "$1,000.25") to integer

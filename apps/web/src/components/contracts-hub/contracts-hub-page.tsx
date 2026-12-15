@@ -4,6 +4,7 @@ import type {
 	ContractsHub,
 	HubClaimResult,
 	HubDropResult,
+	HubPackResult,
 	HubResult,
 } from "@hype/contracts/contracts-hub";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -100,26 +101,53 @@ export function ContractsHubPage({
 				}
 			),
 		onDrop: (id) =>
-			act(
-				[id],
-				(one) => api.post<HubDropResult>(`${HUB}/contracts/${one}/drop`),
-				([result]) => {
-					invalidateMe();
-					toast.success(`${result?.name} dropped`, {
-						description:
-							(result?.chargedCents ?? 0) > 0
-								? `${formatCredits(result?.chargedCents ?? 0, { unit: true })} was taken from your credits.`
-								: "Dropping it cost nothing.",
-						icon:
-							(result?.chargedCents ?? 0) > 0 ? creditsToastIcon : undefined,
-					});
-				}
-			),
+			hub.contracts.find((c) => c.id === id)?.kind === "challenge"
+				? act(
+						[id],
+						(one) => api.post<HubPackResult>(`${HUB}/challenges/${one}/drop`),
+						([result]) =>
+							toast.success(`${result?.name} dropped`, {
+								description:
+									"Your progress is kept. Start it again to carry on.",
+							})
+					)
+				: act(
+						[id],
+						(one) => api.post<HubDropResult>(`${HUB}/contracts/${one}/drop`),
+						([result]) => {
+							invalidateMe();
+							toast.success(`${result?.name} dropped`, {
+								description:
+									(result?.chargedCents ?? 0) > 0
+										? `${formatCredits(result?.chargedCents ?? 0, { unit: true })} was taken from your credits.`
+										: "Dropping it cost nothing.",
+								icon:
+									(result?.chargedCents ?? 0) > 0
+										? creditsToastIcon
+										: undefined,
+							});
+						}
+					),
 		onPin: (id, pinned) =>
 			act(
 				[id],
 				(one) => api.put<HubResult>(`${HUB}/quests/${one}/pin`, { pinned }),
 				() => undefined
+			),
+		onStart: (id) =>
+			act(
+				[id],
+				(one) => api.post<HubPackResult>(`${HUB}/challenges/${one}/start`),
+				([result]) =>
+					toast.success(
+						result?.status === "reenabled"
+							? `${result?.name} resumed`
+							: `${result?.name} started`,
+						{
+							description:
+								"Every challenge in it counts while you play on Titan.",
+						}
+					)
 			),
 		onReport: (id, body) =>
 			act(

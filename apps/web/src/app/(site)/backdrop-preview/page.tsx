@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Num } from "@/components/core/num";
 import { PageContainer } from "@/components/site/page-header";
 import { BackdropPicker } from "@/components/worn-look/backdrop-picker";
 import { BACKDROPS } from "@/components/worn-look/backdrops";
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 	title: "Avatar backdrops preview",
 };
 
-const SYMBOL_OPEN = /^<svg[^>]*><symbol id="s" (?<viewBox>viewBox="[^"]+")>/u;
+const SYMBOL_OPEN = /^<svg[^>]*><symbol id="s" (viewBox="[^"]+")>/;
 
 /**
  * A class silhouette as a see-through picture, like a saved look. The files
@@ -95,8 +96,8 @@ export default function BackdropPreview() {
 	return (
 		<PageContainer className="max-w-5xl space-y-10">
 			<header className="space-y-1.5">
-				<h1 className="font-display text-3xl font-bold">Avatar backdrops</h1>
-				<p className="text-muted-foreground max-w-prose">
+				<h1 className="font-bold font-display text-3xl">Avatar backdrops</h1>
+				<p className="max-w-prose text-muted-foreground">
 					The ground behind your in-game look, wherever it stands in for your
 					avatar. One more kind of Flair: you own them, and you wear one at a
 					time.
@@ -104,7 +105,7 @@ export default function BackdropPreview() {
 			</header>
 
 			<section className="space-y-4" data-shot="picker">
-				<h2 className="font-display text-xl font-bold">Pick yours</h2>
+				<h2 className="font-bold font-display text-xl">Pick yours</h2>
 				<BackdropPicker
 					name="Medic"
 					owned={[
@@ -121,7 +122,7 @@ export default function BackdropPreview() {
 			</section>
 
 			<section className="space-y-4" data-shot="all">
-				<h2 className="font-display text-xl font-bold">
+				<h2 className="font-bold font-display text-xl">
 					All {BACKDROPS.length}, on every class
 				</h2>
 				<ul className="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-5 lg:grid-cols-7">
@@ -141,10 +142,10 @@ export default function BackdropPreview() {
 									still={still(player.file)}
 								/>
 								<span className="leading-tight">
-									<span className="block text-sm font-semibold">
+									<span className="block font-semibold text-sm">
 										{backdrop.name}
 									</span>
-									<span className="text-muted-foreground block text-xs">
+									<span className="block text-muted-foreground text-xs">
 										{player.name}
 									</span>
 								</span>
@@ -156,8 +157,8 @@ export default function BackdropPreview() {
 
 			<div className="grid gap-10 md:grid-cols-2">
 				<section className="min-w-0 space-y-3 self-start" data-shot="rows">
-					<h2 className="font-display text-xl font-bold">On a leaderboard</h2>
-					<ol className="bg-card divide-y rounded-2xl px-3">
+					<h2 className="font-bold font-display text-xl">On a leaderboard</h2>
+					<ol className="divide-y rounded-2xl bg-card px-3">
 						{ROWS.map((row, i) => {
 							const player = PLAYERS[row.player];
 							return (
@@ -166,7 +167,7 @@ export default function BackdropPreview() {
 									data-flair-context="list"
 									key={player.file}
 								>
-									<span className="text-muted-foreground w-5 text-center text-sm font-semibold tabular-nums">
+									<span className="w-5 text-center font-semibold text-muted-foreground text-sm tabular-nums">
 										{i + 1}
 									</span>
 									<WornAvatar
@@ -175,11 +176,11 @@ export default function BackdropPreview() {
 										size={36}
 										still={still(player.file)}
 									/>
-									<span className="min-w-0 flex-1 truncate text-sm font-semibold">
+									<span className="min-w-0 flex-1 truncate font-semibold text-sm">
 										{player.name}
 									</span>
-									<span className="text-sm font-semibold tabular-nums">
-										{row.score.toLocaleString("en-US")}
+									<span className="font-semibold text-sm tabular-nums">
+										<Num value={row.score} />
 									</span>
 								</li>
 							);
@@ -189,8 +190,8 @@ export default function BackdropPreview() {
 
 				<div className="min-w-0 space-y-10">
 					<section className="space-y-3" data-shot="chat">
-						<h2 className="font-display text-xl font-bold">In chat</h2>
-						<ul className="bg-card space-y-3 rounded-2xl p-3">
+						<h2 className="font-bold font-display text-xl">In chat</h2>
+						<ul className="space-y-3 rounded-2xl bg-card p-3">
 							{CHAT.map((line) => {
 								const player = PLAYERS[line.player];
 								return (
@@ -207,7 +208,7 @@ export default function BackdropPreview() {
 										/>
 										<p className="min-w-0 text-sm">
 											<span className="font-semibold">{player.name}</span>
-											<span className="text-muted-foreground block">
+											<span className="block text-muted-foreground">
 												{line.text}
 											</span>
 										</p>
@@ -218,7 +219,7 @@ export default function BackdropPreview() {
 					</section>
 
 					<section className="space-y-3" data-shot="sizes">
-						<h2 className="font-display text-xl font-bold">Every size</h2>
+						<h2 className="font-bold font-display text-xl">Every size</h2>
 						<div className="space-y-3 overflow-x-auto">
 							{SIZE_ROWS.map((row) => {
 								const player = PLAYERS[row.player];

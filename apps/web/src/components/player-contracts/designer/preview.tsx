@@ -20,7 +20,7 @@ export function Preview({ job }: { job: PreviewJob }) {
 	const tasks = job.tasks.map((t) => ({ ...t, label: "", name: "" }));
 	return (
 		<div className="space-y-3">
-			<p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+			<p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
 				On the board
 			</p>
 			<JobCard
@@ -33,14 +33,14 @@ export function Preview({ job }: { job: PreviewJob }) {
 					tasks,
 				}}
 			/>
-			<p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+			<p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
 				In game (ConTracker)
 			</p>
 			<div className="rounded-xl bg-zinc-900 p-4 text-sm text-zinc-100 shadow-inner">
 				<p className="mb-2 text-xs text-zinc-400">
 					ConTracker, Active Contract
 				</p>
-				<p className="leading-relaxed whitespace-pre-wrap">
+				<p className="whitespace-pre-wrap leading-relaxed">
 					{contrackerText({
 						author: job.author.name,
 						description: job.description,

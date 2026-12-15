@@ -51,6 +51,10 @@ describe("searchLevels", () => {
 		expect(keys(searchLevels(levels, "level 10"))).toEqual([[10, ["c"]]]);
 	});
 
+	test("a tier number keeps the whole tier", () => {
+		expect(keys(searchLevels(levels, "tier 10"))).toEqual([[10, ["c"]]]);
+	});
+
 	test("nothing matches", () => {
 		expect(searchLevels(levels, "minigun")).toEqual([]);
 	});

@@ -41,6 +41,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
+import { Num } from "@/components/core/num";
 import { CollectorPanel } from "@/components/progression/collector-panel";
 import { PageHeader } from "@/components/site/page-header";
 import { QueryError, QueryState } from "@/components/site/query-state";
@@ -172,7 +173,7 @@ export function CollectionBook({
 				sets={sections.map((s) => ({ owned: s.count, total: s.total }))}
 			/>
 			<p className="text-muted-foreground text-xs">
-				{formatNumber(data.count)} / {formatNumber(data.total)} items
+				<Num value={data.count} /> / <Num value={data.total} /> items
 			</p>
 			{sections.map((section) => (
 				<SectionPanel
@@ -199,14 +200,14 @@ function SectionPanel({
 	const percent = completionPercent(section.count, section.total);
 	return (
 		<Collapsible className="rounded-lg border">
-			<CollapsibleTrigger className="group hover:bg-muted/50 flex w-full items-center gap-3 px-3 py-2.5 text-left">
+			<CollapsibleTrigger className="group flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50">
 				<div className="min-w-0 flex-1">
-					<div className="flex items-center gap-2 text-sm font-medium">
+					<div className="flex items-center gap-2 font-medium text-sm">
 						{section.title}
 						{section.note ? (
 							<Tooltip>
 								<TooltipTrigger
-									render={<span className="text-warning inline-flex" />}
+									render={<span className="inline-flex text-warning" />}
 								>
 									<StarIcon className="size-3.5 fill-current" />
 								</TooltipTrigger>
@@ -222,7 +223,7 @@ function SectionPanel({
 						</div>
 					) : null}
 				</div>
-				<span className="text-muted-foreground font-mono text-xs tabular-nums">
+				<span className="font-mono text-muted-foreground text-xs tabular-nums">
 					{section.count}/{section.total}
 				</span>
 				<Tooltip>
@@ -242,7 +243,7 @@ function SectionPanel({
 						{section.total - section.count} Remaining
 					</TooltipContent>
 				</Tooltip>
-				<ChevronDownIcon className="text-muted-foreground size-4 transition group-data-panel-open:rotate-180" />
+				<ChevronDownIcon className="size-4 text-muted-foreground transition group-data-panel-open:rotate-180" />
 			</CollapsibleTrigger>
 			<CollapsibleContent className="border-t p-3">
 				<ItemGrid>
@@ -250,7 +251,7 @@ function SectionPanel({
 						<ItemTile
 							badge={
 								item.available ? (
-									<span className="bg-warning absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full text-[10px] font-bold text-black">
+									<span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-warning font-bold text-[10px] text-black">
 										!
 									</span>
 								) : null

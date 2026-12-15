@@ -1,0 +1,70 @@
+/*
+ * The Defeat the 7 Legends banners (Flair, kind "banner", source "event"):
+ * one per legend slot, I to VII, and the Return of the Legends crest for
+ * helping beat all seven. RED and BLU team colours and titan blue, never
+ * orange. Still art only: a banner is a layer over the profile header.
+ */
+:root {
+	--flair-legend-red: oklch(0.52 0.17 27);
+	--flair-legend-red-deep: oklch(0.3 0.1 25);
+	--flair-legend-blu: oklch(0.55 0.12 240);
+	--flair-legend-blu-deep: oklch(0.28 0.07 245);
+	--flair-legend-titan: oklch(0.62 0.17 255);
+	--flair-legend-night: oklch(0.2 0.03 255);
+}
+
+@layer components {
+	/* A tall pennant edge down the middle, in the legend's team colour. */
+	.flair-banner--legend-1,
+	.flair-banner--legend-3,
+	.flair-banner--legend-5,
+	.flair-banner--legend-7 {
+		--legend-team: var(--flair-legend-red);
+		--legend-deep: var(--flair-legend-red-deep);
+	}
+	.flair-banner--legend-2,
+	.flair-banner--legend-4,
+	.flair-banner--legend-6 {
+		--legend-team: var(--flair-legend-blu);
+		--legend-deep: var(--flair-legend-blu-deep);
+	}
+	.flair-banner--legend-1,
+	.flair-banner--legend-2,
+	.flair-banner--legend-3,
+	.flair-banner--legend-4,
+	.flair-banner--legend-5,
+	.flair-banner--legend-6,
+	.flair-banner--legend-7 {
+		background:
+			linear-gradient(
+				90deg,
+				transparent 46%,
+				oklch(1 0 0 / 0.14) 46% 47%,
+				transparent 47% 53%,
+				oklch(1 0 0 / 0.14) 53% 54%,
+				transparent 54%
+			),
+			linear-gradient(
+				180deg,
+				var(--legend-team) 0%,
+				var(--legend-deep) 70%,
+				var(--flair-legend-night) 100%
+			);
+	}
+	/* The crest: titan blue between a RED and a BLU field. */
+	.flair-banner--legend-crest {
+		background:
+			radial-gradient(
+				ellipse 30% 70% at 50% 45%,
+				var(--flair-legend-titan) 0%,
+				oklch(0.62 0.17 255 / 0.35) 55%,
+				transparent 75%
+			),
+			linear-gradient(
+				90deg,
+				var(--flair-legend-red-deep) 0%,
+				var(--flair-legend-night) 50%,
+				var(--flair-legend-blu-deep) 100%
+			);
+	}
+}

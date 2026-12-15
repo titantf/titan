@@ -13,9 +13,9 @@ import { mapMode, OTHER_MODE, serverModes, tagTitle } from "./hop-modes";
 import { HOP_PARTNERS, pickPartnerServer } from "./hop-partners";
 
 const ADVERT_MINUTES_CVAR_RE =
-	/CreateConVar\("titan_hop_advert_minutes", "(?<minutes>\d+)"/u;
+	/CreateConVar\("titan_hop_advert_minutes", "(\d+)"/;
 
-const LAN_ADDRESS_RE = /^10\.0\.0\.\d+:27015$/u;
+const LAN_ADDRESS_RE = /^10\.0\.0\.\d+:27015$/;
 
 let counter = 0;
 

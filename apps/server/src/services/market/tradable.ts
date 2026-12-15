@@ -11,18 +11,18 @@
 // inventory item. When `flairTradeable(item)` lands in the flair catalogue
 // (branch flair-sources), `isFlairLocked` is the one place to call it.
 import { StoreItemModel } from "@hype/db";
-import type { Id, Session } from "./common";
-import { MarketError, toObjectId } from "./common";
+
+import { type Id, MarketError, type Session, toObjectId } from "./common";
 
 export interface TradableDef {
 	function?: string | null;
 	type?: string | null;
 }
 
-const FLAIR_FUNCTION_RE = /^flair:(?<name>.+)$/iu;
-const FLAIR_TYPE_RE = /^flair$/iu;
+const FLAIR_FUNCTION_RE = /^flair:(.+)$/i;
+const FLAIR_TYPE_RE = /^flair$/i;
 /** Gift cards are credits and EXP packs are XP. */
-const CURRENCY_LIKE_RE = /gift|exppack/iu;
+const CURRENCY_LIKE_RE = /gift|exppack/i;
 
 /** The Flair catalogue id a store item stands for, if it is Flair. */
 export function flairIdOf(def: TradableDef): string | null {
@@ -44,6 +44,60 @@ export function isFlairLocked(def: TradableDef): boolean {
 
 export const isCurrencyLike = (def: TradableDef): boolean =>
 	CURRENCY_LIKE_RE.test(def.function ?? "");
+
+/**
+ * Items that stand in for currency and are never a gift (Secret Santa,
+ * birthday gifts): gift cards (`Item_Gift<N>`, credits), Titan+ passes
+ * (`Item_GiftPlus`), EXP packs (`Item_EXPPack<N>`, XP) and refund tickets
+ * (`Item_Refund`, credits). Matched on StoreItem.function.
+ */
+export const GIFT_BLOCKED_FUNCTION_RE = /gift|exppack|refund/i;
+
+/**
+ * Why a catalogue item can never go into a gift, or null when it can. The
+ * gift rules are the trade rules plus the currency stand-ins: Flair
+ * (`assertMarketable`), currency-like items (`isCurrencyLike`) and
+ * GIFT_BLOCKED_FUNCTION_RE.
+ */
+export function giftBlockReason(def: TradableDef): string | null {
+	if (isFlairLocked(def)) {
+		return "Flair you earned or got in a season cannot be given.";
+	}
+	if (
+		isCurrencyLike(def) ||
+		GIFT_BLOCKED_FUNCTION_RE.test(def.function ?? "")
+	) {
+		return "Gift cards, Titan+ passes, EXP packs and refund tickets cannot be given.";
+	}
+	return null;
+}
+
+/** A copy's own state that keeps it out of any swap or gift. */
+export interface CopyState {
+	favourite?: boolean | null;
+	loadoutSlot?: number | null;
+}
+
+/** Not favourited and not equipped: the copies a swap or a gift may take. */
+export const isPlainCopy = (copy: CopyState): boolean =>
+	!copy.favourite &&
+	(copy.loadoutSlot === null || copy.loadoutSlot === undefined);
+
+/** `isPlainCopy` as a query condition, for the guarded move itself. */
+export const PLAIN_COPY_FILTER = {
+	favourite: { $ne: true },
+	loadoutSlot: null,
+} as const;
+
+/** Why a copy cannot leave its owner's inventory as a gift, or null. */
+export function copyBlockReason(copy: CopyState): string | null {
+	if (copy.favourite) {
+		return "Favourited items cannot be given. Unfavourite it first.";
+	}
+	return isPlainCopy(copy)
+		? null
+		: "Equipped items cannot be given. Unequip it first.";
+}
 
 /** Refuse Flair on any Marketplace path (listing, swap, buy order, sell). */
 export function assertMarketable(def: TradableDef): void {

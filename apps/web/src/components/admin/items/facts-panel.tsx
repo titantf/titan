@@ -8,9 +8,10 @@ import type {
 } from "@hype/contracts/staff-items";
 import { Button } from "@hype/ui/components/button";
 import { Undo2Icon } from "lucide-react";
-
+import type { ReactNode } from "react";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
+import { Num } from "@/components/core/num";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 
 const ACTION_LABEL: Record<StaffItemChangeAction, string> = {
@@ -25,9 +26,9 @@ const ACTION_LABEL: Record<StaffItemChangeAction, string> = {
 
 const REVERTABLE: StaffItemChangeAction[] = ["edit", "bulk", "revert"];
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value }: { label: string; value: ReactNode }) {
 	return (
-		<div className="bg-tint rounded-lg p-3">
+		<div className="rounded-lg bg-tint p-3">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
 			<dd className="mt-0.5 font-semibold tabular-nums">{value}</dd>
 		</div>
@@ -49,9 +50,9 @@ export function FactsPanel({ facts }: { facts: StaffItemFacts }) {
 				/>
 				<Fact
 					label="Copies held by games"
-					value={formatNumber(facts.heldCopies)}
+					value={<Num value={facts.heldCopies} />}
 				/>
-				<Fact label="Market listings" value={formatNumber(facts.listed)} />
+				<Fact label="Market listings" value={<Num value={facts.listed} />} />
 				<Fact
 					label="Lowest listing"
 					value={
@@ -60,11 +61,11 @@ export function FactsPanel({ facts }: { facts: StaffItemFacts }) {
 							: formatCredits(facts.lowestListing)
 					}
 				/>
-				<Fact label="Sold from the shop" value={formatNumber(facts.sold)} />
+				<Fact label="Sold from the shop" value={<Num value={facts.sold} />} />
 			</dl>
-			<h3 className="mt-5 text-sm font-medium">Used as a reward in</h3>
+			<h3 className="mt-5 font-medium text-sm">Used as a reward in</h3>
 			{facts.rewards.length === 0 ? (
-				<p className="text-muted-foreground mt-1 text-sm">
+				<p className="mt-1 text-muted-foreground text-sm">
 					Nothing gives this item out: no reward table names it and it is in no
 					drop pool.
 				</p>
@@ -77,7 +78,7 @@ export function FactsPanel({ facts }: { facts: StaffItemFacts }) {
 						>
 							<span className="min-w-0">{reward.label}</span>
 							{reward.detail ? (
-								<span className="text-muted-foreground shrink-0 tabular-nums">
+								<span className="shrink-0 text-muted-foreground tabular-nums">
 									{reward.detail}
 								</span>
 							) : null}
@@ -105,13 +106,13 @@ export function HistoryPanel({
 				title="Last changes"
 			/>
 			{history.length === 0 ? (
-				<p className="text-muted-foreground mt-3 text-sm">
+				<p className="mt-3 text-muted-foreground text-sm">
 					No staff member has changed this item in the console yet.
 				</p>
 			) : (
 				<ol className="mt-3 space-y-2">
 					{history.map((change) => (
-						<li className="bg-tint rounded-lg p-3 text-sm" key={change.id}>
+						<li className="rounded-lg bg-tint p-3 text-sm" key={change.id}>
 							<div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
 								<div className="min-w-0">
 									<p className="font-medium">
@@ -150,18 +151,18 @@ export function HistoryPanel({
 								</ul>
 							) : null}
 							{change.reason ? (
-								<p className="text-muted-foreground mt-2 break-words">
+								<p className="mt-2 break-words text-muted-foreground">
 									Reason: {change.reason}
 								</p>
 							) : null}
 							{change.ownedCopies > 0 ? (
-								<p className="text-muted-foreground mt-1 text-xs tabular-nums">
+								<p className="mt-1 text-muted-foreground text-xs tabular-nums">
 									{countLabel(change.ownedCopies, "copy", "copies")} held by{" "}
 									{countLabel(change.ownedPlayers, "player")} at the time
 								</p>
 							) : null}
 							{change.submissionId ? (
-								<p className="text-muted-foreground mt-1 text-xs">
+								<p className="mt-1 text-muted-foreground text-xs">
 									Made from a workshop submission.
 								</p>
 							) : null}

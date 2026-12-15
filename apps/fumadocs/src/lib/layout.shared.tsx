@@ -1,18 +1,20 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
 import { ArrowUpRight, LifeBuoy, Terminal } from "lucide-react";
 
-import { appName, siteHref } from "./shared";
+import { TitanMark } from "@/components/titan-mark";
+import { siteHref } from "./shared";
 
+/**
+ * The docs' name, set like a site page title: heavy wide capitals. The logo
+ * shows beside it on phones only; from `md` up the site rail carries it.
+ */
 function Wordmark() {
 	return (
-		<span className="flex items-center gap-2 font-semibold tracking-tight">
-			<span
-				aria-hidden
-				className="bg-fd-foreground text-fd-background grid size-6 place-items-center rounded-md font-mono text-[11px] font-bold"
-			>
-				T
+		<span className="flex items-center gap-2">
+			<TitanMark className="h-7 w-auto shrink-0 md:hidden" />
+			<span className="font-display font-extrabold text-[1.35rem] uppercase leading-none">
+				Docs
 			</span>
-			<span>{appName}</span>
 		</span>
 	);
 }
@@ -23,7 +25,7 @@ export function baseOptions(): BaseLayoutProps {
 			{
 				external: true,
 				icon: <ArrowUpRight />,
-				text: "titan.tf",
+				text: "Back to Titan",
 				url: siteHref("/"),
 			},
 			{

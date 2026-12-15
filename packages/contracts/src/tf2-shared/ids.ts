@@ -6,14 +6,14 @@ import { z } from "zod";
 /** A MongoDB ObjectId as the server writes it: 24 lowercase hex digits. */
 export const objectIdSchema = z
 	.string()
-	.regex(/^[0-9a-f]{24}$/u, "Not an object id");
+	.regex(/^[0-9a-f]{24}$/, "Not an object id");
 
 /**
  * The SteamID64 of account id 0 in the public universe, the same constant as
  * STEAMID64_BASE in @hype/db/lib/steamid (contracts cannot import the db
  * package, which depends on them).
  */
-// BigInt() calls, not literals: apps/web compiles for ES2018 (BigInt literals need ES2020).
+// BigInt() calls, not literals: apps/web compiles for ES2017.
 const STEAM_ID64_BASE = BigInt("76561197960265728");
 const MAX_ACCOUNT_ID = BigInt(0xff_ff_ff_ff);
 
@@ -22,7 +22,7 @@ export const steamId64Schema = z
 	.string()
 	// abort: zod runs later checks after a failed one unless told not to, and
 	// the account id check below needs digits.
-	.regex(/^7656119\d{10}$/u, { abort: true, error: "Not a SteamID64" })
+	.regex(/^7656119\d{10}$/, { abort: true, error: "Not a SteamID64" })
 	.refine((value) => {
 		const accountId = BigInt(value) - STEAM_ID64_BASE;
 		return accountId > BigInt(0) && accountId <= MAX_ACCOUNT_ID;

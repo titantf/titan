@@ -12,8 +12,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { Textarea } from "@hype/ui/components/textarea";
-import type { RefObject } from "react";
-import { useState } from "react";
+import { type RefObject, useState } from "react";
 
 import { api } from "@/lib/api-client";
 

@@ -7,14 +7,18 @@ import { LIMITS } from "@hype/game-contract";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { createMiddleware } from "hono/factory";
-import type { AppEnv } from "../../lib/http";
-import { errorBody } from "../../lib/http";
+
+import { type AppEnv, errorBody } from "../../lib/http";
 // Registers the foundation and every domain before any route is served.
 import "../../services/game";
 import { adminGameRoutes } from "./admin";
 import { aliasRoutes } from "./aliases";
-import type { GameEnv } from "./auth";
-import { bearerPrecheck, requireGameServer, requireHttps } from "./auth";
+import {
+	bearerPrecheck,
+	type GameEnv,
+	requireGameServer,
+	requireHttps,
+} from "./auth";
 import { bootstrapRoutes } from "./bootstrap";
 import { casinoGameRoutes } from "./domains/casino";
 import { challengesContractsGameRoutes } from "./domains/challenges-contracts";
@@ -44,7 +48,7 @@ const otherLimit = bodyLimit({
 	onError: tooLarge,
 });
 
-const BATCH_PATH_RE = /\/events(?::|\/)batch$/u;
+const BATCH_PATH_RE = /\/events(:|\/)batch$/;
 
 /** 256 KB for the batch endpoint, 64 KB for everything else — enforced before parsing. */
 const gameBodyLimit = createMiddleware<AppEnv>((c, next) =>

@@ -1,29 +1,38 @@
-import { PageContainer } from "@/components/site/page-header";
-import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
-
-const CARDS = Array.from({ length: 8 }, (_, n) => `card-${n}`);
+import { parseMarketView } from "@/components/market/browse/filters";
+import { MarketBrowser } from "@/components/market/market-browser";
+import { SAMPLE_BROWSE_PAGE, SAMPLE_PULSE } from "@/components/market/samples";
+import { SampleSkeleton } from "@/components/site/skullet";
 
 /**
- * The market page's frame while it loads (tape, header, grid), drawn by
- * Skullet: every block is an empty box at the real size, so nothing shows
- * but the skeleton.
+ * About one screen of sample, on a phone and a desktop alike. Skullet measures
+ * every word of the skeleton in the browser before the page can paint, so a
+ * full page of sample cost phones over two seconds; what is below the fold
+ * never shows before the real page lands.
+ */
+const LOADING_PAGE = {
+	...SAMPLE_BROWSE_PAGE,
+	items: SAMPLE_BROWSE_PAGE.items.slice(0, 6),
+};
+const LOADING_PULSE = {
+	...SAMPLE_PULSE,
+	justListed: SAMPLE_PULSE.justListed.slice(0, 4),
+	mostTraded: SAMPLE_PULSE.mostTraded.slice(0, 4),
+	ticker: SAMPLE_PULSE.ticker.slice(0, 6),
+	wanted: SAMPLE_PULSE.wanted.slice(0, 4),
+};
+
+/**
+ * The market page while it loads: the real tape, header, shelves and grid,
+ * drawn from sample data as skeleton bones (the sample never shows).
  */
 export default function MarketLoading() {
 	return (
-		<PageContainer>
-			<LoadingPart label="Opening the Marketplace" loading>
-				<div className="mb-4 h-10 rounded-full" {...SKULLET_BLOCK} />
-				<div className="h-72 rounded-3xl sm:h-64" {...SKULLET_BLOCK} />
-				<div className="grid grid-cols-2 gap-2 pt-6 sm:gap-3 md:grid-cols-3 lg:grid-cols-4">
-					{CARDS.map((key) => (
-						<div
-							className="aspect-[3/4] rounded-2xl"
-							key={key}
-							{...SKULLET_BLOCK}
-						/>
-					))}
-				</div>
-			</LoadingPart>
-		</PageContainer>
+		<SampleSkeleton id="market" label="Loading the marketplace">
+			<MarketBrowser
+				initialPage={LOADING_PAGE}
+				initialPulse={LOADING_PULSE}
+				initialView={parseMarketView({})}
+			/>
+		</SampleSkeleton>
 	);
 }

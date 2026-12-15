@@ -15,6 +15,9 @@
 //   (`NovusSession` / `NovusWave` / `NovusMissionCompletion`);
 // - `seasonal.boss.defeated` (server-scoped, class value): boss XP for every
 //   present participant through the reward kernel (legacy 300 XP);
+// - Defeat the 7 Legends: counter `legend:<legendId>` (damage on a legend's
+//   shared pool), `legend.wave.lost` (heals 2%) and `legend.killed` (the
+//   robot's health left, final blow), plus the `GET /legends` game read;
 // - XP reasons `pageCollected`, `escaped`, `tribute` (SF2 / Rick May glue,
 //   sent with `TitanEconomy_AwardXP`, base milli-XP);
 // - snapshot sections `cosmetics`, `plus`, `dodgeball`; server sections
@@ -30,6 +33,7 @@ import "./presentation-gamemodes/plus";
 import "./presentation-gamemodes/dodgeball";
 import "./presentation-gamemodes/mvm";
 import "./presentation-gamemodes/seasonal";
+import "./presentation-gamemodes/legends";
 
 /** Domain key. */
 export const presentationGamemodesDomain = "presentation-gamemodes" as const;
@@ -37,6 +41,7 @@ export const presentationGamemodesDomain = "presentation-gamemodes" as const;
 export * from "./presentation-gamemodes/cosmetic-options";
 export * from "./presentation-gamemodes/cosmetics";
 export * from "./presentation-gamemodes/dodgeball";
+export * from "./presentation-gamemodes/legends";
 export * from "./presentation-gamemodes/lost-trail-options";
 export * from "./presentation-gamemodes/mvm";
 export * from "./presentation-gamemodes/plus";

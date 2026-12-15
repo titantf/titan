@@ -10,17 +10,24 @@ import { cache } from "react";
 
 import { ItemListings } from "@/components/market/item-listings";
 import { ItemTradePosts } from "@/components/market/posts/post-strips";
-import type { ItemListings as ItemListingsPage } from "@/components/market/types";
-import { apiGetForPage, apiGetPublic } from "@/lib/api";
+import type {
+	ItemListings as ItemListingsPage,
+	MarketItemPage as MarketItemRead,
+} from "@/components/market/types";
+import { apiGet, apiGetPublic, apiGetPublicForPage } from "@/lib/api";
 
 interface Props {
 	params: Promise<{ item: string }>;
 }
 
-/** Request-cached so metadata and page share one fetch; unknown items → 404. */
-const load = cache((ref: string) =>
-	apiGetForPage<ItemListingsPage>(
-		`/api/market/listings/item/${encodeURIComponent(ref)}`
+/**
+ * The item alone, request-cached so metadata and page share one read.
+ * Unknown items → 404. Only this read can fail the page: every block below
+ * it (listings included) has its own error state.
+ */
+const loadItem = cache((ref: string) =>
+	apiGetPublicForPage<MarketItemRead>(
+		`/api/market/items/${encodeURIComponent(ref)}`
 	)
 );
 
@@ -40,16 +47,27 @@ function read<T>(itemId: string, part: string): Promise<T | undefined> {
 	).catch(() => undefined);
 }
 
+/**
+ * The first page of listings (it carries the viewer's "can fulfil", so it is
+ * read with the session). A failed read leaves the For sale panel to the
+ * browser, like the blocks above.
+ */
+const readListings = (itemId: string) =>
+	apiGet<ItemListingsPage>(`/api/market/listings/item/${itemId}`).catch(
+		() => undefined
+	);
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-	const data = await load((await params).item);
-	return { title: `${plainText(data.item.name)} · Marketplace` };
+	const { item } = await loadItem((await params).item);
+	return { title: `${plainText(item.name)} · Market` };
 }
 
 /** Legacy market/<item_id>: accepts the new id or the legacy numeric item id. */
 export default async function MarketItemPage({ params }: Props) {
-	const initial = await load((await params).item);
-	const { id } = initial.item;
-	const [summary, history, sales, book] = await Promise.all([
+	const { item } = await loadItem((await params).item);
+	const { id } = item;
+	const [listings, summary, history, sales, book] = await Promise.all([
+		readListings(id),
 		read<MarketSummary>(id, "summary"),
 		read<PriceHistory>(id, "history"),
 		read<{ items: SaleRecord[] }>(id, "sales"),
@@ -60,10 +78,11 @@ export default async function MarketItemPage({ params }: Props) {
 			extra={
 				<ItemTradePosts
 					itemId={id}
-					itemName={`${initial.item.quality} ${plainText(initial.item.name)}`}
+					itemName={`${item.quality} ${plainText(item.name)}`}
 				/>
 			}
-			initial={initial}
+			initial={listings}
+			item={item}
 			market={{ book, history, sales, summary }}
 		/>
 	);

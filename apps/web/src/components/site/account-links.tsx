@@ -16,6 +16,7 @@ import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
+	DropdownMenuSeparator,
 	DropdownMenuSub,
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
@@ -23,50 +24,84 @@ import {
 } from "@hype/ui/components/dropdown-menu";
 import { useSidebar } from "@hype/ui/components/sidebar";
 import { cn } from "@hype/ui/lib/utils";
-import type { LucideIcon } from "lucide-react";
 import {
+	ActivityIcon,
 	ArrowUpRightIcon,
+	AwardIcon,
+	BadgePercentIcon,
 	BookOpenIcon,
+	BoxIcon,
+	CalendarRangeIcon,
+	ChartColumnIcon,
 	ChevronRightIcon,
 	CircleHelpIcon,
+	CoinsIcon,
+	CompassIcon,
 	CreditCardIcon,
 	CrownIcon,
 	DatabaseIcon,
+	DicesIcon,
 	DownloadIcon,
 	FileTextIcon,
 	FlagIcon,
+	FlaskConicalIcon,
 	Gamepad2Icon,
+	GavelIcon,
+	GemIcon,
 	GiftIcon,
+	GlobeIcon,
 	HandshakeIcon,
 	HeartHandshakeIcon,
+	HistoryIcon,
+	LayersIcon,
 	LifeBuoyIcon,
 	Link2Icon,
 	LockIcon,
+	type LucideIcon,
+	MapIcon,
+	MessagesSquareIcon,
 	MonitorSmartphoneIcon,
+	NewspaperIcon,
+	PackageIcon,
+	PackageOpenIcon,
 	PaintbrushIcon,
 	PaletteIcon,
+	ReceiptIcon,
 	ScrollTextIcon,
+	SearchIcon,
 	SettingsIcon,
 	ShieldCheckIcon,
+	ShirtIcon,
+	ShoppingBagIcon,
+	ShoppingCartIcon,
+	SmileIcon,
+	SproutIcon,
+	StoreIcon,
+	SwordsIcon,
+	TargetIcon,
 	TerminalIcon,
 	TicketIcon,
+	TicketsIcon,
+	TrophyIcon,
 	TypeIcon,
 	UserCogIcon,
 	UserPlusIcon,
+	UsersIcon,
+	VaultIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { DOCS_URL } from "@/components/core/docs-link";
-import type { NavLink } from "@/config/nav";
-import { isNavVisible } from "@/config/nav";
+import { isNavVisible, type NavLink } from "@/config/nav";
 import { accountMenus } from "@/config/site-links";
 import { useFlags } from "@/hooks/use-flags";
 
 import { LogoMark } from "./logo";
+import { RAIL_MENU, useRailAnchor } from "./nav-row";
+import { ThemePill, ThemeSubmenu } from "./theme-options";
 
 export type MenuId = (typeof accountMenus)[number]["id"];
 type Viewer = { role?: string | null } | null;
@@ -80,8 +115,11 @@ export const MENU_ROW = "gap-2.5 rounded-lg px-1.5 py-1.5";
 const MENU_ICONS: Record<MenuId, (props: { className?: string }) => ReactNode> =
 	{
 		account: UserCogIcon,
+		community: MessagesSquareIcon,
+		compete: ChartColumnIcon,
 		help: LifeBuoyIcon,
 		legal: ScrollTextIcon,
+		shop: StoreIcon,
 		titan: ({ className }) => (
 			<LogoMark className={cn("size-4 text-current", className)} small />
 		),
@@ -89,13 +127,48 @@ const MENU_ICONS: Record<MenuId, (props: { className?: string }) => ReactNode> =
 
 const LINK_ICONS: Record<string, LucideIcon> = {
 	"/apply": UserPlusIcon,
+	"/arcade": Gamepad2Icon,
+	"/arcade/breakthesafe": VaultIcon,
+	"/arcade/chests": BoxIcon,
+	"/arcade/coinflips": CoinsIcon,
+	"/arcade/farm": SproutIcon,
+	"/arcade/giveaways": GiftIcon,
+	"/arcade/jackpot": DicesIcon,
+	"/arcade/lottery": TicketsIcon,
 	"/billing": CreditCardIcon,
 	"/brand": PaletteIcon,
+	"/cart": ShoppingCartIcon,
+	"/challenges": SwordsIcon,
+	"/challenges/law-modules": GavelIcon,
+	"/chemistry": FlaskConicalIcon,
+	"/collection": AwardIcon,
 	"/commands": TerminalIcon,
 	"/downloads": DownloadIcon,
+	"/drops": PackageOpenIcon,
+	"/emotes": SmileIcon,
 	"/formatting": TypeIcon,
+	"/forum": MessagesSquareIcon,
+	"/gems": GemIcon,
+	"/gems/history": HistoryIcon,
+	"/gifts": GiftIcon,
 	"/help": CircleHelpIcon,
+	"/inventory": PackageIcon,
+	"/inventory/cards": LayersIcon,
+	"/inventory/search": SearchIcon,
+	"/leaderboards": TrophyIcon,
+	"/leaderboards/activity": ActivityIcon,
+	"/leaderboards/arcade": Gamepad2Icon,
+	"/leaderboards/countries": FlagIcon,
+	"/leaderboards/dodgeball": TargetIcon,
+	"/leaderboards/seasons": CalendarRangeIcon,
+	"/servers/parties": UsersIcon,
+	"/loadout": ShirtIcon,
+	"/maps": MapIcon,
+	"/market": StoreIcon,
+	"/orders": ReceiptIcon,
 	"/privacy": ShieldCheckIcon,
+	"/profiles": UsersIcon,
+	"/promotions": BadgePercentIcon,
 	"/referrals": GiftIcon,
 	"/rules": ScrollTextIcon,
 	"/settings/connections": Link2Icon,
@@ -106,12 +179,16 @@ const LINK_ICONS: Record<string, LucideIcon> = {
 	"/settings/plus": CrownIcon,
 	"/settings/privacy": LockIcon,
 	"/settings/sessions": MonitorSmartphoneIcon,
+	"/shop": ShoppingBagIcon,
 	"/sponsorship": HeartHandshakeIcon,
+	"/stats": ChartColumnIcon,
 	"/startups": HandshakeIcon,
 	"/support": LifeBuoyIcon,
 	"/support/report": FlagIcon,
 	"/terms": FileTextIcon,
 	"/tickets": TicketIcon,
+	"/updates": NewspaperIcon,
+	"/worldmap": GlobeIcon,
 	[DOCS_URL]: BookOpenIcon,
 };
 
@@ -138,8 +215,8 @@ function LinkIcon({ link }: { link: NavLink }) {
 }
 
 /**
- * Desktop: Account and settings, Help and support, More from titan, Rules
- * and legal as submenus of a dropdown. Only what this viewer may open shows
+ * Desktop: the account menus (account, community, stats and world map,
+ * market, help, titan, legal) as submenus of a dropdown. Only what this viewer may open shows
  * (signed-in pages, feature flags and held-off sections, as in the rail), and
  * a submenu with nothing left is not shown at all.
  */
@@ -161,10 +238,13 @@ export function AccountSubmenus({
 				</span>
 				{menu.title}
 			</DropdownMenuSubTrigger>
-			<DropdownMenuSubContent className="w-56 p-1.5" sideOffset={6}>
+			<DropdownMenuSubContent
+				className="max-h-[min(70vh,32rem)] w-56 overflow-y-auto p-1.5"
+				sideOffset={6}
+			>
 				{menu.links.map((link) => (
 					<DropdownMenuItem
-						className="[&_svg]:text-muted-foreground gap-2.5 rounded-lg px-2 py-1.5"
+						className="gap-2.5 rounded-lg px-2 py-1.5 [&_svg]:text-muted-foreground"
 						key={link.href}
 						onClick={() => {
 							if (link.external) {
@@ -205,17 +285,17 @@ export function AccountSections({
 }) {
 	const menus = useAccountMenus(viewer, only);
 	return (
-		<div className="bg-muted/70 flex flex-col gap-0.5 rounded-2xl p-1">
+		<div className="flex flex-col gap-0.5 rounded-2xl bg-muted/70 p-1">
 			{menus.map((menu) => (
 				<Collapsible key={menu.id}>
-					<CollapsibleTrigger className="group/section hover:bg-foreground/[0.05] focus-visible:ring-ring data-panel-open:bg-background/70 dark:data-panel-open:bg-background/40 flex h-12 w-full items-center gap-3 rounded-xl px-2 text-left text-sm font-medium outline-none focus-visible:ring-2">
+					<CollapsibleTrigger className="group/section flex h-12 w-full items-center gap-3 rounded-xl px-2 text-left font-medium text-sm outline-none hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring data-panel-open:bg-background/70 dark:data-panel-open:bg-background/40">
 						<span className={MENU_TILE}>
 							<MenuIcon id={menu.id} />
 						</span>
 						<span className="flex-1">{menu.title}</span>
 						<ChevronRightIcon
 							aria-hidden="true"
-							className="text-muted-foreground size-4 transition-transform group-data-panel-open/section:rotate-90"
+							className="size-4 text-muted-foreground transition-transform group-data-panel-open/section:rotate-90"
 						/>
 					</CollapsibleTrigger>
 					<CollapsibleContent>
@@ -268,29 +348,33 @@ function SheetLink({
 }
 
 /**
- * Signed out there is no account menu, so help, titan, rules and legal open
- * from this row under the theme switch, at the foot of the rail (a dropdown
- * with submenus) and in the phone drawer (a sheet with sections).
+ * Signed out there is no account menu, so every page off the rail (community,
+ * leaderboards and maps, shop, inventory, arcade, help, titan, rules and
+ * legal) opens from "Explore" under the theme switch, at the foot of the rail
+ * (a dropdown with submenus) and in the phone drawer (a sheet with sections).
  */
 export function HelpMenu({ style }: { style?: CSSProperties }) {
 	const { isMobile } = useSidebar();
 	const [open, setOpen] = useState(false);
+	const rail = useRailAnchor<HTMLButtonElement>();
 	// Laid out like the rail's account row: the icon in the rail's 3rem box,
 	// the words fading in beside it when the rail opens (always on in the drawer).
 	const trigger = (
 		<Button
-			aria-label="Help and more"
-			className="text-muted-foreground hover:text-foreground h-12 w-full justify-start gap-0 rounded-full p-0 font-normal"
+			aria-label="Explore"
+			className="h-12 w-full justify-start gap-0 rounded-full p-0 font-normal text-muted-foreground hover:text-foreground"
+			data-rail-menu={isMobile ? undefined : ""}
+			ref={isMobile ? undefined : rail.ref}
 			variant="ghost"
 		/>
 	);
 	const face = (
 		<>
 			<span className="grid size-12 shrink-0 place-items-center">
-				<CircleHelpIcon className="size-5" />
+				<CompassIcon className="size-5" />
 			</span>
 			<span className="rail-label text-sm" style={style}>
-				Help and more
+				Explore
 			</span>
 		</>
 	);
@@ -299,10 +383,12 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 			<Dialog onOpenChange={setOpen} open={open}>
 				<DialogTrigger render={trigger}>{face}</DialogTrigger>
 				<DialogContent className="gap-3 px-3 pt-5" showCloseButton={false}>
-					<DialogTitle className="px-2 text-lg font-bold">
-						Help and more
-					</DialogTitle>
+					<DialogTitle className="px-2 font-bold text-lg">Explore</DialogTitle>
 					<AccountSections onNavigate={() => setOpen(false)} viewer={null} />
+					<div className="flex items-center justify-between gap-2 rounded-2xl bg-muted/70 p-2.5">
+						<span className="font-medium text-sm">Theme</span>
+						<ThemePill />
+					</div>
 				</DialogContent>
 			</Dialog>
 		);
@@ -310,8 +396,14 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger render={trigger}>{face}</DropdownMenuTrigger>
-			<DropdownMenuContent align="start" className="w-64 p-1.5" side="top">
+			<DropdownMenuContent
+				{...RAIL_MENU}
+				anchor={rail.anchor}
+				className="w-64 p-1.5"
+			>
 				<AccountSubmenus viewer={null} />
+				<DropdownMenuSeparator className="mx-2 my-1 bg-transparent" />
+				<ThemeSubmenu rowClassName={MENU_ROW} tileClassName={MENU_TILE} />
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

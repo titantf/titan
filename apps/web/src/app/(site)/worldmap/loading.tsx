@@ -1,13 +1,22 @@
-import { Skeleton } from "@hype/ui/components/skeleton";
+import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { SampleSkeleton } from "@/components/site/skullet";
+import { SAMPLE_WORLD_MAP } from "@/components/stats/samples";
+import { WorldMap } from "@/components/stats/world-map";
 
-import { PageContainer } from "@/components/site/page-header";
-
+/**
+ * The world map while it loads: the real header, globe panel and country
+ * list drawn from a layout sample, every word hidden behind Skullet's bars.
+ */
 export default function Loading() {
 	return (
-		<PageContainer className="max-w-7xl space-y-3">
-			<Skeleton className="h-7 w-40" />
-			<Skeleton className="h-5 w-72" />
-			<Skeleton className="aspect-[2/1] w-full" />
+		<PageContainer className="max-w-7xl">
+			<SampleSkeleton id="worldmap" label="Loading the world map">
+				<PageHeader
+					description="Where our players are. Markers show game server locations."
+					title="World Map"
+				/>
+				<WorldMap data={SAMPLE_WORLD_MAP} hrefFor={() => "/worldmap"} />
+			</SampleSkeleton>
 		</PageContainer>
 	);
 }

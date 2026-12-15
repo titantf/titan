@@ -1,11 +1,12 @@
 /// <reference types="bun" />
 // The server list while no game server is registered (the API's `servers`
 // switch, GET /api/core/flags/switches, is off): the sidebar, the command
-// palette, the rail's Play button, the phone bar's lightning button and the
-// sitemap lead nowhere near it, but /servers itself still answers (no 404:
-// the server queue and links from titan.tf open it) with the lobby's "no game
-// server is up" panel. With the switch on, every link is back. The switches
-// read is passed in (switchesFrom), so lib/api is not mocked.
+// palette and the sitemap leave the server pages out, but /servers itself
+// still answers (no 404: the server queue and links from titan.tf open it)
+// with the lobby's "no game server is up" panel, so the rail's Play button
+// and the phone bar's lightning button always lead there. With the switch
+// on, every link is back. The switches read is passed in (switchesFrom), so
+// lib/api is not mocked.
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -46,8 +47,8 @@ const { StartServerPanel } = await import(
 
 const OFF = allSwitches(false);
 const ON = allSwitches(true);
-const SERVERS_HREF = /href="\/servers(?:\/|")/u;
-const SERVERS_PATH = /^\/servers(?:\/|$)/u;
+const SERVERS_HREF = /href="\/servers(\/|")/;
+const SERVERS_PATH = /^\/servers(\/|$)/;
 const APP = join(import.meta.dir, "..", "app");
 const SERVERS_DIR = join(APP, "(site)", "servers");
 
@@ -97,7 +98,8 @@ describe("the /servers pages with no game server registered", () => {
 		expect(existsSync(join(SERVERS_DIR, "layout.tsx"))).toBe(false);
 		expect(existsSync(join(import.meta.dir, "switch-gate.ts"))).toBe(false);
 		const pages = pagesBelow(SERVERS_DIR);
-		expect(pages.length).toBe(4);
+		// Play, a server, disconnects, parties and a new party.
+		expect(pages.length).toBe(5);
 		for (const page of pages) {
 			const source = readFileSync(page, "utf8");
 			expect(source).not.toContain("getFeatureSwitches");
@@ -123,7 +125,7 @@ describe("servers switch off", () => {
 		const shown = shownNav(switches);
 		expect(shown.filter((href) => SERVERS_PATH.test(href))).toEqual([]);
 		expect(shown).toContain("/downloads");
-		expect(navHrefs()).toContain("/servers/random");
+		expect(navHrefs()).toContain("/servers/parties");
 	});
 
 	test("the sitemap leaves the server pages out", async () => {
@@ -132,20 +134,23 @@ describe("servers switch off", () => {
 		expect(paths).toContain("/maps");
 	});
 
-	test("the rail has no Play button", () => {
+	test("the rail's Play button still leads to the lobby", () => {
 		expect(PLAY_HREF).toBe("/servers");
-		expect(railPlay(OFF)).toBe("");
-		// Before any answer the button stays away too.
-		expect(railPlay(null)).toBe("");
+		for (const switches of [OFF, null]) {
+			const play = railPlay(switches);
+			expect(play).toContain('href="/servers"');
+			expect(play).toContain("Play");
+		}
 	});
 
-	test("the phone bar has no lightning button and no gap for it", () => {
-		const bar = bottomTabs(OFF);
-		expect(bar).not.toMatch(SERVERS_HREF);
-		expect(bar).not.toContain('aria-label="Servers"');
-		expect(bar).not.toContain("w-[4.75rem]");
-		expect(bar).toContain('aria-label="Home"');
-		expect(bottomTabs(null)).not.toMatch(SERVERS_HREF);
+	test("the phone bar keeps its lightning button and the room for it", () => {
+		for (const switches of [OFF, null]) {
+			const bar = bottomTabs(switches);
+			expect(bar).toMatch(SERVERS_HREF);
+			expect(bar).toContain('aria-label="Servers"');
+			expect(bar).toContain("w-[4.75rem]");
+			expect(bar).toContain('aria-label="Home"');
+		}
 	});
 });
 
@@ -158,8 +163,8 @@ describe("servers switch on", () => {
 		const switches = await getFeatureSwitches();
 		const shown = shownNav(switches);
 		expect(shown).toContain("/servers");
-		expect(shown).toContain("/servers/random");
-		expect(shown).toContain("/servers/disconnects");
+		expect(shown).toContain("/servers/parties");
+		expect(shown).not.toContain("/servers/disconnects");
 		expect(sitemapPaths(switches)).toContain("/servers");
 	});
 
@@ -170,7 +175,7 @@ describe("servers switch on", () => {
 	});
 
 	test("the phone bar's lightning button is back, lit on the list", () => {
-		pathname = "/servers/random";
+		pathname = "/servers/parties";
 		const bar = bottomTabs(ON);
 		expect(bar).toMatch(SERVERS_HREF);
 		expect(bar).toContain('aria-label="Servers"');

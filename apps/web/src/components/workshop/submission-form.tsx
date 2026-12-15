@@ -23,21 +23,32 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { GemIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
-
-import { errorMessage, MarkdownEditor, TagsInput } from "./client";
+import { errorMessage, TagsInput } from "./client";
 import { ItemPreviewCard } from "./item-preview";
 import { FormSection } from "./shared";
-import type { FormState, SetField } from "./submission-form-state";
-import { initialState, priceCents, toBody } from "./submission-form-state";
-import type { WorkshopDetail, WorkshopFilters, WorkshopType } from "./types";
-import { RARITIES, TF2_CLASSES, WEAPON_SLOTS, WORKSHOP_TYPES } from "./types";
+import {
+	type FormState,
+	initialState,
+	priceCents,
+	type SetField,
+	toBody,
+} from "./submission-form-state";
+import {
+	RARITIES,
+	TF2_CLASSES,
+	WEAPON_SLOTS,
+	WORKSHOP_TYPES,
+	type WorkshopDetail,
+	type WorkshopFilters,
+	type WorkshopType,
+} from "./types";
 
 const GEMS_REQUIRED = 10;
 
@@ -249,6 +260,7 @@ function DetailsSections({
 				</Field>
 				<Field label="Description">
 					<MarkdownEditor
+						aria-label="Description"
 						onChange={(v) => set("description", v)}
 						value={form.description}
 					/>
@@ -379,8 +391,7 @@ function WeaponSections({ form, set }: SectionProps) {
 
 /**
  * Name tags, dyes, chat lines and sounds are made in the Item Designer
- * (/workshop/designer): this form links there, and says so when the
- * submission being edited came from it.
+ * (/workshop/designer): this form links there, and says so when editing one.
  */
 function DesignerSection({
 	designed,
@@ -652,7 +663,7 @@ export function SubmissionForm({ initial }: { initial?: WorkshopDetail }) {
 		return (
 			<Empty className="border">
 				<EmptyHeader>
-					<GemIcon className="text-muted-foreground mx-auto size-8" />
+					<GemIcon className="mx-auto size-8 text-muted-foreground" />
 					<EmptyTitle>No Gems</EmptyTitle>
 					<EmptyDescription>
 						You need {GEMS_REQUIRED} gems to submit a workshop item.

@@ -199,7 +199,7 @@ export interface DesignDetail {
 	submission: { itemFunction: string; itemName: string; itemType: string };
 }
 
-const SUBMIT_LIMIT = /^workshop\.submit:/u;
+const SUBMIT_LIMIT = /^workshop\.submit:/;
 
 /** `POST /submissions`. The 10 per hour submit limit is cleared first: these tests are not about it. */
 export async function submitDesign(

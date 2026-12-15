@@ -69,7 +69,6 @@
 		position: relative;
 		overflow-x: auto;
 		overflow-y: hidden;
-		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): scrolling chains to the page where unsupported */
 		overscroll-behavior-x: contain;
 	}
 	.bp-scroll:focus-visible {
@@ -110,6 +109,9 @@
 	.bp-cell[data-lane="free"] {
 		grid-row: 2;
 	}
+	.bp-rail {
+		grid-row: 3;
+	}
 	.bp-cell[data-lane="premium"] {
 		grid-row: 4;
 		background: color-mix(in oklab, var(--bp-accent) 12%, transparent);
@@ -119,7 +121,6 @@
 	.bp-rail {
 		position: relative;
 		display: grid;
-		grid-row: 3;
 		place-items: center;
 	}
 	.bp-rail::before,

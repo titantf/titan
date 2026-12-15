@@ -8,8 +8,7 @@ import { Hono } from "hono";
 import { validate } from "../../../lib/http";
 import { describe } from "../../../lib/route-meta";
 import { ratingStatus } from "../../../services/maps/rating";
-import type { GameEnv } from "../auth";
-import { perServerLimit } from "../auth";
+import { type GameEnv, perServerLimit } from "../auth";
 
 export const mapsGameRoutes = new Hono<GameEnv>().get(
 	"/maps/rating",

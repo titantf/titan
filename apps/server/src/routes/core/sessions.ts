@@ -1,12 +1,12 @@
 // Login sessions (legacy settings_sessions.php, _session_revoke.php,
 // revoke_token.php, session.php device naming, settings.php "Clear Sessions").
 // Backed by Better Auth's session collection; tokens are never sent to the client.
-import type { mongoose } from "@hype/db";
-import { DeviceSessionModel, SessionModel } from "@hype/db";
+import { DeviceSessionModel, type mongoose, SessionModel } from "@hype/db";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
+
 import {
+	type AppEnv,
 	currentUser,
 	notFound,
 	objectId,
@@ -138,10 +138,7 @@ export const sessionsRoutes = new Hono<AppEnv>()
 				user.steamId as string | undefined,
 				c.req.header("cf-ipcountry") ?? ""
 			);
-			const name = cleanText(c.req.valid("json").name, 64).replace(
-				/\s+/gu,
-				" "
-			);
+			const name = cleanText(c.req.valid("json").name, 64).replace(/\s+/g, " ");
 			await DeviceSessionModel.updateOne(
 				{ sessionId: session._id },
 				{ $set: { name } }

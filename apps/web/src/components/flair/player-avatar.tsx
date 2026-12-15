@@ -4,8 +4,7 @@ import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 
 import { BackdropArt, FrameArt } from "./art";
-import type { FlairContext } from "./flair-model";
-import { ownerAttr, wornId } from "./flair-model";
+import { type FlairContext, ownerAttr, wornId } from "./flair-model";
 
 /*
  * The hat drawings are a chunk of their own (hat-art.tsx): most players wear

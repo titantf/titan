@@ -29,7 +29,7 @@ A post can be up to 5,000 characters and a comment up to 2,000. Both support [fo
 | **Following** | Posts from players you follow, plus your own (signed in only) |
 | **Posts only** | Player posts |
 
-The site posts things like new blog posts and patch notes, giveaways, lottery results, looking for group parties and Titan+ purchases.
+The site posts things like new blog posts and patch notes, giveaways, lottery results, new parties and Titan+ purchases.
 
 ## Following players
 
@@ -47,13 +47,13 @@ Related: [Help center](/help) · [Activity feed docs](https://titan.tf/docs/comm
 		featured: false,
 		legacy: false,
 		number: 197,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "website-activity-feed",
 		title: "How does the activity feed work?",
 	},
 	{
 		category: "website",
-		content: `News, updates and articles are on the [Blog](/blog). Changes to the game servers and the site are listed under [Patch notes](/patches).
+		content: `News, updates and articles are on the [Blog](/updates?type=blog). Changes to the game servers and the site are listed under [Patch notes](/updates?type=patch).
 
 ## Reading the blog
 
@@ -66,19 +66,19 @@ Related: [Help center](/help) · [Activity feed docs](https://titan.tf/docs/comm
 ## Get new posts as they come out
 
 - **Activity feed**: every new blog post and patch note is announced on the [activity feed](/), so you see them while scrolling.
-- **RSS**: click **RSS** at the top of the [Blog](/blog) to add the feed to your RSS reader.
+- **RSS**: click **RSS** at the top of the [Blog](/updates?type=blog) to add the feed to your RSS reader.
 - **Search**: press **Ctrl K** and type a few words. Blog posts and patch notes have their own result sections.
 
 ## Who writes the blog?
 
 Blog posts and patch notes are written by the Titan team. Players cannot publish blog posts. If you want to share news with the community, write a post on the [activity feed](/) or start a thread on the [Forum](/forum).
 
-Related: [Patch notes](/patches) · [Activity feed](/) · [Forum](/forum)
+Related: [Patch notes](/updates?type=patch) · [Activity feed](/) · [Forum](/forum)
 `,
 		featured: false,
 		legacy: false,
 		number: 198,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "website-blog",
 		title: "Where can I read Titan news and patch notes?",
 	},
@@ -181,7 +181,7 @@ Related: [Formatting docs](https://titan.tf/docs/formatting) · [Forum](/forum)
 	},
 	{
 		category: "website",
-		content: `Go to [Settings > Look & Feel](/settings/customization). Changes show at once in the preview, and most of them follow you to every device you sign in on.
+		content: `Go to [Settings > Customization](/settings/customization). Changes show at once in the preview, and most of them follow you to every device you sign in on.
 
 For a quick switch, click your avatar in the top bar and use **Theme** or **Accent colour**.
 
@@ -196,6 +196,7 @@ For a quick switch, click your avatar in the top bar and use **Theme** or **Acce
 | **Light** | Light pages |
 | **Dark** | Soft graphite |
 | **Lights out** | Pure black, best on OLED screens |
+| **Classic Titan** | The blue slate of the old titan.tf |
 
 - **Navigation bar**: keep the default or paint the top bar in a colour and shade. **Inverse** keeps the bar plain and colours its words and icons instead.
 
@@ -203,9 +204,9 @@ For a quick switch, click your avatar in the top bar and use **Theme** or **Acce
 
 | Switch | What it does |
 | --- | --- |
-| **Boxed layout** | A narrower column for easier reading on wide screens |
+| **Full width** | On: pages use the whole window. Off: a narrower column for easier reading on wide screens |
 | **Quiet look** | One calm column with plain text menus, your device's font and no side panels |
-| **Page background** | Puts a scene you filmed in [Easy SFM](/sfm) behind every page |
+| **Page background** | Puts a scene you filmed in [Studio](/sfm) behind every page |
 | **Snow** | Falling snow from 1 December to 15 January |
 | **Sounds** | Plays sounds when you open crates and buy things |
 
@@ -222,7 +223,7 @@ Related: [Settings](/settings) · [Formatting guide](/formatting)
 		featured: false,
 		legacy: false,
 		number: 201,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "website-look-and-feel",
 		title: "How do I change the site's theme, colours and layout?",
 	},

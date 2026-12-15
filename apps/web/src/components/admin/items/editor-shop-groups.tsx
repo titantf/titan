@@ -105,7 +105,7 @@ export function ShopGroup({ form, isRoot }: GroupProps) {
 				field="price"
 				help={
 					gems
-						? "In gems: EXP packs and Titan Plus gifts are sold for gems. 0 keeps the item out of the shop."
+						? "In gems: EXP packs and Titan+ gifts are sold for gems. 0 keeps the item out of the shop."
 						: undefined
 				}
 				locked={locked}
@@ -135,7 +135,7 @@ export function ShopGroup({ form, isRoot }: GroupProps) {
 			</EditorField>
 			<p
 				aria-live="polite"
-				className="bg-tint rounded-lg p-3 text-sm sm:col-span-2"
+				className="rounded-lg bg-tint p-3 text-sm sm:col-span-2"
 				role="status"
 			>
 				{values.price <= 0 ? (

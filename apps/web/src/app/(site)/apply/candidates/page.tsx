@@ -1,9 +1,7 @@
-import type {
-	CandidateBoard,
-	StaffPosition,
-} from "@hype/contracts/staff-applications";
 import {
+	type CandidateBoard,
 	STAFF_POSITIONS,
+	type StaffPosition,
 	SUPPORT_RULES,
 } from "@hype/contracts/staff-applications";
 import { buttonVariants } from "@hype/ui/components/button";
@@ -82,7 +80,7 @@ export default async function CandidatesPage({
 				))}
 			</nav>
 			{viewer ? (
-				<p className="text-muted-foreground mb-4 text-sm">
+				<p className="mb-4 text-muted-foreground text-sm">
 					{viewer.canSupport
 						? `You're backing ${viewer.activeSupports} of the ${SUPPORT_RULES.maxActiveSupports} candidates you can back at once.`
 						: viewer.reason}
@@ -101,9 +99,9 @@ export default async function CandidatesPage({
 					))}
 				</div>
 			) : (
-				<p className="bg-tint text-muted-foreground rounded-2xl p-5 text-sm">
+				<p className="rounded-2xl bg-tint p-5 text-muted-foreground text-sm">
 					Nobody is running right now.{" "}
-					<Link className="text-foreground font-medium underline" href="/apply">
+					<Link className="font-medium text-foreground underline" href="/apply">
 						Be the first.
 					</Link>
 				</p>

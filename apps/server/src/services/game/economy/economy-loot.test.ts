@@ -10,8 +10,12 @@ import {
 	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
-import type { EventResult, LootResult } from "@hype/game-contract";
-import { FAUCET_SPECIAL_TIER, FAUCET_TIERS } from "@hype/game-contract";
+import {
+	type EventResult,
+	FAUCET_SPECIAL_TIER,
+	FAUCET_TIERS,
+	type LootResult,
+} from "@hype/game-contract";
 import type { SimServer } from "../testing/sim";
 import {
 	A,

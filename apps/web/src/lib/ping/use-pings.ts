@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
-import type { PingSummary } from "./grade";
-import { summarisePing } from "./grade";
+
+import { type PingSummary, summarisePing } from "./grade";
 import { probe } from "./probe";
 
 export type PingReading =
@@ -110,13 +110,11 @@ function pump() {
 			break;
 		}
 		active += 1;
-		measure(target).finally(release);
+		measure(target).finally(() => {
+			active -= 1;
+			pump();
+		});
 	}
-}
-
-function release() {
-	active -= 1;
-	pump();
 }
 
 function request(target: string, force = false) {

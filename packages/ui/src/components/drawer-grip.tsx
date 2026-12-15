@@ -6,7 +6,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 /**
  * The credenza part of the dialogs (as in Ryu's dialog.tsx): on a phone
  * every dialog is a drawer from the bottom of the screen (styles in
- * sheet-motion.css, `.drawer-on-phone`). This is its handle. Pulling the handle or
+ * drawer-phone.css, `.drawer-on-phone`). This is its handle. Pulling the handle or
  * the dialog's header down follows the finger, and letting go far or fast
  * enough closes the dialog, like a native sheet. Hidden from 640px up.
  *
@@ -15,7 +15,7 @@ import { type ReactNode, useEffect, useRef } from "react";
  *
  * `children` (the dialog's close button) sit at the handle's right end: the
  * handle stays pinned while the drawer's content scrolls, so they stay in
- * reach (sheet-motion.css, `.drawer-on-phone`).
+ * reach (drawer-phone.css, `.drawer-on-phone`).
  */
 export function DrawerGrip({
 	onDismiss,

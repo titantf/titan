@@ -16,8 +16,7 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { countLabel } from "@/lib/format";
 
@@ -40,11 +39,11 @@ function GroupRow({ post }: { post: NewsPost }) {
 	const body = (
 		<>
 			<BotAvatar bot={news.bot} className="mt-0.5 sm:mt-0" size="sm" />
-			<span className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug font-semibold sm:line-clamp-1">
+			<span className="line-clamp-2 min-w-0 flex-1 font-semibold text-sm leading-snug sm:line-clamp-1">
 				{news.title}
 			</span>
 			{host ? (
-				<span className="hidden shrink-0 text-xs text-(--news-soft) sm:inline">
+				<span className="hidden shrink-0 text-(--news-soft) text-xs sm:inline">
 					{host}
 				</span>
 			) : null}
@@ -55,7 +54,7 @@ function GroupRow({ post }: { post: NewsPost }) {
 		<li>
 			{href ? (
 				<a
-					className={`${row} focus-visible:ring-ring outline-none hover:bg-(--news-rule) focus-visible:ring-2`}
+					className={`${row} outline-none hover:bg-(--news-rule) focus-visible:ring-2 focus-visible:ring-ring`}
 					href={href}
 					{...OUTSIDE_LINK}
 				>
@@ -121,7 +120,7 @@ export function NewsGroup({
 	const rows = posts.slice(0, GROUP_ROWS);
 	const more = posts.length - rows.length;
 	return (
-		<article className="hover:bg-muted/50 rounded-2xl transition-colors">
+		<article className="rounded-2xl transition-colors hover:bg-muted/50">
 			<div className="flex gap-3 px-4 py-4">
 				{/* Two sheets, one behind the other: more than one post. */}
 				<span aria-hidden="true" className="relative size-10 shrink-0">
@@ -136,7 +135,7 @@ export function NewsGroup({
 							<span className="font-medium">{label}</span>{" "}
 							<span className="text-muted-foreground">{from}</span>
 						</p>
-						<span className="text-muted-foreground shrink-0 py-1 text-xs">
+						<span className="shrink-0 py-1 text-muted-foreground text-xs">
 							<TimeAgo date={newest.createdAt} />
 						</span>
 					</div>
@@ -149,7 +148,7 @@ export function NewsGroup({
 						<div className="news-clip-foot mx-3.5 flex min-h-10 items-center py-1">
 							<button
 								aria-expanded="false"
-								className="focus-visible:ring-ring -mx-2 inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-sm font-semibold outline-none hover:bg-(--news-rule) focus-visible:ring-2"
+								className="-mx-2 inline-flex items-center gap-1 rounded-md px-2 py-1.5 font-semibold text-sm outline-none hover:bg-(--news-rule) focus-visible:ring-2 focus-visible:ring-ring"
 								onClick={() => setOpen(true)}
 								type="button"
 							>

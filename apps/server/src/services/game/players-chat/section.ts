@@ -13,8 +13,11 @@ import {
 	countryName,
 	countryStoredValues,
 } from "../../stats/countries";
-import type { SectionLoadCtx } from "../core/registry";
-import { registerRevWatch, registerSnapshotSection } from "../core/registry";
+import {
+	registerRevWatch,
+	registerSnapshotSection,
+	type SectionLoadCtx,
+} from "../core/registry";
 import { secondsSince, weeklyClaims } from "./playtime";
 import { hoursOf } from "./util";
 

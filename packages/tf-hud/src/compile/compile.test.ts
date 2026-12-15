@@ -6,15 +6,14 @@ import { everythingLayout } from "../../test/everything";
 import { findScreen, HUD_SCREENS, partFile } from "../catalogue";
 import { formatPos } from "../coords/coords";
 import { HUD_PRESETS } from "../presets/presets";
-import type { PlacementChange } from "../schema/layout";
-import { hudLayoutSchema } from "../schema/layout";
+import { hudLayoutSchema, type PlacementChange } from "../schema/layout";
 import { findValue, isBlock } from "../vdf/model";
 import { parseVdf } from "../vdf/parse";
 import { readZip } from "../zip/zip";
 import { compileHud, hudFolderName, PRISTINE_ROOT } from "./compile";
 import { packHud } from "./package";
 
-const BASE_LINE = /^#base "(?<base>.+)"$/mu;
+const BASE_LINE = /^#base "(.+)"$/m;
 
 function expectPlaced(
 	hud: ReturnType<typeof compileHud>,

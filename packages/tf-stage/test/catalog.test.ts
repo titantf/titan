@@ -1,15 +1,22 @@
 import { describe, expect, test } from "bun:test";
-import type { ClassCatalog } from "../src/catalog";
-import { outfitFor } from "../src/catalog";
+
+import { type ClassCatalog, outfitFor } from "../src/catalog";
 
 const demoman: ClassCatalog = {
 	class: "demoman",
 	items: {
 		"1": { m: "weapons/c_models/c_bottle/c_bottle", n: "Bottle", s: "melee" },
 		"19": {
+			a: "secondary",
 			m: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
 			n: "Grenade Launcher",
 			s: "primary",
+		},
+		"20": {
+			a: "primary",
+			m: "weapons/w_models/w_stickybomb_launcher",
+			n: "Stickybomb Launcher",
+			s: "secondary",
 		},
 		"131": {
 			m: "weapons/c_models/c_targe/c_targe",
@@ -40,11 +47,27 @@ const demoman: ClassCatalog = {
 			st: { "1": { b: { smile: 1 }, m: "" } },
 		},
 	},
-	stock: { melee: 1, primary: 19 },
+	stock: { melee: 1, primary: 19, secondary: 20 },
 	v: 1,
 };
 
 describe("outfitFor", () => {
+	test("stands in the pose of the held weapon's anim slot", () => {
+		// TF2 holds the Grenade Launcher in stand_SECONDARY and the
+		// Stickybomb Launcher in stand_PRIMARY.
+		const launcher = outfitFor(demoman, []);
+		expect([launcher.held, launcher.pose]).toEqual(["primary", "secondary"]);
+		const sticky = outfitFor(demoman, [], "secondary");
+		expect([sticky.held, sticky.pose]).toEqual(["secondary", "primary"]);
+		const bottle = outfitFor(demoman, [], "melee");
+		expect([bottle.held, bottle.pose]).toEqual(["melee", "melee"]);
+	});
+
+	test("a worn weapon gives no pose; the next held one does", () => {
+		const shield = outfitFor(demoman, [{ defindex: 131 }], "secondary");
+		expect([shield.held, shield.pose]).toEqual(["primary", "secondary"]);
+	});
+
 	test("marks only the weapon in his hands as held", () => {
 		const outfit = outfitFor(demoman, [{ defindex: 131 }, { defindex: 200 }]);
 		expect(outfit.held).toBe("primary");
@@ -118,5 +141,42 @@ describe("outfitFor", () => {
 			["c_claymore", true],
 			["c_claymore_sheath", undefined],
 		]);
+	});
+
+	test("a weapon left in the pack sets only the Gunslinger's arm", () => {
+		const engineer: ClassCatalog = {
+			class: "engineer",
+			items: {
+				"9": {
+					m: "weapons/c_models/c_shotgun/c_shotgun",
+					n: "Shotgun",
+					s: "primary",
+				},
+				"142": {
+					b: { rightarm: 1 },
+					m: "weapons/c_models/c_engineer_gunslinger",
+					n: "Gunslinger",
+					s: "melee",
+				},
+				"43": {
+					b: { hands: 1 },
+					m: "weapons/c_models/c_boxing_gloves/c_boxing_gloves",
+					n: "Killing Gloves of Boxing",
+					s: "melee",
+				},
+			},
+			stock: { primary: 9 },
+			v: 1,
+		};
+		const armed = outfitFor(engineer, [{ defindex: 142 }]);
+		expect(armed.held).toBe("primary");
+		expect(armed.items).toContainEqual({
+			bodygroups: { rightarm: 1 },
+			model: "",
+		});
+		const gloved = outfitFor(engineer, [{ defindex: 43 }]);
+		expect(gloved.items.map((item) => item.bodygroups)).not.toContainEqual({
+			hands: 1,
+		});
 	});
 });

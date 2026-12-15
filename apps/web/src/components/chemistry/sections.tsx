@@ -13,6 +13,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { ItemTile } from "@/components/inventory/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { formatNumber } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
 
 import { Flask } from "./flask";
@@ -30,12 +31,12 @@ export function UnopenedSets({ sets }: { sets: ChemistrySetView[] }) {
 		<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{sets.map((s) => (
 				<li
-					className="bg-muted/50 flex items-center gap-3 rounded-lg p-3"
+					className="flex items-center gap-3 rounded-lg bg-muted/50 p-3"
 					key={s.inventoryId}
 				>
 					<ItemTile item={s.target} size="sm" tooltip={false} />
 					<div className="min-w-0 flex-1 space-y-1">
-						<p className="truncate text-sm font-medium">
+						<p className="truncate font-medium text-sm">
 							<span style={{ color: qualityColor(s.rarity) }}>{s.rarity}</span>{" "}
 							Chemistry Set: <ColouredText text={s.target.name} />
 						</p>
@@ -69,7 +70,7 @@ export function Shelf({ crafts }: { crafts: ChemistryCraftView[] }) {
 					</li>
 				))}
 			</ul>
-			<div aria-hidden="true" className="bg-muted mt-2 h-2 rounded-sm" />
+			<div aria-hidden="true" className="mt-2 h-2 rounded-sm bg-muted" />
 		</div>
 	);
 }
@@ -81,7 +82,7 @@ export function HowItWorks() {
 	const steps = [
 		{
 			art: <Flask added={0} needed={copies} rarity="Holy" />,
-			text: `Get a set. Every ${chestQuality} chest has a small chance to hold one (Holy ${oneIn(perMillion.Holy)}, Sacred ${oneIn(perMillion.Sacred)}), the shop sells Holy sets for ${CHEMISTRY_RULES.shop.gems.toLocaleString("en-US")} gems, and staff give them as prizes. Start it here.`,
+			text: `Get a set. Every ${chestQuality} chest has a small chance to hold one (Holy ${oneIn(perMillion.Holy)}, Sacred ${oneIn(perMillion.Sacred)}), the shop sells Holy sets for ${formatNumber(CHEMISTRY_RULES.shop.gems)} gems, and staff give them as prizes. Start it here.`,
 			title: "1. Start a set",
 		},
 		{

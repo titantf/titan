@@ -1,16 +1,19 @@
 // GameServer: legacy `heartbeat_nodes` (server registry), plus the game API v1
 // token, trust tier and value-flow budgets of each server.
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../../lib/legacy";
 import { defineModel } from "../../lib/model";
 
 const { ObjectId } = Schema.Types;
 
-/** Legacy `heartbeat_nodes.region_id` values (server-browser sections). */
+/**
+ * Server-browser regions (the legacy `heartbeat_nodes.region_id` values, plus
+ * HK for the Hong Kong machines, which are not Southeast Asia).
+ */
 export const GAME_SERVER_REGIONS = [
 	"SEA",
+	"HK",
 	"EU",
 	"US",
 	"BR",

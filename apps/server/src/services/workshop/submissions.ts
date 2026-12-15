@@ -2,17 +2,20 @@
 // create (needs 10 gems, not charged), edit + changelog, rating, moderation.
 // Reads live in ./submission-queries, pure rules in ./submission-rules.
 import type { DesignInput } from "@hype/contracts/workshop-designs";
-import type { ReviewResult, WorkshopType } from "@hype/db";
 import {
 	ProfileModel,
+	type ReviewResult,
 	WorkshopChangelogModel,
 	WorkshopImageModel,
 	WorkshopStatModel,
 	WorkshopSubmissionModel,
+	type WorkshopType,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import type { Actor, ClientSession } from "./common";
+
 import {
+	type Actor,
+	type ClientSession,
 	forbiddenError,
 	isModerator,
 	normalizeTags,
@@ -32,6 +35,10 @@ import {
 	ratingSummary,
 	SUBMISSION_GEMS_REQUIRED,
 } from "./submission-rules";
+import {
+	grantWorkshopTickets,
+	reverseWorkshopTickets,
+} from "./submission-tickets";
 import { setSubmissionVote } from "./submission-votes";
 
 /* --------------------------------- writes --------------------------------- */
@@ -245,10 +252,16 @@ export async function closeSubmission(
 		throw forbiddenError();
 	}
 	const result: ReviewResult = mod ? "closed_mod" : "closed";
-	await WorkshopSubmissionModel.updateOne(
-		{ _id: doc._id },
-		{ $set: { remarks: reason, result } }
-	);
+	await withTransaction(async (session) => {
+		await WorkshopSubmissionModel.updateOne(
+			{ _id: doc._id },
+			{ $set: { remarks: reason, result } },
+			{ session }
+		);
+		if (mod) {
+			await reverseWorkshopTickets(actor, doc, reason, session);
+		}
+	});
 	if (mod) {
 		await notifyUser(doc.userId, {
 			message: `${workshopLabel(doc)} has been closed by a moderator. (Reason: ${reason})`,
@@ -286,22 +299,30 @@ export async function acceptSubmission(
 		throw forbiddenError();
 	}
 	const doc = await findVisibleSubmission(id, actor);
-	await WorkshopSubmissionModel.updateOne(
-		{ _id: doc._id },
-		{ $set: { result: "accepted" } },
-		session ? { session } : {}
-	);
-	await notifyUser(
-		doc.userId,
-		{
-			message: `${workshopLabel(doc)} has been accepted into the game. Thank you for contributing to the community!`,
-			payload: { href: `/workshop/${doc._id}`, workshopId: String(doc._id) },
-			title: "Workshop Submission Accepted",
-			type: "workshop.accepted",
-		},
-		session
-	);
-	return { result: "accepted" as const };
+	const run = async (tx: ClientSession) => {
+		await WorkshopSubmissionModel.updateOne(
+			{ _id: doc._id },
+			{ $set: { result: "accepted" } },
+			{ session: tx }
+		);
+		const tickets = await grantWorkshopTickets(actor, doc, tx);
+		const earned =
+			tickets > 0
+				? ` You earned ${tickets} ${tickets === 1 ? "ticket" : "tickets"}.`
+				: "";
+		await notifyUser(
+			doc.userId,
+			{
+				message: `${workshopLabel(doc)} has been accepted into the game. Thank you for contributing to the community!${earned}`,
+				payload: { href: `/workshop/${doc._id}`, workshopId: String(doc._id) },
+				title: "Workshop Submission Accepted",
+				type: "workshop.accepted",
+			},
+			tx
+		);
+		return { result: "accepted" as const, tickets };
+	};
+	return session ? await run(session) : await withTransaction(run);
 }
 
 /** DELETE /submissions/:id — moderators only (soft delete). */
@@ -314,9 +335,13 @@ export async function deleteSubmission(
 		throw forbiddenError();
 	}
 	const doc = await findVisibleSubmission(id, actor);
-	await WorkshopSubmissionModel.updateOne(
-		{ _id: doc._id },
-		{ $set: { deleted: true, remarks: reason } }
-	);
+	await withTransaction(async (session) => {
+		await WorkshopSubmissionModel.updateOne(
+			{ _id: doc._id },
+			{ $set: { deleted: true, remarks: reason } },
+			{ session }
+		);
+		await reverseWorkshopTickets(actor, doc, reason, session);
+	});
 	return { ok: true };
 }

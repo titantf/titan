@@ -81,18 +81,18 @@ export function LawModulesTable({
 						<TableBody>
 							{rows.map((m) => (
 								<TableRow key={m.id}>
-									<TableCell className="text-muted-foreground font-mono text-xs">
+									<TableCell className="font-mono text-muted-foreground text-xs">
 										{m.legacyId ?? "—"}
 									</TableCell>
 									<TableCell>
-										<code className="bg-muted rounded px-1.5 py-0.5 font-mono text-xs">
+										<code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
 											<Highlight text={m.code} words={words} />
 										</code>
 									</TableCell>
-									<TableCell className="text-sm whitespace-normal">
+									<TableCell className="whitespace-normal text-sm">
 										<Highlight text={m.description} words={words} />
 									</TableCell>
-									<TableCell className="text-muted-foreground text-xs whitespace-normal">
+									<TableCell className="whitespace-normal text-muted-foreground text-xs">
 										<Highlight text={m.special} words={words} />
 									</TableCell>
 								</TableRow>

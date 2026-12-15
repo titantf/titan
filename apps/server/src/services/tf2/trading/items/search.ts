@@ -6,8 +6,7 @@
 import type { ItemFilter } from "@hype/contracts/tf2-trading/item-spec";
 
 import type { TradingDeps } from "../deps";
-import type { ItemSearch } from "./spec-query";
-import { pickItemFilter } from "./spec-query";
+import { type ItemSearch, pickItemFilter } from "./spec-query";
 
 export async function resolveSearch(
 	deps: TradingDeps,

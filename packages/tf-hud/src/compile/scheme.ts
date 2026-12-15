@@ -4,8 +4,7 @@
 // font plus a "font" key; identical styles share one scheme font.
 
 import { ui } from "../catalogue/define";
-import type { FontRole } from "../fonts/builtin";
-import { FONT_ROLES } from "../fonts/builtin";
+import { FONT_ROLES, type FontRole } from "../fonts/builtin";
 import type { FontStyle } from "../schema/layout";
 import { findBlock, findValue, isBlock, sameKey } from "../vdf/model";
 import type { BaseView } from "./base-view";
@@ -27,7 +26,7 @@ export function schemeFor(file: string): SchemeFile {
 /** Key numbers for our font files, above the ones TF2 registers itself. */
 const FIRST_FONT_FILE_KEY = 90;
 const DEFAULT_WEIGHT = 500;
-const NOT_NAME = /[^a-z0-9]/giu;
+const NOT_NAME = /[^a-z0-9]/gi;
 
 export interface GlyphFont {
 	family: string;

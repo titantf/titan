@@ -1,12 +1,25 @@
-/* Settings looks on the shell: the boxed layout and the quiet look. Imported by index.css. */
+/* Settings looks on the shell: full width and the quiet look. Imported by index.css. */
 
 /*
- * "Boxed layout" in Settings (`data-boxed` on <html>, components/site/look-sync.tsx):
- * the content column of app/(site)/layout.tsx narrows to 60rem, unless the
- * page asks for the full width. Outside the layers, so it wins over `max-w-6xl`.
+ * "Full width" in Settings (`data-full-width` on <html>, lib/accent.ts): every
+ * page takes the whole window, the way a page marked `data-shell-wide` does in
+ * app/(site)/layout.tsx. The content column loses its max width and, from `xl`,
+ * the right gutter that centres it; wide page containers (`data-page`, the
+ * default `max-w-6xl` of PageContainer and the `7xl` grids) widen with it.
+ * Narrower containers (forms and reading pages, `5xl` and less) keep their
+ * line length. The quiet look keeps its own column (its rules are more
+ * specific). Outside the layers, so it wins over `max-w-*`.
  */
-[data-boxed] .shell-column:not(:has([data-shell-wide])) {
-	max-width: 60rem;
+[data-full-width] .shell-column {
+	max-width: none;
+}
+@media (min-width: 80rem) {
+	[data-full-width] [data-shell] {
+		padding-right: 0;
+	}
+}
+[data-full-width] [data-page]:is(.max-w-6xl, .max-w-7xl, .max-w-\[1720px\]) {
+	max-width: none;
 }
 
 /*
@@ -88,6 +101,9 @@ html[data-quiet] {
 	transition: none;
 }
 [data-quiet] .rail-backdrop {
+	background: var(--background);
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
 	mask-image: none;
 }
 [data-quiet] .rail-label {
@@ -254,7 +270,6 @@ html[data-quiet] {
 	border-radius: 0;
 	box-shadow: none;
 	-webkit-backdrop-filter: blur(20px) saturate(1.5);
-	/* biome-ignore lint/suspicious/useBaseline: the -webkit- spelling above covers Safari */
 	backdrop-filter: blur(20px) saturate(1.5);
 }
 [data-quiet] [data-quiet-bar] [aria-label="Servers"] {

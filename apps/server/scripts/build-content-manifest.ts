@@ -23,12 +23,13 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 import { createDb, mongoose } from "@hype/db";
-import type { PublishPackInput } from "../src/services/content/manifest";
+
 import {
 	computeTreeHash,
 	contentUrl,
 	defaultVersion,
 	isAllowedContentUrl,
+	type PublishPackInput,
 	totalSize,
 } from "../src/services/content/manifest";
 import { parseConcurrency, scanContent } from "../src/services/content/scan";
@@ -44,8 +45,7 @@ const DESCRIPTIONS: Record<string, string> = {
 	core: "Materials, models and sounds used on every Titan server.",
 	maps: "Custom maps played on Titan servers.",
 };
-const PACK_SPEC_RE =
-	/^(?<key>[a-z0-9][a-z0-9-]*)(?::(?<name>[^=]+))?=(?<dirs>.+)$/u;
+const PACK_SPEC_RE = /^([a-z0-9][a-z0-9-]*)(?::([^=]+))?=(.+)$/;
 
 async function isDirectory(path: string): Promise<boolean> {
 	try {

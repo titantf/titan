@@ -16,13 +16,16 @@ describe("hasPublicFooter", () => {
 		"/sponsorship",
 		"/startups",
 		"/downloads",
+		"/rules",
+		"/terms",
+		"/privacy",
 		"/formatting",
 		"/return-of-the-legends",
 		"/blog",
 		"/blog/abc123",
 		"/patches",
 		"/patches/42",
-		"/help/",
+		"/terms/",
 	])("%s ends with the footer", (path) => {
 		expect(hasPublicFooter(path)).toBe(true);
 	});

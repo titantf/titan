@@ -1,0 +1,219 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: rules are grouped by part (card, layers, reveal) with the Quiet overrides after the base; specificity, not order, decides them. */
+/*
+ * titan.tf's own cards (components/items/brand-cards): the Titan+ Access
+ * Pass and the gift cards, held at an angle, tilting toward the pointer,
+ * catching the light, and the 2026 foil drifting slowly across the $1000
+ * card and the Titan+ stub (four times the card's width, so only a couple of
+ * its colours show at once). Reduced motion and the Quiet look: still cards.
+ */
+@layer components {
+	.bc {
+		--rx: 8deg;
+		--ry: -16deg;
+		--rz: -5deg;
+		--mx: 0.26;
+		--my: 0.16;
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		perspective: 900px;
+	}
+	.bc[data-pose="flat"] {
+		--rx: 0deg;
+		--ry: 0deg;
+		--rz: 0deg;
+	}
+	.bc-body {
+		display: block;
+		width: 94%;
+		aspect-ratio: 1000 / 630;
+		filter: drop-shadow(0 0.35em 0.5em rgb(0 0 0 / 0.28));
+		transform: rotateX(var(--rx)) rotateY(var(--ry)) rotateZ(var(--rz));
+		transform-style: preserve-3d;
+		transition: transform 620ms
+			var(--micro-spring, cubic-bezier(0.34, 1.4, 0.64, 1));
+		will-change: transform;
+	}
+	.bc[data-pose="flat"] .bc-body {
+		width: 100%;
+	}
+	.bc[data-tracking] {
+		--rz: 0deg;
+	}
+	.bc[data-tracking] .bc-body {
+		transition-timing-function: linear;
+		transition-duration: 140ms;
+	}
+	.bc-art {
+		display: block;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	/* The light: a soft spot where the pointer is, brighter on a tracked card. */
+	.bc-sheen {
+		mix-blend-mode: soft-light;
+		opacity: 0.55;
+		transform: translate(calc(var(--mx) * 1000px), calc(var(--my) * 630px));
+		transition:
+			opacity 300ms ease,
+			transform 620ms var(--micro-out, ease-out);
+	}
+	.bc[data-tracking] .bc-sheen {
+		opacity: 1;
+		transition-duration: 300ms, 140ms;
+	}
+	/* The glint on metal and foil: a bright band that slides with the tilt. */
+	.bc-glint {
+		mix-blend-mode: overlay;
+		transform: translateX(calc(var(--mx) * 1360px)) skewX(-18deg);
+		transition: transform 620ms var(--micro-out, ease-out);
+	}
+	.bc[data-tracking] .bc-glint {
+		transition-duration: 140ms;
+	}
+	/*
+	 * The 2026 foil: the full accent at four times the card's width, drifting
+	 * one way over 40 seconds and back, nudged by the tilt. `color` keeps the
+	 * printing on the stub legible; the drift only changes the hue.
+	 */
+	.bc-drift {
+		mix-blend-mode: color;
+		transform: translateX(calc(-1900px - var(--mx) * 400px));
+		animation: bc-drift 40s ease-in-out infinite alternate;
+	}
+	.bc-drift[data-on="card"] {
+		mix-blend-mode: soft-light;
+		opacity: 0.9;
+	}
+	@keyframes bc-drift {
+		from {
+			translate: 0 0;
+		}
+		to {
+			translate: 1500px 0;
+		}
+	}
+
+	[data-quiet] .bc-body,
+	[data-quiet] .bc-sheen,
+	[data-quiet] .bc-glint {
+		transition: none;
+	}
+	[data-quiet] .bc-drift {
+		animation: none;
+	}
+
+	/* The reveal: the card comes up face down, turns over, then its words. */
+	.bcr {
+		position: fixed;
+		inset: 0;
+		z-index: 80;
+		display: grid;
+		place-items: center;
+		padding: 1.5rem;
+		background:
+			radial-gradient(
+				60% 50% at 50% 42%,
+				color-mix(in oklab, var(--bcr-tint, #4bdeff) 26%, transparent),
+				transparent 70%
+			),
+			/* Near solid: a gift sent to yourself opens its own popup underneath. */
+			rgb(4 7 10 / 0.96);
+		animation: bcr-fade 260ms ease-out both;
+	}
+	.bcr[data-leaving] {
+		animation: bcr-fade 220ms ease-in reverse both;
+	}
+	.bcr-stage {
+		display: flex;
+		flex-direction: column;
+		gap: 1.25rem;
+		align-items: center;
+		width: min(30rem, 100%);
+		text-align: center;
+	}
+	.bcr-card {
+		width: 100%;
+		aspect-ratio: 1000 / 630;
+		perspective: 1400px;
+		animation: bcr-rise 620ms
+			var(--micro-spring, cubic-bezier(0.34, 1.4, 0.64, 1)) both;
+	}
+	.bcr-flip {
+		position: relative;
+		display: block;
+		width: 100%;
+		height: 100%;
+		transform-style: preserve-3d;
+		animation: bcr-turn 1000ms cubic-bezier(0.3, 1.35, 0.5, 1) 640ms both;
+	}
+	.bcr-face {
+		position: absolute;
+		inset: 0;
+		backface-visibility: hidden;
+	}
+	.bcr-back {
+		filter: drop-shadow(0 0.75rem 1.25rem rgb(0 0 0 / 0.45));
+		transform: rotateY(180deg);
+	}
+	.bcr-words {
+		animation: bcr-words 420ms var(--micro-out, ease-out) 1450ms both;
+	}
+	.bcr-title {
+		font-family: var(--font-display);
+		font-size: clamp(1.5rem, 5vw, 2.25rem);
+		font-weight: 800;
+		font-stretch: 120%;
+		line-height: 1.05;
+		color: #fff;
+		text-transform: uppercase;
+	}
+	.bcr-line {
+		margin-top: 0.4rem;
+		font-size: 0.95rem;
+		color: rgb(255 255 255 / 0.72);
+	}
+	@keyframes bcr-fade {
+		from {
+			opacity: 0;
+		}
+	}
+	@keyframes bcr-rise {
+		from {
+			opacity: 0;
+			transform: translateY(40vh) rotate(-10deg) scale(0.7);
+		}
+	}
+	@keyframes bcr-turn {
+		from {
+			transform: rotateY(-180deg);
+		}
+	}
+	@keyframes bcr-words {
+		from {
+			opacity: 0;
+			transform: translateY(0.75rem);
+		}
+	}
+	/* Calm: the face fades in, nothing flies or turns. */
+	.bcr[data-calm] .bcr-card,
+	.bcr[data-calm] .bcr-flip,
+	.bcr[data-calm] .bcr-words {
+		animation: bcr-fade 300ms ease-out both;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bc-body,
+	.bc-sheen,
+	.bc-glint {
+		transition: none;
+	}
+	.bc-drift {
+		animation: none;
+	}
+}

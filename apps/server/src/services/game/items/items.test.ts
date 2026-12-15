@@ -6,18 +6,19 @@
 // Run: TEST_DATABASE_URL=mongodb://127.0.0.1:27017/hype_test_game_items?replicaSet=rs0 \
 //      bun test src/services/game/items
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import type { mongoose } from "@hype/db";
+
 import {
 	GameEventModel,
 	GameLoadoutRollModel,
 	InventoryItemModel,
 	LedgerEntryModel,
 	LoadoutSlotModel,
+	type mongoose,
 	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
-import type { EventResult } from "@hype/game-contract";
 import {
+	type EventResult,
 	InventoryItemDetailSchema,
 	InventoryPageSchema,
 	InventorySectionSchema,
@@ -29,8 +30,7 @@ import {
 import type { App } from "../../../app";
 import { LOADOUT_SLOT_BY_ID } from "../../inventory";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import type { SimServer } from "../testing/sim";
-import { createSimServer } from "../testing/sim";
+import { createSimServer, type SimServer } from "../testing/sim";
 
 const A = "76561198000004321";
 const B = "76561198000000001";

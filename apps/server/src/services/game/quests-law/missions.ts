@@ -11,8 +11,7 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
-import type { MissionCompletePayload } from "@hype/game-contract";
-import { MISSIONS } from "@hype/game-contract";
+import { MISSIONS, type MissionCompletePayload } from "@hype/game-contract";
 
 import { droppableFilter } from "../../inventory/variants";
 import { countSessionsAt } from "../core/presence";
@@ -25,7 +24,7 @@ const MS = 1000;
 /** Clock slack between the plugin's mission start and the event (seconds). */
 const START_SLACK_SECONDS = 60;
 
-const EXCLUDED_FUNCTIONS = /Gift|EXPPack|Fragment/iu;
+const EXCLUDED_FUNCTIONS = /Gift|EXPPack|Fragment/i;
 
 /** Legacy `GetRandomItem` rarity roll (1–100). */
 export function rarityFor(roll: number): string {

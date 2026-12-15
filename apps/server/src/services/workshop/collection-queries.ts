@@ -1,5 +1,6 @@
 // Read side of workshop collections: the public list, the "Featured" row,
 // the caller's own collections, the detail page and "In N collections".
+
 import type {
 	CollectionCard,
 	CollectionDetail,
@@ -17,17 +18,20 @@ import {
 	WorkshopCollectionModel,
 	WorkshopSubmissionModel,
 } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { pageResult } from "@hype/db/lib/pagination";
 
 import { renderContentMarkdown } from "../core/format";
 import { phraseSearch, SEARCH_MAX_TIME_MS } from "../core/text-search";
-import type { Actor, AuthorView, ObjectId } from "./common";
 import {
+	type Actor,
+	type AuthorView,
 	authorOf,
 	inSearchSlot,
 	isModerator,
 	loadAuthors,
 	notFoundError,
+	type ObjectId,
 	toObjectId,
 	WorkshopError,
 } from "./common";
@@ -37,8 +41,11 @@ import {
 	WORKSHOP_COLLECTIONS_PAGE_SIZE,
 	WORKSHOP_FEATURED_COLLECTIONS_MAX,
 } from "./social-rules";
-import type { SubmissionDoc } from "./submission-cards";
-import { favouritesAmong, submissionCards } from "./submission-cards";
+import {
+	favouritesAmong,
+	type SubmissionDoc,
+	submissionCards,
+} from "./submission-cards";
 
 /** A lean `WorkshopCollection` document. */
 export interface CollectionDoc {
@@ -118,7 +125,7 @@ function toCard(
 	return {
 		author: authorOf(authors, doc.userId),
 		cover: doc.cover || thumbnails[0] || "",
-		createdAt: doc.createdAt.toISOString(),
+		createdAt: createdIsoOf(doc),
 		favouriteCount: Math.max(0, doc.favouriteCount ?? 0),
 		featured: Boolean(doc.featured),
 		id: String(doc._id),

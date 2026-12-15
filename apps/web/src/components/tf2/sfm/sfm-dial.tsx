@@ -5,8 +5,7 @@
 // arrow keys turn him a step, Home faces him into the lens.
 
 import { normalizeFacing, TURN_STEP } from "@hype/tf-stage";
-import type { KeyboardEvent, PointerEvent } from "react";
-import { useRef } from "react";
+import { type KeyboardEvent, type PointerEvent, useRef } from "react";
 
 import { facingDegrees } from "./sfm-mark";
 
@@ -88,7 +87,7 @@ export function SfmDial({
 			aria-valuemin={-179}
 			aria-valuenow={facingDegrees(facing - cameraSide)}
 			aria-valuetext={`${facingDegrees(facing - cameraSide)} degrees from the camera`}
-			className="bg-card hover:bg-accent focus-visible:ring-ring relative size-14 shrink-0 cursor-grab touch-none rounded-full transition-colors outline-none focus-visible:ring-3 active:cursor-grabbing aria-disabled:pointer-events-none aria-disabled:opacity-50"
+			className="relative size-14 shrink-0 cursor-grab touch-none rounded-full bg-card outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring active:cursor-grabbing aria-disabled:pointer-events-none aria-disabled:opacity-50"
 			onKeyDown={onKeyDown}
 			onPointerCancel={() => {
 				held.current = false;

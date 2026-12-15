@@ -2,10 +2,9 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, CopyIcon, DownloadIcon, XIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
-import type { Asset, ColourKey } from "./data";
-import { COLOURS, rgb } from "./data";
+import { type ReactNode, useEffect, useState } from "react";
+
+import { type Asset, COLOURS, type ColourKey, rgb } from "./data";
 
 /* -------------------------------------------------------------------------- */
 
@@ -22,14 +21,14 @@ export function SectionTitle({
 }) {
 	return (
 		<div className="mb-6 max-w-2xl space-y-2" id={id}>
-			<p className="text-brand-text text-xs font-semibold tracking-[0.18em] uppercase">
+			<p className="font-semibold text-brand-text text-xs uppercase tracking-[0.18em]">
 				{kicker}
 			</p>
-			<h2 className="font-display text-[clamp(1.6rem,5vw,2.25rem)] leading-[0.95] font-extrabold text-balance uppercase">
+			<h2 className="text-balance font-display font-extrabold text-[clamp(1.6rem,5vw,2.25rem)] uppercase leading-[0.95]">
 				{title}
 			</h2>
 			{children ? (
-				<p className="text-muted-foreground text-[15px]">{children}</p>
+				<p className="text-[15px] text-muted-foreground">{children}</p>
 			) : null}
 		</div>
 	);
@@ -39,7 +38,7 @@ export function SectionTitle({
 export function FileLink({ href, label }: { href: string; label: string }) {
 	return (
 		<a
-			className="bg-tint hover:bg-tint-strong focus-visible:ring-ring inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:outline-none"
+			className="inline-flex h-7 items-center gap-1 rounded-md bg-tint px-2 font-medium text-xs transition-colors hover:bg-tint-strong focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
 			download
 			href={href}
 		>
@@ -53,7 +52,7 @@ export function AssetTile({ asset }: { asset: Asset }) {
 	return (
 		<figure
 			className={cn(
-				"bg-card flex flex-col overflow-hidden rounded-2xl p-1.5",
+				"flex flex-col overflow-hidden rounded-2xl bg-card p-1.5",
 				asset.wide && "sm:col-span-2"
 			)}
 		>
@@ -95,7 +94,7 @@ export function Swatch({ k, big = false }: { k: ColourKey; big?: boolean }) {
 		<button
 			aria-label={`Copy ${c.name} ${c.hex}`}
 			className={cn(
-				"group focus-visible:ring-ring relative flex flex-col justify-between overflow-hidden rounded-[1.125rem] p-4 text-left transition-transform hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:outline-none",
+				"group relative flex flex-col justify-between overflow-hidden rounded-[1.125rem] p-4 text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring",
 				big ? "min-h-56 sm:col-span-2 sm:row-span-2 md:p-6" : "min-h-32"
 			)}
 			onClick={() => {
@@ -109,14 +108,14 @@ export function Swatch({ k, big = false }: { k: ColourKey; big?: boolean }) {
 		>
 			<span
 				className={cn(
-					"font-display leading-none font-extrabold uppercase",
+					"font-display font-extrabold uppercase leading-none",
 					big ? "text-[clamp(1.75rem,5vw,3rem)]" : "text-lg"
 				)}
 			>
 				{c.name}
 			</span>
 			<span className="mt-6 space-y-0.5 text-[13px] tabular-nums opacity-85">
-				<span className="block text-[15px] font-semibold opacity-100">
+				<span className="block font-semibold text-[15px] opacity-100">
 					{c.hex}
 				</span>
 				<span className="block">RGB {rgb(c.hex)}</span>
@@ -124,7 +123,7 @@ export function Swatch({ k, big = false }: { k: ColourKey; big?: boolean }) {
 			</span>
 			<span
 				aria-hidden="true"
-				className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-current/10 px-2 py-1 text-[11px] font-medium opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 data-[copied=true]:opacity-100"
+				className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-current/10 px-2 py-1 font-medium text-[11px] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 data-[copied=true]:opacity-100"
 				data-copied={copied}
 			>
 				{copied ? (
@@ -157,7 +156,7 @@ export function Rule({
 	fg?: string;
 }) {
 	return (
-		<figure className="bg-card overflow-hidden rounded-2xl p-1.5">
+		<figure className="overflow-hidden rounded-2xl bg-card p-1.5">
 			<div
 				className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl"
 				style={{ background: bg, color: fg }}

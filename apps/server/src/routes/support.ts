@@ -19,6 +19,7 @@ import { TICKET_CATEGORY_GROUPS } from "../services/support/categories";
 import { supportAdminRoutes } from "./support/admin";
 import { applicationRoutes, candidateRoutes } from "./support/applications";
 import { helpRoutes } from "./support/help";
+import { reportReviewRoutes } from "./support/report-review";
 import { startupRoutes } from "./support/startups";
 import { reportRoutes, sponsorshipRoutes } from "./support/submissions";
 import { ticketRoutes } from "./support/tickets";
@@ -32,4 +33,5 @@ export const supportRoutes = new Hono<AppEnv>()
 	.route("/sponsorships", sponsorshipRoutes)
 	.route("/help", helpRoutes)
 	.route("/startups", startupRoutes)
-	.route("/admin", supportAdminRoutes);
+	.route("/admin", supportAdminRoutes)
+	.route("/admin", reportReviewRoutes);

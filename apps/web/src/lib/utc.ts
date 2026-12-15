@@ -5,7 +5,7 @@
  * own time goes in the tooltip.
  */
 
-type DateInput = string | number | Date | null | undefined;
+export type DateInput = string | number | Date | null | undefined;
 
 const UTC_DATE = new Intl.DateTimeFormat("en-GB", {
 	day: "numeric",
@@ -33,35 +33,62 @@ const LOCAL = new Intl.DateTimeFormat("en-GB", {
 	year: "numeric",
 });
 
-const valid = (value: DateInput): Date | null => {
+/**
+ * A real date, or null for an empty or invalid value. The one check every
+ * date formatter of the web app goes through: rows of the legacy import may
+ * lack a date, and `Intl.DateTimeFormat.format` throws RangeError on an
+ * invalid one.
+ */
+export const validDate = (value: DateInput): Date | null => {
 	if (value === null || value === undefined || value === "") {
 		return null;
 	}
 	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? null : date;
+	const time = date.getTime();
+	// 0 is a field that was never set, not 1 Jan 1970.
+	return Number.isNaN(time) || time <= 0 ? null : date;
 };
+
+/** What a date field shows when the row has no usable date. */
+export const UNKNOWN_DATE = "Unknown";
+
+/**
+ * `fmt` made safe: `format` takes any stored value and prints `fallback`
+ * ("Unknown") for an empty or invalid one instead of throwing.
+ */
+export function safeDateFormat(
+	fmt: Intl.DateTimeFormat,
+	fallback = UNKNOWN_DATE
+): { format: (value: DateInput) => string } {
+	return {
+		format: (value) => {
+			const date = validDate(value);
+			return date ? fmt.format(date) : fallback;
+		},
+	};
+}
 
 /** "1 Dec 2026" in UTC. Empty or invalid → "". */
 export function formatUtcDate(value: DateInput): string {
-	const date = valid(value);
+	const date = validDate(value);
 	return date ? UTC_DATE.format(date) : "";
 }
 
 /** "1 Dec 2026, 03:41 UTC". Empty or invalid → "". */
 export function formatUtcDateTime(value: DateInput): string {
-	const date = valid(value);
+	const date = validDate(value);
 	return date ? `${UTC_DATE.format(date)}, ${UTC_TIME.format(date)} UTC` : "";
 }
 
 /** "Tue 1 Dec 2026, 03:41 UTC", for schedule previews. */
 export function formatUtcLong(value: DateInput): string {
-	const date = valid(value);
+	const date = validDate(value);
 	return date ? `${UTC_WEEKDAY.format(date)} ${formatUtcDateTime(date)}` : "";
 }
 
 /** The same instant on the viewer's clock, for tooltips: "1 Dec 2026, 11:41 GMT+8". */
 export function formatViewerDateTime(value: DateInput): string {
-	const date = valid(value);
+	const date = validDate(value);
 	return date ? LOCAL.format(date) : "";
 }
 
@@ -69,15 +96,14 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Value for `<input type="datetime-local">` showing the instant in UTC: "2026-12-01T03:41". */
 export function toUtcInputValue(value: DateInput): string {
-	const date = valid(value);
+	const date = validDate(value);
 	if (!date) {
 		return "";
 	}
 	return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}T${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
 }
 
-const INPUT_RE =
-	/^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})T(?<hour>\d{2}):(?<minute>\d{2})(?::(?<second>\d{2}))?$/u;
+const INPUT_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
 
 /** Reads a `datetime-local` value as UTC and returns the ISO instant, or null. */
 export function fromUtcInputValue(value: string): string | null {

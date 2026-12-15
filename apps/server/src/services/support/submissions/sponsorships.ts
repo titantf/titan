@@ -1,21 +1,19 @@
 // Content-creator sponsorships (sponsorship.php).
 import { SponsorshipRequestModel } from "@hype/db";
-import type { CursorQuery } from "@hype/db/lib/pagination";
-import { cursorFilter } from "@hype/db/lib/pagination";
+import { type CursorQuery, cursorFilter } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { parseCreatorHandle } from "../../game/players-chat/creator";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { SupportError, supportConflict } from "../errors";
-import type { Actor } from "../tickets";
-import { openTicket } from "../tickets";
+import { type Actor, openTicket } from "../tickets";
 import { withTicketStatus } from "./shared";
 
 /* ----------------------------- sponsorships ------------------------------- */
 
-const YOUTUBE_ID = /^[\w-]{11}$/u;
-const YOUTUBE_HOST_PREFIX = /^(?:www\.|m\.|music\.)/u;
-const YOUTUBE_PATH_ID = /^\/(?:shorts|live|embed)\/(?<id>[\w-]{11})/u;
+const YOUTUBE_ID = /^[\w-]{11}$/;
+const YOUTUBE_HOST_PREFIX = /^(www\.|m\.|music\.)/;
+const YOUTUBE_PATH_ID = /^\/(?:shorts|live|embed)\/([\w-]{11})/;
 
 /** Canonical YouTube watch URL, or null if `link` is not a YouTube video link. */
 export function normalizeYoutubeLink(link: string): string | null {

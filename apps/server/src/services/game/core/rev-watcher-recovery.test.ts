@@ -8,8 +8,11 @@ import { GamePlayerRevModel, GameRevCursorModel, mongoose } from "@hype/db";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { registerRevWatch } from "./registry";
 import { isHistoryLost } from "./rev-recovery";
-import type { ChangeStreamLike, RevWatcher } from "./rev-watcher";
-import { startRevWatcher } from "./rev-watcher";
+import {
+	type ChangeStreamLike,
+	type RevWatcher,
+	startRevWatcher,
+} from "./rev-watcher";
 
 const COLL = "rev_watch_recovery_docs";
 let seq = 0;

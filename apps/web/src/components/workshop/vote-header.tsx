@@ -8,12 +8,12 @@ import {
 	UsersIcon,
 	VoteIcon,
 } from "lucide-react";
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatCredits, formatNumber } from "@/lib/format";
-
+import { formatCredits } from "@/lib/format";
 import { ReviewActions } from "./review-actions";
 import { ReviewResultAlert } from "./review-result-alert";
 import { StatChip } from "./shared";
@@ -37,13 +37,13 @@ export function VoteHeader({
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="min-w-0 space-y-1.5">
 					<div className="flex flex-wrap items-center gap-2">
-						<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase">
+						<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
 							{vote.title}
 						</h1>
 						{vote.official ? <Badge variant="secondary">Featured</Badge> : null}
 						{vote.deleted ? <Badge variant="destructive">Deleted</Badge> : null}
 					</div>
-					<p className="text-muted-foreground text-[15px]">
+					<p className="text-[15px] text-muted-foreground">
 						{vote.endsAt ? (
 							<RelativeTime
 								date={vote.endsAt}
@@ -83,7 +83,7 @@ export function VoteHeader({
 				// biome-ignore lint/performance/noImgElement: arbitrary user-provided banner hosts
 				<img
 					alt=""
-					className="bg-card h-48 w-full rounded-2xl object-cover"
+					className="h-48 w-full rounded-2xl bg-card object-cover"
 					height={400}
 					src={vote.banner}
 					width={1200}
@@ -100,20 +100,20 @@ export function VoteStats({ detail }: { detail: VoteDetail }) {
 		icon: ComponentType<{ className?: string }>;
 		label: string;
 		show?: boolean;
-		value: string;
+		value: ReactNode;
 	}[] = [
-		{ icon: EyeIcon, label: "Views", value: formatNumber(stats.views) },
-		{ icon: VoteIcon, label: "Votes", value: formatNumber(stats.votes) },
+		{ icon: EyeIcon, label: "Views", value: <Num value={stats.views} /> },
+		{ icon: VoteIcon, label: "Votes", value: <Num value={stats.votes} /> },
 		{
 			icon: UsersIcon,
 			label: "Unique voters",
-			value: formatNumber(stats.uniqueVoters),
+			value: <Num value={stats.uniqueVoters} />,
 		},
 		{
 			icon: TicketIcon,
 			label: "Voting tickets",
 			show: vote.allowVotingTickets,
-			value: formatNumber(stats.votingTickets),
+			value: <Num value={stats.votingTickets} />,
 		},
 		{
 			icon: CreditsIcon,

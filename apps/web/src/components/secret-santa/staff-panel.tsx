@@ -12,11 +12,12 @@ import type {
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryView } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatDateTime, formatNumber } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { utcDate } from "./format";
@@ -51,10 +52,10 @@ function Numbers({ numbers }: { numbers: SantaNumbers }) {
 	return (
 		<dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
 			{NUMBER_LABELS.map(([key, label]) => (
-				<div className="bg-tint rounded-xl p-3" key={key}>
+				<div className="rounded-xl bg-tint p-3" key={key}>
 					<dt className="text-muted-foreground text-xs">{label}</dt>
-					<dd className="font-display text-3xl leading-none font-extrabold tabular-nums">
-						{formatNumber(numbers[key])}
+					<dd className="font-display font-extrabold text-3xl tabular-nums leading-none">
+						<Num value={numbers[key]} />
 					</dd>
 				</div>
 			))}
@@ -88,7 +89,7 @@ function Grinches({ canLift }: { canLift: boolean }) {
 			<QueryView
 				data={list.data}
 				empty={
-					<p className="bg-tint text-muted-foreground rounded-xl p-3 text-sm">
+					<p className="rounded-xl bg-tint p-3 text-muted-foreground text-sm">
 						Nobody is banned from Secret Santa. Bans appear here when gift
 						submissions close.
 					</p>
@@ -104,7 +105,7 @@ function Grinches({ canLift }: { canLift: boolean }) {
 					<ul className="space-y-1.5">
 						{items.map((row) => (
 							<li
-								className="bg-tint flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl px-3 py-2"
+								className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-tint px-3 py-2"
 								key={row.id}
 							>
 								<div className="min-w-0">
@@ -180,7 +181,7 @@ function ReportedThread({ threadId }: { threadId: string }) {
 			<QueryView
 				data={thread.data}
 				empty={
-					<p className="bg-tint text-muted-foreground rounded-xl p-3 text-sm">
+					<p className="rounded-xl bg-tint p-3 text-muted-foreground text-sm">
 						This chat has no messages.
 					</p>
 				}
@@ -196,23 +197,23 @@ function ReportedThread({ threadId }: { threadId: string }) {
 					<div className="space-y-2">
 						<p className="text-muted-foreground text-sm">
 							Santa:{" "}
-							<span className="text-foreground font-semibold">
+							<span className="font-semibold text-foreground">
 								{chat.santa}
 							</span>
 							. Recipient:{" "}
-							<span className="text-foreground font-semibold">
+							<span className="font-semibold text-foreground">
 								{chat.recipient}
 							</span>
 							.
 						</p>
 						<ol className="space-y-1.5">
 							{chat.items.map((m) => (
-								<li className="bg-tint rounded-xl px-3 py-2" key={m.id}>
+								<li className="rounded-xl bg-tint px-3 py-2" key={m.id}>
 									<p className="text-muted-foreground text-xs">
 										{m.author} ({m.from === "santa" ? "Santa" : "recipient"}),{" "}
 										{formatDateTime(m.createdAt)}
 									</p>
-									<p className="break-words whitespace-pre-wrap">{m.text}</p>
+									<p className="whitespace-pre-wrap break-words">{m.text}</p>
 								</li>
 							))}
 						</ol>
@@ -245,16 +246,16 @@ export function StaffPanel({
 	return (
 		<section
 			aria-labelledby="sd-staff"
-			className="bg-card space-y-5 rounded-2xl p-4 sm:p-6"
+			className="space-y-5 rounded-2xl bg-card p-4 sm:p-6"
 		>
 			<div>
 				<h2
-					className="font-display text-2xl leading-none font-extrabold uppercase"
+					className="font-display font-extrabold text-2xl uppercase leading-none"
 					id="sd-staff"
 				>
 					Staff
 				</h2>
-				<p className="text-muted-foreground mt-1 text-sm">
+				<p className="mt-1 text-muted-foreground text-sm">
 					Only staff see this part. Every change here is written to the staff
 					log with your reason.
 				</p>
@@ -282,7 +283,7 @@ export function StaffPanel({
 					<div className="space-y-5">
 						{numbers ? <Numbers numbers={numbers} /> : null}
 						{seed ? (
-							<p className="text-muted-foreground text-xs break-all">
+							<p className="break-all text-muted-foreground text-xs">
 								Match seed (replays the draw): {seed}
 							</p>
 						) : null}

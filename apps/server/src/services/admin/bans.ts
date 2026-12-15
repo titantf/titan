@@ -8,72 +8,30 @@
 // subscriptions to end at the period end (services/commerce/renewal-stops).
 // The ban never waits on Polar: a job does that part later, with retries. An
 // unban leaves the stop alone and does not restart any subscription.
-import type { mongoose } from "@hype/db";
-import { BanModel, SessionModel, UserModel } from "@hype/db";
+// A ban also closes the player's open trading in the same transaction
+// (../market/ban-cleanup.ts): pending trade offers always, and for a
+// permanent ban the listings, buy orders, trade posts and mystery boxes.
+//
+// No one decides a long ban alone: a ban of `reviewMinDays` or more (or a
+// permanent one) opens a staff vote in the same transaction (./ban-reviews.ts).
+// The ban holds while staff vote; if enough of them vote to lift it, it is
+// lifted.
+import { BanModel, type mongoose, SessionModel, UserModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import { logEvent } from "../../lib/request-log";
 import { requestRenewalStop } from "../commerce/renewal-stops";
-import { bumpRevs, revFromDate } from "../game/core/revs";
-import type { StaffActor } from "./logs";
-import { logStaffAction } from "./logs";
+import { emailBanNotice } from "../email/triggers";
+import {
+	afterBanCleanup,
+	type BanCleanup,
+	banCleanupNote,
+	closeTradingOnBan,
+} from "../market/ban-cleanup";
+import { liftActiveBans, mirrorActiveBan, resyncBans } from "./ban-lift";
+import { reviewNewBan, voidOpenReview } from "./ban-review-cases";
+import { logStaffAction, type StaffActor } from "./logs";
 
-type Session = mongoose.ClientSession;
 type Id = string | mongoose.Types.ObjectId;
-
-const activeFilter = (steamId: string, now: Date) => ({
-	$or: [{ permanent: true }, { expiresAt: { $gt: now } }],
-	revokedAt: { $exists: false },
-	steamId,
-});
-
-/**
- * Mirror the longest active Ban row onto the user (or clear the mirror when
- * none is left), so the sign-in check and getActiveBan agree.
- */
-async function mirrorActiveBan(
-	userId: Id,
-	steamId: string | null,
-	now: Date,
-	session: Session
-): Promise<void> {
-	const [row] = steamId
-		? await BanModel.find(activeFilter(steamId, now))
-				.sort([
-					["permanent", -1],
-					["expiresAt", -1],
-				])
-				.limit(1)
-				.session(session)
-				.lean()
-		: [];
-	await UserModel.updateOne(
-		{ _id: userId },
-		{
-			$set: row
-				? {
-						banExpires: row.permanent ? null : (row.expiresAt ?? null),
-						banned: true,
-						banReason: row.reason,
-						updatedAt: now,
-					}
-				: { banExpires: null, banned: false, banReason: null, updatedAt: now },
-		},
-		{ session }
-	);
-}
-
-/** Game servers re-read the player's `bans` section (also done by the rev watcher). */
-async function resyncBans(steamId: string | null, now: Date): Promise<void> {
-	if (!steamId) {
-		return;
-	}
-	await bumpRevs(steamId, ["bans"], revFromDate(now)).catch(
-		(error: unknown) => {
-			logEvent("warn", { action: "admin.ban.rev_bump_failed" }, error);
-		}
-	);
-}
 
 export interface WebBanInput {
 	expiresInDays?: number;
@@ -89,9 +47,11 @@ export async function banFromWebsite(
 	actor: StaffActor,
 	input: WebBanInput,
 	now = new Date()
-): Promise<{ banId: string }> {
+): Promise<{ banId: string; reviewId: string | null }> {
 	const { expiresInDays, reason, target } = input;
 	const lengthSeconds = expiresInDays ? expiresInDays * 86_400 : 0;
+	let closed: BanCleanup | null = null;
+	let reviewId: string | null = null;
 	const banId = await withTransaction(async (session) => {
 		let id: string | null = null;
 		if (target.steamId) {
@@ -133,21 +93,46 @@ export async function banFromWebsite(
 		}
 		await requestRenewalStop({ banId: id, userId: target.id }, session, now);
 		await SessionModel.deleteMany({ userId: target.id }, { session });
+		closed = await closeTradingOnBan({
+			now,
+			permanent: lengthSeconds === 0,
+			session,
+			staffId: actor.id,
+			target: { steamId: target.steamId, userId: target.id },
+		});
 		await logStaffAction(
 			actor,
-			`banned ${target.label} ${expiresInDays ? `for ${expiresInDays} days` : "permanently"} (${reason})`,
+			`banned ${target.label} ${expiresInDays ? `for ${expiresInDays} days` : "permanently"} (${reason})${banCleanupNote(closed)}`,
 			{ session }
+		);
+		reviewId = await reviewNewBan(
+			{ days: expiresInDays ?? null, target },
+			now,
+			session
 		);
 		return id ?? String(target.id);
 	});
+	if (closed) {
+		afterBanCleanup(closed);
+	}
 	await resyncBans(target.steamId, now);
-	return { banId };
+	emailBanNotice({
+		banId,
+		expiresAt: lengthSeconds
+			? new Date(now.getTime() + lengthSeconds * 1000)
+			: null,
+		reason,
+		userId: target.id,
+	});
+	return { banId, reviewId };
 }
 
 /**
- * Unban from the website: revoke every active Ban row (any issuer, website or
- * in-game) and clear the user mirror in one transaction. Returns the number of
- * revoked rows.
+ * Lift a ban now: revoke every active Ban row (any issuer, website or
+ * in-game) and clear the user mirror in one transaction; an open staff vote
+ * on the player ends with nothing to decide. Returns the number of revoked
+ * rows. Staff go through `requestUnban` (./ban-reviews.ts), which calls this
+ * only when no vote is needed.
  */
 export async function unbanFromWebsite(
 	actor: StaffActor,
@@ -159,22 +144,23 @@ export async function unbanFromWebsite(
 ): Promise<{ revoked: number }> {
 	const { target } = input;
 	const revoked = await withTransaction(async (session) => {
-		const res = target.steamId
-			? await BanModel.updateMany(
-					activeFilter(target.steamId, now),
-					{ $set: { revokedAt: now, revokedById: actor.id } },
-					{ session }
-				)
-			: { modifiedCount: 0 };
-		await mirrorActiveBan(target.id, null, now, session);
+		const count = await liftActiveBans(
+			{ revokedById: actor.id, target },
+			now,
+			session
+		);
 		const why = input.reason ? ` (${input.reason})` : "";
-		const rows = res.modifiedCount
-			? ` [${res.modifiedCount} ban rows revoked]`
-			: "";
+		const rows = count ? ` [${count} ban rows revoked]` : "";
 		await logStaffAction(actor, `unbanned ${target.label}${why}${rows}`, {
 			session,
 		});
-		return res.modifiedCount;
+		await voidOpenReview(
+			target.id,
+			`${actor.name} lifted the ban directly${why}.`,
+			now,
+			session
+		);
+		return count;
 	});
 	await resyncBans(target.steamId, now);
 	return { revoked };

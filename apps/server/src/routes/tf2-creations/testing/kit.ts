@@ -8,8 +8,10 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
 import { TF2_CREATIONS_API_PATH } from "@hype/contracts/tf2-creations/common";
-import type { Loadout } from "@hype/contracts/tf2-creations/loadout";
-import { loadoutContract } from "@hype/contracts/tf2-creations/loadout";
+import {
+	type Loadout,
+	loadoutContract,
+} from "@hype/contracts/tf2-creations/loadout";
 
 import {
 	clearTestDatabase,
@@ -46,9 +48,9 @@ export type Detail = Loadout["Detail"];
 export type Page = Loadout["Page"];
 export type Summary = Loadout["Summary"];
 
-export const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u;
-export const SLUG = /^[0-9A-Za-z]{10}$/u;
-export const OBJECT_ID = /^[0-9a-f]{24}$/u;
+export const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+export const SLUG = /^[0-9A-Za-z]{10}$/;
+export const OBJECT_ID = /^[0-9a-f]{24}$/;
 /** A well formed slug no loadout has. */
 export const NO_SUCH_SLUG = "AAAAAAAAAA";
 

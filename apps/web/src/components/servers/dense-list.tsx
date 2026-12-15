@@ -12,12 +12,15 @@ import { useEffect, useMemo, useState } from "react";
 
 import { countLabel } from "@/lib/format";
 import { usePings } from "@/lib/ping/use-pings";
-import type { Filters, Row, SortKey } from "./browser-model";
+
 import {
+	type Filters,
 	kindsPresent,
 	NO_FILTERS,
 	pingTargets,
+	type Row,
 	SORTS,
+	type SortKey,
 	toRows,
 	visibleRows,
 	withoutKind,
@@ -83,16 +86,23 @@ function emptyNote(total: number, filtered: boolean): string {
 function ServerList({
 	rows,
 	onPick,
+	thumbnails,
 }: {
 	rows: readonly Row[];
 	onPick?: (row: Row) => void;
+	thumbnails?: ReadonlyMap<string, string>;
 }) {
 	return (
-		<div className="bg-card overflow-hidden rounded-2xl">
+		<div className="overflow-hidden rounded-2xl bg-card">
 			<ServerListHeader />
 			<ul className="space-y-0.5 p-1">
 				{rows.map((row) => (
-					<ServerRow key={row.server.serverId} onPick={onPick} row={row} />
+					<ServerRow
+						key={row.server.serverId}
+						onPick={onPick}
+						row={row}
+						thumbnails={thumbnails}
+					/>
 				))}
 			</ul>
 		</div>
@@ -108,9 +118,12 @@ function ServerList({
 export function DenseList({
 	rows,
 	onPick,
+	thumbnails,
 }: {
 	rows: readonly Row[];
 	onPick: (row: Row) => void;
+	/** Staff map thumbnails by map, for each row's cover. */
+	thumbnails?: ReadonlyMap<string, string>;
 }) {
 	const { change, clear, filtered, picked } = useListFilters();
 	const filters: Filters = { ...picked, place: "", region: "" };
@@ -129,13 +142,13 @@ export function DenseList({
 			/>
 			<p
 				aria-live="polite"
-				className="text-muted-foreground flex flex-wrap items-center gap-x-3 text-sm"
+				className="flex flex-wrap items-center gap-x-3 text-muted-foreground text-sm"
 				role="status"
 			>
 				{countLabel(shown.length, "server")}, {playing} playing
 				{filtered ? (
 					<button
-						className="hover:text-foreground text-xs underline underline-offset-4"
+						className="text-xs underline underline-offset-4 hover:text-foreground"
 						onClick={clear}
 						type="button"
 					>
@@ -144,9 +157,9 @@ export function DenseList({
 				) : null}
 			</p>
 			{shown.length > 0 ? (
-				<ServerList onPick={onPick} rows={shown} />
+				<ServerList onPick={onPick} rows={shown} thumbnails={thumbnails} />
 			) : (
-				<Empty className="bg-card rounded-2xl">
+				<Empty className="rounded-2xl bg-card">
 					<EmptyHeader>
 						<EmptyTitle>{emptyTitle(rows.length, filtered)}</EmptyTitle>
 						<EmptyDescription>
@@ -161,14 +174,19 @@ export function DenseList({
 				</Empty>
 			)}
 			{offline.length > 0 ? (
-				<details className="group bg-card rounded-2xl">
-					<summary className="text-muted-foreground flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm [&::-webkit-details-marker]:hidden">
-						<ChevronDownIcon className="size-4 transition-transform group-open:rotate-180" />
+				<details className="group motion-details rounded-2xl bg-card">
+					<summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-muted-foreground text-sm [&::-webkit-details-marker]:hidden">
+						<ChevronDownIcon className="motion-chevron size-4" />
 						{countLabel(offline.length, "server")} down
 					</summary>
 					<ul className="space-y-0.5 p-1 pt-0">
 						{offline.map((row) => (
-							<ServerRow key={row.server.serverId} onPick={onPick} row={row} />
+							<ServerRow
+								key={row.server.serverId}
+								onPick={onPick}
+								row={row}
+								thumbnails={thumbnails}
+							/>
 						))}
 					</ul>
 				</details>

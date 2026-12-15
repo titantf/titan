@@ -1,7 +1,11 @@
 // Every random farm outcome (found seeds, seed back, item drops), drawn with
 // the crypto RNG of @hype/db/lib/fair. Tests pass their own `FarmRng`.
-import type { FarmCrop, FarmCropId } from "@hype/contracts/farm-catalog";
-import { FARM_CROPS, FARM_RULES } from "@hype/contracts/farm-catalog";
+import {
+	FARM_CROPS,
+	FARM_RULES,
+	type FarmCrop,
+	type FarmCropId,
+} from "@hype/contracts/farm-catalog";
 import { StoreItemModel } from "@hype/db";
 import { pickWeighted, randomFloat, randomInt } from "@hype/db/lib/fair";
 
@@ -32,8 +36,8 @@ export const rollSeedBack = (rng: FarmRng): boolean =>
 export const rollItemDrop = (rng: FarmRng, crop: FarmCrop): boolean =>
 	rng.int(0, 1000) < crop.itemPermille;
 
-const EXP_PACK = /exppack/iu;
-const NOT_DROPPED = /gift|exppack|fragment|plus|chest/iu;
+const EXP_PACK = /exppack/i;
+const NOT_DROPPED = /gift|exppack|fragment|plus|chest/i;
 /** The cosmetic pool: cheap, ordinary hats and misc items. */
 const COSMETIC_QUALITIES = ["Common", "Uncommon"];
 

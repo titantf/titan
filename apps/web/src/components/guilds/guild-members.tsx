@@ -5,8 +5,11 @@ import type {
 	GuildMemberDto,
 	GuildPendingDto,
 } from "@hype/contracts/guilds";
-import type { GuildRank } from "@hype/contracts/guilds-limits";
-import { canKickRank, guildCan } from "@hype/contracts/guilds-limits";
+import {
+	canKickRank,
+	type GuildRank,
+	guildCan,
+} from "@hype/contracts/guilds-limits";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -27,18 +30,16 @@ import {
 	DropdownMenuTrigger,
 } from "@hype/ui/components/dropdown-menu";
 import { MoreHorizontalIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { useState } from "react";
 
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { LevelNum, Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SIDE_TITLE } from "@/components/site/section-title";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
 import { smallAvatar } from "@/lib/avatar";
-import { formatNumber } from "@/lib/format";
 import { nameColorStyle } from "@/lib/name-color";
-
 import { useGuildAction } from "./use-guild-action";
 
 const RANK_LABELS: Record<GuildRank, string> = {
@@ -61,10 +62,9 @@ function Player({
 	steamId: string;
 }) {
 	return (
-		<Link
+		<PlayerLink
 			className="flex min-w-0 items-center gap-2 hover:underline"
-			href={`/u/${steamId}` as Route}
-			prefetch={false}
+			steamId={steamId}
 		>
 			<Avatar className="size-7">
 				{avatar ? <AvatarImage alt="" src={smallAvatar(avatar)} /> : null}
@@ -76,7 +76,7 @@ function Player({
 			>
 				{name}
 			</span>
-		</Link>
+		</PlayerLink>
 	);
 }
 
@@ -237,14 +237,14 @@ function PendingRows({
 		<section className="space-y-3">
 			<h2 className={`flex items-baseline gap-2 ${SIDE_TITLE}`}>
 				{title}{" "}
-				<span className="text-muted-foreground font-sans text-base font-normal normal-case tabular-nums">
+				<span className="font-normal font-sans text-base text-muted-foreground normal-case tabular-nums">
 					{rows.length}
 				</span>
 			</h2>
 			<ul className="space-y-1">
 				{rows.map((row) => (
 					<li
-						className="bg-card flex flex-wrap items-center gap-3 rounded-xl p-3"
+						className="flex flex-wrap items-center gap-3 rounded-xl bg-card p-3"
 						key={row.id}
 					>
 						<div className="min-w-0 flex-1">
@@ -253,7 +253,7 @@ function PendingRows({
 								name={row.player.name}
 								steamId={row.player.steamId}
 							/>
-							<p className="text-muted-foreground mt-0.5 text-xs">
+							<p className="mt-0.5 text-muted-foreground text-xs">
 								<RelativeTime date={row.createdAt} />
 							</p>
 						</div>
@@ -315,14 +315,14 @@ export function GuildMembers({ detail }: { detail: GuildDetail }) {
 			<section className="space-y-3">
 				<h2 className={`flex items-baseline gap-2 ${SIDE_TITLE}`}>
 					Members{" "}
-					<span className="text-muted-foreground font-sans text-base font-normal normal-case tabular-nums">
+					<span className="font-normal font-sans text-base text-muted-foreground normal-case tabular-nums">
 						{guild.memberCount}/{guild.memberCap}
 					</span>
 				</h2>
 				<ul className="space-y-1">
 					{members.map((m) => (
 						<li
-							className="bg-card flex items-center gap-3 rounded-xl p-3"
+							className="flex items-center gap-3 rounded-xl bg-card p-3"
 							key={m.userId}
 						>
 							<div className="min-w-0 flex-1">
@@ -338,8 +338,8 @@ export function GuildMembers({ detail }: { detail: GuildDetail }) {
 									{RANK_LABELS[m.rank]}
 								</Badge>
 							)}
-							<span className="text-muted-foreground hidden w-28 text-right text-xs tabular-nums sm:inline">
-								Lv {m.level} · {formatNumber(m.xp)} XP
+							<span className="hidden w-28 text-right text-muted-foreground text-xs tabular-nums sm:inline">
+								Lv <LevelNum value={m.level} /> · <Num value={m.xp} /> XP
 							</span>
 							<MemberMenu
 								member={m}

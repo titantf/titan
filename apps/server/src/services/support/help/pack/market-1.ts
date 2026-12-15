@@ -260,12 +260,12 @@ Some items show **Only usable in-game**. Those work when you play on a Titan ser
 
 | Item | Effect |
 | --- | --- |
-| Backpack Expander (Epic) | +100 backpack slots |
-| Backpack Expander (Legendary) | +200 backpack slots |
+| Shelf Expander (Epic) | +1 shelf for your Marketplace listings |
+| Shelf Expander (Legendary) | +2 shelves for your Marketplace listings |
 | Refund item | +$15.00 credits |
 | Titan+ gift pass | 31 days of Titan+ |
 
-A backpack holds at most 30,000 slots. An expander that would take you over that is not used up.
+Your market stall has 5 shelves to start and at most 30. An expander that would take you over that is not used up.
 
 ## New items
 

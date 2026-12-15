@@ -3,16 +3,16 @@
 // equal-or-higher-role rule and the staff log rows. Lists and the site's own
 // delete routes are in ./staff-content-lists.test.ts.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { ContentRow } from "../../testing/staff-content-fixtures";
+
 import {
 	SOCIAL_STAFF as BASE,
+	type ContentRow,
 	makeComment,
 	makePost,
 	makeWallComment,
 	removeContent as remove,
 	restoreContent as restore,
 } from "../../testing/staff-content-fixtures";
-import type { TestUser } from "../../testing/staff-content-harness";
 import {
 	call,
 	codeOf,
@@ -22,6 +22,7 @@ import {
 	makeUser,
 	newId,
 	setUpCast,
+	type TestUser,
 	tearDown,
 } from "../../testing/staff-content-harness";
 
@@ -126,8 +127,7 @@ describe("posts: remove and restore", () => {
 		expect(hidden.post).toMatchObject({ deleted: 2, message: "" });
 		expect(await feedHas()).toBe(false);
 		const removedLog = new RegExp(
-			`removed feed post ${postId} by "${alice.steamId}".*reason: spam link`,
-			"u"
+			`removed feed post ${postId} by "${alice.steamId}".*reason: spam link`
 		);
 		expect(await logged(mod, removedLog)).toBe(1);
 
@@ -153,8 +153,7 @@ describe("posts: remove and restore", () => {
 		});
 		expect(await feedHas()).toBe(true);
 		const restoredLog = new RegExp(
-			`restored feed post ${postId}.*reason: not spam after all`,
-			"u"
+			`restored feed post ${postId}.*reason: not spam after all`
 		);
 		expect(await logged(mod, restoredLog)).toBe(1);
 
@@ -199,17 +198,16 @@ describe("comments and wall comments keep the counters right", () => {
 		expect(await count()).toBe(0);
 		expect(await publicIds()).toEqual([]);
 		const removedLog = new RegExp(
-			`removed feed comment ${id} .*on post ${postId}.*reason: insult`,
-			"u"
+			`removed feed comment ${id} .*on post ${postId}.*reason: insult`
 		);
 		expect(await logged(mod, removedLog)).toBe(1);
 
 		expect((await restore(mod, "comment", id)).status).toBe(200);
 		expect(await count()).toBe(1);
 		expect(await publicIds()).toEqual([id]);
-		expect(
-			await logged(mod, new RegExp(`restored feed comment ${id}`, "u"))
-		).toBe(1);
+		expect(await logged(mod, new RegExp(`restored feed comment ${id}`))).toBe(
+			1
+		);
 	});
 
 	test("a wall comment is hidden on the profile and shown again after restore", async () => {
@@ -233,8 +231,7 @@ describe("comments and wall comments keep the counters right", () => {
 		});
 		expect(await wallIds()).not.toContain(id);
 		const removedLog = new RegExp(
-			`removed profile comment ${id} .*reason: harassment`,
-			"u"
+			`removed profile comment ${id} .*reason: harassment`
 		);
 		expect(await logged(mod, removedLog)).toBe(1);
 

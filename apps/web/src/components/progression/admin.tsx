@@ -22,20 +22,27 @@ import {
 } from "@hype/ui/components/tabs";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import type { FormEvent } from "react";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { ContractRanksAdmin } from "./contract-ranks-admin";
 import { ContractTasksDialog } from "./contract-tasks";
-import { formatLongDate } from "./format";
+import { formatDateRange } from "./format";
 import { Section, SectionEmpty } from "./section";
 
 export type AdminOverview = ProgressionAdminOverview;
 
 const BASE = "/api/progression/admin";
+
+/** Start and end of a battle pass; nothing for one imported without dates. */
+function CampaignDates({ end, start }: { end: string; start: string }) {
+	const dates = formatDateRange(start, end);
+	return dates ? (
+		<p className="text-muted-foreground text-xs">{dates}</p>
+	) : null;
+}
 
 function useAdminMutation<T>(fn: (input: T) => Promise<unknown>, ok: string) {
 	const router = useRouter();
@@ -206,15 +213,13 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 									key={c.id}
 								>
 									<div>
-										<p className="text-sm font-medium">
+										<p className="font-medium text-sm">
 											{c.name}{" "}
-											<span className="text-muted-foreground font-mono text-xs">
+											<span className="font-mono text-muted-foreground text-xs">
 												/{c.slug}
 											</span>
 										</p>
-										<p className="text-muted-foreground text-xs">
-											{formatLongDate(c.startsAt)} — {formatLongDate(c.endsAt)}
-										</p>
+										<CampaignDates end={c.endsAt} start={c.startsAt} />
 									</div>
 									<Switch
 										aria-label="Enabled"

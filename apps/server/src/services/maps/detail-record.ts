@@ -12,8 +12,12 @@ import type { Types } from "mongoose";
 import { mapDownloadUrl } from "../servers/format";
 import { mapKey } from "./keys";
 import { thumbnailShot } from "./list";
-import type { LibraryMap, ShotRow } from "./list-sources";
-import { approvedShots, toShot } from "./list-sources";
+import {
+	approvedShots,
+	type LibraryMap,
+	type ShotRow,
+	toShot,
+} from "./list-sources";
 
 export type RecordParts = Pick<
 	MapDetail,

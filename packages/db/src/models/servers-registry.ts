@@ -2,17 +2,20 @@
 // one row per game server, its plugin token hashes, trust tier and budgets,
 // and the Alchemy server it runs on. Everything else of the package:
 // ./servers.ts and ./servers-heartbeat.ts.
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
 
 const { ObjectId } = Schema.Types;
 
-/** Legacy `heartbeat_nodes.region_id` values (server-browser sections). */
+/**
+ * Server-browser regions (the legacy `heartbeat_nodes.region_id` values, plus
+ * HK for the Hong Kong machines, which are not Southeast Asia).
+ */
 export const GAME_SERVER_REGIONS = [
 	"SEA",
+	"HK",
 	"EU",
 	"US",
 	"BR",
@@ -22,8 +25,8 @@ export const GAME_SERVER_REGIONS = [
 ] as const;
 export type GameServerRegion = (typeof GAME_SERVER_REGIONS)[number];
 
-const IPV4_RE = /^(?<a>\d{1,3})\.(?<b>\d{1,3})\.(?<c>\d{1,3})\.(?<d>\d{1,3})$/u;
-const PORT_RE = /:\d{1,5}$/u;
+const IPV4_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+const PORT_RE = /:\d{1,5}$/;
 
 /** Whether a `host:port` only this network reaches: loopback, RFC 1918, CGNAT, link-local or `localhost`. */
 export function isPrivateServerAddress(address: string): boolean {

@@ -97,16 +97,30 @@ export interface FetchCall {
 	url: string;
 }
 
-/** A fetch that answers with `respond(url, init)` and records every call. */
-export function fakeFetch(
-	respond: (url: string, init: FetchCall["init"]) => Promise<Response>
-) {
+type Respond = (url: string, init: FetchCall["init"]) => Promise<Response>;
+
+/** An installer that is there: HEAD answers 200 with no body. */
+export const installerThere: Respond = () =>
+	Promise.resolve(new Response(null, { status: 200 }));
+
+/**
+ * A fetch that answers GETs with `respond(url, init)` and records them in
+ * `calls`, and answers HEADs (the installer checks) with `head`, recorded
+ * apart in `heads`, so a test of the feed or its sidecars counts only its
+ * own reads. Every installer is there unless `head` says otherwise.
+ */
+export function fakeFetch(respond: Respond, head: Respond = installerThere) {
 	const calls: FetchCall[] = [];
+	const heads: FetchCall[] = [];
 	const fetcher: DownloadsFetch = (url, init) => {
+		if (init.method === "HEAD") {
+			heads.push({ init, url });
+			return head(url, init);
+		}
 		calls.push({ init, url });
 		return respond(url, init);
 	};
-	return { calls, fetcher };
+	return { calls, fetcher, heads };
 }
 
 export const json = (body: unknown, status = 200) =>

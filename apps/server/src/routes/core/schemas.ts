@@ -1,5 +1,6 @@
 // Response schemas (documentation only) for the external core surfaces in
 // `/api/openapi.json`. Types for clients live in `@hype/contracts/core`.
+import { AGE_BRACKETS } from "@hype/contracts/age";
 import { z } from "zod";
 
 const balances = z.object({
@@ -9,7 +10,15 @@ const balances = z.object({
 	tokens: z.number().int(),
 });
 
+/** The player's age answers (`@hype/contracts/age`). */
+export const ageStatusSchema = z.object({
+	adultConfirmedAt: z.string().nullable(),
+	bracket: z.enum(AGE_BRACKETS).nullable(),
+	confirmedAt: z.string().nullable(),
+});
+
 export const meResponse = z.object({
+	age: ageStatusSchema,
 	balances,
 	level: z.number().int(),
 	plus: z.boolean(),
@@ -29,6 +38,9 @@ export const meResponse = z.object({
 			username: z.string().nullable(),
 		})
 		.nullable(),
+	seenBadges: z
+		.array(z.string())
+		.describe('"New" badge ids this account has opened'),
 	unreadNotifications: z.number().int(),
 	unviewedNotifications: z.number().int(),
 	user: z.object({
@@ -43,6 +55,14 @@ export const meResponse = z.object({
 export const notificationPage = z.object({
 	items: z.array(
 		z.object({
+			actor: z
+				.object({
+					avatar: z.string().nullable(),
+					name: z.string().nullable(),
+					steamId: z.string().nullable(),
+				})
+				.nullable()
+				.optional(),
 			category: z.string(),
 			createdAt: z.string(),
 			href: z.string().nullable(),

@@ -6,8 +6,7 @@
 // replay's floor is stored.
 import { CLIMB_TEAMS } from "@hype/contracts/climb";
 import { TF_CLASSES as CLASSES } from "@hype/contracts/tf2-creations/common";
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

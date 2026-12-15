@@ -1,7 +1,6 @@
 // Rules and row parts shared by the staff content managers: activity posts
 // and comments (services/social/staff-*) and the forum (services/forum/staff-*).
-import type { Role } from "@hype/auth";
-import { hasRole, outranks } from "@hype/auth";
+import { hasRole, outranks, type Role } from "@hype/auth";
 import { DomainError } from "@hype/contracts/errors";
 import type {
 	StaffContentAuthor,
@@ -14,8 +13,7 @@ import { mongoose, UserModel } from "@hype/db";
 import { escapeRegex, isObjectIdString } from "@hype/db/lib/text";
 
 import type { StaffActor } from "../admin/logs";
-import type { UserCard } from "../core/user-cards";
-import { loadUserCards } from "../core/user-cards";
+import { loadUserCards, type UserCard } from "../core/user-cards";
 import { resolveProfile } from "../social/profiles";
 
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -364,6 +362,3 @@ export const invalidSort = () =>
 		"INVALID_SORT",
 		"This order does not apply to this list."
 	);
-
-export const iso = (date: Date | string | null | undefined): string | null =>
-	date ? new Date(date).toISOString() : null;

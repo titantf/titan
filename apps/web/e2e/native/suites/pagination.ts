@@ -1,8 +1,7 @@
 // r5: thread comments, the forum feed and the inventory page through the
 // query cache (native-forum-pagination-bypasses-query,
 // native-inventory-truncated-200).
-import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import { readStore } from "../support/network";
 import { seen, visit } from "../support/screen";
@@ -34,7 +33,7 @@ export function pagedLists() {
 		page,
 	}) => {
 		const cursors: string[] = [];
-		await page.route(/\/api\/forum\/threads(?:\?|$)/u, async (route) => {
+		await page.route(/\/api\/forum\/threads(\?|$)/, async (route) => {
 			const url = new URL(route.request().url());
 			const cursor = url.searchParams.get("cursor");
 			// The API answers a cursor it did not issue with 400 INVALID_CURSOR:
@@ -61,7 +60,7 @@ export function pagedLists() {
 			return route.fulfill({ json: { ...body, nextCursor: "r5-feed-2" } });
 		});
 		await visit(page, "/forum");
-		await expect(seen(page, /Server crash during boss wave/u)).toBeVisible();
+		await expect(seen(page, /Server crash during boss wave/)).toBeVisible();
 		// Page 2 loads at the end of the list, or from the footer button.
 		await loadMoreUntil(page, () => cursors.length > 0);
 		await expect(seen(page, "Thread from page two")).toBeAttached();
@@ -70,11 +69,11 @@ export function pagedLists() {
 		expect(cache, "page 2 is in the persisted query cache").toContain(
 			"Thread from page two"
 		);
-		await page.unroute(/\/api\/forum\/threads(?:\?|$)/u);
+		await page.unroute(/\/api\/forum\/threads(\?|$)/);
 
 		// Comments: the second page (cursor) is requested and rendered.
 		await page.route(
-			/\/api\/forum\/threads\/[^/]+\/comments/u,
+			/\/api\/forum\/threads\/[^/]+\/comments/,
 			async (route) => {
 				const url = new URL(route.request().url());
 				const response = await route.fetch();
@@ -115,8 +114,8 @@ export function pagedLists() {
 			}
 		);
 		await visit(page, "/forum");
-		await seen(page, /Server crash during boss wave/u).click();
-		await expect(page).toHaveURL(/\/forum\/\w+/u);
+		await seen(page, /Server crash during boss wave/).click();
+		await expect(page).toHaveURL(/\/forum\/\w+/);
 		// The first page says there is more: the footer offers it.
 		await page
 			.getByRole("button", { name: "Load more" })
@@ -129,7 +128,7 @@ export function pagedLists() {
 		page,
 	}) => {
 		const pages: string[] = [];
-		await page.route(/\/api\/inventory\/users\/me\/items/u, async (route) => {
+		await page.route(/\/api\/inventory\/users\/me\/items/, async (route) => {
 			const url = new URL(route.request().url());
 			const response = await route.fetch();
 			const body = (await response.json()) as {
@@ -152,7 +151,7 @@ export function pagedLists() {
 			return route.fulfill({ json: { ...body, pages: 2 } });
 		});
 		await visit(page, "/inventory");
-		await expect(seen(page, /Fire Trail/u)).toBeVisible();
+		await expect(seen(page, /Fire Trail/)).toBeVisible();
 		await loadMoreUntil(page, () => pages.includes("2"));
 		await expect(seen(page, "Paged Item")).toBeAttached();
 	});

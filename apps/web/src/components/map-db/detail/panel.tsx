@@ -26,7 +26,7 @@ export function Panel({
 		<section
 			aria-labelledby={id}
 			className={cn(
-				"bg-card min-w-0 rounded-xl",
+				"min-w-0 rounded-xl bg-card",
 				flush ? "py-4 sm:py-5" : "p-4 sm:p-5",
 				className
 			)}
@@ -38,7 +38,7 @@ export function Panel({
 				)}
 			>
 				<h2
-					className="font-display text-[15px] font-extrabold tracking-wide uppercase"
+					className="font-display font-extrabold text-[15px] uppercase tracking-wide"
 					id={id}
 				>
 					{title}
@@ -63,7 +63,7 @@ export function PanelEmpty({
 	return (
 		<p
 			className={cn(
-				"bg-muted/60 text-muted-foreground rounded-lg px-4 py-8 text-center text-sm",
+				"rounded-lg bg-muted/60 px-4 py-8 text-center text-muted-foreground text-sm",
 				className
 			)}
 		>
@@ -87,16 +87,16 @@ export function Figure({
 	return (
 		<div
 			className={cn(
-				"bg-muted/50 flex min-w-0 flex-col rounded-lg px-3 py-3 sm:px-4",
+				"flex min-w-0 flex-col rounded-lg bg-muted/50 px-3 py-3 sm:px-4",
 				className
 			)}
 		>
-			<dt className="text-muted-foreground order-2 mt-1.5 text-xs">{label}</dt>
-			<dd className="font-display order-1 truncate text-2xl leading-none font-extrabold tabular-nums sm:text-[1.75rem]">
+			<dt className="order-2 mt-1.5 text-muted-foreground text-xs">{label}</dt>
+			<dd className="order-1 truncate font-display font-extrabold text-2xl tabular-nums leading-none sm:text-[1.75rem]">
 				{value}
 			</dd>
 			{detail ? (
-				<dd className="text-muted-foreground order-3 mt-0.5 text-xs">
+				<dd className="order-3 mt-0.5 text-muted-foreground text-xs">
 					{detail}
 				</dd>
 			) : null}

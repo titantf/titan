@@ -14,6 +14,7 @@ import {
 } from "@hype/ui/components/table";
 import type { Metadata } from "next";
 import type { DisconnectItem } from "@/components/servers/types";
+import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
 import { apiGet } from "@/lib/api";
@@ -30,6 +31,7 @@ export default async function DisconnectsPage() {
 	);
 	return (
 		<PageContainer>
+			<BackLink href="/servers">Play</BackLink>
 			<PageHeader
 				description="The 50 most recent player disconnects across our servers."
 				title="Disconnects"
@@ -63,7 +65,7 @@ export default async function DisconnectsPage() {
 										{d.id}
 									</TableCell>
 									<TableCell
-										className="text-muted-foreground text-xs whitespace-nowrap"
+										className="whitespace-nowrap text-muted-foreground text-xs"
 										title={formatDateTime(d.createdAt)}
 									>
 										<RelativeTime date={d.createdAt} />
@@ -73,7 +75,7 @@ export default async function DisconnectsPage() {
 									</TableCell>
 									<TableCell className="font-mono text-xs">{d.map}</TableCell>
 									<TableCell>{d.name}</TableCell>
-									<TableCell className="text-muted-foreground pr-4 text-xs">
+									<TableCell className="pr-4 text-muted-foreground text-xs">
 										{d.reason}
 									</TableCell>
 								</TableRow>

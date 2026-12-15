@@ -9,8 +9,13 @@ import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon } from "lucide-react";
 
 import { Tf2EmptyTile, Tf2ItemTile } from "./item-tile";
-import type { Kit, SlotId, WeaponSlot } from "./loadout-kit";
-import { SLOTS, slotPick } from "./loadout-kit";
+import {
+	type Kit,
+	SLOTS,
+	type SlotId,
+	slotPick,
+	type WeaponSlot,
+} from "./loadout-kit";
 
 export function LoadoutSlots({
 	at,
@@ -43,30 +48,35 @@ export function LoadoutSlots({
 					<button
 						aria-label={`${slot.name}: ${item?.n ?? "empty"}${inHand ? ", in hand" : ""}`}
 						aria-pressed={slot.id === at}
-						className="group/slot hover:bg-accent focus-visible:ring-ring aria-pressed:bg-brand/15 flex min-w-0 flex-col gap-1.5 rounded-xl p-1.5 text-left transition-colors outline-none focus-visible:ring-3"
+						className="group/slot flex min-w-0 flex-col gap-1.5 rounded-xl p-1.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring aria-pressed:bg-brand/15"
 						key={slot.id}
 						onClick={() => onOpen(slot.id)}
 						type="button"
 					>
 						<span className="relative block">
 							{item?.i ? (
-								<Tf2ItemTile icon={item.i} paint={pick?.paint} />
+								<Tf2ItemTile
+									icon={item.i}
+									name={item.n}
+									paint={pick?.paint}
+									slot={slot.name}
+								/>
 							) : (
 								<Tf2EmptyTile>
 									<PlusIcon aria-hidden className="size-5" />
 								</Tf2EmptyTile>
 							)}
 							{inHand ? (
-								<span className="bg-foreground text-background absolute top-1 left-1 rounded-md px-1.5 py-0.5 text-[10px] leading-none font-semibold">
+								<span className="absolute top-1 left-1 rounded-md bg-foreground px-1.5 py-0.5 font-semibold text-[10px] text-background leading-none">
 									In hand
 								</span>
 							) : null}
 						</span>
 						<span className="min-w-0">
-							<span className="text-muted-foreground group-aria-pressed/slot:text-brand-text block truncate text-[11px] font-medium tracking-wide uppercase">
+							<span className="block truncate font-medium text-[11px] text-muted-foreground uppercase tracking-wide group-aria-pressed/slot:text-brand-text">
 								{slot.name}
 							</span>
-							<span className="block truncate text-sm font-medium">
+							<span className="block truncate font-medium text-sm">
 								{item?.n ?? "Empty"}
 							</span>
 						</span>

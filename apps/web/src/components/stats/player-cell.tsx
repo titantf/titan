@@ -1,21 +1,19 @@
 import type { PlayerRef } from "@hype/contracts/stats";
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
-import type { Route } from "next";
-import Link from "next/link";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
 import { GuildTag } from "@/components/guilds/guild-tag";
 import { SantaHat } from "@/components/seasonal/santa-hat";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { smallAvatar } from "@/lib/avatar";
 
 /** Avatar + coloured name linking to the profile (name colour adjusted for contrast). */
 export function PlayerCell({ player }: { player: PlayerRef }) {
 	return (
-		<Link
+		<PlayerLink
 			className="flex min-w-0 items-center gap-2 hover:underline"
-			href={`/u/${player.steamId}` as Route}
-			prefetch={false}
+			steamId={player.steamId}
 		>
 			<PlayerAvatar flair={player.flair} steamId={player.steamId}>
 				<Avatar className="size-6">
@@ -37,7 +35,7 @@ export function PlayerCell({ player }: { player: PlayerRef }) {
 			>
 				{player.name}
 			</PlayerName>
-		</Link>
+		</PlayerLink>
 	);
 }
 

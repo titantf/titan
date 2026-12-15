@@ -1,11 +1,9 @@
 "use client";
 
-import type {
-	CollectionBody,
-	CollectionDetail,
-	CollectionVisibility,
-} from "@hype/contracts/workshop-social";
 import {
+	type CollectionBody,
+	type CollectionDetail,
+	type CollectionVisibility,
 	WORKSHOP_COLLECTION_DESCRIPTION_MAX,
 	WORKSHOP_COLLECTION_TITLE_MAX,
 } from "@hype/contracts/workshop-social";
@@ -20,11 +18,10 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-
-import { MarkdownEditor } from "./client";
 import { socialErrorToast } from "./social-feedback";
 
 const VISIBILITY: {
@@ -44,7 +41,7 @@ const VISIBILITY: {
 	},
 ];
 
-const HTTP_URL = /^[Hh][Tt][Tt][Pp][Ss]?:\/\/\S+$/u;
+const HTTP_URL = /^https?:\/\/\S+$/i;
 
 /**
  * Create or edit a collection: title, Markdown description, an optional
@@ -76,9 +73,9 @@ export function CollectionForm({ initial }: { initial?: CollectionDetail }) {
 			router.refresh();
 		},
 	});
-	const back: Route = editing
-		? (`/workshop/collections/${editing.id}` as Route)
-		: "/workshop/collections";
+	const back = (
+		editing ? `/workshop/collections/${editing.id}` : "/workshop/collections"
+	) as Route;
 	return (
 		<form
 			className="max-w-2xl space-y-6"
@@ -158,7 +155,7 @@ export function CollectionForm({ initial }: { initial?: CollectionDetail }) {
 				</FieldDescription>
 			</Field>
 			<fieldset className="space-y-2">
-				<legend className="mb-2 text-sm font-medium">Who can find it</legend>
+				<legend className="mb-2 font-medium text-sm">Who can find it</legend>
 				<RadioGroup
 					onValueChange={(value) =>
 						setVisibility(value === "unlisted" ? "unlisted" : "public")
@@ -167,13 +164,13 @@ export function CollectionForm({ initial }: { initial?: CollectionDetail }) {
 				>
 					{VISIBILITY.map((option) => (
 						<Label
-							className="bg-tint has-data-checked:bg-tint-strong flex items-start gap-3 rounded-lg p-3 font-normal"
+							className="flex items-start gap-3 rounded-lg bg-tint p-3 font-normal has-data-checked:bg-tint-strong"
 							key={option.value}
 						>
 							<RadioGroupItem className="mt-0.5" value={option.value} />
 							<span className="space-y-0.5">
 								<span className="block font-medium">{option.label}</span>
-								<span className="text-muted-foreground block text-xs">
+								<span className="block text-muted-foreground text-xs">
 									{option.hint}
 								</span>
 							</span>

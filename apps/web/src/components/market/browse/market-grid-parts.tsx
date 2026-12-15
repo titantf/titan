@@ -6,13 +6,16 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 
 import { steamSignInUrl } from "@/lib/steam-sign-in";
-import type { MarketFilters } from "./filters";
-import { isFiltered } from "./filters";
+
+import { isFiltered, type MarketFilters } from "./filters";
 import { MarketCard } from "./market-card";
 import { errorText, MarketNotice } from "./market-notice";
 
-/** Cards in the first row at the widest breakpoint (lg:grid-cols-4). */
-const FIRST_ROW = 4;
+/**
+ * Cards whose art loads first (eager, high priority, preloaded): the phone's
+ * first row. The rest load lazily, so they do not hold the first paint back.
+ */
+const FIRST_ROW = 2;
 const GRID = "grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-4";
 
 export function GridSkeleton({ count = 8 }: { count?: number }) {

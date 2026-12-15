@@ -34,10 +34,13 @@ export { coverFit } from "./backdrop";
 export {
 	CAMERA_PRESETS,
 	type CameraPreset,
+	clampLens,
+	lensZoom,
 	presetShot,
 	type Shot,
 	shotAt,
 	type Vec3,
+	withLens,
 	zoomed,
 } from "./camera";
 export {
@@ -65,6 +68,7 @@ export {
 } from "./clips";
 export type { StageItem } from "./dress";
 export { type VideoMethod, videoMethods } from "./export";
+export { FRAME_SAFE, keepInFrame } from "./framing";
 export { VIEW_IDS, type ViewId } from "./free-view";
 export { GAZE_PITCH, GAZE_YAW } from "./gaze";
 export { hasWebGL, loadStageKit, type StageKit } from "./kit";

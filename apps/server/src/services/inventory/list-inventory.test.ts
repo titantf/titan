@@ -7,13 +7,14 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { testDatabaseUrl } from "../../testing/db";
 import { namespaceOf, profileOps } from "../../testing/profiler";
-import type { StoreItemLike } from "./catalog";
-import { toItemDefView } from "./catalog";
+import { type StoreItemLike, toItemDefView } from "./catalog";
 import { invalidateStoreCatalog } from "./catalog-cache";
-import type { ListInventoryInput } from "./queries";
-import { listInventory, RARITY_HIGH_FIRST } from "./queries";
-import type { SortDir } from "./sort";
-import { sortSpec } from "./sort";
+import {
+	type ListInventoryInput,
+	listInventory,
+	RARITY_HIGH_FIRST,
+} from "./queries";
+import { type SortDir, sortSpec } from "./sort";
 
 const DB_URL =
 	process.env.INVENTORY_TEST_DATABASE_URL ?? testDatabaseUrl("inventory_list");
@@ -42,7 +43,7 @@ function sortStage(order: number): Record<string, SortDir> {
 }
 
 const escapeRegex = (value: string) =>
-	value.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+	value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 async function reference(
 	userId: mongoose.Types.ObjectId,
@@ -167,7 +168,7 @@ beforeAll(async () => {
 	const rows: Record<string, unknown>[] = [];
 	// Interleave grants so copies of one item are not contiguous by _id.
 	for (let round = 0; round < 10; round += 1) {
-		for (const [i, item] of items.entries()) {
+		items.forEach((item, i) => {
 			if (round < (COPIES[i] ?? 0)) {
 				n += 1;
 				rows.push({
@@ -177,7 +178,7 @@ beforeAll(async () => {
 					userId: owner,
 				});
 			}
-		}
+		});
 	}
 	// A copy whose definition is gone, and another owner's copies.
 	rows.push({ itemId: new mongoose.Types.ObjectId(), userId: owner });

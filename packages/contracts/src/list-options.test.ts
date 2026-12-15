@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { ListOption } from "./list-options";
+
 import {
 	byText,
 	byValue,
+	type ListOption,
 	pickFilter,
 	pickOption,
 	pickOptions,

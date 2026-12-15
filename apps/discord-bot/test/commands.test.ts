@@ -2,17 +2,21 @@
 import { describe, expect, test } from "bun:test";
 
 import { BackendError } from "../src/backend";
-import type { Interaction } from "../src/commands";
-import { createCommands, escapeName, interactionSchema } from "../src/commands";
+import {
+	createCommands,
+	escapeName,
+	type Interaction,
+	interactionSchema,
+} from "../src/commands";
 import { COMMAND_DEFINITIONS } from "../src/definitions";
 import { command, fakeBackend, ID, ping } from "./fixtures";
 
-const COMMAND_NAME = /^[a-z]{1,32}$/u;
+const COMMAND_NAME = /^[a-z]{1,32}$/;
 
-const RANK_1 = /^#1 of /u;
-const RANK_3 = /^#3 of /u;
+const RANK_1 = /^#1 of /;
+const RANK_3 = /^#3 of /;
 const SITE = "https://hype.example.com";
-const STEAM_ID = /7656119\d{10}/u;
+const STEAM_ID = /7656119\d{10}/;
 
 const user = (id: string) => [{ name: "user", type: 6, value: id }];
 const player = (name: string) => [{ name: "player", type: 3, value: name }];
@@ -28,7 +32,6 @@ function setup() {
 	});
 	const run = async (payload: unknown) => {
 		const res = await handle(interactionSchema.parse(payload) as Interaction);
-		// biome-ignore lint/suspicious/noExplicitAny: the test reads loose fields of a JSON reply; typing them adds nothing
 		return res as { data: any; type: number };
 	};
 	return { ...fake, handle, run };
@@ -83,11 +86,9 @@ describe("rank", () => {
 		const [embed] = res.data.embeds;
 		expect(embed.title).toBe("Alpha");
 		expect(embed.url).toBe(`${SITE}/u/76561198300000001`);
-		// biome-ignore lint/suspicious/noExplicitAny: the test reads loose fields of a JSON reply; typing them adds nothing
 		expect(embed.fields.find((f: any) => f.name === "Rank").value).toMatch(
 			RANK_1
 		);
-		// biome-ignore lint/suspicious/noExplicitAny: the test reads loose fields of a JSON reply; typing them adds nothing
 		expect(embed.fields.find((f: any) => f.name === "KDR").value).toBe("2.50");
 		expect(res.data.flags).toBeUndefined();
 	});

@@ -11,10 +11,9 @@
 import type { PlayerContractActionResult } from "@hype/contracts/player-contracts";
 import { ContractRunModel, mongoose, PlayerContractModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import type { StaffActor } from "../admin/logs";
-import { logStaffAction } from "../admin/logs";
-import type { PlayerContractDoc } from "./dto";
-import { toSummaries } from "./dto";
+
+import { logStaffAction, type StaffActor } from "../admin/logs";
+import { type PlayerContractDoc, toSummaries } from "./dto";
 import {
 	contractNotFound,
 	contractWrongState,

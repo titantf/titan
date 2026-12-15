@@ -12,13 +12,11 @@
 //   decompressed body (gzip, deflate, br);
 // - conditional GET: `If-None-Match` / `If-Modified-Since`, 304 is "nothing new".
 import { lookup as dnsLookup } from "node:dns/promises";
-import type { IncomingMessage } from "node:http";
-import http from "node:http";
+import http, { type IncomingMessage } from "node:http";
 import https from "node:https";
 import type { LookupFunction } from "node:net";
 import { isIP } from "node:net";
-import type { Readable } from "node:stream";
-import { Transform } from "node:stream";
+import { type Readable, Transform } from "node:stream";
 import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
 
 import { NEWS_MAX_REDIRECTS } from "@hype/contracts/news-limits";
@@ -63,6 +61,8 @@ export interface FetchRequest {
 	signal?: AbortSignal;
 	timeoutMs: number;
 	url: string;
+	/** Who is asking; news bots by default (the updates importer names itself). */
+	userAgent?: string;
 }
 
 export type FetchResult =
@@ -222,7 +222,7 @@ function requestOnce(
 	const headers: Record<string, string> = {
 		accept: req.accept,
 		"accept-encoding": "gzip, deflate, br",
-		"user-agent": USER_AGENT,
+		"user-agent": req.userAgent ?? USER_AGENT,
 	};
 	if (req.etag) {
 		headers["if-none-match"] = req.etag;
@@ -299,6 +299,7 @@ async function finalAnswer(
 		const wait = status === 429 || status === 503 ? retryAfter(res) : undefined;
 		throw new FeedFetchError("HTTP_ERROR", `The source answered ${status}.`, {
 			retryAfterSeconds: wait,
+			sourceStatus: status,
 		});
 	}
 	const length = Number(header(res, "content-length") ?? "0");

@@ -1,9 +1,10 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
+import type { ReactNode } from "react";
 import { useId, useState } from "react";
-
-import { formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
+import { formatNumberFull } from "@/lib/format";
 
 /*
  * Every number here is from the public docs (Getting started: Levels & XP,
@@ -85,14 +86,14 @@ function Result({
 }: {
 	className?: string;
 	label: string;
-	value: string;
+	value: ReactNode;
 }) {
 	return (
 		<div className={cn("min-w-0", className)}>
-			<dd className="font-display text-[clamp(2.25rem,9cqw,3.75rem)] leading-none font-black">
+			<dd className="font-black font-display text-[clamp(2.25rem,9cqw,3.75rem)] leading-none">
 				{value}
 			</dd>
-			<dt className="text-muted-foreground mt-1 text-xs tracking-wider uppercase">
+			<dt className="mt-1 text-muted-foreground text-xs uppercase tracking-wider">
 				{label}
 			</dt>
 		</div>
@@ -125,13 +126,13 @@ export function EarnCalculator() {
 		<div className="@container">
 			<div className="flex items-baseline justify-between gap-3">
 				<label
-					className="font-display text-2xl leading-none font-extrabold uppercase"
+					className="font-display font-extrabold text-2xl uppercase leading-none"
 					htmlFor={sliderId}
 				>
 					One sitting, added up
 				</label>
 				<output
-					className="shrink-0 font-mono text-lg font-bold"
+					className="shrink-0 font-bold font-mono text-lg"
 					htmlFor={sliderId}
 				>
 					{duration(minutes)}
@@ -150,11 +151,11 @@ export function EarnCalculator() {
 				value={minutes}
 			/>
 
-			<p className="text-muted-foreground mt-1 text-sm">
+			<p className="mt-1 text-muted-foreground text-sm">
 				Session supercharge: stay on one server and the bonus climbs.
 			</p>
 			{/* Six across only from a card that can hold "+800%" six times. */}
-			<ol className="mt-2 grid grid-cols-3 gap-1.5 @md:grid-cols-6">
+			<ol className="mt-2 grid @md:grid-cols-6 grid-cols-3 gap-1.5">
 				{SUPERCHARGE.map((tier) => {
 					const reached = minutes >= tier.minutes;
 					const current = reached && tier.bonus === charge;
@@ -165,11 +166,11 @@ export function EarnCalculator() {
 								reached
 									? "bg-[var(--tl-ylw)] text-[var(--tl-ink)]"
 									: "bg-muted text-muted-foreground",
-								current && "ring-foreground ring-2"
+								current && "ring-2 ring-foreground"
 							)}
 							key={tier.minutes}
 						>
-							<span className="font-display block text-base leading-none font-black @[31rem]:text-lg">
+							<span className="block font-black font-display @[31rem]:text-lg text-base leading-none">
 								{percent(tier.bonus)}
 							</span>
 							<span className="mt-1 block text-[11px] leading-none">
@@ -187,7 +188,7 @@ export function EarnCalculator() {
 						<button
 							aria-pressed={on}
 							className={cn(
-								"focus-visible:ring-ring focus-visible:ring-offset-background rounded-full border-2 px-3.5 py-2 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+								"rounded-full border-2 px-3.5 py-2 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
 								on
 									? "border-foreground bg-foreground text-background"
 									: "border-foreground/20 hover:border-foreground/60"
@@ -197,7 +198,7 @@ export function EarnCalculator() {
 							title={boost.note}
 							type="button"
 						>
-							<span className="text-sm font-bold">{boost.label}</span>{" "}
+							<span className="font-bold text-sm">{boost.label}</span>{" "}
 							<span className="font-mono text-sm opacity-80">
 								{percent(boost.bonus)}
 							</span>
@@ -208,16 +209,19 @@ export function EarnCalculator() {
 
 			{/* XP grows to "67,108": a row of its own while the card is narrow,
 			    the widest of three columns once there is room. */}
-			<dl className="border-foreground/10 mt-5 grid grid-cols-2 gap-3 border-t pt-4 @md:grid-cols-[1.6fr_1fr_1fr]">
+			<dl className="mt-5 grid @md:grid-cols-[1.6fr_1fr_1fr] grid-cols-2 gap-3 border-foreground/10 border-t pt-4">
 				<Result
-					className="col-span-2 @md:col-span-1"
+					className="@md:col-span-1 col-span-2"
 					label="XP for time played"
-					value={formatNumber(xp)}
+					value={<Num value={xp} />}
 				/>
-				<Result label="Gems" value={formatNumber(gems)} />
-				<Result label="Level, from zero" value={formatNumber(levelFor(xp))} />
+				<Result label="Gems" value={<Num value={gems} />} />
+				<Result
+					label="Level, from zero"
+					value={formatNumberFull(levelFor(xp))}
+				/>
 			</dl>
-			<p className="text-muted-foreground mt-3 text-xs leading-relaxed">
+			<p className="mt-3 text-muted-foreground text-xs leading-relaxed">
 				Bonuses add up: XP = 85 every 5 minutes x (1 + all bonuses, now{" "}
 				{percent(flat + charge)}). Kills, objectives, wins, quests and chests
 				come on top.

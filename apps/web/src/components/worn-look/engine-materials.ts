@@ -2,21 +2,19 @@
 // converter leaves on each material, preps its textures and builds the game's
 // shading, then applies team skin and bodygroups to a loaded model.
 
-import type {
-	Material,
-	Mesh,
-	MeshStandardMaterial,
-	Object3D,
-	Texture,
-	WebGLRenderTarget,
-} from "three";
 import {
 	ClampToEdgeWrapping,
 	Color,
+	type Material,
+	type Mesh,
+	type MeshStandardMaterial,
 	NoColorSpace,
+	type Object3D,
 	ShaderMaterial,
 	SRGBColorSpace,
+	type Texture,
 	Vector3,
+	type WebGLRenderTarget,
 } from "three";
 import type { GLTF, GLTFParser } from "three/addons/loaders/GLTFLoader.js";
 import { FRAG, RIG, VERT } from "./engine-shaders";
@@ -37,8 +35,8 @@ export interface ModelExtras {
 	skins?: number[][];
 }
 
-const TRIPLE = /(?<red>[\d.]+)\s+(?<green>[\d.]+)\s+(?<blue>[\d.]+)/u;
-const HEX6 = /^[0-9a-f]{6}$/iu;
+const TRIPLE = /([\d.]+)\s+([\d.]+)\s+([\d.]+)/;
+const HEX6 = /^[0-9a-f]{6}$/i;
 
 /** "{r g b}" is 0 to 255, "[r g b]" is 0 to 1. */
 function kvColor(value: string | undefined): Color | null {
@@ -128,7 +126,6 @@ async function tf2Material(
 	on("BASE_ALPHA_PHONG_MASK", kv.$basemapalphaphongmask === "1");
 	on("SELF_ILLUM", kv.$selfillum === "1");
 	const blend = std.transparent === true;
-	// biome-ignore lint/complexity/useMathMinMax: a NaN or missing alphaTest must become 0, which Math.max would not do
 	const cutoff = std.alphaTest > 0 ? std.alphaTest : 0;
 	on("USE_ALPHA", blend || cutoff > 0);
 

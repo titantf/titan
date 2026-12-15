@@ -8,8 +8,7 @@ import {
 	presentOnServer,
 	privateReadsAllowed,
 } from "../../services/game/core/presence";
-import type { GameEnv } from "./auth";
-import { gameServer } from "./auth";
+import { type GameEnv, gameServer } from "./auth";
 
 /** Throws 403 FORBIDDEN_CAPABILITY or 403 NOT_PRESENT. */
 export async function assertPrivateRead(

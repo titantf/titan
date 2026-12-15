@@ -5,6 +5,7 @@ import { plainText } from "@hype/contracts/colour-codes";
  * No React, no DOM; tested in battlepass.test.ts.
  */
 
+import { compactNumber } from "@hype/contracts/number-format";
 import type { PassData, PassReward, PassTier } from "./types";
 
 /** Tiers in a season's pass. */
@@ -160,11 +161,9 @@ export function formatCountdown(iso: string, now = Date.now()): string | null {
 	return `${Math.max(1, minutes)}m`;
 }
 
-const whole = new Intl.NumberFormat("en-US");
-
-/** 12,400 */
+/** 9,999, then 12.4K, 130M (the site-wide rule). */
 export const formatNumber = (n: number): string =>
-	whole.format(Math.floor(Number.isFinite(n) ? n : 0));
+	compactNumber(Math.floor(Number.isFinite(n) ? n : 0));
 
 /** The words for one reward state, for labels. */
 const STATE_WORDS: Record<RewardState, string> = {

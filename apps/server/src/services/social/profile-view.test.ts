@@ -19,8 +19,7 @@ import {
 import { profileOps } from "../../testing/profiler";
 import { clearCache } from "../stats/cache";
 import { createPost } from "./posts";
-import type { ProfileView } from "./profiles";
-import { getProfileView } from "./profiles";
+import { getProfileView, type ProfileView } from "./profiles";
 
 const TEST_DB = SERVER_TEST_DB_URL;
 

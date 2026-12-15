@@ -11,7 +11,7 @@ export interface FieldSpec {
 	placeholder?: string;
 }
 
-const INTEGER = /^\d+$/u;
+const INTEGER = /^\d+$/;
 
 /** A whole number typed by staff, or undefined. */
 export function parseWhole(raw: string): number | undefined {

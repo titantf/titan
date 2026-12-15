@@ -10,6 +10,7 @@ import {
 } from "@hype/db";
 
 import { STATS_TIME_ZONE, WINDOWS } from "./formulas";
+import { aggregateSamples } from "./samples";
 import type { Aggregatable } from "./sources";
 
 export type Bucket = "hour" | "day" | "weekday";
@@ -66,20 +67,46 @@ export async function bucketed(
 	accumulators: Record<string, unknown>,
 	match: Record<string, unknown> = {}
 ): Promise<SeriesPoint[]> {
-	const rows = await model.aggregate<
-		{ _id: string | number } & Record<string, number>
-	>([
+	const rows = await model.aggregate<BucketRow>([
 		{ $match: { ...match, ...since(dateField, windowSeconds) } },
 		{ $group: { _id: bucketKey(dateField, bucket), ...accumulators } },
 		{ $sort: { _id: 1 } },
 	]);
-	return rows.map(({ _id, ...values }) => ({
+	return toPoints(rows, bucket);
+}
+
+type BucketRow = { _id: string | number } & Record<string, number>;
+
+const toPoints = (rows: BucketRow[], bucket: Bucket): SeriesPoint[] =>
+	rows.map(({ _id, ...values }) => ({
 		key: String(_id),
 		label: bucketLabel(String(_id), bucket),
 		values: Object.fromEntries(
 			Object.entries(values).map(([k, v]) => [k, round2(Number(v))])
 		),
 	}));
+
+/**
+ * Player samples (raw and hourly rollups, ./samples.ts) in time buckets:
+ * `accumulators` group the rollup fields, `finish` derives the values
+ * (e.g. averages as sum / n).
+ */
+async function sampleBuckets(
+	windowSeconds: number | null,
+	bucket: Bucket,
+	accumulators: Record<string, unknown>,
+	finish?: Record<string, unknown>
+): Promise<SeriesPoint[]> {
+	const from =
+		windowSeconds === null
+			? undefined
+			: new Date(Date.now() - windowSeconds * 1000 + 1);
+	const rows = await aggregateSamples<BucketRow>({ from, ip: ALL_ROWS.ip }, [
+		{ $group: { _id: bucketKey("date", bucket), ...accumulators } },
+		...(finish ? [{ $project: finish }] : []),
+		{ $sort: { _id: 1 } },
+	]);
+	return toPoints(rows, bucket);
 }
 
 /** Merge several series on `key` (e.g. sessions from connect + playtime from disconnect). */
@@ -172,19 +199,25 @@ const BUCKET_NAMES: Record<Bucket, string> = {
 /** The network-wide `server_stat` rows (legacy wrote 'all', older rows 'All'). */
 const ALL_ROWS = { ip: { $in: [SERVER_STAT_ALL, "All", "ALL"] } };
 const HUMANS = { $subtract: ["$players", "$bots"] };
+/** Average bots and humans per sample: sums and counts of both tiers. */
+const SAMPLE_SUMS = {
+	b: { $sum: "$botsSum" },
+	h: { $sum: "$humansSum" },
+	n: { $sum: "$n" },
+};
+const SAMPLE_AVERAGES = {
+	bots: { $divide: ["$b", "$n"] },
+	players: { $divide: ["$h", "$n"] },
+};
 
 /** Network-wide player counts from the `server_stat` "all" rows (players exclude bots). */
 export async function players(): Promise<
 	NonNullable<StatisticsData["players"]>
 > {
-	const daily = await bucketed(
-		ServerStatModel,
-		"date",
-		null,
-		"day",
-		{ bots: { $max: "$bots" }, players: { $max: HUMANS } },
-		ALL_ROWS
-	);
+	const daily = await sampleBuckets(null, "day", {
+		bots: { $max: "$botsMax" },
+		players: { $max: "$humansMax" },
+	});
 	const last24hRaw = await ServerStatModel.aggregate<{
 		bots: number;
 		d: Date;
@@ -208,14 +241,7 @@ export async function players(): Promise<
 						[
 							BUCKET_NAMES[b],
 							// Legacy took an arbitrary row per bucket; use the average.
-							await bucketed(
-								ServerStatModel,
-								"date",
-								cfg.seconds,
-								b,
-								{ bots: { $avg: "$bots" }, players: { $avg: HUMANS } },
-								ALL_ROWS
-							),
+							await sampleBuckets(cfg.seconds, b, SAMPLE_SUMS, SAMPLE_AVERAGES),
 						] as const
 				)
 			);

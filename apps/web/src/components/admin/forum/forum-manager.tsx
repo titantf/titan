@@ -2,11 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { ListSkeleton } from "../content/parts";
-import type { FilterOption } from "../kit/controls";
-import { FilterChips } from "../kit/controls";
+import { FilterChips, type FilterOption } from "../kit/controls";
 import { useUrlFilters } from "../kit/use-url-filters";
-import type { ForumView } from "./forum-shared";
-import { FORUM_FILTERS, viewOf } from "./forum-shared";
+import { FORUM_FILTERS, type ForumView, viewOf } from "./forum-shared";
 import { ThreadsView } from "./threads-view";
 
 /*

@@ -3,7 +3,14 @@
 // back to the default view.
 import type { HubFilter, KindFilter, ShowFilter } from "./types";
 
-const KINDS: readonly KindFilter[] = ["all", "job", "side", "class", "quest"];
+const KINDS: readonly KindFilter[] = [
+	"all",
+	"job",
+	"side",
+	"class",
+	"quest",
+	"challenge",
+];
 const SHOWS: readonly ShowFilter[] = ["open", "ready", "done"];
 
 export const DEFAULT_FILTER: HubFilter = { kind: "all", show: "open" };

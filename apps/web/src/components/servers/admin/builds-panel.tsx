@@ -1,0 +1,301 @@
+"use client";
+
+import { Badge } from "@hype/ui/components/badge";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "@hype/ui/components/empty";
+import { Skeleton } from "@hype/ui/components/skeleton";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@hype/ui/components/table";
+import { useQuery } from "@tanstack/react-query";
+
+import { QueryError } from "@/components/site/query-state";
+import { RelativeTime } from "@/components/site/relative-time";
+import { api } from "@/lib/api-client";
+import { livePoll } from "@/lib/query-policy";
+
+type BuildStatus =
+	| "ahead"
+	| "behind"
+	| "current"
+	| "unpublished"
+	| "unreported";
+
+interface ServerBuild {
+	address: string;
+	dev: boolean;
+	enabled: boolean;
+	gameVersion: string | null;
+	hostname: string;
+	id: string;
+	label: string;
+	lastSeenAt: string | null;
+	online: boolean;
+	pluginVersion: string | null;
+	region: string;
+	reportedAt: string | null;
+	smVersion: string | null;
+	status: BuildStatus;
+}
+
+interface ServerBuilds {
+	published: {
+		commit: string;
+		required: boolean;
+		updatedAt: string | null;
+		version: string;
+	} | null;
+	servers: ServerBuild[];
+}
+
+/** A build named after its commit (apps/server services/servers/builds.ts). */
+const COMMIT_BUILD_RE = /^[0-9a-f]{7,40}$/;
+/** The public repo the game plugins are built from. */
+const PLUGINS_REPO = "titantf/titan";
+
+const STATUS: Record<
+	BuildStatus,
+	{
+		label: string;
+		variant: "default" | "destructive" | "outline" | "secondary";
+	}
+> = {
+	ahead: { label: "Ahead", variant: "secondary" },
+	behind: { label: "Behind", variant: "destructive" },
+	current: { label: "Up to date", variant: "outline" },
+	unpublished: { label: "Nothing to compare", variant: "outline" },
+	unreported: { label: "Not reported", variant: "outline" },
+};
+
+/** Admin → Servers → Builds: the Titan build each game server reports. */
+export function BuildsPanel() {
+	const { data, error, refetch } = useQuery({
+		queryFn: () => api.get<ServerBuilds>("/api/servers/admin/builds"),
+		queryKey: ["servers", "admin", "builds"],
+		refetchInterval: livePoll(60_000),
+	});
+	if (error) {
+		return (
+			<QueryError
+				error={error}
+				onRetry={() => refetch()}
+				title="Couldn't load the server builds"
+			/>
+		);
+	}
+	if (!data) {
+		return <Skeleton className="h-40 w-full" />;
+	}
+	return (
+		<div className="space-y-4">
+			<PublishedLine published={data.published} />
+			{data.servers.length === 0 ? (
+				<Empty className="border">
+					<EmptyHeader>
+						<EmptyTitle>No game servers yet</EmptyTitle>
+						<EmptyDescription>
+							Servers show up here once they are added under Registry.
+						</EmptyDescription>
+					</EmptyHeader>
+				</Empty>
+			) : (
+				<>
+					<BuildsTable servers={data.servers} />
+					<ul className="space-y-2 md:hidden">
+						{data.servers.map((s) => (
+							<BuildCard key={s.id} server={s} />
+						))}
+					</ul>
+				</>
+			)}
+		</div>
+	);
+}
+
+function PublishedLine({
+	published,
+}: {
+	published: ServerBuilds["published"];
+}) {
+	if (!published) {
+		return (
+			<p className="text-muted-foreground text-sm">
+				No build is published under Versioning, so servers are not compared.
+			</p>
+		);
+	}
+	return (
+		<p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+			<span className="text-muted-foreground">Published build</span>
+			<span className="font-medium font-mono">{published.version}</span>
+			{published.commit ? (
+				<span className="font-mono text-muted-foreground text-xs">
+					{published.commit}
+				</span>
+			) : null}
+			{published.required ? <Badge variant="secondary">Required</Badge> : null}
+		</p>
+	);
+}
+
+function StatusBadge({ server }: { server: ServerBuild }) {
+	const status = STATUS[server.status];
+	return (
+		<span className="flex flex-wrap gap-1">
+			<Badge variant={status.variant}>{status.label}</Badge>
+			{server.dev ? <Badge variant="outline">Dev build</Badge> : null}
+		</span>
+	);
+}
+
+function ServerName({ server }: { server: ServerBuild }) {
+	return (
+		<span className="flex min-w-0 flex-col">
+			<span className="truncate font-medium">
+				#{server.label} {server.hostname || server.address}
+			</span>
+			<span className="font-mono text-muted-foreground text-xs">
+				{server.region} · {server.address}
+				{server.enabled ? "" : " · hidden"}
+			</span>
+		</span>
+	);
+}
+
+function LastSeen({ server }: { server: ServerBuild }) {
+	if (!server.lastSeenAt) {
+		return <span className="text-muted-foreground">Never</span>;
+	}
+	return (
+		<span className="flex items-center gap-1.5">
+			<span
+				aria-hidden
+				className={
+					server.online
+						? "size-2 rounded-full bg-emerald-500"
+						: "size-2 rounded-full bg-muted-foreground/40"
+				}
+			/>
+			<RelativeTime date={server.lastSeenAt} withTitle />
+			<span className="sr-only">
+				{server.online ? "(online)" : "(offline)"}
+			</span>
+		</span>
+	);
+}
+
+function BuildText({ server }: { server: ServerBuild }) {
+	if (!server.pluginVersion) {
+		// No fake value: say it has not reported, and since when we know of it.
+		return (
+			<span className="flex flex-col text-muted-foreground">
+				<span>Not reported yet</span>
+				{server.lastSeenAt ? (
+					<RelativeTime
+						className="text-xs"
+						date={server.lastSeenAt}
+						prefix="Server last seen"
+					/>
+				) : (
+					<span className="text-xs">Server never seen online</span>
+				)}
+			</span>
+		);
+	}
+	const version = server.pluginVersion;
+	return (
+		<span className="flex flex-col">
+			{COMMIT_BUILD_RE.test(version) ? (
+				// Named after the commit the plugins were built from (game server
+				// setup): open it in the public plugins repo.
+				<a
+					className="w-fit rounded-sm font-mono outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					href={`https://github.com/${PLUGINS_REPO}/commit/${version}`}
+					rel="noopener"
+					target="_blank"
+					title={`Commit ${version} on GitHub`}
+				>
+					{version}
+				</a>
+			) : (
+				<span className="font-mono">{version}</span>
+			)}
+			{server.reportedAt ? (
+				<RelativeTime
+					className="text-muted-foreground text-xs"
+					date={server.reportedAt}
+					prefix="Reported"
+				/>
+			) : null}
+		</span>
+	);
+}
+
+function BuildsTable({ servers }: { servers: ServerBuild[] }) {
+	return (
+		<div className="hidden md:block">
+			<Table>
+				<TableHeader>
+					<TableRow>
+						<TableHead>Server</TableHead>
+						<TableHead>Titan build</TableHead>
+						<TableHead>Status</TableHead>
+						<TableHead>SourceMod</TableHead>
+						<TableHead>Last seen</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{servers.map((s) => (
+						<TableRow key={s.id}>
+							<TableCell className="max-w-72">
+								<ServerName server={s} />
+							</TableCell>
+							<TableCell className="text-sm">
+								<BuildText server={s} />
+							</TableCell>
+							<TableCell>
+								<StatusBadge server={s} />
+							</TableCell>
+							<TableCell className="font-mono text-xs">
+								{s.smVersion ?? "-"}
+							</TableCell>
+							<TableCell className="text-sm">
+								<LastSeen server={s} />
+							</TableCell>
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
+		</div>
+	);
+}
+
+function BuildCard({ server }: { server: ServerBuild }) {
+	return (
+		<li className="space-y-2 rounded-lg border p-3 text-sm">
+			<ServerName server={server} />
+			<StatusBadge server={server} />
+			<dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+				<dt className="text-muted-foreground">Titan build</dt>
+				<dd>
+					<BuildText server={server} />
+				</dd>
+				<dt className="text-muted-foreground">SourceMod</dt>
+				<dd className="font-mono text-xs">{server.smVersion ?? "-"}</dd>
+				<dt className="text-muted-foreground">Last seen</dt>
+				<dd>
+					<LastSeen server={server} />
+				</dd>
+			</dl>
+		</li>
+	);
+}

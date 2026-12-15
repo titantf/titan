@@ -2,17 +2,28 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { PackageIcon } from "lucide-react";
-import type { CSSProperties } from "react";
-import { useState } from "react";
+import {
+	type CSSProperties,
+	type ReactElement,
+	useContext,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
+import { artSources } from "@/lib/art-src";
 import { itemImageUrl, normalizeQuality, qualityColor } from "@/lib/items";
-import type { EffectItem } from "./effect-art";
-import { EffectItemArt, effectItemOf } from "./effect-art";
+
+import { BrandCard } from "./brand-cards/brand-card";
+import { brandCardOf } from "./brand-cards/spec";
+import { type EffectItem, EffectItemArt, effectItemOf } from "./effect-art";
 import {
 	GeneratedItemArt,
 	generatedArtKind,
 	paintedArt,
 } from "./generated-art";
+import { InItemHover, ItemHover } from "./preview/item-hover";
+import type { PreviewItem } from "./preview/preview-data";
 
 /**
  * Item art with a placeholder icon when the image is missing or fails to
@@ -21,7 +32,11 @@ import {
  * calls, songs) are drawn from the item's own name and colour instead
  * (generated-art.tsx), and items that had no picture get the new painted art.
  * Text items (titles, tags, messages, Chat Bubbles) are drawn from their own
- * text when `effect` is passed (effect-art.tsx).
+ * text when `effect` is passed (effect-art.tsx). titan.tf's own cards (the
+ * Titan+ Access Pass and the gift cards) are drawn and tilt toward the
+ * pointer (brand-cards/).
+ * With `preview`, hovering, focusing or long-pressing the picture opens the
+ * TF2 style item preview card (preview/item-hover.tsx).
  */
 export function ItemImg({
 	image,
@@ -29,16 +44,23 @@ export function ItemImg({
 	className,
 	iconClassName,
 	size = 96,
+	sizes,
 	priority = false,
 	quality,
 	color,
 	effect,
+	preview,
 }: {
 	image: string | null | undefined;
 	alt: string;
 	className?: string;
 	iconClassName?: string;
 	size?: number;
+	/**
+	 * How wide the picture is drawn when that is not `size` CSS pixels (a
+	 * tile that fills a grid column), as an <img> `sizes` value.
+	 */
+	sizes?: string;
 	/**
 	 * Above-the-fold art (the first row of a grid): load eagerly with high
 	 * fetch priority. Lazy loading the LCP image delayed it by seconds.
@@ -50,10 +72,100 @@ export function ItemImg({
 	color?: string | null;
 	/** Type and function of the item: a text item draws its own text. */
 	effect?: EffectItem;
+	/**
+	 * The item behind the picture: opens its preview card. Fields left out
+	 * are read from the catalog when `itemId` is set; the picture's own
+	 * name, image, quality, colour and function fill in the rest.
+	 * Left out, every named picture opens a card from what it knows itself.
+	 * `false` (or null) turns the card off: pictures inside the card, inside
+	 * a view that already shows the whole item, or in an animation. Inside
+	 * another item trigger (a tile that opens the card) it is always off.
+	 */
+	preview?: PreviewItem | false | null;
 }) {
+	const art = useItemArt({
+		alt,
+		className,
+		color,
+		effect,
+		iconClassName,
+		image,
+		priority,
+		quality,
+		size,
+		sizes,
+	});
+	const nested = useContext(InItemHover);
+	const base = preview ?? (preview === undefined && alt ? { name: alt } : null);
+	if (nested || !base) {
+		return art;
+	}
+	return (
+		<ItemHover
+			item={{
+				...base,
+				color: base.color ?? color ?? null,
+				function: base.function ?? effect?.fn ?? undefined,
+				image: base.image ?? image ?? null,
+				quality: base.quality ?? quality ?? null,
+				type: base.type ?? effect?.type ?? undefined,
+			}}
+			render={art}
+		/>
+	);
+}
+
+/** The picture element itself (a hook: it remembers a failed load). */
+function useItemArt({
+	image,
+	alt,
+	className,
+	iconClassName,
+	size,
+	sizes,
+	priority,
+	quality,
+	color,
+	effect,
+}: {
+	image: string | null | undefined;
+	alt: string;
+	className?: string;
+	iconClassName?: string;
+	size: number;
+	sizes?: string;
+	priority: boolean;
+	quality?: string | null;
+	color?: string | null;
+	effect?: EffectItem;
+}): ReactElement {
 	const kind = alt ? generatedArtKind(image) : null;
 	const src = paintedArt(image, alt) ?? itemImageUrl(image);
-	const [failedSrc, setFailedSrc] = useState<string | null>(null);
+	// Legacy art comes resized to WebP (lib/art-src.ts); when that fails the
+	// original loads, and when that fails too the placeholder icon shows.
+	const [failed, setFailed] = useState<{ src: string; times: number } | null>(
+		null
+	);
+	const tries = failed?.src === src ? failed.times : 0;
+	const resized = tries === 0 ? artSources(src, size, sizes) : null;
+	const imgRef = useRef<HTMLImageElement>(null);
+	// An image in server-rendered HTML can fail before React hydrates and
+	// attaches onError; it then stays a broken picture with its alt text.
+	// Catch that once mounted: a finished image with no pixels failed.
+	useEffect(() => {
+		const img = imgRef.current;
+		if (img?.complete && img.naturalWidth === 0 && img.currentSrc) {
+			setFailed({ src, times: tries + 1 });
+		}
+	}, [src, tries]);
+	const brand = brandCardOf(image, alt, effect?.fn);
+	if (brand) {
+		return (
+			<span className={cn("block size-full", className)}>
+				<BrandCard label={alt} spec={brand} />
+			</span>
+		);
+	}
 	if (effect && effectItemOf(effect)) {
 		return (
 			<span className={cn("block size-full", className)}>
@@ -73,11 +185,11 @@ export function ItemImg({
 			</span>
 		);
 	}
-	if (failedSrc === src) {
+	if (tries >= (artSources(src, size) ? 2 : 1)) {
 		return (
 			<PackageIcon
 				aria-label={alt}
-				className={cn("text-muted-foreground size-1/3", iconClassName)}
+				className={cn("size-1/3 text-muted-foreground", iconClassName)}
 				role="img"
 			/>
 		);
@@ -92,8 +204,11 @@ export function ItemImg({
 			fetchPriority={priority ? "high" : undefined}
 			height={size}
 			loading={priority ? "eager" : "lazy"}
-			onError={() => setFailedSrc(src)}
-			src={src}
+			onError={() => setFailed({ src, times: tries + 1 })}
+			ref={imgRef}
+			sizes={resized?.sizes}
+			src={resized?.src ?? src}
+			srcSet={resized?.srcSet}
 			width={size}
 		/>
 	);
@@ -139,7 +254,7 @@ export function QualityTag({
 	return (
 		<span
 			className={cn(
-				"text-muted-foreground inline-flex items-center gap-1.5 text-xs",
+				"inline-flex items-center gap-1.5 text-muted-foreground text-xs",
 				className
 			)}
 		>

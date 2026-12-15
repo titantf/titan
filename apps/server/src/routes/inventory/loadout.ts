@@ -3,8 +3,9 @@
 // state (PUT/PATCH/DELETE), so retries are naturally idempotent.
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
+
 import {
+	type AppEnv,
 	currentProfile,
 	objectId,
 	requireUser,

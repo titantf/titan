@@ -1,10 +1,11 @@
 import type { BrowsePage, MarketPulse } from "@hype/contracts/market-browse";
 import type { SupplyPage } from "@hype/contracts/supply";
 import type { Metadata } from "next";
-import type { MarketFilters } from "@/components/market/browse/filters";
+
 import {
 	browseApiQuery,
 	isPersonal,
+	type MarketFilters,
 	parseMarketView,
 } from "@/components/market/browse/filters";
 import { MarketBrowser } from "@/components/market/market-browser";
@@ -15,7 +16,7 @@ import { getMe } from "@/lib/session";
 export const metadata: Metadata = {
 	description:
 		"Buy from other players, sell what you do not use, or trade item for item.",
-	title: "Marketplace",
+	title: "Market",
 };
 
 /** Seconds Next may reuse the viewer-independent reads (the API caches them 15 s). */

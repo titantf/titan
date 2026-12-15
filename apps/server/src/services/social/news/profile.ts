@@ -6,8 +6,12 @@ import type { BotProfileOf, BotStatus } from "@hype/contracts/news";
 import { DELETED, NewsBotModel, NewsFeedModel, PostModel } from "@hype/db";
 
 import { socialNotFound } from "../errors";
-import type { FeedPost, PostLean } from "../posts";
-import { POST_FIELDS, serializePosts } from "../posts";
+import {
+	type FeedPost,
+	POST_FIELDS,
+	type PostLean,
+	serializePosts,
+} from "../posts";
 import type { Viewer } from "../viewer";
 import { loadNewsPrefs } from "./prefs";
 import { toBotSummary } from "./serialize";
@@ -16,7 +20,7 @@ import { toBotSummary } from "./serialize";
 export const PROFILE_LATEST = 10;
 
 /** Profile addresses are lower-case words joined by hyphens. */
-export const BOT_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+export const BOT_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export type BotProfile = BotProfileOf<FeedPost>;
 

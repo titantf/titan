@@ -2,6 +2,7 @@
 // `ensureGamePlayer` and corroboration pre-steps run in the batch processor
 // before the transaction; these handlers run inside it.
 import {
+	GamePlayerSocialModel,
 	ProfileModel,
 	ServerConnectModel,
 	ServerDisconnectModel,
@@ -10,6 +11,47 @@ import { sessionEnd, sessionStart } from "@hype/game-contract";
 
 import { closePresence, openPresence } from "./presence";
 import { registerEvent } from "./registry";
+import type { ClientSession } from "./types";
+
+/**
+ * The name a player joins with is their Steam name; legacy titan wrote it on
+ * every connect (`titan/query.sp:55`). An in-game `!name` lasts one visit, so
+ * its `players.name` must not stay on the site after a rejoin. Same rule as
+ * `players.name`: the newest by occurredAt wins, so a replay never goes back.
+ */
+async function syncJoinName(
+	steamId: string,
+	name: string,
+	occurredAt: Date,
+	session: ClientSession
+): Promise<boolean> {
+	const clean = name.trim();
+	if (!clean) {
+		return false;
+	}
+	const social = await GamePlayerSocialModel.findOne(
+		{ steamId },
+		{ nameUpdatedAt: 1 },
+		{ session }
+	).lean<{ nameUpdatedAt?: Date | null }>();
+	if (
+		social?.nameUpdatedAt &&
+		social.nameUpdatedAt.getTime() > occurredAt.getTime()
+	) {
+		return false;
+	}
+	const res = await ProfileModel.updateOne(
+		{ name: { $ne: clean }, steamId },
+		{ $set: { name: clean } },
+		{ session }
+	);
+	await GamePlayerSocialModel.updateOne(
+		{ steamId },
+		{ $set: { nameUpdatedAt: occurredAt } },
+		{ session }
+	);
+	return res.modifiedCount === 1;
+}
 
 export function registerSessions(): void {
 	registerEvent(sessionStart, async (ctx, payload, session) => {
@@ -68,6 +110,9 @@ export function registerSessions(): void {
 			},
 			{ session }
 		);
+		if (await syncJoinName(steamId, payload.name, ctx.occurredAt, session)) {
+			ctx.touch(steamId, "profile");
+		}
 		return { userId: String(ctx.userId) };
 	});
 

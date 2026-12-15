@@ -6,8 +6,7 @@ import type { MarketItem } from "@hype/contracts/market";
 import { StoreItemModel } from "@hype/db";
 
 import { cached } from "../stats/cache";
-import type { ObjectId } from "./common";
-import { matchesSearch, toItemView } from "./common";
+import { matchesSearch, type ObjectId, toItemView } from "./common";
 import { isCurrencyLike, isFlairLocked } from "./tradable";
 
 const CATALOG_TTL_MS = 60_000;

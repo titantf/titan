@@ -16,14 +16,12 @@ import {
 } from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCwIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import type { RefObject } from "react";
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { CopyButton } from "@/components/core/copy-button";
 import { ListSearch } from "@/components/site/list-search";
@@ -33,6 +31,7 @@ import {
 	QueryState,
 	SkeletonList,
 } from "@/components/site/query-state";
+import { SubNav, SubNavCount } from "@/components/site/sub-nav";
 import { useRefocusOnChange } from "@/hooks/use-refocus";
 import { announce } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
@@ -61,35 +60,28 @@ export function TradingNav({ view }: { view: TradingView }) {
 		refetchInterval: livePoll(30_000),
 	});
 	return (
-		<nav className="flex gap-1 overflow-x-auto md:flex-col">
-			{NAV.map((item) => {
+		<SubNav
+			items={NAV.map((item) => {
 				const count =
 					item.view === "received" || item.view === "sent"
 						? counts?.[item.view]
 						: undefined;
-				return (
-					<Link
-						className={cn(
-							"hover:bg-muted flex items-center justify-between gap-3 rounded-md px-3 py-1.5 text-sm whitespace-nowrap transition-colors",
-							view === item.view && "bg-muted font-medium"
-						)}
-						href={
-							item.view === "received"
-								? "/trading"
-								: `/trading?view=${item.view}`
-						}
-						key={item.view}
-					>
-						{item.label}
-						{count ? (
-							<span className="bg-foreground text-background rounded-full px-1.5 font-mono text-[10px] tabular-nums">
-								{count}
-							</span>
-						) : null}
-					</Link>
-				);
+				return {
+					active: view === item.view,
+					href:
+						item.view === "received"
+							? "/trading"
+							: `/trading?view=${item.view}`,
+					title: (
+						<>
+							{item.label}
+							{count ? <SubNavCount value={count} /> : null}
+						</>
+					),
+				};
 			})}
-		</nav>
+			label="Trade offers"
+		/>
 	);
 }
 

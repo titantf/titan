@@ -2,7 +2,7 @@
 // Opening a door, at the service with a fixed clock: only on its UTC day (the
 // 23:59 and 00:00 edges), the 30 minute gate, one payout per player and door
 // (again, and at once), the 5 hour rule, and that credits, gems, lucky coins,
-// items and flair all land where the ledger and the inventory say.
+// items, flair and Titan Plus all land where the ledger and the inventory say.
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import { ADVENT_CONSOLATION_CENTS } from "@hype/contracts/advent-rules";
@@ -11,6 +11,9 @@ import {
 	AdventClaimModel,
 	BanModel,
 	FlairUnlockModel,
+	NotificationModel,
+	PLUS_MONTH_MS,
+	ProfileModel,
 	StoreItemModel,
 } from "@hype/db";
 
@@ -278,6 +281,53 @@ describe("every reward kind, and the books", () => {
 		const held = await holdings(player);
 		expect(held.ledger).toHaveLength(0);
 		expect(held.claims).toHaveLength(2);
+	});
+
+	test("a Titan Plus door adds its months once, with a notification", async () => {
+		await calendar({
+			12: [
+				{ amount: 100, kind: "credits" },
+				{ amount: 1, kind: "plus" },
+			],
+		});
+		const player = await makePlayer();
+		await setPlayed(player.steamId, DAY12, HALF_HOUR);
+		const before = Date.now();
+		const out = await openDoor(player, 12, NOON12);
+		await openDoor(player, 12, NOON12);
+		expect(out.claim.paid).toContainEqual({ amount: 1, kind: "plus" });
+		const profile = await ProfileModel.findOne({
+			userId: player.userId,
+		}).lean();
+		const until = profile?.plusUntil?.getTime() ?? 0;
+		expect(until).toBeGreaterThanOrEqual(before + PLUS_MONTH_MS);
+		expect(until).toBeLessThanOrEqual(Date.now() + PLUS_MONTH_MS);
+		const notes = await NotificationModel.find({
+			recipientId: player.userId,
+			title: "Titan+ added",
+		}).lean();
+		expect(notes).toHaveLength(1);
+		expect(notes[0]?.message).toContain("Door 12 of the advent calendar");
+		const held = await holdings(player);
+		expect(held.balances.credits).toBe(100);
+	});
+
+	test("Titan Plus from a door goes on top of time already left", async () => {
+		await calendar({ 12: [{ amount: 2, kind: "plus" }] });
+		const player = await makePlayer();
+		const left = new Date(Date.now() + 10 * 86_400_000);
+		await ProfileModel.updateOne(
+			{ userId: player.userId },
+			{ $set: { plusUntil: left } }
+		);
+		await setPlayed(player.steamId, DAY12, HALF_HOUR);
+		await openDoor(player, 12, NOON12);
+		const profile = await ProfileModel.findOne({
+			userId: player.userId,
+		}).lean();
+		expect(profile?.plusUntil?.getTime()).toBe(
+			left.getTime() + 2 * PLUS_MONTH_MS
+		);
 	});
 
 	test("an item deleted from the catalogue is paid as the consolation credits", async () => {

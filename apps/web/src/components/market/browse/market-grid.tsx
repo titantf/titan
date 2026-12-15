@@ -2,20 +2,26 @@
 
 import type { BrowsePage } from "@hype/contracts/market-browse";
 import { Button } from "@hype/ui/components/button";
-import type { UseQueryResult } from "@tanstack/react-query";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	type UseQueryResult,
+	useQuery,
+} from "@tanstack/react-query";
 import { SlidersHorizontalIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import type { ReactNode } from "react";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { scrollBehavior } from "@/lib/a11y";
 import { countLabel } from "@/lib/format";
 
 import { MARKET_KEY } from "../use-market-action";
-import type { MarketFilters } from "./filters";
-import { activeFilterCount, browseApiQuery, isFiltered } from "./filters";
+import {
+	activeFilterCount,
+	browseApiQuery,
+	isFiltered,
+	type MarketFilters,
+} from "./filters";
 import { fetchBrowse } from "./market-api";
 import { FilterControls, SortSelect } from "./market-filters";
 import { GridBody } from "./market-grid-parts";
@@ -105,7 +111,7 @@ export function MarketGrid({
 					/>
 				</div>
 			</PhoneBar>
-			<div className="bg-card hidden rounded-2xl p-3 md:block">
+			<div className="hidden rounded-2xl bg-card p-3 md:block">
 				<FilterControls {...controls} />
 			</div>
 			<div className="flex min-h-10 flex-wrap items-center justify-between gap-2 py-3">

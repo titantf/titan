@@ -10,7 +10,10 @@ import {
 } from "@hype/ui/components/dropdown-menu";
 import { ChevronDownIcon, CreditCardIcon, KeyRoundIcon } from "lucide-react";
 
-/** "Pay With" dropdown: PayPal.me (USD) or Steam trade offer (keys). Manual reconciliation. */
+/**
+ * "Pay With" dropdown: PayPal.me (USD) or Steam trade offer (keys; only when
+ * the site has a trade link). Manual reconciliation.
+ */
 export function PayWith({
 	pay,
 	invoiceNumber,
@@ -32,14 +35,16 @@ export function PayWith({
 					>
 						<CreditCardIcon /> PayPal (USD)
 					</DropdownMenuItem>
-					<DropdownMenuItem
-						render={
-							<a href={pay.steam} rel="noopener noreferrer" target="_blank" />
-						}
-					>
-						<KeyRoundIcon /> Steam trade offer
-						{pay.keys ? ` (${pay.keys} keys)` : ""}
-					</DropdownMenuItem>
+					{pay.steam ? (
+						<DropdownMenuItem
+							render={
+								<a href={pay.steam} rel="noopener noreferrer" target="_blank" />
+							}
+						>
+							<KeyRoundIcon /> Steam trade offer
+							{pay.keys ? ` (${pay.keys} keys)` : ""}
+						</DropdownMenuItem>
+					) : null}
 				</DropdownMenuContent>
 			</DropdownMenu>
 			{invoiceNumber ? (

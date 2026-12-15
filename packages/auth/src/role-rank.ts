@@ -38,7 +38,28 @@ export const outranks = (
  * Matches a stored `user.role` that contains a staff role (mod+), including
  * comma lists like "user,mod". For Mongo `{ role: { $regex } }` counts/lists.
  */
-export const STAFF_ROLE_PATTERN = /(?:^|,)\s*(?:mod|admin|root)\s*(?:,|$)/u;
+export const STAFF_ROLE_PATTERN = /(^|,)\s*(mod|admin|root)\s*(,|$)/;
 
 /** Like `STAFF_ROLE_PATTERN`, for admin+ (admin or root). */
-export const ADMIN_ROLE_PATTERN = /(?:^|,)\s*(?:admin|root)\s*(?:,|$)/u;
+export const ADMIN_ROLE_PATTERN = /(^|,)\s*(admin|root)\s*(,|$)/;
+
+/** Stored roles that never hold a staff role. */
+const PLAIN_ROLES = [null, "", "user"];
+
+/**
+ * Mongo condition on `user.role` for staff (mod+): `{ role: staffRoleQuery() }`.
+ * The regex has no fixed prefix, so on its own it read every key of the
+ * `role` index (about 470k plain players on prod); the `$nin` keeps the scan
+ * to the few other keys. A fresh object per call, because Mongoose casts
+ * filters in place.
+ */
+export const staffRoleQuery = () => ({
+	$nin: PLAIN_ROLES,
+	$regex: STAFF_ROLE_PATTERN,
+});
+
+/** Like `staffRoleQuery`, for admin+ (admin or root). */
+export const adminRoleQuery = () => ({
+	$nin: PLAIN_ROLES,
+	$regex: ADMIN_ROLE_PATTERN,
+});

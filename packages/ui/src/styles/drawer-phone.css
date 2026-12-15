@@ -1,0 +1,111 @@
+/*
+ * Phone drawers (max-width 639.98px): every dialog and alert becomes a
+ * drawer here (`.drawer-on-phone`, set by dialog.tsx and alert-dialog.tsx;
+ * its handle is drawer-grip.tsx). The rest of the site's motion is in
+ * motion.css, the bottom sheet's in sheet-motion.css.
+ */
+
+@layer components {
+	/* The credenza (Ryu's dialog.tsx): on a phone every dialog and alert is a
+	   drawer. It floats as a card just above the bottom edge (the gap and
+	   radius of sheet-motion.css), the full width less the gap, whatever size
+	   the dialog asked for on desktop, slides up from below, and is pulled
+	   shut by its handle (drawer-grip.tsx). `!important` because each dialog passes
+	   its own desktop size (max-w-2xl and so on), and those must not apply
+	   here.
+	   Jia Wei, 12 Dec 2026: no drawer is ever page-tall. It is at most half
+	   the screen and its content scrolls inside it, while the handle, the
+	   header and the footer (the action buttons) stay pinned. Here the drawer
+	   is a flex column, not a grid, because a pinned (sticky) part of a grid
+	   can only move inside its own row; a part that scrolls on its own (an
+	   `overflow-y-auto` list) shrinks to fit instead. It has no top or
+	   bottom padding so the pinned parts sit flush with its edges. */
+	@media (max-width: 639.98px) {
+		.drawer-on-phone {
+			top: auto !important;
+			right: var(--sheet-gap) !important;
+			bottom: var(--sheet-gap-bottom) !important;
+			left: var(--sheet-gap) !important;
+			display: flex !important;
+			flex-direction: column;
+			align-items: stretch !important;
+			width: auto !important;
+			max-width: none !important;
+			max-height: 50dvh !important;
+			padding-top: 0 !important;
+			padding-bottom: 1rem !important;
+			overflow-x: hidden !important;
+			overflow-y: auto !important;
+			overscroll-behavior: contain;
+			border-radius: var(--sheet-radius) !important;
+			opacity: 1 !important;
+			scale: 1 !important;
+			translate: none !important;
+			transition: transform var(--panel-open-dur) var(--panel-ease);
+		}
+		.drawer-on-phone[data-starting-style],
+		.drawer-on-phone[data-ending-style] {
+			transform: translateY(calc(100% + var(--sheet-gap-bottom)));
+		}
+		.drawer-on-phone[data-ending-style] {
+			transition-duration: var(--panel-close-dur);
+		}
+		/* A pull on the header moves the drawer, not the page. */
+		.drawer-on-phone [data-slot$="-header"] {
+			touch-action: none;
+		}
+		/* The handle: pinned on top, the full width, on the drawer's colour,
+		   so content passes under it (`!important` over its own classes,
+		   which suit the padded desktop card). It ends where it did before:
+		   the header still starts 2.5rem down. */
+		.drawer-on-phone > .drawer-grip {
+			z-index: 12 !important;
+			flex-shrink: 0;
+			justify-self: stretch !important;
+			width: auto !important;
+			margin-top: 0 !important;
+			margin-bottom: 0 !important;
+			background-color: inherit;
+		}
+		/* The header stays under the handle while the content scrolls. Two
+		   side shadows fill the drawer's side padding, so nothing shows
+		   beside it as content slides under. A header with its own colour
+		   keeps it. */
+		.drawer-on-phone > [data-slot$="-header"] {
+			position: sticky;
+			top: 1.5rem;
+			z-index: 11;
+			flex-shrink: 0;
+			background-color: inherit;
+			box-shadow:
+				-1rem 0 0 var(--popover),
+				1rem 0 0 var(--popover);
+		}
+		.drawer-on-phone:not(:has(> .drawer-grip)) > [data-slot$="-header"] {
+			top: 0;
+		}
+		/* The footer (the action buttons) is pinned to the bottom edge, under
+		   the rounded corners, on a solid colour (the footer's own tint is
+		   see-through, which would show the content passing under it). */
+		.drawer-on-phone:has(> [data-slot$="-footer"], [data-drawer-footer]) {
+			padding-bottom: 0 !important;
+		}
+		.drawer-on-phone > [data-slot$="-footer"] {
+			position: sticky;
+			bottom: 0;
+			z-index: 11;
+			flex-shrink: 0;
+			padding-bottom: 1rem !important;
+			margin-bottom: 0 !important;
+			border-radius: 0 0 var(--sheet-radius) var(--sheet-radius);
+		}
+		.drawer-on-phone > [data-slot="dialog-footer"],
+		.drawer-on-phone > [data-slot="alert-dialog-footer"] {
+			background-color: color-mix(
+				in oklab,
+				var(--muted) 50%,
+				var(--popover)
+			) !important;
+		}
+	}
+}

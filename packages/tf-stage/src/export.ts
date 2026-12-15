@@ -4,8 +4,7 @@
 
 import { blankCanvas } from "./canvas";
 import { createGifWriter } from "./gif";
-import type { WebmVideo } from "./webm";
-import { createWebmWriter } from "./webm";
+import { createWebmWriter, type WebmVideo } from "./webm";
 
 /** What a stage lends an export. */
 export interface Recordable {

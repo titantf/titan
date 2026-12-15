@@ -4,6 +4,7 @@ import {
 	DocsPage,
 	DocsTitle,
 	MarkdownCopyButton,
+	PageFooter,
 	PageLastUpdate,
 	ViewOptionsPopover,
 } from "fumadocs-ui/layouts/docs/page";
@@ -14,11 +15,21 @@ import { notFound } from "next/navigation";
 import { OpenAPIPage } from "@/components/api-page";
 import { JsonLd } from "@/components/json-ld";
 import { getMDXComponents } from "@/components/mdx";
+import { SiteFooter } from "@/components/site-footer";
 import { docsPageJsonLd } from "@/lib/json-ld";
 import { pickOperations } from "@/lib/openapi-document";
 import { appName, getPageImageUrl, getPageMarkdownUrl } from "@/lib/shared";
-import type { DocsSourcePage } from "@/lib/source";
-import { source } from "@/lib/source";
+import { type DocsSourcePage, source } from "@/lib/source";
+
+/** Previous and next page, then the site footer, as on the site's reading pages. */
+const pageFooter = {
+	component: (
+		<>
+			<PageFooter />
+			<SiteFooter />
+		</>
+	),
+};
 
 /** Last git change of a guide page; API reference pages are generated and have none. */
 function lastModifiedOf(page: DocsSourcePage): Date | undefined {
@@ -45,11 +56,14 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 					title: page.data.title ?? appName,
 				})}
 			/>
-			<DocsTitle>{page.data.title}</DocsTitle>
-			<DocsDescription className="mb-0">
+			{/* Set like a site page title (PageHeader in apps/web). */}
+			<DocsTitle className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+				{page.data.title}
+			</DocsTitle>
+			<DocsDescription className="mb-0 text-[15px]">
 				{page.data.description}
 			</DocsDescription>
-			<div className="flex flex-row items-center gap-2 border-b pb-6">
+			<div className="flex flex-row items-center gap-2 pb-4">
 				<MarkdownCopyButton markdownUrl={markdownUrl} />
 				<ViewOptionsPopover markdownUrl={markdownUrl} />
 			</div>
@@ -64,7 +78,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 			apiProps.operations ?? []
 		);
 		return (
-			<DocsPage full={page.data.full} toc={page.data.toc}>
+			<DocsPage footer={pageFooter} full={page.data.full} toc={page.data.toc}>
 				{header}
 				<DocsBody>
 					<OpenAPIPage
@@ -78,7 +92,7 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 
 	const MDX = page.data.body;
 	return (
-		<DocsPage full={page.data.full} toc={page.data.toc}>
+		<DocsPage footer={pageFooter} full={page.data.full} toc={page.data.toc}>
 			{header}
 			<DocsBody>
 				<MDX

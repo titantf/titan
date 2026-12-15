@@ -18,19 +18,19 @@ export default async function ItemNotFound() {
 	return (
 		<PageContainer className="flex min-h-[60svh] flex-col items-center justify-center gap-6 text-center">
 			<div className="space-y-2">
-				<p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+				<p className="font-semibold text-muted-foreground text-xs uppercase tracking-wide">
 					404
 				</p>
-				<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase">
+				<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
 					No item has this serial
 				</h1>
-				<p className="text-muted-foreground mx-auto max-w-prose text-[15px]">
+				<p className="mx-auto max-w-prose text-[15px] text-muted-foreground">
 					Every copy of an item has its own number, written like #12,045. Check
 					the number, or look up another one. Numbers are never reused, so a gap
 					in the numbering is normal.
 				</p>
 			</div>
-			<div className="bg-card w-full max-w-sm rounded-3xl p-4 text-left sm:p-6">
+			<div className="w-full max-w-sm rounded-3xl bg-card p-4 text-left sm:p-6">
 				<SerialLookup />
 			</div>
 			<Link

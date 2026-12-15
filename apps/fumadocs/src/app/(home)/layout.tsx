@@ -1,7 +1,20 @@
-import { HomeLayout } from "fumadocs-ui/layouts/home";
+import { DocsLayout } from "fumadocs-ui/layouts/docs";
 
+import { SiteShell } from "@/components/site-shell";
 import { baseOptions } from "@/lib/layout.shared";
+import { source } from "@/lib/source";
 
+/**
+ * The front page sits in the same frame as every docs page: the site rail,
+ * then the docs menu, so it reads like the site's Help Center, not a separate
+ * site with a top bar of its own.
+ */
 export default function Layout({ children }: LayoutProps<"/">) {
-	return <HomeLayout {...baseOptions()}>{children}</HomeLayout>;
+	return (
+		<SiteShell>
+			<DocsLayout tree={source.getPageTree()} {...baseOptions()}>
+				{children}
+			</DocsLayout>
+		</SiteShell>
+	);
 }

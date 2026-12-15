@@ -3,13 +3,14 @@
 // The Wants side's picker: any TF2 item from the catalog (in a quality, or
 // any), a price in keys and metal, or offers in the trader's own words.
 
-import type { CatalogItem, Quality } from "@hype/contracts/tf2-trading";
 import {
+	type CatalogItem,
 	MAX_OFFERS_TEXT,
 	MAX_PRICE_KEYS,
 	priceSchema,
 	QUALITIES,
 	QUALITY_NAMES,
+	type Quality,
 	refinedToScrap,
 	tradeTextSchema,
 } from "@hype/contracts/tf2-trading";
@@ -23,8 +24,7 @@ import {
 import { Input } from "@hype/ui/components/input";
 import { NativeSelect } from "@hype/ui/components/native-select";
 import { useQuery } from "@tanstack/react-query";
-import type { FormEvent, ReactNode } from "react";
-import { useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 
 import { SkeletonOf } from "@/components/site/skullet";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -117,7 +117,7 @@ function ItemWant({ onPick }: { onPick: (want: DraftWant) => void }) {
 							{results.map((item) => (
 								<li key={item.defindex}>
 									<button
-										className="hover:bg-accent focus-visible:ring-ring flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors outline-none focus-visible:ring-3"
+										className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring"
 										onClick={() =>
 											onPick({ item, kind: "item", quality: quality || null })
 										}
@@ -129,7 +129,7 @@ function ItemWant({ onPick }: { onPick: (want: DraftWant) => void }) {
 												tone={qualityColor(quality || undefined)}
 											/>
 										</span>
-										<span className="min-w-0 truncate text-sm font-medium">
+										<span className="min-w-0 truncate font-medium text-sm">
 											{item.name}
 										</span>
 									</button>
@@ -244,7 +244,7 @@ export function WantPicker({
 				<div aria-label="Kind" className="flex flex-wrap gap-1.5" role="group">
 					{KINDS.map((entry) => (
 						<Choice
-							className="h-9 px-3 text-sm font-medium"
+							className="h-9 px-3 font-medium text-sm"
 							key={entry.id}
 							on={kind === entry.id}
 							onClick={() => setKind(entry.id)}

@@ -13,6 +13,13 @@
 [data-streak-tier] {
 	--streak-color: #ff5000;
 }
+/* No streak yet: a grey flame (the chip only; there is no fire at 0 days). */
+[data-streak-tier="zero"] {
+	--streak-color: oklch(0.6 0.01 260);
+}
+:root:not(.dark) [data-streak-tier="zero"] {
+	--streak-color: oklch(0.55 0.01 260);
+}
 [data-streak-tier="blue"] {
 	--streak-color: #448eef;
 }
@@ -66,11 +73,15 @@
 	color: var(--streak-ink);
 	background: color-mix(in oklab, var(--streak-color) 16%, transparent);
 }
-.streak-chip:hover {
-	background: color-mix(in oklab, var(--streak-color) 26%, transparent);
-}
 :root:not(.dark) .streak-chip {
 	--streak-ink: color-mix(in oklab, var(--streak-color) 62%, black);
+}
+/* Classic Titan's slate cards are lighter: a paler cut keeps AA on the fill. */
+.dark[data-depth="classic"] .streak-chip {
+	--streak-ink: color-mix(in oklab, var(--streak-color) 55%, white);
+}
+.streak-chip:hover {
+	background: color-mix(in oklab, var(--streak-color) 26%, transparent);
 }
 
 /* Still glow where the flame cannot be drawn: the colour over the avatar's top. */

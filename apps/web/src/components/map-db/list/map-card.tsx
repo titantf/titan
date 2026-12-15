@@ -4,7 +4,7 @@ import { ClockIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
-import { formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
 
 import { creatorsLine, formatHours, playersNowLabel } from "../shared/format";
 import { MapCover } from "../shared/map-cover";
@@ -24,16 +24,18 @@ export function PlayersNowChip({
 	return (
 		<span
 			className={cn(
-				"bg-background/90 text-foreground inline-flex h-5 items-center gap-1.5 rounded-md px-1.5 text-[11px] leading-none font-semibold tabular-nums shadow-sm",
+				"inline-flex h-5 items-center gap-1.5 rounded-md bg-background/90 px-1.5 font-semibold text-[11px] text-foreground tabular-nums leading-none shadow-sm",
 				className
 			)}
 			title={playersNowLabel(players)}
 		>
 			<span
 				aria-hidden="true"
-				className="bg-success size-1.5 shrink-0 rounded-full"
+				className="size-1.5 shrink-0 rounded-full bg-success"
 			/>
-			<span aria-hidden="true">{formatNumber(players)}</span>
+			<span aria-hidden="true">
+				<Num value={players} />
+			</span>
 			<span className="sr-only">{playersNowLabel(players)}</span>
 		</span>
 	);
@@ -54,7 +56,7 @@ export function MapCard({
 	const creators = creatorsLine(map.creators.map((c) => c.name));
 	const hours = formatHours(map.last30.secondsPlayed);
 	return (
-		<article className="group bg-card hover:bg-tint-strong has-[a:focus-visible]:ring-ring relative flex flex-col overflow-hidden rounded-xl transition-colors has-[a:focus-visible]:ring-2">
+		<article className="group relative flex flex-col overflow-hidden rounded-xl bg-card transition-colors hover:bg-tint-strong has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring">
 			<MapCover
 				className="aspect-[16/10]"
 				eager={eager}
@@ -71,7 +73,7 @@ export function MapCard({
 			</MapCover>
 			<div className="flex flex-1 flex-col gap-1.5 p-3">
 				<div className="min-w-0">
-					<h3 className="font-display truncate text-[15px] leading-tight font-extrabold uppercase sm:text-lg">
+					<h3 className="truncate font-display font-extrabold text-[15px] uppercase leading-tight sm:text-lg">
 						<Link
 							className="outline-none after:absolute after:inset-0 focus-visible:underline"
 							href={mapHref(map.name)}
@@ -80,22 +82,22 @@ export function MapCard({
 						</Link>
 					</h3>
 					{map.title.toLowerCase() === map.name.toLowerCase() ? null : (
-						<p className="text-muted-foreground truncate text-xs">{map.name}</p>
+						<p className="truncate text-muted-foreground text-xs">{map.name}</p>
 					)}
 				</div>
 				<RatingLine rating={map.rating} />
 				<p
-					className="text-muted-foreground flex min-w-0 items-center gap-1 text-xs"
+					className="flex min-w-0 items-center gap-1 text-muted-foreground text-xs"
 					title={`${formatHours(map.last30.secondsPlayed, { long: true })} played in the last 30 days`}
 				>
 					<ClockIcon aria-hidden="true" className="size-3.5 shrink-0" />
-					<span className="text-foreground font-medium tabular-nums">
+					<span className="font-medium text-foreground tabular-nums">
 						{hours}
 					</span>
 					<span className="truncate">in 30 days</span>
 				</p>
 				{creators ? (
-					<p className="text-muted-foreground mt-auto truncate pt-0.5 text-xs">
+					<p className="mt-auto truncate pt-0.5 text-muted-foreground text-xs">
 						{creators}
 					</p>
 				) : null}

@@ -1,5 +1,7 @@
 // Business constants of the commerce package (values from the legacy PHP).
 
+import { ENV } from "../../env.server";
+
 /** Sell Gems: 1 gem = $0.30 credits (sell.php / gems.php). Credits are cents. */
 export const SELL_GEM_CREDIT_CENTS = 30;
 /** Withdraw Gems: 1,000 gems → 1 Refined Metal (includes a 100 gem fee). */
@@ -10,9 +12,12 @@ export const BUY_GEMS_PER_REFINED = 900;
 export const SCRAP_PER_REFINED = 9;
 /** Client-side cap from legacy forms. */
 export const MAX_EXCHANGE_AMOUNT = 1_000_000;
-/** Site owner's Steam trade link used for manual gem / Titan+ purchases. */
-export const SITE_TRADE_URL =
-	"https://steamcommunity.com/tradeoffer/new/?partner=39734273&token=example";
+/**
+ * The site's Steam trade link for manual payments (Refined Metal for gems or
+ * credits, TF2 keys for Titan+ and startup invoices): the SITE_TRADE_URL
+ * setting. Null when unset: then no manual Steam-trade payment is offered.
+ */
+export const SITE_TRADE_URL: string | null = ENV.SITE_TRADE_URL?.trim() || null;
 /** Steam group required for the free trial (plus.php). */
 export const STEAM_GROUP_GID = "10769852";
 /** Group id 10769852 as a 64-bit group id (103582791429521408 + gid). */

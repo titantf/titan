@@ -2,7 +2,7 @@
 
 import { Badge } from "@hype/ui/components/badge";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-
+import { Num } from "@/components/core/num";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
@@ -53,7 +53,7 @@ export function SyncCard({ serverId }: { serverId: string }) {
 								trust={view.trust}
 							/>
 							<span className="text-muted-foreground">
-								{formatNumber(view.openSessions)} open sessions
+								<Num value={view.openSessions} /> open sessions
 							</span>
 							<SuspensionStatus
 								onSaved={refresh}
@@ -105,11 +105,11 @@ function Stats({
 	}
 	return (
 		<div className="space-y-1">
-			<p className="text-xs font-medium">{title}</p>
+			<p className="font-medium text-xs">{title}</p>
 			<div className="flex flex-wrap gap-2">
 				{keys.map((k) => (
 					<Badge className="font-mono" key={k} variant="outline">
-						{k}: {formatNumber(values[k] ?? 0)}
+						{k}: <Num value={values[k] ?? 0} />
 						{limits ? ` / ${formatNumber(limits[k] ?? 0)}` : ""}
 					</Badge>
 				))}

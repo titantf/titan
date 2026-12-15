@@ -1,18 +1,28 @@
-import type { StaffPosition } from "@hype/contracts/staff-applications";
-import { SUPPORT_RULES } from "@hype/contracts/staff-applications";
+import {
+	type StaffPosition,
+	SUPPORT_RULES,
+} from "@hype/contracts/staff-applications";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { CardArt } from "@/components/site/card-art";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import type { RoleInfo } from "./staff-roles";
-import { ROLES } from "./staff-roles";
+
+import { ROLES, type RoleInfo } from "./staff-roles";
 
 type PositionState = Record<
 	StaffPosition,
 	{ canApply: boolean; reason: string | null }
 > | null;
+
+/** Card picture per position (public/art, see CardArt). */
+const ROLE_ART: Record<StaffPosition, string> = {
+	admin: "/art/site/server.svg",
+	hero: "/art/tf2/service-medal.webp",
+	moderator: "/art/site/staff.svg",
+};
 
 type RoleState = NonNullable<PositionState>[StaffPosition] | undefined;
 
@@ -29,7 +39,7 @@ function ApplyAction({ role, state }: { role: RoleInfo; state: RoleState }) {
 	}
 	if (!state.canApply) {
 		return (
-			<p className="bg-tint text-muted-foreground rounded-xl px-3 py-2 text-sm">
+			<p className="rounded-xl bg-tint px-3 py-2 text-muted-foreground text-sm">
 				{state.reason}
 			</p>
 		);
@@ -60,27 +70,37 @@ function RoleCard({
 	return (
 		<section
 			className={cn(
-				"bg-card flex flex-col overflow-hidden rounded-2xl",
+				"flex flex-col overflow-hidden rounded-2xl bg-card",
 				wide && "md:col-span-2 md:flex-row"
 			)}
 		>
-			<div className={cn("space-y-2 p-5", r.tone.soft, wide && "md:w-1/2")}>
+			<div
+				className={cn(
+					"group relative space-y-2 p-5 pr-28",
+					r.tone.soft,
+					wide && "md:w-1/2"
+				)}
+			>
+				<CardArt
+					className="absolute top-4 right-4 bg-background/40"
+					src={ROLE_ART[r.position]}
+				/>
 				<span
 					className={cn(
-						"font-display inline-flex rounded-full px-2.5 py-1 text-xs font-extrabold tracking-wide uppercase",
+						"inline-flex rounded-full px-2.5 py-1 font-display font-extrabold text-xs uppercase tracking-wide",
 						r.tone.fill
 					)}
 				>
 					{r.apply}
 				</span>
-				<h2 className="font-display text-4xl leading-none font-extrabold uppercase">
+				<h2 className="font-display font-extrabold text-4xl uppercase leading-none">
 					{r.title}
 				</h2>
 				<p className="text-[15px]">{r.focus}</p>
 			</div>
 			<div className={cn("flex flex-1 flex-col gap-4 p-5", wide && "md:w-1/2")}>
 				<div className="space-y-2">
-					<p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+					<p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
 						A good fit if
 					</p>
 					<ul className="space-y-1.5 text-sm">
@@ -127,18 +147,22 @@ export function RoleCards({ positions }: { positions: PositionState }) {
 
 const STEPS = [
 	{
+		art: "/art/site/clipboard.svg",
 		body: "Your answers go to staff only. You also write a short public pitch for players.",
 		title: "Apply",
 	},
 	{
+		art: "/art/drawn/bubble.webp",
 		body: `For ${SUPPORT_RULES.windowDays} days, players who know you can back you, or tell staff a concern in private.`,
 		title: "Players back you",
 	},
 	{
+		art: "/art/site/article.svg",
 		body: "Staff read your answers, who backs you and why, and any concerns.",
 		title: "Staff review",
 	},
 	{
+		art: "/art/site/gavel.svg",
 		body: "You hear back in your application's ticket. Staff make the final call.",
 		title: "Decision",
 	},
@@ -148,10 +172,13 @@ export function HowItWorks() {
 	return (
 		<ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 			{STEPS.map((s, i) => (
-				<li className="bg-tint space-y-1.5 rounded-2xl p-4" key={s.title}>
-					<span className="font-display text-muted-foreground/50 text-3xl leading-none font-extrabold">
-						{i + 1}
-					</span>
+				<li className="group space-y-1.5 rounded-2xl bg-tint p-4" key={s.title}>
+					<div className="flex items-end justify-between gap-3">
+						<span className="font-display font-extrabold text-3xl text-muted-foreground/50 leading-none">
+							{i + 1}
+						</span>
+						<CardArt className="bg-tint" size="sm" src={s.art} />
+					</div>
 					<p className="font-semibold">{s.title}</p>
 					<p className="text-muted-foreground text-sm">{s.body}</p>
 				</li>

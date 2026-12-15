@@ -5,8 +5,14 @@
  * Pure so `src/proxy.ts` and its tests share it. See docs/ops/cutover.md.
  */
 
-import type { RuntimeEnv } from "./runtime-env";
-import { containerEnv, readRuntimeEnv } from "./runtime-env";
+import {
+	apiDownTitle,
+	backLine,
+	type DownStatus,
+	detailLine,
+} from "./api-down-copy";
+import { containerEnv, type RuntimeEnv, readRuntimeEnv } from "./runtime-env";
+import { statusPageHtml } from "./status-html";
 
 export const MAINTENANCE_PATH = "/maintenance";
 /** Seconds clients are told to wait before retrying. */
@@ -23,7 +29,7 @@ export interface MaintenanceInput {
 	pathname: string;
 }
 
-const SEPARATORS = /[\s,]+/u;
+const SEPARATORS = /[\s,]+/;
 
 const TRUE_VALUES = new Set(["true", "1", "yes", "on"]);
 const MODE_KEY = ["MAINTENANCE", "MODE"].join("_");
@@ -72,36 +78,69 @@ export function maintenanceAction(input: MaintenanceInput): MaintenanceAction {
 	return "page";
 }
 
+/** The switch's headline when no planned stop is set (status file, MAINTENANCE_ETA). */
+export const MAINTENANCE_TITLE = "titan.tf is closed for maintenance.";
+
+/** What the maintenance switch's page says (the proxy's 503 and /maintenance). */
+export interface MaintenanceCopy {
+	/** "Back about 16:30 SGT." or "Back soon." (never an invented time). */
+	back: string;
+	/** What an import is, when the runbook's "importing data" is set; else null. */
+	detail: string | null;
+	title: string;
+}
+
 /**
- * The page every route answers with during maintenance (503). Self-contained
- * HTML from the proxy: Next serves a rewrite to the prerendered /maintenance
- * page with 200 whatever status the rewrite asks for, which caches/monitors
- * would take for a healthy page. /maintenance itself stays as the
- * shell-styled version of the same message.
+ * The switch's copy for the planned-stop status (lib/maintenance-status.ts):
+ * with the status file (or MAINTENANCE_ETA) set, the import is named, like
+ * the API-down page: "titan.tf is importing data." and what that means;
+ * with nothing set, "titan.tf is closed for maintenance.".
  */
-export const MAINTENANCE_HTML = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Under Maintenance</title>
-<style>
-:root{color-scheme:light dark;--bg:#fff;--fg:#0a0a0a;--muted:#737373}
-@media (prefers-color-scheme:dark){:root{--bg:#000;--fg:#fafafa;--muted:#a3a3a3}}
-body{margin:0;min-height:100svh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--fg);font-family:ui-sans-serif,system-ui,sans-serif;text-align:center;padding:16px;box-sizing:border-box}
-h1{font-size:1.25rem;font-weight:600;letter-spacing:-0.01em;margin:0 0 8px}
-p{margin:0 auto;max-width:28rem;color:var(--muted);font-size:.875rem;line-height:1.5}
-</style>
-</head>
-<body>
-<main>
-<h1>Under Maintenance</h1>
-<p>We are currently performing scheduled maintenance. We will be back shortly. Follow our Steam group for updates.</p>
-</main>
-</body>
-</html>
-`;
+export function maintenanceCopy(
+	status: DownStatus,
+	now: number = Date.now()
+): MaintenanceCopy {
+	return {
+		back: backLine(status.until, now),
+		detail: detailLine(status),
+		title: status.what ? apiDownTitle(status) : MAINTENANCE_TITLE,
+	};
+}
+
+/**
+ * The page every route answers with during maintenance (503), from the
+ * proxy (lib/status-html.ts says why it is not the prerendered page), built
+ * per request so a status file written during the cutover shows within the
+ * reader's 30 s cache. /maintenance is the shell-styled version.
+ */
+export function maintenancePageHtml(
+	status: DownStatus,
+	{ nonce, now }: { nonce?: string; now?: number } = {}
+): string {
+	const copy = maintenanceCopy(status, now);
+	return statusPageHtml({
+		description: copy.back,
+		detail: copy.detail,
+		nonce,
+		title: copy.title,
+	});
+}
+
+const ETA_KEY = ["MAINTENANCE", "ETA"].join("_");
+
+/**
+ * MAINTENANCE_ETA (ISO time, e.g. `2026-12-09T14:30:00+08:00`) as set on the
+ * running process: the fallback for the status file's `until`
+ * (lib/maintenance-status.ts). Empty when unset.
+ */
+export function maintenanceEta(
+	env: RuntimeEnv = process.env,
+	original: RuntimeEnv | undefined = env === process.env
+		? containerEnv()
+		: undefined
+): string {
+	return readRuntimeEnv(ETA_KEY, env, original);
+}
 
 /** Body of the 503 API answer (standard error shape). */
 export const MAINTENANCE_API_BODY = {

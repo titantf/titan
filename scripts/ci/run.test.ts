@@ -3,7 +3,6 @@
 // here: every executor is a fake.
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import type { QuarantineEntry, Step, StepResult, TestCase } from "./check";
 import {
 	allSteps,
 	checkQuarantine,
@@ -11,13 +10,17 @@ import {
 	judgeTestStep,
 	parseJunit,
 	QUARANTINE_FILE,
+	type QuarantineEntry,
 	quarantineEntries,
 	readQuarantine,
 	runSteps,
+	type Step,
+	type StepResult,
 	selectSteps,
 	slowest,
 	statusOf,
 	summary,
+	type TestCase,
 } from "./check";
 
 const ROOT = join(import.meta.dir, "..", "..");
@@ -26,9 +29,9 @@ const STEPS = allSteps({}, [
 	{ dir: "apps/web", name: "web" },
 ]);
 const quiet = () => undefined;
-const LINT_ROW = /lint\s+pass\s+1\.2s\s+0/u;
-const TYPES_ROW = /types\s+fail\s+1m01s\s+1/u;
-const HYGIENE_ROW = /hygiene\s+skipped\s+-\s+-/u;
+const LINT_ROW = /lint\s+pass\s+1\.2s\s+0/;
+const TYPES_ROW = /types\s+fail\s+1m01s\s+1/;
+const HYGIENE_ROW = /hygiene\s+skipped\s+-\s+-/;
 
 describe("runSteps, summary and exit code", () => {
 	const fake = (codes: Record<string, number>) => (step: Step) =>

@@ -5,23 +5,21 @@
 
 import { figures, isFigureName } from "./figures";
 
-const FENCE = /^\s*(?<marker>```|~~~)/u;
-const ATTRIBUTE =
-	/(?<name>\w+)=(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|\{(?<expression>[^}]*)\})/gu;
+const FENCE = /^\s*(```|~~~)/;
+const ATTRIBUTE = /(\w+)=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/g;
 
-const SITE_LINK =
-	/<SiteLink\s+(?<attrs>[^>]*?)(?:\/>|>(?<text>[\s\S]*?)<\/SiteLink>)/gu;
-const CARD_SELF_CLOSING = /^(?<indent>\s*)<Card\s+(?<attrs>[^>]*?)\/>\s*$/u;
-const FIGURE = /^\s*<Figure\s+(?<attrs>[^>]*?)\/>\s*$/u;
-const ALT_BRACKET = /[[\]]/gu;
-const CALLOUT_OPEN = /^\s*<Callout(?<attrs>\s[^>]*)?>\s*$/u;
-const CALLOUT_CLOSE = /^\s*<\/Callout>\s*$/u;
-const TITLED_OPEN = /^\s*<(?<tag>Accordion|Card)\s+(?<attrs>[^>]*)>\s*$/u;
-const TAB_OPEN = /^\s*<Tab\s+(?<attrs>[^>]*)>\s*$/u;
+const SITE_LINK = /<SiteLink\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/SiteLink>)/g;
+const CARD_SELF_CLOSING = /^(\s*)<Card\s+([^>]*?)\/>\s*$/;
+const FIGURE = /^\s*<Figure\s+([^>]*?)\/>\s*$/;
+const ALT_BRACKET = /[[\]]/g;
+const CALLOUT_OPEN = /^\s*<Callout(\s[^>]*)?>\s*$/;
+const CALLOUT_CLOSE = /^\s*<\/Callout>\s*$/;
+const TITLED_OPEN = /^\s*<(Accordion|Card)\s+([^>]*)>\s*$/;
+const TAB_OPEN = /^\s*<Tab\s+([^>]*)>\s*$/;
 const DROPPED_LINE =
-	/^\s*<\/?(?:Steps|Step|Tabs|Accordions|Cards)(?:\s[^>]*)?>\s*$|^\s*<\/(?:Tab|Accordion|Card)>\s*$/u;
-const BLANK_RUNS = /\n{3,}/gu;
-const LEADING_INDENT = /^\s*/u;
+	/^\s*<\/?(Steps|Step|Tabs|Accordions|Cards)(\s[^>]*)?>\s*$|^\s*<\/(Tab|Accordion|Card)>\s*$/;
+const BLANK_RUNS = /\n{3,}/g;
+const LEADING_INDENT = /^\s*/;
 
 function attributes(source: string): Partial<Record<string, string>> {
 	const out: Partial<Record<string, string>> = {};

@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import type { Dock, DockAction } from "./mini-chat-dock";
-import { nextDock, parseChannel, parseDock } from "./mini-chat-dock";
+
+import {
+	type Dock,
+	type DockAction,
+	nextDock,
+	parseChannel,
+	parseDock,
+} from "./mini-chat-dock";
 
 describe("mini chat dock", () => {
 	test("reads what it stored, anything else is the side panel", () => {

@@ -8,18 +8,20 @@ import { ApiError, apiGet, apiGetPublicForPage } from "@/lib/api";
 import { getMe } from "@/lib/session";
 
 import { hexColor } from "./author-chip";
-import { ForumMobileNav } from "./forum-mobile-nav";
+import { ForumFeedSubNav, ForumMobileNav } from "./forum-mobile-nav";
 import { ForumNav } from "./forum-nav";
 import { ForumSearch } from "./forum-search";
 import { PinnedThreadCard } from "./thread-card";
 import { ThreadFeed } from "./thread-feed";
-import type {
-	Category,
-	ThreadFeed as Feed,
-	FeedPage,
-	ThreadListItem,
+import {
+	type Category,
+	FEED_LABELS,
+	type ThreadFeed as Feed,
+	type FeedPage,
+	SEARCH_MIN_LENGTH,
+	THREAD_FEEDS,
+	type ThreadListItem,
 } from "./types";
-import { FEED_LABELS, SEARCH_MIN_LENGTH, THREAD_FEEDS } from "./types";
 
 export type ForumSearchParams = Promise<
 	Record<string, string | string[] | undefined>
@@ -80,12 +82,12 @@ async function loadFeed(
 export function LiveBadge() {
 	return (
 		<span
-			className="text-muted-foreground inline-flex items-center gap-1.5 text-xs"
+			className="inline-flex items-center gap-1.5 text-muted-foreground text-xs"
 			title="This feed automatically refreshes"
 		>
 			<span className="relative flex size-2">
-				<span className="bg-success absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden" />
-				<span className="bg-success relative inline-flex size-2 rounded-full" />
+				<span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-75 motion-reduce:hidden" />
+				<span className="relative inline-flex size-2 rounded-full bg-success" />
 			</span>
 			Live Feed
 		</span>
@@ -98,7 +100,7 @@ function HeaderTitle({ category }: { category: Category | null }) {
 			{category ? (
 				<span
 					aria-hidden
-					className="bg-muted-foreground size-3 rounded-full"
+					className="size-3 rounded-full bg-muted-foreground"
 					style={{ backgroundColor: hexColor(category.color) }}
 				/>
 			) : null}
@@ -152,10 +154,14 @@ export async function ForumListPage({
 
 	return (
 		<PageContainer>
+			<ForumFeedSubNav
+				activeCategory={activeCategory}
+				activeFeed={activeFeed}
+			/>
 			<PageHeader
 				actions={
 					<a
-						className="text-muted-foreground hover:text-foreground inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm"
+						className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-muted-foreground text-sm hover:text-foreground"
 						href="/api/forum/rss"
 					>
 						<RssIcon className="size-4" />
@@ -165,11 +171,7 @@ export async function ForumListPage({
 				description={description}
 				title={<HeaderTitle category={category} />}
 			/>
-			<ForumMobileNav
-				activeCategory={activeCategory}
-				activeFeed={activeFeed}
-				categories={categories}
-			/>
+			<ForumMobileNav activeCategory={activeCategory} categories={categories} />
 			<div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
 				<aside className="hidden md:sticky md:top-16 md:block md:self-start">
 					<ForumNav
@@ -188,7 +190,7 @@ export async function ForumListPage({
 						</div>
 					) : null}
 					<div className="flex items-center justify-between">
-						<h2 className="text-sm font-medium">{FEED_LABELS[activeFeed]}</h2>
+						<h2 className="font-medium text-sm">{FEED_LABELS[activeFeed]}</h2>
 						{live ? <LiveBadge /> : null}
 					</div>
 					{feed === "search" ? (

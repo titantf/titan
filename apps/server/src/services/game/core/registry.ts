@@ -11,8 +11,12 @@
 //
 // `registerGameEventHandler` and `registerSnapshotContributor` are aliases with
 // the names used in the work-package brief.
-import type { GameEventDef, SectionName } from "@hype/game-contract";
-import { catalogue, isSectionName } from "@hype/game-contract";
+import {
+	catalogue,
+	type GameEventDef,
+	isSectionName,
+	type SectionName,
+} from "@hype/game-contract";
 import type { z } from "zod";
 
 import type { RewardKernel } from "./rewards";
@@ -210,7 +214,18 @@ export interface SectionLoadCtx {
 	userId: ObjectId | null;
 }
 
+/**
+ * A fixed body for a server that cannot use the section at all (for example a
+ * casino section on a server without the `casino` capability), or `undefined`
+ * to load it normally. A fixed body is served to that server on every tier,
+ * private or not and without the player's presence, and must not depend on
+ * the player: it is what lets the plugin tell "not on this server" from "not
+ * allowed" (a private section a server may not read is simply missing).
+ */
+export type SectionFixedFor = (server: GameServerCtx) => unknown;
+
 export interface RegisteredSection {
+	fixedFor?: SectionFixedFor;
 	load: (ctx: SectionLoadCtx) => Promise<unknown>;
 	name: SectionName;
 	schema: z.ZodType;
@@ -223,6 +238,7 @@ const sections = new Map<string, RegisteredSection>();
 export function registerSnapshotSection(
 	name: SectionName,
 	provider: {
+		fixedFor?: SectionFixedFor;
 		load: (ctx: SectionLoadCtx) => Promise<unknown>;
 		schema?: z.ZodType;
 		visibility?: "public" | "private";
@@ -245,6 +261,7 @@ export function registerSnapshotSection(
 		);
 	}
 	sections.set(name, {
+		...(provider.fixedFor ? { fixedFor: provider.fixedFor } : {}),
 		load: provider.load,
 		name,
 		schema: provider.schema ?? def.schema,

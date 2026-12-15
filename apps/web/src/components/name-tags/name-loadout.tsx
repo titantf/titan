@@ -4,8 +4,7 @@ import type { InventoryRow, LoadoutSlotView } from "@hype/contracts/inventory";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import {
 	INVENTORY_KEY,
@@ -17,8 +16,12 @@ import { api } from "@/lib/api-client";
 
 import { NameCard } from "./name-card";
 import { dyesOfSlots, sameValue } from "./name-fit";
-import type { NameSlot, NameSlots, SlotValue } from "./types";
-import { NAME_TAG_SLOT } from "./types";
+import {
+	NAME_TAG_SLOT,
+	type NameSlot,
+	type NameSlots,
+	type SlotValue,
+} from "./types";
 
 /* The tag picker is a dialog: a chunk of its own, loaded on first open. */
 const NameTagPicker = dynamic(

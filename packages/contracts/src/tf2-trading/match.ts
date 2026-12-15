@@ -1,5 +1,4 @@
-import type { ItemSpec } from "./item-spec";
-import { SPEC_ATTRIBUTES } from "./item-spec";
+import { type ItemSpec, SPEC_ATTRIBUTES } from "./item-spec";
 
 /**
  * The one matcher of the trading domain: does `candidate` satisfy

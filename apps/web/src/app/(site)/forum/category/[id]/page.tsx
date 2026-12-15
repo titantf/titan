@@ -1,7 +1,10 @@
 // Legacy forum.php?category=<id> (forum/category/<id>): feeds filtered by tag.
 import type { Metadata } from "next";
-import type { ForumSearchParams } from "@/components/forum/forum-list-page";
-import { ForumListPage } from "@/components/forum/forum-list-page";
+
+import {
+	ForumListPage,
+	type ForumSearchParams,
+} from "@/components/forum/forum-list-page";
 import type { Category } from "@/components/forum/types";
 import { apiGetPublic } from "@/lib/api";
 

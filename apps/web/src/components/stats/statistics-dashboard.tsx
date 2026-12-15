@@ -20,6 +20,7 @@ import { MassDisconnects } from "./mass-disconnects";
 import { hasPlayerCounts } from "./series-data";
 import { EmptyPanel, RangePanels } from "./series-panels";
 import { ServerSessions } from "./server-sessions";
+import { statNum } from "./stat-num";
 import { Section, StatGrid, StatTile } from "./stat-tile";
 
 const WINDOW_LABELS: Record<keyof WindowCounts, string> = {
@@ -47,7 +48,7 @@ function WindowTiles({
 				<StatTile
 					key={w}
 					label={`${prefix} ${WINDOW_LABELS[w]}`}
-					value={fmt(counts[w])}
+					value={statNum(counts[w])}
 				/>
 			))}
 		</>
@@ -137,7 +138,7 @@ function Overview({ o }: { o: StatisticsData["overview"] }) {
 								? `+ ${o.donations.otherCurrencies.map((d) => `${d.currency} ${fmt2(d.amount)}`).join(", ")}`
 								: undefined
 						}
-						label={`Donations received (${o.donations?.currency ?? "SGD"})`}
+						label={`Titan+ payments received (${o.donations?.currency ?? "SGD"})`}
 						value={fmt2(o.others.donationsReceived)}
 					/>
 					{tile("Coupons claimed", o.others.couponsClaimed)}
@@ -184,11 +185,11 @@ function Players({ p }: { p: StatisticsData["players"] }) {
 		<div className="space-y-6">
 			<div className="grid gap-4 lg:grid-cols-2">
 				<div className="rounded-lg border p-3">
-					<div className="mb-2 text-xs font-medium">Daily peak, all time</div>
+					<div className="mb-2 font-medium text-xs">Daily peak, all time</div>
 					<AreaChart data={p.daily} series={both} title="Daily peak" />
 				</div>
 				<div className="rounded-lg border p-3">
-					<div className="mb-2 text-xs font-medium">Last 24 hours</div>
+					<div className="mb-2 font-medium text-xs">Last 24 hours</div>
 					<AreaChart
 						data={p.last24h}
 						formatLabel={(l) => (l ? formatDateTime(l) : "")}

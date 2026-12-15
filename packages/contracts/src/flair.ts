@@ -100,6 +100,8 @@ export const flairSourceSchema = z.discriminatedUnion("kind", [
 	z.object({ count: z.number(), kind: z.literal("contract") }),
 	z.object({ kind: z.literal("season"), label: z.string() }),
 	z.object({ kind: z.literal("birthday"), year: z.number() }),
+	// Given by a site event (Defeat the 7 Legends), never sold.
+	z.object({ kind: z.literal("event"), label: z.string() }),
 	z.object({ kind: z.literal("legacy") }),
 ]);
 

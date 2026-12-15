@@ -1,8 +1,10 @@
 "use client";
 
 import type { ItemKindId } from "@hype/contracts/staff-item-kinds";
-import type { StaffItemValues } from "@hype/contracts/staff-item-registry";
-import { staffItemSalePrice } from "@hype/contracts/staff-item-registry";
+import {
+	type StaffItemValues,
+	staffItemSalePrice,
+} from "@hype/contracts/staff-item-registry";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { ShoppingCartIcon } from "lucide-react";
@@ -56,7 +58,7 @@ export function ItemPreviewPanel({
 									{priceLabel(salePrice, values.function)}
 								</div>
 							) : (
-								<p className="text-muted-foreground px-0.5 text-xs">
+								<p className="px-0.5 text-muted-foreground text-xs">
 									{retired
 										? "Retired: not in the shop."
 										: "Price 0: not in the shop."}
@@ -85,11 +87,12 @@ export function ItemPreviewPanel({
 					</figcaption>
 					<ItemTile
 						item={{ description, image, name, quality: values.quality }}
+						preview={false}
 						size="lg"
 						tooltip={false}
 					/>
 					{description ? (
-						<p className="text-muted-foreground text-xs whitespace-pre-line">
+						<p className="whitespace-pre-line text-muted-foreground text-xs">
 							{description}
 						</p>
 					) : null}

@@ -25,17 +25,17 @@ import { useInvalidateStakeItems } from "@/components/casino/stake-item-picker";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
+import { Credits } from "@/components/core/num";
 import { QueryError } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
-import { formatCredits } from "@/lib/format";
+import { formatCredits, formatCreditsFull } from "@/lib/format";
 import { JACKPOT_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { ItemTile, Mono, PlayerChip } from "./bits";
 import { countdownState, shadeAt } from "./jackpot-lib";
-import type { DrawnRound } from "./jackpot-wheel";
-import { JackpotDraw, PotDonut } from "./jackpot-wheel";
+import { type DrawnRound, JackpotDraw, PotDonut } from "./jackpot-wheel";
 import { StakeItemDialog } from "./stake-item-dialog";
 import type {
 	JackpotCurrent,
@@ -95,7 +95,7 @@ function ParticipantRow({
 					aria-hidden="true"
 					className={cn(
 						"size-3 shrink-0 rounded-sm border",
-						mine && "outline-foreground outline-1 outline-offset-1"
+						mine && "outline-1 outline-foreground outline-offset-1"
 					)}
 					data-slice-swatch={index}
 					style={{ background: shadeAt(index) }}
@@ -110,10 +110,10 @@ function ParticipantRow({
 			<div className="text-right sm:w-36">
 				<p className="flex items-center justify-end gap-1 font-mono tabular-nums">
 					<CreditsIcon className="size-4" />
-					{formatCredits(p.deposit)}
+					<Credits cents={p.deposit} />
 				</p>
 				<p
-					className="text-muted-foreground font-mono text-xs tabular-nums"
+					className="font-mono text-muted-foreground text-xs tabular-nums"
 					title={`Tickets ${p.tickets.from}–${p.tickets.to}`}
 				>
 					{p.chance.toFixed(2)}%
@@ -230,9 +230,13 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 			<div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
 				<Card>
 					<CardContent className="flex flex-col items-center gap-3 text-center">
-						<p className="flex items-center gap-2.5 font-mono text-3xl font-semibold tabular-nums">
+						<p className="flex items-center gap-2.5 font-mono font-semibold text-3xl tabular-nums">
 							<Coin3D size={30} />
-							<RollingNumber format={formatCredits} value={round.sum} />
+							<RollingNumber
+								format={formatCredits}
+								full={formatCreditsFull}
+								value={round.sum}
+							/>
 							<span className="sr-only"> credits</span>
 						</p>
 						<div
@@ -243,7 +247,7 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 								aria-label="Pot items"
 								value={(round.itemCount / round.maxItems) * 100}
 							/>
-							<p className="text-muted-foreground flex items-center justify-center gap-1 font-mono text-xs tabular-nums">
+							<p className="flex items-center justify-center gap-1 font-mono text-muted-foreground text-xs tabular-nums">
 								{round.itemCount}/{round.maxItems} items ·{" "}
 								<DrawStatus
 									done={countdown.done}
@@ -259,7 +263,7 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 							viewerId={viewerId}
 						/>
 						<div
-							className="text-muted-foreground w-full space-y-1 text-left text-xs"
+							className="w-full space-y-1 text-left text-muted-foreground text-xs"
 							title="Generated at the start of every round to verify its integrity"
 						>
 							<p>
@@ -273,7 +277,7 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 				</Card>
 
 				<Card className="gap-0 py-0">
-					<CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b py-3">
+					<CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 py-3">
 						<div>
 							<CardTitle className="text-sm">
 								Super Jackpot #{round.round}

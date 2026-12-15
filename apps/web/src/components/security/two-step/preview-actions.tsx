@@ -1,13 +1,17 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import { Credits } from "@/components/core/num";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import type { CodeGate } from "./code-gate";
-import type { CodeCheck, ProtectionChoices } from "./protection";
-import { needsCode } from "./protection";
+import {
+	type CodeCheck,
+	needsCode,
+	type ProtectionChoices,
+} from "./protection";
 import { SAMPLE_SALE } from "./sample-two-step";
 import type { VerifyFailure, VerifyRequest } from "./types";
 
@@ -20,7 +24,7 @@ const REASON_NOTE: Record<string, string> = {
 
 function SaleSummary({ price }: { price: number }) {
 	return (
-		<div className="bg-tint flex items-center gap-3 rounded-xl p-3">
+		<div className="flex items-center gap-3 rounded-xl bg-tint p-3">
 			<span
 				className="item-frame flex size-14 shrink-0 items-center justify-center overflow-hidden"
 				{...itemFrame(SAMPLE_SALE.quality)}
@@ -29,16 +33,17 @@ function SaleSummary({ price }: { price: number }) {
 					alt={SAMPLE_SALE.name}
 					className="p-1"
 					image={SAMPLE_SALE.image}
+					preview={false}
 					quality={SAMPLE_SALE.quality}
 					size={56}
 				/>
 			</span>
 			<div className="min-w-0 flex-1 space-y-0.5">
-				<p className="truncate text-sm font-medium">{SAMPLE_SALE.name}</p>
+				<p className="truncate font-medium text-sm">{SAMPLE_SALE.name}</p>
 				<QualityTag quality={SAMPLE_SALE.quality} />
 			</div>
-			<p className="font-display text-2xl font-extrabold tabular-nums">
-				{formatCredits(price)}
+			<p className="font-display font-extrabold text-2xl tabular-nums">
+				<Credits cents={price} />
 			</p>
 		</div>
 	);
@@ -111,10 +116,10 @@ export function PreviewActions({
 	return (
 		<section
 			aria-labelledby="sample-actions-title"
-			className="bg-card space-y-4 rounded-xl p-4 sm:p-5"
+			className="space-y-4 rounded-xl bg-card p-4 sm:p-5"
 		>
 			<div className="space-y-1">
-				<h2 className="text-base font-semibold" id="sample-actions-title">
+				<h2 className="font-semibold text-base" id="sample-actions-title">
 					Sell on the market
 				</h2>
 				<p className="text-muted-foreground text-sm">
@@ -131,10 +136,10 @@ export function PreviewActions({
 						)
 					}
 				>
-					List for {formatCredits(SAMPLE_SALE.price)}
+					List for <Credits cents={SAMPLE_SALE.price} />
 				</Button>
 				<Button onClick={() => sell(400, 400)} variant="outline">
-					List a {formatCredits(400)} item
+					List a <Credits cents={400} /> item
 				</Button>
 				<Button
 					onClick={() =>

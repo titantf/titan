@@ -5,8 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
+import { ApiDownScreen } from "@/components/core/api-down-screen";
 import { StatusScreen } from "@/components/core/status-screen";
 import { ApiError } from "@/lib/api-client";
+import { isApiDownError } from "@/lib/api-down";
 import { reportClientError } from "@/lib/client-errors";
 import { useBoundaryRetry } from "@/lib/use-boundary-retry";
 
@@ -15,7 +17,10 @@ import { useBoundaryRetry } from "@/lib/use-boundary-retry";
  * digest survives in production), so server pages translate 401/403/404
  * themselves (`apiGetForPage`, `notFound()`); this boundary is the generic
  * "something broke" state with a retry. Client-side ApiErrors keep their
- * status.
+ * status. An error that means the API is down (lib/api-down.ts: the server
+ * fetch helper's digest, a gateway 502/503/504, a network failure) is not a
+ * bug: it shows the API-down screen, without a ref, and reloads when the API
+ * is back.
  */
 export default function SiteError({
 	error,
@@ -28,10 +33,17 @@ export default function SiteError({
 }) {
 	const tryAgain = useBoundaryRetry(reset, retry);
 	const pathname = usePathname();
+	const apiDown = isApiDownError(error);
 	useEffect(() => {
 		console.error(error);
-		reportClientError(error, pathname);
-	}, [error, pathname]);
+		// The intake is behind the same API: nothing to report to.
+		if (!apiDown) {
+			reportClientError(error, pathname);
+		}
+	}, [apiDown, error, pathname]);
+	if (apiDown) {
+		return <ApiDownScreen errorBoundary="site" />;
+	}
 	const status = error instanceof ApiError ? error.status : null;
 	const ref = error instanceof ApiError ? error.requestId : undefined;
 	if (status === 401) {

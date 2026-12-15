@@ -16,7 +16,6 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction } from "../admin/logs";
-import type { StaffModerator } from "../staff-content/shared";
 import {
 	alreadyRemoved,
 	assertCanModerateAuthor,
@@ -24,14 +23,17 @@ import {
 	assertRestorable,
 	authorRole,
 	StaffContentError,
+	type StaffModerator,
 } from "../staff-content/shared";
 import { deleteComment } from "./comments";
 import { commentNotFound, threadNotFound } from "./errors";
 import type { ObjectId } from "./mongo";
-import type { Viewer } from "./shared";
-import { findThread, resolveTagIds } from "./shared";
-import type { ReplyDoc } from "./staff-lists";
-import { getStaffReplyRow, getStaffThreadRow } from "./staff-lists";
+import { findThread, resolveTagIds, type Viewer } from "./shared";
+import {
+	getStaffReplyRow,
+	getStaffThreadRow,
+	type ReplyDoc,
+} from "./staff-lists";
 import { deleteThread } from "./threads";
 
 const viewerOf = (actor: StaffModerator): Viewer => ({

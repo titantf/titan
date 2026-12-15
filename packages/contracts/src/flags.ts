@@ -6,8 +6,7 @@
 import { z } from "zod";
 
 import type { FeatureSwitches } from "./feature-switches";
-import type { FeatureFlagKey } from "./flag-registry";
-import { FEATURE_FLAG_KEYS } from "./flag-registry";
+import { FEATURE_FLAG_KEYS, type FeatureFlagKey } from "./flag-registry";
 
 export {
 	type AdminFeatureFlag,

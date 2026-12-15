@@ -10,7 +10,7 @@ export interface WriteOptions {
 	newline?: string;
 }
 
-const ESCAPED = /[\\"\n\t]/gu;
+const ESCAPED = /[\\"\n\t]/g;
 const ESCAPE_OF: Record<string, string> = {
 	'"': '\\"',
 	"\\": "\\\\",

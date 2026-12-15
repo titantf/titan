@@ -8,8 +8,8 @@ import type { BanStatus } from "@/components/core/types";
 import { apiGetOrNull } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 
-const STEAM_ID64_RE = /^\d{17}$/u;
-const BAN_TOKEN_RE = /^\d{17}\.\d{1,12}\.[A-Za-z0-9_-]{43}$/u;
+const STEAM_ID64_RE = /^\d{17}$/;
+const BAN_TOKEN_RE = /^\d{17}\.\d{1,12}\.[A-Za-z0-9_-]{43}$/;
 
 export const metadata: Metadata = { title: "Banned" };
 
@@ -56,7 +56,7 @@ export default async function BannedPage({
 						{ban.reason ?? "This account is banned from the website."}{" "}
 						<span className="font-mono text-xs">(ID {ban.id})</span>
 					</p>
-					<p className="text-destructive font-medium">
+					<p className="font-medium text-destructive">
 						{ban.permanent || !ban.expiresAt
 							? "Permanent Ban"
 							: `Expires ${formatDateTime(ban.expiresAt)}`}
@@ -69,7 +69,7 @@ export default async function BannedPage({
 						.
 					</p>
 					{token ? (
-						<BanAppealForm appeal={status.appeal ?? null} token={token} />
+						<BanAppealForm appeal={status?.appeal ?? null} token={token} />
 					) : (
 						<p>
 							To appeal, sign in with Steam: the refused sign-in brings you back

@@ -25,15 +25,15 @@ const out = join(import.meta.dir, "served-manifest.json");
 
 /** /assets/tf folders whose files only an index names. */
 const TF_BY_INDEX = [
-	/^icons\//u,
-	/^skins\/models\//u,
-	/^models\/(?:player|weapons|workshop|workshop_partner)\//u,
-	/^maps\/(?:sky|light)\//u,
+	/^icons\//,
+	/^skins\/models\//,
+	/^models\/(player|weapons|workshop|workshop_partner)\//,
+	/^maps\/(sky|light)\//,
 ];
 /** The tools' own run reports, which the site never asks for. */
-const TF_TOOL_FILES = /(?:^|\/)manifest\.json$/u;
+const TF_TOOL_FILES = /(^|\/)manifest\.json$/;
 /** /assets/tf2: each conversion's models and manifest, and its effect files. */
-const TF2_NAMED = /^[\w-]+\/(?:[\w.-]+\.glb|manifest\.json|fx\/\d+\.json)$/u;
+const TF2_NAMED = /^[\w-]+\/([\w.-]+\.glb|manifest\.json|fx\/\d+\.json)$/;
 
 function walk(root: string, dir = root): string[] {
 	const files: string[] = [];

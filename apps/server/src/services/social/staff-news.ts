@@ -3,6 +3,7 @@
 // the editors (`updateBlog` / `updatePatch`) with the stored text, so a first
 // publish sets the date, creates the feed post and announces exactly as a
 // full edit does. There is no delete: unpublishing takes a post down.
+
 import type {
 	StaffPostCounts,
 	StaffPostFilter,
@@ -14,11 +15,11 @@ import type {
 	StaffPostStateResult,
 } from "@hype/contracts/staff-events-news";
 import { BlogPostModel, PatchModel, ProfileModel } from "@hype/db";
-import type { PageParams } from "@hype/db/lib/pagination";
-import { pageResult } from "@hype/db/lib/pagination";
+import { isoOrNull } from "@hype/db/lib/created-at";
+import { type PageParams, pageResult } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
-import type { StaffActor } from "../admin/logs";
-import { logStaffAction } from "../admin/logs";
+
+import { logStaffAction, type StaffActor } from "../admin/logs";
 import { updateBlog } from "./blog";
 import { validId } from "./content-common";
 import { socialNotFound } from "./errors";
@@ -54,8 +55,6 @@ const modelOf = (kind: StaffPostKind) =>
 		? BlogPostModel
 		: PatchModel) as unknown as typeof BlogPostModel;
 
-const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
-
 async function authorNames(docs: PostDoc[]): Promise<Map<string, string>> {
 	const ids = [
 		...new Set(docs.filter((d) => d.authorId).map((d) => String(d.authorId))),
@@ -88,11 +87,11 @@ function toRow(
 		id,
 		...(kind === "patches" ? { number: doc.number ?? "" } : {}),
 		pinned: Boolean(doc.pinned),
-		publishedAt: iso(doc.publishedAt),
+		publishedAt: isoOrNull(doc.publishedAt),
 		publishedBefore: Boolean(doc.feedPostId),
 		state: doc.visible ? "published" : "draft",
 		title: doc.title ?? "",
-		updatedAt: iso(doc.updatedAt),
+		updatedAt: isoOrNull(doc.updatedAt),
 		viewCount: doc.viewCount ?? 0,
 	};
 }

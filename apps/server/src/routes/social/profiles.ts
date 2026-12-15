@@ -2,6 +2,10 @@
 // post_profile_comment.php). Profile timelines use GET /feed?author=.
 
 import {
+	type PlayerLevelsResponse,
+	playerLevelsResponseSchema,
+} from "@hype/contracts/player-levels";
+import {
 	analysisQuerySchema,
 	contentBodySchema,
 	PROFILE_COMMENT_MAX_LENGTH,
@@ -9,8 +13,9 @@ import {
 import { cursorQuerySchema, pageQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
 import {
+	type AppEnv,
+	cacheFor,
 	currentProfile,
 	forbidden,
 	notFound,
@@ -24,6 +29,7 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
 import { searchProfiles } from "../../services/social/directory";
+import { playerLevelsFor } from "../../services/social/player-levels";
 import { profileActivity } from "../../services/social/profile-activity";
 import {
 	listSessions,
@@ -46,7 +52,7 @@ import {
 } from "../../services/social/wall";
 import { actorOf, viewerOf } from "./context";
 
-const STEAMID64_RE = /^\d{17}$/u;
+const STEAMID64_RE = /^\d{17}$/;
 
 const steamIdParam = z.object({
 	steamId: z.string().regex(STEAMID64_RE, "Invalid SteamID64"),
@@ -95,6 +101,31 @@ export const profileRoutes = new Hono<AppEnv>()
 	/** GET /profiles/:steamId → profile view (or { viewable: false } when private). */
 	.get("/:steamId", validate("param", steamIdParam), async (c) =>
 		c.json(await getProfileView(c.req.valid("param").steamId, viewerOf(c)))
+	)
+	/** GET /profiles/:steamId/levels → career, season, collector and battle pass levels. */
+	.get(
+		"/:steamId/levels",
+		describe({
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: playerLevelsResponseSchema,
+			summary:
+				"A player's levels: career, season, item and card collector, battle pass (null: none; a private profile shows only the career level, except to its owner and staff)",
+			tags: ["social"],
+		}),
+		validate("param", steamIdParam),
+		async (c) => {
+			const res = await playerLevelsFor(
+				c.req.valid("param").steamId,
+				viewerOf(c)
+			);
+			// A private profile or inventory answers per viewer: it keeps the
+			// API's default `private, no-store`.
+			if (res.shared) {
+				cacheFor(c, 60, { staleWhileRevalidate: 300 });
+			}
+			const body: PlayerLevelsResponse = res.body;
+			return c.json(body);
+		}
 	)
 	/** GET /profiles/:steamId/comments?cursor&limit (load_profile_comments.php). */
 	.get(

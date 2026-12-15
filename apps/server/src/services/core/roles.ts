@@ -1,5 +1,4 @@
-import type { Role } from "@hype/auth";
-import { hasRole, highestRole } from "@hype/auth";
+import { hasRole, highestRole, type Role } from "@hype/auth";
 import { ProfileModel, RoleGrantModel, UserModel } from "@hype/db";
 
 /** Split a SourceMod flag string "abc:80" → { flags: "abc", immunity: 80 }. */
@@ -7,7 +6,7 @@ export function parseFlags(raw: string): { flags: string; immunity: number } {
 	const [letters = "", immunity = "0"] = raw.trim().split(":");
 	const value = Number.parseInt(immunity, 10);
 	return {
-		flags: letters.replace(/[^a-z]/giu, "").toLowerCase(),
+		flags: letters.replace(/[^a-z]/gi, "").toLowerCase(),
 		immunity: Number.isFinite(value) && value > 0 ? value : 0,
 	};
 }
@@ -30,7 +29,7 @@ export function roleFromFlags(flags: string): Role {
 }
 
 /** Titan+ perks: 'r' or any staff flag (b/o/z). */
-const PLUS_FLAGS_RE = /[rboz]/u;
+const PLUS_FLAGS_RE = /[rboz]/;
 
 export const isPlusFlags = (flags: string): boolean =>
 	PLUS_FLAGS_RE.test(flags);

@@ -2,10 +2,10 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon } from "lucide-react";
-import type { CSSProperties } from "react";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
+import { Num } from "@/components/core/num";
 import {
 	seasonAt,
 	seasonColor,
@@ -13,7 +13,6 @@ import {
 } from "@/components/seasons/season-look";
 import {
 	formatCountdown,
-	formatNumber,
 	isComplete,
 	PASS_TIERS,
 	tierProgress,
@@ -132,11 +131,13 @@ export function PassHero({
 					<>
 						<div className="bp-xp-line">
 							<span>
-								<strong>{formatNumber(xpToNext(pass))} XP</strong> to tier{" "}
-								{pass.tier + 1}
+								<strong>
+									<Num value={xpToNext(pass)} /> XP
+								</strong>{" "}
+								to tier {pass.tier + 1}
 							</span>
 							<span className="bp-xp-count">
-								{formatNumber(pass.xpIntoTier)} / {formatNumber(pass.xpPerTier)}{" "}
+								<Num value={pass.xpIntoTier} /> / <Num value={pass.xpPerTier} />{" "}
 								XP
 							</span>
 						</div>
@@ -190,7 +191,7 @@ function BuyButton({
 				<span className="bp-buy-label">{busy ? "Buying" : "Get premium"}</span>
 				<span className="bp-buy-price">
 					<CreditsIcon />
-					{formatNumber(pass.premiumPriceCredits)}
+					<Num value={pass.premiumPriceCredits} />
 					<span className="sr-only"> credits</span>
 				</span>
 			</button>

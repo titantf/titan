@@ -1,21 +1,25 @@
 "use client";
 
 import type { BrowseFacet, BrowsePage } from "@hype/contracts/market-browse";
-import type { BrowseSort } from "@hype/contracts/market-browse-limits";
 import {
 	BROWSE_MODES,
 	BROWSE_SORTS,
+	type BrowseSort,
 } from "@hype/contracts/market-browse-limits";
 import { Input } from "@hype/ui/components/input";
 import { NativeSelect } from "@hype/ui/components/native-select";
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import { isSubmitEnter } from "@/lib/keys";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
-import type { MarketFilters } from "./filters";
-import { MODE_LABELS, priceCents, SORT_LABELS } from "./filters";
+
+import {
+	type MarketFilters,
+	MODE_LABELS,
+	priceCents,
+	SORT_LABELS,
+} from "./filters";
 
 export interface FilterControlsProps {
 	/** Types and qualities on the market now; undefined while the list loads. */
@@ -43,7 +47,7 @@ function Field({
 		<div className={cn("min-w-0 space-y-1", className)}>
 			{htmlFor ? (
 				<label
-					className="text-muted-foreground block text-xs"
+					className="block text-muted-foreground text-xs"
 					htmlFor={htmlFor}
 				>
 					{label}
@@ -264,9 +268,9 @@ export function FilterControls({
 						</Chip>
 					</div>
 				) : (
-					<p className="text-muted-foreground flex h-8 items-center text-sm">
+					<p className="flex h-8 items-center text-muted-foreground text-sm">
 						<a
-							className="text-foreground font-medium underline-offset-4 hover:underline"
+							className="font-medium text-foreground underline-offset-4 hover:underline"
 							href={steamSignInUrl("/market")}
 						>
 							Sign in

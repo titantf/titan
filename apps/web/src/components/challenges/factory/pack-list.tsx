@@ -5,11 +5,16 @@ import { Switch } from "@hype/ui/components/switch";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { formatUtcDateTime } from "@/lib/utc";
 import type { FactoryOptions } from "../types";
 import { errorMessage } from "../utils";
 
+import { packLine } from "./pack-line";
 import { OPTIONS_KEY } from "./shared";
+
+function PackDetails({ pack }: { pack: FactoryOptions["sets"][number] }) {
+	const line = packLine(pack);
+	return line ? <p className="text-muted-foreground text-xs">{line}</p> : null;
+}
 
 export function PackList({ options }: { options: FactoryOptions }) {
 	const queryClient = useQueryClient();
@@ -27,19 +32,13 @@ export function PackList({ options }: { options: FactoryOptions }) {
 			{options.sets.map((s) => (
 				<li className="flex items-center gap-3 px-3 py-2" key={s.id}>
 					<div className="min-w-0 flex-1">
-						<p className="truncate text-sm font-medium">
+						<p className="truncate font-medium text-sm">
 							{s.name}{" "}
 							<span className="text-muted-foreground text-xs">
 								{s.categoryName}
 							</span>
 						</p>
-						<p className="text-muted-foreground text-xs">
-							Unlocks {formatUtcDateTime(s.unlockAt)}
-							{s.expiresAt
-								? ` · expires ${formatUtcDateTime(s.expiresAt)}`
-								: ""}
-							{s.uses > 0 ? ` · ${s.usesRemaining}/${s.uses} uses left` : ""}
-						</p>
+						<PackDetails pack={s} />
 					</div>
 					{s.code ? (
 						<Badge className="font-mono" variant="outline">

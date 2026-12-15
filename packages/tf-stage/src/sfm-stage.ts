@@ -14,21 +14,23 @@
 
 import type { Actor } from "./actor";
 import { createBackdrop } from "./backdrop";
-import type { Shot, Vec3 } from "./camera";
-import { clearShot, resolvePath } from "./camera";
-import type { Cast, CastChange } from "./cast";
-import { buildCast, castFocus } from "./cast";
+import { clearShot, resolvePath, type Shot, type Vec3 } from "./camera";
+import { buildCast, type Cast, type CastChange, castFocus } from "./cast";
 import { createClipLibrary } from "./clips";
-import type { ClipOptions } from "./export";
-import { exportGif, exportStill, exportVideo } from "./export";
+import {
+	type ClipOptions,
+	exportGif,
+	exportStill,
+	exportVideo,
+} from "./export";
+import { keepInFrame, reframes } from "./framing";
 import { createLookRenderer } from "./look";
 import { createMapSet } from "./map-set";
 import { fetchMaps } from "./maps";
 import { floorPoint, pickActor } from "./picking";
 import { shadowTexture } from "./room";
 import { placeMerc, setMercGaze, setShot } from "./scene-edit";
-import type { SceneDoc, SceneInput } from "./scene-schema";
-import { parseScene } from "./scene-schema";
+import { parseScene, type SceneDoc, type SceneInput } from "./scene-schema";
 import type {
 	SceneClipOptions,
 	SceneLoad,
@@ -63,7 +65,7 @@ export async function createSfmStage(
 	const library = createClipLibrary(base, core.load, core.classModel);
 	const blob = shadowTexture(THREE);
 	const backdrop = createBackdrop(kit, scene, () => view.touch());
-	const mapSet = createMapSet(kit, scene, core.load, base);
+	const mapSet = createMapSet(kit, scene, core.loadMap, base);
 
 	let shown: SceneDoc | null = null;
 	let cast: Cast | null = null;
@@ -274,6 +276,21 @@ export async function createSfmStage(
 		return [x, y + focus.height * 0.55, z];
 	}
 
+	/** Slides the work camera, the least it can, to keep the heads of the
+	 * merc (or the whole cast) in shot through their clips. */
+	function keepHeads(id: string | null) {
+		const now = view.shot(clock);
+		const { head } = castFocus(id === null ? actors() : [needActor(id)]);
+		if (!(now && head?.length)) {
+			return;
+		}
+		const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight) || 1;
+		const kept = keepInFrame(now, head, aspect);
+		if (kept.target.some((value, axis) => value !== now.target[axis])) {
+			view.move({ lookAt: kept.target }, clock);
+		}
+	}
+
 	function select(id: string | null) {
 		selected = id === null ? null : needActor(id).merc.id;
 		view.ring.ring(id === null ? null : needActor(id));
@@ -336,6 +353,9 @@ export async function createSfmStage(
 				focus === undefined ? move : { ...move, lookAt: focusPoint(focus) },
 				clock
 			);
+			if (reframes(move) || focus !== undefined) {
+				keepHeads(focus ?? null);
+			}
 		},
 		pause() {
 			playing = false;

@@ -1,6 +1,7 @@
 import { shelfSlots, UNLOCKS } from "@hype/contracts/guilds-rules";
 import { cn } from "@hype/ui/lib/utils";
 import { LockIcon } from "lucide-react";
+import { LevelNum } from "@/components/core/num";
 import { Panel } from "../parts";
 import type { Trophy } from "../types";
 import { TROPHY_NAMES, TrophyArt } from "./trophy-art";
@@ -42,11 +43,11 @@ export function TrophyShelf({
 						<div className={cn("flex h-20 items-end justify-center", PLANK)}>
 							<TrophyArt className="h-[70px] w-[60px]" kind={trophy.kind} />
 						</div>
-						<p className="mt-1.5 px-0.5 text-xs leading-tight font-semibold text-balance">
+						<p className="mt-1.5 text-balance px-0.5 font-semibold text-xs leading-tight">
 							<span className="sr-only">{TROPHY_NAMES[trophy.kind]}, </span>
 							{trophy.label}
 						</p>
-						<p className="text-muted-foreground mt-0.5 truncate px-0.5 text-[11px]">
+						<p className="mt-0.5 truncate px-0.5 text-[11px] text-muted-foreground">
 							{trophy.note}
 						</p>
 					</li>
@@ -61,7 +62,7 @@ export function TrophyShelf({
 						<div
 							className={cn("flex h-20 items-end justify-center pb-1", PLANK)}
 						>
-							<span className="border-foreground/25 h-12 w-10 rounded-md border border-dashed" />
+							<span className="h-12 w-10 rounded-md border border-foreground/25 border-dashed" />
 						</div>
 					</li>
 				))}
@@ -70,18 +71,18 @@ export function TrophyShelf({
 						<div
 							className={cn("flex h-20 items-end justify-center pb-1", PLANK)}
 						>
-							<span className="bg-tint-strong flex h-12 w-10 items-center justify-center rounded-md">
+							<span className="flex h-12 w-10 items-center justify-center rounded-md bg-tint-strong">
 								<LockIcon aria-hidden="true" className="size-3.5" />
 							</span>
 						</div>
-						<p className="text-muted-foreground mt-1.5 text-xs">
-							Level {more.level}
+						<p className="mt-1.5 text-muted-foreground text-xs">
+							Level <LevelNum value={more.level} />
 						</p>
 					</li>
 				) : null}
 			</ul>
 			{trophies.length === 0 ? (
-				<p className="text-muted-foreground mt-4 text-sm">
+				<p className="mt-4 text-muted-foreground text-sm">
 					Nothing yet. Beat a rival, reach gold on a contract or finish a week
 					in the top three.
 				</p>

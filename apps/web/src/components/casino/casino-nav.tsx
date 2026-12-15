@@ -1,36 +1,21 @@
 "use client";
 
-import { cn } from "@hype/ui/lib/utils";
-import type { Route } from "next";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { SubNav } from "@/components/site/sub-nav";
 
-/** Sub-navigation for a casino game (play / history / fair). */
+/** Sub-navigation for an arcade game (play / history / fair): the site's SubNav. */
 export function CasinoSubNav({
 	links,
 }: {
 	links: { href: string; label: string }[];
 }) {
-	const pathname = usePathname();
 	return (
-		<nav className="flex gap-1 border-b">
-			{links.map((link) => {
-				const active = pathname === link.href;
-				return (
-					<Link
-						className={cn(
-							"-mb-px border-b-2 px-3 py-2 text-sm transition-colors",
-							active
-								? "border-foreground text-foreground font-medium"
-								: "text-muted-foreground hover:text-foreground border-transparent"
-						)}
-						href={link.href as Route}
-						key={link.href}
-					>
-						{link.label}
-					</Link>
-				);
-			})}
-		</nav>
+		<SubNav
+			items={links.map((link) => ({
+				exact: true,
+				href: link.href,
+				title: link.label,
+			}))}
+			label="Game"
+		/>
 	);
 }

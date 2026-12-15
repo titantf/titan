@@ -24,8 +24,13 @@ import { toast } from "@/lib/toast";
 import { hexColor } from "./author-chip";
 import { MarkdownEditor } from "./markdown-editor";
 import { threadHref } from "./thread-card";
-import type { Category, CreateThreadResponse, DailyReward } from "./types";
-import { POLL_DURATION_OPTIONS, rewardMessage } from "./types";
+import {
+	type Category,
+	type CreateThreadResponse,
+	type DailyReward,
+	POLL_DURATION_OPTIONS,
+	rewardMessage,
+} from "./types";
 import { useForumViewer } from "./use-forum-viewer";
 
 const MAX_TAGS = 3;
@@ -275,10 +280,9 @@ export function ThreadForm({
 				{form.error("thread-content")}
 			</div>
 			<div className="space-y-1.5">
-				{/* biome-ignore lint/a11y/noLabelWithoutControl: caption for a group of tag toggle buttons, which has no labelable control */}
 				<Label>
 					Tags{" "}
-					<span className="text-muted-foreground font-normal">
+					<span className="font-normal text-muted-foreground">
 						({tagIds.length}/{MAX_TAGS})
 					</span>
 				</Label>
@@ -312,10 +316,10 @@ export function ThreadForm({
 					onOpenChange={setPollOpen}
 					open={pollOpen}
 				>
-					<CollapsibleTrigger className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium">
+					<CollapsibleTrigger className="flex w-full items-center gap-2 px-3 py-2.5 text-left font-medium text-sm">
 						<ListChecksIcon className="size-4" />
 						Poll
-						<span className="text-muted-foreground text-xs font-normal">
+						<span className="font-normal text-muted-foreground text-xs">
 							(optional)
 						</span>
 						<ChevronDownIcon

@@ -8,9 +8,9 @@ import { NativeSelect } from "@hype/ui/components/native-select";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
-import { MarkdownEditor } from "./markdown-editor";
 import { useSubmit } from "./use-submit";
 
 export function NewTicketForm({ groups }: { groups: TicketCategoryGroup[] }) {
@@ -98,7 +98,6 @@ export function NewTicketForm({ groups }: { groups: TicketCategoryGroup[] }) {
 							form.clear("ticket-message");
 						}}
 						placeholder="Please clearly describe the issue with great detail. You should include evidence where appropriate."
-						required
 						rows={11}
 						value={message}
 					/>

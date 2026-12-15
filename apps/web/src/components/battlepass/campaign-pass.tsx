@@ -1,0 +1,130 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import type {
+	BattlepassLevel,
+	CampaignSummary,
+} from "@/components/progression/types";
+import { headline, openingTier, tierState } from "./campaign-look";
+import { CampaignShowcase } from "./campaign-showcase";
+import { CampaignTrack } from "./campaign-track";
+import { showTierUp } from "./tier-up";
+
+/**
+ * The playable part of a campaign pass: the showcase of the picked reward on
+ * top (one fixed height, so picking another never moves the track), the
+ * track of every tier and every reward under it. Opens on the player's next tier
+ * (signed out, on the last tier) and plays the tier-up toast once when the
+ * player reached a new tier since this browser last saw the pass.
+ */
+export function CampaignPass({
+	campaign,
+	levels,
+	maxLevel,
+	reached,
+}: {
+	campaign: CampaignSummary;
+	/** The tiers shown (a search can hide some). */
+	levels: BattlepassLevel[];
+	maxLevel: number;
+	reached: number | null;
+}) {
+	const [selected, setSelected] = useState(() =>
+		openingTier(levels, reached, maxLevel)
+	);
+	const [picked, setPicked] = useState<string | null>(null);
+
+	// A new search can hide the picked tier: fall back to the nearest shown.
+	const level = useMemo(() => {
+		const found = levels.find((l) => l.level === selected);
+		if (found) {
+			return found;
+		}
+		const fallback = openingTier(levels, reached, maxLevel);
+		return levels.find((l) => l.level === fallback) ?? null;
+	}, [levels, selected, reached, maxLevel]);
+
+	useCampaignTierUp(campaign, levels, reached);
+
+	if (!level) {
+		return null;
+	}
+	const item =
+		level.items.find((i) => i.key === picked) ?? headline(level.items);
+	return (
+		<div className="bpc-pass">
+			{item ? (
+				<CampaignShowcase
+					item={item}
+					level={level}
+					onPick={setPicked}
+					reached={reached}
+					state={tierState(level.level, reached)}
+				/>
+			) : null}
+			<CampaignTrack
+				levels={levels}
+				maxLevel={maxLevel}
+				onSelect={(next, key) => {
+					setSelected(next);
+					setPicked(key);
+				}}
+				picked={item?.key ?? null}
+				reached={reached}
+				selected={level.level}
+			/>
+		</div>
+	);
+}
+
+const KEY = "titan-campaign-tier";
+
+/**
+ * Shows the tier-up toast (with its chime) when the player's tier on this
+ * pass went up since this browser last saw it. The first sighting only
+ * remembers the tier, so opening the page never plays a sound for old news.
+ */
+function useCampaignTierUp(
+	campaign: CampaignSummary,
+	levels: readonly BattlepassLevel[],
+	reached: number | null
+) {
+	// Only a new tier on a new pass should fire; the levels ride along.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: see above
+	useEffect(() => {
+		if (reached === null) {
+			return;
+		}
+		const key = `${KEY}:${campaign.slug}`;
+		let seen: number | null = null;
+		try {
+			const raw = localStorage.getItem(key);
+			seen = raw === null ? null : Number(raw);
+		} catch {
+			seen = null;
+		}
+		if (seen !== null && Number.isFinite(seen) && reached > seen) {
+			const top = headline(
+				levels.find((l) => l.level === reached)?.items ?? []
+			);
+			showTierUp(
+				reached,
+				{ number: 0, startsAt: campaign.startsAt },
+				top
+					? {
+							image: top.image,
+							kind: "flair",
+							name: top.name,
+							quality: top.quality,
+						}
+					: null,
+				campaign.name
+			);
+		}
+		try {
+			localStorage.setItem(key, String(reached));
+		} catch {
+			// Private mode: no toast memory, nothing else changes.
+		}
+	}, [campaign.slug, reached]);
+}

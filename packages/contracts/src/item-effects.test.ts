@@ -7,11 +7,11 @@ import {
 	parseEffectFunction,
 	renderEffectTemplate,
 } from "./item-effect-functions";
-import type { ItemEffectSpec } from "./item-effects";
 import {
 	DIVIDER_SYMBOLS,
 	ITEM_EFFECT_SLOTS,
 	ITEM_EFFECTS,
+	type ItemEffectSpec,
 	itemEffectByKey,
 	itemEffectBySlot,
 	itemEffectOf,
@@ -26,8 +26,8 @@ import {
 	plainTextProblem,
 } from "./item-text-rules";
 
-const KEY_RE = /^[a-z0-9]+$/u;
-const LOWER_RE = /^[a-z]+$/u;
+const KEY_RE = /^[a-z0-9]+$/;
+const LOWER_RE = /^[a-z]+$/;
 
 const spec = (type: string): ItemEffectSpec => {
 	const s = itemEffectOf(type);

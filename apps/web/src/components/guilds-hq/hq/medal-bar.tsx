@@ -58,7 +58,7 @@ export function MedalBar({
 					progress,
 					Math.round((goal * BAR_MAX_PERCENT) / 100)
 				)}
-				className="bg-tint-strong relative h-3.5 overflow-hidden rounded-[4px]"
+				className="relative h-3.5 overflow-hidden rounded-[4px] bg-tint-strong"
 				role="progressbar"
 			>
 				<div
@@ -68,7 +68,7 @@ export function MedalBar({
 				{MEDALS.slice(0, 2).map((medal) => (
 					<span
 						aria-hidden="true"
-						className="bg-card absolute inset-y-0 w-0.5 -translate-x-1/2"
+						className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-card"
 						key={medal}
 						style={{ left: at(MEDAL_MARKS[medal]) }}
 					/>
@@ -76,7 +76,7 @@ export function MedalBar({
 				{marker ? (
 					<span
 						aria-hidden="true"
-						className="bg-foreground absolute inset-y-0 w-[3px] -translate-x-1/2"
+						className="absolute inset-y-0 w-[3px] -translate-x-1/2 bg-foreground"
 						style={{ left: at(percentOf(marker.value, goal)) }}
 					/>
 				) : null}
@@ -84,7 +84,7 @@ export function MedalBar({
 			<div aria-hidden="true" className="relative mt-1 h-4">
 				{MEDALS.map((medal) => (
 					<span
-						className="text-muted-foreground absolute -translate-x-1/2 text-[11px] leading-4 tabular-nums"
+						className="absolute -translate-x-1/2 text-[11px] text-muted-foreground tabular-nums leading-4"
 						key={medal}
 						style={{ left: at(MEDAL_MARKS[medal]) }}
 					>
@@ -95,7 +95,7 @@ export function MedalBar({
 			{marker ? (
 				<div aria-hidden="true" className="relative mt-0.5 h-4">
 					<span
-						className="bg-foreground text-background absolute top-0 -translate-x-1/2 rounded px-1 text-[10px] leading-4 font-semibold whitespace-nowrap"
+						className="absolute top-0 -translate-x-1/2 whitespace-nowrap rounded bg-foreground px-1 font-semibold text-[10px] text-background leading-4"
 						style={{ left: at(percentOf(marker.value, goal)) }}
 					>
 						{marker.label}

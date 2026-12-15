@@ -6,8 +6,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
 import type { TfClass } from "@/lib/class-avatar";
@@ -83,10 +82,10 @@ export function WornInGameCard({
 					</fieldset>
 				) : null}
 				<div className="space-y-1">
-					<p className="text-sm font-medium">
+					<p className="font-medium text-sm">
 						{CLASS_NAME[look.tfClass]}
 						<RelativeTime
-							className="text-muted-foreground ml-1.5 text-xs font-normal"
+							className="ml-1.5 font-normal text-muted-foreground text-xs"
 							date={look.seenAt}
 							prefix="seen"
 							withTitle
@@ -105,7 +104,7 @@ export function WornInGameCard({
 					)}
 				</div>
 				{own ? (
-					<p className="text-muted-foreground border-t pt-2.5 text-xs">
+					<p className="border-t pt-2.5 text-muted-foreground text-xs">
 						Saved from your last game. It updates the next time you spawn on a
 						titan server.
 					</p>

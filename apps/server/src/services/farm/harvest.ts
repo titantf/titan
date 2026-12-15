@@ -15,8 +15,7 @@ import { grantProfileXp } from "../core/grant-xp";
 import { grantItems } from "../inventory/items";
 import type { FarmCtx } from "./context";
 import { FARM_ERRORS } from "./errors";
-import type { ObjectId, Plot } from "./plot";
-import { loadPlot, savePlot } from "./plot";
+import { loadPlot, type ObjectId, type Plot, savePlot } from "./plot";
 import { rollDropItem, rollItemDrop, rollSeedBack } from "./rolls";
 import { isRipe } from "./state";
 import { claimWeeklyCredits } from "./weekly-pay";
@@ -24,9 +23,15 @@ import { claimWeeklyCredits } from "./weekly-pay";
 async function grantXp(
 	ctx: FarmCtx,
 	userId: ObjectId,
-	xp: number
+	xp: number,
+	harvest: { cropId: string; id: ObjectId }
 ): Promise<void> {
-	if (!(await grantProfileXp(userId, xp, ctx.session, ctx.game))) {
+	const line = {
+		meta: { cropId: harvest.cropId, source: ctx.source },
+		reason: "farm.harvest",
+		ref: { id: harvest.id, type: "FarmHarvest" },
+	};
+	if (!(await grantProfileXp(userId, xp, line, ctx.session, ctx.game))) {
 		throw FARM_ERRORS.profileNotFound();
 	}
 }
@@ -87,7 +92,7 @@ export async function harvestCrop(
 		ctx.game?.budget("creditsOutCents", creditsCents);
 		ctx.game?.hot("wallet.credits", balances.credits);
 	}
-	await grantXp(ctx, userId, def.xp);
+	await grantXp(ctx, userId, def.xp, { cropId: def.id, id: harvestId });
 	const item = rollItemDrop(ctx.rng, def)
 		? await rollDropItem(ctx.rng, ctx.session)
 		: null;

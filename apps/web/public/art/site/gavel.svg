@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="14 30 216 216" width="256" height="256">
+  <defs>
+    <linearGradient id="gv-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98a4b"/><stop offset="0.5" stop-color="#9a5f2c"/><stop offset="1" stop-color="#6b3d18"/></linearGradient>
+    <linearGradient id="gv-head" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6b3d18"/><stop offset="0.35" stop-color="#c98a4b"/><stop offset="1" stop-color="#7c4a22"/></linearGradient>
+    <linearGradient id="gv-brass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5f1d"/><stop offset="0.4" stop-color="#f7dc8e"/><stop offset="1" stop-color="#8a5f1d"/></linearGradient>
+    <linearGradient id="gv-block" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9783f"/><stop offset="1" stop-color="#5e3414"/></linearGradient>
+  </defs>
+  <ellipse cx="128" cy="226" rx="84" ry="10" fill="#1d2228" opacity="0.35"/>
+  <ellipse cx="146" cy="204" rx="62" ry="14" fill="#4a2a10"/>
+  <path d="M84 192 v12 a62 14 0 0 0 124 0 v-12 z" fill="url(#gv-block)"/>
+  <ellipse cx="146" cy="192" rx="62" ry="14" fill="#c98a4b"/>
+  <ellipse cx="146" cy="192" rx="44" ry="9" fill="#b9783f"/>
+  <g transform="rotate(-32 120 120)">
+    <rect x="70" y="110" width="128" height="14" rx="7" fill="url(#gv-wood)"/>
+    <rect x="70" y="110" width="128" height="4" rx="2" fill="#fff" opacity="0.2"/>
+    <rect x="30" y="72" width="70" height="90" rx="12" fill="url(#gv-head)"/>
+    <rect x="26" y="76" width="78" height="12" rx="4" fill="url(#gv-brass)"/>
+    <rect x="26" y="146" width="78" height="12" rx="4" fill="url(#gv-brass)"/>
+    <rect x="40" y="90" width="8" height="54" rx="4" fill="#fff" opacity="0.18"/>
+  </g>
+</svg>

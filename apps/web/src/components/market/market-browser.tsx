@@ -3,8 +3,7 @@
 import type { BrowsePage, MarketPulse } from "@hype/contracts/market-browse";
 import type { SupplyPage } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
-import type { UseQueryResult } from "@tanstack/react-query";
-import { useQuery } from "@tanstack/react-query";
+import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { PlusIcon, TagIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
@@ -18,8 +17,14 @@ import { OutpostTab } from "@/components/tf2/outpost/outpost-lazy";
 import { useMe } from "@/hooks/use-me";
 import { livePoll } from "@/lib/query-policy";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
-import type { MarketFilters, MarketTab, MarketView } from "./browse/filters";
-import { clearedFilters, isFiltered } from "./browse/filters";
+
+import {
+	clearedFilters,
+	isFiltered,
+	type MarketFilters,
+	type MarketTab,
+	type MarketView,
+} from "./browse/filters";
 import { fetchPulse } from "./browse/market-api";
 import { MarketGrid } from "./browse/market-grid";
 import { MarketHeader } from "./browse/market-header";
@@ -140,6 +145,7 @@ export function MarketBrowser({
 
 	return (
 		<PageContainer>
+			<MarketTabs onTab={setTab} view={view} />
 			<MarketTicker sales={pulse.data?.ticker ?? []} />
 			<MarketHeader
 				facts={pulse.data?.facts ?? null}
@@ -149,9 +155,7 @@ export function MarketBrowser({
 				onSell={openSell}
 				q={filters.q}
 				signedIn={signedIn}
-			>
-				<MarketTabs onTab={setTab} view={view} />
-			</MarketHeader>
+			/>
 			<div className="space-y-6 pt-4">
 				<ItemCounter />
 				{tab === "listings" ? (

@@ -1,0 +1,330 @@
+/*
+ * The docs inside the site (app/(site)/docs, components/docs).
+ *
+ * An article of the docs is Markdown drawn with the typography plugin
+ * (`prose`) and tuned here to the site: every colour is one of the reader's
+ * own tokens (their light or dark mode, depth and accent), headings are in
+ * the display face, and nothing has an outline: panels, tables, code and
+ * notices read by fill. The parts with a class of their own (`docs-callout`,
+ * `docs-steps`, `docs-table`, `docs-code`) come from components/docs/mdx.tsx.
+ *
+ * The rules are in the `utilities` layer, not `components`: `prose` is a
+ * utility, and a lower layer could not change what it sets.
+ * Imported by index.css.
+ */
+@layer utilities {
+	.prose.docs-prose {
+		--tw-prose-body: color-mix(in oklab, var(--foreground) 88%, transparent);
+		--tw-prose-headings: var(--foreground);
+		--tw-prose-lead: var(--muted-foreground);
+		--tw-prose-links: var(--brand-text);
+		--tw-prose-bold: var(--foreground);
+		--tw-prose-counters: var(--muted-foreground);
+		--tw-prose-bullets: var(--muted-foreground);
+		--tw-prose-hr: transparent;
+		--tw-prose-quotes: var(--foreground);
+		--tw-prose-quote-borders: transparent;
+		--tw-prose-captions: var(--muted-foreground);
+		--tw-prose-kbd: var(--foreground);
+		--tw-prose-kbd-shadows: transparent;
+		--tw-prose-code: var(--foreground);
+		--tw-prose-pre-code: var(--foreground);
+		--tw-prose-pre-bg: var(--muted);
+		--tw-prose-th-borders: transparent;
+		--tw-prose-td-borders: transparent;
+		max-width: 44rem;
+		overflow-wrap: break-word;
+	}
+
+	/* Headings: a section in the display face, as on every page of the site. */
+	.docs-prose h2 {
+		margin-top: 2.75rem;
+		margin-bottom: 1rem;
+		font-family: var(--font-display);
+		font-size: 1.5rem;
+		font-weight: 800;
+		font-stretch: 120%;
+		line-height: 1.05;
+		text-transform: uppercase;
+	}
+
+	.docs-prose h3 {
+		margin-top: 2rem;
+		margin-bottom: 0.625rem;
+		font-size: 1.125rem;
+		font-weight: 700;
+		line-height: 1.35;
+	}
+
+	.docs-prose h4 {
+		font-weight: 700;
+	}
+
+	/* "#" beside a heading: there on hover or keyboard focus (always on touch,
+	   where nothing hovers), in the accent colour. */
+	.docs-prose .docs-anchor {
+		margin-left: 0.5rem;
+		font-family: var(--font-sans);
+		font-weight: 600;
+		font-stretch: normal;
+		color: var(--brand-text);
+		text-decoration: none;
+		border-radius: 0.375rem;
+		opacity: 0;
+		transition: opacity 120ms;
+	}
+
+	.docs-prose .group\/heading:hover .docs-anchor,
+	.docs-prose .docs-anchor:focus-visible {
+		opacity: 1;
+	}
+
+	@media (hover: none) {
+		.docs-prose .docs-anchor {
+			opacity: 0.55;
+		}
+	}
+
+	.docs-prose a {
+		font-weight: 600;
+		text-decoration-thickness: 1.5px;
+		text-underline-offset: 4px;
+	}
+
+	.docs-prose hr {
+		height: 2px;
+		margin-block: 2.5rem;
+		background: var(--muted);
+		border: 0;
+		border-radius: 1px;
+	}
+
+	/* Code in a sentence: a small filled pill, without the plugin's backticks. */
+	.docs-prose :not(pre) > code {
+		padding: 0.15em 0.4em;
+		font-size: 0.875em;
+		font-weight: 500;
+		background: var(--muted);
+		border-radius: 0.4rem;
+	}
+
+	.docs-prose code::before,
+	.docs-prose code::after {
+		content: none;
+	}
+
+	.docs-prose kbd {
+		padding: 0.1em 0.45em;
+		font-family: inherit;
+		font-size: 0.875em;
+		font-weight: 600;
+		background: var(--muted);
+		border-radius: 0.4rem;
+		box-shadow: none;
+	}
+
+	/* The first and last thing in a panel sit flush with its padding. */
+	.docs-prose .docs-flush > :first-child {
+		margin-top: 0;
+	}
+
+	.docs-prose .docs-flush > :last-child {
+		margin-bottom: 0;
+	}
+
+	/* Tables: a filled panel with striped rows and no lines. A table with three
+	   or more columns keeps a readable width and scrolls sideways on a phone. */
+	.docs-prose .docs-table {
+		margin-block: 1.5rem;
+		overflow-x: auto;
+		background: var(--card);
+		border-radius: 1rem;
+	}
+
+	.docs-prose .docs-table table {
+		width: 100%;
+		margin: 0;
+		font-size: 0.875rem;
+		line-height: 1.55;
+	}
+
+	.docs-prose .docs-table table:has(th:nth-child(3)) {
+		min-width: 34rem;
+	}
+
+	.docs-prose .docs-table thead,
+	.docs-prose .docs-table tr {
+		border: 0;
+	}
+
+	.docs-prose .docs-table th {
+		padding: 0.75rem 1rem 0.5rem;
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: var(--muted-foreground);
+		white-space: nowrap;
+	}
+
+	.docs-prose .docs-table td {
+		padding: 0.625rem 1rem;
+	}
+
+	.docs-prose .docs-table tbody tr:nth-child(odd) {
+		background: color-mix(in oklab, var(--muted) 60%, transparent);
+	}
+
+	/* Accordions: one filled row each; the row's name is a button in an <h3>,
+	   which must not take the article's heading sizes. */
+	.docs-prose .docs-accordions {
+		gap: 0.5rem;
+		margin-block: 1.5rem;
+	}
+
+	.docs-prose .docs-accordions h3 {
+		margin: 0;
+		font-size: inherit;
+		font-weight: inherit;
+		line-height: inherit;
+	}
+
+	/* Notices: a soft wash of the notice's colour over the card fill. "Info"
+	   takes the reader's accent. */
+	.docs-callout {
+		--callout: var(--brand);
+		--callout-ink: var(--brand-text);
+		display: flex;
+		gap: 0.75rem;
+		padding: 1rem;
+		margin-block: 1.5rem;
+		font-size: 0.9375rem;
+		line-height: 1.65;
+		background: color-mix(in oklab, var(--callout) 13%, var(--card));
+		border-radius: 1rem;
+	}
+
+	.docs-callout[data-type="warn"] {
+		--callout: var(--warning);
+		--callout-ink: var(--warning);
+	}
+
+	.docs-callout-icon {
+		flex-shrink: 0;
+		width: 1.25rem;
+		height: 1.25rem;
+		margin-top: 0.15rem;
+		color: var(--callout-ink);
+	}
+
+	.docs-prose .docs-callout-title {
+		margin-bottom: 0.25rem;
+		font-weight: 700;
+		color: var(--foreground);
+	}
+
+	.docs-prose .docs-callout p {
+		margin-block: 0.5rem;
+	}
+
+	/* Steps: a numbered disc in the accent colour before each step. */
+	.docs-steps {
+		display: grid;
+		gap: 1.5rem;
+		margin-block: 1.75rem;
+		counter-reset: docs-step;
+	}
+
+	.docs-step {
+		position: relative;
+		min-width: 0;
+		padding-left: 2.75rem;
+		counter-increment: docs-step;
+	}
+
+	.docs-step::before {
+		position: absolute;
+		top: 0;
+		left: 0;
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		font-family: var(--font-display);
+		font-size: 0.875rem;
+		font-weight: 800;
+		line-height: 1;
+		color: var(--brand-foreground);
+		content: counter(docs-step);
+		background: var(--brand);
+		border-radius: 9999px;
+	}
+
+	.docs-prose .docs-step > h3:first-child {
+		line-height: 1.75rem;
+	}
+
+	/* Code blocks: the highlighter writes both themes on every token; show the
+	   one of the mode in use. */
+	.docs-code pre {
+		margin: 0;
+		font-family: var(--font-code);
+		color: var(--foreground);
+		background: transparent;
+	}
+
+	.docs-code pre code {
+		display: grid;
+		min-width: max-content;
+		font: inherit;
+	}
+
+	.docs-code pre span {
+		color: var(--shiki-light, inherit);
+	}
+
+	.dark .docs-code pre span {
+		color: var(--shiki-dark, inherit);
+	}
+
+	/* Diagrams (components/docs/figure.tsx): the colours a drawing file sets
+	   as attributes, named by lib/docs/diagram-svg.ts. `:where` keeps them as
+	   weak as an attribute, so the drawing's own style rules win over them. */
+	:where(.docs-diagram [data-fill="text"]) {
+		fill: var(--foreground);
+	}
+
+	:where(.docs-diagram [data-fill="line"]) {
+		fill: var(--muted-foreground);
+	}
+
+	:where(.docs-diagram [data-fill="box"]) {
+		fill: var(--muted);
+	}
+
+	:where(.docs-diagram [data-fill="panel"]) {
+		fill: var(--card);
+	}
+
+	:where(.docs-diagram [data-fill="accent"]) {
+		fill: color-mix(in oklab, var(--brand) 20%, var(--card));
+	}
+
+	:where(.docs-diagram [data-stroke="text"]) {
+		stroke: var(--foreground);
+	}
+
+	:where(.docs-diagram [data-stroke="line"]) {
+		stroke: var(--muted-foreground);
+	}
+
+	:where(.docs-diagram [data-stroke="box"]) {
+		stroke: var(--muted);
+	}
+
+	:where(.docs-diagram [data-stroke="panel"]) {
+		stroke: var(--card);
+	}
+
+	:where(.docs-diagram [data-stroke="accent"]) {
+		stroke: color-mix(in oklab, var(--brand) 20%, var(--card));
+	}
+}

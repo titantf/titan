@@ -10,6 +10,10 @@ import type { StageItem } from "./dress";
 
 /** One catalog entry, as Renown's tools/tf-items.ts writes it. */
 export interface CatalogEntry {
+	/** The stand pose TF2 holds the weapon in (items_game's anim_slot), when
+	 * it is not its slot (`s`). The Demoman's Grenade Launcher stands in
+	 * "secondary", Bonk! in "item1". */
+	a?: string;
 	/** Body groups this item sets on the class model: { hat: 1 }. */
 	b?: Record<string, number>;
 	/** Backpack icon, under materials/ and without .vtf. */
@@ -24,7 +28,8 @@ export interface CatalogEntry {
 	st?: Record<string, { m?: string; b?: Record<string, number> }>;
 	/** A weapon worn rather than held: boots, shields, backpacks. */
 	w?: 1;
-	/** A second model that comes with it (a sheath, a quiver). */
+	/** A second model that comes with it (a sheath, a quiver, a banner's
+	 * backpack): items_game's extra_wearable. */
 	x?: string;
 }
 
@@ -64,25 +69,65 @@ export function entryFor(
 	return { ...entry, b: { ...entry.b, ...style.b }, m: style.m ?? entry.m };
 }
 
+/** The body groups an entry sets (choices above 0). */
+function setGroups(entry: CatalogEntry): Record<string, number> {
+	return Object.fromEntries(
+		Object.entries(entry.b ?? {}).filter(([, value]) => value > 0)
+	);
+}
+
 /** The stage items of one entry. `held` marks its own model as the weapon
- * in the merc's hands; a second model (a sheath, a quiver) is worn. */
-function toItems(
+ * in the merc's hands; a second model (a sheath, a quiver) is worn, once:
+ * a wearable whose extra_wearable is its own model (the Razorback) is one
+ * model on the body. */
+export function toItems(
 	entry: CatalogEntry,
 	paint?: number,
 	held = false
 ): StageItem[] {
-	const bodygroups = Object.fromEntries(
-		Object.entries(entry.b ?? {}).filter(([, value]) => value > 0)
-	);
+	const bodygroups = setGroups(entry);
 	const out: StageItem[] = [];
 	if (entry.m) {
 		out.push({ bodygroups, model: entry.m, paint, ...(held && { held }) });
 	}
-	if (entry.x) {
+	if (entry.x && entry.x !== entry.m) {
 		out.push({ bodygroups, model: entry.x, paint });
 	}
 	if (out.length === 0) {
 		// No model of its own, but it may still change the body.
+		out.push({ bodygroups, model: "" });
+	}
+	return out;
+}
+
+/** Body groups a weapon left in the pack still sets: TF2 draws the
+ * Gunslinger as the Engineer's right arm whatever he holds. Every other
+ * group a weapon sets (boxing gloves hide the hands) shows only while it is
+ * in his hands. */
+const PACKED_GROUPS: readonly string[] = ["rightarm"];
+
+/** What a weapon left in the pack still puts on: its PACKED_GROUPS, as one
+ * item with no model, and its second model (extra_wearable), which TF2 puts
+ * on with the weapon whatever he holds: a banner's backpack, the Quick-Fix's
+ * pack with the body groups the weapon sets. The stage leaves that model
+ * off when it rides the gun's bones (StageItem.packed: a Botkiller's head
+ * goes away with the gun). */
+export function packedItems(entry: CatalogEntry, paint?: number): StageItem[] {
+	const out: StageItem[] = [];
+	if (entry.x && entry.x !== entry.m) {
+		out.push({
+			bodygroups: setGroups(entry),
+			model: entry.x,
+			packed: true,
+			paint,
+		});
+	}
+	const bodygroups = Object.fromEntries(
+		Object.entries(setGroups(entry)).filter(([group]) =>
+			PACKED_GROUPS.includes(group)
+		)
+	);
+	if (Object.keys(bodygroups).length > 0) {
 		out.push({ bodygroups, model: "" });
 	}
 	return out;
@@ -94,9 +139,12 @@ function changesMerc(item: StageItem): boolean {
 }
 
 export interface Outfit {
-	/** The slot of the weapon in the merc's hands, for its stand pose. */
+	/** The slot of the weapon in the merc's hands. */
 	held?: string;
 	items: StageItem[];
+	/** The stand pose of the weapon in his hands: its anim slot, else its
+	 * slot. */
+	pose?: string;
 }
 
 /** One slot's weapon, and only it, in the merc's hands (what a clip plays
@@ -167,12 +215,45 @@ function slotWeapon(
 	};
 }
 
+/** Where a held weapon goes: in his hands while they are free, else in the
+ * pack; "none" for the weapon a strict hold already put in his hands. */
+type WeaponPlace = "hands" | "none" | "pack";
+
+function weaponPlace(
+	slot: string,
+	held: string | undefined,
+	strict: StrictHold | undefined
+): WeaponPlace {
+	if (!(held || strict)) {
+		return "hands";
+	}
+	return strict && slot === held ? "none" : "pack";
+}
+
+/** What one weapon slot puts on: a worn weapon (boots, shields) always goes
+ * on; a held one as `place` says. */
+function weaponItems(
+	entry: CatalogEntry,
+	paint: number | undefined,
+	place: WeaponPlace
+): StageItem[] {
+	if (entry.w) {
+		return toItems(entry, paint);
+	}
+	if (place === "hands") {
+		return toItems(entry, paint, true);
+	}
+	return place === "pack" ? packedItems(entry, paint) : [];
+}
+
 /**
  * What a class wears for a set of picks. The merc holds one weapon, as in
  * TF2's loadout preview: the primary, or the first weapon that is held
- * rather than worn. Worn weapons (boots, shields) and every cosmetic go on
- * too. Empty weapon slots fall back to stock. A slot name for `hold` puts
- * that slot's weapon in the merc's hands instead, if it is a held one; a
+ * rather than worn, in the stand pose of its anim slot. Worn weapons
+ * (boots, shields) and every cosmetic go on too, and a weapon left in the
+ * pack puts on only its PACKED_GROUPS and its second model (packedItems).
+ * Empty weapon slots fall back to stock. A slot name for `hold` puts that
+ * slot's weapon in the merc's hands instead, if it is a held one; a
  * StrictHold puts exactly that weapon there, or none.
  */
 export function outfitFor(
@@ -186,6 +267,8 @@ export function outfitFor(
 		items.push(...strictItems(catalog, picks, strict));
 	}
 	let held = strict && items.length > 0 ? strict.slot : undefined;
+	// A clip's strict hold plays in its own slot's pose.
+	let pose = held;
 	const order =
 		typeof hold === "string"
 			? [hold, ...HELD_ORDER.filter((slot) => slot !== hold)]
@@ -195,11 +278,11 @@ export function outfitFor(
 		if (!entry) {
 			continue;
 		}
-		if (entry.w) {
-			items.push(...toItems(entry, pick?.paint));
-		} else if (!(held || strict)) {
+		const place = weaponPlace(slot, held, strict);
+		items.push(...weaponItems(entry, pick?.paint, place));
+		if (place === "hands" && !entry.w) {
 			held = slot;
-			items.push(...toItems(entry, pick?.paint, true));
+			pose = entry.a ?? slot;
 		}
 	}
 	for (const pick of picks) {
@@ -208,5 +291,5 @@ export function outfitFor(
 			items.push(...toItems(entry, pick.paint));
 		}
 	}
-	return { held, items: items.filter(changesMerc) };
+	return { held, items: items.filter(changesMerc), pose };
 }

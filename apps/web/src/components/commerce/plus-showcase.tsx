@@ -11,21 +11,22 @@ import {
 	CardTitle,
 } from "@hype/ui/components/card";
 import { Progress } from "@hype/ui/components/progress";
-import { cn } from "@hype/ui/lib/utils";
 import { TrophyIcon } from "lucide-react";
-import Link from "next/link";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { CardArt } from "@/components/site/card-art";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { smallAvatar } from "@/lib/avatar";
 import { nameColorStyle } from "@/lib/name-color";
 import { formatUsd, goalSummary } from "./format";
 import type { Perk } from "./plus-perks";
 import type { PlusPage } from "./types";
 
-const RARITY_BORDER: Record<Perk["rarity"], string> = {
-	epic: "border-l-violet-500",
-	legendary: "border-l-amber-400",
-	mythic: "border-l-fuchsia-500",
-	rare: "border-l-sky-500",
+/** Rarity shows as the colour of the plate the perk's art stands on. */
+const RARITY_PLATE: Record<Perk["rarity"], string> = {
+	epic: "bg-violet-500/20",
+	legendary: "bg-amber-400/25",
+	mythic: "bg-fuchsia-500/20",
+	rare: "bg-sky-500/20",
 };
 
 export function GoalCard({ goal }: { goal: PlusPage["goal"] }) {
@@ -59,17 +60,19 @@ export function PerkGrid({ perks }: { perks: Perk[] }) {
 		<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{perks.map((p) => (
 				<div
-					className={cn(
-						"rounded-lg border border-l-4 p-3",
-						RARITY_BORDER[p.rarity]
-					)}
+					className="group flex items-start gap-3 rounded-lg bg-tint p-3"
 					key={p.title}
 				>
-					<p className="text-sm font-medium">{p.title}</p>
-					<p className="text-muted-foreground mt-1 text-xs">{p.description}</p>
-					{p.command ? (
-						<p className="mt-1.5 font-mono text-xs">{p.command}</p>
-					) : null}
+					<CardArt className={RARITY_PLATE[p.rarity]} size="sm" src={p.art} />
+					<div className="min-w-0">
+						<p className="font-medium text-sm">{p.title}</p>
+						<p className="mt-1 text-muted-foreground text-xs">
+							{p.description}
+						</p>
+						{p.command ? (
+							<p className="mt-1.5 font-mono text-xs">{p.command}</p>
+						) : null}
+					</div>
 				</div>
 			))}
 		</div>
@@ -83,13 +86,12 @@ export function TopSubscribers({ rows }: { rows: PlusPage["topSubscribers"] }) {
 	return (
 		<div className="divide-y rounded-lg border">
 			{rows.map((r) => (
-				<Link
-					className="hover:bg-muted/50 flex items-center gap-3 px-3 py-2"
-					href={`/u/${r.steamId}` as never}
+				<PlayerLink
+					className="flex items-center gap-3 px-3 py-2 hover:bg-muted/50"
 					key={r.userId}
-					prefetch={false}
+					steamId={r.steamId}
 				>
-					<span className="text-muted-foreground w-6 text-center font-mono text-sm">
+					<span className="w-6 text-center font-mono text-muted-foreground text-sm">
 						{r.rank <= 3 ? <TrophyIcon className="mx-auto size-4" /> : r.rank}
 					</span>
 					<Avatar className="size-8">
@@ -97,7 +99,7 @@ export function TopSubscribers({ rows }: { rows: PlusPage["topSubscribers"] }) {
 						<ClassAvatarFallback seed={r.name} />
 					</Avatar>
 					<span
-						className="flex-1 truncate text-sm font-medium"
+						className="flex-1 truncate font-medium text-sm"
 						style={nameColorStyle(r.nameColor)}
 					>
 						{r.name}
@@ -105,7 +107,7 @@ export function TopSubscribers({ rows }: { rows: PlusPage["topSubscribers"] }) {
 					<span className="font-mono text-sm tabular-nums">
 						{formatUsd(r.totalCents)}
 					</span>
-				</Link>
+				</PlayerLink>
 			))}
 		</div>
 	);

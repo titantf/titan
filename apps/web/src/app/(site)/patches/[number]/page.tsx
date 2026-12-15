@@ -1,6 +1,7 @@
 import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import type { Metadata, Route } from "next";
 
+import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { blogHref, patchHref } from "@/components/social/content-cards";
 import { ContentDetail, RelatedCard } from "@/components/social/content-detail";
@@ -36,17 +37,19 @@ export default async function PatchPage({ params }: Props) {
 	}>(path((await params).number));
 	return (
 		<PageContainer className="max-w-3xl">
+			<BackLink href="/updates?type=patch">Patch notes</BackLink>
 			<ContentDetail
 				author={patch.author}
 				banner={patch.banner}
 				draftLabel="This patch note is currently not visible to the public."
 				editHref={
-					canEdit
-						? (`/patches/${encodeURIComponent(patch.number)}/edit` as Route)
-						: undefined
+					(canEdit
+						? `/patches/${encodeURIComponent(patch.number)}/edit`
+						: undefined) as Route | undefined
 				}
 				feedPostId={patch.feedPostId}
 				html={patch.html}
+				kind="patch"
 				likeCount={patch.likeCount}
 				liked={patch.liked}
 				next={

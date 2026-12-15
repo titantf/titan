@@ -6,7 +6,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon, FlameIcon } from "lucide-react";
 import { Fragment, useState } from "react";
-import { formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
 import { Panel, PlayerFace } from "../parts";
 import { CountedFigures } from "../rules-drawn/figures";
 import type { WeekMember } from "../types";
@@ -29,7 +29,7 @@ function Days({ member, today }: { member: WeekMember; today: number }) {
 						"size-2 rounded-[2px] sm:size-2.5",
 						on && "bg-(--guild)",
 						!on && day <= today && "bg-tint-strong",
-						day > today && "border-border border"
+						day > today && "border border-border"
 					)}
 					// biome-ignore lint/suspicious/noArrayIndexKey: the seven days of a week, fixed order.
 					key={day}
@@ -60,19 +60,19 @@ function Row({
 				!counted && "opacity-60"
 			)}
 		>
-			<span className="text-muted-foreground text-right text-sm font-semibold tabular-nums">
+			<span className="text-right font-semibold text-muted-foreground text-sm tabular-nums">
 				{place}
 			</span>
 			<span className="flex min-w-0 items-center gap-2">
 				<PlayerFace player={member.player} />
-				<span className="truncate text-sm font-medium">
+				<span className="truncate font-medium text-sm">
 					{member.player.name}
 					{isViewer ? (
 						<span className="text-muted-foreground"> (you)</span>
 					) : null}
 				</span>
 				{place === 1 ? (
-					<span className="font-display rounded bg-[#f2c14e] px-1 text-[11px] leading-4 font-extrabold text-[#3d2c05] uppercase">
+					<span className="rounded bg-[#f2c14e] px-1 font-display font-extrabold text-[#3d2c05] text-[11px] uppercase leading-4">
 						MVP
 					</span>
 				) : null}
@@ -83,13 +83,13 @@ function Row({
 				) : null}
 			</span>
 			<Days member={member} today={today} />
-			<span className="text-muted-foreground inline-flex items-center justify-end gap-0.5 text-xs tabular-nums max-sm:hidden">
+			<span className="inline-flex items-center justify-end gap-0.5 text-muted-foreground text-xs tabular-nums max-sm:hidden">
 				<FlameIcon aria-hidden="true" className="size-3.5" />
 				{member.week.streakWeeks}
 				<span className="sr-only"> weeks in a row</span>
 			</span>
-			<span className="w-12 text-right text-sm font-semibold tabular-nums sm:w-14">
-				{formatNumber(member.week.points)}
+			<span className="w-12 text-right font-semibold text-sm tabular-nums sm:w-14">
+				<Num value={member.week.points} />
 			</span>
 		</li>
 	);
@@ -134,7 +134,7 @@ export function MembersBoard({
 			title="This week's members"
 		>
 			{scored.length === 0 ? (
-				<p className="text-muted-foreground py-6 text-center text-sm">
+				<p className="py-6 text-center text-muted-foreground text-sm">
 					Nobody has scored yet this week.
 				</p>
 			) : (
@@ -144,7 +144,7 @@ export function MembersBoard({
 							{index === COUNTED_MEMBERS ? (
 								<li
 									aria-label="Members below this line do not add to the guild score"
-									className="text-muted-foreground flex items-center gap-2 py-1.5 text-[11px] font-semibold tracking-wide uppercase"
+									className="flex items-center gap-2 py-1.5 font-semibold text-[11px] text-muted-foreground uppercase tracking-wide"
 								>
 									<span className="h-px flex-1 border-t border-dashed" />
 									Best {COUNTED_MEMBERS} count
@@ -163,7 +163,7 @@ export function MembersBoard({
 			)}
 			{scored.length > shown.length || all ? (
 				<Button
-					className="text-muted-foreground mt-2 w-full"
+					className="mt-2 w-full text-muted-foreground"
 					onClick={() => setAll(!all)}
 					size="sm"
 					variant="ghost"
@@ -180,7 +180,7 @@ export function MembersBoard({
 						>
 							<PlayerFace player={m.player} />
 							<span className="font-medium">{m.player.name}</span>
-							<span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
+							<span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
 								<ClockIcon aria-hidden="true" className="size-3.5" />
 								new, counts in{" "}
 								{formatLeft(new Date(m.week.countsFrom ?? 0).getTime() - nowMs)}

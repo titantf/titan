@@ -11,7 +11,9 @@
 //   No entry, or an entry that is not open, means not listed: a failed or
 //   missing read never shows a reward nobody can earn. When the season's
 //   contracts are enabled the entry turns open and the item comes back by
-//   itself.
+//   itself;
+// - an event item (`event`, earned in a site event only) is listed only to
+//   its owners, so an event that is not on yet shows nothing.
 import { flairListed } from "./flair-birthday";
 import type { FlairItem } from "./flair-item";
 
@@ -35,7 +37,7 @@ export interface FlairListingContext {
 }
 
 /** The fields of an item the rule reads. */
-type Listable = Pick<FlairItem, "birthday" | "id" | "season">;
+type Listable = Pick<FlairItem, "birthday" | "event" | "id" | "season">;
 
 /** Ids of the season items whose entry says open. */
 const openSeasonItems = (
@@ -58,7 +60,9 @@ const listed = (
 	open: ReadonlySet<string>
 ): boolean =>
 	owned.has(item.id) ||
-	(flairListed(item, now) && (item.season === undefined || open.has(item.id)));
+	(item.event === undefined &&
+		flairListed(item, now) &&
+		(item.season === undefined || open.has(item.id)));
 
 /** Whether `item` is listed for the player (see the rule at the top). */
 export const flairListedFor = (

@@ -62,7 +62,7 @@ export const MAX_BALANCE_ADJUSTMENT = 1_000_000_000;
 export const FOLLOWUP_MAX_LENGTH = 2000;
 
 /** SourceMod admin flags (a–z) with optional ":immunity" (0–100). */
-export const STAFF_FLAGS_RE = /^[a-z]{0,26}(?::\d{1,3})?$/u;
+export const STAFF_FLAGS_RE = /^[a-z]{0,26}(?::\d{1,3})?$/;
 
 /* -------------------------------------------------------------------------- */
 /* Requests                                                                    */
@@ -86,7 +86,7 @@ export const alertInputSchema = z.object({
 		.string()
 		.trim()
 		.max(64)
-		.regex(/^[\w -]*$/u, "Invalid icon")
+		.regex(/^[\w -]*$/, "Invalid icon")
 		.default(""),
 	message: z.string().max(5000).default(""),
 	title: z.string().max(200).default(""),
@@ -105,7 +105,7 @@ export const DEFAULT_DISCORD_COLOR = "#4bdeff";
 export const discordEmbedSchema = z.object({
 	color: z
 		.string()
-		.regex(/^#?[0-9a-f]{6}$/iu, "Invalid colour")
+		.regex(/^#?[0-9a-f]{6}$/i, "Invalid colour")
 		.default(DEFAULT_DISCORD_COLOR),
 	message: z.string().trim().min(1).max(4096),
 	thumbnail: optionalUrl.optional(),
@@ -150,7 +150,8 @@ export const balanceInputSchema = z.object({
 			"Invalid amount"
 		),
 	currency: z.enum(ADMIN_CURRENCY_VALUES),
-	note: z.string().trim().max(200).optional(),
+	/** Why: shown to staff in the ledger next to who made the change. */
+	note: z.string().trim().min(3).max(200),
 });
 export type BalanceInput = z.input<typeof balanceInputSchema>;
 
@@ -298,7 +299,8 @@ export interface AdminUserDetail {
 	profile: {
 		avatar: string;
 		country: string;
-		joinedAt: string;
+		/** null: imported player without a known join date. */
+		joinedAt: string | null;
 		lastPlayedAt: string | null;
 		lastSeenWebAt: string | null;
 		name: string;

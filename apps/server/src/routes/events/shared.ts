@@ -1,7 +1,12 @@
 // Actor helpers and params shared by the events routers.
 import { z } from "zod";
-import type { AppContext } from "../../lib/http";
-import { getClientIp, objectId, unauthorized } from "../../lib/http";
+
+import {
+	type AppContext,
+	getClientIp,
+	objectId,
+	unauthorized,
+} from "../../lib/http";
 import type { Actor } from "../../services/events/access";
 
 export function actorOf(c: AppContext): Actor | null {

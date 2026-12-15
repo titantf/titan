@@ -20,6 +20,7 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { ItemImage } from "@/components/market/item-tile";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -126,8 +127,12 @@ export function BuyOrderDialog({
 					)}
 				>
 					<div className="flex items-center gap-3">
-						<ItemImage className="size-12 shrink-0" item={item} />
-						<p className="min-w-0 truncate text-sm font-medium">
+						<ItemImage
+							className="size-12 shrink-0"
+							item={item}
+							preview={false}
+						/>
+						<p className="min-w-0 truncate font-medium text-sm">
 							{item.quality} <ColouredText text={item.name} />
 						</p>
 					</div>
@@ -175,7 +180,7 @@ export function BuyOrderDialog({
 								) : null)}
 						</div>
 					</div>
-					<dl className="bg-muted space-y-1.5 rounded-xl px-3 py-2.5 text-sm">
+					<dl className="space-y-1.5 rounded-xl bg-muted px-3 py-2.5 text-sm">
 						<div className="flex justify-between gap-3">
 							<dt className="text-muted-foreground">Held now</dt>
 							<dd
@@ -184,13 +189,13 @@ export function BuyOrderDialog({
 								tabIndex={-1}
 							>
 								{count === null ? (
-									<span className="text-destructive font-normal">
+									<span className="font-normal text-destructive">
 										Check the quantity
 									</span>
 								) : (
 									<>
 										<CreditsIcon className="size-3.5" />
-										{formatCredits(total)}
+										<Credits cents={total} />
 									</>
 								)}
 							</dd>
@@ -199,24 +204,24 @@ export function BuyOrderDialog({
 							<dt className="text-muted-foreground">Balance after</dt>
 							<dd className="inline-flex items-center gap-1 tabular-nums">
 								<CreditsIcon className="size-3.5" />
-								{formatCredits(total <= credits ? credits - total : credits)}
+								<Credits cents={total <= credits ? credits - total : credits} />
 							</dd>
 						</div>
 					</dl>
 					{form.error("order-total")}
 					{crossing && told ? (
 						<div
-							className="bg-brand/15 space-y-2 rounded-xl px-3 py-2.5 text-sm"
+							className="space-y-2 rounded-xl bg-brand/15 px-3 py-2.5 text-sm"
 							role="status"
 						>
 							<p>
 								One is for sale right now at{" "}
 								<span className="inline-flex items-center gap-1 align-bottom font-semibold tabular-nums">
 									<CreditsIcon className="size-3.5" />
-									{formatCredits(crossing.price)}
+									<Credits cents={crossing.price} />
 								</span>
 								, at or below your price. Buy it now for{" "}
-								{formatCredits(crossing.price)} instead of waiting?
+								<Credits cents={crossing.price} /> instead of waiting?
 							</p>
 							<div className="flex flex-wrap gap-2">
 								<Button
@@ -231,7 +236,7 @@ export function BuyOrderDialog({
 									Buy now
 									<span className="inline-flex items-center">
 										(<CreditsIcon className="mr-0.5 size-3.5 scale-100" />
-										{formatCredits(crossing.price)})
+										<Credits cents={crossing.price} />)
 									</span>
 								</Button>
 								<Button

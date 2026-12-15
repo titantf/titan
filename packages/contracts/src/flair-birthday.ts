@@ -83,6 +83,10 @@ export const BIRTHDAY_FLAIR: readonly FlairItem[] = HATS.map(
 export const birthdayHatFor = (year: number): string | null =>
 	HATS.some((h) => h.year === year) ? birthdayHatId(year) : null;
 
+/** The name of a year's birthday hat without the year ("Confetti Cone"), or null. */
+export const birthdayHatName = (year: number): string | null =>
+	HATS.find((h) => h.year === year)?.name ?? null;
+
 /** Years that have a hat, oldest first. */
 export const BIRTHDAY_HAT_YEARS: readonly number[] = HATS.map((h) => h.year);
 

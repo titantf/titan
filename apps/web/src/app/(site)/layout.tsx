@@ -33,7 +33,8 @@ async function loadAlerts(): Promise<SiteAlerts | null> {
  * column keeps the rail's closed width free on the left, and from `xl` on the
  * right too, so it is centred in the window, not in what the rail leaves.
  * A page that wants the full width marks an element with `data-shell-wide`.
- * "Boxed layout" in Settings (`data-boxed` on <html>) narrows the column.
+ * "Full width" in Settings (`data-full-width` on <html>, src/site-looks.css)
+ * does the same for every page.
  * Phones have no header: one floating bar at the bottom (bottom-tabs.tsx),
  * whose last button opens the nav and the account as a drawer.
  * Announcements are never a strip on top of the page: a page with a right
@@ -58,7 +59,7 @@ export default async function SiteLayout({
 	const alerts = await loadAlerts();
 	return (
 		<SkulletShell>
-			<SidebarProvider className="[--page-top:1.5rem] [--rail-pad:1rem] [--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] min-[1700px]:[--rail-pad:2.5rem] md:[--page-top:2.5rem] md:[--shell-chrome:0rem]">
+			<SidebarProvider className="[--page-top:1.5rem] [--rail-pad:1rem] [--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] md:[--page-top:2.5rem] md:[--shell-chrome:0rem] min-[1700px]:[--rail-pad:2.5rem]">
 				<SkipLink />
 				<PageBackgroundLayer />
 				<AppSidebar />

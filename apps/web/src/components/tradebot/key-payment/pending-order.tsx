@@ -61,7 +61,7 @@ export function PendingOrder({
 			title={
 				<>
 					Send {countLabel(order.keysRequired, "key")} for{" "}
-					{countLabel(order.months, "month")} of Titan Plus
+					{countLabel(order.months, "month")} of Titan+
 					<Badge variant="outline">
 						<TimerIcon />
 						{left > 0 ? formatClock(left) : "expiring"}
@@ -72,11 +72,11 @@ export function PendingOrder({
 		>
 			<CardContent className="space-y-4">
 				<div>
-					<p className="text-muted-foreground mb-1 text-xs tracking-wide uppercase">
+					<p className="mb-1 text-muted-foreground text-xs uppercase tracking-wide">
 						Your order code
 					</p>
-					<div className="bg-muted/40 flex items-center gap-2 rounded-lg border px-3 py-2">
-						<span className="flex-1 font-mono text-lg font-semibold tracking-wider">
+					<div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2">
+						<span className="flex-1 font-mono font-semibold text-lg tracking-wider">
 							{order.code}
 						</span>
 						<CopyButton label="Copy order code" value={order.code} />

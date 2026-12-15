@@ -7,8 +7,9 @@
 // tapped; "+N" opens the photos past the ring in the viewer.
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import type { KeyboardEvent, PointerEvent } from "react";
 import {
+	type KeyboardEvent,
+	type PointerEvent,
 	useCallback,
 	useEffect,
 	useLayoutEffect,
@@ -310,7 +311,7 @@ export function PhotoRing({
 					<button
 						aria-current={i === front ? "true" : undefined}
 						aria-label={`Photo ${i + 1} of ${n + more}`}
-						className="group/dot focus-visible:ring-ring flex h-7 w-5 items-center justify-center outline-none focus-visible:rounded-full focus-visible:ring-2"
+						className="group/dot flex h-7 w-5 items-center justify-center outline-none focus-visible:rounded-full focus-visible:ring-2 focus-visible:ring-ring"
 						key={photo.id}
 						onClick={() => bringToFront(i)}
 						tabIndex={-1}
@@ -320,8 +321,8 @@ export function PhotoRing({
 							className={cn(
 								"block h-1.5 rounded-full transition-[width,background-color] duration-200 motion-reduce:transition-none",
 								i === front
-									? "bg-foreground w-4"
-									: "bg-foreground/25 group-hover/dot:bg-foreground/50 w-1.5"
+									? "w-4 bg-foreground"
+									: "w-1.5 bg-foreground/25 group-hover/dot:bg-foreground/50"
 							)}
 						/>
 					</button>
@@ -329,7 +330,7 @@ export function PhotoRing({
 				{more > 0 ? (
 					<button
 						aria-label={`Open all ${n + more} photos`}
-						className="text-muted-foreground hover:text-foreground focus-visible:ring-ring ml-1 flex h-7 items-center rounded-full px-1.5 text-xs font-semibold tabular-nums outline-none focus-visible:ring-2"
+						className="ml-1 flex h-7 items-center rounded-full px-1.5 font-semibold text-muted-foreground text-xs tabular-nums outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 						onClick={() => onOpen(n)}
 						type="button"
 					>

@@ -4,8 +4,12 @@
 // compiler. Storage that is off keeps uploads for this visit only.
 
 import { TF2_HUD_LIMITS } from "@hype/contracts/tf2-hud";
-import type { FontInfo, HudLayout } from "@hype/tf-hud";
-import { FontFileError, readFontInfo } from "@hype/tf-hud";
+import {
+	FontFileError,
+	type FontInfo,
+	type HudLayout,
+	readFontInfo,
+} from "@hype/tf-hud";
 
 export interface FontFile {
 	bytes: Uint8Array<ArrayBuffer>;
@@ -102,9 +106,8 @@ export async function readFontFile(
 
 /** A layout id for a new upload that no font of the layout has. */
 export function newUploadId(layout: HudLayout): string {
-	const taken = new Set(layout.fonts.map((font) => font.id));
 	let index = 1;
-	while (taken.has(`upload${index}`)) {
+	while (layout.fonts.some((font) => font.id === `upload${index}`)) {
 		index += 1;
 	}
 	return `upload${index}`;

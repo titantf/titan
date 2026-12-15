@@ -1,7 +1,6 @@
 // Player / bug reports (report.php) and content reports (report_post/comment/
 // forum_comment/thread.php). Each one opens a support ticket plus an index row.
 import type { ContentReportType } from "@hype/contracts/support";
-import type { TicketRefType } from "@hype/db";
 import {
 	CommentModel,
 	ForumCommentModel,
@@ -12,18 +11,17 @@ import {
 	SupportReportModel,
 	SupportTicketModel,
 	TICKET_STATUS,
+	type TicketRefType,
 	TradePostModel,
 } from "@hype/db";
-import type { CursorQuery } from "@hype/db/lib/pagination";
-import { cursorFilter } from "@hype/db/lib/pagination";
+import { type CursorQuery, cursorFilter } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { SITE_URL } from "../constants";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { supportConflict, supportNotFound } from "../errors";
 import { isValidObjectId } from "../mongo";
-import type { Actor } from "../tickets";
-import { openTicket } from "../tickets";
+import { type Actor, openTicket } from "../tickets";
 import { withTicketStatus } from "./shared";
 
 /* ------------------------------ player / bug ------------------------------ */

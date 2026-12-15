@@ -17,8 +17,8 @@ const AUTH_SOURCE = readFileSync(
 	join(import.meta.dir, "../../../../packages/auth/src/index.ts"),
 	"utf8"
 );
-const COOKIE_PREFIX_RE = /cookiePrefix:\s*"(?<prefix>[^"]+)"/u;
-const COOKIE_OVERRIDE_RE = /\bcookies\s*:/u;
+const COOKIE_PREFIX_RE = /cookiePrefix:\s*"([^"]+)"/;
+const COOKIE_OVERRIDE_RE = /\bcookies\s*:/;
 
 const jar = new Map<string, string>();
 const viewerCalls: string[] = [];
@@ -71,7 +71,7 @@ describe("the session cookie names match the auth package", () => {
 
 	test("createAuth sets one cookie prefix and no per-cookie name", () => {
 		expect(prefix).not.toBe("");
-		expect(AUTH_SOURCE.match(new RegExp(COOKIE_PREFIX_RE, "gu"))).toHaveLength(
+		expect(AUTH_SOURCE.match(new RegExp(COOKIE_PREFIX_RE, "g"))).toHaveLength(
 			1
 		);
 		expect(COOKIE_OVERRIDE_RE.test(AUTH_SOURCE)).toBe(false);
@@ -105,7 +105,6 @@ describe("getMe", () => {
 	});
 
 	for (const name of ["hype.session_token", "__Secure-hype.session_token"]) {
-		// biome-ignore lint/suspicious/noLoopFunc: each test sets viewer and beforeEach resets it; the fake fetch must read its current value
 		test(`${name}: asks /api/core/viewer and returns its answer`, async () => {
 			jar.set(name, "token.signature");
 			viewer = ME;
@@ -125,7 +124,6 @@ describe("getMe", () => {
 			expect(viewerCalls).toEqual(["/api/core/viewer"]);
 		});
 
-		// biome-ignore lint/suspicious/noLoopFunc: each test sets viewerError and beforeEach resets it; the fake fetch must read its current value
 		test(`${name}: an API failure still throws, as before`, async () => {
 			jar.set(name, "token.signature");
 			viewerError = new Error("API down");

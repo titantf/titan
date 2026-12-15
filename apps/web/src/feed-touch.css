@@ -31,7 +31,6 @@
 			-webkit-touch-callout: none;
 		}
 		[data-comment] [data-comment-actions] {
-			/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): text stays selectable where unsupported */
 			user-select: none;
 		}
 	}
@@ -58,13 +57,13 @@
 	@keyframes tap-heart {
 		0% {
 			opacity: 0;
-			rotate: -12deg;
 			scale: 0.3;
+			rotate: -12deg;
 		}
 		18% {
 			opacity: 1;
-			rotate: 0deg;
 			scale: 1.15;
+			rotate: 0deg;
 		}
 		32% {
 			scale: 0.95;

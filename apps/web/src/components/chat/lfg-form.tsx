@@ -64,7 +64,7 @@ export function LfgForm({ options }: { options: LfgTagsResponse }) {
 		onSuccess: () => {
 			attempt.reset();
 			toast.success("Party created.");
-			router.push("/lfg");
+			router.push("/servers/parties");
 			router.refresh();
 		},
 	});
@@ -90,7 +90,7 @@ export function LfgForm({ options }: { options: LfgTagsResponse }) {
 							<div className="space-y-3">
 								{options.groups.map((group) => (
 									<div className="space-y-1.5" key={group.label}>
-										<p className="text-muted-foreground text-xs font-medium">
+										<p className="font-medium text-muted-foreground text-xs">
 											{group.label}
 										</p>
 										<div className="flex flex-wrap gap-1.5">

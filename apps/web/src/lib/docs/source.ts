@@ -1,3 +1,4 @@
+import { remarkMdxMermaid } from "fumadocs-core/mdx-plugins";
 import { createFromSource } from "fumadocs-core/search/server";
 import { loader } from "fumadocs-core/source";
 import { lucideIconsPlugin } from "fumadocs-core/source/lucide-icons";
@@ -22,6 +23,11 @@ const docs = defineDocs({
 		// github-light (red/orange) and github-dark (comments) tokens fail WCAG AA
 		// contrast on the code block background; these variants pass.
 		mdxOptions: applyMdxPreset({
+			// Remote images are sized at build time; a slow or failed fetch
+			// leaves the image unsized instead of failing the build.
+			remarkImageOptions: { external: { timeout: 15_000 }, onError: "ignore" },
+			// ```mermaid code blocks become the <Mermaid> component.
+			remarkPlugins: [remarkMdxMermaid],
 			rehypeCodeOptions: {
 				defaultColor: false,
 				themes: {

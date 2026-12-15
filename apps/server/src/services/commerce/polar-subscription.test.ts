@@ -7,8 +7,7 @@ import type { PolarSubscription } from "@hype/auth/lib/polar-hooks";
 import { mongoose, PlusSubscriptionModel } from "@hype/db";
 
 import { handleSubscription } from "./polar";
-import type { Oid } from "./test-helpers";
-import { makeUser, profileOf, setupTestDb } from "./test-helpers";
+import { makeUser, type Oid, profileOf, setupTestDb } from "./test-helpers";
 
 setupTestDb("polar_subscription");
 
@@ -27,11 +26,11 @@ function subscription(
 	fields: Record<string, unknown> = {}
 ): PolarSubscription {
 	return {
-		cancel_at_period_end: false,
-		current_period_end: new Date(Date.now() + 10 * DAY).toISOString(),
-		customer: { external_id: userId ? String(userId) : null },
+		cancelAtPeriodEnd: false,
+		currentPeriodEnd: new Date(Date.now() + 10 * DAY),
+		customer: { externalId: userId ? String(userId) : null },
 		id: `sub_${new mongoose.Types.ObjectId().toHexString()}`,
-		product_id: IDS.titanPlus,
+		productId: IDS.titanPlus,
 		status: "active",
 		...fields,
 	} as unknown as PolarSubscription;
@@ -105,9 +104,7 @@ describe("handleSubscription", () => {
 		const userId = await plusUser(30);
 		const before = await plusUntilMs(userId);
 		await handleSubscription(
-			subscription(userId, {
-				current_period_end: new Date(Date.now() - DAY).toISOString(),
-			}),
+			subscription(userId, { currentPeriodEnd: new Date(Date.now() - DAY) }),
 			"revoked",
 			IDS
 		);
@@ -125,12 +122,12 @@ describe("handleSubscription", () => {
 	test("another product or no user id is a no-op", async () => {
 		const userId = await plusUser(30);
 		const before = await plusUntilMs(userId);
-		const other = subscription(userId, { product_id: IDS.giftcard });
+		const other = subscription(userId, { productId: IDS.giftcard });
 		await handleSubscription(other, "revoked", IDS);
 		const anonymous = subscription(null);
 		await handleSubscription(anonymous, "revoked", IDS);
 		const invalid = subscription(null, {
-			customer: { external_id: "not-an-object-id" },
+			customer: { externalId: "not-an-object-id" },
 		});
 		await handleSubscription(invalid, "revoked", IDS);
 		expect(await plusUntilMs(userId)).toBe(before);

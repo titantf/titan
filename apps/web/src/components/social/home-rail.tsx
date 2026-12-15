@@ -1,28 +1,40 @@
+import type { AdventState } from "@hype/contracts/advent";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { SiteAlertRail } from "@/components/admin/site-alert-rail";
+import { SiteAlertRail } from "@/components/admin/site-alert-deck";
 import { DOCS_URL } from "@/components/core/docs-link";
 import { Flag } from "@/components/core/flag";
+import { Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
 import type { HomeResponse } from "@/components/core/types";
+import { LegendsBanner } from "@/components/legends/legends-banner";
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import type { BrowserResponse, ServerView } from "@/components/servers/types";
-import { formatNumber } from "@/lib/format";
-import { AuthorAvatar, profileHref } from "./author";
+import { PlayerLink } from "@/components/social/profile-hover";
+import { AdventBand } from "@/components/xmas/advent/advent-band";
+import { formatNumberFull } from "@/lib/format";
+import { validDate } from "@/lib/utc";
+import { AuthorAvatar } from "./author";
 import { CommunityStats } from "./community-stats";
 import { DailyCard } from "./daily-card";
 import { PlusUpsell } from "./plus-upsell";
 import type { HomePanel } from "./types";
 
-const fmtDate = (iso: string) =>
-	new Date(iso).toLocaleDateString("en-US", {
-		day: "numeric",
-		month: "short",
-	});
+const NEWS_DAY = new Intl.DateTimeFormat("en-US", {
+	day: "numeric",
+	month: "short",
+	timeZone: "UTC",
+});
+
+/** "Dec 5" in UTC, the same text on the server and in the browser; no date → "". */
+const fmtDate = (iso: string) => {
+	const date = validDate(iso);
+	return date ? NEWS_DAY.format(date) : "";
+};
 
 /** A block of the right column: filled, borderless, with a display heading. */
 export function RailBlock({
@@ -37,10 +49,10 @@ export function RailBlock({
 	className?: string;
 }) {
 	return (
-		<section className={cn("bg-muted/60 relative rounded-2xl p-4", className)}>
+		<section className={cn("relative rounded-2xl bg-muted/60 p-4", className)}>
 			<SnowCap />
 			<div className="mb-3 flex items-baseline justify-between gap-3">
-				<h2 className="font-display text-[22px] leading-none font-extrabold uppercase">
+				<h2 className="font-display font-extrabold text-[22px] uppercase leading-none">
 					{title}
 				</h2>
 				{action}
@@ -69,8 +81,8 @@ export function liveTotals(data: BrowserResponse | null): {
 export function LiveDot() {
 	return (
 		<span aria-hidden="true" className="relative flex size-2.5 shrink-0">
-			<span className="bg-success absolute inline-flex size-full animate-ping rounded-full opacity-60" />
-			<span className="bg-success relative inline-flex size-2.5 rounded-full" />
+			<span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60" />
+			<span className="relative inline-flex size-2.5 rounded-full bg-success" />
 		</span>
 	);
 }
@@ -82,30 +94,30 @@ function ServerRow({ server }: { server: ServerView }) {
 	return (
 		<li>
 			<Link
-				className="hover:bg-background/70 focus-visible:ring-ring -mx-2 block rounded-xl px-2 py-2 transition-colors outline-none focus-visible:ring-2"
+				className="-mx-2 block rounded-xl px-2 py-2 outline-none transition-colors hover:bg-background/70 focus-visible:ring-2 focus-visible:ring-ring"
 				href={"/servers" as Route}
 				prefetch={false}
 			>
 				<div className="flex items-baseline justify-between gap-3">
-					<span className="min-w-0 truncate text-sm font-semibold">
+					<span className="min-w-0 truncate font-semibold text-sm">
 						<Flag className="mr-1.5" code={server.flagId || server.countryId} />
 						{server.state?.hostname || server.address}
 					</span>
-					<span className="shrink-0 font-mono text-sm font-bold">
+					<span className="shrink-0 font-bold font-mono text-sm">
 						{players}
-						<span className="text-muted-foreground font-normal">/{slots}</span>
+						<span className="font-normal text-muted-foreground">/{slots}</span>
 					</span>
 				</div>
 				<div className="mt-1 flex items-center gap-3">
-					<span className="text-muted-foreground min-w-0 flex-1 truncate text-xs">
+					<span className="min-w-0 flex-1 truncate text-muted-foreground text-xs">
 						{server.state?.mapName || server.state?.map || "Loading map"}
 					</span>
 					<span
 						aria-hidden="true"
-						className="bg-foreground/10 h-1 w-20 shrink-0 overflow-hidden rounded-full"
+						className="h-1 w-20 shrink-0 overflow-hidden rounded-full bg-foreground/10"
 					>
 						<span
-							className="bg-brand block h-full rounded-full"
+							className="block h-full rounded-full bg-brand"
 							style={{ width: `${fill}%` }}
 						/>
 					</span>
@@ -123,17 +135,21 @@ const FOOTER_LINKS = [
 ] as const;
 
 /**
- * Right column of the timeline: announcements first, then what is live right
- * now (servers while the server list is open, people), news and the
- * community numbers. All figures come from the API. `announcements` is the page: `/` also shows its own one.
+ * Right column of the timeline: announcements first, then the major update
+ * and the advent calendar while it runs (`advent`, GET /api/advent), what is
+ * live right now (servers while the server list is open, people), news and
+ * the community numbers. All figures come from the API. `announcements` is
+ * the page: `/` also shows its own one.
  */
 export function HomeRail({
+	advent = null,
 	announcements,
 	home,
 	panel,
 	servers,
 	signedIn,
 }: {
+	advent?: AdventState | null;
 	announcements: "home" | "activity";
 	home: HomeResponse | null;
 	panel: HomePanel | null;
@@ -169,11 +185,13 @@ export function HomeRail({
 	return (
 		<div className="space-y-4">
 			<SiteAlertRail home={announcements === "home"} />
+			<LegendsBanner compact />
+			<AdventBand state={advent} />
 			<OpenSection href="/servers">
 				<RailBlock
 					action={
 						<Link
-							className="text-brand-text flex shrink-0 items-center gap-1 text-xs font-semibold hover:underline"
+							className="flex shrink-0 items-center gap-1 font-semibold text-brand-text text-xs hover:underline"
 							href="/servers"
 						>
 							All servers{" "}
@@ -183,7 +201,7 @@ export function HomeRail({
 					title={
 						<span className="flex items-center gap-2">
 							<LiveDot />
-							{formatNumber(totals.players)} playing now
+							<Num value={totals.players} /> playing now
 						</span>
 					}
 				>
@@ -214,14 +232,14 @@ export function HomeRail({
 						{news.map((n) => (
 							<li key={n.id}>
 								<Link
-									className="group focus-visible:ring-ring flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2"
+									className="group flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 									href={n.href}
 								>
 									<span className="min-w-0 flex-1">
-										<span className="text-muted-foreground block text-xs">
+										<span className="block text-muted-foreground text-xs">
 											{n.kind} · {fmtDate(n.date)}
 										</span>
-										<span className="line-clamp-2 text-sm leading-snug font-semibold group-hover:underline">
+										<span className="line-clamp-2 font-semibold text-sm leading-snug group-hover:underline">
 											{n.title}
 										</span>
 									</span>
@@ -252,26 +270,25 @@ export function HomeRail({
 					/>
 					{online.length > 0 ? (
 						<div className="mt-5">
-							<p className="text-muted-foreground mb-2 text-xs">
-								{formatNumber(home.online.count)} on the website right now
+							<p className="mb-2 text-muted-foreground text-xs">
+								<Num value={home.online.count} /> on the website right now
 							</p>
 							<div className="flex flex-wrap gap-1.5">
 								{online.slice(0, 18).map((u) => (
-									<Link
+									<PlayerLink
 										aria-label={u.name}
-										href={profileHref(u.steamId)}
 										key={u.steamId}
-										prefetch={false}
-										title={`${u.name} · Level ${u.level}`}
+										steamId={u.steamId}
+										title={`${u.name} · Level ${formatNumberFull(u.level)}`}
 									>
 										<AuthorAvatar author={{ ...u, plus: false }} />
-									</Link>
+									</PlayerLink>
 								))}
 							</div>
 						</div>
 					) : null}
 					<Link
-						className="text-brand-text mt-3 inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+						className="mt-3 inline-flex items-center gap-1 font-semibold text-brand-text text-xs hover:underline"
 						href="/stats"
 					>
 						More statistics{" "}
@@ -282,7 +299,7 @@ export function HomeRail({
 
 			<nav
 				aria-label="Legal"
-				className="text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 px-4 pb-6 text-xs"
+				className="flex flex-wrap gap-x-3 gap-y-1 px-4 pb-6 text-muted-foreground text-xs"
 			>
 				{FOOTER_LINKS.map((link) => (
 					<Link
@@ -293,15 +310,12 @@ export function HomeRail({
 						{link.title}
 					</Link>
 				))}
-				<a
-					className="hover:text-foreground hover:underline"
-					href={DOCS_URL}
-					rel="noopener"
-					target="_blank"
-				>
+				<Link className="hover:text-foreground hover:underline" href={DOCS_URL}>
 					Docs
-				</a>
-				<span>© {new Date().getFullYear()} titan.tf</span>
+				</Link>
+				<span className="font-semibold text-foreground text-sm">
+					© {new Date().getFullYear()} Titan
+				</span>
 			</nav>
 		</div>
 	);

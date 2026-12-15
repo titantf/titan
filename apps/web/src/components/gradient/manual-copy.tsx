@@ -29,7 +29,7 @@ export function ManualCopy({
 	return (
 		<div className="w-full max-w-xl rounded-xl bg-(--paper) p-3 text-left text-(--ink)">
 			<div className="flex items-center justify-between gap-2">
-				<label className="text-sm font-medium" htmlFor="gradient-manual-copy">
+				<label className="font-medium text-sm" htmlFor="gradient-manual-copy">
 					Your browser blocked the clipboard. Press Ctrl + C (Cmd + C on a Mac)
 					to copy the {value.label}.
 				</label>
@@ -43,7 +43,7 @@ export function ManualCopy({
 				</button>
 			</div>
 			<input
-				className="mt-2 w-full rounded-md border border-(--ink) bg-transparent px-3 py-2 font-mono text-sm outline-(--ink) focus-visible:outline-2 focus-visible:outline-offset-2"
+				className="mt-2 w-full rounded-md border border-(--ink) bg-transparent px-3 py-2 text-sm tabular-nums outline-(--ink) focus-visible:outline-2 focus-visible:outline-offset-2"
 				id="gradient-manual-copy"
 				onFocus={(event) => event.currentTarget.select()}
 				readOnly

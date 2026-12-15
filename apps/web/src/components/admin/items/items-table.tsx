@@ -14,9 +14,9 @@ import { StarIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
+import { Num } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
-import { formatNumber } from "@/lib/format";
+import type { PreviewItem } from "@/components/items/preview/preview-data";
 
 import { ItemPrice, ItemStatePill, ItemThumb } from "./item-bits";
 
@@ -25,6 +25,16 @@ export const itemHref = (id: string) => `/admin/items/${id}` as Route;
 /** The colour a name tag or dye is drawn with, when its function is one. */
 export const artColor = (item: { function: string; group: string }) =>
 	item.group === "cosmetic" ? item.function : null;
+
+/** The preview card of a row: the rest (description) comes from the catalog. */
+export const staffRowPreview = (item: StaffItemRow): PreviewItem => ({
+	function: item.function,
+	image: item.image,
+	itemId: item.id,
+	name: item.name,
+	quality: item.quality,
+	type: item.type,
+});
 
 /**
  * Dense table of items. A click anywhere on a row opens the editor; the name
@@ -101,6 +111,7 @@ export function ItemsTable({
 									color={artColor(item)}
 									image={item.image}
 									name={item.name}
+									preview={staffRowPreview(item)}
 									quality={item.quality}
 								/>
 								<div className="min-w-0">
@@ -114,12 +125,12 @@ export function ItemsTable({
 										{item.featured ? (
 											<StarIcon
 												aria-label="Featured"
-												className="text-brand-text size-3.5 shrink-0 fill-current"
+												className="size-3.5 shrink-0 fill-current text-brand-text"
 											/>
 										) : null}
 									</Link>
 									{/* The phone's second line: what the hidden columns say. */}
-									<div className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs md:hidden">
+									<div className="flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs md:hidden">
 										<QualityTag quality={item.quality} />
 										<span>{item.type}</span>
 										<ItemPrice
@@ -133,7 +144,7 @@ export function ItemsTable({
 								</div>
 							</div>
 						</TableCell>
-						<TableCell className="text-muted-foreground hidden md:table-cell">
+						<TableCell className="hidden text-muted-foreground md:table-cell">
 							{item.type}
 						</TableCell>
 						<TableCell className="hidden md:table-cell">
@@ -148,13 +159,13 @@ export function ItemsTable({
 							/>
 						</TableCell>
 						<TableCell className="hidden text-right tabular-nums lg:table-cell">
-							{formatNumber(item.owned)}
+							<Num value={item.owned} />
 						</TableCell>
 						<TableCell className="hidden text-right tabular-nums lg:table-cell">
-							{formatNumber(item.listed)}
+							<Num value={item.listed} />
 						</TableCell>
 						<TableCell className="hidden text-right tabular-nums lg:table-cell">
-							{formatNumber(item.sold)}
+							<Num value={item.sold} />
 						</TableCell>
 						<TableCell>
 							<ItemStatePill item={item} />

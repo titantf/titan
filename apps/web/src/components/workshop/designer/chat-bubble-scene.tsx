@@ -10,8 +10,8 @@
  * game. No hooks: it renders on the server too.
  */
 import { cn } from "@hype/ui/lib/utils";
-import type { ChatTeam } from "./chat-colors";
-import { teamColor } from "./chat-colors";
+
+import { type ChatTeam, teamColor } from "./chat-colors";
 import {
 	GAME_BACKDROP,
 	GAME_CAPTION,
@@ -38,12 +38,12 @@ export function ChatBubbleMark({
 	return (
 		<span
 			className={cn(
-				"inline-flex max-w-full flex-col items-center font-sans leading-tight font-semibold",
+				"inline-flex max-w-full flex-col items-center font-sans font-semibold leading-tight",
 				className
 			)}
 		>
 			<span
-				className="max-w-full rounded-[0.55em] px-[0.95em] py-[0.5em] text-center [overflow-wrap:anywhere] text-white [text-shadow:0.06em_0.06em_0_rgb(0_0_0/0.35)]"
+				className="max-w-full rounded-[0.55em] px-[0.95em] py-[0.5em] text-center text-white [overflow-wrap:anywhere] [text-shadow:0.06em_0.06em_0_rgb(0_0_0/0.35)]"
 				style={{
 					backgroundColor: BUBBLE_FILL,
 					// The callout's own edge, part of the picture of the game.

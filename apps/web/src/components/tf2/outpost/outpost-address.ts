@@ -6,8 +6,7 @@
 //   /market?tab=tf2&item=team+captain&side=want
 //   /market?tab=tf2&trade=<id>
 
-import type { ListingSide } from "@hype/contracts/tf2-trading";
-import { LISTING_SIDES } from "@hype/contracts/tf2-trading";
+import { LISTING_SIDES, type ListingSide } from "@hype/contracts/tf2-trading";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export const OUTPOST_SHOWS = ["open", "bookmarks", "mine", "post"] as const;
@@ -24,7 +23,7 @@ export interface OutpostAddress {
 }
 
 const KEYS = ["show", "item", "side", "trade"] as const;
-const TRADE_ID = /^[a-f\d]{24}$/iu;
+const TRADE_ID = /^[a-f\d]{24}$/i;
 /** The longest item search the board takes. */
 export const MAX_ITEM_SEARCH = 60;
 

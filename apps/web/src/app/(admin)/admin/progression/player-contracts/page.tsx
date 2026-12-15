@@ -1,6 +1,8 @@
 // Staff review of player jobs (paid contracts designed by players).
-import type { PlayerContractQueue } from "@hype/contracts/player-contract-rules";
-import { PLAYER_CONTRACT_QUEUES } from "@hype/contracts/player-contract-rules";
+import {
+	PLAYER_CONTRACT_QUEUES,
+	type PlayerContractQueue,
+} from "@hype/contracts/player-contract-rules";
 import type { PlayerContractQueuePage } from "@hype/contracts/player-contracts";
 import type { Metadata } from "next";
 
@@ -12,7 +14,7 @@ import { apiGetForPage } from "@/lib/api";
 export const metadata: Metadata = { title: "Player jobs" };
 
 const PATH = "/admin/progression/player-contracts";
-const PAGE_RE = /^\d{1,4}$/u;
+const PAGE_RE = /^\d{1,4}$/;
 
 export default async function PlayerJobsAdminPage({
 	searchParams,

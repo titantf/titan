@@ -30,7 +30,7 @@ function SearchStatus({
 	return (
 		<button
 			aria-label="Clear search"
-			className="text-muted-foreground hover:bg-muted hover:text-foreground flex size-6 items-center justify-center rounded-md"
+			className="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
 			onClick={onClear}
 			type="button"
 		>
@@ -49,8 +49,14 @@ export function ListSearch({
 	label,
 	placeholder,
 	param = "q",
+	hidden,
 	className,
 }: {
+	/**
+	 * Params the plain GET form (no JavaScript) must keep, e.g. a tab
+	 * (`{ tab: "couples" }`); with JavaScript every other param is kept.
+	 */
+	hidden?: Readonly<Record<string, string>>;
 	/** Screen reader name, e.g. "Search patch notes". */
 	label: string;
 	placeholder: string;
@@ -107,8 +113,11 @@ export function ListSearch({
 				go(value);
 			}}
 		>
+			{Object.entries(hidden ?? {}).map(([name, v]) => (
+				<input key={name} name={name} type="hidden" value={v} />
+			))}
 			<div className="relative">
-				<SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+				<SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
 				<Input
 					aria-label={label}
 					autoComplete="off"

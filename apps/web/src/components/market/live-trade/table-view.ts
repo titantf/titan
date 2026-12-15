@@ -2,12 +2,21 @@
 // changed, what is different since the viewer pressed Ready, the one-line
 // status and the wording of the activity lines. Pure.
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
-import type { TradeError, TradeEvent, TradeState } from "./trade-machine";
-import { confirmOpensIn, LIVE_TRADE_MAX_ITEMS } from "./trade-machine";
-import type { OfferDiff } from "./trade-safety";
-import { diffOffers, isSameOffer, newAccountDays } from "./trade-safety";
-import type { Seat, TradePlayer } from "./types";
-import { otherSeat } from "./types";
+
+import {
+	confirmOpensIn,
+	LIVE_TRADE_MAX_ITEMS,
+	type TradeError,
+	type TradeEvent,
+	type TradeState,
+} from "./trade-machine";
+import {
+	diffOffers,
+	isSameOffer,
+	newAccountDays,
+	type OfferDiff,
+} from "./trade-safety";
+import { otherSeat, type Seat, type TradePlayer } from "./types";
 
 /** How long a change keeps its "New" or "Removed" mark. */
 export const HIGHLIGHT_MS = 6000;
@@ -192,7 +201,7 @@ export function eventLine(
 	}
 }
 
-const MONEY = /^\$?\s*(?<whole>\d+)?(?:[.,](?<cents>\d{1,2}))?$/u;
+const MONEY = /^\$?\s*(\d+)?(?:[.,](\d{1,2}))?$/;
 
 /**
  * A typed credits amount in cents: "2.5", "2,50" and "$2.50" are 250, an

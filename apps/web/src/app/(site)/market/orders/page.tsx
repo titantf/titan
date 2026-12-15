@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
-
+import { PurchasesNav } from "@/components/commerce/purchases-nav";
 import { MyMarketOrders } from "@/components/market/orders/my-market-orders";
-import type { OrdersView } from "@/components/market/orders/views";
-import { ORDER_VIEWS } from "@/components/market/orders/views";
+import { ORDER_VIEWS, type OrdersView } from "@/components/market/orders/views";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
 	description:
-		"Your Marketplace buy orders, the credits they hold, and what you bought and sold.",
-	title: "Your orders · Marketplace",
+		"Your Market buy orders, the credits they hold, and what you bought and sold.",
+	title: "Your orders · Market",
 };
 
 export default async function MarketOrdersPage({
@@ -24,8 +23,9 @@ export default async function MarketOrdersPage({
 	const me = await getMe();
 	return (
 		<PageContainer>
+			<PurchasesNav />
 			<PageHeader
-				description="Buy orders hold their credits until they fill, you cancel them or they expire. Everything you bought and sold on the Marketplace is listed here too."
+				description="Buy orders hold their credits until they fill, you cancel them or they expire. Everything you bought and sold on the Market is listed here too."
 				title="Your orders"
 			/>
 			{me ? (

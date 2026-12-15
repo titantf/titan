@@ -22,7 +22,7 @@ export function Section({
 }) {
 	return (
 		<Card className="gap-0 py-0" size="sm">
-			<CardHeader className="border-b py-3">
+			<CardHeader className="py-3">
 				<CardTitle className="text-sm">{title}</CardTitle>
 				{description ? (
 					<CardDescription className="text-xs">{description}</CardDescription>
@@ -36,7 +36,7 @@ export function Section({
 
 export function SectionEmpty({ children }: { children: ReactNode }) {
 	return (
-		<p className="text-muted-foreground px-3 py-6 text-center text-sm">
+		<p className="px-3 py-6 text-center text-muted-foreground text-sm">
 			{children}
 		</p>
 	);

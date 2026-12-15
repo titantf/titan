@@ -6,14 +6,11 @@ import {
 	OUTLIER_MEDIAN_PERCENT,
 	WASH_PAIR_WINDOW_DAYS,
 } from "@hype/contracts/market-exchange-limits";
-import type { MarketSaleSource } from "@hype/db";
-import { MarketSaleModel } from "@hype/db";
-import type { WalletRef } from "@hype/db/lib/wallet";
-import { credit } from "@hype/db/lib/wallet";
+import { MarketSaleModel, type MarketSaleSource } from "@hype/db";
+import { credit, type WalletRef } from "@hype/db/lib/wallet";
 
 import { clearCache } from "../stats/cache";
-import type { Id, Session } from "./common";
-import { toObjectId } from "./common";
+import { type Id, type Session, toObjectId } from "./common";
 import { DAY_MS, median } from "./price-math";
 
 /**

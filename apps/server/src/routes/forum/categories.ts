@@ -6,8 +6,8 @@
 // Legacy → API: forum.php categories → GET /, GET /:id (+ admin CRUD).
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
-import { cacheFor, requireRole, validate } from "../../lib/http";
+
+import { type AppEnv, cacheFor, requireRole, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
@@ -26,7 +26,7 @@ import { idParam, text } from "./shared";
 export const categorySchema = z.object({
 	color: z
 		.string()
-		.regex(/^[0-9a-f]{3,8}$/iu, "Hex colour without #")
+		.regex(/^[0-9a-f]{3,8}$/i, "Hex colour without #")
 		.optional(),
 	description: text(1000).optional(),
 	icon: text(100).optional(),

@@ -1,7 +1,9 @@
 "use client";
 
-import type { SubscriberRow } from "@hype/contracts/staff-people";
-import { SUBSCRIBER_ENDING_DAYS } from "@hype/contracts/staff-people";
+import {
+	SUBSCRIBER_ENDING_DAYS,
+	type SubscriberRow,
+} from "@hype/contracts/staff-people";
 import { Button } from "@hype/ui/components/button";
 import {
 	DropdownMenu,
@@ -22,8 +24,7 @@ import Link from "next/link";
 
 import { Person, staffPlayerHref } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
-import type { Tone } from "@/components/admin/kit/status-pill";
-import { StatusPill } from "@/components/admin/kit/status-pill";
+import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 import { formatUtcDate } from "@/lib/utc";
 
 import { dayCount } from "./people-format";
@@ -62,7 +63,7 @@ function Until({ row }: { row: SubscriberRow }) {
 	return (
 		<>
 			<StaffTime date={row.plusUntil} dateOnly relative={false} />
-			<span className="text-muted-foreground block text-xs">
+			<span className="block text-muted-foreground text-xs">
 				{dayCount(row.daysLeft ?? 0)} left
 			</span>
 		</>
@@ -96,13 +97,13 @@ function RowMenu({
 				</DropdownMenuItem>
 				{canEnd ? (
 					<DropdownMenuItem onClick={() => onEnd(row)} variant="destructive">
-						<CircleOffIcon /> End Titan Plus
+						<CircleOffIcon /> End Titan+
 					</DropdownMenuItem>
 				) : null}
 				{row.renews ? (
 					<p className={MENU_NOTE}>
 						This subscription renews. Cancel it at the payment provider and
-						Titan Plus ends by itself.
+						Titan+ ends by itself.
 					</p>
 				) : null}
 				{row.staffPerk ? (
@@ -161,7 +162,7 @@ export function SubscribersTable({
 							<TableCell>
 								<StatusPill tone={status.tone}>{status.label}</StatusPill>
 								{row.plusUntil ? (
-									<span className="text-muted-foreground mt-1 block text-xs tabular-nums md:hidden">
+									<span className="mt-1 block text-muted-foreground text-xs tabular-nums md:hidden">
 										{hasEnded(row) ? "Ended" : "Until"}{" "}
 										{formatUtcDate(row.plusUntil)}
 									</span>
@@ -181,7 +182,7 @@ export function SubscribersTable({
 							<TableCell className="hidden lg:table-cell">
 								{SOURCE_LABEL[row.source]}
 								{row.months > 0 ? (
-									<span className="text-muted-foreground block text-xs">
+									<span className="block text-muted-foreground text-xs">
 										{row.months} {row.months === 1 ? "month" : "months"} in
 										total
 									</span>

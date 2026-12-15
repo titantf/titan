@@ -6,9 +6,9 @@ else is fetched at deploy, pinned and checksummed.
 
 ## Runtime: SourceMod, Metamod:Source, REST in Pawn
 
-`game/vendor/lock.json` pins each artifact: version, file name, sha256, the
-upstream URL and a mirror URL. `game/scripts/vendor.sh` downloads the first
-URL that answers into a cache (`~/.cache/hype-game-vendor`), checks the
+`game/vendor/lock.json` pins each artifact: version, file name, sha256 and
+the upstream URL. `game/scripts/vendor.sh` downloads the first URL that
+answers (then the `VENDOR_MIRROR` copy, when that setting is set) into a cache (`~/.cache/hype-game-vendor`), checks the
 sha256 **before** extracting, and refuses otherwise.
 
 ```sh
@@ -54,20 +54,27 @@ radio, voice lines, zombie, third person) works. To ship TF2Items,
 pin it here and in `vendor.sh install` like `ripext`.
 
 **Mirror.** AlliedModders deletes old smdrop builds (git7210, the previous CI
-pin, now returns 404). Keep a copy of every pinned file as an asset of the
-`game-vendor` release on titantf/hype (the second URL in the lock):
+pin, now returns 404). Keep a copy of every pinned file somewhere you control
+and point the `VENDOR_MIRROR` setting at it: a base URL that serves
+`<VENDOR_MIRROR>/<file>`, tried after the upstream URL. Unset, `vendor.sh`
+uses the upstream URLs only. A `game-vendor` release of the repository you
+work in does the job:
 
 ```sh
-gh release create game-vendor --repo titantf/hype --title "Game vendor mirror" \
+repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
+gh release create game-vendor --repo "$repo" --title "Game vendor mirror" \
   --notes "Pinned third-party game binaries (game/vendor/lock.json)" || true
 VENDOR_CACHE=/tmp/v game/scripts/vendor.sh verify
-gh release upload game-vendor /tmp/v/* --repo titantf/hype --clobber
+gh release upload game-vendor /tmp/v/* --repo "$repo" --clobber
+gh variable set VENDOR_MIRROR --repo "$repo" \
+  --body "https://github.com/$repo/releases/download/game-vendor"
 ```
 
-`vendor.sh` sends `GITHUB_TOKEN` to that mirror only (CI passes the job
-token).
+`vendor.sh` sends `GITHUB_TOKEN` to a `https://github.com/` mirror only. CI
+reads the mirror from the repository variable `VENDOR_MIRROR` and passes the
+job token.
 
-**Bumping.** Change `version`, `file`, both `urls` and `sha256` together
+**Bumping.** Change `version`, `file`, `urls` and `sha256` together
 (`curl -fsSLo f <url> && sha256sum f`), upload the new file to the mirror,
 run `vendor.sh verify` and, for the compiler, `bun run game:compile` with the
 new `spcomp64`. Dependabot cannot see this file.
@@ -82,18 +89,6 @@ fails when a committed `.smx` is missing from it, its hash differs or its
 `myinfo` drifts from the binary, and `.gitignore` ignores every other `.smx`
 under `game/`. "unknown" upstream/license entries still need an owner to
 identify them, or to drop the plugin.
-
-This repository carries none of these binaries (no compiled plugins in the
-public copy: several have no source or an unclear licence).
-`game/vendor/plugins-bytecode.json` records what the CI checks read from each
-one, its required extensions and libraries and its registrations (commands,
-convars, natives, libraries, autoexec configs), pinned to the manifest's
-sha256. `scripts/game/plugin-deps.ts` and `scripts/game/collisions.ts` read a
-binary when it is present and its record otherwise, and
-`scripts/game/vendored-record.test.ts` fails when a manifest entry has no
-record at its sha256. After a binary change, regenerate it from a folder that
-holds the binaries: `bun scripts/game/vendored-record-gen.ts --write <dir>`, then
-`bunx biome format --write game/vendor/plugins-bytecode.json`.
 
 `modified: true` marks Titan-edited or Titan-branded builds whose source is
 not in the repo (`sourceStatus: missing`): `clientprefs` (stock 1.10 with

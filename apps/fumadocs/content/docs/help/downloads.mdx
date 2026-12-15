@@ -1,62 +1,55 @@
 ---
 title: Downloads
-description: The Titan DLC content pack, the Ultimate DLC, HUDs, mods, branding and other community content.
+description: Titan content in game and with Titan Desktop, HUDs, mods, branding and other community content.
 ---
 
 Every download below is listed with its links on the
 <SiteLink href="/downloads">downloads</SiteLink> page of the main site.
 
-## Titan DLC (content pack)
+## Titan content
 
-The custom item sounds, particles and models used on our servers.
-The optional content pack for titan.tf servers. Installing it is required to **see and hear
-custom content** on our servers: all items in the Titan universe, plus Mann vs Machine
-icons, sounds and models.
+Titan's custom item sounds, models, particles and maps (Mann vs Machine icons, sounds and
+models too) now come **in game**. You never download a pack by hand.
 
-<Tabs items={["One-step install", "Manual download"]}>
-<Tab value="One-step install">
+<Steps>
+<Step>
 
-Join the **Content Distributor** server once to download the pack automatically:
+In TF2, open **Options** → **Multiplayer** and set **When a game server tries to download
+custom content to your computer** to **Allow all custom files from server**, then click
+**Apply**.
 
-```text
-steam://connect/download.titan.tf:11111
-```
+</Step>
+<Step>
 
-</Tab>
-<Tab value="Manual download">
+Join any titan server. The content downloads while you connect, from our fast download
+server. When a content update is released, rejoining downloads only the new files.
 
-Download the pack from [url.titan.tf/content](https://url.titan.tf/content) and install it
-yourself.
+</Step>
+</Steps>
 
-</Tab>
-</Tabs>
+**Titan Desktop**, the Titan launcher for Windows and Mac, installs the same content ahead
+of time and keeps it up to date, so joining needs no downloads. Get it from the
+<SiteLink href="/downloads">downloads</SiteLink> page.
 
-After installing, turn on **Custom Item Sounds** under **Sounds** in your
-<SiteLink href="/settings/game">game settings</SiteLink>. Do not turn it on without the latest
-content pack.
+Once the content has downloaded, check that **Custom Item Sounds** under **Sounds** in your
+<SiteLink href="/settings/game">game settings</SiteLink> is on.
 
-## Ultimate DLC
-
-Every optional content pack bundled together:
-[url.titan.tf/ucp](https://url.titan.tf/ucp).
-Other content we host across our servers (gamemode-specific map and content packs) is
-in the **Ultimate DLC** GitHub repository ([url.titan.tf/ucp](https://url.titan.tf/ucp)). Installing
-it speeds up your connection to our servers in the future.
+<Callout type="warn" title="The old DLC packs are retired">
+The Titan DLC on GitHub (`titan.tf/dlc`), the Ultimate DLC (`titan.tf/ucp`), the Content
+Distributor server (`download.titan.tf:11111`) and the Google Drive, Dropbox, Mega and
+MediaFire mirrors are no longer updated. If you installed one, delete its folder from
+`tf/custom` (usually `Titan DLC`) so it cannot clash with newer content.
+</Callout>
 
 ## HUDs and mods
 
 | Download | Description |
 | --- | --- |
-| **Machine Attacks Premium Upgrades HUD v4.1** | The "Blue Moon Update" HUD for Machine Attacks premium upgrades. Released 30 Mar 2018. |
-| **Machine Attacks Particle Reduction Mod** | Reduces particle effects in Machine Attacks for better performance. Released 13 Aug 2022. |
-| **mysthud2** | A clean, minimal TF2 HUD. |
-| **Main Menu Backgrounds Mod** | Replaces the TF2 main menu backgrounds. Released 29 Aug 2021. |
-| **We Are Titan Image Pack** | Wallpapers and artwork from the community. Released 28 Aug 2021. |
 | **Enhanced MvM Upgrade HUD** by kamuixmod | The Premium Upgrades HUD to use on Machine Attacks now. It has room for the long upgrade lists of the newer maps and comes in two looks: classic TF2 and Machine Attacks. Released 4 Feb 2023, last updated 27 Aug 2024. Download it from its GameBanana page. |
 | **Machine Attacks Premium Upgrades HUD** v4.1 (Blue Moon Update) | The older HUD for Premium Upgrades on Machine Attacks. Keep it only for older maps. Released 30 Mar 2018. |
 | **Machine Attacks Particle Reduction Mod** v1.0 | Reduces particles on Machine Attacks. Released 13 Aug 2022. |
 | **mystHUD** | An edit of rayshud, made cleaner and better. Available on GitHub (mysthud2). |
-| **Main Menu Backgrounds Mod** | A collection of Titan SFM backgrounds made by Sarah. |
+| **Main Menu Backgrounds Mod** | Titan SFM scenes by Sarah for TF2's four main menu backgrounds: 2Fort, Gravel Pit, Upward and Mann vs. Machine. The downloads page shows all four. |
 | **We Are Titan Image Pack** | All of the images found on the We Are Titan site. |
 
 ### Installing the Enhanced MvM Upgrade HUD
@@ -115,7 +108,7 @@ SHA-256 of the v4.1 archive:
 
 ## Sprays
 
-The **Titan QR Spray** is a QR code in Titan blue that opens titan.tf when someone scans it.
+The **Titan QR Spray** is a QR code on a Titan blue tile, with the Titan sword in the middle. Scanning it opens titan.tf.
 Download it from the Sprays section of the <SiteLink href="/downloads">downloads</SiteLink>
 page: a spray is two files, the VMT (the material) and the VTF (the picture).
 

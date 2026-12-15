@@ -11,8 +11,7 @@ import { rejected } from "./event-checks";
 import { checkCorroboration, lockServerPresence } from "./presence-admission";
 import { checkReferencedPresence } from "./presence-checks";
 import { bumpMinuteCount, readMinuteCount } from "./rate-windows";
-import type { PlausibilityCtx } from "./registry";
-import { plausibilityHooksFor } from "./registry";
+import { type PlausibilityCtx, plausibilityHooksFor } from "./registry";
 import type { ClientSession } from "./types";
 
 /** Referenced players, per-server rate window, budgets and plausibility hooks. */

@@ -14,24 +14,25 @@ import type {
 	MetalQueueRow,
 } from "@hype/contracts/exchange-hub";
 import { METAL_ORDER_MAX_REFINED } from "@hype/contracts/exchange-hub";
-import type { ExchangeOrderType } from "@hype/db";
-import { ExchangeOrderModel, ProfileModel } from "@hype/db";
+import {
+	ExchangeOrderModel,
+	type ExchangeOrderType,
+	ProfileModel,
+} from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
-import type { StaffActor } from "../admin/logs";
-import { logStaffAction } from "../admin/logs";
+
+import { logStaffAction, type StaffActor } from "../admin/logs";
 import {
 	BUY_GEMS_PER_REFINED,
 	MAX_EXCHANGE_AMOUNT,
 	SITE_TRADE_URL,
 } from "./constants";
 import { CommerceError, isDuplicateKey } from "./errors";
-import type { ExchangeOrderLean } from "./exchange";
-import { orderOnce } from "./exchange";
+import { type ExchangeOrderLean, orderDate, orderOnce } from "./exchange";
 import { sortBy } from "./sort";
 import type { ObjectId } from "./types";
-import type { CommerceProfile } from "./users";
-import { getProfileByUserId, notify } from "./users";
+import { type CommerceProfile, getProfileByUserId, notify } from "./users";
 
 type Id = string | ObjectId;
 
@@ -55,6 +56,14 @@ const WAITING = "awaiting_trade" as const;
 const METAL_TYPES: ExchangeOrderType[] = ["Buy Gems", "Buy Credits"];
 export const EXPIRED_NOTE = `Expired: no trade was confirmed within ${METAL_ORDER_TTL_HOURS} hours`;
 
+/** No SITE_TRADE_URL setting: nowhere to send the metal, so no orders. */
+const metalOrdersOff = () =>
+	new CommerceError(
+		503,
+		"METAL_ORDERS_OFF",
+		"Paying with Refined Metal is not offered on this site"
+	);
+
 const notWaiting = () =>
 	new CommerceError(
 		404,
@@ -71,8 +80,8 @@ function stateOf(order: ExchangeOrderLean): MetalOrder["state"] {
 
 export const toMetalOrder = (o: ExchangeOrderLean): MetalOrder => ({
 	amount: o.amount,
-	createdAt: o.date.toISOString(),
-	expiresAt: new Date(o.date.getTime() + TTL_MS).toISOString(),
+	createdAt: orderDate(o).toISOString(),
+	expiresAt: new Date(orderDate(o).getTime() + TTL_MS).toISOString(),
 	id: String(o._id),
 	note: o.note ?? "",
 	refined: o.metalRefined ?? 0,
@@ -123,6 +132,9 @@ export function createMetalOrder(
 	idempotencyKey: string,
 	now = new Date()
 ) {
+	if (!SITE_TRADE_URL) {
+		return Promise.reject(metalOrdersOff());
+	}
 	const { amount, type } = metalOrderValue(input);
 	const waiting = () =>
 		new CommerceError(

@@ -6,10 +6,10 @@
 // `SecretSantaParcel.items` until the parcel is opened, delivered or returned
 // (apps/server/src/services/secret-santa/parcels.ts). A row comes back with
 // its original `_id`, so one copy can never be in two places.
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
+import { parcelItemSchema } from "./parcel-parts";
 
 const { ObjectId } = Schema.Types;
 
@@ -123,33 +123,13 @@ export type SecretSantaEntry = InferSchemaType<typeof santaEntrySchema>;
 
 export const SANTA_PARCEL_STATES = ["wrapped", "opened", "returned"] as const;
 
-const santaParcelItemSchema = new Schema(
-	{
-		/** `_id` of the inventory row that was wrapped; the row is re-created with it. */
-		inventoryItemId: { required: true, type: ObjectId },
-		itemId: { ref: "StoreItem", required: true, type: ObjectId },
-		/** InventoryItem.legacyId, carried through. */
-		legacyId: { type: Schema.Types.Mixed },
-		/** InventoryItem.level, carried through (ITEM_COPY_FIELDS). */
-		level: { max: 100, min: 1, type: Number },
-		/** InventoryItem.paidPrice, carried through (caps the shop buy-back). */
-		paidPrice: { min: 0, type: Number },
-		quantity: { default: 1, min: 0, type: Number },
-		/** InventoryItem.serial, carried through: the copy's item history goes on. */
-		serial: { min: 1, type: Number },
-		/** Shop value when wrapped, cents (what the minimum was checked against). */
-		valueCents: { default: 0, min: 0, type: Number },
-	},
-	{ _id: false }
-);
-
 const santaParcelSchema = new Schema(
 	{
 		/** Delivered by the job after the open window, not opened by hand. */
 		autoDelivered: { default: false, type: Boolean },
 		card: { default: "", type: String },
 		eventId: { ref: "SecretSantaEvent", required: true, type: ObjectId },
-		items: { default: () => [], type: [santaParcelItemSchema] },
+		items: { default: () => [], type: [parcelItemSchema] },
 		/**
 		 * True while the parcel holds or has delivered a gift (wrapped, opened);
 		 * removed when it is returned. The unique index below is on this flag.

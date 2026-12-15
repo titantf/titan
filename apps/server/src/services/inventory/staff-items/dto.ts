@@ -1,15 +1,14 @@
 // Explicit DTOs of the staff Items manager: string ids, ISO dates, the stored
 // values under `values` (the editor works on raw text, with colour codes).
+
 import { itemImageUrl } from "@hype/contracts/items";
 import { itemKindGroupOf, itemKindOf } from "@hype/contracts/staff-item-kinds";
-import type {
-	StaffItemFieldKey,
-	StaffItemValues,
-} from "@hype/contracts/staff-item-registry";
 import {
 	STAFF_ITEM_DEFAULTS,
 	STAFF_ITEM_FIELD_BY_KEY,
 	STAFF_ITEM_FIELD_KEYS,
+	type StaffItemFieldKey,
+	type StaffItemValues,
 	staffItemSalePrice,
 } from "@hype/contracts/staff-item-registry";
 import type {
@@ -19,8 +18,8 @@ import type {
 	StaffItemRow,
 	StaffItemShopState,
 } from "@hype/contracts/staff-items";
-import type { mongoose } from "@hype/db";
-import { cleanItemName } from "@hype/db";
+import { cleanItemName, type mongoose } from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -35,9 +34,6 @@ export interface StaffItemDoc {
 	updatedAt?: Date | null;
 	[field: string]: unknown;
 }
-
-const iso = (date: Date | null | undefined): string | null =>
-	date ? new Date(date).toISOString() : null;
 
 /** The registry's fields of a document, with defaults for missing ones. */
 export function valuesOf(doc: StaffItemDoc): StaffItemValues {
@@ -67,17 +63,17 @@ const legacyIdOf = (doc: StaffItemDoc): number | null =>
 export function toStaffItemRecord(doc: StaffItemDoc): StaffItemRecord {
 	const values = valuesOf(doc);
 	return {
-		createdAt: iso(doc.createdAt),
+		createdAt: isoOrNull(doc.createdAt),
 		group: itemKindGroupOf(values.type, values.function),
 		id: String(doc._id),
 		imageUrl: itemImageUrl(values.image),
 		kind: itemKindOf(values.type, values.function),
 		legacyId: legacyIdOf(doc),
-		retiredAt: iso(doc.retiredAt),
+		retiredAt: isoOrNull(doc.retiredAt),
 		searchName: doc.searchName ?? "",
 		sold: Math.trunc(doc.sold ?? 0),
 		state: shopStateOf(doc),
-		updatedAt: iso(doc.updatedAt),
+		updatedAt: isoOrNull(doc.updatedAt),
 		values,
 	};
 }
@@ -88,7 +84,7 @@ export function toStaffItemRow(
 ): StaffItemRow {
 	const values = valuesOf(doc);
 	return {
-		createdAt: iso(doc.createdAt),
+		createdAt: isoOrNull(doc.createdAt),
 		featured: values.featured,
 		function: values.function,
 		group: itemKindGroupOf(values.type, values.function),
@@ -104,7 +100,7 @@ export function toStaffItemRow(
 		owned: counts.owned,
 		price: values.price,
 		quality: values.quality,
-		retiredAt: iso(doc.retiredAt),
+		retiredAt: isoOrNull(doc.retiredAt),
 		sale: values.sale,
 		salePrice: staffItemSalePrice(values.price, values.sale),
 		sold: Math.trunc(doc.sold ?? 0),
@@ -139,7 +135,7 @@ export function toStaffItemChange(doc: StaffItemChangeDoc): StaffItemChange {
 	return {
 		action: doc.action as StaffItemChangeAction,
 		actor: { id: String(doc.actorId), name: doc.actorName ?? "" },
-		at: iso(doc.createdAt) ?? "",
+		at: isoOrNull(doc.createdAt) ?? "",
 		changes: doc.changes.map((change) => ({
 			after: scalar(change.after),
 			before: scalar(change.before),

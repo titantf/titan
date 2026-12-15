@@ -3,8 +3,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LeaderboardPodium } from "./leaderboard-podium";
 import { podiumFigureMode } from "./podium-figure-slot";
-import type { PodiumEntry } from "./podium-model";
-import { podiumLabel, podiumOrdinal, toPodiumEntries } from "./podium-model";
+import {
+	type PodiumEntry,
+	podiumLabel,
+	podiumOrdinal,
+	toPodiumEntries,
+} from "./podium-model";
 
 describe("podiumFigureMode", () => {
 	const base = { has3D: true, isPhone: false, reducedMotion: false };
@@ -110,7 +114,7 @@ describe("LeaderboardPodium markup", () => {
 		renderToStaticMarkup(
 			createElement(LeaderboardPodium, { entries, metricLabel: "score" })
 		);
-	const text = (html: string) => html.replace(/<[^>]+>/gu, "");
+	const text = (html: string) => html.replace(/<[^>]+>/g, "");
 
 	test("an ordered list, best first, each place read as ordinal, name, value", () => {
 		const html = render([
@@ -130,13 +134,13 @@ describe("LeaderboardPodium markup", () => {
 
 	test("one or two places still render; none renders nothing", () => {
 		expect(
-			render([{ name: "Solo", rank: 1, value: "1 score" }]).match(/<li /gu)
+			render([{ name: "Solo", rank: 1, value: "1 score" }]).match(/<li /g)
 		).toHaveLength(1);
 		expect(
 			render([
 				{ name: "A", rank: 1, value: "2 score" },
 				{ name: "B", rank: 2, value: "1 score" },
-			]).match(/<li /gu)
+			]).match(/<li /g)
 		).toHaveLength(2);
 		expect(render([])).toBe("");
 	});

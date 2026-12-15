@@ -2,10 +2,14 @@
 // entries themselves are in nav.ts, which re-exports these.
 
 import { hasRole } from "@hype/auth/role-rank";
-import type { FeatureSwitches } from "@hype/contracts/feature-switches";
-import { isHeldOffHref } from "@hype/contracts/feature-switches";
-import type { FeatureFlags } from "@hype/contracts/flag-registry";
-import { defaultFeatureFlags } from "@hype/contracts/flag-registry";
+import {
+	type FeatureSwitches,
+	isHeldOffHref,
+} from "@hype/contracts/feature-switches";
+import {
+	defaultFeatureFlags,
+	type FeatureFlags,
+} from "@hype/contracts/flag-registry";
 
 import type { NavEntry, NavItem, NavVisibility } from "./nav-types";
 

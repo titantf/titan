@@ -2,8 +2,7 @@
 // the random pick, the `?g=<slug>` lookup and the CSS a visitor copies.
 // Unit-tested in gradients.test.ts.
 
-import type { GradientEntry } from "./gradient-list";
-import { GRADIENT_LIST } from "./gradient-list";
+import { GRADIENT_LIST, type GradientEntry } from "./gradient-list";
 
 /** A named gradient with its place in the list and its `?g=` slug. */
 export interface Gradient extends GradientEntry {
@@ -24,9 +23,9 @@ export const GRADIENT_PARAM = "g";
 export const GRADIENT_DESCRIPTION = "A random gradient, every time.";
 
 const COMBINING_MARKS = /\p{M}/gu;
-const APOSTROPHES = /['’]/gu;
-const NON_SLUG = /[^a-z0-9]+/gu;
-const EDGE_DASHES = /^-+|-+$/gu;
+const APOSTROPHES = /['’]/g;
+const NON_SLUG = /[^a-z0-9]+/g;
+const EDGE_DASHES = /^-+|-+$/g;
 
 /** "Ed's Sunset Gradient" → "eds-sunset-gradient", "Black Rosé" → "black-rose". */
 export function gradientSlug(name: string): string {

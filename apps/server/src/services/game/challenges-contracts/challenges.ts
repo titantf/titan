@@ -4,7 +4,6 @@
 // - `challenge:<userChallengeId>` counters: progress capped at the goal,
 //   completion + rewards + set bonus in the event transaction;
 // - `GET /challenges/catalog` (enabled categories and sets).
-import type { mongoose } from "@hype/db";
 import {
 	ChallengeCategoryModel,
 	ChallengeModel,
@@ -12,17 +11,20 @@ import {
 	ChallengeSetModel,
 	ChallengeSetRewardModel,
 	ChallengeUserStateModel,
+	type mongoose,
+	PLUS_MONTH_MS,
 	UserChallengeModel,
 } from "@hype/db";
-import type {
-	ChallengeCatalog,
-	ChallengesSection,
-	challengesPin,
+import {
+	type ChallengeCatalog,
+	type ChallengesSection,
+	type challengesPin,
+	MAX_GAME_CHALLENGES,
 } from "@hype/game-contract";
-import { MAX_GAME_CHALLENGES } from "@hype/game-contract";
 import type { z } from "zod";
 
-import { isLive } from "../../challenges/rules";
+import { isLive, plusMonthsLabel, unlockTime } from "../../challenges/rules";
+import { extendPlus, notifyPlusGift } from "../../commerce/plus";
 import type {
 	CounterEntryInput,
 	CounterWindow,
@@ -48,7 +50,7 @@ interface ActiveRow {
 		name: string;
 		parameters?: string | null;
 		points: number;
-		unlockAt: Date;
+		unlockAt?: Date | null;
 	};
 	row: { _id: Id; pinned: boolean; progress: number; setId: Id };
 	set: {
@@ -57,7 +59,7 @@ interface ActiveRow {
 		enabled: boolean;
 		expiresAt?: Date | null;
 		name: string;
-		unlockAt: Date;
+		unlockAt?: Date | null;
 	};
 }
 
@@ -105,7 +107,7 @@ async function activeRows(
 		if (
 			challenge &&
 			set &&
-			challenge.unlockAt.getTime() <= now.getTime() &&
+			unlockTime(challenge.unlockAt) <= now.getTime() &&
 			isLive(set, now)
 		) {
 			out.push({
@@ -186,6 +188,39 @@ export function setBonusReached(
 	return requirement === 0 ? completed === total : completed === requirement;
 }
 
+/**
+ * The Titan Plus months of a set bonus, paid once per user and set (the
+ * marker on the user's challenge state). Returns the reward line for the
+ * notice, null when nothing was paid.
+ */
+async function payPlusBonus(
+	ctx: EventCtx,
+	userId: Id,
+	set: { _id: Id; name: string },
+	months: number
+): Promise<{ label: string; quality: string } | null> {
+	if (months <= 0) {
+		return null;
+	}
+	const marked = await ChallengeUserStateModel.updateOne(
+		{ plusSetIds: { $ne: set._id }, userId },
+		{ $addToSet: { plusSetIds: set._id } },
+		{ session: ctx.session }
+	);
+	if (marked.modifiedCount !== 1) {
+		return null;
+	}
+	const label = plusMonthsLabel(months);
+	const until = await extendPlus(userId, months * PLUS_MONTH_MS, ctx.session);
+	await notifyPlusGift(
+		userId,
+		until,
+		`Completing the ${set.name} challenge pack gave you ${label}.`,
+		ctx.session
+	);
+	return { label, quality: "Unique" };
+}
+
 async function completeChallenge(
 	ctx: EventCtx,
 	userId: Id,
@@ -231,7 +266,7 @@ async function completeChallenge(
 		ChallengeModel.countDocuments({ setId: set._id }, { session: ctx.session }),
 		ChallengeSetModel.findById(
 			set._id,
-			{ rewardRequirement: 1 },
+			{ plusMonths: 1, rewardRequirement: 1 },
 			{
 				session: ctx.session,
 			}
@@ -252,11 +287,15 @@ async function completeChallenge(
 			reason: "challenges.setCompleted",
 			xpReason: XP_REASON,
 		});
+		const plus = await payPlusBonus(ctx, userId, set, setDoc?.plusMonths ?? 0);
 		bonus = {
 			name: set.name,
-			rewards: setRewards
-				.filter((r) => !setGranted.skipped.includes(r.view.label))
-				.map((r) => ({ label: r.view.label, quality: r.view.quality })),
+			rewards: [
+				...setRewards
+					.filter((r) => !setGranted.skipped.includes(r.view.label))
+					.map((r) => ({ label: r.view.label, quality: r.view.quality })),
+				...(plus ? [plus] : []),
+			],
 		};
 	}
 	ctx.notice(ctx.steamId, "challenges.completed", {

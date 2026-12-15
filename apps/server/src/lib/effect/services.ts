@@ -1,4 +1,3 @@
-// biome-ignore-all lint/style/noExcessiveClassesPerFile: the server's Effect service tags (Context.Service classes) live in one module
 /**
  * The services service code depends on, as Effect services. They wrap the
  * existing modules (nothing is reimplemented): `ENV`, evlog through
@@ -6,14 +5,16 @@
  * The clock is Effect's own `Clock` (read it with `now`); tests replace it
  * with `fixedClock` from ./testing.
  */
-import type { TxOptions } from "@hype/db/lib/tx";
-import { ambientSession, withTransaction } from "@hype/db/lib/tx";
+import {
+	ambientSession,
+	type TxOptions,
+	withTransaction,
+} from "@hype/db/lib/tx";
 import { Clock, Context, Effect, Layer } from "effect";
 import type { ClientSession } from "mongoose";
 
 import type { ENV } from "../../env.server";
-import type { LogLevel } from "../request-log";
-import { logEvent } from "../request-log";
+import { type LogLevel, logEvent } from "../request-log";
 import { AsyncScope, WriteGuard } from "./context";
 import { callback } from "./promise";
 

@@ -76,7 +76,7 @@ export function newJackpotSeeds(round: number): {
 	};
 }
 
-const DECIMAL = /^(?<whole>\d+)(?:\.(?<fraction>\d+))?$/u;
+const DECIMAL = /^(\d+)(?:\.(\d+))?$/;
 
 /** trunc(sumCents × factor) computed exactly from the decimal string (legacy bcdiv(…, 1, 2)). */
 export function winningTicket(sumCents: number, winningFactor: string): number {

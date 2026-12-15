@@ -1,10 +1,11 @@
 // XP for the arcade games (Titan Farm harvests, Fort Fortune maps): the
-// profile's score, raised inside the caller's transaction. A game event also
-// reports it to the game API (server budget and hot snapshot values).
-import type { mongoose } from "@hype/db";
-import { ProfileModel } from "@hype/db";
+// profile's score, raised inside the caller's transaction and written to the
+// XP ledger with what caused it. A game event also reports it to the game API
+// (server budget and hot snapshot values).
+import { type mongoose, ProfileModel } from "@hype/db";
 
 import { levelProgress } from "./level";
+import { recordXpEntry, type XpLedgerLine } from "./xp-ledger";
 
 export interface XpGameHooks {
 	budget: (field: "xpOut", n: number) => void;
@@ -15,6 +16,7 @@ export interface XpGameHooks {
 export async function grantProfileXp(
 	userId: mongoose.Types.ObjectId,
 	xp: number,
+	line: XpLedgerLine,
 	session: mongoose.ClientSession,
 	game?: XpGameHooks
 ): Promise<boolean> {
@@ -26,6 +28,7 @@ export async function grantProfileXp(
 	if (!after) {
 		return false;
 	}
+	await recordXpEntry(userId, xp, after.score, line, session);
 	if (game) {
 		const level = levelProgress(after.score);
 		game.budget("xpOut", xp);

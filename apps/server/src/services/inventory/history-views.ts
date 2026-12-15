@@ -1,30 +1,39 @@
 // Read side of the item ownership history: one copy's page, and the latest
 // movements of any copy of a store item. Reads only; the log is written by
 // ./item-history.ts.
-import type {
-	HistoryEvent,
-	ItemHistory,
-	ItemState,
-	RecentHistory,
-} from "@hype/contracts/item-history";
 import {
+	type HistoryEvent,
+	type HistoryItem,
+	type HistoryOwner,
+	type ItemHistory,
+	type ItemState,
 	MOVE_EVENTS,
 	OWNER_EVENTS,
+	OWNERS_LIMIT,
 	RECENT_MOVES_LIMIT,
+	type RecentHistory,
 	STAFF_ONLY_EVENTS,
 } from "@hype/contracts/item-history";
-import type { ItemHistoryEntry } from "@hype/db";
-import { ItemDropModel, ItemHistoryModel, mongoose } from "@hype/db";
+import {
+	ItemDropModel,
+	type ItemHistoryEntry,
+	ItemHistoryModel,
+	mongoose,
+} from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { bannedUserIds } from "./drops-views";
 import { loadHistoryItems, UNKNOWN_ITEM } from "./history-items";
-import type { HistoryViewer } from "./history-players";
-import { isHistoryStaff, loadHistoryPlayers } from "./history-players";
+import {
+	type HistoryPlayers,
+	type HistoryViewer,
+	isHistoryStaff,
+	loadHistoryPlayers,
+} from "./history-players";
 import { sortSpec } from "./sort";
 
 type ObjectId = mongoose.Types.ObjectId;
-type Entry = ItemHistoryEntry & { _id: ObjectId };
+export type Entry = ItemHistoryEntry & { _id: ObjectId };
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -44,56 +53,18 @@ const stateOf = (last: Entry): ItemState => {
 const str = (id: unknown): string | null => (id ? String(id) : null);
 
 /**
- * One copy's papers: the item, where it is now, and its events newest first
- * (cursor paged). Null when no copy has this serial. Staff (mod and up) get
- * real names, the holds of staked copies and the reference ids; everybody
- * else gets private players masked, also as past owners.
+ * One entry as the history shows it to a viewer: players come from
+ * `loadHistoryPlayers` (masked as that viewer may see them), the reference
+ * ids only for staff. Who made a staff grant is for staff; the buyer of a
+ * gift is public. Shared by the item's page and the player's item ledger.
  */
-export async function getItemHistory(
-	serial: number,
-	viewer: HistoryViewer | null,
-	page: { cursor?: string; limit: number }
-): Promise<ItemHistory | null> {
-	const staff = isHistoryStaff(viewer);
-	const noHolds = { event: { $nin: [...STAFF_ONLY_EVENTS] } };
-	const visible = staff ? {} : noHolds;
-	const first = await ItemHistoryModel.findOne({ serial })
-		.sort({ seq: 1 })
-		.lean<Entry>();
-	if (!first) {
-		return null;
-	}
-	const [last, owners, total, docs] = await Promise.all([
-		// Holds count here: a copy a game holds is out of its owner's inventory.
-		ItemHistoryModel.findOne({ serial }).sort({ seq: -1 }).lean<Entry>(),
-		ItemHistoryModel.countDocuments({
-			event: { $in: [...OWNER_EVENTS] },
-			serial,
-		}),
-		ItemHistoryModel.countDocuments({ serial, ...visible }),
-		ItemHistoryModel.find({
-			serial,
-			...visible,
-			...cursorFilter(page.cursor, "seq", -1),
-		})
-			.sort({ seq: -1 })
-			.limit(page.limit + 1)
-			.lean<Entry[]>(),
-	]);
-	const current = last ?? first;
-	const paged = cursorPage(docs, page.limit, (d) => ({ id: d._id, v: d.seq }));
-	const [players, items] = await Promise.all([
-		loadHistoryPlayers(
-			[
-				current.holderId,
-				...paged.items.flatMap((d) => [d.fromUserId, d.toUserId, d.actorId]),
-			],
-			viewer
-		),
-		loadHistoryItems([first.itemId, ...paged.items.map((d) => d.sourceItemId)]),
-	]);
-	const events: HistoryEvent[] = paged.items.map((d) => ({
-		// Who made a staff grant is for staff; the buyer of a gift is public.
+export function historyEventOf(
+	d: Entry,
+	players: HistoryPlayers,
+	items: Map<string, HistoryItem>,
+	staff: boolean
+): HistoryEvent {
+	return {
 		actor:
 			d.origin === "staff" && !staff ? null : players.get(d.actorId ?? null),
 		at: d.at.toISOString(),
@@ -120,12 +91,129 @@ export async function getItemHistory(
 			: null,
 		to: players.get(d.toUserId ?? null),
 		via: d.via ?? null,
-	}));
+	};
+}
+
+type OwnerEntry = Pick<Entry, "at" | "event" | "recorded" | "seq" | "toUserId">;
+
+/** An owner span before the players are loaded. */
+interface OwnerSpan {
+	from: Date;
+	how: HistoryOwner["how"];
+	recorded: boolean;
+	until: Date | null;
+	userId: string | null;
+}
+
+/**
+ * The owners of one copy, newest first, from its owner events newest first
+ * (`created`, `sold`, `traded`, `won`). Each owner holds it until the next
+ * owner event; the newest holds it until `goneAt` (used up or destroyed) or
+ * still does. An owner event that hands the copy to the player who already
+ * holds it does not start a new owner.
+ */
+export function ownerSpans(
+	newestFirst: readonly OwnerEntry[],
+	goneAt: Date | null
+): OwnerSpan[] {
+	const spans: OwnerSpan[] = [];
+	let until = goneAt;
+	for (const [index, entry] of newestFirst.entries()) {
+		const userId = str(entry.toUserId);
+		const older = newestFirst[index + 1];
+		if (older && str(older.toUserId) === userId) {
+			// Same owner as the event before it: one span, from the older date.
+			continue;
+		}
+		spans.push({
+			from: entry.at,
+			how: entry.event as HistoryOwner["how"],
+			recorded: entry.recorded !== false,
+			until,
+			userId,
+		});
+		until = entry.at;
+	}
+	return spans;
+}
+
+/**
+ * One copy's papers: the item, where it is now, and its events newest first
+ * (cursor paged). Null when no copy has this serial. Staff (mod and up) get
+ * real names, the holds of staked copies and the reference ids; everybody
+ * else gets private players masked, also as past owners.
+ */
+export async function getItemHistory(
+	serial: number,
+	viewer: HistoryViewer | null,
+	page: { cursor?: string; limit: number }
+): Promise<ItemHistory | null> {
+	const staff = isHistoryStaff(viewer);
+	const noHolds = { event: { $nin: [...STAFF_ONLY_EVENTS] } };
+	const visible = staff ? {} : noHolds;
+	const first = await ItemHistoryModel.findOne({ serial })
+		.sort({ seq: 1 })
+		.lean<Entry>();
+	if (!first) {
+		return null;
+	}
+	const [last, owners, ownerDocs, total, docs] = await Promise.all([
+		// Holds count here: a copy a game holds is out of its owner's inventory.
+		ItemHistoryModel.findOne({ serial }).sort({ seq: -1 }).lean<Entry>(),
+		ItemHistoryModel.countDocuments({
+			event: { $in: [...OWNER_EVENTS] },
+			serial,
+		}),
+		// One more than shown, so the oldest shown owner knows if it repeats.
+		ItemHistoryModel.find(
+			{ event: { $in: [...OWNER_EVENTS] }, serial },
+			{ at: 1, event: 1, recorded: 1, seq: 1, toUserId: 1 }
+		)
+			.sort({ seq: -1 })
+			.limit(OWNERS_LIMIT + 1)
+			.lean<OwnerEntry[]>(),
+		ItemHistoryModel.countDocuments({ serial, ...visible }),
+		ItemHistoryModel.find({
+			serial,
+			...visible,
+			...cursorFilter(page.cursor, "seq", -1),
+		})
+			.sort({ seq: -1 })
+			.limit(page.limit + 1)
+			.lean<Entry[]>(),
+	]);
+	const current = last ?? first;
+	const paged = cursorPage(docs, page.limit, (d) => ({ id: d._id, v: d.seq }));
+	const spans = ownerSpans(
+		ownerDocs,
+		current.location === "gone" ? current.at : null
+	).slice(0, OWNERS_LIMIT);
+	const [players, items] = await Promise.all([
+		loadHistoryPlayers(
+			[
+				current.holderId,
+				...paged.items.flatMap((d) => [d.fromUserId, d.toUserId, d.actorId]),
+				...spans.map((o) => o.userId),
+			],
+			viewer
+		),
+		loadHistoryItems([first.itemId, ...paged.items.map((d) => d.sourceItemId)]),
+	]);
+	const events = paged.items.map((d) =>
+		historyEventOf(d, players, items, staff)
+	);
 	const item = items.get(String(first.itemId));
 	return {
 		events,
 		item: item ?? { ...UNKNOWN_ITEM(first.itemId), description: "" },
 		nextCursor: paged.nextCursor,
+		owners: spans.map((o) => ({
+			from: o.from.toISOString(),
+			how: o.how,
+			player: players.get(o.userId),
+			recorded: o.recorded,
+			until: o.until ? o.until.toISOString() : null,
+		})),
 		serial,
 		state: {
 			holder: players.get(current.holderId),

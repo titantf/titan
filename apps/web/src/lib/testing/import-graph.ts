@@ -6,17 +6,17 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
-const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//gu;
-const LINE_COMMENT = /^\s*\/\/.*$/gmu;
+const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//g;
+const LINE_COMMENT = /^\s*\/\/.*$/gm;
 /** `import x from "a"`, `import type { X } from "a"`, `export * from "a"`. */
 const FROM_SPEC =
-	/(?:^|[\s;])(?:import|export)\s[^"'`;]*?\bfrom\s*["'](?<spec>[^"']+)["']/gu;
+	/(?:^|[\s;])(?:import|export)\s[^"'`;]*?\bfrom\s*["']([^"']+)["']/g;
 /** `import "a"` (side effects only). */
-const BARE_SPEC = /(?:^|[\s;])import\s*["'](?<spec>[^"']+)["']/gu;
+const BARE_SPEC = /(?:^|[\s;])import\s*["']([^"']+)["']/g;
 /** `import("a")`. */
-const DYNAMIC_SPEC = /\bimport\s*\(\s*["'](?<spec>[^"']+)["']\s*\)/gu;
-const SOURCE_FILE = /\.tsx?$/u;
-const TEST_FILE = /\.test\.tsx?$/u;
+const DYNAMIC_SPEC = /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g;
+const SOURCE_FILE = /\.tsx?$/;
+const TEST_FILE = /\.test\.tsx?$/;
 
 /** Every module specifier a source file names, in source order per kind. */
 export function importSpecifiers(source: string): string[] {

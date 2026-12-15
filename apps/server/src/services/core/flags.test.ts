@@ -40,9 +40,12 @@ const admin = new mongoose.Types.ObjectId();
 /** The registry defaults: what an empty collection answers. */
 // hudBuilder: on by default, off for clients until TF2_HUD_BASE_DIR is set.
 const DEFAULTS = {
+	arcade: true,
 	challenges: false,
+	exchangeWithdrawals: true,
 	fortune: false,
 	hudBuilder: false,
+	legendsHunt: false,
 	wardrobe: true,
 };
 
@@ -93,10 +96,13 @@ describe("flag reads", () => {
 		await FeatureFlagModel.create({ enabled: true, key: "retired" });
 		expect(await getFlags()).toEqual(DEFAULTS);
 		expect((await listFlags()).map((f) => f.key)).toEqual([
+			"arcade",
 			"challenges",
 			"fortune",
+			"legendsHunt",
 			"wardrobe",
 			"hudBuilder",
+			"exchangeWithdrawals",
 		]);
 	});
 });

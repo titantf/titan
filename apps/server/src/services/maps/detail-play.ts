@@ -2,20 +2,24 @@
 // - map_days: rounds, round lengths, wins, kills, deaths, captures and class
 //   time from the game plugin's events (key: lower-case BSP name);
 // - server_stats: the servers' 5-minute player samples (player-seconds, the
-//   peak, the hour of day; bots excluded);
+//   peak, the hour of day; bots excluded), with the hourly rollups of the
+//   samples older than RAW_SAMPLE_DAYS (../stats/samples.ts);
 // - server_connects: joins and distinct players.
 // The arithmetic is in ./detail-totals.ts.
 import type { MapDetail, MapTotals } from "@hype/contracts/maps";
 import { MapDayModel, ServerConnectModel, ServerStatModel } from "@hype/db";
 
+import { aggregateSamples } from "../stats/samples";
 import { SERVER_STAT_SLOT_MS } from "../stats/server-stat";
-import type { JoinTotals, MapDayRow, SampleDay } from "./detail-totals";
 import {
 	classStats,
 	dailyPlay,
 	hourMeans,
+	type JoinTotals,
+	type MapDayRow,
 	mapTotals,
 	NO_JOINS,
+	type SampleDay,
 	sumEvents,
 	sumSamples,
 } from "./detail-totals";
@@ -43,42 +47,34 @@ const UTC_DAY = (field: string) => ({
 
 /** Samples per UTC day (all time) and humans per UTC hour since `since30`. */
 async function readSamples(map: MapMatch, since30: Date) {
-	const [facets] = await ServerStatModel.aggregate<{
-		byDay: { _id: string; humans: number; peak: number }[];
-		byHour: { _id: number; humans: number }[];
-	}>([
-		{ $match: { map } },
-		{
-			$project: {
-				_id: 0,
-				date: 1,
-				humans: { $max: [0, { $subtract: ["$players", "$bots"] }] },
+	const [byDay, byHour] = await Promise.all([
+		// All time: raw samples plus the hourly rollups of older hours.
+		aggregateSamples<{ _id: string; humans: number; peak: number }>({ map }, [
+			{
+				$group: {
+					_id: UTC_DAY("$date"),
+					humans: { $sum: "$humansPosSum" },
+					peak: { $max: { $max: [0, "$humansMax"] } },
+				},
 			},
-		},
-		{
-			$facet: {
-				byDay: [
-					{
-						$group: {
-							_id: UTC_DAY("$date"),
-							humans: { $sum: "$humans" },
-							peak: { $max: "$humans" },
-						},
-					},
-				],
-				byHour: [
-					{ $match: { date: { $gte: since30 } } },
-					{ $group: { _id: { $hour: "$date" }, humans: { $sum: "$humans" } } },
-				],
+		]),
+		// The last 30 days are always raw (kept RAW_SAMPLE_DAYS).
+		ServerStatModel.aggregate<{ _id: number; humans: number }>([
+			{ $match: { date: { $gte: since30 }, map } },
+			{
+				$group: {
+					_id: { $hour: "$date" },
+					humans: { $sum: { $max: [0, { $subtract: ["$players", "$bots"] }] } },
+				},
 			},
-		},
+		]),
 	]);
-	const days: SampleDay[] = (facets?.byDay ?? []).map((d) => ({
+	const days: SampleDay[] = byDay.map((d) => ({
 		day: d._id,
 		peak: d.peak,
 		seconds: d.humans * SLOT_SECONDS,
 	}));
-	const hours = new Map((facets?.byHour ?? []).map((h) => [h._id, h.humans]));
+	const hours = new Map(byHour.map((h) => [h._id, h.humans]));
 	return { days, hours };
 }
 

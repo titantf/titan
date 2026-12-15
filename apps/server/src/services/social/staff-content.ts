@@ -1,33 +1,37 @@
 // Staff console list of what players wrote in the activity feed: posts, their
 // comments and profile wall comments, across all players, removed ones too.
-import type {
-	StaffContentKind,
-	StaffContentPage,
-	StaffContentRow,
-	StaffContentSort,
-	StaffPersonRef,
+
+import {
+	type StaffContentKind,
+	type StaffContentPage,
+	type StaffContentRow,
+	type StaffContentSort,
+	type StaffPersonRef,
+	staffContentSorts,
 } from "@hype/contracts/staff-content";
-import { staffContentSorts } from "@hype/contracts/staff-content";
-import type { mongoose, PostKind } from "@hype/db";
-import { CommentModel, PostModel, ProfileCommentModel } from "@hype/db";
+import {
+	CommentModel,
+	type mongoose,
+	type PostKind,
+	PostModel,
+	ProfileCommentModel,
+} from "@hype/db";
+import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
 import { pageResult } from "@hype/db/lib/pagination";
 
 import { phraseSearch } from "../core/text-search";
-import type {
-	People,
-	StaffModerator,
-	StateFilter,
-} from "../staff-content/shared";
 import {
 	createdBounds,
 	deletedFilter,
 	invalidSort,
-	iso,
 	loadPeople,
 	messageSearch,
+	type People,
 	removalFields,
 	resolveAuthorFilter,
 	STAFF_QUERY_MAX_MS,
+	type StaffModerator,
+	type StateFilter,
 	toAuthor,
 	toPerson,
 } from "../staff-content/shared";
@@ -178,8 +182,8 @@ function toRow(
 		...removalFields(doc, people, actor),
 		author,
 		commentCount: kind === "post" ? (doc.commentCount ?? 0) : 0,
-		createdAt: doc.createdAt.toISOString(),
-		editedAt: iso(doc.editedAt),
+		createdAt: createdIsoOf(doc),
+		editedAt: isoOrNull(doc.editedAt),
 		href,
 		id,
 		kind,

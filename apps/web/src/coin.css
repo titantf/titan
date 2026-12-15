@@ -1,21 +1,31 @@
 /*
- * The titan.tf coin (components/core/coin). Small coins turn from a
- * pre-rendered strip of the 3D coin (36 frames, one full turn, 10 degrees a
- * frame): they rest on the face, then turn once every 6 seconds. No turn
- * with reduced motion or the Quiet look; the first frame is the still coin.
+ * The titan.tf currencies in 3D (components/core/coin). Small icons spin
+ * from a pre-rendered strip of the 3D model (36 frames): the coins make one
+ * full turn per loop, the gem turns two facets (it looks the same, and its
+ * facets flash as the light sweeps over). They spin round and round without
+ * a rest. No spin with reduced motion or the Quiet look; the first frame is
+ * the still.
  */
 .coin-spin {
 	background-image: url("/art/currency/credits-spin-64.webp");
 	background-repeat: repeat-x;
 	background-position: 0% 0;
 	background-size: 3600% 100%;
-	animation: coin-spin 6s infinite;
+	animation: coin-spin 4s infinite;
 	animation-timing-function: steps(36, jump-none);
 }
 
+.coin-spin--luckycoins {
+	background-image: url("/art/currency/luckycoins-spin-64.webp");
+}
+
+.coin-spin--gems {
+	background-image: url("/art/currency/gems-spin-64.webp");
+	animation-duration: 2.4s;
+}
+
 @keyframes coin-spin {
-	0%,
-	72% {
+	0% {
 		background-position: 0% 0;
 	}
 	100% {

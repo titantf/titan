@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, expect } from "bun:test";
 import { createHmac } from "node:crypto";
 import type { BrowsePage } from "@hype/contracts/market-browse";
+import { objectIdHexAt } from "@hype/db/testing";
 
 import {
 	clearTestDatabase,
@@ -102,6 +103,12 @@ export const names = (page: BrowsePage) => page.items.map((g) => g.item.name);
 export const dropMarketCache = () => clearCache("market:overview");
 
 export const oid = () => new mongoose.Types.ObjectId();
+/**
+ * A new ObjectId minted at `at`, as on a row the legacy import wrote then;
+ * distinct on every call, since one import second wrote many rows.
+ */
+export const oidAt = (at: Date) =>
+	new mongoose.Types.ObjectId(objectIdHexAt(at));
 type Oid = ReturnType<typeof oid>;
 
 export interface Fixture {

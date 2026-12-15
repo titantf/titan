@@ -1,8 +1,8 @@
 // Work package: core — scheduled jobs.
-import { STAFF_ROLE_PATTERN } from "@hype/auth";
-import type { mongoose } from "@hype/db";
+import { staffRoleQuery } from "@hype/auth";
 import {
 	DeviceSessionModel,
+	type mongoose,
 	RoleGrantModel,
 	SessionModel,
 	UserModel,
@@ -12,8 +12,7 @@ import { ENV } from "../env.server";
 import { runDueDeletions } from "../services/core/account-data/requests";
 import { syncRoleGrant } from "../services/core/roles";
 import { runTitleAwards } from "../services/titles/award";
-import type { Job } from "./types";
-import { defineJob } from "./types";
+import { defineJob, type Job } from "./types";
 
 /**
  * Titles of the day and the weekly region owners (services/titles/award.ts).
@@ -55,7 +54,7 @@ export const expireRoleGrants = defineJob({
 	async run(ctx) {
 		const now = new Date();
 		const staff = await UserModel.find(
-			{ role: { $regex: STAFF_ROLE_PATTERN }, steamId: { $exists: true } },
+			{ role: staffRoleQuery(), steamId: { $exists: true } },
 			{ steamId: 1 }
 		)
 			.limit(5000)

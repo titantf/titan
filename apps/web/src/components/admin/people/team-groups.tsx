@@ -17,7 +17,7 @@ import { Person } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { RolePill, StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel } from "@/components/admin/kit/surface";
-import { formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
 
 import { dayCount, roleEnd } from "./people-format";
 import { immunitySummary, staffFlagsSummary } from "./sourcemod-flags";
@@ -42,7 +42,7 @@ function RoleEnds({ expiresAt }: { expiresAt: string | null }) {
 				<StatusPill tone="wait">Ends in {dayCount(end.daysLeft)}</StatusPill>
 			) : null}
 			{end.kind === "later" ? (
-				<span className="text-muted-foreground block text-xs">
+				<span className="block text-muted-foreground text-xs">
 					{dayCount(end.daysLeft)} left
 				</span>
 			) : null}
@@ -176,14 +176,14 @@ export function TeamGroups({
 				}
 				return (
 					<section className="space-y-2" key={group.role}>
-						<h2 className="flex items-center gap-2 text-base font-semibold">
+						<h2 className="flex items-center gap-2 font-semibold text-base">
 							{group.title}
-							<span className="bg-tint text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
-								{formatNumber(inGroup.length)}
+							<span className="rounded-full bg-tint px-2 py-0.5 font-medium text-muted-foreground text-xs tabular-nums">
+								<Num value={inGroup.length} />
 							</span>
 						</h2>
 						{inGroup.length === 0 ? (
-							<p className="bg-card text-muted-foreground rounded-xl px-4 py-3 text-sm">
+							<p className="rounded-xl bg-card px-4 py-3 text-muted-foreground text-sm">
 								{group.empty}
 							</p>
 						) : (

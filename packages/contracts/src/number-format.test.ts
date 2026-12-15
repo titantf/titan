@@ -9,8 +9,8 @@ import {
 	isCompactCents,
 } from "./number-format";
 
-const TRAILING_ZERO_RE = /\.0[KMBT]$/u;
-const THOUSAND_UNITS_RE = /^1000(?<decimal>\.\d)?[KMB]$/u;
+const TRAILING_ZERO_RE = /\.0[KMBT]$/;
+const THOUSAND_UNITS_RE = /^1000(\.\d)?[KMB]$/;
 
 describe("compactNumber", () => {
 	test.each([

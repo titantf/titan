@@ -121,7 +121,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		title: "Ubersaw Uli has won $27 from Lottery #1",
 	}),
 	post(11, "marriage", {
-		href: "/couples",
+		href: "/leaderboards?tab=couples",
 		icon: "heart",
 		subtitle: "Congratulations to the new couple!",
 		title: "Minicrit accepted Redmond's marriage proposal",
@@ -155,7 +155,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		{
 			href: "/plus",
 			icon: "plus",
-			subtitle: "for 1 months of Titan Plus!",
+			subtitle: "for 1 month of Titan+!",
 			title: "Kaboom Kim has donated USD 5.00",
 		},
 		"Kaboom Kim"
@@ -175,7 +175,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		17,
 		"lfg",
 		{
-			href: "/lfg",
+			href: "/servers/parties",
 			icon: "users",
 			subtitle: "Titanium Tank tonight 8pm UTC Party",
 			title: "Minicrit is looking for 6 players to join their party",

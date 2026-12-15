@@ -8,6 +8,11 @@
 // Viewer.
 /** Viewer summary of `GET /api/core/viewer` (user, profile, balances, unread count). */
 export const ME_QUERY_KEY = ["core", "me"] as const;
+/**
+ * Every notification list (the centre, its summary, the bell popover): a new,
+ * read or viewed notification refreshes them with the viewer summary.
+ */
+export const NOTIFICATIONS_KEY = ["core", "notifications"] as const;
 
 // Servers.
 export const SERVER_BROWSER_KEY = ["servers", "browser"] as const;
@@ -92,6 +97,32 @@ export const MY_CONTRACTS_KEY = ["progression", "contracts", "mine"] as const;
 /** The contracts hub (/contracts): board, active contracts and history. */
 export const CONTRACTS_HUB_KEY = ["progression", "hub"] as const;
 export const KEY_ORDER_KEY = ["tradebot", "order"] as const;
+/** Every inventory query (lists, counts, found items): gifts move copies. */
+export const INVENTORY_QUERIES_KEY = ["inventory"] as const;
+
+// Birthday gifts (components/birthday/gifts/use-birthday-gifts.ts).
+/** Every birthday gift query: a send or an unwrap refreshes them all. */
+export const BIRTHDAY_GIFTS_KEY = ["birthday-gifts"] as const;
+export const BIRTHDAY_FRIENDS_KEY = [...BIRTHDAY_GIFTS_KEY, "friends"] as const;
+export const BIRTHDAY_GIFTABLE_KEY = [
+	...BIRTHDAY_GIFTS_KEY,
+	"giftable",
+] as const;
+export const birthdayGiftableKey = (page: number) =>
+	[...BIRTHDAY_GIFTABLE_KEY, page] as const;
+export const BIRTHDAY_RECEIVED_KEY = [
+	...BIRTHDAY_GIFTS_KEY,
+	"received",
+] as const;
+export const BIRTHDAY_SENT_KEY = [...BIRTHDAY_GIFTS_KEY, "sent"] as const;
+/**
+ * First page of presents the profile slot watches while it shows none, so a
+ * present that arrives (live hint) loads the presents chunk then.
+ */
+export const BIRTHDAY_PRESENTS_WATCH_KEY = [
+	...BIRTHDAY_GIFTS_KEY,
+	"presents-watch",
+] as const;
 
 // Staff.
 export const ADMIN_ACTIVITY_KEY = ["admin", "activity"] as const;

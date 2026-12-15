@@ -13,13 +13,15 @@ import {
 	wordsFilter,
 } from "../core/list-search";
 import { announcePublished } from "./announce";
-import type { AuthorSummary } from "./authors";
-import { loadAuthors } from "./authors";
-import type { BlogCard } from "./content-common";
+import { type AuthorSummary, loadAuthors } from "./authors";
 import {
+	type BlogCard,
 	createFeedPost,
 	estimateReadingTime,
+	isPublished,
 	likeState,
+	NOT_PUBLISHED,
+	PUBLISHED,
 	recordView,
 	toBlogCard,
 	toPatchCard,
@@ -31,7 +33,7 @@ import type { Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
 
-const DIGITS_RE = /^\d{1,9}$/u;
+const DIGITS_RE = /^\d{1,9}$/;
 
 /* ---------------------------------- blog ---------------------------------- */
 
@@ -45,8 +47,11 @@ export async function listBlogs(isEditor: boolean, q?: string) {
 	const words = searchWords(q);
 	const fields =
 		words.length > 0 ? `${BLOG_CARD_FIELDS} content` : BLOG_CARD_FIELDS;
-	const find = (visible: boolean) =>
-		BlogPostModel.find({ visible, ...wordsFilter(words, ["title", "content"]) })
+	const find = (live: boolean) =>
+		BlogPostModel.find({
+			...(live ? PUBLISHED : NOT_PUBLISHED),
+			...wordsFilter(words, ["title", "content"]),
+		})
 			.sort("-publishedAt -_id")
 			.limit(200)
 			.select(fields)
@@ -92,14 +97,14 @@ export async function getBlog(
 		throw socialNotFound("Blog post not found");
 	}
 	const blog = await BlogPostModel.findOne(filter).lean();
-	if (!(blog && (blog.visible || isEditor))) {
+	if (!(blog && (isPublished(blog) || isEditor))) {
 		throw socialNotFound("Blog post not found");
 	}
 	const [authors, previous, patch, likes] = await Promise.all([
 		loadAuthors([blog.authorId]),
 		BlogPostModel.findOne({
-			publishedAt: { $lt: blog.publishedAt },
-			visible: true,
+			...PUBLISHED,
+			publishedAt: { ...PUBLISHED.publishedAt, $lt: blog.publishedAt },
 		})
 			.sort("-publishedAt")
 			.select("title")
@@ -107,7 +112,7 @@ export async function getBlog(
 		blog.patchId
 			? PatchModel.findOne({
 					_id: blog.patchId,
-					...(isEditor ? {} : { visible: true }),
+					...(isEditor ? {} : PUBLISHED),
 				})
 					.select("number banner visible")
 					.lean()
@@ -253,7 +258,7 @@ export async function recordBlogView(
 ): Promise<number> {
 	const filter = blogFilter(id);
 	const blog = filter
-		? await BlogPostModel.findOne({ ...filter, visible: true })
+		? await BlogPostModel.findOne({ ...filter, ...PUBLISHED })
 				.select("_id")
 				.lean()
 		: null;
@@ -273,20 +278,20 @@ export async function recordBlogView(
 export async function newsHighlights() {
 	const [latestBlog, pinnedBlogs, latestPatch, pinnedPatches] =
 		await Promise.all([
-			BlogPostModel.findOne({ visible: true })
+			BlogPostModel.findOne(PUBLISHED)
 				.sort("-publishedAt")
 				.select("title banner publishedAt pinned visible")
 				.lean(),
-			BlogPostModel.find({ pinned: true, visible: true })
+			BlogPostModel.find({ ...PUBLISHED, pinned: true })
 				.sort("-publishedAt")
 				.limit(5)
 				.select("title banner publishedAt pinned visible")
 				.lean(),
-			PatchModel.findOne({ visible: true })
+			PatchModel.findOne(PUBLISHED)
 				.sort("-publishedAt")
 				.select("number title banner publishedAt pinned visible")
 				.lean(),
-			PatchModel.find({ pinned: true, visible: true })
+			PatchModel.find({ ...PUBLISHED, pinned: true })
 				.sort("-publishedAt")
 				.limit(5)
 				.select("number title banner publishedAt pinned visible")

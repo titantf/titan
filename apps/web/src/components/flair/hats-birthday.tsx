@@ -66,19 +66,22 @@ export const BIRTHDAY_HAT_SHAPES: Record<string, ReactNode> = {
 			))}
 			<circle cx="20" cy="4.5" fill="var(--hat-c)" r="3.2" />
 			<circle cx="19" cy="3.4" fill={SHINE} r="1.1" />
+			{/* The tilt sits on a group: on the moving rect, the CSS
+			    transform-origin (fill-box centre) would also apply to a
+			    `rotate(r x y)` attribute and move the bit off the hat. */}
 			{CONFETTI.map(([x, y, r, fill], i) => (
-				<rect
-					className="flair-part flair-bday-confetti"
-					fill={fill}
-					height="1.3"
-					key={`${x}-${y}`}
-					rx="0.3"
-					style={{ animationDelay: `${i * -0.7}s` }}
-					transform={`rotate(${r} ${x} ${y})`}
-					width="2.6"
-					x={x - 1.3}
-					y={y - 0.65}
-				/>
+				<g key={`${x}-${y}`} transform={`rotate(${r} ${x} ${y})`}>
+					<rect
+						className="flair-part flair-bday-confetti"
+						fill={fill}
+						height="1.3"
+						rx="0.3"
+						style={{ animationDelay: `${i * -0.7}s` }}
+						width="2.6"
+						x={x - 1.3}
+						y={y - 0.65}
+					/>
+				</g>
 			))}
 		</>
 	),

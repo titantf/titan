@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 
 import { parseDropFilters } from "@/components/items/drops/drop-text";
-import type { DropsReads } from "@/components/items/drops/drops-data";
-import { dropsMetadata, loadDrops } from "@/components/items/drops/drops-data";
+import {
+	type DropsReads,
+	dropsMetadata,
+	loadDrops,
+} from "@/components/items/drops/drops-data";
 import { DropsView } from "@/components/items/drops/drops-view";
 import { apiGetPublicForPage } from "@/lib/api";
 

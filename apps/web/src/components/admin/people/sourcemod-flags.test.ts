@@ -33,7 +33,7 @@ describe("parseStaffFlags", () => {
 			"Admin chat",
 			"Start votes",
 			"Moderator commands",
-			"Titan Plus commands",
+			"Titan+ commands",
 		]);
 	});
 
@@ -47,7 +47,7 @@ describe("parseStaffFlags", () => {
 		expect(words("e")).toBe("Unban players");
 		expect(words("g")).toBe("Change the map");
 		expect(words("m")).toBe("RCON");
-		expect(words("r")).toBe("Titan Plus perks");
+		expect(words("r")).toBe("Titan+ perks");
 		expect(words("z")).toBe("Everything (root)");
 	});
 
@@ -88,9 +88,9 @@ describe("staffFlagsSummary", () => {
 		);
 	});
 
-	test("RCON and Titan Plus keep their capitals mid sentence", () => {
+	test("RCON and Titan+ keep their capitals mid sentence", () => {
 		expect(staffFlagsSummary("cmt")).toBe(
-			"Kick players, RCON, Titan Plus commands."
+			"Kick players, RCON, Titan+ commands."
 		);
 	});
 

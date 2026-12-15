@@ -1,13 +1,11 @@
 "use client";
 
-import type {
-	StaffEventList,
-	StaffEventSort,
-	StaffEventStatus,
-} from "@hype/contracts/staff-events-news";
 import {
 	STAFF_EVENT_DEFAULT_SORT,
 	STAFF_EVENT_SORTS,
+	type StaffEventList,
+	type StaffEventSort,
+	type StaffEventStatus,
 } from "@hype/contracts/staff-events-news";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import {
@@ -24,10 +22,11 @@ import type { ReactNode } from "react";
 
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
-import type { FilterOption } from "../kit/controls";
+
 import {
 	FilterBar,
 	FilterChips,
+	type FilterOption,
 	Pager,
 	SearchField,
 	SortSelect,
@@ -73,7 +72,7 @@ const SORTS: { label: string; value: StaffEventSort }[] = [
 	{ label: "Most going", value: "going" },
 ];
 
-const USER_ID = /^[a-f0-9]{24}$/iu;
+const USER_ID = /^[a-f0-9]{24}$/i;
 
 const isStatus = (value: string): value is StaffEventStatus =>
 	STATUSES.some((s) => s.value === value);
@@ -115,11 +114,11 @@ const NewEventLink = ({ primary = true }: { primary?: boolean }) => (
 /** "Host: Nia" with a button that lifts the filter. */
 function HostChip({ name, onClear }: { name: string; onClear: () => void }) {
 	return (
-		<span className="bg-brand/15 text-brand-text flex h-9 shrink-0 items-center gap-1 rounded-full pr-1.5 pl-3.5 text-sm font-medium">
+		<span className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-brand/15 pr-1.5 pl-3.5 font-medium text-brand-text text-sm">
 			<span className="max-w-40 truncate">Host: {name}</span>
 			<button
 				aria-label="Show the events of every host"
-				className="hover:bg-tint-strong focus-visible:ring-ring flex size-6 items-center justify-center rounded-full outline-none focus-visible:ring-2"
+				className="flex size-6 items-center justify-center rounded-full outline-none hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={onClear}
 				type="button"
 			>

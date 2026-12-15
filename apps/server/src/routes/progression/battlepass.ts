@@ -1,8 +1,8 @@
 // Work package: progression — battle pass (legacy battlepass.php).
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
-import { notFound, validate } from "../../lib/http";
+
+import { type AppEnv, notFound, validate } from "../../lib/http";
 import {
 	getBattlepass,
 	listCampaigns,
@@ -13,7 +13,7 @@ const slugSchema = z.object({
 		.string()
 		.min(1)
 		.max(64)
-		.regex(/^[A-Za-z0-9-_]+$/u, "Invalid campaign"),
+		.regex(/^[a-z0-9-_]+$/i, "Invalid campaign"),
 });
 
 export const battlepassRoutes = new Hono<AppEnv>()

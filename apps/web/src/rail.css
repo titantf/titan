@@ -43,20 +43,39 @@
 			--rail-open: 1;
 		}
 	}
+	/* The rail's own popovers and menus (notifications, account, Explore) open
+	   right beside the closed rail (nav-row.tsx, useRailAnchor), so the rail
+	   stays closed while one is open: no labels under the menu, no jump. */
+	.rail:has([data-rail-menu][data-popup-open]) {
+		--rail-open: 0;
+	}
 
-	/* Page colour behind the open rail, fading out at its right edge: where the
-	   rail lies over content, the labels stay readable without a line or shadow. */
+	/* A see-through blur behind the open rail, fading out at its right edge:
+	   the page shows through softly, and where the rail lies over content the
+	   labels stay readable without a solid panel, line or shadow. */
 	.rail-backdrop {
 		position: absolute;
 		inset: 0;
-		z-index: -1;
+		/* 0, not -1: Chromium's backdrop-filter does not sample the page behind
+		   a negative-z child of a composited fixed layer, so at -1 the tint
+		   painted and the page behind the open rail stayed sharp. */
+		z-index: 0;
 		pointer-events: none;
-		background: var(--background);
+		background: color-mix(in oklab, var(--background) 70%, transparent);
+		-webkit-backdrop-filter: blur(18px) saturate(1.3);
+		backdrop-filter: blur(18px) saturate(1.3);
 		mask-image: linear-gradient(
 			to right,
 			black calc(100% - 1rem - var(--rail-fade)),
 			transparent
 		);
+	}
+
+	/* The rail's content stacks above its backdrop (see .rail-backdrop). In
+	   this layer, so a child's own position utility still wins. */
+	.rail > :not(.rail-backdrop) {
+		position: relative;
+		z-index: 1;
 	}
 
 	/* Text (or any block) that only shows in the open rail. Rows set `--i`, their
@@ -117,18 +136,15 @@
 	   while the rail is open. The closed icon column has no room for it, so
 	   there the edge fades below say there is more, and the icons stay put. */
 	.rail-scroll {
-		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): the default scrollbar shows where unsupported */
 		scrollbar-width: none;
 	}
 	.rail:has(:focus-visible) .rail-scroll,
 	.rail:has([data-popup-open]) .rail-scroll,
 	.rail[data-pinned="true"] .rail-scroll {
-		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): the default scrollbar shows where unsupported */
 		scrollbar-width: revert-layer;
 	}
 	@media (hover: hover) {
 		.rail:hover .rail-scroll {
-			/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): the default scrollbar shows where unsupported */
 			scrollbar-width: revert-layer;
 		}
 	}
@@ -169,13 +185,11 @@
 /* Edge fades of `.rail-scroll`: bottom only at the top of the list, both in
    the middle, top only at the end. Scroll position, not time, so it is not
    motion and stays on under reduced motion. */
-/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): unregistered, the property still applies and only its animation steps */
 @property --rail-fade-top {
 	syntax: "<length>";
 	inherits: false;
 	initial-value: 0px;
 }
-/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): unregistered, the property still applies and only its animation steps */
 @property --rail-fade-bottom {
 	syntax: "<length>";
 	inherits: false;

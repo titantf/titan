@@ -6,6 +6,9 @@
 //   `minigames.target.win` and the server-scoped `casino.mapEnd` (all class
 //   casino; official servers only by default);
 // - the private snapshot section `bounty` ({ openCents, count });
+// - the in-game casino gate (./arcade.ts): the private `arcade` section
+//   ({ adult, enabled }), its rev watch on the 18+ answer and the fan-out
+//   when the `arcade` flag is switched;
 // - a step chained after the foundation's `session.end`: the leaver's tower
 //   stake is refunded and their open duels are cancelled.
 // Read endpoints live in routes/game/domains/casino.ts; the crash-fallback job
@@ -27,6 +30,7 @@ import {
 } from "@hype/game-contract";
 
 import { registerEvent, registerSnapshotSection } from "../core/registry";
+import { registerArcadeGate } from "./arcade";
 import { applyBountyClaim, applyBountyPlace, openBounty } from "./bounty";
 import { applyDuelAccept, applyDuelCancel, applyDuelCreate } from "./duels";
 import { applyJackpotDeposit, applyJackpotDraw } from "./jackpot";
@@ -66,4 +70,5 @@ export function register(): void {
 		load: ({ steamId }) => openBounty(steamId),
 		schema: BountySectionSchema,
 	});
+	registerArcadeGate();
 }

@@ -76,6 +76,39 @@ describe("players.name", () => {
 		);
 	});
 
+	test("a rejoin puts the Steam name back after an in-game !name", async () => {
+		const sim = await createSimServer(app);
+		const now = sim.now();
+		sim.connect(A, "Steam Name", now - 4);
+		await sim.flush();
+		sim.emit("players.name", A, { name: "Temp Name" }, { occurredAt: now - 3 });
+		await sim.flush();
+		expect((await ProfileModel.findOne({ steamId: A }).lean())?.name).toBe(
+			"Temp Name"
+		);
+		sim.disconnect(A);
+		sim.connect(A, "Steam Name", now);
+		await sim.flush();
+		expect((await ProfileModel.findOne({ steamId: A }).lean())?.name).toBe(
+			"Steam Name"
+		);
+
+		// A late players.name from the old visit does not undo the rejoin.
+		const late = sim.emit(
+			"players.name",
+			A,
+			{ name: "Temp Name" },
+			{ occurredAt: now - 2 }
+		);
+		const flush = await sim.flush();
+		expect(resultOf(sim, flush, late)).toMatchObject({
+			result: { applied: false },
+		});
+		expect((await ProfileModel.findOne({ steamId: A }).lean())?.name).toBe(
+			"Steam Name"
+		);
+	});
+
 	test("an empty name is rejected", async () => {
 		const sim = await createSimServer(app);
 		sim.connect(A);

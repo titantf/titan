@@ -5,8 +5,9 @@ import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { EVENT_CLASSES, SteamId64, TRUST_TIERS } from "@hype/game-contract";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
+
 import {
+	type AppEnv,
 	HttpError,
 	notFound,
 	objectId,
@@ -20,6 +21,7 @@ import { unsuspendServer } from "../../services/game/core/budgets";
 import { resolveDevServerAlert } from "../../services/game/core/dev-guard";
 import { rebindInstall } from "../../services/game/core/install";
 import { assertDevTrustAllowed } from "../../services/servers/dev-trust";
+import { forgetServerTokens } from "../../services/servers/tokens";
 import { actorOf } from "../admin/shared";
 
 /** `address (id)` of a game server for the staff audit log. */
@@ -131,6 +133,9 @@ export const adminGameRoutes = new Hono<AppEnv>()
 			if (!before) {
 				throw notFound("Server not found");
 			}
+			// Trust, capabilities, budgets and the dev allow-list decide what a
+			// token may do: drop the cached token so the change applies at once.
+			forgetServerTokens(id);
 			const change = body.trust
 				? `trust ${before.trust ?? "?"} → ${body.trust}`
 				: Object.keys($set).join(", ") || "nothing";

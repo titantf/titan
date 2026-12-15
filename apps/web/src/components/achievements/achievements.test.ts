@@ -79,11 +79,11 @@ describe("achievementState", () => {
 		]);
 	});
 
-	test("goals shorten for the ladder", () => {
+	test("goals shorten for the ladder with the site-wide rule", () => {
 		expect([750, 2500, 100_000, 2_500_000].map(shortGoal)).toEqual([
 			"750",
-			"2.5k",
-			"100k",
+			"2,500",
+			"100K",
 			"2.5M",
 		]);
 	});

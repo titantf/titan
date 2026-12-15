@@ -2,8 +2,12 @@
 // A wanted price is a plate of keys and metal, wanted offers a plate of the
 // trader's own words.
 
-import type { DescribedItem, Price, Want } from "@hype/contracts/tf2-trading";
-import { scrapToRefined } from "@hype/contracts/tf2-trading";
+import {
+	type DescribedItem,
+	type Price,
+	scrapToRefined,
+	type Want,
+} from "@hype/contracts/tf2-trading";
 import {
 	Tooltip,
 	TooltipContent,
@@ -40,7 +44,7 @@ export function TradeItem({
 						aria-label={[item.name, ...notes].join(", ")}
 						className={cn(
 							TILE,
-							"focus-visible:ring-ring cursor-default rounded-[min(16%,15px)] outline-none focus-visible:ring-3",
+							"cursor-default rounded-[min(16%,15px)] outline-none focus-visible:ring-3 focus-visible:ring-ring",
 							className
 						)}
 						type="button"
@@ -64,10 +68,10 @@ export function TradeItem({
 function Amount({ children, unit }: { children: ReactNode; unit: string }) {
 	return (
 		<span className={cn(PLATE, "min-w-14 sm:min-w-16")}>
-			<b className="font-display text-xl font-extrabold tabular-nums">
+			<b className="font-display font-extrabold text-xl tabular-nums">
 				{children}
 			</b>
-			<span className="text-muted-foreground mt-1 text-xs font-medium">
+			<span className="mt-1 font-medium text-muted-foreground text-xs">
 				{unit}
 			</span>
 		</span>
@@ -94,7 +98,7 @@ export function OffersPlate({ text }: { text: string }) {
 		<span
 			className={cn(
 				PLATE,
-				"max-w-56 items-start text-left text-sm leading-snug font-medium"
+				"max-w-56 items-start text-left font-medium text-sm leading-snug"
 			)}
 		>
 			<span className="line-clamp-2 break-words">{text}</span>

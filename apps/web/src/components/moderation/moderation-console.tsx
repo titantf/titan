@@ -10,16 +10,19 @@ import {
 import { CheckIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/lib/toast";
-import type { DialogKind } from "./moderation-detail";
-import { ActionBar, ModerationDetail } from "./moderation-detail";
+import {
+	ActionBar,
+	type DialogKind,
+	ModerationDetail,
+} from "./moderation-detail";
 import { BanDialog, RemoveDialog, WarnDialog } from "./moderation-dialogs";
 import { ModerationList } from "./moderation-list";
 import { ModerationLog } from "./moderation-log";
-import type { KeyCommand } from "./moderation-logic";
 import {
 	applyAction,
 	countItems,
 	KEYS,
+	type KeyCommand,
 	nextAfter,
 	reasonCounts,
 	undoOf,
@@ -62,7 +65,7 @@ function QueueClear() {
 				<CheckIcon className="size-7 text-white" strokeWidth={2.5} />
 			</div>
 			<p className="mt-2 font-semibold">Queue is clear</p>
-			<p className="text-muted-foreground max-w-xs text-sm">
+			<p className="max-w-xs text-muted-foreground text-sm">
 				Nothing is waiting. New reports from the forum and the activity feed
 				land here.
 			</p>
@@ -74,13 +77,13 @@ function EmptyList({ clear }: { clear: boolean }) {
 	return clear ? (
 		<QueueClear />
 	) : (
-		<p className="text-muted-foreground px-4 py-12 text-center text-sm">
+		<p className="px-4 py-12 text-center text-muted-foreground text-sm">
 			Nothing matches these filters.
 		</p>
 	);
 }
 
-const TYPING_TAGS = /^(?:INPUT|TEXTAREA|SELECT)$/u;
+const TYPING_TAGS = /^(INPUT|TEXTAREA|SELECT)$/;
 const isTyping = (el: EventTarget | null) =>
 	el instanceof HTMLElement &&
 	(el.isContentEditable || TYPING_TAGS.test(el.tagName));
@@ -295,7 +298,7 @@ export function ModerationConsole({ source }: { source: ModerationSource }) {
 		return (
 			<div className="rounded-xl border p-8 text-center">
 				<p className="font-semibold">The moderation queue did not load</p>
-				<p className="text-muted-foreground mt-1 text-sm">{loadError}</p>
+				<p className="mt-1 text-muted-foreground text-sm">{loadError}</p>
 			</div>
 		);
 	}
@@ -312,7 +315,7 @@ export function ModerationConsole({ source }: { source: ModerationSource }) {
 	return (
 		<div className="space-y-4">
 			{source.notice ? (
-				<p className="rounded-lg bg-sky-500/10 px-3 py-2 text-sm text-sky-800 dark:text-sky-200">
+				<p className="rounded-lg bg-sky-500/10 px-3 py-2 text-sky-800 text-sm dark:text-sky-200">
 					{source.notice}
 				</p>
 			) : null}

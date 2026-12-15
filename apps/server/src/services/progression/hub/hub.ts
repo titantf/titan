@@ -2,12 +2,15 @@
 // and quest of the player plus the job board, with the server clock, the
 // side contract count, the drop timer of quests and the next restock. A
 // visitor gets the board only. Actions: ./hub-actions.ts.
+
 import type { ContractsHub } from "@hype/contracts/contracts-hub";
 import { mongoose, ProfileModel } from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
 import { QUESTS } from "@hype/game-contract";
 
 import { calculateLevel } from "../../core/level";
-import { isoOf, nextRestockAt } from "./hub-parts";
+import { heldChallenges } from "./hub-challenges";
+import { nextRestockAt } from "./hub-parts";
 import { heldQuests } from "./hub-quests";
 import { boardContracts, heldContracts } from "./hub-runs";
 
@@ -36,24 +39,26 @@ export async function buildHub(
 					userId: id,
 				}
 			: null;
-	const [board, held, quests] = await Promise.all([
+	const [board, held, quests, packs] = await Promise.all([
 		boardContracts(viewer, now),
 		id ? heldContracts(id, now) : Promise.resolve(null),
 		id && profile?.steamId
 			? heldQuests({ steamId: profile.steamId, userId: id }, now)
 			: Promise.resolve(null),
+		id ? heldChallenges(id, now) : Promise.resolve([]),
 	]);
 	return {
 		contracts: [
 			...(held?.cards ?? []),
 			...(quests?.cards ?? []),
+			...packs,
 			...board.cards,
 		],
 		jobs: { nextRestockAt: nextRestockAt(now).toISOString() },
 		now: now.toISOString(),
 		quests: quests?.quests ?? { max: QUESTS.maxActive, nextDropAt: null },
 		side: board.side,
-		syncedAt: isoOf(held?.lastProgressAt ?? null),
+		syncedAt: isoOrNull(held?.lastProgressAt ?? null),
 		viewer:
 			id && userId
 				? {

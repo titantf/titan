@@ -3,13 +3,16 @@
 // package's numeric slots.
 import { mongoose } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
-import type { LoadoutSlotSpec } from "@hype/game-contract";
-import { LOADOUT_PRESET_COUNT, LOADOUT_SLOTS } from "@hype/game-contract";
+import {
+	LOADOUT_PRESET_COUNT,
+	LOADOUT_SLOTS,
+	type LoadoutSlotSpec,
+} from "@hype/game-contract";
 import type { Owner } from "../../inventory";
 import type { EventCtx } from "../core/registry";
 import type { GameProfile, ObjectId } from "../core/types";
 
-const LEGACY_ID_RE = /^\d{1,12}$/u;
+const LEGACY_ID_RE = /^\d{1,12}$/;
 
 /** The acting player of a player event as an inventory `Owner`. */
 export function ownerOf(ctx: EventCtx): Owner & { userId: ObjectId } {

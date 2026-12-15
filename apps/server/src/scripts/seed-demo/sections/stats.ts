@@ -19,8 +19,8 @@ import {
 	NovusWaveModel,
 } from "@hype/db";
 import type { Model, Types } from "mongoose";
-import type { Seeder } from "../context";
-import { daysAgo, rng } from "../context";
+
+import { daysAgo, rng, type Seeder } from "../context";
 
 const TOURS: [string, string][] = [
 	["No Mods", "1"],

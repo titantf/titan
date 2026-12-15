@@ -9,7 +9,7 @@
 //   - TF2 items already delivered by staff.
 // Partial refunds are recorded as `partially_refunded` with the amount (no
 // automatic clawback) and staff are notified.
-import { ADMIN_ROLE_PATTERN } from "@hype/auth";
+import { adminRoleQuery } from "@hype/auth";
 import type { PolarOrder } from "@hype/auth/lib/polar-hooks";
 import {
 	CouponClaimModel,
@@ -24,10 +24,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { debit, InsufficientFunds } from "@hype/db/lib/wallet";
 import { endCopies, pruneLoadout } from "../inventory";
 import { shortenPlus } from "./plus";
-// biome-ignore lint/suspicious/noImportCycles: polar.ts and polar-refund.ts only call each other inside webhook handlers, never at module load
-import type { Fulfilled, PolarSlug } from "./polar";
-// biome-ignore lint/suspicious/noImportCycles: polar.ts and polar-refund.ts only call each other inside webhook handlers, never at module load
-import { userIdOf } from "./polar";
+import { type Fulfilled, type PolarSlug, userIdOf } from "./polar";
 import type { ClientSession, ObjectId } from "./types";
 import { notify } from "./users";
 
@@ -48,7 +45,7 @@ async function notifyStaff(
 	session: ClientSession
 ): Promise<void> {
 	const staff = await UserModel.find(
-		{ role: { $regex: ADMIN_ROLE_PATTERN } },
+		{ role: adminRoleQuery() },
 		{ _id: 1 },
 		{ session }
 	)
@@ -220,12 +217,12 @@ async function recordPartialRefund(order: PolarOrder): Promise<void> {
 				polarOrderId: order.id,
 				// Only ever raise it: a late redelivery of an earlier, smaller
 				// partial refund must not lower the amount or alert staff again.
-				refundedCents: { $lt: order.refunded_amount },
+				refundedCents: { $lt: order.refundedAmount },
 				status: { $in: ["fulfilled", "partially_refunded"] },
 			},
 			{
 				$set: {
-					refundedCents: order.refunded_amount,
+					refundedCents: order.refundedAmount,
 					status: "partially_refunded",
 				},
 			},
@@ -234,7 +231,7 @@ async function recordPartialRefund(order: PolarOrder): Promise<void> {
 		if (payment) {
 			await notifyStaff(
 				payment,
-				`Polar order ${order.id} was partially refunded ($${(order.refunded_amount / 100).toFixed(2)} of $${(order.total_amount / 100).toFixed(2)}). Nothing was reverted automatically.`,
+				`Polar order ${order.id} was partially refunded ($${(order.refundedAmount / 100).toFixed(2)} of $${(order.totalAmount / 100).toFixed(2)}). Nothing was reverted automatically.`,
 				session
 			);
 		}
@@ -253,7 +250,7 @@ async function tombstoneUnfulfilled(
 ): Promise<void> {
 	await PaymentOrderModel.updateOne(
 		{ polarOrderId: order.id, status: "processing" },
-		{ $set: { refundedCents: order.refunded_amount, status: "refunded" } },
+		{ $set: { refundedCents: order.refundedAmount, status: "refunded" } },
 		{ session }
 	);
 	const userId = userIdOf(order);
@@ -261,15 +258,15 @@ async function tombstoneUnfulfilled(
 		{ polarOrderId: order.id },
 		{
 			$setOnInsert: {
-				amountCents: order.total_amount,
-				billingReason: order.billing_reason,
+				amountCents: order.totalAmount,
+				billingReason: order.billingReason,
 				currency: order.currency,
 				fulfilment: { reason: "refunded before fulfilment" },
-				polarCustomerId: order.customer_id,
+				polarCustomerId: order.customerId,
 				polarOrderId: order.id,
-				polarProductId: order.product_id ?? "",
+				polarProductId: order.productId ?? "",
 				productName: order.product?.name ?? order.description,
-				refundedCents: order.refunded_amount,
+				refundedCents: order.refundedAmount,
 				status: "refunded",
 				...(userId ? { userId } : {}),
 			},
@@ -280,7 +277,7 @@ async function tombstoneUnfulfilled(
 
 /** order.refunded → full refunds revert the grant once; partial ones are recorded. */
 export async function handleOrderRefunded(order: PolarOrder): Promise<void> {
-	if (order.refunded_amount < order.total_amount) {
+	if (order.refundedAmount < order.totalAmount) {
 		await recordPartialRefund(order);
 		return;
 	}
@@ -290,7 +287,7 @@ export async function handleOrderRefunded(order: PolarOrder): Promise<void> {
 				polarOrderId: order.id,
 				status: { $in: ["fulfilled", "partially_refunded"] },
 			},
-			{ $set: { refundedCents: order.refunded_amount, status: "refunded" } },
+			{ $set: { refundedCents: order.refundedAmount, status: "refunded" } },
 			{ session }
 		).lean<RefundedPayment>();
 		if (!payment) {

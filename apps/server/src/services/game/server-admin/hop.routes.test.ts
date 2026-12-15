@@ -21,12 +21,11 @@ import {
 import type { App } from "../../../app";
 import { seedLive } from "../../servers/live-state/testing";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import type { SimServer } from "../testing/sim";
-import { createSimServer } from "../testing/sim";
+import { createSimServer, type SimServer } from "../testing/sim";
 import { HOP_PARTNERS, resetHopPartnerCache } from "./hop-partners";
 import { getJson, PLAYER, userIdOf } from "./testing";
 
-const WEAK_ETAG_RE = /^W\/"[0-9a-f]{32}"$/u;
+const WEAK_ETAG_RE = /^W\/"[0-9a-f]{32}"$/;
 
 let app: App;
 const realFetch = globalThis.fetch;

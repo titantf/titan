@@ -5,8 +5,7 @@ import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "bun";
 import { BASELINE_PATH } from "./config";
-import type { Baseline, FileLines } from "./rule";
-import { countLines } from "./rule";
+import { type Baseline, countLines, type FileLines } from "./rule";
 
 export const ROOT = join(import.meta.dir, "..", "..");
 
@@ -22,7 +21,7 @@ function git(args: string[], stdin?: string): Buffer {
 }
 
 /** Regular files only: no submodules (160000) or symlinks (120000). */
-const REGULAR_FILE = /^100[0-7]{3}$/u;
+const REGULAR_FILE = /^100[0-7]{3}$/;
 
 interface StagedBlob {
 	from?: string;

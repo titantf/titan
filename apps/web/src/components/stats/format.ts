@@ -1,15 +1,20 @@
 // Display helpers for the stats pages.
 
-const int = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+import { compactNumber } from "@hype/contracts/number-format";
+
+import { safeDateFormat } from "@/lib/utc";
+
 const dec2 = new Intl.NumberFormat("en-US", {
 	maximumFractionDigits: 2,
 	minimumFractionDigits: 2,
 });
 const dec1 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 
-/** number_format($n, 0); "—" for unavailable metrics. */
+/** number_format($n, 0), short from 10,000 ("12.3K"); "—" for unavailable metrics. */
 export const fmt = (value: number | null | undefined): string =>
-	value === null || value === undefined ? "—" : int.format(value);
+	value === null || value === undefined
+		? "—"
+		: compactNumber(Math.round(value));
 
 export const fmt2 = (value: number | null | undefined): string =>
 	value === null || value === undefined ? "—" : dec2.format(value);
@@ -59,10 +64,12 @@ export function flagEmoji(code: string | null | undefined): string {
 	);
 }
 
-const dateTime = new Intl.DateTimeFormat("en-GB", {
-	dateStyle: "medium",
-	timeStyle: "short",
-});
+const dateTime = safeDateFormat(
+	new Intl.DateTimeFormat("en-GB", {
+		dateStyle: "medium",
+		timeStyle: "short",
+	})
+);
 
 export const formatDateTime = (iso: string | number | Date): string =>
 	dateTime.format(new Date(iso));

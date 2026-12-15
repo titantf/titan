@@ -1,0 +1,156 @@
+/*
+ * Return of the Legends: each chapter's poster (legends-art.tsx). A real
+ * screenshot in a tilted frame, graded like print (tone, halftone, grain,
+ * a dark foot for the big word), stamps in the top corner and a legend
+ * leaning out over the top edge. Every size is a share of the poster's
+ * width (cqi), so the phone poster is the desktop one, smaller.
+ */
+@layer components {
+	.rotl-art {
+		--tint: var(--tf2-red);
+		margin: 0;
+	}
+	.rotl-band--teal .rotl-art {
+		--tint: var(--tf2-blu);
+	}
+	.rotl-band--ember .rotl-art {
+		--tint: var(--tf2-strange);
+	}
+	.rotl-band--frost .rotl-art {
+		--tint: var(--tf2-attr);
+	}
+	.rotl-art-pane {
+		position: relative;
+		/* Room above the frame for the legend's head. */
+		padding-top: 12%;
+		container-type: inline-size;
+		isolation: isolate;
+	}
+	.rotl-art-frame {
+		position: relative;
+		aspect-ratio: 16 / 10;
+		overflow: hidden;
+		background: #120e0c;
+		border-radius: 0.5rem;
+		box-shadow:
+			0 2.5rem 4rem -2rem rgb(0 0 0 / 0.95),
+			0 0.25rem 0 rgb(0 0 0 / 0.35);
+	}
+	.rotl-art-shot {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		filter: contrast(1.1) saturate(1.15);
+	}
+	/* The chapter's tone washed over the shot, a vignette, a dark foot. */
+	.rotl-art-frame::before {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		content: "";
+		background:
+			linear-gradient(to top, rgb(14 10 8 / 0.9), transparent 48%),
+			radial-gradient(120% 95% at 40% 35%, transparent 50%, rgb(14 10 8 / 0.75)),
+			linear-gradient(
+				120deg,
+				color-mix(in oklab, var(--tint) 45%, transparent),
+				transparent 60%
+			);
+	}
+	/* Print grain over everything. */
+	.rotl-art-frame::after {
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		pointer-events: none;
+		content: "";
+		background-image: var(--rotl-noise);
+		background-size: 180px;
+		mix-blend-mode: overlay;
+		opacity: 0.3;
+	}
+	/* Halftone dots fading in toward the bottom corner, as on a cheap print. */
+	.rotl-art-dots {
+		position: absolute;
+		inset: 0;
+		z-index: 2;
+		background:
+			radial-gradient(circle, rgb(14 10 8 / 0.55) 0.9px, transparent 1.4px) 0 0
+			/ 5px 5px;
+		mix-blend-mode: multiply;
+		mask-image: linear-gradient(20deg, #000, transparent 55%);
+	}
+
+	/* The legend: feet past the bottom edge, head above the top one. */
+	.rotl-art-merc {
+		position: absolute;
+		right: -2cqi;
+		bottom: -3cqi;
+		z-index: 2;
+		width: auto;
+		height: 72cqi;
+		pointer-events: none;
+		filter: drop-shadow(0 1rem 1.25rem rgb(0 0 0 / 0.6));
+	}
+
+	.rotl-art-stamps {
+		position: absolute;
+		top: 15cqi;
+		left: 3.5cqi;
+		z-index: 3;
+		display: grid;
+		gap: 1.6cqi;
+		justify-items: start;
+		max-width: 52cqi;
+	}
+	.rotl-art-stamps > li {
+		padding: 0.3em 0.55em 0.2em;
+		font-family: var(--font-display);
+		font-size: max(0.68rem, 3cqi);
+		line-height: 1;
+		color: var(--tf2-ink);
+		text-transform: uppercase;
+		background: var(--tf2-tan);
+		border-radius: 0.15rem;
+		box-shadow: 0 0.15rem 0 rgb(0 0 0 / 0.4);
+		rotate: -3deg;
+	}
+	.rotl-art-stamps > li:nth-child(2) {
+		background: var(--tf2-strange);
+		rotate: 2deg;
+		translate: 2cqi 0;
+	}
+	.rotl-art-stamps > li:nth-child(3) {
+		color: var(--tf2-tan);
+		background: var(--tf2-ink);
+		rotate: -1.5deg;
+	}
+
+	/* The big word, slapped across the dark foot of the shot. */
+	.rotl-art-word {
+		position: absolute;
+		bottom: 3cqi;
+		left: 3.5cqi;
+		z-index: 3;
+		max-width: 60cqi;
+		font-family: var(--font-display);
+		font-size: min(15cqi, calc(78cqi / var(--len, 6)));
+		line-height: 0.85;
+		color: var(--tf2-tan);
+		text-transform: uppercase;
+		white-space: nowrap;
+		text-shadow:
+			0 0.05em 0 rgb(0 0 0 / 0.6),
+			0 0.2em 0.6em rgb(0 0 0 / 0.5);
+		transform-origin: 0 100%;
+		rotate: -4deg;
+	}
+
+	.rotl-art-caption {
+		margin-top: 0.9rem;
+		font-size: 0.8rem;
+		color: var(--rotl-muted);
+	}
+}

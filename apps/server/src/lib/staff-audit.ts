@@ -12,8 +12,13 @@
 import { hasRole } from "@hype/auth";
 import { IDEMPOTENT_REPLAY_HEADER } from "@hype/contracts/idempotency";
 import type { Context, MiddlewareHandler } from "hono";
-import type { StaffActor, StaffAuditScope } from "../services/admin/logs";
-import { logStaffAction, staffAuditScope } from "../services/admin/logs";
+
+import {
+	logStaffAction,
+	type StaffActor,
+	type StaffAuditScope,
+	staffAuditScope,
+} from "../services/admin/logs";
 import { routePattern } from "./request-context";
 
 const MUTATING = new Set(["DELETE", "PATCH", "POST", "PUT"]);

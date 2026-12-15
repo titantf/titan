@@ -16,8 +16,11 @@
  * types in `./workshop-designs`.
  */
 import { composeEffectFunction } from "./item-effect-functions";
-import type { DesignerKind, DesignerKindId } from "./workshop-designer-kinds";
-import { DESIGNER_KINDS } from "./workshop-designer-kinds";
+import {
+	DESIGNER_KINDS,
+	type DesignerKind,
+	type DesignerKindId,
+} from "./workshop-designer-kinds";
 
 export {
 	DESIGNER_KIND_IDS,
@@ -91,9 +94,9 @@ export const UNATTACHED_UPLOAD_CAP = 5;
 export const UNATTACHED_UPLOAD_TTL_HOURS = 24;
 
 /** The `#` in front of a colour. */
-const LEADING_HASH = /^#/u;
-const NOT_SAFE = /[^A-Za-z0-9]+/gu;
-const EDGE_UNDERSCORES = /^_+|_+$/gu;
+const LEADING_HASH = /^#/;
+const NOT_SAFE = /[^A-Za-z0-9]+/g;
+const EDGE_UNDERSCORES = /^_+|_+$/g;
 const COMBINING_MARKS = /\p{M}/gu;
 
 /**

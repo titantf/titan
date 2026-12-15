@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { ItemImg } from "@/components/items/item-image";
+import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
 import { api } from "@/lib/api-client";
@@ -58,12 +59,17 @@ export function RewardPicker({
 					{results.map((item) => (
 						<li key={item.id}>
 							<button
-								className="hover:bg-muted flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm"
+								className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm hover:bg-muted"
 								onClick={() => onChange([...value, { item, quantity: 1 }])}
 								type="button"
 							>
 								<span className="flex size-6 shrink-0 items-center justify-center">
-									<ItemImg alt="" image={item.image} size={24} />
+									<ItemImg
+										alt=""
+										image={item.image}
+										preview={fromBasic(item)}
+										size={24}
+									/>
 								</span>
 								<span className="flex-1 truncate">
 									<ColouredText text={item.name} />

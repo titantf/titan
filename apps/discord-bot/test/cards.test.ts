@@ -6,13 +6,15 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { CardSpec } from "../src/cards/frame";
-import { CARD_WIDTH, SCALE } from "../src/cards/frame";
+import { CARD_WIDTH, type CardSpec, SCALE } from "../src/cards/frame";
 import { leaderboardHeight } from "../src/cards/leaderboard-card";
 import { RANK_CARD_HEIGHT } from "../src/cards/rank-card";
 import { createCardRenderer, isSteamAvatar } from "../src/cards/render";
-import type { Interaction } from "../src/commands";
-import { createCommands, interactionSchema } from "../src/commands";
+import {
+	createCommands,
+	type Interaction,
+	interactionSchema,
+} from "../src/commands";
 import {
 	AVATAR_URL,
 	fixturePlayer,
@@ -22,7 +24,7 @@ import {
 } from "./card-fixtures";
 import { command, fakeBackend, ID } from "./fixtures";
 
-const PNG_NAME_RE = /^[a-z-]+\.png$/u;
+const PNG_NAME_RE = /^[a-z-]+\.png$/;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 /** Width and height from the PNG's IHDR chunk. */

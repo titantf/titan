@@ -4,7 +4,7 @@
 type Schema = Record<string, unknown>;
 
 const OBJECT_ID = "0123456789abcdef01234567";
-const NUMERIC_PATTERN_RE = /^\^\\d|\[0-9\]/u;
+const NUMERIC_PATTERN_RE = /^\^\\d|\[0-9\]/;
 
 function sampleString(s: Schema): string {
 	const pattern = typeof s.pattern === "string" ? s.pattern : "";

@@ -12,8 +12,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { Field, FieldLabel } from "@hype/ui/components/field";
 import { Textarea } from "@hype/ui/components/textarea";
-import type { ReactElement, ReactNode } from "react";
-import { useId, useState } from "react";
+import { type ReactElement, type ReactNode, useId, useState } from "react";
 
 import { useFormErrors } from "@/hooks/use-form-errors";
 

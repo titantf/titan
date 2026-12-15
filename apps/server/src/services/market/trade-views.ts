@@ -1,12 +1,18 @@
 // Reading trade offers (legacy trade.php received / sent / history tabs).
+
 import type {
 	OfferBox,
 	OfferCounts,
 	TradeOffer as OfferView,
 } from "@hype/contracts/market";
 import type { SearchedPage } from "@hype/contracts/pagination";
-import type { TradeStatus } from "@hype/db";
-import { TRADE_OFFER_TTL_MS, TradeItemModel, TradeOfferModel } from "@hype/db";
+import {
+	TRADE_OFFER_TTL_MS,
+	TradeItemModel,
+	TradeOfferModel,
+	type TradeStatus,
+} from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorPage } from "@hype/db/lib/pagination";
 import { Effect } from "effect";
 
@@ -20,12 +26,14 @@ import {
 } from "../core/list-search";
 import { peopleByWord } from "../core/list-search-people";
 import { searchedRows } from "../core/list-search-total";
-import type { Id, ObjectId } from "./common";
+
 import {
 	cursorFilterEffect,
+	type Id,
 	loadItemViewsEffect,
 	loadUserSummariesEffect,
 	marketFail,
+	type ObjectId,
 	toObjectId,
 	unknownUser,
 } from "./common";
@@ -94,7 +102,7 @@ const toOfferViews = Effect.fnUntraced(function* (
 			user: users.get(String(ownerId)) ?? unknownUser(ownerId),
 		});
 		return {
-			createdAt: o.createdAt.toISOString(),
+			createdAt: createdIsoOf(o),
 			endedAt: o.endedAt ? o.endedAt.toISOString() : null,
 			expiresAt: (
 				o.expiresAt ?? new Date(o.createdAt.getTime() + TRADE_OFFER_TTL_MS)

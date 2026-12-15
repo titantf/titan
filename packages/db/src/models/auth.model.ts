@@ -1,8 +1,7 @@
 // Better Auth collections (owned by Better Auth's mongodb adapter — these
 // mongoose models are for READING / joining only; never create users or
 // sessions through them).
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 
@@ -15,6 +14,14 @@ export type UserRole = (typeof USER_ROLES)[number];
 const userSchema = new Schema(
 	{
 		_id: { auto: true, type: ObjectId },
+		/** When the player confirmed 18 or older (contracts/age.ts). */
+		adultConfirmedAt: { type: Date },
+		/** `under16 | 16plus | under18 | 18plus`; unset until the first answer. */
+		ageBracket: { type: String },
+		/** When the player confirmed 16 or older. */
+		ageConfirmedAt: { type: Date },
+		/** When the player said they are under 16 (a flag for staff; nothing is deleted). */
+		ageRestrictedAt: { type: Date },
 		banExpires: { type: Date },
 		banned: { default: false, type: Boolean },
 		banReason: { type: String },
