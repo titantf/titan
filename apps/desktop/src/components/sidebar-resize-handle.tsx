@@ -19,6 +19,7 @@ export function SidebarResizeHandle({
 			aria-controls={controls}
 			aria-label="Resize sidebar"
 			aria-orientation="vertical"
+			aria-valuenow={sidebar.width}
 			className="ln-resize-handle"
 			data-dragging={sidebar.dragging || undefined}
 			role="separator"

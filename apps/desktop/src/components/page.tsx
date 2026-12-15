@@ -35,7 +35,9 @@ export function PageHeader({
 /**
  * The scrolling page area. It spans the whole width next to the sidebar;
  * pages split wide content into columns with container queries (`@5xl:`)
- * against this width, which also follows the sidebar's size.
+ * against this width, which also follows the sidebar's size. Classes on
+ * PageBody itself match the app's <main> container (a container query never
+ * matches the element it is on); classes inside it match PageBody.
  */
 export function PageBody({
 	children,

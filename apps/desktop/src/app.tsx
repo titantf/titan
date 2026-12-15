@@ -145,7 +145,7 @@ export function App() {
 						// the title bar the overlay replaces.
 						<div className="h-8 shrink-0" data-tauri-drag-region />
 					) : null}
-					<main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+					<main className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 						<LegacyDlc />
 						{page === "downloads" && <ContentPage />}
 						{page === "custom" && <CustomPage />}
