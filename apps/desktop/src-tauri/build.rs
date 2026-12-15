@@ -44,7 +44,6 @@ const COMMANDS: &[&str] = &[
     "open_devtools",
     "get_nav_layout",
     "save_nav_layout",
-    "reset_nav_layout",
     "chat_channels",
     "chat_open",
     "chat_messages",

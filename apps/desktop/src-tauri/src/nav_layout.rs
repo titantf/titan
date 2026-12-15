@@ -2,8 +2,8 @@
 //! so they follow them to another PC (issue #569):
 //!
 //! - `GET /api/me/nav-layout` → `{ web: NavLayout | null, launcher: NavLayout | null }`
-//! - `PUT /api/me/nav-layout/launcher` with a `NavLayout` body
-//! - `DELETE /api/me/nav-layout/launcher` (back to the default)
+//! - `PUT /api/me/nav-layout/launcher` with a `NavLayout` body (no sections:
+//!   back to the default)
 //!
 //! A 404 means the server doesn't have these routes yet: every command then
 //! answers `deployed: false` and the launcher keeps the layout on this PC
@@ -123,21 +123,6 @@ pub async fn save_nav_layout(state: State<'_, AppState>, layout: NavLayout) -> A
         Ok(()) => Ok(NavLayoutSync {
             deployed: true,
             launcher: Some(layout),
-        }),
-        Err(e) if is_not_deployed(&e) => Ok(NOT_DEPLOYED),
-        Err(e) => Err(e),
-    }
-}
-
-/// `DELETE /api/me/nav-layout/launcher`: back to the default on the account.
-#[tauri::command]
-pub async fn reset_nav_layout(state: State<'_, AppState>) -> AppResult<NavLayoutSync> {
-    require_session(&state).await?;
-    let key = api::new_idempotency_key();
-    match api::send(&state, reqwest::Method::DELETE, LAUNCHER_PATH, None, &key).await {
-        Ok(()) => Ok(NavLayoutSync {
-            deployed: true,
-            launcher: None,
         }),
         Err(e) if is_not_deployed(&e) => Ok(NOT_DEPLOYED),
         Err(e) => Err(e),

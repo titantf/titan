@@ -1,6 +1,6 @@
 // The sidebar layout a player chose (issue #569): order and hidden items per
 // section, the same `NavLayout` the website saves (packages/contracts
-// nav-layout.ts, `GET/PUT/DELETE /api/me/nav-layout/:surface`). Pure rules,
+// nav-layout.ts, `GET/PUT /api/me/nav-layout/:surface`). Pure rules,
 // unit tested: how a saved layout meets the items this build has, and the
 // edits Customise mode makes.
 //

@@ -18,8 +18,7 @@ export interface AppError {
 }
 
 /**
- * `get_nav_layout` / `save_nav_layout` / `reset_nav_layout`
- * (src-tauri/src/nav_layout.rs): `deployed` false while the API has no
+ * `get_nav_layout` / `save_nav_layout` (src-tauri/src/nav_layout.rs): `deployed` false while the API has no
  * `/me/nav-layout` route; `launcher` is the layout saved on the account, read
  * again with `parseNavLayout`.
  */
@@ -395,7 +394,6 @@ export interface Commands {
 		};
 		result: null;
 	};
-	reset_nav_layout: { args: undefined; result: NavLayoutSync };
 	restore_custom_backup: {
 		args: { path: string };
 		result: { files: number; previous: string | null };

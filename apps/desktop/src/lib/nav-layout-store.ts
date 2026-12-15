@@ -1,8 +1,8 @@
 // The launcher's sidebar layout (lib/nav-layout.ts): kept in localStorage the
 // moment it changes, like the theme, and synced with the account when the
-// player is signed in (`get_nav_layout` / `save_nav_layout` /
-// `reset_nav_layout`, which call `/api/me/nav-layout`). While the API answers
-// 404 (the route isn't deployed yet) the layout stays local, with no error.
+// player is signed in (`get_nav_layout` / `save_nav_layout`, which call
+// `/api/me/nav-layout`). While the API answers 404 (the route isn't deployed
+// yet) the layout stays local, with no error.
 import { useEffect, useSyncExternalStore } from "react";
 
 import type { NavDefaults, NavLayout } from "./nav-layout";
@@ -79,22 +79,16 @@ export function saveNavLayout(next: NavLayout) {
 }
 
 /**
- * Back to the default sidebar. Kept as an empty layout with its time rather
- * than nothing, so an older account copy can't win the next sync.
+ * Back to the default sidebar: an empty layout with its time, saved like any
+ * other edit. Clearing it instead would let an older copy on another PC win
+ * the next sync and undo the reset.
  */
-export function resetNavLayout() {
-	clearTimeout(pushTimer);
-	store({ sections: [], updatedAt: new Date().toISOString(), version: 1 });
-	if (remote === "on") {
-		call("reset_nav_layout")
-			.then((result) => {
-				if (!result.deployed) {
-					remote = "absent";
-				}
-			})
-			.catch(() => undefined);
-	}
-}
+export const resetNavLayout = () =>
+	saveNavLayout({
+		sections: [],
+		updatedAt: new Date().toISOString(),
+		version: 1,
+	});
 
 /** Takes the account's copy or sends ours, whichever was saved last. */
 async function pull() {

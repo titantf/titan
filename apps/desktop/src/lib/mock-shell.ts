@@ -15,7 +15,6 @@ type ShellCommand =
 	| "open_logs_dir"
 	| "quit_app"
 	| "report_client_error"
-	| "reset_nav_layout"
 	| "save_nav_layout";
 
 type ShellCommands = {
@@ -56,12 +55,6 @@ export function createShellMock(scenarios: ReadonlySet<string>) {
 		open_logs_dir: () => null,
 		quit_app: () => null,
 		report_client_error: () => null,
-		reset_nav_layout: () => {
-			if (deployed) {
-				saved = null;
-			}
-			return answer();
-		},
 		save_nav_layout: ({ layout }) => {
 			if (deployed) {
 				saved = layout;

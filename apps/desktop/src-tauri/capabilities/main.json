@@ -65,7 +65,6 @@
     "allow-open-devtools",
     "allow-get-nav-layout",
     "allow-save-nav-layout",
-    "allow-reset-nav-layout",
     "allow-chat-channels",
     "allow-chat-open",
     "allow-chat-messages",

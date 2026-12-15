@@ -198,7 +198,6 @@ pub fn run() {
             menu::open_devtools,
             nav_layout::get_nav_layout,
             nav_layout::save_nav_layout,
-            nav_layout::reset_nav_layout,
             chat::chat_channels,
             chat::chat_open,
             chat::chat_messages,
