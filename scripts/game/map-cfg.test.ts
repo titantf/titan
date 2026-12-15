@@ -30,7 +30,7 @@ const NOT_ENGINE = [
 	"sbox_",
 	"sf2_",
 	"sm_",
-	"tf2x1000_",
+	"tf2x10", // tf2x10_, tf2x100_, tf2x1000_
 ];
 const isEngineCvar = (name: string) =>
 	name !== "hostname" && !NOT_ENGINE.some((p) => name.startsWith(p));
@@ -194,6 +194,19 @@ describe("hub map-cfg: x1000, Freak Fortress and Dodgeball (issue #40)", () => {
 		expect(s.cvars.get("sv_airaccelerate")).toBe("150");
 		expect(s.cvars.get("tf_grapplinghook_enable")).toBe("1");
 		expect(s.cvars.get("tf_bot_quota")).toBe("10");
+	});
+
+	test("x1000 / x10 mode cvars are on only with their plugin (they outlive it)", () => {
+		expect(play(DODGEBALL, X1000).cvars.get("tf2x1000_enabled")).toBe("1");
+		const ff2 = play(X1000, FF2);
+		expect(ff2.cvars.get("tf2x1000_enabled")).toBe("0");
+		expect(ff2.cvars.get("tf2x10_enabled")).toBe("1");
+		const db = play(X1000, FF2, DODGEBALL);
+		expect(db.cvars.get("tf2x1000_enabled")).toBe("0");
+		expect(db.cvars.get("tf2x10_enabled")).toBe("0");
+		const vsh = play(FF2, "vsh_distillery");
+		expect(vsh.plugins.has("disabled/tf2x10")).toBe(false);
+		expect(vsh.cvars.get("tf2x10_enabled")).toBe("0");
 	});
 
 	test("every engine cvar a map config sets is reset by unload_gamemodes.cfg", () => {
