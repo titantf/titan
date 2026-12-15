@@ -27,14 +27,14 @@ addons_install() {
 	local w ws p d
 	# RTD (!rtd, the Pocket RTD item): rtd.smx, perks and phrases from the pinned release (X_RTD), cvars
 	# from this repo (on, no Updater). With TITAN_GAMEMODES=1 map-cfg/load_base.cfg loads
-	# plugins/disabled/rtd.smx on each map; without it nothing would, so it also goes into plugins/.
+	# plugins/disabled/rtd.smx on each map; with 0 and mvm nothing would, so it also goes into plugins/.
 	if [[ -n ${X_RTD:-} ]]; then
 		rm -rf "$BUILD/rtd"; unzip -qo "$X_RTD" -d "$BUILD/rtd"; chmod -R a+rX "$BUILD/rtd"
 		tf2_install "$BUILD/rtd/plugins/rtd.smx" "$SM/plugins/disabled/"
 		tf2_install "$BUILD/rtd/configs/rtd2_perks.default.cfg" "$SM/configs/"
 		tf2_install "$BUILD"/rtd/translations/rtd2*.phrases.txt "$SM/translations/"
 		tf2_install "$G/custom/hub/cfg/plugin.rtd.cfg" "$TF/cfg/sourcemod/"
-		if [[ $TITAN_GAMEMODES == 0 ]]; then tf2_install "$BUILD/rtd/plugins/rtd.smx" "$SM/plugins/"; want+="rtd.smx "; fi
+		if [[ $TITAN_GAMEMODES != 1 ]]; then tf2_install "$BUILD/rtd/plugins/rtd.smx" "$SM/plugins/"; want+="rtd.smx "; fi
 	fi
 	# WarioWare (W_ZIP): game/custom/hub/map-cfg/minigame/warioware loads disabled/tf_econ_data and
 	# disabled/warioware/AS-MicroTF2 on warioware_redux_ maps; AS-MicroTF2 loads the tf2items extension.
