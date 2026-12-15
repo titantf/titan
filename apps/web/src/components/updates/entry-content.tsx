@@ -1,6 +1,8 @@
+import { linkTargetProps, opensNewTab } from "@hype/contracts/own-site";
 import type { UpdateEntry, UpdateNeighbour } from "@hype/contracts/updates";
 import { Button } from "@hype/ui/components/button";
 import {
+	ArrowRightIcon,
 	ArrowUpRightIcon,
 	ChevronLeftIcon,
 	ChevronRightIcon,
@@ -251,7 +253,7 @@ export function EntryContent({
 					render={<Link href={ref.path as Route} />}
 					variant={html ? "secondary" : "default"}
 				>
-					{OPEN_LABEL[ref.kind](ref)} <ArrowUpRightIcon />
+					{OPEN_LABEL[ref.kind](ref)} <ArrowRightIcon />
 				</Button>
 			) : null}
 		</div>
@@ -275,14 +277,16 @@ export function EntrySource({ entry }: { entry: UpdateEntry }) {
 				<Button
 					className="self-start sm:self-auto"
 					nativeButton={false}
-					render={
-						<a href={source.url} rel="noopener noreferrer" target="_blank" />
-					}
+					render={<a href={source.url} {...linkTargetProps(source.url)} />}
 					size="sm"
 					variant="secondary"
 				>
 					{source.kind === "steam" ? "View on Steam" : "Open the original"}
-					<ArrowUpRightIcon aria-hidden />
+					{opensNewTab(source.url) ? (
+						<ArrowUpRightIcon aria-hidden />
+					) : (
+						<ArrowRightIcon aria-hidden />
+					)}
 				</Button>
 			</div>
 		);

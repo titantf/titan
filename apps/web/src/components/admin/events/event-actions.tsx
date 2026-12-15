@@ -11,9 +11,9 @@ import {
 } from "@hype/ui/components/dropdown-menu";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+	ArrowRightIcon,
 	CheckIcon,
 	EllipsisIcon,
-	ExternalLinkIcon,
 	PencilIcon,
 	RotateCcwIcon,
 	UserIcon,
@@ -152,15 +152,9 @@ export function EventActions({ row }: { row: StaffEventRow }) {
 						</DropdownMenuItem>
 					) : null}
 					<DropdownMenuItem
-						render={
-							<Link
-								href={`/events/${row.id}` as Route}
-								rel="noopener"
-								target="_blank"
-							/>
-						}
+						render={<Link href={`/events/${row.id}` as Route} />}
 					>
-						<ExternalLinkIcon aria-hidden /> Open on the site
+						<ArrowRightIcon aria-hidden /> Open on the site
 					</DropdownMenuItem>
 					{row.host ? (
 						<DropdownMenuItem

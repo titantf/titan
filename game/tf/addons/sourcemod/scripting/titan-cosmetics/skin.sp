@@ -2,8 +2,12 @@
 // 3–12). One model per class; free skins for everyone, Titan+ skins and
 // "Random" for Titan+. The choice is saved with `cosmetics.set {kind:"skin",
 // class, value}` (the server rejects unknown classes instead of writing the
-// scout column). As in the legacy plugin the model is applied when the player
-// switches back to that class (bonemerge), and re-applied on resupply.
+// scout column). The model of the current class is applied on every spawn and
+// resupply (post_inventory_application, once TF2 has set the class): custom
+// model with class animations plus the bonemerged skin wearable. It used to be
+// applied on player_changeclass, which fires before the class changes (it read
+// the old class) and before the respawn that resets the custom model, so a
+// chosen skin never showed.
 
 bool g_bSkinApplied[MAXPLAYERS + 1];
 
@@ -131,36 +135,10 @@ void Skin_Set(int client, const char[] model, const char[] name)
 	{
 		Cosmetics_Reply(client, "Changed skin to \"%s\" for %s.", name, g_sClassNames[cls]);
 	}
-	Cosmetics_Reply(client, "Changes will be reflected the next time you switch back to this class. Switching classes is required as it will properly bonemerge the skin to your player model.");
+	Cosmetics_Reply(client, "It shows on %s the next time you spawn or touch a resupply locker.", g_sClassNames[cls]);
 }
 
-/** Legacy Skin_ChangeClass → Client_ApplySkin: custom model with class animations. */
-void Skin_OnChangeClass(int client)
-{
-	if (Cosmetics_NoSkinMode() || Cosmetics_BossMode() || !IsPlayerAlive(client) || GetClientTeam(client) < 2)
-	{
-		return;
-	}
-	char model[SKIN_VALUE_MAX];
-	strcopy(model, sizeof(model), g_sSkins[client][Skin_ClassIndex(client)]);
-	if (model[0] == '\0')
-	{
-		SetVariantString("");
-		AcceptEntityInput(client, "SetCustomModel");
-		return;
-	}
-	if (StrEqual(model, "Random"))
-	{
-		strcopy(model, sizeof(model), g_sSkinPlus[GetRandomInt(0, sizeof(g_sSkinPlus) - 1)]);
-	}
-	PrecacheModel(model, true);
-	SetVariantString(model);
-	AcceptEntityInput(client, "SetCustomModel");
-	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 1);
-	g_bSkinApplied[client] = true;
-}
-
-/** Legacy Skin_PIA: body colour on every resupply, the skin wearable once applied. */
+/** Legacy Skin_PIA + Client_ApplySkin: body colour and the skin of the current class on every spawn and resupply. */
 void Skin_OnInventory(int client)
 {
 	if (Cosmetics_NoSkinMode() || !IsPlayerAlive(client) || GetClientTeam(client) < 2)
@@ -175,16 +153,19 @@ void Skin_OnInventory(int client)
 	{
 		Titan_ColorBody(client, g_Cos[client].bodyR, g_Cos[client].bodyG, g_Cos[client].bodyB, 255);
 	}
-	if (!g_bSkinApplied[client])
-	{
-		return;
-	}
 	char model[SKIN_VALUE_MAX];
 	strcopy(model, sizeof(model), g_sSkins[client][Skin_ClassIndex(client)]);
 	if (model[0] == '\0')
 	{
-		SetVariantString("");
-		AcceptEntityInput(client, "SetCustomModel");
+		// Default skin: undo only what this plugin set (other plugins may set a custom model).
+		if (g_bSkinApplied[client])
+		{
+			SetVariantString("");
+			AcceptEntityInput(client, "SetCustomModel");
+			SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 0);
+			SetEntProp(client, Prop_Send, "m_nRenderFX", 0);
+			g_bSkinApplied[client] = false;
+		}
 		return;
 	}
 	if (StrEqual(model, "Random"))
@@ -199,6 +180,11 @@ void Skin_OnInventory(int client)
 			strcopy(model, sizeof(model), g_sSkinPlus[pick - sizeof(g_sSkinFree)]);
 		}
 	}
+	int index = PrecacheModel(model, true);
+	SetVariantString(model);
+	AcceptEntityInput(client, "SetCustomModel");
+	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 1);
+	g_bSkinApplied[client] = true;
 	if (g_hSDKEquipWearable == null || !Cosmetics_HasTF2Items())
 	{
 		return;
@@ -216,6 +202,6 @@ void Skin_OnInventory(int client)
 	}
 	SDKCall(g_hSDKEquipWearable, client, wearable);
 	SetEntProp(client, Prop_Send, "m_nRenderFX", 6);
-	SetEntProp(wearable, Prop_Data, "m_nModelIndexOverrides", PrecacheModel(model, true));
+	SetEntProp(wearable, Prop_Data, "m_nModelIndexOverrides", index);
 	SetEntProp(wearable, Prop_Send, "m_bValidatedAttachedEntity", 1);
 }

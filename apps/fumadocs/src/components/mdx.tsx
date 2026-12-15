@@ -1,3 +1,5 @@
+import { opensNewTab } from "@hype/contracts/own-site";
+import Link from "fumadocs-core/link";
 import { Accordion, Accordions } from "fumadocs-ui/components/accordion";
 import { Callout as BaseCallout } from "fumadocs-ui/components/callout";
 import { Step, Steps } from "fumadocs-ui/components/steps";
@@ -23,9 +25,18 @@ function Callout({ className, ...props }: ComponentProps<typeof BaseCallout>) {
 	);
 }
 
+/**
+ * A link in the text. Fumadocs opens every full address in a new tab; ours
+ * (titan.tf and its subdomains) stay in this tab, only third parties leave.
+ */
+export function DocLink({ href = "", ...props }: ComponentProps<typeof Link>) {
+	return <Link external={opensNewTab(href)} href={href} {...props} />;
+}
+
 export function getMDXComponents(components?: MDXComponents) {
 	return {
 		...defaultMdxComponents,
+		a: DocLink,
 		Accordion,
 		Accordions,
 		Callout,

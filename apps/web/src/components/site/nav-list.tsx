@@ -1,5 +1,6 @@
 "use client";
 
+import { linkTargetProps, opensNewTab } from "@hype/contracts/own-site";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	ChevronDownIcon,
@@ -10,7 +11,6 @@ import {
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Fragment, useId, useState } from "react";
-
 import {
 	isActivePath,
 	isNavVisible,
@@ -145,6 +145,19 @@ const newWord = (item: NavEntry, rail: boolean) =>
 		/>
 	) : null;
 
+/** The outside-link icon, only on third-party addresses (ours stay in the tab). */
+function OutsideMark({ href, rail }: { href: string; rail: boolean }) {
+	return opensNewTab(href) ? (
+		<ExternalLinkIcon
+			aria-hidden="true"
+			className={cn(
+				"size-3.5 opacity-60",
+				rail ? "rail-label ml-2" : "ml-auto"
+			)}
+		/>
+	) : null;
+}
+
 function Row({
 	index,
 	item,
@@ -202,20 +215,13 @@ function Row({
 					className={rowClass}
 					href={item.href}
 					onClick={onNavigate}
-					rel="noopener"
 					style={rail ? order(index) : undefined}
-					target="_blank"
 					title={item.title}
+					{...linkTargetProps(item.href)}
 				>
 					{icon(false)}
 					<span className={label(mode)}>{item.title}</span>
-					<ExternalLinkIcon
-						aria-hidden="true"
-						className={cn(
-							"size-3.5 opacity-60",
-							rail ? "rail-label ml-2" : "ml-auto"
-						)}
-					/>
+					<OutsideMark href={item.href} rail={rail} />
 				</a>
 			</li>
 		);

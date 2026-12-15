@@ -16,6 +16,7 @@ import {
 	BASE_ALLOWED_TAGS,
 	BASE_SANITIZE_POLICY,
 	escapeHtml,
+	linkAttributes,
 } from "../../lib/sanitize";
 import { SITE_ORIGIN } from "../../lib/site";
 import { emoteImageMap } from "./emote-image";
@@ -243,20 +244,7 @@ const SANITIZE: sanitizeHtml.IOptions = {
 	allowedSchemesByTag: { iframe: ["https"], img: ["https"] },
 	allowedTags: [...BASE_ALLOWED_TAGS, "span", "div", "iframe"],
 	transformTags: {
-		a: (tagName, attribs) => {
-			const internal =
-				attribs.href?.startsWith("/") && !attribs.href.startsWith("//");
-			return {
-				attribs: internal
-					? attribs
-					: {
-							...attribs,
-							rel: "nofollow noopener noreferrer ugc",
-							target: "_blank",
-						},
-				tagName,
-			};
-		},
+		a: (tagName, attribs) => ({ attribs: linkAttributes(attribs), tagName }),
 		img: (tagName, attribs) => ({
 			attribs: {
 				...attribs,

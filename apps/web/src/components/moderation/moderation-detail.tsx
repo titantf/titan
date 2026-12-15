@@ -16,10 +16,10 @@ import {
 import { Kbd } from "@hype/ui/components/kbd";
 import { cn } from "@hype/ui/lib/utils";
 import {
+	ArrowRightIcon,
 	BanIcon,
 	CheckIcon,
 	ChevronDownIcon,
-	ExternalLinkIcon,
 	LockIcon,
 	LockOpenIcon,
 	MegaphoneIcon,
@@ -347,11 +347,11 @@ export function ModerationDetail({
 				<Button
 					className="ml-auto"
 					nativeButton={false}
-					render={<Link href={item.url as Route} target="_blank" />}
+					render={<Link href={item.url as Route} />}
 					size="sm"
 					variant="ghost"
 				>
-					<ExternalLinkIcon /> Open
+					<ArrowRightIcon /> Open
 				</Button>
 			</header>
 

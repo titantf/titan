@@ -3,7 +3,7 @@
 import { formatLeft } from "@hype/contracts/guilds-week";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowUpRightIcon } from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -110,7 +110,7 @@ export function OfficerTools({
 						href={manageHref as Route}
 					>
 						Manage members
-						<ArrowUpRightIcon aria-hidden="true" />
+						<ArrowRightIcon aria-hidden="true" />
 					</Link>
 				</Tool>
 			</ul>

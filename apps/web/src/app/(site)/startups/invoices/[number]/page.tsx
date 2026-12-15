@@ -72,7 +72,6 @@ export default async function InvoicePage({
 						<Link
 							className={buttonVariants({ size: "sm", variant: "outline" })}
 							href={`/startups/invoices/${n}/print` as Route}
-							target="_blank"
 						>
 							<PrinterIcon /> Print
 						</Link>

@@ -4,7 +4,6 @@
 // settings are cached (no getter on the SetTransmit hot path).
 
 bool g_bHideEffects[MAXPLAYERS + 1];
-bool g_bThirdPerson[MAXPLAYERS + 1];
 
 void Effects_LoadSettings(int client)
 {
@@ -14,8 +13,6 @@ void Effects_LoadSettings(int client)
 	}
 	int value = 0;
 	g_bHideEffects[client] = TitanAPI_GetSetting(client, "hideEffects", value) && value != 0;
-	value = 0;
-	g_bThirdPerson[client] = TitanAPI_GetSetting(client, "thirdPerson", value) && value != 0;
 }
 
 /** Legacy SetFlags: let the SetTransmit hook decide (drop FL_EDICT_ALWAYS). */
@@ -26,6 +23,19 @@ void Effects_SetFlags(int edict)
 	{
 		SetEdictFlags(edict, flags ^ FL_EDICT_ALWAYS);
 	}
+}
+
+/**
+ * The owner sees their own effects only with a third-person camera, read from the
+ * player: titan-cosmetics' !tp / !fp (and the spawn restore of the `thirdPerson`
+ * setting) set m_nForceTauntCam, taunts use the taunt camera. A cached copy of
+ * the setting was used before; it was read once per connect and !tp / !fp do not
+ * refresh it, so a player who turned third person on never saw their own lost
+ * trails (the special point, an attribute drawn by the game, still showed).
+ */
+bool Effects_InThirdPerson(int client)
+{
+	return GetEntProp(client, Prop_Send, "m_nForceTauntCam") != 0 || TF2_IsPlayerInCondition(client, TFCond_Taunting);
 }
 
 public Action Hook_EffectTransmit(int entity, int viewer)
@@ -41,7 +51,7 @@ public Action Hook_EffectTransmit(int entity, int viewer)
 	{
 		return Plugin_Handled;
 	}
-	if (owner == viewer && !g_bThirdPerson[viewer])
+	if (owner == viewer && !Effects_InThirdPerson(viewer))
 	{
 		return Plugin_Handled;
 	}

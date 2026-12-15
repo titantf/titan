@@ -1,3 +1,4 @@
+import { linkTargetProps } from "@hype/contracts/own-site";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
@@ -14,7 +15,7 @@ const LINK =
 function FooterLink({ link }: { link: NavLink }) {
 	if (link.external) {
 		return (
-			<a className={LINK} href={link.href} rel="noopener" target="_blank">
+			<a className={LINK} href={link.href} {...linkTargetProps(link.href)}>
 				{link.title}
 			</a>
 		);

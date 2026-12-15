@@ -88,7 +88,7 @@ export default async function RootLayout({
 					// code ships for it in the shell.
 					<script
 						async
-						data-domain="hype.titan.tf"
+						data-domain="titan.tf"
 						nonce={nonce}
 						src="https://data.amajor.ai/js/script.outbound-links.js"
 					/>

@@ -124,7 +124,8 @@ void Lost_Spawn(int client)
 	char particle[LOST_VALUE_MAX];
 	for (int i = 0; i < LOST_POINTS - 1; i++)
 	{
-		if (g_sLost[client][i][0] == '\0')
+		// A custom player model (skin) may lack the attachment: SetParentAttachment would fail.
+		if (g_sLost[client][i][0] == '\0' || LookupEntityAttachment(client, g_sLostAttachments[i]) == 0)
 		{
 			continue;
 		}

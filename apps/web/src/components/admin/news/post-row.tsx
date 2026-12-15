@@ -16,8 +16,8 @@ import {
 import { TableCell, TableRow } from "@hype/ui/components/table";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+	ArrowRightIcon,
 	EllipsisIcon,
-	ExternalLinkIcon,
 	EyeOffIcon,
 	PencilIcon,
 	PinIcon,
@@ -132,12 +132,8 @@ function PostActions({
 						{row.pinned ? <PinOffIcon aria-hidden /> : <PinIcon aria-hidden />}
 						{row.pinned ? "Unpin" : "Pin"}
 					</DropdownMenuItem>
-					<DropdownMenuItem
-						render={
-							<Link href={row.href as Route} rel="noopener" target="_blank" />
-						}
-					>
-						<ExternalLinkIcon aria-hidden />
+					<DropdownMenuItem render={<Link href={row.href as Route} />}>
+						<ArrowRightIcon aria-hidden />
 						{published ? "Open on the site" : "Preview on the site"}
 					</DropdownMenuItem>
 				</DropdownMenuContent>

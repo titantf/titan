@@ -67,8 +67,36 @@ Function un.TitanInstallerArtForScale
 FunctionEnd
 !define MUI_CUSTOMFUNCTION_UNGUIINIT un.TitanInstallerArtForScale
 
+; Publisher change (0.1.5, #579): bundle.publisher went from the default "titan"
+; (taken from the identifier tf.titan.desktop) to "titan.tf". Tauri keeps the
+; install folder under Software\<publisher>\<product>, so the first install after
+; the change would not find a folder the player picked and would put the app in
+; the default folder instead. Before any file is written, go back to the folder
+; the old key names: the same folder the installer offered before the change.
+; Spelled out: this file is included before the template defines PRODUCTNAME.
+!define TITAN_OLD_PRODUCTKEY "Software\titan\Titan Desktop"
+!macro NSIS_HOOK_PREINSTALL
+  Push $0
+  ReadRegStr $0 SHCTX "${TITAN_OLD_PRODUCTKEY}" ""
+  ${If} $0 != ""
+  ${AndIf} $INSTDIR == "$LOCALAPPDATA\${PRODUCTNAME}"
+  ${AndIf} ${FileExists} "$0\${MAINBINARYNAME}.exe"
+    StrCpy $INSTDIR $0
+    SetOutPath $INSTDIR
+  ${EndIf}
+  Pop $0
+!macroend
+
+; The template writes no CompanyName into setup.exe and uninstall.exe, so their
+; Details tab showed an empty Company while titan-desktop.exe said titan.tf.
+; Keep it the same as bundle.publisher in tauri.conf.json.
+VIAddVersionKey "CompanyName" "titan.tf"
+
 ; Windows caches icons by file path, so after an upgrade Explorer could go on
-; drawing the old icons. Tell the shell to refresh them.
+; drawing the old icons. Tell the shell to refresh them. The install folder now
+; lives under the new publisher's key, so the old key goes.
 !macro NSIS_HOOK_POSTINSTALL
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0x0000, p 0, p 0)'
+  DeleteRegKey SHCTX "${TITAN_OLD_PRODUCTKEY}"
+  DeleteRegKey /ifempty SHCTX "Software\titan"
 !macroend

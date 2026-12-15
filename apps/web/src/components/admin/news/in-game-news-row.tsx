@@ -1,5 +1,6 @@
 "use client";
 
+import { linkTargetProps } from "@hype/contracts/own-site";
 import type {
 	StaffNewsRow,
 	StaffNewsState,
@@ -187,8 +188,7 @@ export function InGameNewsRow({
 					<a
 						className="block max-w-64 truncate text-xs underline-offset-4 hover:underline md:max-w-sm"
 						href={row.link}
-						rel="noopener noreferrer"
-						target="_blank"
+						{...linkTargetProps(row.link)}
 					>
 						{row.link}
 					</a>

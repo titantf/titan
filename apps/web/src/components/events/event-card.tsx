@@ -1,9 +1,11 @@
 "use client";
 
+import { opensNewTab } from "@hype/contracts/own-site";
 import { Badge } from "@hype/ui/components/badge";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
+	ArrowRightIcon,
 	CheckIcon,
 	ExternalLinkIcon,
 	PlayIcon,
@@ -57,10 +59,12 @@ export function EventActions({ event }: { event: EventItem }) {
 			<a
 				className={buttonVariants({ size: "sm", variant: "secondary" })}
 				href={event.link}
-				rel="noopener noreferrer nofollow"
-				target="_blank"
+				{...(opensNewTab(event.link)
+					? { rel: "noopener noreferrer nofollow", target: "_blank" }
+					: {})}
 			>
-				<ExternalLinkIcon /> Open link
+				{opensNewTab(event.link) ? <ExternalLinkIcon /> : <ArrowRightIcon />}{" "}
+				Open link
 			</a>
 		);
 	}

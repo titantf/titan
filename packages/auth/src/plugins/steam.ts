@@ -6,6 +6,8 @@
  *     POST /api/auth/sign-in/steam {callbackURL}    → { url, redirect: true } (used by `authClient.signIn.steam`)
  *     A random `state` is stored in the verification table (with the callback
  *     URLs) and in a signed, httpOnly cookie that binds it to this browser.
+ *     Started on another hostname than BETTER_AUTH_URL's, it first redirects
+ *     there, where Steam returns (steam-canonical.ts).
  *  2. Steam redirects to GET /api/auth/steam/callback?state=…&openid.*
  *     We validate return_to / op_endpoint / claimed_id, verify the assertion
  *     directly with Steam (`check_authentication` must answer `is_valid:true`),
@@ -52,13 +54,18 @@ import { z } from "zod";
 
 import { signBanToken } from "../lib/ban-token";
 
+import { canonicalSignInUrl, SIGN_IN_PATH } from "./steam-canonical";
 import { nativeConfirmPage, schemeOf } from "./steam-confirm-page";
 import {
 	checkAuthenticationBody,
 	type OpenIdFields,
 	readOpenIdFields,
 } from "./steam-openid-fields";
-import { findOrCreateSteamUser, type SteamUser } from "./steam-user";
+import {
+	fetchPlayerSummary,
+	findOrCreateSteamUser,
+	type SteamUser,
+} from "./steam-user";
 
 export const STEAM_OPENID_ENDPOINT = "https://steamcommunity.com/openid/login";
 const OPENID_NS = "http://specs.openid.net/auth/2.0";
@@ -109,6 +116,11 @@ export interface SteamPluginOptions {
 	apiKey?: string | undefined;
 	/** Default redirect after sign-in when no callbackURL is given. Default "/". */
 	defaultCallbackURL?: string;
+	/**
+	 * Where a callback without a usable state (missing or foreign cookie,
+	 * expired or replayed state) lands with `?error=`. Default: `defaultCallbackURL`.
+	 */
+	defaultErrorCallbackURL?: string;
 	/** Override for tests. */
 	fetch?: typeof fetch;
 	/** Called after the user/account exist and before the session is created (e.g. upsert Profile). */
@@ -149,6 +161,8 @@ type Ctx = GenericEndpointContext;
 
 const signInQuerySchema = z.object({
 	callbackURL: z.string().max(2048).optional(),
+	/** Set by the hop to BETTER_AUTH_URL's host (steam-canonical.ts). */
+	canonical: z.literal("1").optional(),
 	codeChallenge: z.string().regex(CHALLENGE_RE).optional(),
 	codeChallengeMethod: z.literal("S256").optional(),
 	errorCallbackURL: z.string().max(2048).optional(),
@@ -199,30 +213,6 @@ function withParams(url: string, params: Record<string, string>): string {
 		target.searchParams.set(key, value);
 	}
 	return target.toString();
-}
-
-async function fetchPlayerSummary(
-	apiKey: string,
-	steamId: string,
-	doFetch: typeof fetch
-): Promise<SteamPlayerSummary | null> {
-	try {
-		const url = new URL(
-			"https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/"
-		);
-		url.searchParams.set("key", apiKey);
-		url.searchParams.set("steamids", steamId);
-		const res = await doFetch(url, { signal: AbortSignal.timeout(8000) });
-		if (!res.ok) {
-			return null;
-		}
-		const json = (await res.json()) as {
-			response?: { players?: SteamPlayerSummary[] };
-		};
-		return json.response?.players?.find((p) => p.steamid === steamId) ?? null;
-	} catch {
-		return null;
-	}
 }
 
 /**
@@ -382,6 +372,7 @@ async function handOffCode(
 export const steam = (options: SteamPluginOptions = {}) => {
 	const doFetch = options.fetch ?? fetch;
 	const defaultCallbackURL = options.defaultCallbackURL ?? "/";
+	const defaultErrorURL = options.defaultErrorCallbackURL ?? defaultCallbackURL;
 
 	/** Persist state and build the Steam login URL. */
 	const begin = async (
@@ -448,11 +439,11 @@ export const steam = (options: SteamPluginOptions = {}) => {
 		expireCookie(ctx, cookie);
 
 		if (!(STATE_RE.test(state) && cookieState === state)) {
-			return errorRedirect(ctx, defaultCallbackURL, "steam_state_mismatch");
+			return errorRedirect(ctx, defaultErrorURL, "steam_state_mismatch");
 		}
 		const stored = await consumeState(ctx, state);
 		if (!stored) {
-			return errorRedirect(ctx, defaultCallbackURL, "steam_state_expired");
+			return errorRedirect(ctx, defaultErrorURL, "steam_state_expired");
 		}
 		const expectedReturnTo = `${ctx.context.baseURL}${CALLBACK_PATH}?state=${state}`;
 		// One read of the openid.* fields feeds both the local checks and the
@@ -608,7 +599,8 @@ export const steam = (options: SteamPluginOptions = {}) => {
 				"/sign-in/steam",
 				{ body: signInQuerySchema, method: "POST" },
 				async (ctx) => {
-					const url = await begin(ctx, ctx.body);
+					const url =
+						canonicalSignInUrl(ctx, ctx.body) ?? (await begin(ctx, ctx.body));
 					return ctx.json({ redirect: true, url });
 				}
 			),
@@ -632,10 +624,11 @@ export const steam = (options: SteamPluginOptions = {}) => {
 			),
 			/** Browser navigation entry point: 302 to Steam. */
 			steamSignInRedirect: createAuthEndpoint(
-				"/steam/sign-in",
+				SIGN_IN_PATH,
 				{ method: "GET", query: signInQuerySchema },
 				async (ctx) => {
-					const url = await begin(ctx, ctx.query);
+					const url =
+						canonicalSignInUrl(ctx, ctx.query) ?? (await begin(ctx, ctx.query));
 					throw ctx.redirect(url);
 				}
 			),

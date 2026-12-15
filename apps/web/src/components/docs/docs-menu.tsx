@@ -2,12 +2,7 @@
 
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	ArrowUpRightIcon,
-	ChevronDownIcon,
-	FileTextIcon,
-	SearchIcon,
-} from "lucide-react";
+import { ChevronDownIcon, FileTextIcon, SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -48,22 +43,12 @@ function PageRow({
 	page: DocsMenuPage;
 	pathname: string;
 }) {
-	if (page.external) {
+	if (page.otherApp) {
+		// Ours, on the docs app's origin: a full page load in this same tab.
 		return (
 			<li>
-				<a
-					className={PAGE}
-					href={page.url}
-					onClick={onNavigate}
-					rel="noopener"
-					target="_blank"
-				>
+				<a className={PAGE} href={page.url} onClick={onNavigate}>
 					{page.title}
-					<ArrowUpRightIcon
-						aria-hidden="true"
-						className="size-3.5 opacity-70"
-					/>
-					<span className="sr-only">(opens in a new tab)</span>
 				</a>
 			</li>
 		);

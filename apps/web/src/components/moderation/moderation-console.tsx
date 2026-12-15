@@ -9,6 +9,7 @@ import {
 } from "@hype/ui/components/sheet";
 import { CheckIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { openNavHref } from "@/lib/open-nav-href";
 import { toast } from "@/lib/toast";
 import {
 	ActionBar,
@@ -279,7 +280,7 @@ export function ModerationConsole({ source }: { source: ModerationSource }) {
 			next: () => move(1),
 			open: () => {
 				if (active) {
-					window.open(active.url, "_blank", "noopener");
+					openNavHref(active.url);
 				}
 			},
 			prev: () => move(-1),

@@ -188,7 +188,12 @@ export function createAuth(
 			}),
 		},
 		plugins: [
-			steam({ apiKey: env.STEAM_API_KEY, onSignIn: onSteamSignIn }),
+			steam({
+				apiKey: env.STEAM_API_KEY,
+				// The web sign-in page shows `?error=`; "/" shows nothing.
+				defaultErrorCallbackURL: "/login",
+				onSignIn: onSteamSignIn,
+			}),
 			admin({
 				ac,
 				adminRoles: ["admin", "root"],

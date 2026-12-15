@@ -1,3 +1,4 @@
+import { linkTargetProps, ownSitePath } from "@hype/contracts/own-site";
 import {
 	AccordionContent,
 	AccordionItem,
@@ -10,8 +11,6 @@ import type { MDXComponents } from "mdx/types";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-
-import { isAppPath } from "@/lib/docs/shared";
 
 import { CodeBlock } from "./code-block";
 import { DocsTab, DocsTabs } from "./docs-tabs";
@@ -30,29 +29,25 @@ type LinkProps = Pick<
 	"children" | "className" | "href" | "title"
 >;
 
-/** A link in the text: pages of this site load in place, others in a new tab. */
+/**
+ * A link in the text: pages of this site load in place (titan.tf addresses
+ * too), our other hosts load in this same tab, third parties in a new tab.
+ */
 function DocLink({ children, className, href = "", title }: LinkProps) {
-	if (isAppPath(href)) {
+	const path = ownSitePath(href);
+	if (path) {
 		return (
-			<Link className={className} href={href as Route} title={title}>
+			<Link className={className} href={path as Route} title={title}>
 				{children}
 			</Link>
-		);
-	}
-	if (href.startsWith("#")) {
-		return (
-			<a className={className} href={href} title={title}>
-				{children}
-			</a>
 		);
 	}
 	return (
 		<a
 			className={className}
 			href={href}
-			rel="noopener noreferrer"
-			target="_blank"
 			title={title}
+			{...linkTargetProps(href)}
 		>
 			{children}
 		</a>
@@ -176,12 +171,13 @@ function Card({
 		CARD,
 		"outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
 	);
-	return isAppPath(href) ? (
-		<Link className={link} href={href as Route}>
+	const path = ownSitePath(href);
+	return path ? (
+		<Link className={link} href={path as Route}>
 			{body}
 		</Link>
 	) : (
-		<a className={link} href={href} rel="noopener noreferrer" target="_blank">
+		<a className={link} href={href} {...linkTargetProps(href)}>
 			{body}
 		</a>
 	);

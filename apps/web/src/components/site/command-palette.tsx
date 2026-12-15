@@ -1,5 +1,6 @@
 "use client";
 
+import { opensNewTab } from "@hype/contracts/own-site";
 import {
 	CommandDialog,
 	CommandEmpty,
@@ -22,6 +23,7 @@ import { visibleAdminNavGroups } from "@/config/admin-nav";
 import { isNavVisible, type NavEntry, navGroups } from "@/config/nav";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
+import { openNavHref } from "@/lib/open-nav-href";
 
 import { CommandResults } from "./command-results";
 
@@ -59,7 +61,7 @@ export function CommandPalette({
 	const openEntry = (item: NavEntry) => {
 		if (item.external) {
 			close();
-			window.open(item.href, "_blank", "noopener");
+			openNavHref(item.href);
 			return;
 		}
 		go(item.href);
@@ -129,7 +131,7 @@ export function CommandPalette({
 								>
 									<item.icon />
 									{item.title}
-									{item.external ? (
+									{item.external && opensNewTab(item.href) ? (
 										<ExternalLinkIcon className="ml-auto opacity-60" />
 									) : null}
 								</CommandItem>,

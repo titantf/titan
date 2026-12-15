@@ -106,7 +106,6 @@ public void OnPluginStart()
 	HookEvent("player_spawn", Event_PlayerSpawn);
 	HookEvent("player_death", Event_PlayerDeath);
 	HookEvent("post_inventory_application", Event_Inventory);
-	HookEvent("player_changeclass", Event_ChangeClass);
 	HookEvent("player_class", Event_PlayerClass);
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
@@ -239,15 +238,6 @@ public void Event_Inventory(Event event, const char[] name, bool dontBroadcast)
 	}
 	Skin_OnInventory(client);
 	Zombie_OnInventory(client);
-}
-
-public void Event_ChangeClass(Event event, const char[] name, bool dontBroadcast)
-{
-	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (Cosmetics_IsHuman(client))
-	{
-		Skin_OnChangeClass(client);
-	}
 }
 
 public void Event_PlayerClass(Event event, const char[] name, bool dontBroadcast)

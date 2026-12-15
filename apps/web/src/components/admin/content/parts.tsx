@@ -14,7 +14,7 @@ import {
 } from "@hype/ui/components/sheet";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
-import { ExternalLinkIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { ArrowRightIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -169,11 +169,9 @@ export function SiteLink({ href }: { href: string }) {
 			className="inline-flex w-fit items-center gap-1.5 font-medium text-brand-text underline-offset-4 hover:underline"
 			href={href as Route}
 			prefetch={false}
-			rel="noopener"
-			target="_blank"
 		>
 			Open on the site
-			<ExternalLinkIcon aria-hidden className="size-3.5" />
+			<ArrowRightIcon aria-hidden className="size-3.5" />
 		</Link>
 	);
 }

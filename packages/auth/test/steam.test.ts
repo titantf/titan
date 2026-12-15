@@ -302,3 +302,118 @@ describe("steam sign-in", () => {
 		}
 	);
 });
+
+// #458: the site is also served on a second hostname (hype.titan.tf). The
+// state cookie is host-only and Steam returns to BETTER_AUTH_URL's host, so a
+// sign-in started there always failed with steam_state_mismatch, silently.
+describe("sign-in started on another hostname", () => {
+	const OTHER_HOST = "hype.example.test";
+
+	const startVia = (host: string, query: string) =>
+		auth.handler(
+			new Request(`${AUTH}/steam/sign-in?${query}`, {
+				headers: { origin: BASE, "x-forwarded-host": host },
+			})
+		);
+
+	test("hops to BETTER_AUTH_URL's host first, then signs in there", async () => {
+		const errorCallbackURL = "/login?callbackURL=%2Fafter";
+		const query = new URLSearchParams({
+			callbackURL: "/after",
+			errorCallbackURL,
+		});
+		const hop = await startVia(OTHER_HOST, query.toString());
+		expect(hop.status).toBe(302);
+		// No state is issued on the wrong host.
+		expect(hop.headers.get("set-cookie") ?? "").not.toContain("steam_state");
+		const next = new URL(hop.headers.get("location") ?? "");
+		expect(`${next.origin}${next.pathname}`).toBe(`${AUTH}/steam/sign-in`);
+		expect(next.searchParams.get("callbackURL")).toBe("/after");
+		expect(next.searchParams.get("errorCallbackURL")).toBe(errorCallbackURL);
+		expect(next.searchParams.get("canonical")).toBe("1");
+
+		// The browser follows it: now on the canonical host (as the web app's
+		// /api rewrite reports it), so the state cookie lands where Steam returns.
+		const start = await startVia(next.host, next.searchParams.toString());
+		expect(start.status).toBe(302);
+		const steamUrl = new URL(start.headers.get("location") ?? "");
+		expect(steamUrl.origin + steamUrl.pathname).toBe(STEAM_OPENID_ENDPOINT);
+		const returnTo = steamUrl.searchParams.get("openid.return_to") ?? "";
+		expect(returnTo.startsWith(`${AUTH}/steam/callback?state=`)).toBe(true);
+		const cookie = (start.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
+		const state = new URL(returnTo).searchParams.get("state") ?? "";
+		const res = await callback({ cookie, returnTo, state });
+		expect(res.status).toBe(302);
+		expect(res.headers.get("location")).toBe("/after");
+		expect(res.headers.get("set-cookie") ?? "").toContain("hype.session_token");
+	});
+
+	test("the same hostname on another port goes straight to Steam", async () => {
+		const res = await startVia("localhost:3001", "callbackURL=%2Fafter");
+		expect(res.status).toBe(302);
+		expect(res.headers.get("location") ?? "").toStartWith(
+			STEAM_OPENID_ENDPOINT
+		);
+		expect(res.headers.get("set-cookie") ?? "").toContain("steam_state");
+	});
+
+	test("a proxy that keeps reporting another host cannot loop the browser", async () => {
+		const res = await startVia(OTHER_HOST, "callbackURL=%2Fafter&canonical=1");
+		expect(res.status).toBe(302);
+		expect(res.headers.get("location") ?? "").toStartWith(
+			STEAM_OPENID_ENDPOINT
+		);
+	});
+
+	test("the JSON entry point hands back the canonical sign-in URL", async () => {
+		const res = await auth.handler(
+			new Request(`${AUTH}/sign-in/steam`, {
+				body: JSON.stringify({ callbackURL: "/after" }),
+				headers: {
+					"content-type": "application/json",
+					origin: BASE,
+					"x-forwarded-host": OTHER_HOST,
+				},
+				method: "POST",
+			})
+		);
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as { url: string };
+		expect(body.url).toBe(
+			`${AUTH}/steam/sign-in?callbackURL=%2Fafter&canonical=1`
+		);
+	});
+});
+
+describe("sign-in errors land on a page that shows them", () => {
+	test("a callback without its state cookie goes to /login", async () => {
+		const s = await begin("/after");
+		const res = await callback(s, {}, "");
+		const location = new URL(res.headers.get("location") ?? "", BASE);
+		expect(location.pathname).toBe("/login");
+		expect(location.searchParams.get("error")).toBe("steam_state_mismatch");
+	});
+
+	test("the web's errorCallbackURL keeps where the player was going", async () => {
+		const res0 = await auth.handler(
+			new Request(
+				`${AUTH}/steam/sign-in?${new URLSearchParams({
+					callbackURL: "/after",
+					errorCallbackURL: "/login?callbackURL=%2Fafter",
+				})}`,
+				{ headers: { origin: BASE } }
+			)
+		);
+		const returnTo =
+			new URL(res0.headers.get("location") ?? "").searchParams.get(
+				"openid.return_to"
+			) ?? "";
+		const cookie = (res0.headers.get("set-cookie") ?? "").split(";")[0] ?? "";
+		const state = new URL(returnTo).searchParams.get("state") ?? "";
+		steamVerdict = "is_valid:false";
+		const res = await callback({ cookie, returnTo, state });
+		expect(res.headers.get("location")).toBe(
+			"/login?callbackURL=%2Fafter&error=steam_verification_failed"
+		);
+	});
+});

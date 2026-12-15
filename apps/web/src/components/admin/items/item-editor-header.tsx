@@ -5,7 +5,7 @@ import type {
 	StaffItemDraft,
 } from "@hype/contracts/staff-items";
 import { Button } from "@hype/ui/components/button";
-import { ArrowLeftIcon, ExternalLinkIcon, HammerIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, HammerIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
@@ -118,15 +118,13 @@ export function DraftNotes({ draft }: { draft: StaffItemDraft }) {
 								<Link
 									href={`/workshop/${submission.id}` as Route}
 									prefetch={false}
-									target="_blank"
 								/>
 							}
 							size="sm"
 							variant="outline"
 						>
 							Submission
-							<ExternalLinkIcon aria-hidden />
-							<span className="sr-only">(opens in a new tab)</span>
+							<ArrowRightIcon aria-hidden />
 						</Button>
 					)
 				}

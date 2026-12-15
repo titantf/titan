@@ -49,9 +49,7 @@ describe("tags", () => {
 		const out = html(
 			"[url=https://titan.tf/blog/70]Read on[/url] and [url]https://example.com/a_b[/url] or https://example.org/x."
 		).html;
-		expect(out).toContain(
-			'<a href="https://titan.tf/blog/70" rel="nofollow noopener noreferrer ugc" target="_blank">Read on</a>'
-		);
+		expect(out).toContain('<a href="https://titan.tf/blog/70">Read on</a>');
 		expect(out).toContain('href="https://example.com/a_b"');
 		expect(out).toContain('href="https://example.org/x"');
 		expect(out).toContain("</a>.</p>");

@@ -4,4 +4,9 @@
  * Auth client into every route's first-load JS.
  */
 export const steamSignInUrl = (callbackURL = "/") =>
-	`/api/auth/steam/sign-in?callbackURL=${encodeURIComponent(callbackURL)}`;
+	`/api/auth/steam/sign-in?${new URLSearchParams({
+		callbackURL,
+		// A refused sign-in lands on /login, the page that shows `?error=`
+		// (callback pages ignore it), with a button back to the same place.
+		errorCallbackURL: `/login?${new URLSearchParams({ callbackURL })}`,
+	})}`;

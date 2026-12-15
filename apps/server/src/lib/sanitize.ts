@@ -1,11 +1,13 @@
+import { opensNewTab } from "@hype/contracts/own-site";
 import { Marked } from "marked";
 import sanitizeHtml from "sanitize-html";
 
 /**
  * Server-side Markdown → safe HTML. Raw HTML in the source is escaped, then the
  * rendered output is passed through an allow-list sanitizer (defence in depth).
- * Links get rel="nofollow noopener noreferrer" target="_blank"; only http(s) /
- * mailto URLs and http(s) images survive.
+ * Links to other sites get rel="nofollow noopener noreferrer ugc"
+ * target="_blank"; links to our own site stay in the tab (see
+ * `linkAttributes`). Only http(s) / mailto URLs and http(s) images survive.
  */
 const marked = new Marked({
 	async: false,
@@ -20,6 +22,24 @@ const marked = new Marked({
 });
 
 const EMOTE_ALT_RE = /^:[A-Za-z0-9_]{1,32}:$/;
+
+const OUTSIDE_REL = "nofollow noopener noreferrer ugc";
+
+/**
+ * The attributes of a rendered link. Another site opens in a new tab, marked
+ * nofollow; our own site (a path, titan.tf or one of its subdomains) loads in
+ * the same tab with no rel or target, whatever the source asked for.
+ */
+export function linkAttributes(
+	attribs: sanitizeHtml.Attributes
+): sanitizeHtml.Attributes {
+	const { rel: _rel, target: _target, ...rest } = attribs;
+	// sanitize-html types every attribute as present; an <a> may have no href.
+	const href: string | undefined = attribs.href;
+	return opensNewTab(href ?? "")
+		? { ...rest, rel: OUTSIDE_REL, target: "_blank" }
+		: rest;
+}
 
 /**
  * The one Markdown tag allow-list. Dialect sanitizers (forum, core rich text)
@@ -79,14 +99,7 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
 	allowedSchemesByTag: { img: ["https"] },
 	allowedTags: [...BASE_ALLOWED_TAGS, "input", "span"],
 	transformTags: {
-		a: (tagName, attribs) => ({
-			attribs: {
-				...attribs,
-				rel: "nofollow noopener noreferrer ugc",
-				target: "_blank",
-			},
-			tagName,
-		}),
+		a: (tagName, attribs) => ({ attribs: linkAttributes(attribs), tagName }),
 		img: (tagName, { class: _class, ...attribs }) => ({
 			attribs: {
 				...attribs,

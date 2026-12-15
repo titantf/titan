@@ -4,7 +4,7 @@ import type {
 	StartupMeta,
 } from "@hype/contracts/support";
 import { buttonVariants } from "@hype/ui/components/button";
-import { ArrowLeftIcon, ExternalLinkIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -56,7 +56,7 @@ export default async function EditServerPage({
 								className={buttonVariants({ size: "sm", variant: "outline" })}
 								href={`/startups/servers/${n}` as Route}
 							>
-								<ExternalLinkIcon /> Server page
+								<ArrowRightIcon /> Server page
 							</Link>
 						}
 						description={

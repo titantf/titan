@@ -1,6 +1,7 @@
+import { linkTargetProps, opensNewTab } from "@hype/contracts/own-site";
 import type { UpdateEntry } from "@hype/contracts/updates";
 import { UPDATE_SOURCE_LABELS } from "@hype/contracts/updates-limits";
-import { ArrowUpRightIcon } from "lucide-react";
+import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
 
 import { DetailHero } from "@/components/site/detail-hero";
 import { formatDayUtc } from "@/lib/format";
@@ -66,11 +67,14 @@ function HeroMeta({ entry }: { entry: UpdateEntry }) {
 				<a
 					className="inline-flex items-center gap-0.5 font-medium underline underline-offset-4"
 					href={source.url}
-					rel="noopener noreferrer"
-					target="_blank"
+					{...linkTargetProps(source.url)}
 				>
 					{UPDATE_SOURCE_LABELS[source.kind]}
-					<ArrowUpRightIcon aria-hidden className="size-3.5" />
+					{opensNewTab(source.url) ? (
+						<ArrowUpRightIcon aria-hidden className="size-3.5" />
+					) : (
+						<ArrowRightIcon aria-hidden className="size-3.5" />
+					)}
 				</a>
 			) : (
 				<span className="text-muted-foreground">

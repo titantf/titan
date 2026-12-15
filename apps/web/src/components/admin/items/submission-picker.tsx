@@ -11,7 +11,7 @@ import {
 	DialogTrigger,
 } from "@hype/ui/components/dialog";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ExternalLinkIcon, HammerIcon } from "lucide-react";
+import { ArrowRightIcon, HammerIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
@@ -103,11 +103,9 @@ function SubmissionRow({
 						className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground hover:underline"
 						href={`/workshop/${submission.id}` as Route}
 						prefetch={false}
-						target="_blank"
 					>
 						Submission
-						<ExternalLinkIcon aria-hidden className="size-3" />
-						<span className="sr-only">(opens in a new tab)</span>
+						<ArrowRightIcon aria-hidden className="size-3" />
 					</Link>
 				</div>
 			</div>

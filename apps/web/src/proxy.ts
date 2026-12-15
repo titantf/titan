@@ -16,6 +16,7 @@ import {
 import { API_WATCH_PROBE_TIMEOUT_MS, createApiWatch } from "@/lib/api-watch";
 import { buildCsp } from "@/lib/csp";
 import { checkApiReady } from "@/lib/health";
+import { iconCacheControl } from "@/lib/icon-cache";
 import {
 	MAINTENANCE_API_BODY,
 	MAINTENANCE_PATH,
@@ -111,8 +112,20 @@ function apiDownPage(csp: string, nonce: string, requestId: string) {
 /**
  * Pages: per-request CSP nonce + request id. API: request id. Both: the
  * maintenance switch, then the API-down state (manual maintenance wins).
+ * App icons: only their cache header.
  */
 export async function proxy(request: NextRequest) {
+	// App icons: a year for the hashed head links, an hour for the bare paths
+	// (lib/icon-cache.ts). Static files, so no maintenance or API-down answer.
+	const iconCache = iconCacheControl(
+		request.nextUrl.pathname,
+		request.nextUrl.searchParams
+	);
+	if (iconCache) {
+		const response = NextResponse.next();
+		response.headers.set("Cache-Control", iconCache);
+		return response;
+	}
 	// Runtime values (process env), not ENV: see maintenanceConfig.
 	const switchState = maintenanceConfig();
 	const requestId = requestIdOf(request);
@@ -218,6 +231,6 @@ export const config = {
 		// a `missing` next-router-prefetch condition skipped the maintenance switch for
 		// any request carrying that header, which then rendered the live page
 		// (200, no CSP) during a cutover. Prefetches get no nonce (see proxy()).
-		"/((?!_next/static|_next/image|assets/|img/|favicon.ico|robots.txt|sitemap.xml|healthz|readyz).*)",
+		"/((?!_next/static|_next/image|assets/|img/|robots.txt|sitemap.xml|healthz|readyz).*)",
 	],
 };

@@ -17,7 +17,7 @@
     },
     "apps/desktop": {
       "name": "desktop",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "dependencies": {
         "@fontsource-variable/geist-mono": "^5.2.7",
         "@hype/contracts": "workspace:*",
@@ -81,6 +81,7 @@
       "name": "fumadocs",
       "version": "0.0.50",
       "dependencies": {
+        "@hype/contracts": "workspace:*",
         "fumadocs-core": "16.19.7",
         "fumadocs-mdx": "15.6.4",
         "fumadocs-openapi": "12.6.7",

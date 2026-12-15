@@ -1,5 +1,6 @@
 "use client";
 
+import { linkTargetProps, opensNewTab } from "@hype/contracts/own-site";
 import { Button } from "@hype/ui/components/button";
 import {
 	Collapsible,
@@ -98,6 +99,7 @@ import { DOCS_URL } from "@/components/core/docs-link";
 import { isNavVisible, type NavLink } from "@/config/nav";
 import { accountMenus } from "@/config/site-links";
 import { useFlags } from "@/hooks/use-flags";
+import { openNavHref } from "@/lib/open-nav-href";
 
 import { LogoMark } from "./logo";
 import { RAIL_MENU, useRailAnchor } from "./nav-row";
@@ -248,7 +250,7 @@ export function AccountSubmenus({
 						key={link.href}
 						onClick={() => {
 							if (link.external) {
-								window.open(link.href, "_blank", "noopener");
+								openNavHref(link.href);
 								return;
 							}
 							router.push(link.href as Route);
@@ -256,7 +258,7 @@ export function AccountSubmenus({
 					>
 						<LinkIcon link={link} />
 						{link.title}
-						{link.external ? (
+						{link.external && opensNewTab(link.href) ? (
 							<>
 								<ArrowUpRightIcon aria-hidden="true" className="ml-auto" />
 								<span className="sr-only">(opens in a new tab)</span>
@@ -329,13 +331,16 @@ function SheetLink({
 				className={SHEET_LINK}
 				href={link.href}
 				onClick={onNavigate}
-				rel="noopener"
-				target="_blank"
+				{...linkTargetProps(link.href)}
 			>
 				<LinkIcon link={link} />
 				{link.title}
-				<ArrowUpRightIcon aria-hidden="true" className="ml-auto" />
-				<span className="sr-only">(opens in a new tab)</span>
+				{opensNewTab(link.href) ? (
+					<>
+						<ArrowUpRightIcon aria-hidden="true" className="ml-auto" />
+						<span className="sr-only">(opens in a new tab)</span>
+					</>
+				) : null}
 			</a>
 		);
 	}

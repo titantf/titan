@@ -11,10 +11,13 @@ import { docsSource } from "./source";
  * groups ("Basics", "Guides"), their pages and folders, and a folder's pages.
  */
 export interface DocsMenuPage {
-	/** Opens outside this site, in a new tab (the API reference). */
-	external?: boolean;
 	/** The icon named in the page's frontmatter or the folder's meta.json. */
 	icon?: ReactNode;
+	/**
+	 * Served by another of our apps (the API reference, on the docs app):
+	 * a plain link, still in the same tab.
+	 */
+	otherApp?: boolean;
 	title: string;
 	url: string;
 }
@@ -59,7 +62,7 @@ const API_HOME = "/docs/api";
  * docs app (apps/fumadocs) still serves those, on its own origin.
  */
 const API_REFERENCE: DocsMenuPage = {
-	external: true,
+	otherApp: true,
 	title: "API reference",
 	url: API_REFERENCE_URL,
 };
@@ -119,7 +122,7 @@ export function docsPlace(url: string): DocsPlace {
 			if (home) {
 				order.push(home);
 			}
-			for (const page of entry.pages.filter((item) => !item.external)) {
+			for (const page of entry.pages.filter((item) => !item.otherApp)) {
 				order.push({ ...page, section: home ?? { title: entry.title, url } });
 			}
 		}

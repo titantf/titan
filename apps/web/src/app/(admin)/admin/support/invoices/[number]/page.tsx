@@ -5,7 +5,7 @@ import type {
 } from "@hype/contracts/support";
 import { buttonVariants } from "@hype/ui/components/button";
 import { Card, CardContent } from "@hype/ui/components/card";
-import { ArrowLeftIcon, ExternalLinkIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -55,7 +55,7 @@ export default async function EditInvoicePage({
 								className={buttonVariants({ size: "sm", variant: "outline" })}
 								href={`/startups/invoices/${n}` as Route}
 							>
-								<ExternalLinkIcon /> View invoice
+								<ArrowRightIcon /> View invoice
 							</Link>
 						}
 						title={`Invoice #${n}`}

@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { linkTargetProps } from "@hype/contracts/own-site";
 import { filterByWords, searchWords } from "@hype/contracts/search-words";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
@@ -156,8 +157,7 @@ export function TradingCards({ query }: { query: string }) {
 									<a
 										href={card.fullImage}
 										key={card.itemId}
-										rel="noopener"
-										target="_blank"
+										{...linkTargetProps(card.fullImage)}
 									>
 										<ItemTile
 											count={card.count}

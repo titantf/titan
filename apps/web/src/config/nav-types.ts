@@ -25,7 +25,7 @@ export interface NavChild extends NavVisibility {
 
 export interface NavItem extends NavVisibility {
 	children?: NavChild[];
-	/** Opens outside the app (docs). */
+	/** Not a route of this app (see ExternalNavItem). */
 	external?: false;
 	href: Route;
 	icon: LucideIcon;
@@ -38,6 +38,11 @@ export interface NavItem extends NavVisibility {
 	title: string;
 }
 
+/**
+ * An entry that is not a route of this app. One of our own hosts (titan.tf
+ * subdomains) loads in the same tab; only a third-party address opens a new
+ * tab with an outside-link icon (lib/own-site.ts).
+ */
 export interface ExternalNavItem extends NavVisibility {
 	children?: undefined;
 	external: true;

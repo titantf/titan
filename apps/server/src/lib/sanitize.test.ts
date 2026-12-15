@@ -2,7 +2,12 @@
 //   cd apps/server && bun test src/lib/sanitize.test.ts
 import { describe, expect, test } from "bun:test";
 
-import { excerpt, previewSource, toPlainText } from "./sanitize";
+import {
+	excerpt,
+	previewSource,
+	renderMarkdown,
+	toPlainText,
+} from "./sanitize";
 
 describe("excerpt", () => {
 	test("old titan.tf tags leave only their text", () => {
@@ -42,5 +47,25 @@ describe("toPlainText", () => {
 				"[center][color: orange]Server moved[/color][/center] ![pic](https://titan.tf/a.png) <b>Join</b>"
 			)
 		).toBe("Server moved Join");
+	});
+});
+
+describe("renderMarkdown links", () => {
+	test("our own site stays in the tab", () => {
+		for (const href of [
+			"/forum",
+			"https://titan.tf/docs/help",
+			"https://universe.titan.tf/items",
+		]) {
+			expect(renderMarkdown(`[x](${href})`)).toBe(
+				`<p><a href="${href}">x</a></p>\n`
+			);
+		}
+	});
+
+	test("another site opens in a new tab, nofollow", () => {
+		expect(renderMarkdown("[x](https://eviltitan.tf/a)")).toBe(
+			'<p><a href="https://eviltitan.tf/a" rel="nofollow noopener noreferrer ugc" target="_blank">x</a></p>\n'
+		);
 	});
 });

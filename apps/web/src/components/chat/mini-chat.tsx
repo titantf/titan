@@ -3,8 +3,8 @@
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
-	ArrowUpRightIcon,
 	ChevronDownIcon,
+	Maximize2Icon,
 	PictureInPicture2Icon,
 	XIcon,
 } from "lucide-react";
@@ -168,7 +168,7 @@ export function MiniChat() {
 						size="icon-sm"
 						variant="ghost"
 					>
-						<ArrowUpRightIcon />
+						<Maximize2Icon />
 					</Button>
 					<DockButtons act={act} floating={floating} />
 				</header>

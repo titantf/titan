@@ -118,7 +118,7 @@ static bool Preview_IsSafeName(const char[] name)
 	return true;
 }
 
-/** Play a preview sound to the player (legacy content-pack checks and wording). */
+/** Play a preview sound to the player (Custom Item Sounds setting, #559). */
 static void Preview_Sound(int client, const char[] sound)
 {
 	if (!g_bMute[client])
@@ -129,11 +129,11 @@ static void Preview_Sound(int client, const char[] sound)
 	}
 	else if (g_bInstalled[client])
 	{
-		PrintToChat(client, "%sYou are unable to hear this because you have not updated your content pack to the latest version. Please join the content distributor to obtain the latest version.", C_RED);
+		PrintToChat(client, "%sYou can't hear this yet: a content update is out. Get it in game with custom downloads allowed, or with Titan Desktop, then turn Custom Item Sounds on again at titan.tf/settings/game.", C_RED);
 	}
 	else
 	{
-		PrintToChat(client, "%sYou are unable to hear this because you have not installed the custom content pack. Please join the content distributor at download.titan.tf:11111 to go through an automatic one-step installation.", C_RED);
+		PrintToChat(client, "%sYou can't hear this because Custom Item Sounds are off. Turn them on at titan.tf/settings/game.", C_RED);
 	}
 }
 

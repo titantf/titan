@@ -1,5 +1,5 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
-import { ArrowUpRight, LifeBuoy, Terminal } from "lucide-react";
+import { House, LifeBuoy, Terminal } from "lucide-react";
 
 import { TitanMark } from "@/components/titan-mark";
 import { siteHref } from "./shared";
@@ -19,23 +19,27 @@ function Wordmark() {
 	);
 }
 
+/**
+ * Links back to the main site. They are ours, so they open in this same tab
+ * (fumadocs treats any full address as outside unless told otherwise).
+ */
 export function baseOptions(): BaseLayoutProps {
 	return {
 		links: [
 			{
-				external: true,
-				icon: <ArrowUpRight />,
+				external: false,
+				icon: <House />,
 				text: "Back to Titan",
 				url: siteHref("/"),
 			},
 			{
-				external: true,
+				external: false,
 				icon: <Terminal />,
 				text: "Commands",
 				url: siteHref("/commands"),
 			},
 			{
-				external: true,
+				external: false,
 				icon: <LifeBuoy />,
 				text: "Support",
 				url: siteHref("/support"),

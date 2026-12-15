@@ -196,6 +196,12 @@ public Action Command_Arcade(int args)
 	TitanTest_Check(StrEqual(plain, "Confirm you're 18+ at titan.tf/arcade, then try again."), "refusal text is \"%s\"", plain);
 	TitanTest_Check(visible <= 56, "refusal is %d visible characters after the [Titan] tag (at most 56)", visible);
 	TitanTest_Check(StrContains(plain, "titan.tf/arcade") != -1, "refusal points to the confirm page titan.tf/arcade");
+	TitanTest_Check(StrContains(plain, "hype.") == -1, "refusal names titan.tf, not hype.titan.tf");
+	// The refetch after a refusal: a new player in the slot at once, then at most every 10 s.
+	TitanTest_Check(TitanArcade_RecheckDue(0, 0.0, 7, 1.0), "recheck: first refusal of a player refetches");
+	TitanTest_Check(!TitanArcade_RecheckDue(7, 100.0, 7, 109.9), "recheck: same player within 10 s waits");
+	TitanTest_Check(TitanArcade_RecheckDue(7, 100.0, 7, 110.0), "recheck: same player after 10 s refetches");
+	TitanTest_Check(TitanArcade_RecheckDue(7, 100.0, 8, 100.5), "recheck: a new player in the slot refetches at once");
 	TitanTest_End();
 	return Plugin_Handled;
 }

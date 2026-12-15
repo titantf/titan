@@ -14,7 +14,7 @@ import { notFound } from "next/navigation";
 
 import { OpenAPIPage } from "@/components/api-page";
 import { JsonLd } from "@/components/json-ld";
-import { getMDXComponents } from "@/components/mdx";
+import { DocLink, getMDXComponents } from "@/components/mdx";
 import { SiteFooter } from "@/components/site-footer";
 import { docsPageJsonLd } from "@/lib/json-ld";
 import { pickOperations } from "@/lib/openapi-document";
@@ -97,8 +97,9 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 			<DocsBody>
 				<MDX
 					components={getMDXComponents({
-						// this allows you to link to other pages with relative file paths
-						a: createRelativeLink(source, page),
+						// Relative file paths link to other pages; DocLink keeps titan.tf
+						// links in this tab (fumadocs' own link opens a new one).
+						a: createRelativeLink(source, page, DocLink),
 					})}
 				/>
 			</DocsBody>

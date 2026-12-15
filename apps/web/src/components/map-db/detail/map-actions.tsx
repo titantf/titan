@@ -1,5 +1,6 @@
 "use client";
 
+import { linkTargetProps } from "@hype/contracts/own-site";
 import { Button } from "@hype/ui/components/button";
 import { DownloadIcon, ExternalLinkIcon, PlugIcon } from "lucide-react";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -94,9 +95,7 @@ export function MapActions({
 				{downloadUrl ? (
 					<Button
 						nativeButton={false}
-						render={
-							<a href={downloadUrl} rel="noopener noreferrer" target="_blank" />
-						}
+						render={<a href={downloadUrl} {...linkTargetProps(downloadUrl)} />}
 						size="sm"
 						variant="outline"
 					>

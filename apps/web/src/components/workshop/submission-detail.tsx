@@ -1,6 +1,7 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
+import { linkTargetProps } from "@hype/contracts/own-site";
 import { Badge } from "@hype/ui/components/badge";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
@@ -254,8 +255,7 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 							<a
 								className={cn(buttonVariants())}
 								href={s.file}
-								rel="nofollow noopener noreferrer"
-								target="_blank"
+								{...linkTargetProps(s.file)}
 							>
 								<DownloadIcon />
 								Download file

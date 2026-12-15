@@ -1,12 +1,37 @@
 // The Steam callback's find-or-create of the hype user behind a verified
-// SteamID64 (plugins/steam.ts `complete`). Runs only after Steam confirmed
-// the assertion.
+// SteamID64 (plugins/steam.ts `complete`), and the persona name + avatar
+// read for it. Runs only after Steam confirmed the assertion.
 import type { GenericEndpointContext } from "@better-auth/core";
 import type { User } from "better-auth";
 
 import type { SteamPlayerSummary } from "./steam";
 
 export type SteamUser = User & Record<string, unknown>;
+
+/** Persona name + avatar from the Steam Web API; null on any failure. */
+export async function fetchPlayerSummary(
+	apiKey: string,
+	steamId: string,
+	doFetch: typeof fetch
+): Promise<SteamPlayerSummary | null> {
+	try {
+		const url = new URL(
+			"https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/"
+		);
+		url.searchParams.set("key", apiKey);
+		url.searchParams.set("steamids", steamId);
+		const res = await doFetch(url, { signal: AbortSignal.timeout(8000) });
+		if (!res.ok) {
+			return null;
+		}
+		const json = (await res.json()) as {
+			response?: { players?: SteamPlayerSummary[] };
+		};
+		return json.response?.players?.find((p) => p.steamid === steamId) ?? null;
+	} catch {
+		return null;
+	}
+}
 
 export interface SteamUserResult {
 	/**

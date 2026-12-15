@@ -1,6 +1,7 @@
 "use client";
 
-import { ExternalLinkIcon, FlagIcon, LinkIcon } from "lucide-react";
+import { linkTargetProps } from "@hype/contracts/own-site";
+import { ExpandIcon, FlagIcon, LinkIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -97,11 +98,10 @@ export function Lightbox({
 							aria-label="Open original"
 							className={VIEWER_BUTTON}
 							href={item.src}
-							rel="noopener"
-							target="_blank"
+							{...linkTargetProps(item.src)}
 							title="Open original"
 						>
-							<ExternalLinkIcon aria-hidden="true" />
+							<ExpandIcon aria-hidden="true" />
 						</a>
 						{image && reportHref ? (
 							<Link

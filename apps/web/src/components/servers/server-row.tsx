@@ -8,7 +8,7 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowUpRightIcon, EyeIcon, LockIcon, StarIcon } from "lucide-react";
+import { ArrowRightIcon, EyeIcon, LockIcon, StarIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -291,7 +291,7 @@ export function ServerRow({
 						size="icon-xs"
 						variant="ghost"
 					>
-						<ArrowUpRightIcon />
+						<ArrowRightIcon />
 					</Button>
 				) : (
 					<ServerInfoButton server={server} />

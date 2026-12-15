@@ -14,6 +14,11 @@
 // titan-api loads the section once per connect and refetches it when its rev
 // rises (the answer changed on titan.tf, or the flag was switched), so these
 // reads stay cheap and current. Not for hot paths (OnGameFrame, HUD ticks).
+// A refusal does not trust that push alone: it asks titan-api for the
+// player's `arcade` section again (async, at most once per
+// TITAN_ARCADE_RECHECK_SECONDS per player and plugin), and a gated command
+// waits up to TITAN_ARCADE_RECHECK_WAIT for that answer before it refuses, so
+// the first command after confirming on titan.tf runs without a reconnect.
 #if defined _titan_arcade_included
  #endinput
 #endif
@@ -28,6 +33,16 @@
  * server through the `arcade` rev within seconds, no reconnect needed.
  */
 #define TITAN_ARCADE_REFUSAL "Confirm you're 18+ at " ... TITAN_COLOR_GOLD ... "titan.tf/arcade" ... TITAN_COLOR_DEFAULT ... ", then try again."
+
+/** A refused player's `arcade` section is refetched at most this often (per plugin). */
+#define TITAN_ARCADE_RECHECK_SECONDS 10.0
+/** How long a refused command waits for that refetch before it refuses. */
+#define TITAN_ARCADE_RECHECK_WAIT 1.5
+#define TITAN_ARCADE_RECHECK_TICK 0.1
+
+// Per client slot: the userid and engine time of the last refetch.
+stock int g_iTitanArcadeRecheckUser[MAXPLAYERS + 1];
+stock float g_fTitanArcadeRecheckAt[MAXPLAYERS + 1];
 
 enum TitanArcade
 {
@@ -122,6 +137,106 @@ stock TitanArcade TitanArcade_State(int client)
 	return state;
 }
 
+/**
+ * The rate limit of the refetch: due for a new player in the slot (another
+ * userid), or once TITAN_ARCADE_RECHECK_SECONDS passed since the last one.
+ */
+stock bool TitanArcade_RecheckDue(int lastUser, float lastAt, int user, float now)
+{
+	return lastUser != user || now - lastAt >= TITAN_ARCADE_RECHECK_SECONDS;
+}
+
+/**
+ * A refused human: ask titan-api for their `arcade` section again (async
+ * GET, never blocks), rate-limited per player. True when the refetch was
+ * asked for; false while titan-api is down or the player is not loaded,
+ * within the rate limit, and for the live tests' forced states.
+ */
+stock bool TitanArcade_Recheck(int client)
+{
+#if defined TITAN_LIVETEST
+	if (TitanArcade_TestState(client) >= 0)
+	{
+		return false;
+	}
+#endif
+	if (!TitanArcade_IsHuman(client) || !LibraryExists(TITAN_API_LIBRARY)
+		|| !TitanAPI_IsOnline() || !TitanAPI_IsPlayerLoaded(client))
+	{
+		return false;
+	}
+	int user = GetClientUserId(client);
+	float now = GetEngineTime();
+	if (!TitanArcade_RecheckDue(g_iTitanArcadeRecheckUser[client], g_fTitanArcadeRecheckAt[client], user, now))
+	{
+		return false;
+	}
+	g_iTitanArcadeRecheckUser[client] = user;
+	g_fTitanArcadeRecheckAt[client] = now;
+	TitanAPI_RefreshPlayer(client, "arcade");
+	return true;
+}
+
+/**
+ * Inside a gated command that was refused: after a refetch was asked for
+ * (TitanArcade_Recheck), hold the command until the fresh section allows it
+ * (then run it again as the player typed it) or TITAN_ARCADE_RECHECK_WAIT
+ * passes (then the refusal line).
+ */
+stock void TitanArcade_HoldCommand(int client)
+{
+	char cmd[64], args[192], line[260];
+	GetCmdArg(0, cmd, sizeof(cmd));
+	GetCmdArgString(args, sizeof(args));
+	if (args[0] != '\0')
+	{
+		Format(line, sizeof(line), "%s %s", cmd, args);
+	}
+	else
+	{
+		strcopy(line, sizeof(line), cmd);
+	}
+	DataPack pack;
+	CreateDataTimer(TITAN_ARCADE_RECHECK_TICK, TitanArcade_HeldTick, pack, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteFloat(GetEngineTime() + TITAN_ARCADE_RECHECK_WAIT);
+	pack.WriteCell(GetCmdReplySource());
+	pack.WriteString(line);
+}
+
+/** A held command: run it once allowed, drop it when the flag went off, refuse at the deadline. */
+stock Action TitanArcade_HeldTick(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	float deadline = pack.ReadFloat();
+	ReplySource source = view_as<ReplySource>(pack.ReadCell());
+	char line[260];
+	pack.ReadString(line, sizeof(line));
+	if (client == 0)
+	{
+		return Plugin_Stop;
+	}
+	TitanArcade state = TitanArcade_State(client);
+	if (state == TitanArcade_Allowed)
+	{
+		ReplySource previous = SetCmdReplySource(source);
+		FakeClientCommand(client, "%s", line);
+		SetCmdReplySource(previous);
+		return Plugin_Stop;
+	}
+	if (state == TitanArcade_Hidden)
+	{
+		return Plugin_Stop;
+	}
+	if (GetEngineTime() < deadline)
+	{
+		return Plugin_Continue;
+	}
+	TitanArcade_Refuse(client);
+	return Plugin_Stop;
+}
+
 /** The one refusal line. */
 stock void TitanArcade_Refuse(int client)
 {
@@ -172,6 +287,8 @@ stock bool TitanArcade_CanPlay(int client)
 	TitanArcade state = TitanArcade_State(client);
 	if (state == TitanArcade_Refused && TitanArcade_IsHuman(client))
 	{
+		// A menu row cannot be replayed: refetch for the retry the line asks for.
+		TitanArcade_Recheck(client);
 		TitanArcade_Refuse(client);
 	}
 	return state == TitanArcade_Allowed;
@@ -182,8 +299,10 @@ stock bool TitanArcade_CanPlay(int client)
  *     Action gate;
  *     if (!TitanArcade_Command(client, gate)) return gate;
  * false with `result` Plugin_Continue while the flag is off (the command does
- * not exist) or Plugin_Handled after the refusal line. The server console and
- * bots pass through to the handler, which already ignores them.
+ * not exist) or Plugin_Handled when refused: the refusal line at once, or,
+ * when the player's section is being refetched, the command held for the
+ * fresh answer (TitanArcade_HoldCommand). The server console and bots pass
+ * through to the handler, which already ignores them.
  */
 stock bool TitanArcade_Command(int client, Action &result)
 {
@@ -205,7 +324,14 @@ stock bool TitanArcade_Command(int client, Action &result)
 		}
 		default:
 		{
-			TitanArcade_Refuse(client);
+			if (TitanArcade_Recheck(client))
+			{
+				TitanArcade_HoldCommand(client);
+			}
+			else
+			{
+				TitanArcade_Refuse(client);
+			}
 		}
 	}
 #if defined TITAN_LIVETEST
