@@ -7,6 +7,8 @@ export interface StaffQueues {
 	banReviews: number;
 	/** Community events waiting for review (a series counts once). */
 	events: number;
+	/** Screenshots sent in for the weare wall, waiting for a decision. */
+	gallerySubmissions: number;
 	/** Help articles written by players, waiting for review. */
 	helpArticles: number;
 	/** Open map requests from players. */

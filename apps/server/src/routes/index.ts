@@ -26,6 +26,7 @@ import { flairRoutes } from "./flair";
 import { fortuneRoutes } from "./fortune";
 import { forumRoutes } from "./forum";
 import { galleryRoutes } from "./gallery";
+import { gallerySubmissionRoutes } from "./gallery-submissions";
 import { gameV1Routes } from "./game";
 import { guildsRoutes } from "./guilds";
 import { inventoryRoutes } from "./inventory";
@@ -137,6 +138,8 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/wardrobe", wardrobeRoutes)
 	.route("/hud", tf2HudRoutes)
 	.route("/page-background", pageBackgroundRoutes)
+	// Screenshot submissions to the weare wall: before the walls' /:set.
+	.route("/gallery/submissions", gallerySubmissionRoutes)
 	// The picture walls (titan.tf/weare, /history): public reads.
 	.route("/gallery", galleryRoutes);
 

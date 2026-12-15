@@ -10,6 +10,10 @@ import {
 	PAGE_BACKGROUND_LIMITS,
 	PAGE_BACKGROUND_PATH,
 } from "@hype/contracts/page-background";
+import {
+	GALLERY_SUBMISSION_LIMITS,
+	GALLERY_SUBMISSIONS_PATH,
+} from "@hype/contracts/gallery-submissions";
 import { REQUEST_ID_HEADER } from "@hype/contracts/request-id";
 import { TF2_HUD_COMPILE_PATH, TF2_HUD_LIMITS } from "@hype/contracts/tf2-hud";
 import {
@@ -89,9 +93,17 @@ export const UPLOAD_BODY_LIMITS: [path: string, bytes: number][] = [
 	[AUDIO_UPLOAD_PATH, AUDIO_UPLOAD_BODY_LIMIT],
 	[TF2_HUD_COMPILE_PATH, TF2_HUD_LIMITS.bodyBytes],
 	[PAGE_BACKGROUND_PATH, PAGE_BACKGROUND_LIMITS.bodyBytes],
+	[GALLERY_SUBMISSIONS_PATH, GALLERY_SUBMISSION_LIMITS.bodyBytes],
 ];
-/** Bun-level backstop (index.ts `maxRequestBodySize`). */
-export const MAX_REQUEST_BODY_BYTES = 2 * 1024 * 1024;
+/**
+ * Bun-level backstop (index.ts `maxRequestBodySize`): 2 MiB, or the largest
+ * upload route's own limit when that is more (the per-path limits above
+ * still apply to every other route).
+ */
+export const MAX_REQUEST_BODY_BYTES = Math.max(
+	2 * 1024 * 1024,
+	...UPLOAD_BODY_LIMITS.map(([, bytes]) => bytes)
+);
 
 /**
  * Refuse to boot a deployment that looks like production (https auth URL)
