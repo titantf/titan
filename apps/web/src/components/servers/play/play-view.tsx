@@ -1,6 +1,5 @@
 "use client";
 
-import type { FavoriteServerDto } from "@hype/contracts/push";
 import { ArrowUpRightIcon, ChevronDownIcon } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
@@ -23,6 +22,7 @@ import type { LobbyMe } from "../lobby/you-figure";
 import { RandomJoin } from "../random-join";
 import { isOnline } from "../server-status";
 import type { BrowserSection, ServerView } from "../types";
+import type { ListFavorites } from "../use-favorites";
 import { REGIONS, serverName } from "../utils";
 import { CostsLink } from "./costs-link";
 import { LauncherBanner } from "./launcher-banner";
@@ -78,7 +78,8 @@ function PlayFooter() {
 }
 
 export interface PlayViewProps {
-	favorites: ReadonlyMap<string, FavoriteServerDto>;
+	/** The account's favourites, read once for the page (server-lobby.tsx). */
+	favorites: ListFavorites;
 	/** The converted 3D class models are served (TF2_ASSETS_DIR is set). */
 	live3d: boolean;
 	/** The signed-in player, null signed out. */
@@ -155,11 +156,12 @@ export function PlayView({
 			<PlayHero
 				fallback={
 					<StartServerPanel
-						favorites={favorites}
+						favorites={favorites.byId}
 						rows={scoped}
 						signedIn={me !== null}
 					/>
 				}
+				favorites={favorites}
 				figure={{
 					live3d,
 					look,
@@ -185,7 +187,12 @@ export function PlayView({
 				>
 					Servers
 				</h2>
-				<DenseList onPick={pick} rows={scoped} thumbnails={thumbnails} />
+				<DenseList
+					favorites={favorites}
+					onPick={pick}
+					rows={scoped}
+					thumbnails={thumbnails}
+				/>
 			</section>
 			<PartiesSection />
 			<LauncherBanner />

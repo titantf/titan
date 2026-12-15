@@ -18,6 +18,7 @@ import { PlayerLink } from "@/components/social/profile-hover";
 import { isTfClass } from "@/lib/class-avatar";
 
 import type { Row } from "./browser-model";
+import { FavoriteStar } from "./favorite-toggle";
 import { coverOf } from "./modes";
 import { PingMeter } from "./ping-meter";
 import { ClassIcon } from "./player-faces";
@@ -25,6 +26,7 @@ import { SeatMeter } from "./seat-meter";
 import { ConnectButton, CopyAddressButton } from "./server-actions";
 import { ServerInfoButton } from "./server-info";
 import type { LivePlayer } from "./types";
+import type { ListFavorites } from "./use-favorites";
 import { serverHref, serverName } from "./utils";
 
 /** Faces shown before the rest fold into "+N". */
@@ -175,12 +177,15 @@ export function ServerRow({
 	row,
 	onPick,
 	thumbnails,
+	favorites,
 }: {
 	row: Row;
 	/** The lobby: the name puts this server on the stage instead of opening its page. */
 	onPick?: (row: Row) => void;
 	/** Staff map thumbnails by map (use-map-thumbnails.ts), for the cover. */
 	thumbnails?: ReadonlyMap<string, string>;
+	/** The player's favourites: a star leads the row (none without). */
+	favorites?: ListFavorites;
 }) {
 	const { server } = row;
 	const s = server.state;
@@ -201,6 +206,15 @@ export function ServerRow({
 			data-mode={row.mode.key}
 		>
 			<div className="flex min-w-0 items-center gap-3 md:order-1">
+				{favorites ? (
+					<FavoriteStar
+						className="-my-1.5 -mr-1.5 -ml-3 md:-mr-1 md:-ml-2"
+						on={favorites.ids.has(server.serverId)}
+						seed={{ address: server.address, name: serverName(server) }}
+						serverId={server.serverId}
+						signedIn={favorites.signedIn}
+					/>
+				) : null}
 				<Cover dead={dead} src={coverOf(server, thumbnails)} />
 				<div className="min-w-0">
 					<div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
