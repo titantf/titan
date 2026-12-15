@@ -42,7 +42,7 @@ Related: [Machine Attacks](/help/article/30)
 
 ## How to tell
 
-When you play on a Titan server without the pack, chat says you are unable to hear a sound because you have not installed the custom content pack, or have not updated it. At the end of a round, players with the pack also see either **Your content pack is up to date** or **A new content update was released**.
+When you use a battle cry, medic call or item sound preview while **Custom Item Sounds** are off, chat says you can't hear it and points to [Game settings](/settings/game). If a newer content update is out, chat says so instead. At the end of a round, players with the pack also see either **Your content pack is up to date** or **A content update is out**.
 
 ## 1. Get the latest content
 

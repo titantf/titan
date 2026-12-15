@@ -105,7 +105,7 @@ public void Event_ContentPack(Event event, const char[] name, bool dontBroadcast
 		TitanAPI_GetSetting(client, "mute", mute);
 		if (mute != 0)
 		{
-			PrintToChat(client, "\x01\x07FF4040A new content update was released. Please connect to the content distributor and download the latest content.");
+			PrintToChat(client, "\x01\x07FF4040A content update is out. Get it in game with custom downloads allowed, or with Titan Desktop, then turn Custom Item Sounds on again at titan.tf/settings/game.");
 		}
 		else
 		{
