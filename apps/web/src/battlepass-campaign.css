@@ -337,7 +337,6 @@
 		overflow-y: hidden;
 		overscroll-behavior-x: contain;
 		list-style: none;
-		scrollbar-width: thin;
 	}
 	.bpc-also-list > li {
 		flex: none;

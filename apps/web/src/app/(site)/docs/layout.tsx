@@ -16,8 +16,9 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
 	return (
 		<PageContainer className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
 			<aside className="hidden lg:block">
+				{/* The bar's 10px sit in the gap, so opening a folder moves no row. */}
 				<DocsMenu
-					className="sticky top-6 -mx-2 max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain px-2 pb-4 [scrollbar-width:thin]"
+					className="sticky top-6 -mr-4.5 -ml-2 max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain px-2 pb-2 [scrollbar-gutter:stable]"
 					groups={groups}
 				/>
 			</aside>

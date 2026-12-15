@@ -8,6 +8,8 @@ import { HSTS_HEADER, SECURITY_HEADERS } from "./src/lib/csp";
 import {
 	EXTERNAL_REDIRECTS,
 	LEGACY_REDIRECTS,
+	MAPS_HOST,
+	MAPS_HOST_REDIRECTS,
 } from "./src/lib/legacy-redirects";
 import { splitVarlockRule } from "./src/lib/varlock-rules";
 
@@ -79,6 +81,13 @@ const nextConfig: NextConfig = {
 		// Numeric ids of posts/events/votes/workshop items are resolved by the
 		// detail pages themselves (src/lib/legacy-links.ts).
 		return Promise.resolve([
+			// The old maps site, first: no address there is a page of this app.
+			...MAPS_HOST_REDIRECTS.map(([source, destination]) => ({
+				destination,
+				has: [{ type: "host" as const, value: MAPS_HOST }],
+				permanent: true,
+				source,
+			})),
 			// The running build lives at /version.json (GET /api/version);
 			// /version without the extension goes there instead of a 404.
 			{ destination: "/version.json", permanent: false, source: "/version" },

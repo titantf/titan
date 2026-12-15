@@ -108,7 +108,7 @@ const ROOT_PATTERNS = [
 
 /** Pages that gate on the session: sign-in prompt or a /login redirect. */
 const SIGN_IN_RE = /SignInRequired|redirect\(\s*["'`]\/login/;
-/** Pages outside /admin that 404 below a staff role (e.g. forum tags). */
+/** Pages outside /admin that 404 below a staff role. */
 const STAFF_GATE_RE = /hasRole\([^)]*["'`](?:mod|admin|root)["'`]\)/;
 /** Pages that only forward elsewhere (outcome = wherever they point). */
 const REDIRECT_RE = /\b(?:permanentRedirect|redirect)\(\s*["'`]\/(?!login)/;

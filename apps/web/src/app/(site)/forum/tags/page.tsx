@@ -1,7 +1,7 @@
 // Admin: manage forum tags (legacy forum_category rows had no UI).
 import { hasRole } from "@hype/auth/role-rank";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { TagManager } from "@/components/forum/tag-manager";
 import type { Category } from "@/components/forum/types";
@@ -11,10 +11,11 @@ import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Forum tags" };
 
+/** Admins only; anyone else with the link lands on the forum, not on a 404. */
 export default async function ForumTagsPage() {
 	const me = await getMe();
 	if (!(me && hasRole(me.user.role, "admin"))) {
-		notFound();
+		redirect("/forum");
 	}
 	const { items } = await apiGetForPage<{ items: Category[] }>(
 		"/api/forum/categories"

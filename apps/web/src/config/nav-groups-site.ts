@@ -45,7 +45,8 @@ export const siteNavGroups: NavGroup[] = [
 			},
 			{
 				// Hidden while the `hudBuilder` flag is off (the server has no
-				// copy of TF2's HUD files); /hud is then not found.
+				// copy of TF2's HUD files); /hud then redirects to
+				// /downloads.
 				flag: "hudBuilder",
 				href: "/hud",
 				icon: PaletteIcon,

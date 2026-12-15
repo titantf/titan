@@ -133,7 +133,7 @@ export function DocsArticle({ slug }: { slug?: string[] }) {
 			</article>
 			{hasToc ? (
 				<aside className="hidden xl:block">
-					<div className="sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain pb-4 [scrollbar-width:thin]">
+					<div className="sticky top-6 max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain pb-4">
 						<DocsToc items={toc} />
 					</div>
 				</aside>

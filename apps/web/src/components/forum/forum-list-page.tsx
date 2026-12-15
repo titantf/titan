@@ -137,7 +137,7 @@ export async function ForumListPage({
 		categoryId ? null : loadThreads(undefined),
 		getMe(),
 	]);
-	// Admins edit the tags at /forum/tags (the page itself 404s for others).
+	// Admins edit the tags at /forum/tags (it sends others to /forum).
 	const canManageTags = Boolean(me && hasRole(me.user.role, "admin"));
 	const category = findCategoryParam(categories, categoryId);
 	if (categoryId && !category) {

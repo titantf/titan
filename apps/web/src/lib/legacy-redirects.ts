@@ -54,6 +54,7 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// Duplicates merged (13 Dec 2026): factions are guilds, and "your votes"
 	// and "your trade posts" are tabs of their boards.
 	["/factions", "/guilds"],
+	["/docs/community/factions", "/docs/community/guilds"],
 	["/votes/my", "/votes?scope=mine"],
 	["/market/posts/mine", "/market/posts?scope=mine"],
 	["/blogs", "/updates?type=blog"],
@@ -62,7 +63,8 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/blogs/:id", "/blog/:id"],
 	["/patch", "/updates?type=patch"],
 	["/patch/new", "/patches/new"],
-	["/patch/:number(\\d+)", "/patches/:number"],
+	// 97 and the dotted 2.1.97 are both patch numbers.
+	["/patch/:number(\\d[\\d.]*)", "/patches/:number"],
 	["/event/:id", "/events/:id"],
 	["/coinflip", "/arcade/coinflips"],
 	["/coinflips", "/arcade/coinflips"],
@@ -79,6 +81,7 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/giveaways/:id", "/arcade/giveaways/:id"],
 	["/chests", "/arcade/chests"],
 	["/cards", "/inventory/cards"],
+	["/loadouts", "/loadout"],
 	// The bank was retired (Dec 2026): games take items from the inventory.
 	["/bank", "/inventory"],
 	["/gift", "/gifts"],
@@ -123,8 +126,10 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/workshop/edit/:id", "/workshop/:id"],
 	["/sponsor", "/sponsorship"],
 	["/sponsorships", "/sponsorship"],
+	// The questions are a part of the page now; old patch notes link here.
+	["/startups/faq", "/startups#faq"],
 	["/sponsored", "/startups"],
-	["/sponsored/faq", "/startups"],
+	["/sponsored/faq", "/startups#faq"],
 	["/sponsored/order", "/startups/order"],
 	["/sponsored/servers", "/startups/servers"],
 	["/sponsored/server/:number(\\d+)", "/startups/servers/:number"],
@@ -205,6 +210,28 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// Desktop, both explained on /downloads.
 	["/dlc", "/downloads"],
 	["/ucp", "/downloads"],
+];
+
+/** The old maps site. It has no pages of its own: every address redirects. */
+export const MAPS_HOST = "maps.titan.tf";
+
+/**
+ * A map name in a URL: at least one underscore (cp_dustbowl, koth_harvest),
+ * so /about or /index.html is not taken for one. `.bsp` is dropped.
+ */
+const MAP_SEGMENT = ":map(\\w+_[\\w.-]*?){.bsp}?";
+
+/**
+ * [path on maps.titan.tf, titan.tf address]: an old map address opens that
+ * map's page, anything else the map list. Full addresses, because the visitor
+ * has to leave the old host. Order matters, like LEGACY_REDIRECTS.
+ */
+export const MAPS_HOST_REDIRECTS: [string, string][] = [
+	[`/${MAP_SEGMENT}`, "https://titan.tf/maps/:map"],
+	[`/:section(maps?|downloads?)/${MAP_SEGMENT}`, "https://titan.tf/maps/:map"],
+	// Next does not match "/" with the pattern below.
+	["/", "https://titan.tf/maps"],
+	["/:path*", "https://titan.tf/maps"],
 ];
 
 /**

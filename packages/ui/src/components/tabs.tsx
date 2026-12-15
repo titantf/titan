@@ -71,7 +71,7 @@ function TabsScroller({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			className={cn(
-				"-mb-1.5 max-w-full overflow-x-auto pb-1.5 [scrollbar-width:thin] [&>[data-slot=tabs-list]]:justify-start",
+				"-mb-1.5 max-w-full overflow-x-auto pb-1.5 [&>[data-slot=tabs-list]]:justify-start",
 				className
 			)}
 			data-slot="tabs-scroller"

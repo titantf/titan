@@ -23,6 +23,30 @@ const marked = new Marked({
 
 const EMOTE_ALT_RE = /^:[A-Za-z0-9_]{1,32}:$/;
 
+/** `https:`, `mailto:`, ...: the address names its own scheme. */
+const SCHEME_RE = /^[a-z][a-z\d+.-]*:/i;
+/** A web address without its scheme, as old posts have them (fix.titan.tf/d/1). */
+const BARE_HOST_RE =
+	/^(?:[a-z\d-]+\.)+(?:be|com|gg|io|net|org|tf|tv)(?:[/?#]|$)/i;
+/** A path, a query or a fragment. */
+const ROOTED_RE = /^[/\\?#]/;
+const DOT_SEGMENTS_RE = /^(?:\.{0,2}[/\\])+/;
+
+/**
+ * The address a written link means. The old site resolved every link from its
+ * root, so its patch notes and blog posts say `plus` or `servers`; here that
+ * would open /patches/plus. Such a link becomes `/plus`, and a bare host name
+ * a web address. Anything with a scheme, a path or a fragment stays.
+ */
+function linkHref(href: string): string {
+	if (href === "" || ROOTED_RE.test(href) || SCHEME_RE.test(href)) {
+		return href;
+	}
+	return BARE_HOST_RE.test(href)
+		? `https://${href}`
+		: `/${href.replace(DOT_SEGMENTS_RE, "")}`;
+}
+
 const OUTSIDE_REL = "nofollow noopener noreferrer ugc";
 
 /**
@@ -35,8 +59,13 @@ export function linkAttributes(
 ): sanitizeHtml.Attributes {
 	const { rel: _rel, target: _target, ...rest } = attribs;
 	// sanitize-html types every attribute as present; an <a> may have no href.
-	const href: string | undefined = attribs.href;
-	return opensNewTab(href ?? "")
+	const written: string | undefined = attribs.href;
+	if (written === undefined) {
+		return rest;
+	}
+	const href = linkHref(written.trim());
+	rest.href = href;
+	return opensNewTab(href)
 		? { ...rest, rel: OUTSIDE_REL, target: "_blank" }
 		: rest;
 }

@@ -12,7 +12,7 @@ const DEFAULT_DOCS_APP_URL = "http://localhost:4000";
  */
 export const DOCS_URL = "/docs";
 
-/** A docs page, e.g. `docsUrl("help/apps#titan-desktop")`. */
+/** A docs page, e.g. `docsUrl("help/downloads#titan-content")`. */
 export const docsUrl = (path: string): string =>
 	`${DOCS_URL}/${path.replace(LEADING_SLASH_RE, "")}`;
 

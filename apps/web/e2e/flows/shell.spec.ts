@@ -131,11 +131,18 @@ test("reloads and extra tabs never trip the presence limit (no 429)", async ({
 test("notFound() under the site shell answers HTTP 404, not a soft 200", async ({
 	request,
 }) => {
-	// Staff-only page for a signed-out visitor, and a missing profile.
-	for (const path of ["/forum/tags", "/u/76561190000000000"]) {
-		const res = await request.get(`${BASE_URL}${path}`);
-		expect(res.status(), path).toBe(404);
-	}
+	// A missing profile.
+	const path = "/u/76561190000000000";
+	const res = await request.get(`${BASE_URL}${path}`);
+	expect(res.status(), path).toBe(404);
+});
+
+test("the tag manager sends a signed-out visitor to the forum", async ({
+	request,
+}) => {
+	const res = await request.get(`${BASE_URL}/forum/tags`, { maxRedirects: 0 });
+	expect(res.status()).toBe(307);
+	expect(res.headers().location).toMatch(/\/forum$/);
 });
 
 test("missing or malformed ids on detail pages answer 404, not a streamed 200 or a 500", async ({

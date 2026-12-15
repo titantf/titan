@@ -63,6 +63,29 @@ describe("renderMarkdown links", () => {
 		}
 	});
 
+	test("an old relative link opens from the site root", () => {
+		for (const [written, href] of [
+			["plus", "/plus"],
+			["patch/2.1.94", "/patch/2.1.94"],
+			["../maps?q=koth", "/maps?q=koth"],
+			["radar.titan.tf", "https://radar.titan.tf"],
+			["fix.titan.tf/d/121", "https://fix.titan.tf/d/121"],
+			["#top", "#top"],
+			["?page=2", "?page=2"],
+			["mailto:a@b.example", "mailto:a@b.example"],
+		]) {
+			expect(renderMarkdown(`[x](${written})`)).toBe(
+				`<p><a href="${href}">x</a></p>\n`
+			);
+		}
+	});
+
+	test("a bare host name of another site is still an outside link", () => {
+		expect(renderMarkdown("[x](example.com/a)")).toBe(
+			'<p><a href="https://example.com/a" rel="nofollow noopener noreferrer ugc" target="_blank">x</a></p>\n'
+		);
+	});
+
 	test("another site opens in a new tab, nofollow", () => {
 		expect(renderMarkdown("[x](https://eviltitan.tf/a)")).toBe(
 			'<p><a href="https://eviltitan.tf/a" rel="nofollow noopener noreferrer ugc" target="_blank">x</a></p>\n'

@@ -195,7 +195,7 @@ export const navGroups: NavGroup[] = [
 				title: "Challenges",
 			},
 			// Guilds wait on an API switch: while it is off the row is hidden
-			// (isNavVisible), so it never leads to a 404. Guilds is a rail
+			// (isNavVisible) and /guilds redirects to /leaderboards. Guilds is a rail
 			// section (PRIMARY_NAV_HREFS) while it is on. Factions are guilds
 			// now (/factions redirects here).
 			{

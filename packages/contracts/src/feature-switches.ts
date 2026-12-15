@@ -4,7 +4,7 @@
 // way); `servers`
 // follows the data: it is on once at least one game server is registered
 // (apps/server services/servers/servers-live.ts). While one is off no client
-// may link there: the env-switched pages 404, and /servers opens only on its
+// may link there: /guilds redirects, /item 404s and /servers opens only on its
 // "no game server is up" lobby. `GET /api/core/flags/switches` reports
 // them as on/off booleans and nothing else; zod-free, for client bundles
 // (the schema is in ./flags).

@@ -1,25 +1,31 @@
 /// <reference types="bun" />
 
 import { describe, expect, test } from "bun:test";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { EXTERNAL_REDIRECTS, LEGACY_REDIRECTS } from "./legacy-redirects";
+import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
+
+import {
+	EXTERNAL_REDIRECTS,
+	LEGACY_REDIRECTS,
+	MAPS_HOST_REDIRECTS,
+} from "./legacy-redirects";
 import { LEGACY_DROPPED, LEGACY_SOURCES } from "./legacy-sources";
+import {
+	APP,
+	DOCS_CONTENT,
+	docsPages,
+	GROUP,
+	PARAM,
+	servedRoutes,
+	sourceFiles,
+	sourcePattern,
+	WEB,
+} from "./testing/app-routes";
 
-const WEB = join(import.meta.dir, "../..");
-const APP = join(WEB, "src/app");
-const DOCS_CONTENT = join(WEB, "../fumadocs/content/docs");
-
-const GROUP = /^\(.+\)$/;
-const SOURCE_FILE = /\.(tsx?|mdx?)$/;
 const TITAN_LINK = /https?:\/\/(?:www\.)?titan\.tf(\/[\w./-]*)?/g;
-const PARAM = /^:(\w+)(?:\((.+)\))?([*+])?$/;
-const CATCH_ALL = /^\[\.\.\.\w+\]$/;
-const OPTIONAL_CATCH_ALL = /^\[\[\.\.\.\w+\]\]$/;
-const DYNAMIC = /^\[\w+\]$/;
-const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
-const QUERY = /\?.*$/;
+const QUERY = /[?#].*$/;
 
 /** Sample values for the `:name` segments of legacy sources. */
 const SAMPLE: Record<string, string> = {
@@ -41,6 +47,7 @@ const SHADOWS: Record<string, string> = {
 	"/votes/my": "Yours is a tab of /votes; votes/[id] would 404 on it",
 	"/market/posts/mine":
 		"Yours is a tab of /market/posts; market/posts/[id] would 404 on it",
+	"/docs/community/factions": "the page was removed; docs/[...slug] 404s on it",
 };
 
 /** Top-level URL segments the app serves (route groups flattened). */
@@ -59,57 +66,6 @@ function topLevelSegments(dir = APP, out = new Set<string>()): Set<string> {
 	return out;
 }
 
-const escapeRegex = (text: string) => text.replace(REGEX_SPECIAL, "\\$&");
-
-/** Every page or route handler of the app as a path regex. */
-function servedRoutes(
-	dir = APP,
-	prefix = "",
-	out: { pattern: RegExp; route: string }[] = []
-): { pattern: RegExp; route: string }[] {
-	if (existsSync(join(dir, "page.tsx")) || existsSync(join(dir, "route.ts"))) {
-		out.push({ pattern: new RegExp(`^${prefix || "/"}$`), route: prefix });
-	}
-	for (const name of readdirSync(dir)) {
-		const path = join(dir, name);
-		if (!statSync(path).isDirectory()) {
-			continue;
-		}
-		let part: string;
-		if (GROUP.test(name)) {
-			part = "";
-		} else if (OPTIONAL_CATCH_ALL.test(name)) {
-			part = "(?:/.*)?";
-		} else if (CATCH_ALL.test(name)) {
-			part = "/.+";
-		} else if (DYNAMIC.test(name)) {
-			part = "/[^/]+";
-		} else {
-			part = `/${escapeRegex(name)}`;
-		}
-		servedRoutes(path, prefix + part, out);
-	}
-	return out;
-}
-
-/** A Next.js redirect `source` as a regex (the forms this file uses). */
-function sourcePattern(source: string): RegExp {
-	let re = "";
-	for (const part of source.split("/").slice(1)) {
-		const param = PARAM.exec(part);
-		if (!param) {
-			re += `/${escapeRegex(part)}`;
-		} else if (param[3] === "*") {
-			re += "(?:/.*)?";
-		} else if (param[3] === "+") {
-			re += "/.+";
-		} else {
-			re += `/(?:${param[2] ?? "[^/]+"})`;
-		}
-	}
-	return new RegExp(`^${re || "/"}$`);
-}
-
 /** A concrete URL for a path pattern (`:name` replaced by a sample). */
 const sample = (pattern: string) =>
 	pattern
@@ -120,20 +76,6 @@ const sample = (pattern: string) =>
 			return param ? (SAMPLE[param[1] ?? ""] ?? "12") : part;
 		})
 		.join("/");
-
-function files(dir: string, out: string[] = []): string[] {
-	for (const name of readdirSync(dir)) {
-		const path = join(dir, name);
-		if (statSync(path).isDirectory()) {
-			if (name !== "node_modules") {
-				files(path, out);
-			}
-		} else if (SOURCE_FILE.test(name)) {
-			out.push(path);
-		}
-	}
-	return out;
-}
 
 const firstSegment = (path: string) => path.split("/")[1] ?? "";
 
@@ -167,6 +109,27 @@ describe("legacy redirects", () => {
 			}
 			expect(served(sample(destination)), destination).toBe(true);
 		}
+	});
+
+	test("a redirect to a docs page leads to one that exists", () => {
+		const pages = docsPages();
+		for (const [source, destination] of LEGACY_REDIRECTS) {
+			if (destination.startsWith("/docs/")) {
+				expect(pages.has(destination), source).toBe(true);
+			}
+			expect(pages.has(source), source).toBe(false);
+		}
+	});
+
+	test("an old patch address takes both kinds of number", () => {
+		const patch = sourcePattern(
+			LEGACY_REDIRECTS.find(([source]) =>
+				source.startsWith("/patch/:number")
+			)?.[0] ?? ""
+		);
+		expect(patch.test("/patch/97")).toBe(true);
+		expect(patch.test("/patch/2.1.97")).toBe(true);
+		expect(patch.test("/patch/new")).toBe(false);
 	});
 
 	test("a redirect does not hide a page unless it says why", () => {
@@ -230,7 +193,10 @@ describe("legacy redirects", () => {
 			)
 		);
 		const dead: string[] = [];
-		for (const file of [...files(join(WEB, "src")), ...files(DOCS_CONTENT)]) {
+		for (const file of [
+			...sourceFiles(join(WEB, "src")),
+			...sourceFiles(DOCS_CONTENT),
+		]) {
 			for (const match of readFileSync(file, "utf8").matchAll(TITAN_LINK)) {
 				const segment = firstSegment(match[1] ?? "/");
 				if (
@@ -244,5 +210,47 @@ describe("legacy redirects", () => {
 			}
 		}
 		expect(dead).toEqual([]);
+	});
+});
+
+describe("the old maps site (maps.titan.tf)", () => {
+	// Next's own matcher: these sources use forms sourcePattern does not know.
+	const target = (path: string): string | undefined => {
+		for (const [source, destination] of MAPS_HOST_REDIRECTS) {
+			const params = getPathMatch(source, { strict: true })(path);
+			if (params) {
+				return destination.replace(":map", String(params.map));
+			}
+		}
+	};
+
+	test("an old map address opens that map's page", () => {
+		for (const path of [
+			"/koth_harvest_final",
+			"/koth_harvest_final.bsp",
+			"/maps/koth_harvest_final",
+			"/map/koth_harvest_final",
+			"/download/koth_harvest_final.bsp",
+		]) {
+			expect(target(path), path).toBe(
+				"https://titan.tf/maps/koth_harvest_final"
+			);
+		}
+		expect(target("/tr_walkway_rc2.1")).toBe(
+			"https://titan.tf/maps/tr_walkway_rc2.1"
+		);
+	});
+
+	test("everything else opens the map list", () => {
+		for (const path of [
+			"/",
+			"/about",
+			"/index.html",
+			"/maps",
+			"/search/koth",
+			"/api/maps/koth_harvest_final",
+		]) {
+			expect(target(path), path).toBe("https://titan.tf/maps");
+		}
 	});
 });

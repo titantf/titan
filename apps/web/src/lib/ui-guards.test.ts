@@ -17,6 +17,7 @@ const USE_CLIENT =
 	/^\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*["']use client["']/;
 const IMPORT = /import\s+(type\s+)?\{([^}]*)\}\s+from\s+["']@\/([^"']+)["']/g;
 const TS_FILE = /\.tsx?$/;
+const STYLED_FILE = /\.(?:tsx?|css)$/;
 const TEST_FILE = /\.test\.tsx?$/;
 const AS_ALIAS = /\s+as\s+/;
 const LOWERCASE_START = /^[a-z]/;
@@ -28,6 +29,9 @@ const DATE_EXPR = /new Date\(/;
 /** Hand-built money: `$${(cents / 100).toFixed(2)}`, "SG$…". */
 const HAND_MONEY = /\$\$\{[^}]*toFixed\(|`SG\$/;
 const SCROLLING_TABS_LIST = /<TabsList\b[^>]*overflow-x-auto/;
+/** Any of these makes Chrome drop the site's scrollbar (scrollbars.css). */
+const OWN_SCROLLBAR =
+	/scrollbar-width:\s*(?:thin|auto)|scrollbar-color:|\bscrollbar-(?:thin|auto|thumb-|track-)/;
 const WRAPPER_TRIGGER =
 	/(?:Dialog|Popover|Menu)Trigger\s+render=\{\s*<(?:span|div)\b/;
 const RENDERS_LINK = /render=\{\s*<(?:Link|a)\b/;
@@ -209,6 +213,21 @@ describe("formatting", () => {
 		const offenders = files
 			.filter((file) => SCROLLING_TABS_LIST.test(readFileSync(file, "utf8")))
 			.map(rel);
+		expect(offenders).toEqual([]);
+	});
+});
+
+describe("scrollbars", () => {
+	test("no box swaps the site's scrollbar for the browser's own", () => {
+		const ui = join(SRC, "../../../packages/ui/src");
+		const offenders = [SRC, ui]
+			.flatMap((root) =>
+				readdirSync(root, { encoding: "utf8", recursive: true })
+					.filter((name) => STYLED_FILE.test(name) && !TEST_FILE.test(name))
+					.filter((name) => !name.endsWith("scrollbars.css"))
+					.map((name) => join(root, name))
+			)
+			.filter((file) => OWN_SCROLLBAR.test(readFileSync(file, "utf8")));
 		expect(offenders).toEqual([]);
 	});
 });
