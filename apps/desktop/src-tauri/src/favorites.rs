@@ -4,6 +4,7 @@
 use tauri::{AppHandle, Emitter};
 
 use crate::error::{AppError, AppResult};
+use crate::favorite_sync::note_change;
 use crate::launcher::{validate_address, Server};
 use crate::settings::FavoriteServer;
 use crate::state::AppState;
@@ -51,13 +52,15 @@ pub fn server_name(server: &Server) -> &str {
 }
 
 /// Adds `favorite`, or removes the saved one for the same server (same
-/// server id or same address).
-pub fn toggle(list: &mut Vec<FavoriteServer>, favorite: FavoriteServer) {
+/// server id or same address). Returns whether it is a favourite now.
+pub fn toggle(list: &mut Vec<FavoriteServer>, favorite: FavoriteServer) -> bool {
     let before = list.len();
     list.retain(|f| !f.same_as(&favorite));
-    if list.len() == before {
+    let added = list.len() == before;
+    if added {
         list.push(favorite);
     }
+    added
 }
 
 /// The one server `pick` selects, or None when none or several do.
@@ -114,8 +117,14 @@ pub fn heal(list: &mut Vec<FavoriteServer>, servers: &[Server]) -> bool {
 pub async fn heal_saved(app: &AppHandle, state: &AppState, servers: &[Server]) {
     let favorites = {
         let mut settings = state.settings.write().await;
+        let known: Vec<String> = settings.favorites.iter().map(|f| f.server_id.clone()).collect();
         if !heal(&mut settings.favorites, servers) {
             return;
+        }
+        // One that just got its server id is new to the account.
+        let found: Vec<String> = settings.favorites.iter().map(|f| f.server_id.clone()).filter(|id| !known.contains(id)).collect();
+        for id in found {
+            note_change(&mut settings, &id, true);
         }
         if let Err(e) = settings.save(&state.settings_path).await {
             log::warn!("cannot save repaired favourites: {e}");

@@ -9,6 +9,7 @@ use tokio::sync::RwLock;
 use tokio_util::sync::CancellationToken;
 
 use crate::error::{AppError, AppResult};
+use crate::favorite_sync::SyncSlot;
 use crate::settings::Settings;
 use crate::tf2::{self, Tf2Install};
 
@@ -49,6 +50,8 @@ pub struct AppState {
     /// signed out or not loaded yet.
     pub session: RwLock<Option<Session>>,
     pub pending_sign_in: Mutex<Option<PendingSignIn>>,
+    /// Held while the favourites are synced with the account.
+    pub favorites_sync: tokio::sync::Mutex<SyncSlot>,
     jobs: Mutex<HashMap<String, CancellationToken>>,
 }
 
@@ -110,6 +113,7 @@ impl AppState {
             download_http,
             session: RwLock::new(None),
             pending_sign_in: Mutex::new(None),
+            favorites_sync: tokio::sync::Mutex::default(),
             jobs: Mutex::new(HashMap::new()),
         })
     }

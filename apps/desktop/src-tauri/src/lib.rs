@@ -7,6 +7,7 @@
 //! - `custom`   `tf/custom` manager (types, conflicts, enable/disable, backups)
 //! - `launcher` server list, steam:// connect + launch
 //! - `favorites` saved favourite servers, repaired from the server list
+//! - `favorite_sync` the same favourites on the signed-in titan.tf account
 //! - `live`     live update stream (`GET /api/live`) handed to the webview
 //! - `auth`     Sign in with Steam via deep link, session in the OS keyring
 //! - `account`  notifications, signed-in devices, site links
@@ -22,6 +23,7 @@ pub mod commands;
 pub mod content;
 pub mod custom;
 pub mod error;
+pub mod favorite_sync;
 pub mod favorites;
 pub mod fsutil;
 pub mod launcher;
@@ -107,6 +109,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         auth::restore_session(&state).await;
         let signed_in = state.session.read().await.is_some();
         let _ = handle.emit(auth::EVENT_AUTH_CHANGED, signed_in);
+        favorite_sync::spawn(&handle, true);
         if !launch_urls.is_empty() {
             auth::handle_deep_links(&handle, launch_urls);
         }
@@ -139,6 +142,10 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .setup(setup)
         .on_window_event(|window, event| {
+            // Back from the website: its stars show here.
+            if let WindowEvent::Focused(true) = event {
+                favorite_sync::spawn(window.app_handle(), false);
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 let state = window.state::<AppState>();
                 let to_tray = state

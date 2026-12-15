@@ -4,11 +4,11 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::error::{AppError, AppResult};
-use crate::{api, favorites};
+use crate::{api, favorite_sync, favorites};
 use crate::settings::{validate_launch_options, FavoriteServer};
 use crate::state::AppState;
 use crate::steam::TF2_APP_ID;
@@ -166,19 +166,26 @@ pub async fn launch(app: &AppHandle, state: &AppState) -> AppResult<()> {
     open(app, &launch_url(&options)?)
 }
 
-/// The live server list. Saved favourites that no longer match a server
-/// (say a display name where an address belongs) are repaired from it.
-#[tauri::command]
-pub async fn list_servers(app: AppHandle, state: State<'_, AppState>) -> AppResult<Vec<Server>> {
+/// `GET /api/servers`: every listed server with its region's name.
+pub async fn fetch_servers(state: &AppState) -> AppResult<Vec<Server>> {
     // Logged when the count changes, not on every 30 s poll.
     static LAST_COUNT: AtomicUsize = AtomicUsize::new(usize::MAX);
-    let response: ServersResponse = api::get_json(&state, "/servers").await?;
+    let response: ServersResponse = api::get_json(state, "/servers").await?;
     let count = response.servers.len();
     if LAST_COUNT.swap(count, Ordering::Relaxed) != count {
         log::info!("servers: {count} from {}", state.settings.read().await.site_origin());
     }
-    let servers = response.into_servers();
+    Ok(response.into_servers())
+}
+
+/// The live server list. Saved favourites that no longer match a server
+/// (say a display name where an address belongs) are repaired from it, then
+/// brought in line with the account.
+#[tauri::command]
+pub async fn list_servers(app: AppHandle, state: State<'_, AppState>) -> AppResult<Vec<Server>> {
+    let servers = fetch_servers(&state).await?;
     favorites::heal_saved(&app, &state, &servers).await;
+    favorite_sync::spawn(&app, false);
     Ok(servers)
 }
 
@@ -193,7 +200,8 @@ pub async fn launch_tf2(app: AppHandle, state: State<'_, AppState>) -> AppResult
 }
 
 /// Adds or removes a favorite (matched by server id or address); returns the
-/// new list. Refreshes the tray.
+/// new list. The tray and the UI follow at once; signed in, the account saves
+/// it too, and a refusal (the list is full) takes it back.
 #[tauri::command]
 pub async fn toggle_favorite(
     app: AppHandle,
@@ -205,12 +213,16 @@ pub async fn toggle_favorite(
     let favorite = FavoriteServer::new(&address, &name, server_id.as_deref().unwrap_or_default())?;
     let favorites = {
         let mut settings = state.settings.write().await;
-        favorites::toggle(&mut settings.favorites, favorite);
+        let server_id = favorite.server_id.clone();
+        let added = favorites::toggle(&mut settings.favorites, favorite);
+        favorite_sync::note_change(&mut settings, &server_id, added);
         settings.save(&state.settings_path).await?;
         settings.favorites.clone()
     };
     crate::tray::refresh(&app, &favorites);
-    Ok(favorites)
+    let _ = app.emit(favorites::EVENT_FAVORITES_CHANGED, &favorites);
+    favorite_sync::sync_change(&app, &state).await?;
+    Ok(state.settings.read().await.favorites.clone())
 }
 
 #[cfg(test)]

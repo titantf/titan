@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{AppError, AppResult};
+use crate::favorite_sync::FavoriteChange;
 
 pub const DEFAULT_SITE_URL: &str = "https://titan.tf";
 pub const MAX_LAUNCH_OPTIONS: usize = 512;
@@ -38,6 +39,12 @@ pub struct Settings {
     /// Website / API origin. The API lives at `${site_url}/api`.
     pub site_url: String,
     pub favorites: Vec<FavoriteServer>,
+    /// The account (`user.id`) whose favourites these are; none: only this PC's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub favorites_account: Option<String>,
+    /// Favourites changed here that the account has not saved yet.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub favorites_pending: Vec<FavoriteChange>,
 }
 
 impl Default for Settings {
@@ -50,6 +57,8 @@ impl Default for Settings {
             close_to_tray: DEFAULT_CLOSE_TO_TRAY,
             site_url: default_site_url(),
             favorites: Vec::new(),
+            favorites_account: None,
+            favorites_pending: Vec::new(),
         }
     }
 }

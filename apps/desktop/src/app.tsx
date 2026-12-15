@@ -8,6 +8,7 @@ import type { PageId } from "./components/sidebar";
 import { PAGES, Sidebar } from "./components/sidebar";
 import { TitleBar } from "./components/title-bar";
 import { UpdatePrompt } from "./components/update-prompt";
+import { useFavoritesListener } from "./lib/favorites";
 import { useLiveUpdates } from "./lib/live";
 import {
 	keys,
@@ -78,6 +79,7 @@ export function App() {
 	const caption = useCaptionMode();
 	useWindowChromeSync();
 	useContentProgressListener();
+	useFavoritesListener();
 	useLiveUpdates();
 	useAutoUpdate();
 
