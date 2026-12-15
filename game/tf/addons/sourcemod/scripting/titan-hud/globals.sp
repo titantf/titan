@@ -9,6 +9,7 @@
 
 bool g_bApi;
 bool g_bIdle;
+bool g_bLiveXp;          // titan-economy pushes XP gains: profile score jumps are not shown again
 
 GlobalForward g_hOnPanelRefresh;
 
@@ -26,7 +27,8 @@ enum struct HudCache
 	bool loaded;
 	int score;
 	int level;
-	int lastXp;
+	int lastXp;          // XP gained from profile updates (only without titan-economy)
+	int lastXpMilli;     // XP x 1000 pushed by titan-economy (TitanHud_AddLevelXp)
 	bool plus;
 	int hudR;
 	int hudG;

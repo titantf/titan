@@ -8,6 +8,8 @@
 // panel lines with TitanHud_SetPanelLine / TitanHud_ClearPanel and refresh
 // them from TitanHud_OnPanelRefresh, fired right before each redraw. The
 // legacy panel read their globals directly; now each owner pushes its text.
+// titan-economy also pushes each XP gain (TitanHud_AddLevelXp) for the "+N"
+// on the level HUD.
 //
 // Depends only on titan-api (§10.2). Every value drawn on the HUD ticks is
 // cached from the snapshot on TitanAPI_OnPlayerLoaded /
@@ -54,6 +56,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 {
 	CreateNative("TitanHud_SetPanelLine", Native_SetPanelLine);
 	CreateNative("TitanHud_ClearPanel", Native_ClearPanel);
+	CreateNative("TitanHud_AddLevelXp", Native_AddLevelXp);
 	RegPluginLibrary("titan-hud");
 	return APLRes_Success;
 }

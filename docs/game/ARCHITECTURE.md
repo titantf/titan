@@ -1435,7 +1435,7 @@ titan-api      ◄─ every plugin (required)
 titan-law      ◄─ titan-quests, titan-challenges, titan-contracts, titan-missions   (required: they consume Titan_OnLaw)
                ◄─ titan-economy, titan-supply, titan-seasonal, titan-bounty, titan-minigames (optional: call Law_Progress)
 titan-economy  ◄─ titan-supply, titan-seasonal, titan-minigames                    (optional: TitanEconomy_AwardXP)
-titan-hud      ◄─ titan-economy, titan-supply, titan-challenges, titan-contracts, titan-missions (optional: panel lines)
+titan-hud      ◄─ titan-economy, titan-supply, titan-challenges, titan-contracts, titan-missions (optional: panel lines; economy also pushes level HUD XP gains)
 titan-chat     ◄─ titan-plus, titan-players                                         (optional: TitanChat_CaptureInput)
 ```
 
@@ -1460,7 +1460,7 @@ titan-chat     ◄─ titan-plus, titan-players                                 
 | `include/titan/api.inc` | `titan-api` | §4.6 |
 | `include/titan/common/*.inc` | foundation (stocks) | §10.1.1 |
 | `include/titan/law.inc` | `titan-law` | `forward void Titan_OnLaw(int client, const char[] code, int amount, int client2, int extra);` plus `native bool Law_Progress(int client, int client2, const char[] code, int points = 1, int additional = -1);` (legacy-compatible name, used by external plugins such as goomba), `LAW_*` code constants, and **stocks** `Law_FilterMatches(int client, JSONObject filter, int client2 = 0)` and `Law_ParseContext(...)` that evaluate the server-normalised `LawFilter` (class/team/map/gamemode/weapon/target/counters) |
-| `include/titan/hud.inc` | `titan-hud` | `native void TitanHud_SetPanelLine(int client, const char[] owner, int order, const char[] text);`, `native void TitanHud_ClearPanel(int client, const char[] owner);`, `forward void TitanHud_OnPanelRefresh(int client);` |
+| `include/titan/hud.inc` | `titan-hud` | `native void TitanHud_SetPanelLine(int client, const char[] owner, int order, const char[] text);`, `native void TitanHud_ClearPanel(int client, const char[] owner);`, `native void TitanHud_AddLevelXp(int client, int milliXp);` (the "+N" XP gain on the level HUD, pushed by `titan-economy`), `forward void TitanHud_OnPanelRefresh(int client);` |
 | `include/titan/economy.inc` | `titan-economy` | `native int TitanEconomy_AwardXP(int client, int baseMilliXp, const char[] reason);` (adds the **base** amount to the `xp:<reason>` counter; returns a **display-only estimate** of the boosted amount from bootstrap `boosts`; the server computes the real value), `native int TitanEconomy_GetLevel(int client);`, `native float TitanEconomy_GetMultiplier(int client);` (display only), `forward void TitanEconomy_OnLevelUp(int client, int newLevel);` (fired from the `economy.levelUp` notice) |
 | `include/titan/chat.inc` | `titan-chat` | `typeset TitanChatInputCallback { function void (int client, const char[] text, any data); }`, `native bool TitanChat_CaptureInput(int client, TitanChatInputCallback cb, any data = 0, float timeout = 30.0);` (next chat line of that client is captured instead of broadcast; used by Plus tag entry), `native void TitanChat_CancelCapture(int client);` |
 | `include/titan/events/<domain>.inc` | generated | `#define` constants for event types, their class and immediacy, counter prefixes and XP reasons, generated from `@hype/game-contract` (`bun run game:gen-sp`), one file per domain to avoid merge conflicts |
@@ -2581,7 +2581,8 @@ Frozen domain interfaces:
 - `include/titan/law.inc`: `Titan_OnLaw`, `Law_Progress`, `LAW_*` codes and the
   compiled-filter stocks `Law_CompileFilter`, `Law_CompiledMatches`, `Law_FilterMatches`
   and `Law_CurrentWave`;
-- `hud.inc`: `TitanHud_SetPanelLine`, `TitanHud_ClearPanel`, `TitanHud_OnPanelRefresh`;
+- `hud.inc`: `TitanHud_SetPanelLine`, `TitanHud_ClearPanel`, `TitanHud_AddLevelXp`,
+  `TitanHud_OnPanelRefresh`;
 - `economy.inc`: `TitanEconomy_AwardXP`, `TitanEconomy_GetLevel`,
   `TitanEconomy_GetMultiplier`, `TitanEconomy_OnLevelUp`;
 - `chat.inc`: `TitanChat_CaptureInput`, `TitanChat_CancelCapture`.

@@ -4,6 +4,50 @@
 // 1 basic, 2 inverse, 3 matrix; `levelHudPercent` adds the percentage.
 // Titan+ players see it in their target HUD colour; after 30 min on the
 // server it flashes yellow ("ϟ" supercharge) and orange right after an XP gain.
+// The gain ("+N" after the XP, the same number as titan-economy's panel line)
+// is pushed by titan-economy through TitanHud_AddLevelXp and reset every 3.5 s.
+
+// native void TitanHud_AddLevelXp(int client, int milliXp);
+public any Native_AddLevelXp(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	int milli = GetNativeCell(2);
+	g_bLiveXp = true;
+	if (milli <= 0 || client <= 0 || client > MaxClients || !IsClientInGame(client) || IsFakeClient(client))
+	{
+		return 0;
+	}
+	g_Cache[client].lastXpMilli += milli;
+	return 0;
+}
+
+/** XP x 1000 gained since the last reset: titan-economy's live gain, else profile score jumps. */
+int Level_GainMilli(int client)
+{
+	if (g_Cache[client].lastXpMilli > 0)
+	{
+		return g_Cache[client].lastXpMilli;
+	}
+	return g_Cache[client].lastXp * 1000;
+}
+
+/** " +N" like titan-economy's Display_Xp: three decimals under 1 XP, else whole XP. */
+void Level_FormatGain(int milli, char[] out, int maxlen)
+{
+	out[0] = '\0';
+	if (milli <= 0)
+	{
+		return;
+	}
+	if (milli < 1000)
+	{
+		Format(out, maxlen, " +%.3f", float(milli) / 1000.0);
+		return;
+	}
+	char gain[16];
+	Titan_FormatNumber(milli / 1000, gain, sizeof(gain));
+	Format(out, maxlen, " +%s", gain);
+}
 
 /** Game modes without the level HUD (legacy checks in Client_PostThink). */
 bool Level_Hidden(int client)
@@ -70,7 +114,7 @@ void Level_SetParams(int client)
 			}
 			isStatic = true;
 		}
-		if (g_Cache[client].lastXp > 0)
+		if (Level_GainMilli(client) > 0)
 		{
 			fg[0] = 255;
 			fg[1] = 200;
@@ -120,12 +164,7 @@ void Level_Draw(int client)
 	}
 
 	char lastXp[32];
-	if (g_Cache[client].lastXp > 0)
-	{
-		char gain[16];
-		Titan_FormatNumber(g_Cache[client].lastXp, gain, sizeof(gain));
-		Format(lastXp, sizeof(lastXp), " +%s", gain);
-	}
+	Level_FormatGain(Level_GainMilli(client), lastXp, sizeof(lastXp));
 
 	char percent[16];
 	if (g_Cache[client].levelHudPercent)
@@ -145,7 +184,7 @@ void Level_Draw(int client)
 		}
 		else
 		{
-			Format(line, sizeof(line), "%s%s%s %s%s", supercharged, bar, lastXp, spanText, afkLine);
+			Format(line, sizeof(line), "%s%s%s %s", supercharged, bar, lastXp, spanText);
 		}
 		if (mode == 1)
 		{

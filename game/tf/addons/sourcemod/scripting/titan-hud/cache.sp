@@ -69,7 +69,9 @@ void Cache_Profile(int client, bool trackGain)
 	TitanAPI_GetInt(client, "profile.level", level);
 	TitanAPI_GetBool(client, "profile.plus.active", plus);
 	// Legacy g_flLastXP: the gain shown next to the bar until the next 3.5 s reset.
-	if (trackGain && g_Cache[client].loaded && score > g_Cache[client].score)
+	// With titan-economy the gain arrives live (TitanHud_AddLevelXp); the same XP
+	// reaching the profile later is not shown twice.
+	if (trackGain && !g_bLiveXp && g_Cache[client].loaded && score > g_Cache[client].score)
 	{
 		g_Cache[client].lastXp += score - g_Cache[client].score;
 	}
@@ -153,6 +155,7 @@ public Action Timer_ResetLastXp(Handle timer)
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		g_Cache[client].lastXp = 0;
+		g_Cache[client].lastXpMilli = 0;
 	}
 	return Plugin_Continue;
 }

@@ -39,6 +39,11 @@ int Economy_AwardXP(int client, int client2, int baseMilli, const char[] reason,
 	}
 	g_iRoundXpMilli[client] += estimate;
 	g_iLastXpMilli[client] += estimate;
+	// The same "+N" on the level HUD (a titan-hud built before TitanHud_AddLevelXp lacks it).
+	if (g_bHud && estimate > 0 && GetFeatureStatus(FeatureType_Native, "TitanHud_AddLevelXp") == FeatureStatus_Available)
+	{
+		TitanHud_AddLevelXp(client, estimate);
+	}
 	if (g_bLaw && estimate >= 500)
 	{
 		Law_Progress(client, 0, LAW_XP, RoundFloat(float(estimate) / 1000.0));
