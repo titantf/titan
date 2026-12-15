@@ -11,7 +11,9 @@
 // MvM currency stays in game (TF2's own cash); credit/item rewards of waves
 // are economy's (`xp:waveCompleted` …) and never sent from here.
 //
-// Modules (titan-mvm/*.sp): globals, mission, wave, entities, novus.
+// Robots scale to the number of human defenders (scale.sp, #615).
+//
+// Modules (titan-mvm/*.sp): globals, mission, wave, entities, novus, scale.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -25,6 +27,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/number>
+#include <titan/common/chat>
 #include <titan/events/presentation-gamemodes>
 
 #include "titan-mvm/globals.sp"
@@ -32,6 +35,7 @@
 #include "titan-mvm/wave.sp"
 #include "titan-mvm/entities.sp"
 #include "titan-mvm/novus.sp"
+#include "titan-mvm/scale.sp"
 
 public Plugin myinfo =
 {
@@ -48,6 +52,7 @@ public void OnPluginStart()
 	Mission_Init();
 	Wave_Init();
 	Novus_Init();
+	Scale_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Mvm_ResetClient(client);
@@ -83,6 +88,18 @@ public void OnMapStart()
 {
 	Novus_OnMapStart();
 	Mission_LoadRandom();
+	Scale_Reset();
+	Scale_Update();
+}
+
+public void OnPluginEnd()
+{
+	Scale_Reset();
+}
+
+public void OnClientDisconnect_Post(int client)
+{
+	Scale_Update();
 }
 
 public void OnClientDisconnect(int client)

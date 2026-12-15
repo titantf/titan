@@ -19,6 +19,7 @@ public void Event_WaveStart(Event event, const char[] name, bool dontBroadcast)
 	{
 		return;
 	}
+	Scale_Announce();
 	if (!Mvm_IsSpecial())
 	{
 		int wave = Mvm_CurrentWave();
