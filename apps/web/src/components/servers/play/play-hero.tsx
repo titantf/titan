@@ -11,6 +11,7 @@ import { countLabel } from "@/lib/format";
 
 import { announceJoin } from "../announce-join";
 import type { Row } from "../browser-model";
+import { FavoriteStar } from "../favorite-toggle";
 import type { LobbyLook, LobbyTeam } from "../lobby/lobby-look";
 import {
 	drawMenuBackdrop,
@@ -25,6 +26,7 @@ import { type MapBackdrop, mapBackdrop } from "../map-pictures";
 import { PingMeter } from "../ping-meter";
 import { ModeTag, SeatCount, StatusTag } from "../server-card";
 import type { LivePlayer } from "../types";
+import type { ListFavorites } from "../use-favorites";
 import { serverHref, serverName } from "../utils";
 
 /** The backdrop covers the hero's width (a phone: the 16:9 width of its height). */
@@ -193,17 +195,28 @@ function HeroCard({
 	row,
 	pool,
 	quick,
+	favorites,
 }: {
 	row: Row;
 	pool: readonly Row[];
 	quick: Row | null;
+	favorites: ListFavorites;
 }) {
 	const s = row.server.state;
 	return (
 		<section aria-label="Play" className="lobby-panel" data-mode={row.mode.key}>
-			<div className="flex flex-wrap items-center gap-1.5">
-				<ModeTag row={row} />
-				<StatusTag row={row} />
+			<div className="flex items-center gap-1.5">
+				<div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+					<ModeTag row={row} />
+					<StatusTag row={row} />
+				</div>
+				<FavoriteStar
+					className="-my-2.5 -mr-2.5 md:-my-1.5 md:-mr-1.5"
+					on={favorites.ids.has(row.server.serverId)}
+					seed={{ address: row.server.address, name: serverName(row.server) }}
+					serverId={row.server.serverId}
+					signedIn={favorites.signedIn}
+				/>
 			</div>
 			<h2 className="mt-2 line-clamp-2 font-display font-extrabold text-2xl uppercase leading-none">
 				{serverName(row.server)}
@@ -256,6 +269,7 @@ export function PlayHero({
 	place,
 	fallback,
 	figure,
+	favorites,
 	slots,
 	heroRef,
 	thumbnails,
@@ -271,6 +285,8 @@ export function PlayHero({
 	place: string | null;
 	fallback: ReactNode;
 	figure: StageFigure;
+	/** The account's favourites, for the card's star. */
+	favorites: ListFavorites;
 	/** The four places beside the figure (`flankSlots`, null = open). */
 	slots: readonly (LivePlayer | null)[];
 	heroRef: RefObject<HTMLElement | null>;
@@ -322,7 +338,12 @@ export function PlayHero({
 					{row === null ? (
 						fallback
 					) : (
-						<HeroCard pool={pool} quick={quick} row={row} />
+						<HeroCard
+							favorites={favorites}
+							pool={pool}
+							quick={quick}
+							row={row}
+						/>
 					)}
 				</div>
 			</div>

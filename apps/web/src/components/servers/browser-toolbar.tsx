@@ -9,22 +9,29 @@ import {
 	SelectValue,
 } from "@hype/ui/components/select";
 import { cn } from "@hype/ui/lib/utils";
-import { SearchIcon, XIcon } from "lucide-react";
+import { SearchIcon, StarIcon, XIcon } from "lucide-react";
 
 import { type Filters, type Kind, SORTS, type SortKey } from "./browser-model";
 import { Chip } from "./chip";
 
-/** Search, kind tabs, two switches and the order of the server list. */
+/**
+ * Search, kind tabs, two switches and the order of the server list. Signed
+ * in, Favourites leads the tabs: it narrows the list to the player's
+ * favourites, with whatever else is picked.
+ */
 export function BrowserToolbar({
 	filters,
 	kinds,
 	total,
+	favorites,
 	onChange,
 }: {
 	filters: Filters;
 	kinds: readonly { count: number; key: Kind; label: string }[];
-	/** Servers the other filters leave, the count on "All". */
+	/** Servers the other filters leave, the count on "All" (Favourites aside). */
 	total: number;
+	/** Favourites up that the other filters leave; null hides the filter (signed out). */
+	favorites: number | null;
 	onChange: (patch: Partial<Filters>) => void;
 }) {
 	return (
@@ -83,17 +90,35 @@ export function BrowserToolbar({
 					</Select>
 				</div>
 			</div>
-			{kinds.length > 0 ? (
+			{kinds.length > 0 || favorites !== null ? (
 				<fieldset
-					aria-label="Kind of server"
+					aria-label="Which servers"
 					className={cn(
 						"-mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none]",
 						"md:mx-0 md:flex-wrap md:px-0"
 					)}
 				>
+					{favorites === null ? null : (
+						<>
+							<Chip
+								onPress={() => onChange({ favorites: !filters.favorites })}
+								pressed={filters.favorites}
+							>
+								<StarIcon aria-hidden="true" className="size-3.5" />
+								Favourites
+								<span className="text-xs tabular-nums opacity-60">
+									{favorites}
+								</span>
+							</Chip>
+							<span
+								aria-hidden="true"
+								className="mx-0.5 my-1.5 w-px shrink-0 bg-border"
+							/>
+						</>
+					)}
 					<Chip
-						onPress={() => onChange({ kind: "" })}
-						pressed={filters.kind === ""}
+						onPress={() => onChange({ favorites: false, kind: "" })}
+						pressed={filters.kind === "" && !filters.favorites}
 					>
 						All
 						<span className="text-xs tabular-nums opacity-60">{total}</span>

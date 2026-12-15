@@ -4,10 +4,103 @@ import type { FavoriteServerDto } from "@hype/contracts/push";
 import { Button } from "@hype/ui/components/button";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
-import { HeartIcon } from "lucide-react";
-import { useId } from "react";
+import { HeartIcon, StarIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { useEffect, useId, useRef } from "react";
 
+import { steamSignInUrl } from "@/lib/steam-sign-in";
+
+import { type FavoriteSeed, starLabel } from "./favorites-model";
 import { useSetFavorite } from "./use-favorites";
+
+/** 44 px to a finger on a phone, 32 px beside a mouse; the same box in every state. */
+const STAR =
+	"inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-tint-strong hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-on:text-warning data-on:hover:text-warning md:size-8";
+
+/**
+ * The star on a server in the list and on the Play card: add it to the
+ * account's favourites or take it off, at once (the account saves it in
+ * the background; a failure puts the star back and says why). Signed out,
+ * the same star is the Steam sign-in link and comes back to this page.
+ * When the list reorders under it (favourites go first), the focus stays on
+ * the star the player pressed.
+ */
+export function FavoriteStar({
+	serverId,
+	seed,
+	on,
+	signedIn,
+	className,
+}: {
+	serverId: string;
+	seed: FavoriteSeed;
+	on: boolean;
+	signedIn: boolean;
+	className?: string;
+}) {
+	const pathname = usePathname();
+	const set = useSetFavorite(serverId, seed);
+	const ref = useRef<HTMLButtonElement>(null);
+	const refocus = useRef<boolean>(false);
+	// The cached list changes at once too; this also covers a list not loaded yet.
+	const shown = set.isPending && set.variables ? set.variables.favorited : on;
+	// Moving a row in the DOM drops its focus: give it back, unless the
+	// player has gone on to something else.
+	useEffect(() => {
+		if (!refocus.current) {
+			return;
+		}
+		const button = ref.current;
+		const lost =
+			document.activeElement === null ||
+			document.activeElement === document.body;
+		if (button && lost) {
+			button.focus({ preventScroll: true });
+		}
+		if (!set.isPending) {
+			refocus.current = false;
+		}
+	});
+	const label = starLabel(shown, signedIn);
+	const icon = (
+		<StarIcon
+			aria-hidden="true"
+			className={cn("size-[18px]", shown && "fill-current")}
+		/>
+	);
+	if (!signedIn) {
+		return (
+			<a
+				aria-label={label}
+				className={cn(STAR, className)}
+				href={steamSignInUrl(pathname || "/servers")}
+				title={label}
+			>
+				{icon}
+			</a>
+		);
+	}
+	return (
+		<button
+			aria-label={label}
+			className={cn(STAR, className)}
+			data-on={shown ? "" : undefined}
+			onClick={() => {
+				// One change at a time: the second press of a double click waits.
+				if (set.isPending) {
+					return;
+				}
+				refocus.current = document.activeElement === ref.current;
+				set.mutate({ favorited: !shown });
+			}}
+			ref={ref}
+			title={label}
+			type="button"
+		>
+			{icon}
+		</button>
+	);
+}
 
 /**
  * The heart: favourite a server or stop. A favourite shows in "Jump back in"

@@ -4,6 +4,8 @@ import {
 	bestPing,
 	bestRow,
 	type Filters,
+	favoriteRows,
+	favoritesFirst,
 	kindsPresent,
 	NO_FILTERS,
 	pingTargets,
@@ -170,6 +172,88 @@ describe("filters", () => {
 		expect(regionIdOf("eu")).toBe("EU");
 		expect(regionIdOf("")).toBe("");
 		expect(regionIdOf("dev")).toBe("");
+	});
+});
+
+describe("favourites", () => {
+	const list = [
+		server(1, { name: "Alpha", people: 20 }),
+		server(2, { name: "Bravo", people: 1 }),
+		server(3, { name: "Charlie", people: 0 }),
+		server(4, { name: "Delta", offline: true }),
+		server(5, { featured: true, name: "Echo", people: 5 }),
+	];
+	const rows = toRows(list, readings({ SG: ok(9) }));
+	const fav = (...ns: number[]) =>
+		new Set(ns.map((n) => String(n).padStart(24, "0")));
+
+	test("favourites go first, each part in the chosen order", () => {
+		expect(ids(visibleRows(rows, all))).toEqual(["1", "5", "2", "3", "4"]);
+		expect(ids(visibleRows(rows, all, fav(3, 2)))).toEqual([
+			"2",
+			"3",
+			"1",
+			"5",
+			"4",
+		]);
+		expect(ids(visibleRows(rows, { ...all, sort: "name" }, fav(5, 3)))).toEqual(
+			["3", "5", "1", "2", "4"]
+		);
+		expect(
+			ids(visibleRows(rows, { ...all, sort: "players" }, fav(2))).slice(0, 2)
+		).toEqual(["2", "1"]);
+	});
+
+	test("a favourite that is down still goes after every server that is up", () => {
+		expect(ids(visibleRows(rows, all, fav(4, 3)))).toEqual([
+			"3",
+			"1",
+			"5",
+			"2",
+			"4",
+		]);
+	});
+
+	test("no favourites keeps the order as it was", () => {
+		expect(visibleRows(rows, all, new Set())).toEqual(visibleRows(rows, all));
+	});
+
+	test("the Favourites filter keeps only them, with the other filters", () => {
+		const on = { ...all, favorites: true };
+		expect(ids(visibleRows(rows, on, fav(1, 4)))).toEqual(["1", "4"]);
+		expect(visibleRows(rows, on, new Set())).toEqual([]);
+		expect(
+			ids(visibleRows(rows, { ...on, hasPlayers: true }, fav(1, 3)))
+		).toEqual(["1"]);
+		expect(
+			ids(visibleRows(rows, { ...on, kind: "featured" }, fav(1, 5)))
+		).toEqual(["5"]);
+		// Off, the ids only order the list.
+		expect(visibleRows(rows, all, fav(1))).toHaveLength(5);
+	});
+
+	test("the filter's count reads the other filters, kind included", () => {
+		const ids2 = fav(1, 3, 5);
+		expect(ids(favoriteRows(rows, all, ids2))).toEqual(["1", "5", "3"]);
+		expect(ids(favoriteRows(rows, { ...all, query: "echo" }, ids2))).toEqual([
+			"5",
+		]);
+		expect(ids(favoriteRows(rows, { ...all, kind: "featured" }, ids2))).toEqual(
+			["5"]
+		);
+	});
+
+	test("the kind tabs count every server while Favourites is off", () => {
+		expect(withoutKind(rows, all, fav(1))).toHaveLength(5);
+		expect(withoutKind(rows, { ...all, favorites: true }, fav(1))).toHaveLength(
+			1
+		);
+	});
+
+	test("favoritesFirst leaves the order alone without favourites", () => {
+		const compare = (a: { humans: number }, b: { humans: number }) =>
+			b.humans - a.humans;
+		expect(favoritesFirst(compare, new Set())).toBe(compare);
 	});
 });
 

@@ -1,6 +1,5 @@
 "use client";
 
-import type { FavoriteServerDto } from "@hype/contracts/push";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -26,7 +25,7 @@ import { pingTargets, type Row, toRows } from "./browser-model";
 import type { LobbyMe } from "./lobby/you-figure";
 import { PlayView } from "./play/play-view";
 import type { BrowserResponse } from "./types";
-import { useFavorites } from "./use-favorites";
+import { useListFavorites } from "./use-favorites";
 import { useMapThumbnails } from "./use-map-thumbnails";
 
 const CONNECT_RE = /^[\w.-]+:\d{1,5}$/u;
@@ -64,7 +63,7 @@ export function ServerLobby({
 	});
 	const { data: viewer } = useMe();
 	const profile = viewer?.profile ?? null;
-	const favoritesQuery = useFavorites(profile !== null);
+	const favorites = useListFavorites(profile !== null);
 	const thumbnails = useMapThumbnails();
 
 	// Discord seed links: /servers?connect=<host:port> opens Steam.
@@ -80,13 +79,6 @@ export function ServerLobby({
 	const rows: Row[] = useMemo(
 		() => toRows(servers ?? [], readings),
 		[servers, readings]
-	);
-	const favorites = useMemo(
-		() =>
-			new Map<string, FavoriteServerDto>(
-				(favoritesQuery.data?.items ?? []).map((f) => [f.serverId, f])
-			),
-		[favoritesQuery.data]
 	);
 	const me: LobbyMe | null =
 		viewer && profile

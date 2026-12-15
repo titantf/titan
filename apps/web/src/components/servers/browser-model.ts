@@ -76,6 +76,8 @@ export interface Row {
 }
 
 export interface Filters {
+	/** Only the player's favourite servers (signed in). */
+	favorites: boolean;
 	hasPlayers: boolean;
 	hasRoom: boolean;
 	kind: Kind | "";
@@ -88,6 +90,7 @@ export interface Filters {
 }
 
 export const NO_FILTERS: Filters = {
+	favorites: false,
 	hasPlayers: false,
 	hasRoom: false,
 	kind: "",
@@ -287,10 +290,23 @@ function matchesQuery(row: Row, query: string): boolean {
 	return q.split(WHITESPACE).every((word) => hay.includes(word));
 }
 
-/** Rows that pass every filter except `kind` (the kind tabs count these). */
-export function withoutKind(rows: readonly Row[], f: Filters): Row[] {
+/** Server ids (`serverId`) the signed-in player favourited. */
+export type FavoriteIds = ReadonlySet<string>;
+
+const NO_FAVORITES: FavoriteIds = new Set();
+
+/**
+ * Rows that pass every filter except `kind` (the kind tabs count these).
+ * `favorites` is the player's favourite servers, for the Favourites filter.
+ */
+export function withoutKind(
+	rows: readonly Row[],
+	f: Filters,
+	favorites: FavoriteIds = NO_FAVORITES
+): Row[] {
 	return rows.filter(
 		(row) =>
+			(!f.favorites || favorites.has(row.server.serverId)) &&
 			(!f.region || row.server.region === f.region) &&
 			(!f.place || row.server.countryId === f.place) &&
 			(!f.hasPlayers || row.humans > 0) &&
@@ -299,13 +315,42 @@ export function withoutKind(rows: readonly Row[], f: Filters): Row[] {
 	);
 }
 
-export function visibleRows(rows: readonly Row[], f: Filters): Row[] {
+/**
+ * The player's favourites first, each part in the chosen order. A server
+ * that never answered still goes last, favourite or not.
+ */
+export function favoritesFirst(
+	compare: (a: Row, b: Row) => number,
+	favorites: FavoriteIds
+): (a: Row, b: Row) => number {
+	if (favorites.size === 0) {
+		return compare;
+	}
+	const rank = (row: Row) => (favorites.has(row.server.serverId) ? 0 : 1);
+	return (a, b) => offlineLast(a, b) || rank(a) - rank(b) || compare(a, b);
+}
+
+export function visibleRows(
+	rows: readonly Row[],
+	f: Filters,
+	favorites: FavoriteIds = NO_FAVORITES
+): Row[] {
 	const { kind } = f;
-	const kept = withoutKind(rows, f).filter(
+	const kept = withoutKind(rows, f, favorites).filter(
 		(row) => !kind || row.kinds.includes(kind)
 	);
-	return kept.sort(COMPARE[f.sort]);
+	return kept.sort(favoritesFirst(COMPARE[f.sort], favorites));
 }
+
+/**
+ * The favourites among the rows every other filter leaves (the kind
+ * included): what the Favourites filter would show.
+ */
+export const favoriteRows = (
+	rows: readonly Row[],
+	f: Filters,
+	favorites: FavoriteIds
+): Row[] => visibleRows(rows, { ...f, favorites: true }, favorites);
 
 /** Kinds that at least one of these rows has, in display order. */
 export function kindsPresent(
