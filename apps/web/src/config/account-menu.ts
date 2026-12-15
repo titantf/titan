@@ -70,14 +70,7 @@ export const ACCOUNT_MENU_HREFS: {
 	{
 		// We are Titan and History (the gallery) join this list once their
 		// production route lands; no link before then.
-		hrefs: [
-			"/downloads",
-			"/hud",
-			"/startups",
-			"/sponsorship",
-			"/apply",
-			"/brand",
-		],
+		hrefs: ["/hud", "/startups", "/sponsorship", "/apply", "/brand"],
 		id: "titan",
 		title: "More from Titan",
 	},
