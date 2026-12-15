@@ -16,7 +16,7 @@ Tauri v2 (Rust) + React 19 + Vite + TypeScript, styled with the shared `@hype/ui
 | Game detection | Finds Steam via the registry + `libraryfolders.vdf` (Windows), `~/.steam`, `~/.local/share/Steam`, Flatpak and Snap (Linux), `~/Library/Application Support/Steam` (macOS); reads `appmanifest_440.acf`; validates `tf/gameinfo.txt`; manual override in Settings. |
 | Titan content | Packs from `GET /api/content/packs`; install / update / verify / repair / uninstall into `tf/custom/titan-<pack>/`. Per-file sha256, delta updates (only changed files), parallel downloads with HTTP Range resume and retry + exponential backoff, progress events, cancel, disk-space check (incl. copies on volumes without hard links), reused files re-hashed, atomic swap (stage in `tf/titan_staging/packs/<pack>`, then rename; an interrupted swap is recovered on the next run). |
 | Custom folder | Lists folders and `.vpk`s (multi-chunk VPKs grouped) in `tf/custom` + `tf/custom_disabled` with type detection (HUD, hitsound, skin/model, map, sounds, config, Titan pack — VPK directory trees are parsed), sizes, enable/disable, reveal in file manager, delete with confirmation, file-conflict detection, zip backup/restore (only Titan backups; zip-slip and zip-bomb safe; installed Titan packs are kept; the replaced folders go to `tf/titan_staging/pre-restore/<ts>`, newest 3 kept; rollback on failure). Titan pack folders are removed from the content page, and folder changes never race a pack install. |
-| Servers | Live list from `GET /api/servers` (name = live hostname), refreshed by `servers` hints of the live stream (`GET /api/live`, at most every 5 s) and polled every 30 s only while the stream is not open, region tabs, search, favorites (also in the tray "Quick connect" menu), `steam://connect/<alias or ip:port>` (same target as the website), launch with configurable options (`steam://rungameid/440//<options>`). |
+| Servers | Live list from `GET /api/servers` (name = live hostname), refreshed by `servers` hints of the live stream (`GET /api/live`, at most every 5 s) and polled every 30 s only while the stream is not open, region tabs, search, favorites (also in the tray "Quick connect" menu), `steam://connect/<alias or ip:port>` (the alias only when it is a dialable host; display-name aliases like "titan.tf HK | MvM" use the address, see `src/lib/servers.ts`; saved favourites that stop matching are repaired from the list by server id or name), launch with configurable options (`steam://rungameid/440//<options>`). |
 | Account | Optional Sign in with Steam through the website; session stored in the OS keyring (Keychain / Credential Manager / Secret Service); balances and unread notifications from `/api/core/me`. |
 | App | Settings (TF2 path, launch options, concurrency, auto-update content on start, close to tray — off by default on Linux, where many desktops show no tray icon —, Quit), system tray, auto-updater, rotating logs. |
 
@@ -167,7 +167,8 @@ src-tauri/src/
   tf2.rs        install validation, tf/custom paths
   content/      manifest types + delta plan, resumable verified downloads, install pipeline
   custom/       custom folder listing/conflicts, VPK reader, zip backup/restore
-  launcher.rs   servers, favorites, steam:// connect + launch
+  launcher.rs   servers, steam:// connect + launch
+  favorites.rs  saved favourite servers, repaired from the server list
   live.rs       live stream (GET /api/live, with the session cookie) passed to the UI over a channel
   tray.rs       tray menu (open, quick connect, launch, quit)
   updater.rs    update check/install

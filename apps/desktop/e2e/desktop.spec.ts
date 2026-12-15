@@ -232,6 +232,24 @@ test.describe("servers", () => {
 		).toHaveCount(1);
 	});
 
+	test("a server whose alias is a display name stars and connects", async ({
+		page,
+	}) => {
+		await open(page, "servers", ["no-auto-update"]);
+		const row = page.locator("tbody tr", { hasText: "Titan SEA #1 — MvM" });
+		// The alias "titan.tf SEA | MvM" can't be dialled: the address is shown.
+		await expect(row.locator('[data-part="server-address"]')).toHaveText(
+			"203.0.113.10:27015"
+		);
+		await row.getByRole("button", { name: "Remove favorite" }).click();
+		await row.getByRole("button", { name: "Add favorite" }).click();
+		await expect(
+			row.getByRole("button", { name: "Remove favorite" })
+		).toBeVisible();
+		await row.getByRole("button", { name: "Full" }).click();
+		await expect(page.getByText(/invalid server address/u)).toHaveCount(0);
+	});
+
 	test("a failed load shows an alert, not an empty list", async ({ page }) => {
 		await open(page, "servers", ["servers-error", "no-auto-update"]);
 		await expect(page.getByRole("alert")).toContainText(

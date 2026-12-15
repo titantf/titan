@@ -16,8 +16,11 @@ export interface AppError {
 }
 
 export interface FavoriteServer {
+	/** What `steam://connect/` dials (see `connectTarget` in servers.ts). */
 	address: string;
 	name: string;
+	/** The API's `serverId`; empty for favourites saved before it was kept. */
+	serverId: string;
 }
 
 export interface Settings {
@@ -396,7 +399,7 @@ export interface Commands {
 	sign_out: { args: undefined; result: null };
 	start_sign_in: { args: undefined; result: null };
 	toggle_favorite: {
-		args: { address: string; name: string };
+		args: { address: string; name: string; serverId?: string };
 		result: FavoriteServer[];
 	};
 	uninstall_content_pack: { args: { key: string }; result: null };
@@ -415,5 +418,7 @@ export interface Events {
 	"auth://error": string;
 	"content://progress": ProgressEvent;
 	"custom://backup": BackupProgress;
+	/** Saved favourites changed outside a toggle (repaired from the server list). */
+	"favorites://changed": FavoriteServer[];
 	"updater://status": UpdateStatus;
 }

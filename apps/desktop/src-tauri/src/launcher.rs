@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::api;
 use crate::error::{AppError, AppResult};
+use crate::{api, favorites};
 use crate::settings::{validate_launch_options, FavoriteServer};
 use crate::state::AppState;
 use crate::steam::TF2_APP_ID;
@@ -115,6 +115,24 @@ pub fn validate_address(address: &str) -> AppResult<&str> {
     }
 }
 
+/// What `steam://connect/` dials for a server: its alias when that is a host
+/// Steam can dial (older servers used a DNS name), else its address. The API
+/// now sends display names ("titan.tf HK | MvM") as the alias, which
+/// [`validate_address`] refuses. Mirrored by `connectTarget` in
+/// `src/lib/servers.ts`.
+pub fn connect_target<'a>(alias: &'a str, address: &'a str) -> &'a str {
+    match validate_address(alias) {
+        Ok(alias) if !alias.is_empty() => alias,
+        _ => address.trim(),
+    }
+}
+
+impl Server {
+    pub fn connect_target(&self) -> &str {
+        connect_target(&self.alias, &self.address)
+    }
+}
+
 pub fn connect_url(address: &str) -> AppResult<String> {
     Ok(format!("steam://connect/{}", validate_address(address)?))
 }
@@ -148,8 +166,10 @@ pub async fn launch(app: &AppHandle, state: &AppState) -> AppResult<()> {
     open(app, &launch_url(&options)?)
 }
 
+/// The live server list. Saved favourites that no longer match a server
+/// (say a display name where an address belongs) are repaired from it.
 #[tauri::command]
-pub async fn list_servers(state: State<'_, AppState>) -> AppResult<Vec<Server>> {
+pub async fn list_servers(app: AppHandle, state: State<'_, AppState>) -> AppResult<Vec<Server>> {
     // Logged when the count changes, not on every 30 s poll.
     static LAST_COUNT: AtomicUsize = AtomicUsize::new(usize::MAX);
     let response: ServersResponse = api::get_json(&state, "/servers").await?;
@@ -157,7 +177,9 @@ pub async fn list_servers(state: State<'_, AppState>) -> AppResult<Vec<Server>> 
     if LAST_COUNT.swap(count, Ordering::Relaxed) != count {
         log::info!("servers: {count} from {}", state.settings.read().await.site_origin());
     }
-    Ok(response.into_servers())
+    let servers = response.into_servers();
+    favorites::heal_saved(&app, &state, &servers).await;
+    Ok(servers)
 }
 
 #[tauri::command]
@@ -170,25 +192,20 @@ pub async fn launch_tf2(app: AppHandle, state: State<'_, AppState>) -> AppResult
     launch(&app, &state).await
 }
 
-/// Adds or removes a favorite; returns the new list. Refreshes the tray.
+/// Adds or removes a favorite (matched by server id or address); returns the
+/// new list. Refreshes the tray.
 #[tauri::command]
 pub async fn toggle_favorite(
     app: AppHandle,
     state: State<'_, AppState>,
     address: String,
     name: String,
+    server_id: Option<String>,
 ) -> AppResult<Vec<FavoriteServer>> {
-    let address = validate_address(&address)?.to_owned();
+    let favorite = FavoriteServer::new(&address, &name, server_id.as_deref().unwrap_or_default())?;
     let favorites = {
         let mut settings = state.settings.write().await;
-        if let Some(i) = settings.favorites.iter().position(|f| f.address == address) {
-            settings.favorites.remove(i);
-        } else {
-            settings.favorites.push(FavoriteServer {
-                address,
-                name: name.chars().take(80).collect(),
-            });
-        }
+        favorites::toggle(&mut settings.favorites, favorite);
         settings.save(&state.settings_path).await?;
         settings.favorites.clone()
     };
@@ -212,6 +229,23 @@ mod tests {
             assert!(validate_address(bad).is_err(), "{bad}");
         }
         assert_eq!(connect_url("1.2.3.4:27015").expect("ok"), "steam://connect/1.2.3.4:27015");
+    }
+
+    #[test]
+    fn connect_target_skips_display_name_aliases() {
+        // Live API (Dec 2026): the alias is the display name.
+        assert_eq!(connect_target("titan.tf HK | MvM", "20.205.106.123:27015"), "20.205.106.123:27015");
+        assert_eq!(connect_target("titan.tf HK | x1000", "20.239.95.250:27015"), "20.239.95.250:27015");
+        assert_eq!(connect_target("EU #1", "1.2.3.4:27015"), "1.2.3.4:27015");
+        // A dialable alias still wins; empty falls back to the address.
+        assert_eq!(connect_target("eu1.titan.tf:27015", "1.2.3.4:27015"), "eu1.titan.tf:27015");
+        assert_eq!(connect_target(" us1.titan.tf ", "1.2.3.4:27015"), "us1.titan.tf");
+        assert_eq!(connect_target("", " 1.2.3.4:27015 "), "1.2.3.4:27015");
+        assert_eq!(connect_target("   ", "1.2.3.4:27015"), "1.2.3.4:27015");
+        let json = r##"{"id":"f4a2","serverId":"s1","alias":"titan.tf HK | MvM","address":"20.205.106.123:27015","connectUrl":"steam://connect/20.205.106.123:27015","state":null}"##;
+        let server: Server = serde_json::from_str(json).expect("parse");
+        assert!(connect_url(server.connect_target()).is_ok());
+        assert!(connect_url(&server.alias).is_err());
     }
 
     #[test]
