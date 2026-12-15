@@ -4,13 +4,14 @@
 //
 // Feeds use keyset (cursor) pagination over (sortField, _id), so "Load More"
 // stays stable while new threads arrive and never walks a deep `skip`.
-import type {
-	NewThreadsResponse,
-	RelatedThreads,
-	ThreadFeed,
-	ThreadFeedPage,
+import {
+	FEED_PAGE_SIZE,
+	type NewThreadsResponse,
+	type RelatedThreads,
+	SEARCH_MIN_LENGTH,
+	type ThreadFeed,
+	type ThreadFeedPage,
 } from "@hype/contracts/forum";
-import { FEED_PAGE_SIZE, SEARCH_MIN_LENGTH } from "@hype/contracts/forum";
 import {
 	FORUM_DELETED,
 	ForumSubscriptionModel,
@@ -26,12 +27,15 @@ import { z } from "zod";
 import { phraseSearch } from "../core/text-search";
 import { ForumError } from "./errors";
 import { Types } from "./mongo";
-import type { CategoryDoc, ThreadDoc, ThreadListItem, Viewer } from "./shared";
 import {
+	type CategoryDoc,
 	findCategory,
 	findThread,
 	isObjectIdString,
+	type ThreadDoc,
+	type ThreadListItem,
 	toListItems,
+	type Viewer,
 } from "./shared";
 
 export {

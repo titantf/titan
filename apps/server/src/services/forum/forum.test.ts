@@ -6,6 +6,7 @@ import {
 	EmoteModel,
 	ForumCategoryModel,
 	ForumCommentModel,
+	ForumTagModel,
 	ForumThreadModel,
 	LedgerEntryModel,
 	mongoose,
@@ -30,8 +31,11 @@ import {
 } from "./comments";
 import { getThreadDetail } from "./detail";
 import { listThreads } from "./feeds";
-import type { RenderContext } from "./format";
-import { EMPTY_RENDER_CONTEXT, renderForumMarkdown } from "./format";
+import {
+	EMPTY_RENDER_CONTEXT,
+	type RenderContext,
+	renderForumMarkdown,
+} from "./format";
 import { reindexForum } from "./maintenance";
 import { votePoll } from "./polls";
 import { toggleReaction } from "./reactions";
@@ -368,6 +372,36 @@ describe("jobs", () => {
 		expect(t?.commentCount).toBe(1);
 		expect(t?.viewCount).toBe(0);
 		expect(await ForumCommentModel.countDocuments({ threadId: id })).toBe(1);
+	});
+
+	test("an imported thread tagged only in forum_tags shows in its category after the reindex", async () => {
+		// The legacy import writes forum_tags but leaves the tagIds cache
+		// empty; category feeds read tagIds, so they stay empty until the
+		// forum-reindex job runs (prod, 9 Dec 2026).
+		const u = await makeUser();
+		const category = new mongoose.Types.ObjectId();
+		await ForumCategoryModel.create({ _id: category, name: `imported-${seq}` });
+		const { id } = await createThread(u, {
+			message: "imported",
+			tagIds: [],
+			title: "imported",
+		});
+		await ForumTagModel.create({ categoryId: category, threadId: id });
+		const feeds = ["new", "recent", "top", "trending"] as const;
+		const inCategory = async () =>
+			Promise.all(
+				feeds.map(async (feed) =>
+					(await listThreads({ category: String(category), feed })).items.map(
+						(t) => t.id
+					)
+				)
+			);
+		expect(await inCategory()).toEqual([[], [], [], []]);
+		await reindexForum();
+		expect((await ForumThreadModel.findById(id).lean())?.tagIds).toEqual([
+			category,
+		]);
+		expect(await inCategory()).toEqual([[id], [id], [id], [id]]);
 	});
 });
 

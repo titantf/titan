@@ -1,25 +1,32 @@
 // Read side of buy orders: the public depth list of one item, a player's own
 // orders and what the signed-in viewer can do on an item page.
-import type {
-	BuyOrder,
-	BuyOrderBook,
-	BuyOrderStatus,
-	ItemViewerState,
-	MyOrderBox,
-	MyOrdersSummary,
-} from "@hype/contracts/market-exchange";
+
 import {
 	BUY_ORDER_DEPTH_LEVELS,
 	BUY_ORDER_MAX_OPEN,
+	type BuyOrder,
+	type BuyOrderBook,
+	type BuyOrderStatus,
+	type ItemViewerState,
+	type MyOrderBox,
+	type MyOrdersSummary,
 } from "@hype/contracts/market-exchange";
 import type { CursorPage } from "@hype/contracts/pagination";
 import { InventoryItemModel, MarketBuyOrderModel } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { cached } from "../stats/cache";
-import type { Id, ItemView, ObjectId, Session } from "./common";
-import { loadItemViews, toObjectId } from "./common";
+import {
+	type Id,
+	type ItemView,
+	loadItemViews,
+	type ObjectId,
+	type Session,
+	toObjectId,
+} from "./common";
 import { itemCache } from "./settlement";
+import { transferBlocked } from "./transfer-guard";
 
 export interface OrderLean {
 	_id: ObjectId;
@@ -49,7 +56,7 @@ export const toOrderView = (
 	item: ItemView | null
 ): BuyOrder => ({
 	closedAt: order.closedAt ? order.closedAt.toISOString() : null,
-	createdAt: order.createdAt.toISOString(),
+	createdAt: createdIsoOf(order),
 	expiresAt: order.expiresAt.toISOString(),
 	filled: order.filled,
 	held: heldBy(order),
@@ -103,30 +110,65 @@ export function orderBook(itemId: string): Promise<BuyOrderBook> {
 	return cached(itemCache(itemId, "book"), BOOK_TTL_MS, () => readBook(itemId));
 }
 
+/** Orders read at a time while looking for one whose buyer may receive. */
+export const ORDER_PICK_BATCH = 20;
+
+interface OrderPick {
+	itemId: Id;
+	minPrice: number;
+	now: Date;
+	sellerId: Id;
+	session?: Session;
+}
+
+/** The first order from `skip` on that a sale may reach, best first. */
+async function pickOrder(
+	pick: OrderPick,
+	skip: number
+): Promise<OrderLean | null> {
+	const orders = await MarketBuyOrderModel.find(
+		{
+			expiresAt: { $gt: pick.now },
+			itemId: toObjectId(pick.itemId),
+			price: { $gte: pick.minPrice },
+			remaining: { $gte: 1 },
+			status: "open",
+			userId: { $ne: toObjectId(pick.sellerId) },
+		},
+		null,
+		pick.session ? { session: pick.session } : {}
+	)
+		.sort({ price: -1, createdAt: 1, _id: 1 })
+		.skip(skip)
+		.limit(ORDER_PICK_BATCH)
+		.lean<OrderLean[]>();
+	const blocked = await transferBlocked(
+		orders.map((o) => ({ steamId: o.steamId, userId: o.userId })),
+		pick.now,
+		pick.session
+	);
+	const free = orders.find((_, i) => !blocked[i]);
+	if (free || orders.length < ORDER_PICK_BATCH) {
+		return free ?? null;
+	}
+	return pickOrder(pick, skip + ORDER_PICK_BATCH);
+}
+
 /**
  * The best open order a seller could sell into: highest price first, oldest
- * first at the same price, never the seller's own, never an expired one.
+ * first at the same price, never the seller's own, never an expired one and
+ * never one of a buyer nothing may reach right now (an active ban, by the
+ * rules of ./transfer-guard.ts). Such an order stays as it is and is passed
+ * over, so it cannot stand in front of the orders behind it. With `session`
+ * the buyers are read in the caller's transaction.
  */
 export function bestOrderFor(
 	itemId: Id,
 	sellerId: Id,
 	now: Date,
 	{ minPrice = 1, session }: { minPrice?: number; session?: Session } = {}
-) {
-	return MarketBuyOrderModel.findOne(
-		{
-			expiresAt: { $gt: now },
-			itemId: toObjectId(itemId),
-			price: { $gte: minPrice },
-			remaining: { $gte: 1 },
-			status: "open",
-			userId: { $ne: toObjectId(sellerId) },
-		},
-		null,
-		session ? { session } : {}
-	)
-		.sort({ price: -1, createdAt: 1, _id: 1 })
-		.lean<OrderLean>();
+): Promise<OrderLean | null> {
+	return pickOrder({ itemId, minPrice, now, sellerId, session }, 0);
 }
 
 /** Copies of an item the viewer could sell: never a favourited one. */

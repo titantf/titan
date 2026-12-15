@@ -21,11 +21,15 @@
  */
 
 import type { Hono } from "hono";
-import type { ZodType } from "zod";
-import { z } from "zod";
+import { type ZodType, z } from "zod";
 import { AUTH_OPENAPI_PATHS } from "./openapi-auth";
-import type { RouteDescription, RouteMeta, SecurityScheme } from "./route-meta";
-import { routeMetaOf } from "./route-meta";
+
+import {
+	type RouteDescription,
+	type RouteMeta,
+	routeMetaOf,
+	type SecurityScheme,
+} from "./route-meta";
 
 type JsonSchema = Record<string, unknown>;
 
@@ -44,7 +48,7 @@ interface Operation {
 const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 // A Hono param starts a path segment (`/:id`, `/:id{[0-9]+}`, `/:id?`); a colon
 // inside a segment is literal (`/events:batch`, Google-style custom methods).
-const PARAM_RE = /(?<=\/):(?<param>\w+)(?<constraint>\{[^}]*\})?\??/gu;
+const PARAM_RE = /(?<=\/):(\w+)(\{[^}]*\})?\??/g;
 
 const ERROR_SCHEMA: JsonSchema = {
 	properties: {
@@ -171,7 +175,7 @@ function buildOperation(path: string, method: string, op: Operation) {
 	}
 	const responses = buildResponses(op.description);
 	const operation: Record<string, unknown> = {
-		operationId: `${method}${path.replace(/[^a-zA-Z0-9]+/gu, "_")}`,
+		operationId: `${method}${path.replace(/[^a-zA-Z0-9]+/g, "_")}`,
 		responses,
 		tags: op.description.tags ?? [tagOf(path)],
 	};

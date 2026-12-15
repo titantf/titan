@@ -17,8 +17,13 @@ import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { LoadMore, useCursorList } from "../use-cursor-list";
 import { BumpButton } from "./post-actions";
 import { PostCard } from "./post-card";
-import type { TradePost, TradePostPage, TradePostStatus } from "./types";
-import { POSTS_KEY, postHref } from "./types";
+import {
+	POSTS_KEY,
+	postHref,
+	type TradePost,
+	type TradePostPage,
+	type TradePostStatus,
+} from "./types";
 
 type Filter = "all" | TradePostStatus;
 
@@ -58,7 +63,7 @@ export function MyPosts({ initial }: { initial: TradePostPage }) {
 			</Tabs>
 			<QueryState
 				empty={
-					<Empty className="bg-card rounded-xl">
+					<Empty className="rounded-xl bg-card">
 						<EmptyHeader>
 							<EmptyTitle>Nothing here</EmptyTitle>
 							<EmptyDescription>{EMPTY_TEXT[filter]}</EmptyDescription>

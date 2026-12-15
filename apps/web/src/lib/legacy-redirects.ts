@@ -4,12 +4,10 @@
 
 /** Off-site targets linked from the web app and the docs. */
 export const EXTERNAL_LINKS = {
-	/** Titan DLC content pack (legacy downloads.php). */
-	content: "https://url.titan.tf/content",
+	/** The community Discord (the legacy `/discord` short link's invite). */
+	discord: "https://discord.gg/VxPwYfXduh",
 	/** Steam group. */
 	steamGroup: "https://steamcommunity.com/groups/titantf",
-	/** Ultimate DLC pack (legacy downloads.php). */
-	ucp: "https://url.titan.tf/ucp",
 } as const;
 
 /**
@@ -18,7 +16,7 @@ export const EXTERNAL_LINKS = {
  */
 const SHORT_LINK_TARGETS = {
 	attackOnTeufort: "https://steamcommunity.com/groups/attackonteufort",
-	discord: "https://discord.gg/VxPwYfXduh",
+	discord: EXTERNAL_LINKS.discord,
 	instagram: "https://instagram.com/titan.tf",
 	issues: "https://github.com/TitanTF/Issue-Tracking",
 	manual: "https://mods.titan.tf",
@@ -42,11 +40,27 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/posts", "/activity"],
 	["/post/:id", "/activity/:id"],
 	["/posts/:id", "/activity/:id"],
-	["/blogs", "/blog"],
+	// Pages folded into another one (12 Dec 2026): the /blog and /patches
+	// lists are the /updates hub filtered to their type, /home is the
+	// activity timeline, the quest pool is a view of /contracts. The detail
+	// pages (/blog/<id>, /patches/<n>) stay.
+	["/blog", "/updates?type=blog"],
+	["/patches", "/updates?type=patch"],
+	["/home", "/activity"],
+	["/quests", "/contracts?view=pool"],
+	// Parties are a tab of Servers (13 Dec 2026); /lfg was their old address.
+	["/lfg", "/servers/parties"],
+	["/lfg/new", "/servers/parties/new"],
+	// Duplicates merged (13 Dec 2026): factions are guilds, and "your votes"
+	// and "your trade posts" are tabs of their boards.
+	["/factions", "/guilds"],
+	["/votes/my", "/votes?scope=mine"],
+	["/market/posts/mine", "/market/posts?scope=mine"],
+	["/blogs", "/updates?type=blog"],
 	["/blogs/new", "/blog/new"],
 	// blogs/<n> is the blog post with legacy id n (legacy home page links).
 	["/blogs/:id", "/blog/:id"],
-	["/patch", "/patches"],
+	["/patch", "/updates?type=patch"],
 	["/patch/new", "/patches/new"],
 	["/patch/:number(\\d+)", "/patches/:number"],
 	["/event/:id", "/events/:id"],
@@ -83,10 +97,16 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/law/modules", "/challenges/law-modules"],
 	["/countries", "/leaderboards/countries"],
 	["/dbl", "/leaderboards/dodgeball"],
-	["/couple", "/couples"],
+	// Couples became a tab of the leaderboards (Dec 2026); Next adds the
+	// old page's own query (search, order, page) to the destination's.
+	["/couple", "/leaderboards?tab=couples"],
+	["/couples", "/leaderboards?tab=couples"],
+	["/couples/:path*", "/leaderboards?tab=couples"],
 	["/server", "/servers"],
 	["/server/:region", "/servers/:region"],
 	["/disconnects", "/servers/disconnects"],
+	// Random server is a card on the one Play page (13 Dec 2026).
+	["/servers/random", "/servers"],
 	["/world", "/worldmap"],
 	["/forums", "/forum"],
 	["/forums/new", "/forum/new"],
@@ -180,6 +200,11 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 		"/admin/support/servers/:number",
 	],
 	["/admin/startups/servers", "/admin/support/servers"],
+	// The old DLC short links (GitHub Titan-DLC and Ultimate-Content-Pack,
+	// retired 11 Dec 2026): Titan content now comes in game or from Titan
+	// Desktop, both explained on /downloads.
+	["/dlc", "/downloads"],
+	["/ucp", "/downloads"],
 ];
 
 /**
@@ -187,8 +212,6 @@ export const LEGACY_REDIRECTS: [string, string][] = [
  * its accounts portal handed out (titan.tf/dlc, titan.tf/discord, ...).
  */
 export const EXTERNAL_REDIRECTS: [string, string][] = [
-	["/dlc", EXTERNAL_LINKS.content],
-	["/ucp", EXTERNAL_LINKS.ucp],
 	["/steam", EXTERNAL_LINKS.steamGroup],
 	["/steamgroup", EXTERNAL_LINKS.steamGroup],
 	["/aot", SHORT_LINK_TARGETS.attackOnTeufort],

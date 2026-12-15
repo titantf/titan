@@ -2,43 +2,46 @@
 // Marketplace, mounted at /api/market next to ../market.ts (same package,
 // separate file). Business logic lives in ../../services/market/*.
 //
-// Public reads (summary, history, sales, orders of one item) are
+// Public reads (the item itself, its summary, history, sales, orders) are
 // viewer-independent, cached in process and publicly cacheable for a few
 // seconds. Everything that moves credits or items needs a session, is rate
 // limited and idempotent.
-import { itemsOf, listingSchema } from "@hype/contracts/market";
-import type {
-	BuyOrder,
-	BuyOrderBook,
-	ItemViewerState,
-	MarketSummary,
-	MyOrdersSummary,
-	PriceHistory,
-	SellToOrderResult,
-} from "@hype/contracts/market-exchange";
 import {
+	itemsOf,
+	listingSchema,
+	type MarketItemPage,
+	marketItemPageSchema,
+} from "@hype/contracts/market";
+import {
+	type BuyOrder,
+	type BuyOrderBook,
 	buyOrderBookSchema,
 	buyOrderSchema,
 	exchangeReadQuerySchema,
+	type ItemViewerState,
 	itemViewerStateSchema,
+	type MarketSummary,
 	MY_ORDER_BOXES,
 	MY_SALE_SIDES,
+	type MyOrdersSummary,
 	marketSummarySchema,
 	myOrdersSummarySchema,
 	mySaleSchema,
+	type PriceHistory,
 	placeBuyOrderSchema,
 	priceHistoryQuerySchema,
 	priceHistorySchema,
+	type SellToOrderResult,
 	saleRecordSchema,
 	sellToOrderResultSchema,
 	sellToOrderSchema,
 } from "@hype/contracts/market-exchange";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
-import type { Context } from "hono";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
+
 import {
+	type AppEnv,
 	cacheFor,
 	currentProfile,
 	currentUser,
@@ -61,8 +64,7 @@ import {
 	cancelBuyOrder,
 	placeBuyOrder,
 } from "../../services/market/buy-orders";
-import type { Actor } from "../../services/market/common";
-import { parseDollars } from "../../services/market/common";
+import { type Actor, parseDollars } from "../../services/market/common";
 import {
 	listingsForItem,
 	resolveStoreItem,
@@ -117,6 +119,23 @@ async function itemOf(ref: string) {
 
 export const marketExchangeRoutes = new Hono<AppEnv>()
 	/* --------------------------- one item, public --------------------------- */
+	.get(
+		"/items/:ref",
+		describe({
+			response: marketItemPageSchema,
+			summary:
+				"One item of the Marketplace (ObjectId or legacy item_id), without its listings",
+		}),
+		validate("param", refParam),
+		validate("query", exchangeReadQuerySchema),
+		async (c) => {
+			const body: MarketItemPage = {
+				item: await itemOf(c.req.valid("param").ref),
+			};
+			cacheFor(c, ITEM_CACHE_SECONDS);
+			return c.json(body);
+		}
+	)
 	.get(
 		"/items/:ref/summary",
 		describe({

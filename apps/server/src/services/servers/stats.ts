@@ -2,9 +2,13 @@
 // sample per server every few minutes forever, so the all-time chart reads
 // per-day peaks from the `server_stat_daily` rollup: completed UTC days are
 // rolled up incrementally on read, and only today's samples are scanned raw.
+// Days older than the raw keep period come from the hourly rollups
+// (../stats/samples.ts).
 // Results are memoised per address for a few minutes.
 import type { ServerStatsResponse } from "@hype/contracts/servers";
 import { ServerStatDailyModel, ServerStatModel } from "@hype/db";
+
+import { aggregateSamples } from "../stats/samples";
 
 const DAY_MS = 86_400_000;
 export const SERVER_STATS_TTL_MS = 5 * 60_000;
@@ -13,13 +17,13 @@ const CACHE_MAX_ENTRIES = 500;
 const utcDayStart = (ms: number) => new Date(Math.floor(ms / DAY_MS) * DAY_MS);
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 
-const peakByDay = (match: Record<string, unknown>) =>
-	ServerStatModel.aggregate<{ _id: string; peak: number }>([
-		{ $match: match },
+/** MAX(players - bots) per UTC day of `ip` in [from, to): raw samples and hourly rollups. */
+const peakByDay = (ip: string, from?: Date, to?: Date) =>
+	aggregateSamples<{ _id: string; peak: number }>({ from, ip, to }, [
 		{
 			$group: {
 				_id: { $dateToString: { date: "$date", format: "%Y-%m-%d" } },
-				peak: { $max: { $subtract: ["$players", "$bots"] } },
+				peak: { $max: "$humansMax" },
 			},
 		},
 	]);
@@ -42,10 +46,7 @@ export async function rollupServerStats(
 	if (from && from.getTime() >= today.getTime()) {
 		return 0;
 	}
-	const rows = await peakByDay({
-		date: from ? { $gte: from, $lt: today } : { $lt: today },
-		ip: address,
-	});
+	const rows = await peakByDay(address, from ?? undefined, today);
 	if (rows.length === 0) {
 		return 0;
 	}
@@ -73,7 +74,7 @@ async function computeServerStats(
 			.sort({ day: 1 })
 			.select("day peak")
 			.lean(),
-		peakByDay({ date: { $gte: today }, ip: address }),
+		peakByDay(address, today),
 		ServerStatModel.find({
 			date: { $gte: new Date(now - DAY_MS) },
 			ip: address,

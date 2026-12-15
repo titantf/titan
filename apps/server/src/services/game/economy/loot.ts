@@ -10,16 +10,14 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
-import type {
-	LootKind,
-	LootPayload,
-	LootResult,
-	LootSource,
-} from "@hype/game-contract";
 import {
 	economyLoot,
 	FAUCET_SPECIAL_TIER,
 	FAUCET_TIERS,
+	type LootKind,
+	type LootPayload,
+	type LootResult,
+	type LootSource,
 } from "@hype/game-contract";
 
 import { droppableFilter } from "../../inventory/variants";

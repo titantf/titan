@@ -3,8 +3,14 @@
 import { describe, expect, test } from "bun:test";
 
 import type { ChangeEvent } from "../../lib/change-stream";
-import type { LiveDoc, LiveRoute } from "./mapper";
-import { idOf, keyOf, LiveDocResolver, specsOf } from "./mapper";
+import {
+	idOf,
+	keyOf,
+	type LiveDoc,
+	LiveDocResolver,
+	type LiveRoute,
+	specsOf,
+} from "./mapper";
 import { oid } from "./test-helpers";
 
 const routes: LiveRoute[] = [

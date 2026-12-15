@@ -3,8 +3,7 @@
 // keys win, then each #base in the order listed (the first listed wins), the
 // same as tier1 KeyValues::RecursiveMergeKeyValues.
 
-import type { KvPair } from "./model";
-import { isBlock, sameKey } from "./model";
+import { isBlock, type KvPair, sameKey } from "./model";
 
 /** The platform tags a PC client sees; everything else is false. */
 export type Platform = "windows" | "linux" | "mac";

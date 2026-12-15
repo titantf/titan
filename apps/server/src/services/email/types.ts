@@ -7,6 +7,7 @@ export type EmailKind =
 	| "verify-address"
 	| "receipt"
 	| "gift-received"
+	| "trade-offer"
 	| "trade-completed"
 	| "market-sold"
 	| "ban-notice"
@@ -28,6 +29,11 @@ export interface EnqueueEmailInput {
 	/** Same key twice = one email. Example: `monthly-recap:<userId>:2026-11`. */
 	readonly idempotencyKey: string;
 	readonly kind: EmailKind;
+	/**
+	 * verify-address only: the not yet verified address the code goes to.
+	 * Every other kind goes to the player's verified contact email.
+	 */
+	readonly to?: string;
 	readonly userId: string;
 }
 
@@ -36,13 +42,19 @@ export type EnqueueEmailResult =
 	| { readonly status: "duplicate" }
 	| {
 			readonly status: "skipped";
-			readonly reason: "no-address" | "opted-out" | "suppressed" | "disabled";
+			readonly reason:
+				| "no-address"
+				| "unverified"
+				| "opted-out"
+				| "suppressed"
+				| "disabled";
 	  };
 
 export const KIND_CATEGORY: Record<EmailKind, EmailCategory | "required"> = {
 	"verify-address": "required",
 	receipt: "required",
 	"gift-received": "account",
+	"trade-offer": "account",
 	"trade-completed": "account",
 	"market-sold": "account",
 	"ban-notice": "required",

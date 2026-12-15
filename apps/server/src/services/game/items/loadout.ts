@@ -30,8 +30,7 @@ import {
 	unequipSlot,
 	withEffectFunctions,
 } from "../../inventory";
-import type { EventCtx } from "../core/registry";
-import { registerEvent } from "../core/registry";
+import { type EventCtx, registerEvent } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
 import {
 	activePreset,

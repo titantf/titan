@@ -1,18 +1,17 @@
 "use client";
 
 import { LinkIcon, RefreshCwIcon } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import {
 	CopyCheckIcon,
 	useCopied,
 } from "@/components/core/micro/copy-check-icon";
 import { gradientInk } from "@/lib/gradients/gradient-ink";
-import type { Gradient } from "@/lib/gradients/gradients";
 import {
 	findGradient,
 	GRADIENT_PARAM,
 	GRADIENTS,
+	type Gradient,
 	gradientCss,
 	gradientDeclaration,
 	gradientPath,
@@ -20,8 +19,8 @@ import {
 	randomGradient,
 } from "@/lib/gradients/gradients";
 import { toast } from "@/lib/toast";
-import type { ManualCopyText } from "./manual-copy";
-import { ManualCopy } from "./manual-copy";
+
+import { ManualCopy, type ManualCopyText } from "./manual-copy";
 
 const BUTTON =
 	"inline-flex h-10 items-center gap-2 rounded-full px-4 font-medium text-sm outline-(--ink) transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 [&_svg]:size-4 [&_svg]:shrink-0";
@@ -120,11 +119,11 @@ export function GradientView({
 				className="flex w-full max-w-3xl flex-col items-center gap-6 rounded-3xl px-5 py-8 text-center text-(--ink) sm:px-10"
 				style={{ backgroundColor: look.veilColor }}
 			>
-				<p className="font-mono text-xs tracking-[0.2em] uppercase">
+				<p className="text-xs uppercase tabular-nums tracking-[0.2em]">
 					Gradient {gradient.index + 1} of {GRADIENTS.length}
 				</p>
 				<h1
-					className="text-5xl font-semibold tracking-tight text-balance sm:text-7xl"
+					className="text-balance font-semibold text-5xl tracking-tight sm:text-7xl"
 					id="gradient-name"
 				>
 					{gradient.name}
@@ -135,21 +134,21 @@ export function GradientView({
 				>
 					{gradientStops(gradient).map((stop) => (
 						<li
-							className="flex items-center gap-2 rounded-full border border-(--ink) px-3 py-1 font-mono text-sm"
+							className="flex items-center gap-2 rounded-full border border-(--ink) px-3 py-1 text-sm tabular-nums"
 							key={stop.position}
 						>
 							<span
 								aria-hidden
-								className="size-3 rounded-full ring-1 ring-(--ink)"
+								className="size-3 rounded-full ring-(--ink) ring-1"
 								style={{ backgroundColor: stop.color }}
 							/>
 							{stop.color}
 						</li>
 					))}
 				</ul>
-				<code className="max-w-full font-mono text-sm break-words">
+				<p className="max-w-full break-words text-sm tabular-nums">
 					{declaration}
-				</code>
+				</p>
 				{notice ? (
 					<p className="text-sm">
 						No gradient is called “{notice.slice(0, MAX_NOTICE)}”. Here is a

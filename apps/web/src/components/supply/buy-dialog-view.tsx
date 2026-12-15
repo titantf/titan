@@ -14,6 +14,7 @@ import { useState } from "react";
 import { RecipientPicker } from "@/components/commerce/recipient-picker";
 import type { Recipient } from "@/components/commerce/types";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useMe } from "@/hooks/use-me";
 import { formatDateTime } from "@/lib/format";
@@ -42,7 +43,7 @@ function Terms({
 		Date.parse(serverNow) + offer.deliveryHours * HOUR
 	).toISOString();
 	return (
-		<ul className="bg-tint space-y-2 rounded-lg p-3 text-sm">
+		<ul className="space-y-2 rounded-lg bg-tint p-3 text-sm">
 			<li>
 				<span className="font-medium">You pay {charge} now.</span>
 				{balanceAfter !== null && balanceAfter >= 0 ? (
@@ -86,7 +87,7 @@ function OrderLines({ offer }: { offer: SupplyOffer }) {
 			{offer.items.map((line) => (
 				<li className="flex items-center gap-3" key={line.id}>
 					<span
-						className="item-frame bg-tint flex size-12 shrink-0 items-center justify-center"
+						className="item-frame flex size-12 shrink-0 items-center justify-center bg-tint"
 						{...itemFrame(line.quality)}
 					>
 						<ItemImg
@@ -94,15 +95,16 @@ function OrderLines({ offer }: { offer: SupplyOffer }) {
 							className="p-1.5"
 							iconClassName="size-5"
 							image={line.image}
+							preview={fromBasic(line)}
 							quality={line.quality}
 							size={48}
 						/>
 					</span>
 					<span className="min-w-0">
-						<span className="block truncate text-sm font-medium">
+						<span className="block truncate font-medium text-sm">
 							{line.quantity} × <ColouredText text={line.name} />
 						</span>
-						<span className="text-muted-foreground block text-xs">
+						<span className="block text-muted-foreground text-xs">
 							{line.quality} {line.type}
 						</span>
 					</span>
@@ -126,7 +128,7 @@ function WhoFor({
 }) {
 	return (
 		<fieldset className="space-y-2">
-			<legend className="text-sm font-medium">Who is it for?</legend>
+			<legend className="font-medium text-sm">Who is it for?</legend>
 			<div className="flex gap-2">
 				<Button
 					aria-pressed={!gift}

@@ -15,8 +15,7 @@ import { log } from "evlog";
 
 import { errorMessage } from "../../lib/errors";
 import { staffGrantExpired } from "../core/roles";
-import type { LiveRoute } from "./mapper";
-import { keyOf } from "./mapper";
+import { keyOf, type LiveRoute } from "./mapper";
 import {
 	closeLiveSession,
 	closeLiveStreams,

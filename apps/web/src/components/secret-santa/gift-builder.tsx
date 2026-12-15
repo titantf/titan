@@ -2,17 +2,15 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import type { PageResult } from "@hype/contracts/pagination";
-import type {
-	SantaEventView,
-	SantaGiftableItem,
-	SantaOutgoingView,
-	SantaPaper,
-} from "@hype/contracts/secret-santa";
 import {
 	SANTA_CARD_MAX,
 	SANTA_GIFT_MAX_ITEMS,
 	SANTA_PAPER_LABELS,
 	SANTA_PAPERS,
+	type SantaEventView,
+	type SantaGiftableItem,
+	type SantaOutgoingView,
+	type SantaPaper,
 } from "@hype/contracts/secret-santa";
 import { Button } from "@hype/ui/components/button";
 import { Label } from "@hype/ui/components/label";
@@ -23,6 +21,7 @@ import { CheckIcon } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { Credits } from "@/components/core/num";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { QueryView } from "@/components/site/query-state";
@@ -34,8 +33,7 @@ import { toast } from "@/lib/toast";
 import { utcStamp } from "./format";
 import { PaperSwatch, ParcelArt } from "./parcel-art";
 import { SAMPLE_GIFTABLE } from "./santa-sample";
-import type { SantaActions } from "./use-santa";
-import { SANTA_KEY } from "./use-santa";
+import { SANTA_KEY, type SantaActions } from "./use-santa";
 
 const PAGE_SIZE = 24;
 
@@ -64,11 +62,18 @@ export function GiftItem({
 						alt={`${item.quality} ${plainText(item.name)}`}
 						className="p-1.5"
 						image={item.image}
+						preview={{
+							image: item.image,
+							itemId: item.itemId,
+							name: item.name,
+							quality: item.quality,
+							type: item.type,
+						}}
 						quality={item.quality}
 					/>
 				</span>
 			)}
-			<span className="line-clamp-2 text-xs leading-tight font-medium">
+			<span className="line-clamp-2 font-medium text-xs leading-tight">
 				<ColouredText text={item.name} />
 			</span>
 			<span
@@ -77,7 +82,7 @@ export function GiftItem({
 					onDesk ? "sd-desk-soft" : "text-muted-foreground"
 				)}
 			>
-				{formatCredits(item.valueCents)}
+				<Credits cents={item.valueCents} />
 			</span>
 		</span>
 	);
@@ -93,12 +98,12 @@ function PaperPicker({
 	const name = useId();
 	return (
 		<fieldset>
-			<legend className="mb-2 text-sm font-semibold">Wrapping paper</legend>
+			<legend className="mb-2 font-semibold text-sm">Wrapping paper</legend>
 			<div className="flex flex-wrap gap-2">
 				{SANTA_PAPERS.map((paper) => (
 					<label
 						className={cn(
-							"has-focus-visible:ring-ring flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-2 text-xs transition-colors has-focus-visible:ring-2",
+							"flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-2 text-xs transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring",
 							value === paper ? "bg-brand/15 font-semibold" : "bg-tint"
 						)}
 						key={paper}
@@ -188,7 +193,7 @@ export function GiftBuilder({
 						{picked.length} of {SANTA_GIFT_MAX_ITEMS} picked
 					</p>
 				</div>
-				<p className="text-muted-foreground mb-3 text-sm">
+				<p className="mb-3 text-muted-foreground text-sm">
 					Only copies worth more than {minimum} each are listed. Favourited
 					items, gift cards, Titan+ passes, EXP packs and refund tickets cannot
 					be given.
@@ -196,11 +201,11 @@ export function GiftBuilder({
 				<QueryView
 					data={list.data}
 					empty={
-						<div className="bg-tint rounded-2xl p-5">
+						<div className="rounded-2xl bg-tint p-5">
 							<p className="font-semibold">
 								Nothing in your inventory can be given yet
 							</p>
-							<p className="text-muted-foreground mt-1 text-sm">
+							<p className="mt-1 text-muted-foreground text-sm">
 								A gift item must be worth more than {minimum} at the shop price.
 								Unfavourite an item to make it available, or get one from the
 								shop or the market.
@@ -239,7 +244,7 @@ export function GiftBuilder({
 										<button
 											aria-pressed={on}
 											className={cn(
-												"focus-visible:ring-ring relative w-full rounded-2xl p-1.5 text-left transition-colors outline-none focus-visible:ring-2",
+												"relative w-full rounded-2xl p-1.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
 												on ? "bg-brand/20" : "hover:bg-tint"
 											)}
 											onClick={() => toggle(item)}
@@ -247,7 +252,7 @@ export function GiftBuilder({
 										>
 											<GiftItem item={item} />
 											{on ? (
-												<span className="bg-brand text-brand-foreground absolute top-2.5 right-2.5 flex size-5 items-center justify-center rounded-full">
+												<span className="absolute top-2.5 right-2.5 flex size-5 items-center justify-center rounded-full bg-brand text-brand-foreground">
 													<CheckIcon aria-hidden="true" className="size-3.5" />
 												</span>
 											) : null}
@@ -281,7 +286,7 @@ export function GiftBuilder({
 				) : null}
 				<p
 					aria-live="polite"
-					className="text-warning mt-2 min-h-5 text-sm"
+					className="mt-2 min-h-5 text-sm text-warning"
 					role="status"
 				>
 					{hint}

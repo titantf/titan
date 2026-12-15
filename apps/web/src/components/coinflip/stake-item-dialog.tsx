@@ -8,8 +8,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
 	pickedItems,
 	StakeItemPicker,

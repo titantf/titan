@@ -47,6 +47,8 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `items.tradeLink` | [items](./api/items.md) | `sso` | yes |
 | `items.unequip` | [items](./api/items.md) | `settings` | no |
 | `items.unequipAll` | [items](./api/items.md) | `settings` | no |
+| `legend.killed` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
+| `legend.wave.lost` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `maps.kills` | [maps](./api/maps.md) | `progress` | no |
 | `maps.loaded` | [maps](./api/maps.md) | `progress` | no |
 | `maps.objective` | [maps](./api/maps.md) | `progress` | no |
@@ -154,7 +156,7 @@ Payload:
           },
           "key": {
             "type": "string",
-            "pattern": "^[a-z]+(?::[A-Za-z0-9_-]{1,64}){0,3}$"
+            "pattern": "^[a-z]+(:[A-Za-z0-9_-]{1,64}){0,3}$"
           }
         },
         "required": [

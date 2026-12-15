@@ -11,17 +11,16 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { formatUtcDateTime } from "@hype/db/lib/utc-week";
-import type { StaffActor } from "../admin/logs";
-import { logStaffAction } from "../admin/logs";
+import { logStaffAction, type StaffActor } from "../admin/logs";
 import { queueInGameBroadcast, rconSafe } from "../casino/common";
 import { isPlusActive } from "../core/badges";
 import { getServerCosts } from "../servers/costs";
 import { PROMOTION_FREE_TRIAL } from "./constants";
 import { CommerceError, isDuplicateKey, wrapError } from "./errors";
+import { plusLoyalty } from "./plus-loyalty";
 import { sortBy } from "./sort";
 import type { ClientSession, ObjectId } from "./types";
-import type { CommerceProfile } from "./users";
-import { getProfileByUserId, notify } from "./users";
+import { type CommerceProfile, getProfileByUserId, notify } from "./users";
 
 type Id = string | ObjectId;
 
@@ -115,10 +114,31 @@ export const notifyPlusRenewed = (
 ) =>
 	notify(
 		{
-			message: `Your Titan Plus subscription has been renewed. Your subscription will now end on ${formatEnd(until)}.`,
+			message: `Your Titan+ subscription has been renewed. Your subscription will now end on ${formatEnd(until)}.`,
 			payload: { plusUntil: until.toISOString() },
 			recipientId: userId,
-			title: "Welcome to Titan Plus",
+			title: "Welcome to Titan+",
+			type: "plus.renewed",
+		},
+		session
+	);
+
+/**
+ * "Titan Plus added" notification for free time from an event (an advent
+ * door, a challenge pack). `why` is one sentence saying where it came from.
+ */
+export const notifyPlusGift = (
+	userId: Id,
+	until: Date,
+	why: string,
+	session?: ClientSession | null
+) =>
+	notify(
+		{
+			message: `${why} Your Titan+ now ends on ${formatEnd(until)}.`,
+			payload: { plusUntil: until.toISOString() },
+			recipientId: userId,
+			title: "Titan+ added",
 			type: "plus.renewed",
 		},
 		session
@@ -207,19 +227,22 @@ export async function monthlyGoal(now = new Date()): Promise<MonthlyGoal> {
 
 export async function plusStatus(userId: Id) {
 	const profile = await getProfileByUserId(userId);
-	const [hadPlus, trial] = await Promise.all([
+	const until = profile.plusUntil ?? null;
+	const [hadPlus, trial, loyalty] = await Promise.all([
 		hasHadPlus(profile),
 		PromotionClaimModel.exists({
 			promotionId: PROMOTION_FREE_TRIAL,
 			userId,
 		}),
+		plusLoyalty(profile.userId, until),
 	]);
-	const until = profile.plusUntil ?? null;
 	return {
 		// The subscription itself: staff do not count (services/core/badges).
 		active: isPlusActive(until),
 		firstTimeOffer: !hadPlus,
 		lifetime: isLifetime(until),
+		/** Whole months with Titan+ (./plus-loyalty.ts). */
+		loyalty,
 		plusUntil: until ? until.toISOString() : null,
 		trialClaimed: Boolean(trial),
 	};

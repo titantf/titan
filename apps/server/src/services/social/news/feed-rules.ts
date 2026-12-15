@@ -3,14 +3,12 @@
 // address or name, a picture stored on the site. And the profile address
 // (slug) a new bot gets.
 import { feedUrlKey } from "@hype/contracts/news-text";
-import type { mongoose } from "@hype/db";
-import { NewsBotModel, NewsFeedModel } from "@hype/db";
+import { type mongoose, NewsBotModel, NewsFeedModel } from "@hype/db";
 import { escapeRegex } from "@hype/db/lib/text";
 
 import { SocialError } from "../errors";
 import { FeedFetchError } from "./errors";
-import type { FetchDeps } from "./fetch";
-import { defaultFetchDeps } from "./fetch";
+import { defaultFetchDeps, type FetchDeps } from "./fetch";
 import { fetchFeed } from "./ingest";
 import { parseHttpAddress } from "./net-guard";
 import type { ParsedFeed } from "./parse-feed";
@@ -74,9 +72,9 @@ export async function assertUnique(
 	}
 }
 
-const NON_WORD = /[^a-z0-9]+/gu;
-const EDGE_HYPHENS = /^-+|-+$/gu;
-const MARKS = /[̀-ͯ]/gu;
+const NON_WORD = /[^a-z0-9]+/g;
+const EDGE_HYPHENS = /^-+|-+$/g;
+const MARKS = /[̀-ͯ]/g;
 /** Longest base of a profile address; a number may follow. */
 const SLUG_BASE_MAX = 40;
 

@@ -3,8 +3,8 @@ import {
 	completeCommunityChallenge,
 	refreshCommunityChallenge,
 } from "../services/challenges/community";
-import type { Job } from "./types";
-import { defineJob } from "./types";
+import { ensureSeasonPack } from "../services/challenges/season-pack";
+import { defineJob, type Job } from "./types";
 
 /**
  * communitychallenge_refresh.php: starts the next weekly community challenge
@@ -40,7 +40,24 @@ const communityChallengeComplete = defineJob({
 	schedule: "*/10 * * * *",
 });
 
+/**
+ * Puts the seasonal challenge pack in place (Smissmas: all five pay a year
+ * of Titan Plus) once its season is on. A no-op once it exists.
+ */
+const ensureSeasonPackJob = defineJob({
+	name: "challenges-ensure-season-pack",
+	async run(ctx) {
+		const result = await ensureSeasonPack();
+		if (result.created || result.reason === "missing-modules") {
+			ctx.log("season pack", result);
+		}
+		return result;
+	},
+	schedule: "*/10 * * * *",
+});
+
 export const challengesJobs: Job[] = [
 	communityChallengeRefresh,
 	communityChallengeComplete,
+	ensureSeasonPackJob,
 ];

@@ -39,7 +39,7 @@ export function QuestRow({
 						</span>
 					) : null}
 				</p>
-				<span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
+				<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
 					{right}
 				</span>
 			</div>
@@ -58,6 +58,7 @@ export function QuestRow({
 	);
 }
 
+/** Quests without the viewer's progress (the pool): each shows its bare target. */
 export function UnknownProgressList({
 	quests,
 	words,
@@ -71,7 +72,7 @@ export function UnknownProgressList({
 				<QuestRow
 					key={q.id}
 					quest={q}
-					right={`?/${formatNumber(q.points)}`}
+					right={<span title="Target">{formatNumber(q.points)}</span>}
 					words={words}
 				/>
 			))}

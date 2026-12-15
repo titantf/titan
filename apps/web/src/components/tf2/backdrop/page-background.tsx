@@ -6,8 +6,8 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
-import type { Dim } from "./page-background-store";
-import { usePageBackground } from "./page-background-store";
+
+import { type Dim, usePageBackground } from "./page-background-store";
 
 /** How much of the page colour lies over the whole picture. */
 const VEIL: Readonly<Record<Dim, string>> = {
@@ -47,9 +47,9 @@ export function PageBackgroundLayer() {
 				src={url}
 				width={2560}
 			/>
-			<div className={cn("bg-background absolute inset-0", VEIL[dim])} />
+			<div className={cn("absolute inset-0 bg-background", VEIL[dim])} />
 			{/* Deeper towards the foot of the window, where long pages run on. */}
-			<div className="to-background/85 absolute inset-0 bg-linear-to-b from-transparent from-35%" />
+			<div className="absolute inset-0 bg-linear-to-b from-35% from-transparent to-background/85" />
 		</div>
 	);
 }

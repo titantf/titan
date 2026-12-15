@@ -5,8 +5,7 @@ import { afterEach, describe, expect, jest, test } from "bun:test";
 import { EventEmitter } from "node:events";
 
 import { loadConfig } from "../src/config";
-import type { SteamFactories } from "../src/steam";
-import { SteamBot } from "../src/steam";
+import { SteamBot, type SteamFactories } from "../src/steam";
 import { captureLogger } from "./fixtures";
 
 const KEY = {
@@ -63,11 +62,9 @@ class FakeManager extends EventEmitter {
 			cb(new Error("NoMatch"));
 		}
 	}
-	// biome-ignore lint/style/useThisInClassMethods: the fake must have every method of the client it stands in for
 	setCookies(_c: string[], cb: (err: Error | null) => void) {
 		cb(null);
 	}
-	// biome-ignore lint/style/useThisInClassMethods: the fake must have every method of the client it stands in for
 	shutdown() {
 		// no-op
 	}

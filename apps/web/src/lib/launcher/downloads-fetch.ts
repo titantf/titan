@@ -1,6 +1,7 @@
 /**
  * The one way the website reads a file from the downloads origin (the
- * launcher feed and the `.sha256` files beside the installers): a fixed URL
+ * launcher feed, the `.sha256` files beside the installers and the check
+ * that each installer answers): a fixed URL
  * the caller has already checked, no redirects, never Next's data cache, a
  * shared deadline and a byte cap on the body. Never throws: every failure is
  * a reason the caller drops the file for and logs.
@@ -85,7 +86,7 @@ export function logDetail(detail: string): string {
 		: `${chars.slice(0, LOG_DETAIL_MAX_CHARS - 1).join("")}…`;
 }
 
-const REDIRECT = /redirect/iu;
+const REDIRECT = /redirect/i;
 
 function errorCode(error: unknown): string {
 	if (!(error instanceof Error)) {
@@ -117,25 +118,46 @@ export function fetchErrorFailure(
 	return failure("network", causeCode || errorCode(error));
 }
 
+export interface DownloadRequest {
+	accept: string;
+	/** GET when left out. */
+	method?: "GET" | "HEAD";
+	/** A `Range` header value, such as `bytes=0-0`. */
+	range?: string;
+	signal: AbortSignal;
+}
+
 /**
- * GETs one file. Only a 200 is an answer: a 3xx (a fetcher that does not
- * refuse redirects itself), 404 and 410 and every other status are failures.
+ * Sends one request to the downloads origin with DOWNLOADS_FETCH_INIT. Only
+ * a rejection is a failure here; the caller judges the status.
  */
-export async function fetchDownload(
+export async function sendDownload(
 	fetcher: DownloadsFetch,
 	url: URL,
-	{ accept, signal }: { accept: string; signal: AbortSignal }
+	{ accept, method, range, signal }: DownloadRequest
 ): Promise<{ ok: true; response: Response } | Failure<FetchFailure>> {
-	let response: Response;
 	try {
-		response = await fetcher(url.href, {
+		const response = await fetcher(url.href, {
 			...DOWNLOADS_FETCH_INIT,
-			headers: { accept },
+			headers: range ? { accept, range } : { accept },
+			...(method ? { method } : {}),
 			signal,
 		});
+		return { ok: true, response };
 	} catch (error) {
 		return fetchErrorFailure(error);
 	}
+}
+
+/**
+ * Why an answer is not one the caller can use, or null when it is: a 3xx
+ * (a fetcher that does not refuse redirects itself), 404 and 410, and every
+ * status `isOk` refuses.
+ */
+export function answerFailure(
+	response: Response,
+	isOk: (status: number) => boolean
+): Failure<FetchFailure> | null {
 	const { status } = response;
 	if (
 		response.redirected ||
@@ -147,10 +169,23 @@ export async function fetchDownload(
 	if (status === 404 || status === 410) {
 		return failure("missing", `HTTP ${status}`);
 	}
-	if (status !== 200) {
-		return failure("http", `HTTP ${status}`);
+	return isOk(status) ? null : failure("http", `HTTP ${status}`);
+}
+
+/**
+ * GETs one file. Only a 200 is an answer: a 3xx, 404 and 410 and every
+ * other status are failures.
+ */
+export async function fetchDownload(
+	fetcher: DownloadsFetch,
+	url: URL,
+	{ accept, signal }: { accept: string; signal: AbortSignal }
+): Promise<{ ok: true; response: Response } | Failure<FetchFailure>> {
+	const sent = await sendDownload(fetcher, url, { accept, signal });
+	if (!sent.ok) {
+		return sent;
 	}
-	return { ok: true, response };
+	return answerFailure(sent.response, (status) => status === 200) ?? sent;
 }
 
 const declaredLength = (response: Response) => {

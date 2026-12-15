@@ -1,9 +1,50 @@
-// Shared email layout: a 600 px table with inline styles, the TITAN text mark
-// and Titan blue (#4bdeff, ink text on it, never white). No remote fonts,
-// images, tracking pixels or click tracking: every link is a plain https link
-// to the site. Every value that reaches the HTML goes through `esc`.
-import { escapeHtml } from "../../../lib/sanitize";
-import { absoluteSiteUrl } from "../../../lib/site";
+// Shared email layout (Designer 2, 12 Dec 2026, round 2): a white page (black
+// in dark mode) with a 600 px column, the real titan lockup, an optional hero
+// picture, a kicker pill, a big wide title, the blocks, a sign-off and a
+// footer that says why the mail came. No
+// tracking pixels or click tracking: every link is a plain https link to the
+// site. Every value that reaches the HTML goes through `esc`.
+import { type Block, paragraph } from "./blocks";
+import { QUALITY_DARK_CSS } from "./media";
+import {
+	COLORS,
+	DARK,
+	DISPLAY_FONT,
+	esc,
+	FONT_BASE,
+	LOCKUP,
+	linkUrl,
+	TEXT_FONT,
+	TONES,
+	type Tone,
+} from "./tokens";
+
+export {
+	type Block,
+	button,
+	codeBlock,
+	heading,
+	label,
+	list,
+	note,
+	paragraph,
+	rich,
+	type StatRow,
+	stats,
+	statTable,
+} from "./blocks";
+export {
+	bigNumber,
+	birthdayGift,
+	fromLine,
+	hero,
+	type ItemRow,
+	items,
+	productRow,
+	quote,
+	rankHero,
+} from "./media";
+export { COLORS, emailArt, esc, linkUrl, type Tone } from "./tokens";
 
 /** What the pipeline (core) passes to every template. */
 export interface EmailContext {
@@ -13,36 +54,11 @@ export interface EmailContext {
 	readonly unsubscribeUrl: string | null;
 }
 
-export const COLORS = {
-	brand: "#4bdeff",
-	brandInk: "#0f1720",
-	card: "#ffffff",
-	ink: "#1b2230",
-	line: "#e3e8ef",
-	muted: "#5b6676",
-	page: "#eef1f5",
-} as const;
-
-const FONT =
-	"-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
-
-export const esc = (value: unknown): string => escapeHtml(String(value ?? ""));
-
-const SAFE_URL = /^https?:\/\//iu;
-
-/** An absolute http(s) URL, or the site URL of a path. Anything else becomes the site root. */
-export function linkUrl(target: string): string {
-	if (SAFE_URL.test(target)) {
-		return target;
-	}
-	return absoluteSiteUrl(target.startsWith("/") ? target : "/");
-}
-
 /** Where players change what we send (the Settings email section). */
 export const EMAIL_SETTINGS_PATH = "/settings";
 
-const LINE_BREAKS = /[\r\n\t]+/gu;
-const SPACES = / {2,}/gu;
+const LINE_BREAKS = /[\r\n\t]+/g;
+const SPACES = / {2,}/g;
 const SUBJECT_MAX = 150;
 
 /** One header-safe line: no CR/LF (header injection), no runs of spaces, capped. */
@@ -98,113 +114,101 @@ export function formatDate(iso: string | Date, locale: string): string {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Blocks: each returns { html, text } so the text part never drifts.         */
-/* -------------------------------------------------------------------------- */
-
-export interface Block {
-	readonly html: string;
-	readonly text: string;
-}
-
-export const paragraph = (text: string): Block => ({
-	html: `<p style="margin:0 0 16px;font-size:16px;line-height:24px;color:${COLORS.ink};">${esc(text)}</p>`,
-	text,
-});
-
-export const note = (text: string): Block => ({
-	html: `<p style="margin:0 0 16px;font-size:14px;line-height:20px;color:${COLORS.muted};">${esc(text)}</p>`,
-	text,
-});
-
-export const heading = (text: string): Block => ({
-	html: `<h2 style="margin:24px 0 12px;font-size:18px;line-height:24px;font-weight:700;color:${COLORS.ink};">${esc(text)}</h2>`,
-	text: `\n${text.toUpperCase()}`,
-});
-
-/** A big code (verification): monospace, spaced, easy to copy. */
-export const codeBlock = (code: string): Block => ({
-	html: `<p style="margin:0 0 16px;padding:16px;border:1px solid ${COLORS.line};border-radius:8px;text-align:center;font-family:Menlo,Consolas,monospace;font-size:32px;line-height:40px;letter-spacing:8px;font-weight:700;color:${COLORS.ink};">${esc(code)}</p>`,
-	text: `    ${code}`,
-});
-
-export const button = (label: string, target: string): Block => {
-	const url = linkUrl(target);
-	return {
-		html: `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;"><tr><td style="border-radius:8px;background:${COLORS.brand};" class="t-btn"><a href="${esc(url)}" style="display:inline-block;padding:12px 20px;font-size:16px;line-height:20px;font-weight:700;color:${COLORS.brandInk};text-decoration:none;border-radius:8px;">${esc(label)}</a></td></tr></table>`,
-		text: `${label}: ${url}`,
-	};
-};
-
-export interface StatRow {
-	readonly hint?: string | null;
-	readonly label: string;
-	readonly value: string;
-}
-
-/** Label / value rows (recaps, receipts). */
-export function statTable(rows: readonly StatRow[]): Block {
-	if (rows.length === 0) {
-		return { html: "", text: "" };
-	}
-	const cells = rows
-		.map(
-			(row) =>
-				`<tr><td style="padding:10px 0;border-bottom:1px solid ${COLORS.line};font-size:15px;line-height:20px;color:${COLORS.muted};" class="t-muted t-line">${esc(row.label)}</td><td style="padding:10px 0;border-bottom:1px solid ${COLORS.line};font-size:15px;line-height:20px;font-weight:700;color:${COLORS.ink};text-align:right;" class="t-ink t-line">${esc(row.value)}${row.hint ? `<br><span style="font-size:13px;font-weight:400;color:${COLORS.muted};" class="t-muted">${esc(row.hint)}</span>` : ""}</td></tr>`
-		)
-		.join("");
-	return {
-		html: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;border-collapse:collapse;">${cells}</table>`,
-		text: rows
-			.map(
-				(row) =>
-					`- ${row.label}: ${row.value}${row.hint ? ` (${row.hint})` : ""}`
-			)
-			.join("\n"),
-	};
-}
-
-/* -------------------------------------------------------------------------- */
 /* Document                                                                   */
 /* -------------------------------------------------------------------------- */
+
+/** Who signs: player mail, ban and appeal mail, ticket replies. */
+export type SignOff = "servers" | "staff" | "support";
+
+const SIGN_OFF: Record<SignOff, { line: string; who: string }> = {
+	servers: { line: "See you on the servers,", who: "Titan" },
+	staff: { line: "", who: "Titan staff" },
+	support: { line: "", who: "Titan support" },
+};
 
 export interface LayoutInput {
 	readonly blocks: readonly Block[];
 	readonly ctx: EmailContext;
-	/** Category name in the unsubscribe line ("monthly recap emails"). Null = required mail. */
-	readonly optOutLabel: string | null;
+	/** A picture under the lockup (`hero` block), 24 px above the kicker. */
+	readonly hero?: Block | null;
+	/** The pill above the title. */
+	readonly kicker: { readonly label: string; readonly tone: Tone };
 	/** Hidden inbox preview line. */
 	readonly preheader: string;
+	/**
+	 * Why this kind of mail came, after "You get this because" ("recap emails
+	 * are on"). Null = required mail (no unsubscribe link).
+	 */
+	readonly reason: string | null;
+	/** Defaults to player mail ("Hey name," and "See you on the servers"). */
+	readonly signOff?: SignOff;
 	readonly subject: string;
 	readonly title: string;
 }
 
-/** Dark mode for clients that honour it (Apple Mail, some Outlook builds). */
-const DARK_CSS =
-	"@media (prefers-color-scheme: dark){.t-page{background:#0b0f14 !important}.t-card{background:#141a22 !important;border-color:#263040 !important}.t-ink,.t-card p,.t-card h1,.t-card h2{color:#e6edf5 !important}.t-muted{color:#9aa7b8 !important}.t-line{border-color:#263040 !important}.t-foot,.t-foot p{color:#9aa7b8 !important}.t-foot a{color:#4bdeff !important}}";
+/** Phone sizes and dark mode for clients that honour them (Apple Mail, iOS). */
+const CSS = `@font-face{font-family:'Hanken Grotesk';src:url('${FONT_BASE}/HankenGrotesk-Variable.woff2') format('woff2');font-weight:100 900;font-style:normal;}
+@font-face{font-family:'Mona Sans';src:url('${FONT_BASE}/MonaSans-Variable.woff2') format('woff2');font-weight:200 900;font-stretch:75% 125%;font-style:normal;}
+.t-dark-only{display:none;}
+@media (max-width:480px){.t-wrap{padding:28px 20px 40px !important;}.t-title{font-size:24px !important;line-height:28px !important;}.t-btnwrap{width:100% !important;}.t-btn a{display:block !important;}.t-stat{font-size:26px !important;line-height:30px !important;}.t-statcell{padding:14px 16px !important;}.t-gaprow{height:14px !important;}.t-pair,.t-pair>tbody,.t-pair>tbody>tr,.t-pair>tbody>tr>.t-statcell{display:block !important;width:100% !important;box-sizing:border-box !important;}.t-pair>tbody>tr>.t-gut{display:block !important;width:100% !important;height:14px !important;}}
+@media (prefers-color-scheme:dark){body,.t-page{background:${DARK.page} !important;}.t-ink{color:${DARK.ink} !important;}.t-body{color:${DARK.body} !important;}.t-muted{color:${DARK.muted} !important;}.t-surface{background:${DARK.surface} !important;}.t-foot a{color:${DARK.muted} !important;}.t-light-only{display:none !important;}.t-dark-only{display:inline-block !important;}${QUALITY_DARK_CSS}}`;
 
-function footer(ctx: EmailContext, optOutLabel: string | null): Block {
+/** Zero-width padding so the inbox preview stops after the preheader. */
+const PREHEADER_PAD = "&#8199;&#65279;&#847;".repeat(3);
+
+interface Footer {
+	readonly html: string;
+	readonly text: string[];
+}
+
+/** Footer reasons by kind of mail (round 2: each kind says its own). */
+export const REASONS = {
+	account: "account activity emails are on",
+	birthday: "you saved your birthday on titan.tf and recap emails are on",
+	news: "news emails are on",
+	recap: "recap emails are on",
+} as const;
+
+function footer(ctx: EmailContext, reason: string | null): Footer {
 	const settingsUrl = linkUrl(EMAIL_SETTINGS_PATH);
-	const link = (url: string, label: string) =>
-		`<a href="${esc(url)}" style="color:${COLORS.muted};text-decoration:underline;">${esc(label)}</a>`;
-	if (optOutLabel === null) {
-		const text =
-			"This is a required account email, sent to the address you confirmed on titan.tf.";
-		return {
-			html: `<p style="margin:0 0 8px;">${esc(text)}</p><p style="margin:0;">${link(settingsUrl, "Email settings")}</p>`,
-			text: `${text}\nEmail settings: ${settingsUrl}`,
-		};
-	}
-	const why = `You get this because ${optOutLabel} are on in your titan.tf email settings.`;
-	const unsubscribe = ctx.unsubscribeUrl
-		? {
-				html: `${link(ctx.unsubscribeUrl, `Unsubscribe from ${optOutLabel}`)} &middot; `,
-				text: `Unsubscribe from ${optOutLabel}: ${ctx.unsubscribeUrl}\n`,
-			}
-		: { html: "", text: "" };
+	const siteUrl = linkUrl("/");
+	const why = reason
+		? `You get this because ${reason}.`
+		: "This is a required account email, sent to the address you confirmed on titan.tf.";
+	const unsubscribe = reason ? ctx.unsubscribeUrl : null;
+	const link = (url: string, text: string) =>
+		`<a href="${esc(url)}" style="color:${COLORS.muted};text-decoration:underline;">${esc(text)}</a>`;
+	const links = [
+		unsubscribe ? link(unsubscribe, "Unsubscribe") : null,
+		link(settingsUrl, "Email settings"),
+		link(siteUrl, "titan.tf"),
+	].filter((l): l is string => l !== null);
 	return {
-		html: `<p style="margin:0 0 8px;">${esc(why)}</p><p style="margin:0;">${unsubscribe.html}${link(settingsUrl, "Email settings")}</p>`,
-		text: `${why}\n${unsubscribe.text}Email settings: ${settingsUrl}`,
+		html: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:48px 0 0;"><tr><td class="t-foot t-muted" style="font-family:${TEXT_FONT};font-size:12px;line-height:19px;color:${COLORS.muted};">
+<p style="margin:0 0 6px;">${esc(why)}</p>
+<p style="margin:0;">${links.join(" &nbsp;&middot;&nbsp; ")}</p>
+</td></tr></table>`,
+		text: [
+			why,
+			...(unsubscribe ? [`Unsubscribe: ${unsubscribe}`] : []),
+			`Email settings: ${settingsUrl}`,
+			"titan.tf",
+		],
 	};
+}
+
+function header(
+	kicker: LayoutInput["kicker"],
+	title: string,
+	picture: Block | null
+): string {
+	const tone = TONES[kicker.tone];
+	const pictureHtml = picture?.html ?? "";
+	const logo = (cls: string, src: string, extra: string) =>
+		`<img class="${cls}" src="${esc(src)}" width="116" height="41" alt="titan.tf" style="${extra}width:116px;height:41px;border:0;margin:0 0 0 -5px;">`;
+	return `<a href="${esc(linkUrl("/"))}" style="text-decoration:none;">${logo("t-light-only", LOCKUP.light, "display:inline-block;")}${logo("t-dark-only", LOCKUP.dark, "display:none;mso-hide:all;")}</a>${pictureHtml}
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:${pictureHtml ? 24 : 36}px 0 14px;"><tr><td bgcolor="${tone.bg}" style="background:${tone.bg};border-radius:999px;padding:5px 11px 4px;font-family:${DISPLAY_FONT};font-stretch:125%;font-size:11px;line-height:14px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:${tone.fg};">${esc(kicker.label)}</td></tr></table>
+<h1 class="t-ink t-title" style="margin:0 0 28px;font-family:${DISPLAY_FONT};font-stretch:125%;font-size:30px;line-height:34px;font-weight:800;letter-spacing:0.2px;text-transform:uppercase;color:${COLORS.ink};">${esc(title)}</h1>`;
 }
 
 /** The whole document (html + text) around a template's blocks. */
@@ -213,36 +217,34 @@ export function renderLayout(input: LayoutInput): {
 	subject: string;
 	text: string;
 } {
-	const { blocks, ctx, optOutLabel, preheader, title } = input;
-	const greeting = paragraph(ctx.name ? `Hi ${ctx.name},` : "Hi,");
-	const body = [greeting, ...blocks];
-	const foot = footer(ctx, optOutLabel);
-	const lang = esc(safeLocale(ctx.locale));
+	const { blocks, ctx, preheader, reason, title } = input;
+	const signOff = input.signOff ?? "servers";
+	const hi = signOff === "servers" ? "Hey" : "Hi";
+	const greeting = paragraph(ctx.name ? `${hi} ${ctx.name},` : `${hi},`);
+	const sign = SIGN_OFF[signOff];
+	const foot = footer(ctx, reason);
+	const subject = subjectLine(input.subject);
 	const html = `<!DOCTYPE html>
-<html lang="${lang}">
+<html lang="${esc(safeLocale(ctx.locale))}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
-<title>${esc(input.subject)}</title>
-<style>${DARK_CSS}</style>
+<title>${esc(subject)}</title>
+<style>${CSS}</style>
 </head>
-<body style="margin:0;padding:0;background:${COLORS.page};" class="t-page">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${COLORS.page};" class="t-page">
-<tr><td align="center" style="padding:24px 12px;">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;font-family:${FONT};">
-<tr><td style="padding:0 0 16px;">
-<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:${COLORS.brand};border-radius:6px;padding:6px 10px;font-family:${FONT};font-size:18px;line-height:20px;font-weight:800;letter-spacing:3px;color:${COLORS.brandInk};">TITAN</td></tr></table>
-</td></tr>
-<tr><td style="background:${COLORS.card};border:1px solid ${COLORS.line};border-radius:12px;padding:32px 28px;" class="t-card">
-<h1 style="margin:0 0 20px;font-size:24px;line-height:30px;font-weight:800;color:${COLORS.ink};">${esc(title)}</h1>
-${body.map((b) => b.html).join("\n")}
-</td></tr>
-<tr><td style="padding:20px 8px 0;font-size:13px;line-height:19px;color:${COLORS.muted};" class="t-foot">
+<body class="t-page" bgcolor="${COLORS.page}" style="margin:0;padding:0;background:${COLORS.page};-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}${PREHEADER_PAD}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="t-page" bgcolor="${COLORS.page}" style="background:${COLORS.page};">
+<tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="t-page" bgcolor="${COLORS.page}" style="width:100%;max-width:600px;background:${COLORS.page};">
+<tr><td class="t-wrap" style="padding:40px 40px 48px;">
+${header(input.kicker, title, input.hero?.html ? input.hero : null)}
+${greeting.html}
+${blocks.map((b) => b.html).join("\n")}
+<p class="t-body" style="margin:28px 0 0;font-family:${TEXT_FONT};font-size:16px;line-height:26px;color:${COLORS.body};">${sign.line ? `${esc(sign.line)}<br>` : ""}<strong class="t-ink" style="color:${COLORS.ink};">${esc(sign.who)}</strong></p>
 ${foot.html}
-<p style="margin:8px 0 0;">TITAN &middot; titan.tf</p>
 </td></tr>
 </table>
 </td></tr>
@@ -251,14 +253,20 @@ ${foot.html}
 </html>
 `;
 	const text = [
-		title,
+		title.toUpperCase(),
 		"",
-		...body.map((b) => b.text).filter((t) => t !== ""),
+		greeting.text,
+		"",
+		...blocks
+			.map((b) => b.text)
+			.filter((t) => t !== "")
+			.flatMap((t) => [t, ""]),
+		...(sign.line ? [sign.line] : []),
+		sign.who,
 		"",
 		"--",
-		foot.text,
-		"TITAN - titan.tf",
+		...foot.text,
 		"",
 	].join("\n");
-	return { html, subject: subjectLine(input.subject), text };
+	return { html, subject, text };
 }

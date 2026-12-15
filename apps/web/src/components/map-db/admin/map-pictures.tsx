@@ -1,7 +1,10 @@
 "use client";
 
-import type { MapAdminDetail, MapShotStatus } from "@hype/contracts/maps-admin";
-import { MAP_SHOTS_PATCH_MAX } from "@hype/contracts/maps-admin";
+import {
+	MAP_SHOTS_PATCH_MAX,
+	type MapAdminDetail,
+	type MapShotStatus,
+} from "@hype/contracts/maps-admin";
 import { Button } from "@hype/ui/components/button";
 import { CheckIcon, EyeOffIcon, RotateCcwIcon } from "lucide-react";
 import { useState } from "react";
@@ -51,11 +54,11 @@ export function MapPictures({
 			{groups.pending.length > 0 ? (
 				<section
 					aria-labelledby="map-db-review"
-					className="bg-brand/12 space-y-3 rounded-lg p-3"
+					className="space-y-3 rounded-lg bg-brand/12 p-3"
 				>
 					<div className="flex flex-wrap items-center justify-between gap-2">
 						<div>
-							<h4 className="text-sm font-semibold" id="map-db-review">
+							<h4 className="font-semibold text-sm" id="map-db-review">
 								To review: {groups.pending.length}
 							</h4>
 							<p className="text-muted-foreground text-xs">

@@ -1,4 +1,3 @@
-// biome-ignore-all lint/style/noExcessiveClassesPerFile: the batch endpoint's two DomainError subclasses live beside the validation that throws them
 // `POST /events:batch` (ARCHITECTURE.md §5.3): shell validation, install
 // binding, per-player groups (sequential inside a group, 4 groups at a time),
 // per-event outcomes in request order, plus hot values, revs and notices.
@@ -6,15 +5,13 @@
 import { randomUUID } from "node:crypto";
 import { DomainError } from "@hype/contracts/errors";
 import { GameInstallModel } from "@hype/db";
-import type {
-	BatchRequestShell,
-	BatchResponse,
-	EventResult,
-} from "@hype/game-contract";
 import {
+	type BatchRequestShell,
 	BatchRequestShellSchema,
+	type BatchResponse,
 	DEFAULT_TUNING,
 	EventEnvelopeSchema,
+	type EventResult,
 	LIMITS,
 	makeEventId,
 } from "@hype/game-contract";

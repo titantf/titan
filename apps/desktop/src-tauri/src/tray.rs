@@ -5,6 +5,7 @@ use tauri::image::Image;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Runtime};
 
+use crate::launcher::validate_address;
 use crate::settings::FavoriteServer;
 use crate::state::AppState;
 
@@ -45,12 +46,23 @@ pub fn show_main_window<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
+/// Favourites the tray can dial (at most 15). One saved under a name instead
+/// of an address is left out until the server list repairs it.
+fn quick_connect(favorites: &[FavoriteServer]) -> Vec<&FavoriteServer> {
+    favorites
+        .iter()
+        .filter(|f| validate_address(&f.address).is_ok())
+        .take(15)
+        .collect()
+}
+
 fn build_menu<R: Runtime>(app: &AppHandle<R>, favorites: &[FavoriteServer]) -> tauri::Result<Menu<R>> {
     let mut quick = SubmenuBuilder::new(app, "Quick connect");
+    let favorites = quick_connect(favorites);
     if favorites.is_empty() {
         quick = quick.item(&MenuItem::with_id(app, "none", "No favorites yet", false, None::<&str>)?);
     } else {
-        for fav in favorites.iter().take(15) {
+        for fav in favorites {
             let label = if fav.name.is_empty() { fav.address.clone() } else { format!("{} — {}", fav.name, fav.address) };
             quick = quick.item(&MenuItem::with_id(
                 app,
@@ -128,5 +140,25 @@ pub fn refresh(app: &AppHandle, favorites: &[FavoriteServer]) {
             }
         }
         Err(e) => log::warn!("tray menu build failed: {e}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quick_connect_leaves_out_names_saved_as_addresses() {
+        let fav = |address: &str| FavoriteServer {
+            address: address.into(),
+            name: "x".into(),
+            server_id: String::new(),
+        };
+        let list = vec![fav("titan.tf HK | MvM"), fav("20.205.106.123:27015")];
+        let quick = quick_connect(&list);
+        assert_eq!(quick.len(), 1);
+        assert_eq!(quick[0].address, "20.205.106.123:27015");
+        let many: Vec<_> = (1..=20).map(|i| fav(&format!("1.2.3.{i}:27015"))).collect();
+        assert_eq!(quick_connect(&many).len(), 15);
     }
 }

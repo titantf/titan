@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { ReportReviewPanel } from "@/components/support/report-review";
 import { load } from "@/components/support/server-api";
 import { SponsorshipReviewPanel } from "@/components/support/sponsorship-review";
 import { StaffDenied } from "@/components/support/staff-denied";
@@ -52,7 +53,12 @@ export default async function AdminTicketPage({
 								owner={res.data.ticket.owner.name}
 							/>
 						</div>
-					) : null}
+					) : (
+						<ReportReviewPanel
+							number={res.data.ticket.number}
+							owner={res.data.ticket.owner.name}
+						/>
+					)}
 					<TicketThreadView thread={res.data} />
 					<div className="mt-6">
 						<TicketReplyBox

@@ -1,17 +1,20 @@
 // Legacy: battlepass.php?campaign=<url> (level reward track + my level/swords).
-import type { Metadata } from "next";
-import Image from "next/image";
+import { searchWords } from "@hype/contracts/search-words";
+import type { Metadata, Route } from "next";
 import { notFound } from "next/navigation";
-
-import { BattlepassTrack } from "@/components/progression/battlepass";
-import { formatLongDate } from "@/components/progression/format";
+import { CampaignHero } from "@/components/battlepass/campaign-hero";
+import { countRewards } from "@/components/battlepass/campaign-look";
+import { CampaignPass } from "@/components/battlepass/campaign-pass";
+import { searchLevels } from "@/components/progression/battlepass-search";
 import type { BattlepassDetail } from "@/components/progression/types";
 import { BackLink } from "@/components/site/back-link";
+import { ListSearch } from "@/components/site/list-search";
+import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
 import { searchQueryOf } from "@/lib/search-query";
 
-const SLUG = /^[A-Za-z0-9-_]{1,64}$/u;
+const SLUG = /^[a-z0-9-_]{1,64}$/i;
 
 async function load(slug: string) {
 	if (!SLUG.test(slug)) {
@@ -43,36 +46,52 @@ export default async function BattlepassCampaignPage({
 	if (!detail) {
 		notFound();
 	}
-	const { campaign } = detail;
+	const { campaign, progress } = detail;
+	const query = searchQueryOf(search);
+	const words = searchWords(query);
+	const levels = searchLevels(detail.levels, query);
+	const path = `/battlepass/${campaign.slug}` as Route;
+	const reached = progress
+		? Math.min(Math.max(0, progress.level), detail.maxLevel)
+		: null;
 	return (
-		<PageContainer>
-			<BackLink className="mb-3" href="/battlepass">
-				All battle passes
-			</BackLink>
-			<div className="bg-muted relative mb-4 h-48 overflow-hidden rounded-xl border md:h-64">
-				{campaign.banner ? (
-					<Image
-						alt=""
-						className="object-cover"
-						fill
-						priority
-						sizes="(max-width: 1152px) 100vw, 1152px"
-						src={campaign.banner}
-						unoptimized
-					/>
-				) : null}
-				<div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-				<div className="absolute inset-x-0 bottom-0 p-5 text-white">
-					<h1 className="text-2xl font-semibold tracking-tight md:text-4xl">
-						{campaign.name}
-					</h1>
-					<p className="text-sm text-white/70">
-						{formatLongDate(campaign.startsAt)} to{" "}
-						{formatLongDate(campaign.endsAt)}
-					</p>
-				</div>
-			</div>
-			<BattlepassTrack detail={detail} query={searchQueryOf(search)} />
+		<PageContainer className="bpc-page">
+			<BackLink href="/battlepass">All battle passes</BackLink>
+			<CampaignHero
+				campaign={campaign}
+				maxLevel={detail.maxLevel}
+				now={Date.now()}
+				progress={progress}
+				rewardCount={countRewards(detail.levels)}
+			/>
+			{detail.levels.length > 0 ? (
+				<>
+					<div className="bpc-find">
+						<ListSearch
+							label="Search rewards"
+							placeholder="Search rewards by name, rarity or tier"
+						/>
+						<SearchSummary
+							clearHref={path}
+							count={levels.length}
+							noun={["tier", "tiers"]}
+							query={words.length > 0 ? query : ""}
+						/>
+					</div>
+					{levels.length === 0 ? (
+						<NoMatches clearHref={path} query={query} what="rewards" />
+					) : (
+						<CampaignPass
+							campaign={campaign}
+							// Remount on a new search so the pass opens on its best match.
+							key={query}
+							levels={levels}
+							maxLevel={detail.maxLevel}
+							reached={reached}
+						/>
+					)}
+				</>
+			) : null}
 		</PageContainer>
 	);
 }

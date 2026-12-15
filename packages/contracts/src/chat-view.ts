@@ -45,8 +45,8 @@ export function channelState(channel: ChatChannel): ChannelState {
 	return channel.connecting > 0 ? "filling" : "empty";
 }
 
-const ISO2_RE = /^[A-Za-z]{2}$/u;
-const MODE_RE = /^(?<mode>[a-z]+)_/iu;
+const ISO2_RE = /^[A-Za-z]{2}$/;
+const MODE_RE = /^([a-z]+)_/i;
 
 /** What a channel's round avatar shows. */
 export type ChannelMark =

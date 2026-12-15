@@ -6,18 +6,11 @@ import {
 } from "@hype/ui/components/card";
 import type { Route } from "next";
 import Link from "next/link";
-
-import { formatNumber } from "@/lib/format";
-
-import { AuthorAvatar, profileHref } from "./author";
+import { Num } from "@/components/core/num";
+import { PlayerLink } from "@/components/social/profile-hover";
+import { AuthorAvatar } from "./author";
+import { fmtDate } from "./content-cards";
 import type { HomePanel } from "./types";
-
-const fmtDate = (iso: string) =>
-	new Date(iso).toLocaleDateString("en-US", {
-		day: "numeric",
-		month: "short",
-		year: "numeric",
-	});
 
 /** Right column of the activity page (legacy api/home.html: news, online, stats). */
 export function HomeSidePanel({ data }: { data: HomePanel }) {
@@ -54,7 +47,7 @@ export function HomeSidePanel({ data }: { data: HomePanel }) {
 							{news.map((n) => (
 								<li key={n.id}>
 									<Link className="group block" href={n.href}>
-										<p className="truncate text-sm font-medium group-hover:underline">
+										<p className="truncate font-medium text-sm group-hover:underline">
 											{n.title}
 										</p>
 										<p className="text-muted-foreground text-xs">
@@ -72,8 +65,8 @@ export function HomeSidePanel({ data }: { data: HomePanel }) {
 				<CardHeader>
 					<CardTitle>
 						Online{" "}
-						<span className="text-muted-foreground font-mono">
-							{formatNumber(data.online.total)}
+						<span className="font-mono text-muted-foreground">
+							<Num value={data.online.total} />
 						</span>
 					</CardTitle>
 				</CardHeader>
@@ -85,15 +78,14 @@ export function HomeSidePanel({ data }: { data: HomePanel }) {
 					) : (
 						<div className="flex flex-wrap gap-1.5">
 							{data.online.users.map((u) => (
-								<Link
+								<PlayerLink
 									aria-label={u.name}
-									href={profileHref(u.steamId)}
 									key={u.id}
-									prefetch={false}
+									steamId={u.steamId}
 									title={u.name}
 								>
 									<AuthorAvatar author={u} size="sm" />
-								</Link>
+								</PlayerLink>
 							))}
 						</div>
 					)}
@@ -117,31 +109,31 @@ export function HomeSidePanel({ data }: { data: HomePanel }) {
 							<tr>
 								<td className="font-sans">Logged in</td>
 								<td className="text-right">
-									{formatNumber(data.stats.day.loggedIn)}
+									<Num value={data.stats.day.loggedIn} />
 								</td>
 								<td className="text-right">
-									{formatNumber(data.stats.week.loggedIn)}
+									<Num value={data.stats.week.loggedIn} />
 								</td>
 								<td className="text-right">
-									{formatNumber(data.stats.month.loggedIn)}
+									<Num value={data.stats.month.loggedIn} />
 								</td>
 							</tr>
 							<tr>
 								<td className="font-sans">New</td>
 								<td className="text-right">
-									{formatNumber(data.stats.day.new)}
+									<Num value={data.stats.day.new} />
 								</td>
 								<td className="text-right">
-									{formatNumber(data.stats.week.new)}
+									<Num value={data.stats.week.new} />
 								</td>
 								<td className="text-right">
-									{formatNumber(data.stats.month.new)}
+									<Num value={data.stats.month.new} />
 								</td>
 							</tr>
 						</tbody>
 					</table>
 					<Link
-						className="text-muted-foreground mt-2 block text-xs hover:underline"
+						className="mt-2 block text-muted-foreground text-xs hover:underline"
 						href="/stats"
 					>
 						More statistics →

@@ -125,13 +125,13 @@ describe("POST /users/:id/balance (spend path)", () => {
 
 	test("requires root and an Idempotency-Key", async () => {
 		const asAdmin = await call("POST", path(), {
-			body: { amount: 5, currency: "gems" },
+			body: { amount: 5, currency: "gems", note: "test grant" },
 			key: randomUUID(),
 			user: admin,
 		});
 		expect(asAdmin.status).toBe(403);
 		const noKey = await call("POST", path(), {
-			body: { amount: 5, currency: "gems" },
+			body: { amount: 5, currency: "gems", note: "test grant" },
 			user: root,
 		});
 		expect(noKey.status).toBe(400);
@@ -171,7 +171,7 @@ describe("POST /users/:id/balance (spend path)", () => {
 		const responses = await Promise.all(
 			Array.from({ length: 6 }, () =>
 				call("POST", path(), {
-					body: { amount: 7, currency: "tokens" },
+					body: { amount: 7, currency: "tokens", note: "test grant" },
 					key,
 					user: root,
 				})
@@ -194,7 +194,7 @@ describe("POST /users/:id/balance (spend path)", () => {
 		const responses = await Promise.all(
 			Array.from({ length: 5 }, () =>
 				call("POST", `/api/admin/users/${target.id}/balance`, {
-					body: { amount: -60, currency: "gems" },
+					body: { amount: -60, currency: "gems", note: "test debit" },
 					key: randomUUID(),
 					user: root,
 				})
@@ -205,10 +205,23 @@ describe("POST /users/:id/balance (spend path)", () => {
 		expect(p?.gems).toBe(40);
 	});
 
+	test("a reason is required", async () => {
+		const responses = await Promise.all(
+			[undefined, "", "  x "].map((note) =>
+				call("POST", path(), {
+					body: { amount: 5, currency: "gems", note },
+					key: randomUUID(),
+					user: root,
+				})
+			)
+		);
+		expect(responses.map((r) => r.status)).toEqual([400, 400, 400]);
+	});
+
 	test("service errors render in the standard shape", async () => {
 		const ghost = new mongoose.Types.ObjectId().toString();
 		const res = await call("POST", `/api/admin/users/${ghost}/balance`, {
-			body: { amount: 1, currency: "gems" },
+			body: { amount: 1, currency: "gems", note: "test grant" },
 			key: randomUUID(),
 			user: root,
 		});

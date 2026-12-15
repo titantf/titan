@@ -5,12 +5,12 @@ import { seedingTarget } from "@hype/contracts/servers";
 import { z } from "zod";
 
 const HOSTNAME_PREFIXES = [
-	/Titan\.TF.*[|-] /iu,
-	/Attack on Teufort Official Server.*[|-] /u,
-	/WINNER\.TF.*[|-] /u,
+	/Titan\.TF.*[|-] /i,
+	/Attack on Teufort Official Server.*[|-] /,
+	/WINNER\.TF.*[|-] /,
 ];
 // biome-ignore lint/suspicious/noControlCharactersInRegex: legacy stripped the \x01 SourceMod colour byte
-const HOSTNAME_STRIP = /[◄►✦\u0001]/gu;
+const HOSTNAME_STRIP = /[◄►✦\u0001]/g;
 
 /**
  * Legacy hostname cleanup: "| AOT" → "/ AOT", strip the network prefixes
@@ -27,13 +27,9 @@ export function cleanHostname(hostname: string): string {
 }
 
 /** ISO string of a date (or date string), null when absent. */
-export const isoOrNull = (
-	d: Date | string | null | undefined
-): string | null => (d ? new Date(d).toISOString() : null);
-
 const ucfirst = (s: string) => (s ? s[0]?.toUpperCase() + s.slice(1) : s);
 
-const TRAILING_SLASH_RE = /\/$/u;
+const TRAILING_SLASH_RE = /\/$/;
 
 /** A map's .bsp.bz2 on the servers' FastDL; null when no FastDL is set. */
 export const mapDownloadUrl = (
@@ -66,6 +62,7 @@ export const REGION_SLUGS = {
 	au: "AU",
 	br: "BR",
 	eu: "EU",
+	hk: "HK",
 	ru: "RU",
 	uk: "UK",
 	us: "US",
@@ -77,6 +74,7 @@ export const REGION_TITLES: Record<string, string> = {
 	AU: "Australia (Sydney)",
 	BR: "South America (Brazil)",
 	EU: "Europe",
+	HK: "Hong Kong",
 	RU: "Russia",
 	SEA: "Southeast Asia (Singapore)",
 	UK: "United Kingdom (London)",
@@ -118,7 +116,7 @@ export function startOfMonth(now = new Date()): Date {
 }
 
 /** `host[:port]` — what `steam://connect/` accepts (GameServer.alias / address). */
-export const CONNECT_TARGET_RE = /^[\w.-]+(?::\d{1,5})?$/u;
+export const CONNECT_TARGET_RE = /^[\w.-]+(:\d{1,5})?$/;
 
 /** Admin form field: the connect alias is a `host[:port]` or empty (→ address). */
 export const connectAliasSchema = z

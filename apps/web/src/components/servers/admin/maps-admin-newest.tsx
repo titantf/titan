@@ -112,7 +112,7 @@ export function NewestMaps() {
 						<TableBody>
 							{maps.data?.items.map((m) => (
 								<TableRow key={m.id}>
-									<TableCell className="pl-4 text-xs font-medium">
+									<TableCell className="pl-4 font-medium text-xs">
 										{m.map}
 									</TableCell>
 									<TableCell className="text-muted-foreground text-xs">

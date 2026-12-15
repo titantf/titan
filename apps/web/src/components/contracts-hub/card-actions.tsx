@@ -13,7 +13,7 @@ import { CheckIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/core/confirm-button";
-import { formatCredits } from "@/lib/format";
+import { Credits } from "@/components/core/num";
 
 import type { DisplayState } from "./hub-model";
 import { dropWords } from "./hub-words";
@@ -45,7 +45,9 @@ function DropAction({
 			</Button>
 			{words.canPay ? (
 				<ConfirmDialog
-					confirmLabel="Drop contract"
+					confirmLabel={
+						contract.kind === "challenge" ? "Drop pack" : "Drop contract"
+					}
 					description={words.description}
 					destructive
 					hold
@@ -61,10 +63,10 @@ function DropAction({
 							<DialogTitle>Not enough credits to drop {title}</DialogTitle>
 							<DialogDescription>
 								Dropping costs{" "}
-								{formatCredits(contract.dropFeeCents ?? 0, { unit: true })} and
-								you have {formatCredits(credits)}. The fee gets smaller as the
-								timer runs down. You can also finish the contract: it pays out
-								when you claim it.
+								<Credits cents={contract.dropFeeCents ?? 0} unit /> and you have{" "}
+								<Credits cents={credits} />. The fee gets smaller as the timer
+								runs down. You can also finish the contract: it pays out when
+								you claim it.
 							</DialogDescription>
 						</DialogHeader>
 						<DialogFooter>
@@ -91,7 +93,7 @@ function ReportAction({
 	const [open, setOpen] = useState(false);
 	if (contract.reportedByMe) {
 		return (
-			<span className="text-muted-foreground inline-flex h-7 items-center gap-1 px-2.5 text-xs">
+			<span className="inline-flex h-7 items-center gap-1 px-2.5 text-muted-foreground text-xs">
 				<CheckIcon aria-hidden="true" className="size-3.5" /> You reported this
 			</span>
 		);

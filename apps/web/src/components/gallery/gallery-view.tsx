@@ -8,14 +8,13 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import type { Route } from "next";
-import type { ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
-
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Num } from "@/components/core/num";
 import { PageContainer } from "@/components/site/page-header";
-import { countLabel, formatNumber } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 import { nearsEnd, scrollArea, viewTopOf } from "@/lib/scroll-area";
-import type { GalleryTab } from "./gallery-hero";
-import { GalleryHero } from "./gallery-hero";
+
+import { GalleryHero, type GalleryTab } from "./gallery-hero";
 import { GalleryToolbar } from "./gallery-toolbar";
 import { Lightbox } from "./lightbox";
 import { PhotoWall } from "./photo-wall";
@@ -208,11 +207,11 @@ export function GalleryView({
 						? groups.map((group, index) => (
 								<section aria-labelledby={`month-${group.key}`} key={group.key}>
 									<h2
-										className="font-display flex items-baseline gap-2 pb-2 text-xl font-extrabold uppercase"
+										className="flex items-baseline gap-2 pb-2 font-display font-extrabold text-xl uppercase"
 										id={`month-${group.key}`}
 									>
 										{group.label}
-										<span className="text-muted-foreground font-sans text-xs font-medium normal-case tabular-nums">
+										<span className="font-medium font-sans text-muted-foreground text-xs normal-case tabular-nums">
 											{countLabel(group.images.length, "picture")}
 										</span>
 									</h2>
@@ -227,7 +226,7 @@ export function GalleryView({
 				ref={sentinel}
 			>
 				<p className="text-muted-foreground text-sm tabular-nums">
-					Showing {formatNumber(shown.length)} of {formatNumber(totalInView)}
+					Showing <Num value={shown.length} /> of <Num value={totalInView} />
 					{year ? ` from ${year}` : ""}.
 				</p>
 				{more ? (

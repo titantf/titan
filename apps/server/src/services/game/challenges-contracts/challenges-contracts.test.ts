@@ -11,11 +11,6 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-	ChallengeCategoryModel,
-	ChallengeModel,
-	ChallengeRewardModel,
-	ChallengeSetModel,
-	ChallengeSetRewardModel,
 	CommunityChallengeContributionModel,
 	CommunityChallengeModel,
 	CommunityChallengeWeekModel,
@@ -35,7 +30,6 @@ import {
 
 import { createSimServer } from "../testing/sim";
 import { setBonusReached } from "./challenges";
-import type { Id } from "./challenges-contracts.fixtures";
 import {
 	A,
 	B,
@@ -50,7 +44,7 @@ import {
 	result,
 	resultOf,
 	sectionOf,
-	seedModules,
+	seedChallenges,
 	seedStore,
 	setupSuite,
 	suite,
@@ -60,54 +54,6 @@ import { foldPendingCommunityWeeks } from "./community-fold";
 setupSuite();
 
 /* ------------------------------- challenges -------------------------------- */
-
-async function seedChallenges(userId: Id, steamId: string) {
-	const store = await seedStore();
-	const modules = await seedModules();
-	const category = await ChallengeCategoryModel.create({
-		description: "Kill things",
-		name: "Combat",
-	});
-	const set = await ChallengeSetModel.create({
-		categoryId: category._id,
-		description: "Two challenges",
-		enabled: true,
-		name: "Starter Pack",
-		rewardRequirement: 0,
-		unlockAt: new Date(Date.now() - DAY),
-	});
-	const [c1, c2] = await ChallengeModel.insertMany([
-		{
-			lawModuleId: modules.kill,
-			name: "Alpha Kills",
-			parameters: "scout!SELF",
-			points: 10,
-			setId: set._id,
-			unlockAt: new Date(Date.now() - DAY),
-		},
-		{
-			lawModuleId: modules.damage,
-			name: "Beta Damage",
-			points: 1000,
-			setId: set._id,
-			unlockAt: new Date(Date.now() - DAY),
-		},
-	]);
-	await ChallengeRewardModel.create([
-		{ challengeId: c1?._id, itemId: store.get(2301), quantity: 5 },
-		{ challengeId: c1?._id, itemId: store.get(5000), quantity: 1 },
-	]);
-	await ChallengeSetRewardModel.create({
-		itemId: store.get(2303),
-		quantity: 25,
-		setId: set._id,
-	});
-	const [u1, u2] = await UserChallengeModel.insertMany([
-		{ challengeId: c1?._id, setId: set._id, steamId, userId },
-		{ challengeId: c2?._id, setId: set._id, steamId, userId },
-	]);
-	return { set, u1: String(u1?._id), u2: String(u2?._id) };
-}
 
 describe("challenges", () => {
 	test("section lists live challenges with module and filter, deterministic", async () => {

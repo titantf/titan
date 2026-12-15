@@ -3,11 +3,15 @@
 import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
 import { cn } from "cn";
 
-function HoverCard({ ...props }: PreviewCardPrimitive.Root.Props) {
+function HoverCard<Payload = unknown>({
+	...props
+}: PreviewCardPrimitive.Root.Props<Payload>) {
 	return <PreviewCardPrimitive.Root data-slot="hover-card" {...props} />;
 }
 
-function HoverCardTrigger({ ...props }: PreviewCardPrimitive.Trigger.Props) {
+function HoverCardTrigger<Payload = unknown>({
+	...props
+}: PreviewCardPrimitive.Trigger.Props<Payload>) {
 	return (
 		<PreviewCardPrimitive.Trigger data-slot="hover-card-trigger" {...props} />
 	);
@@ -47,4 +51,22 @@ function HoverCardContent({
 	);
 }
 
-export { HoverCard, HoverCardContent, HoverCardTrigger };
+/**
+ * A handle shares one hover card between many triggers anywhere on the page
+ * (each trigger passes its own payload): the item previews use one card for
+ * every item picture instead of one per picture.
+ */
+const createHoverCardHandle = PreviewCardPrimitive.createHandle;
+type HoverCardHandle<Payload> = PreviewCardPrimitive.Handle<Payload>;
+
+/** The parts, for a card that needs its own positioner or popup. */
+const HoverCardPrimitive = PreviewCardPrimitive;
+
+export {
+	createHoverCardHandle,
+	HoverCard,
+	HoverCardContent,
+	type HoverCardHandle,
+	HoverCardPrimitive,
+	HoverCardTrigger,
+};

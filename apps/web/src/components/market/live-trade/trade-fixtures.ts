@@ -1,12 +1,13 @@
 // Shared fixtures of the state machine tests: two small inventories and
 // helpers that apply an action or name the reason it was refused.
-import type {
-	TradeAction,
-	TradeContext,
-	TradeError,
-	TradeState,
+import {
+	applyTrade,
+	createTrade,
+	type TradeAction,
+	type TradeContext,
+	type TradeError,
+	type TradeState,
 } from "./trade-machine";
-import { applyTrade, createTrade } from "./trade-machine";
 
 export const T0 = 1_000_000;
 

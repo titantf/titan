@@ -3,12 +3,17 @@
 // loaded unpacked into Chromium.
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import type { Server } from "node:http";
-import { createServer } from "node:http";
+import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
-import type { BrowserContext, Worker } from "@playwright/test";
-import { chromium, expect, test } from "@playwright/test";
+
+import {
+	type BrowserContext,
+	chromium,
+	expect,
+	test,
+	type Worker,
+} from "@playwright/test";
 
 /** The few `chrome.*` calls evaluated in the extension's contexts. */
 declare const chrome: {

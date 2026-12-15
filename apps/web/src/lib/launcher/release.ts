@@ -2,11 +2,12 @@ import { cache } from "react";
 
 import { ENV } from "@/env";
 import { log } from "@/lib/evlog";
-import type { LauncherProblem } from "./load";
-import { launcherReleaseReader } from "./load";
+
+import { type LauncherProblem, launcherReleaseReader } from "./load";
 
 const ACTIONS: Record<LauncherProblem["source"], string> = {
 	feed: "launcher.feed_unavailable",
+	installer: "launcher.installer_unavailable",
 	sidecar: "launcher.sha256_unavailable",
 };
 

@@ -1,12 +1,11 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { DownloadIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { TitanMark } from "@/components/site/logo";
-import type { ColourKey } from "./data";
-import { COLOURS, ZIP, ZIP_SIZE } from "./data";
+
+import { COLOURS, type ColourKey } from "./data";
 
 /* ---------------------------------- hero ---------------------------------- */
 
@@ -61,7 +60,7 @@ export function Hero() {
 
 	return (
 		<section
-			aria-labelledby="brand-title"
+			aria-label="The sword in each brand colour"
 			className="relative isolate overflow-hidden rounded-3xl transition-[background-color,color] duration-500 ease-out"
 			style={{ backgroundColor: colour.hex, color: colour.ink }}
 		>
@@ -70,36 +69,11 @@ export function Hero() {
 
 			<div className="relative grid items-center gap-8 px-6 pt-8 pb-7 md:grid-cols-[1.15fr_1fr] md:gap-4 md:px-12 md:py-14">
 				<div className="order-2 space-y-5 md:order-1">
-					<p className="text-xs font-semibold tracking-[0.2em] uppercase opacity-75">
-						Press and creators
+					<p className="font-display font-extrabold text-[clamp(1.75rem,6vw,3rem)] uppercase leading-[0.92]">
+						{colour.name}
 					</p>
-					<h1
-						className="font-display text-[clamp(2.5rem,9vw,4.75rem)] leading-[0.88] font-extrabold uppercase"
-						id="brand-title"
-					>
-						titan.tf
-						<br />
-						brand kit
-					</h1>
-					<p className="max-w-md text-[16px] leading-relaxed opacity-85">
-						The sword, the colours and the type. Free to use in videos, streams,
-						fan art, server lists and press about Titan.
-					</p>
-					<div className="flex flex-wrap items-center gap-3">
-						<a
-							className="inline-flex h-11 items-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition-transform hover:-translate-y-px focus-visible:ring-3 focus-visible:ring-current/40 focus-visible:outline-none active:translate-y-px"
-							download
-							href={ZIP}
-							style={{ backgroundColor: colour.ink, color: colour.hex }}
-						>
-							<DownloadIcon aria-hidden="true" className="size-4" />
-							Download everything
-						</a>
-						<span className="text-sm opacity-70">ZIP, {ZIP_SIZE}</span>
-					</div>
-
-					<fieldset className="space-y-2 pt-2">
-						<legend className="mb-2 text-xs font-medium tracking-[0.16em] uppercase opacity-70">
+					<fieldset className="space-y-2">
+						<legend className="mb-2 font-medium text-xs uppercase tracking-[0.16em] opacity-70">
 							Try it on
 						</legend>
 						<div className="flex flex-wrap gap-2">
@@ -110,7 +84,7 @@ export function Hero() {
 									<button
 										aria-pressed={on}
 										className={cn(
-											"flex h-8 items-center gap-2 rounded-full pr-3 pl-1 text-xs font-medium transition-colors focus-visible:ring-3 focus-visible:ring-current/40 focus-visible:outline-none",
+											"flex h-8 items-center gap-2 rounded-full pr-3 pl-1 font-medium text-xs transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-current/40",
 											on ? "bg-current/20" : "bg-current/8 hover:bg-current/14"
 										)}
 										key={k}

@@ -58,7 +58,7 @@ export function AdminTable({
 					) : (
 						<TableRow>
 							<TableCell
-								className="text-muted-foreground py-8 text-center"
+								className="py-8 text-center text-muted-foreground"
 								colSpan={columns.length}
 							>
 								{empty}

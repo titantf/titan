@@ -62,7 +62,7 @@ export default async function MyServersPage() {
 						<EmptyDescription>
 							Only servers that completed setup appear here. Track new orders in{" "}
 							<Link className="underline" href="/startups/billing">
-								billing
+								server invoices
 							</Link>
 							.
 						</EmptyDescription>

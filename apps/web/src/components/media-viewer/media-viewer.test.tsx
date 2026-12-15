@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { DownloadPreview } from "../downloads/download-preview";
+import { DownloadArt } from "../downloads/download-art";
 import { SpoilerHtml } from "../site/spoiler-html";
 import { SubmissionImages } from "../workshop/submission-images";
 import {
@@ -15,7 +15,7 @@ import {
 	viewerCount,
 } from "./media-viewer";
 
-const TRIGGER = /<button[^>]*aria-haspopup="dialog"/gu;
+const TRIGGER = /<button[^>]*aria-haspopup="dialog"/g;
 
 describe("viewer text", () => {
 	test("counts as 3 of 12", () => {
@@ -85,15 +85,20 @@ describe("pictures wired to the viewer", () => {
 		expect(html).toContain('aria-label="Open screenshot"');
 	});
 
-	test("a download preview opens the viewer", () => {
+	test("a download's collage opens the viewer, at most five tiles", () => {
+		const art = Array.from({ length: 7 }, (_, i) => ({
+			alt: `Shot ${i + 1}`,
+			height: 900,
+			src: `/shot-${i + 1}.webp`,
+			width: 1600,
+		}));
 		const html = renderToStaticMarkup(
-			<DownloadPreview
-				name="Hype HUD"
-				preview={{ src: "/hud.png", width: 640, height: 360, alt: "The HUD" }}
-			/>
+			<DownloadArt art={art} name="Hype HUD" />
 		);
-		expect(html.match(TRIGGER)?.length).toBe(1);
-		expect(html).toContain('aria-label="Open the Hype HUD preview"');
+		expect(html.match(TRIGGER)?.length).toBe(5);
+		expect(html).toContain('aria-label="Open Shot 1"');
+		expect(html).not.toContain('aria-label="Open Shot 6"');
+		expect(html).toContain("+2");
 	});
 
 	test("post HTML keeps its markup and gains the zoom styles", () => {

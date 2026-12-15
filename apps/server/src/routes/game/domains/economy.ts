@@ -24,10 +24,14 @@ import {
 	odditySpawns,
 	rollFaucet,
 } from "../../../services/game/economy/reads";
-import type { GameEnv } from "../auth";
-import { gameServer, perServerLimit, requireCapability } from "../auth";
+import {
+	type GameEnv,
+	gameServer,
+	perServerLimit,
+	requireCapability,
+} from "../auth";
 
-const MAP_RE = /^[A-Za-z0-9_.-]{1,128}$/u;
+const MAP_RE = /^[A-Za-z0-9_.-]{1,128}$/;
 
 export const economyGameRoutes = new Hono<GameEnv>()
 	.get(

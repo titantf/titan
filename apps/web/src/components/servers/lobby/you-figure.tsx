@@ -12,8 +12,12 @@ import { CLASS_NAME, TeamToggle } from "@/components/worn-look/worn-look-stage";
 import type { TfClass } from "@/lib/class-avatar";
 
 import { ClassIcon, PlusBadge } from "../player-faces";
-import type { LobbyLook, LobbyTeam } from "./lobby-look";
-import { lobbyModels, stepClass } from "./lobby-look";
+import {
+	type LobbyLook,
+	type LobbyTeam,
+	lobbyModels,
+	stepClass,
+} from "./lobby-look";
 
 /** The signed-in player as the lobby shows them. */
 export interface LobbyMe {
@@ -33,7 +37,7 @@ function Nameplate({ me }: { me: LobbyMe }) {
 		<p className="flex flex-wrap items-center justify-center gap-2">
 			<LevelBadge kind="career" level={me.level} size={30} />
 			<PlayerName
-				className="font-display text-3xl leading-none font-extrabold uppercase md:text-4xl"
+				className="font-display font-extrabold text-3xl uppercase leading-none md:text-4xl"
 				flair={mine.data?.equipped}
 				nameColor={me.nameColor}
 				steamId={me.steamId}

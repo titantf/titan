@@ -16,6 +16,7 @@ import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Credits, Num } from "@/components/core/num";
 import { MARKET_KEY } from "@/components/market/use-market-action";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
@@ -31,8 +32,8 @@ import { toastError } from "../use-api-error";
 import { SendItems } from "./send-items";
 import type { GiftSetting } from "./types";
 
-const SECRET_ONLY = /^[0-9a-zA-Z]{6,64}$/u;
-const DIGITS = /^\d+$/u;
+const SECRET_ONLY = /^[0-9a-zA-Z]{6,64}$/;
+const DIGITS = /^\d+$/;
 
 /** The secret of a pasted Titan trade link (or the bare secret itself). */
 export function tradeSecretOf(input: string): string {
@@ -220,9 +221,9 @@ export function SendDialog({
 					</DialogHeader>
 
 					<div className="space-y-1.5">
-						<p className="text-sm font-medium">To</p>
+						<p className="font-medium text-sm">To</p>
 						<div
-							className="focus-visible:ring-ring rounded-lg outline-none focus-visible:ring-2"
+							className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
 							id={IDS.recipient}
 							tabIndex={-1}
 						>
@@ -294,7 +295,7 @@ export function SendDialog({
 							/>
 							{form.error(IDS.credits)}
 							<p className="text-muted-foreground text-xs tabular-nums">
-								You have {formatCredits(balance?.credits ?? 0)}
+								You have <Credits cents={balance?.credits ?? 0} />
 							</p>
 						</div>
 						<div className="space-y-1.5">
@@ -313,7 +314,7 @@ export function SendDialog({
 							/>
 							{form.error(IDS.gems)}
 							<p className="text-muted-foreground text-xs tabular-nums">
-								You have {formatNumber(balance?.gems ?? 0)} gems
+								You have <Num value={balance?.gems ?? 0} /> gems
 							</p>
 						</div>
 					</div>

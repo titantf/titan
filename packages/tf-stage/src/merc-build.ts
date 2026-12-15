@@ -4,19 +4,31 @@
 
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import type { Dressed, StageItem } from "./dress";
-import { ITEM_MARK, noteRestPose, putOn } from "./dress";
-import type { GazeRig } from "./head-turn";
-import { measureGazeRig } from "./head-turn";
+
+import {
+	type Dressed,
+	HELD_MARK,
+	ITEM_MARK,
+	noteRestPose,
+	putOn,
+	type StageItem,
+} from "./dress";
+import { type GazeRig, measureGazeRig } from "./head-turn";
 import type { StageKit } from "./kit";
 import { tameMetal } from "./materials";
-import type { Breath, Stances } from "./stance";
-import { applyStance, breathing, stanceFor } from "./stance";
+import {
+	applyStance,
+	type Breath,
+	breathing,
+	type Stances,
+	stanceFor,
+} from "./stance";
 import type { TeamSkin } from "./team-skins";
 import { drawnBounds, eachBone, eachMesh } from "./tree";
 
 /** A clip of the class model, or a stand pose by weapon slot (primary,
- * secondary, melee, item1, pda, building...). */
+ * secondary, melee, item1, pda, building...). A slot the class has no pose
+ * for plays the idle clip with the held weapon put away. */
 export type MercPose = "idle" | "proud" | (string & {});
 
 const CLIPS = new Set(["idle", "proud"]);
@@ -73,6 +85,15 @@ function noteBones(root: Three.Object3D) {
 			bone.quaternion.copy(quaternion);
 		}
 	};
+}
+
+/** Shows or puts away the weapon in the merc's hands. */
+function showHeld(root: Three.Object3D, show: boolean) {
+	eachMesh(root, (mesh) => {
+		if (mesh.userData[HELD_MARK]) {
+			mesh.visible = show;
+		}
+	});
 }
 
 /** Bounds of the body as posed now, and of everything shown. */
@@ -138,8 +159,14 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			mixer = null;
 			breath = null;
 			restore();
+			const clipPose = CLIPS.has(pose);
 			const stance =
-				CLIPS.has(pose) || !stances ? undefined : stanceFor(stances, pose);
+				clipPose || !stances ? undefined : stanceFor(stances, pose);
+			// A weapon slot with no stand pose of its own (the poses failed to
+			// load, or the class has none for it): the merc plays his idle
+			// with the weapon put away, never holding it in another slot's
+			// pose. A clip asked for by name keeps what he holds.
+			showHeld(root, clipPose || stance !== undefined);
 			if (stance) {
 				breath = breathing(THREE, applyStance(root, stance));
 			} else {

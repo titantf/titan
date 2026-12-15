@@ -8,7 +8,12 @@ import {
 	GUILD_MAX_SEATS,
 } from "@hype/contracts/guilds-rules";
 
-import { GuildMemberModel, GuildModel, GuildPendingModel } from "./guilds";
+import {
+	GuildInviteLogModel,
+	GuildMemberModel,
+	GuildModel,
+	GuildPendingModel,
+} from "./guilds";
 
 type IndexSpec = [Record<string, unknown>, Record<string, unknown>];
 
@@ -28,6 +33,33 @@ describe("guild models", () => {
 		expect(
 			uniqueKeys(GuildPendingModel.schema.indexes() as IndexSpec[])
 		).toContain("guildId,userId");
+	});
+
+	test("look-alike keys are unique, partial so rows from before them still index", () => {
+		const indexes = GuildModel.schema.indexes() as IndexSpec[];
+		expect(uniqueKeys(indexes)).toEqual(
+			expect.arrayContaining(["nameLookKey", "tagLookKey"])
+		);
+		for (const field of ["nameLookKey", "tagLookKey"]) {
+			const spec = indexes.find(([fields]) => Object.keys(fields)[0] === field);
+			expect(spec?.[1].partialFilterExpression).toEqual({
+				[field]: { $type: "string" },
+			});
+		}
+	});
+
+	test("invite log rows expire through a TTL index", () => {
+		const ttl = (GuildInviteLogModel.schema.indexes() as IndexSpec[]).find(
+			([fields]) => Object.keys(fields).join(",") === "expiresAt"
+		);
+		expect(ttl?.[1].expireAfterSeconds).toBe(0);
+		const bad = new GuildInviteLogModel({
+			expiresAt: new Date(),
+			guildId: "0123456789abcdef01234567",
+			kind: "spam",
+			userId: "0123456789abcdef01234568",
+		});
+		expect(Object.keys(bad.validateSync()?.errors ?? {})).toEqual(["kind"]);
 	});
 
 	test("pending rows expire through a TTL index", () => {

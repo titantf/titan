@@ -11,8 +11,7 @@ import { createCardDelivery } from "./cards/deliver";
 import { createCardRenderer } from "./cards/render";
 import { createCommands } from "./commands";
 import { ConfigError, loadConfig } from "./config";
-import type { Log } from "./server";
-import { createHandler, MAX_BODY_BYTES } from "./server";
+import { createHandler, type Log, MAX_BODY_BYTES } from "./server";
 
 const log: Log = (level, msg, fields = {}) => {
 	const line = JSON.stringify({

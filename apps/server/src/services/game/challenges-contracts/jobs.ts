@@ -1,6 +1,5 @@
 // Game domain: challenges-contracts. Scheduled jobs (aggregated by apps/server/src/jobs/pkg-game.ts).
-import type { Job } from "../../../jobs/types";
-import { defineJob } from "../../../jobs/types";
+import { defineJob, type Job } from "../../../jobs/types";
 import { foldPendingCommunityWeeks } from "./community-fold";
 import { sweepOverdueContracts } from "./contract-sweep";
 

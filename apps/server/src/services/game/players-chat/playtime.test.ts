@@ -13,10 +13,8 @@ import {
 } from "@hype/db";
 
 import type { App } from "../../../app";
-import type { SimServer } from "../testing/sim";
-import { createSimServer } from "../testing/sim";
-import type { PlaytimeSeconds } from "./index";
-import { onPlaytime } from "./index";
+import { createSimServer, type SimServer } from "../testing/sim";
+import { onPlaytime, type PlaytimeSeconds } from "./index";
 import {
 	A,
 	allResultsOf,

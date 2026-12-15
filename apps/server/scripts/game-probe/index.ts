@@ -39,9 +39,14 @@ import { join } from "node:path";
 
 import { createDb, GameEventModel, GameServerModel, mongoose } from "@hype/db";
 
-import { rotateServerToken } from "../../src/services/servers/game";
-import type { BatchResponse, Envelope, EventResult, Probe, Rng } from "./lib";
 import {
+	rotateServerToken,
+	SERVER_TOKEN_CACHE_MS,
+} from "../../src/services/servers/game";
+import {
+	type BatchResponse,
+	type Envelope,
+	type EventResult,
 	freshSteamId,
 	http,
 	Install,
@@ -51,7 +56,9 @@ import {
 	nestedJsonText,
 	nestedObject,
 	nextIp,
+	type Probe,
 	Recorder,
+	type Rng,
 	randomJson,
 	sleep,
 	TERMINAL,
@@ -77,16 +84,16 @@ const SERVER_DIR = join(import.meta.dir, "..", "..");
 const REPO = join(SERVER_DIR, "..", "..");
 const BASE = "/api/game/v1";
 
-if (!/test/iu.test(new URL(DB_URL).pathname)) {
+if (!/test/i.test(new URL(DB_URL).pathname)) {
 	throw new Error("PROBE_DATABASE_URL must name a *test* database");
 }
 
-const VMRSS_RE = /VmRSS:\s+(?<rssKb>\d+)/u;
-const QUERY_RE = /\?.*$/u;
-const TRAILING_STAR_RE = /\*$/u;
+const VMRSS_RE = /VmRSS:\s+(\d+)/;
+const QUERY_RE = /\?.*$/;
+const TRAILING_STAR_RE = /\*$/;
 /** Relative paths in docs/game that are not /api/game/v1 routes. */
-const ELSEWHERE_RE = /^GET \/(?:healthz|rank)$/u;
-const NON_SERVER_RE = /\/(?:admin|public)\//u;
+const ELSEWHERE_RE = /^GET \/(healthz|rank)$/;
+const NON_SERVER_RE = /\/(admin|public)\//;
 
 const rng = makeRng(SEED);
 const rec = new Recorder();
@@ -269,15 +276,15 @@ const docs: Prop = async () => {
 		}
 		for (const m of Object.keys(ops)) {
 			live.add(
-				`${m.toUpperCase()} ${path.slice(BASE.length).replace(/\{(?<param>\w+)\}/gu, ":$1")}`
+				`${m.toUpperCase()} ${path.slice(BASE.length).replace(/\{(\w+)\}/g, ":$1")}`
 			);
 		}
 	}
 	const norm = (p: string) =>
 		p
 			.replace(QUERY_RE, "")
-			.replace(/:steamId64|:id(?=\/|$)/gu, ":param")
-			.replace(/:[A-Za-z]+/gu, ":param")
+			.replace(/:steamId64|:id(?=\/|$)/g, ":param")
+			.replace(/:[A-Za-z]+/g, ":param")
 			.replace(TRAILING_STAR_RE, "");
 	const docFiles = [
 		join(REPO, "docs/game/API.md"),
@@ -290,7 +297,7 @@ const docs: Prop = async () => {
 	for (const f of docFiles) {
 		const text = readFileSync(f, "utf8");
 		for (const m of text.matchAll(
-			/`(?<method>GET|POST|PUT|PATCH|DELETE) (?<path>\/[^`\s]*)`/gu
+			/`(GET|POST|PUT|PATCH|DELETE) (\/[^`\s]*)`/g
 		)) {
 			let path = m[2] as string;
 			if (path.startsWith(BASE)) {
@@ -362,7 +369,7 @@ async function serverRoutes(): Promise<{ method: string; path: string }[]> {
 				method: m.toUpperCase(),
 				path: path
 					.replace("{steamId64}", "76561198000000002")
-					.replace(/\{[^}]+\}/gu, "65f1c0ffee0000000000abcd"),
+					.replace(/\{[^}]+\}/g, "65f1c0ffee0000000000abcd"),
 			});
 		}
 	}
@@ -517,6 +524,8 @@ const rotation: Prop = async () => {
 		{ _id: s.id },
 		{ $set: { previousKeyExpiresAt: new Date(Date.now() - 1000) } }
 	);
+	// Out-of-band row change: wait out the API's token cache.
+	await sleep(SERVER_TOKEN_CACHE_MS + 250);
 	const c = await ping(old);
 	rec.check(
 		"rotation",
@@ -544,6 +553,7 @@ const rotation: Prop = async () => {
 		{ _id: s.id },
 		{ $set: { suspendedAt: new Date() } }
 	);
+	await sleep(SERVER_TOKEN_CACHE_MS + 250);
 	const susp = await Promise.all([
 		ping(t3),
 		http(probe, "rotation", "POST", `${BASE}/heartbeat`, {
@@ -891,7 +901,6 @@ const envelope: Prop = async () => {
 			continue;
 		}
 		const secondResults = second.body.results;
-		// biome-ignore lint/suspicious/noLoopFunc: forEach runs synchronously inside this iteration
 		first.body.results.forEach((r, i) => {
 			const again = secondResults[i];
 			const stored =

@@ -31,7 +31,7 @@ const TEAM_WALL: Choice = {
 const CHOICES: Choice[] = [TEAM_WALL, ...BACKDROPS];
 
 /**
- * The backdrop picker (Settings and the Wardrobe): the player's own saved
+ * The backdrop picker (Settings and the Loadout's Cosmetics): the player's own saved
  * look on every backdrop, a large try-on with the two places other players
  * see it, and one button to wear it. `owned` and `worn` come from the Flair
  * loadout; `onWear` saves the choice (null takes the backdrop off).
@@ -77,11 +77,11 @@ export function BackdropPicker({
 						team={team}
 					/>
 					<div className="min-w-0 space-y-1.5">
-						<p className="font-display text-xl leading-tight font-bold">
+						<p className="font-bold font-display text-xl leading-tight">
 							{choice.name}
 						</p>
 						{choice.quality ? (
-							<p className="flex items-center gap-1.5 text-xs font-semibold">
+							<p className="flex items-center gap-1.5 font-semibold text-xs">
 								<span
 									aria-hidden="true"
 									className="size-2 rounded-full"
@@ -89,13 +89,13 @@ export function BackdropPicker({
 								/>
 								{choice.quality}
 								{choice.animated ? (
-									<span className="text-muted-foreground font-medium">
+									<span className="font-medium text-muted-foreground">
 										Moves
 									</span>
 								) : null}
 							</p>
 						) : (
-							<p className="text-muted-foreground text-xs font-semibold">
+							<p className="font-semibold text-muted-foreground text-xs">
 								Free
 							</p>
 						)}
@@ -110,15 +110,15 @@ export function BackdropPicker({
 					wearing={wearing === choice.id}
 				/>
 
-				<div className="bg-muted/60 space-y-2 rounded-xl p-3">
-					<p className="text-muted-foreground text-xs font-medium">
+				<div className="space-y-2 rounded-xl bg-muted/60 p-3">
+					<p className="font-medium text-muted-foreground text-xs">
 						How others see you
 					</p>
 					<div
 						className="flex items-center gap-2.5 text-sm"
 						data-flair-context="list"
 					>
-						<span className="text-muted-foreground w-4 text-center font-semibold tabular-nums">
+						<span className="w-4 text-center font-semibold text-muted-foreground tabular-nums">
 							1
 						</span>
 						<WornAvatar
@@ -168,10 +168,10 @@ export function BackdropPicker({
 							<span
 								className={cn(
 									"relative block rounded-[20%] p-1 transition-shadow",
-									"group-focus-visible/tile:ring-ring group-focus-visible/tile:ring-2",
+									"group-focus-visible/tile:ring-2 group-focus-visible/tile:ring-ring",
 									picked === c.id
-										? "ring-foreground ring-2"
-										: "ring-border group-hover/tile:ring-foreground/40 ring-1"
+										? "ring-2 ring-foreground"
+										: "ring-1 ring-border group-hover/tile:ring-foreground/40"
 								)}
 							>
 								<WornAvatar
@@ -183,12 +183,12 @@ export function BackdropPicker({
 									team={team}
 								/>
 								{wearing === c.id ? (
-									<span className="bg-foreground text-background absolute top-2 right-2 grid size-5 place-items-center rounded-full">
+									<span className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-foreground text-background">
 										<CheckIcon aria-hidden="true" className="size-3.5" />
 									</span>
 								) : null}
 								{has(c.id) ? null : (
-									<span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+									<span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-1.5 py-0.5 font-semibold text-[11px] text-white">
 										<LockIcon aria-hidden="true" className="size-3" />
 										{BACKDROP_HOURS} h
 									</span>
@@ -202,7 +202,7 @@ export function BackdropPicker({
 										style={{ background: qualityColor(c.quality) }}
 									/>
 								) : null}
-								<span className="truncate text-[13px] font-medium">
+								<span className="truncate font-medium text-[13px]">
 									{c.name}
 								</span>
 							</span>
@@ -252,12 +252,12 @@ function PickerAction({
 			<Button
 				className="w-full"
 				nativeButton={false}
-				render={<Link href="/wardrobe" />}
+				render={<Link href="/loadout?tab=cosmetics" />}
 				size="lg"
 			>
-				Get it in the Wardrobe
+				Get it in Cosmetics
 			</Button>
-			<p className="text-muted-foreground text-center text-xs">
+			<p className="text-center text-muted-foreground text-xs">
 				{BACKDROP_HOURS} hours of play
 			</p>
 		</div>

@@ -5,7 +5,7 @@
 //   prices it (sale + bulk discount), debits, grants and bumps `sold`;
 // - `store.cart.add`: add one unit to the website cart (commerce `addToCart`);
 // - `store.use` (imm): use a miscellaneous item (chests, fragments, gift cards,
-//   Titan+ gift, EXP packs, refund, mystery bundle, backpack expander, quest
+//   Titan+ gift, EXP packs, refund, mystery bundle, Shelf Expander, quest
 //   alter); the server consumes the unit and applies the effect;
 // - `store.consume` (imm): use one equipped consumable; the server removes one
 //   unit (auto-unequip honours `reloadConsumable`) and grants the consumable's
@@ -40,7 +40,7 @@ export const storeDomain = "store" as const;
 /** `itemRef`: StoreItem `_id` (24 hex) or legacy `item_id` (digits). */
 export const ItemRef = z
 	.string()
-	.regex(/^(?:[a-f0-9]{24}|\d{1,10})$/iu, "Invalid itemRef");
+	.regex(/^(?:[a-f0-9]{24}|\d{1,10})$/i, "Invalid itemRef");
 export type ItemRef = z.infer<typeof ItemRef>;
 
 /* ------------------------------- shared shapes ------------------------------ */
@@ -180,7 +180,7 @@ export type StoreUseResult = z.infer<typeof StoreUseResult>;
 export const storeUse = defineEvent({
 	class: "value",
 	description:
-		"Use a miscellaneous item by inventory id (legacy item/type/misc.sp + misc/**): chests (inventory `openChest`, 3 % upgrade, seasonal pools), supply fragments (multi-roll), gift cards, Titan+ gift, refund, mystery bundle, backpack expander (inventory `applyItem`), EXP packs (reward kernel, level-ups), quest alter (quests-law `alterQuest`) and cheat codes (`Item_CheatCode_<key>`, type Miscellaneous: a personal code starts or extends by its seconds up to 3600 s from now, CHEAT_CAPPED when already at the cap; a shared code is refused with SHARED_ACTIVE while one runs on the server, SHARED_COOLDOWN for 600 s after it ended, SHARED_DISABLED on MvM / dodgeball servers or when the plugin reports `sharedCheats: false`). One unit is consumed in the same transaction; NOT_USABLE and every rejection leave it untouched. 5 s per-player cooldown (COOLDOWN).",
+		"Use a miscellaneous item by inventory id (legacy item/type/misc.sp + misc/**): chests (inventory `openChest`, 3 % upgrade, seasonal pools), supply fragments (multi-roll), gift cards, Titan+ gift, refund, mystery bundle, Shelf Expander (inventory `applyItem`, market shelves), EXP packs (reward kernel, level-ups), quest alter (quests-law `alterQuest`) and cheat codes (`Item_CheatCode_<key>`, type Miscellaneous: a personal code starts or extends by its seconds up to 3600 s from now, CHEAT_CAPPED when already at the cap; a shared code is refused with SHARED_ACTIVE while one runs on the server, SHARED_COOLDOWN for 600 s after it ended, SHARED_DISABLED on MvM / dodgeball servers or when the plugin reports `sharedCheats: false`). One unit is consumed in the same transaction; NOT_USABLE and every rejection leave it untouched. 5 s per-player cooldown (COOLDOWN).",
 	domain: "store",
 	emitters: ["titan-store", "titan-consumables"],
 	immediate: true,

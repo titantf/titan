@@ -41,7 +41,7 @@ export default async function AdminServersPage({
 				title="Sponsored Servers"
 			/>
 			{res.ok && res.data.items.length === 0 ? (
-				<p className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">
+				<p className="rounded-lg border border-dashed p-6 text-center text-muted-foreground text-sm">
 					There are no sponsored server orders yet.
 				</p>
 			) : null}
@@ -92,7 +92,7 @@ export default async function AdminServersPage({
 										<TableCell className="hidden text-xs sm:table-cell">
 											{s.plan} · {usd(s.amountCents)}
 										</TableCell>
-										<TableCell className="text-muted-foreground hidden text-xs sm:table-cell">
+										<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
 											{formatUtcDate(s.nextPaymentAt)}
 										</TableCell>
 										<TableCell className="text-right">

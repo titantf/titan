@@ -4,10 +4,8 @@
 // actually see.
 
 import { normalisePath, resolveRelative } from "../paths";
-import type { Platform } from "./merge";
-import { applyConditions, mergeUnder } from "./merge";
-import type { KvPair } from "./model";
-import { isBlock } from "./model";
+import { applyConditions, mergeUnder, type Platform } from "./merge";
+import { isBlock, type KvPair } from "./model";
 import { parseVdf } from "./parse";
 
 export type ReadText = (path: string) => string | undefined;

@@ -12,14 +12,13 @@
  * a stock manifest in code lists the nine class models of the test
  * conversion (no manifest file is fetched for them).
  */
-import type {
-	WornLook,
-	WornManifest,
-	WornModels,
+import {
+	resolveLook,
+	type WornLook,
+	type WornManifest,
+	type WornModels,
 } from "@/components/worn-look/look";
-import { resolveLook } from "@/components/worn-look/look";
-import type { TfClass } from "@/lib/class-avatar";
-import { isTfClass, TF_CLASSES } from "@/lib/class-avatar";
+import { isTfClass, TF_CLASSES, type TfClass } from "@/lib/class-avatar";
 
 import type { LivePlayer } from "../types";
 

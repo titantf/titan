@@ -1,17 +1,25 @@
 "use client";
 
+import { compactNumber } from "@hype/contracts/number-format";
 import { cn } from "@hype/ui/lib/utils";
-import type { KeyboardEvent, PointerEvent } from "react";
-import { useId, useMemo, useState } from "react";
-
+import {
+	type KeyboardEvent,
+	type PointerEvent,
+	useId,
+	useMemo,
+	useState,
+} from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
-import { useHydrated } from "@/components/servers/sparkline-chart";
+import { Credits } from "@/components/core/num";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { countLabel, formatCredits } from "@/lib/format";
-import type { PricePoint, PriceRange } from "./price-history";
+
 import {
 	bucketLabel,
 	chartGeometry,
 	nearestIndex,
+	type PricePoint,
+	type PriceRange,
 	timeTicks,
 } from "./price-history";
 
@@ -24,9 +32,9 @@ const TAG_CLEARANCE = 0.07;
 
 const pct = (fraction: number) => `${(fraction * 100).toFixed(2)}%`;
 
-/** "$12" when every gridline is a whole dollar, else "$12.50". */
+/** "$12" when every gridline is a whole dollar, else "$12.50"; "$12.3K" from $10K. */
 const axisLabel = (cents: number, whole: boolean) =>
-	whole ? `$${(cents / 100).toLocaleString("en-US")}` : formatCredits(cents);
+	whole ? `$${compactNumber(cents / 100)}` : formatCredits(cents);
 
 const KEY_STEPS: Record<string, number> = {
 	ArrowDown: -1,
@@ -50,11 +58,11 @@ function Marker({
 	return (
 		<span
 			aria-hidden="true"
-			className="bg-brand-text ring-background pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2"
+			className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-text ring-2 ring-background"
 			style={{ left: pct(x), top: pct(y) }}
 		>
 			{live ? (
-				<span className="bg-brand-text absolute inset-0 animate-ping rounded-full opacity-60 motion-reduce:hidden" />
+				<span className="absolute inset-0 animate-ping rounded-full bg-brand-text opacity-60 motion-reduce:hidden" />
 			) : null}
 		</span>
 	);
@@ -129,7 +137,7 @@ export function PriceChart({
 					aria-valuemin={0}
 					aria-valuenow={shown}
 					aria-valuetext={`${label}: median ${formatCredits(point.median)}, ${point.volume} sold`}
-					className="focus-visible:ring-ring focus-visible:ring-offset-background relative cursor-crosshair touch-pan-y rounded-md outline-none select-none focus-visible:ring-2 focus-visible:ring-offset-4"
+					className="relative cursor-crosshair touch-pan-y select-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
 					onBlur={() => onActiveChange(null)}
 					onKeyDown={onKeyDown}
 					onPointerDown={pick}
@@ -147,14 +155,14 @@ export function PriceChart({
 						{priceTicks.map((tick) => (
 							<span
 								aria-hidden="true"
-								className="bg-foreground/10 absolute inset-x-0 h-px"
+								className="absolute inset-x-0 h-px bg-foreground/10"
 								key={tick}
 								style={{ top: pct(yOf(tick)) }}
 							/>
 						))}
 						<svg
 							aria-hidden="true"
-							className="market-chart-reveal text-brand-text absolute inset-0 size-full overflow-visible"
+							className="market-chart-reveal absolute inset-0 size-full overflow-visible text-brand-text"
 							key={`${range}-${points.length}`}
 							preserveAspectRatio="none"
 							viewBox={VIEW}
@@ -223,12 +231,12 @@ export function PriceChart({
 					{active === null ? null : (
 						<span
 							aria-hidden="true"
-							className="bg-foreground/35 pointer-events-none absolute inset-y-0 w-px -translate-x-1/2"
+							className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-foreground/35"
 							style={{ left: pct(x) }}
 						/>
 					)}
 				</div>
-				<div aria-hidden="true" className="text-muted-foreground text-[11px]">
+				<div aria-hidden="true" className="text-[11px] text-muted-foreground">
 					<div className={cn("relative min-w-11", PRICE_H)}>
 						{priceTicks
 							// The price tag of the shown point covers a gridline label.
@@ -243,18 +251,18 @@ export function PriceChart({
 								</span>
 							))}
 						<span
-							className="bg-brand text-brand-foreground absolute left-0 z-10 flex -translate-y-1/2 items-center gap-0.5 rounded-sm px-1 py-px font-semibold tabular-nums"
+							className="absolute left-0 z-10 flex -translate-y-1/2 items-center gap-0.5 rounded-sm bg-brand px-1 py-px font-semibold text-brand-foreground tabular-nums"
 							style={{ top: pct(y) }}
 						>
 							<CreditsIcon className="size-3 scale-100" />
-							{formatCredits(point.median)}
+							<Credits cents={point.median} />
 						</span>
 					</div>
 					<div className={cn("mt-2 flex items-end", VOLUME_H)}>Sold</div>
 				</div>
 				<div
 					aria-hidden="true"
-					className="text-muted-foreground relative mt-1.5 h-4 text-[11px]"
+					className="relative mt-1.5 h-4 text-[11px] text-muted-foreground"
 				>
 					{ticks.map((tick, i) => (
 						<span
@@ -275,20 +283,20 @@ export function PriceChart({
 				</div>
 			</div>
 			<details
-				className="text-xs"
+				className="motion-details text-xs"
 				onToggle={(event) => setDataOpen(event.currentTarget.open)}
 			>
-				<summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring w-fit cursor-pointer rounded-sm outline-none focus-visible:ring-2">
+				<summary className="w-fit cursor-pointer rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
 					Show data
 				</summary>
 				{dataOpen ? (
-					<div className="bg-muted mt-2 max-h-64 overflow-auto rounded-xl">
+					<div className="mt-2 max-h-64 overflow-auto rounded-xl bg-muted">
 						<table className="w-full text-left tabular-nums">
 							<caption className="sr-only">
 								Median sale price and items sold per{" "}
 								{range === "7d" ? "hour" : "day"}
 							</caption>
-							<thead className="bg-muted sticky top-0">
+							<thead className="sticky top-0 bg-muted">
 								<tr>
 									<th className="px-2 py-1 font-medium" scope="col">
 										{range === "7d" ? "Hour" : "Day"}
@@ -309,7 +317,7 @@ export function PriceChart({
 												{bucketLabel(p.t, range, hydrated)}
 											</th>
 											<td className="px-2 py-1 text-right">
-												{formatCredits(p.median)}
+												<Credits cents={p.median} />
 											</td>
 											<td className="px-2 py-1 text-right">
 												{countLabel(p.volume, "item")}

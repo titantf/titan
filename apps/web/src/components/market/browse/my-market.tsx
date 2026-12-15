@@ -8,26 +8,28 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
-
+import { AddShelves } from "../auctions/shelf-parts";
+import { shelfLabel } from "../auctions/shelves";
 import { Panel } from "../item-market/panel";
 import { ItemImage } from "../item-tile";
-import type { ListingViewer } from "../listing-row";
-import { ListingRow } from "../listing-row";
+import { ListingRow, type ListingViewer } from "../listing-row";
 import type { Listing, MarketItem, RemoveListingResult } from "../types";
 import { LoadMore, useCursorList } from "../use-cursor-list";
 import { MARKET_KEY, useMarketAction } from "../use-market-action";
-import type { MySale } from "./market-api";
+import { useShelves } from "../use-shelves";
 import {
 	fetchBrowse,
 	fetchMyOpenOrders,
 	fetchMyOrdersSummary,
 	MARKET_PATHS,
+	type MySale,
 	ORDERS_HREF,
 } from "./market-api";
 import { errorText, MarketNotice } from "./market-notice";
@@ -57,10 +59,10 @@ function PanelError({
 }) {
 	return (
 		<div
-			className="bg-tint mx-2 flex flex-col items-center gap-2 rounded-xl px-4 py-6 text-center"
+			className="mx-2 flex flex-col items-center gap-2 rounded-xl bg-tint px-4 py-6 text-center"
 			role="alert"
 		>
-			<p className="text-sm font-medium">Couldn't load {what}</p>
+			<p className="font-medium text-sm">Couldn't load {what}</p>
 			<p className="text-muted-foreground text-xs">{errorText(error)}</p>
 			<Button onClick={onRetry} size="sm" variant="outline">
 				Try again
@@ -70,7 +72,7 @@ function PanelError({
 }
 
 const Quiet = ({ children }: { children: ReactNode }) => (
-	<p className="text-muted-foreground px-4 py-6 text-center text-sm">
+	<p className="px-4 py-6 text-center text-muted-foreground text-sm">
 		{children}
 	</p>
 );
@@ -86,29 +88,32 @@ function ItemLine({
 }) {
 	const href = (item ? `/market/${item.id}` : "/market") as Route;
 	return (
-		<li className="hover:bg-tint flex items-center gap-3 rounded-xl px-2 py-2 transition-colors">
+		<li className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-tint">
 			<Link
-				className="focus-visible:ring-ring flex min-w-0 flex-1 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2"
+				className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				href={href}
 				prefetch={false}
 			>
 				<ItemImage className="size-10 shrink-0" item={item} />
 				<span className="min-w-0">
-					<span className="block truncate text-sm font-medium">
+					<span className="block truncate font-medium text-sm">
 						{item ? <ColouredText text={item.name} /> : "Unknown item"}
 					</span>
 					{item ? <QualityTag quality={item.quality} /> : null}
 				</span>
 			</Link>
 			<div className="shrink-0 text-right">
-				<p className="text-sm font-semibold tabular-nums">{value}</p>
+				<p className="font-semibold text-sm tabular-nums">{value}</p>
 				<p className="text-muted-foreground text-xs">{note}</p>
 			</div>
 		</li>
 	);
 }
 
-/** The viewer's active listings, each with its price against the lowest. */
+/**
+ * The viewer's active listings, each with its price against the lowest, and
+ * the shelves of their stall they use (with the way to add shelves).
+ */
 function MyListings({
 	viewer,
 	onSell,
@@ -141,15 +146,28 @@ function MyListings({
 			),
 		{ success: (d) => `${d.label} is back in your inventory.` }
 	);
+	const shelves = useShelves();
 	const count = `${formatNumber(items.length)}${query.hasNextPage ? "+" : ""}`;
+	// "3 of 5 shelves used" once the stall loads, the plain count until then.
+	let aside: string | undefined;
+	if (shelves.usage) {
+		aside = shelfLabel(shelves.usage);
+	} else if (items.length > 0) {
+		aside = `${count} active`;
+	}
 	return (
 		<Panel
 			action={
-				<Button onClick={onSell} size="sm">
-					Sell an item
-				</Button>
+				<span className="flex flex-wrap items-center justify-end gap-2">
+					{shelves.usage && shelves.expander ? (
+						<AddShelves {...shelves.expander} usage={shelves.usage} />
+					) : null}
+					<Button onClick={onSell} size="sm">
+						Sell an item
+					</Button>
+				</span>
 			}
-			aside={items.length > 0 ? `${count} active` : undefined}
+			aside={aside}
 			id="my-listings"
 			title="My listings"
 		>
@@ -252,7 +270,7 @@ function MyOrders() {
 							value={
 								<span className="inline-flex items-center gap-1">
 									<CreditsIcon className="size-3.5" />
-									{formatCredits(order.price)} each
+									<Credits cents={order.price} /> each
 								</span>
 							}
 						/>
@@ -332,7 +350,7 @@ function saleValue(sale: MySale): ReactNode {
 	return (
 		<span className="inline-flex items-center gap-1">
 			<CreditsIcon className="size-3.5" />
-			{formatCredits(sale.price - sale.fee)}
+			<Credits cents={sale.price - sale.fee} />
 		</span>
 	);
 }

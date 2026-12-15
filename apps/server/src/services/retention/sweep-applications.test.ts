@@ -23,11 +23,8 @@ import {
 
 import { SERVER_TEST_DB_URL } from "../../testing/db";
 import { decidedApplicationRule } from "./application-rule";
-import type { Holds } from "./holds";
-import { loadHolds } from "./holds";
-import type { RuleOutcome } from "./sweep";
-import { runRetention } from "./sweep";
-import type { Player } from "./test-helpers";
+import { type Holds, loadHolds } from "./holds";
+import { type RuleOutcome, runRetention } from "./sweep";
 import {
 	closeRetentionDb,
 	daysAgo,
@@ -39,6 +36,7 @@ import {
 	insertUser,
 	insertVote,
 	openRetentionDb,
+	type Player,
 	remaining,
 	SETUP_TIMEOUT_MS,
 	stillThere,

@@ -1,8 +1,7 @@
 import type { MissionInfo, MvmDataset } from "@hype/contracts/stats";
 
 import type { ContractDifficulty } from "../types";
-import type { UnifiedContract } from "../unified";
-import { unifiedId } from "../unified";
+import { type UnifiedContract, unifiedId } from "../unified";
 import { contract } from "./shared";
 
 /** MvM difficulty (1 normal to 4+ expert) on the contract grades. */

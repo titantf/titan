@@ -20,6 +20,7 @@ export interface GameServerCtx {
 	devSteamIds: readonly string[];
 	name: string;
 	region: string;
+	suspended: boolean;
 	tags: readonly string[];
 	trust: Trust;
 }

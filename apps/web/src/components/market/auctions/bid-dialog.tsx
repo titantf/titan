@@ -12,9 +12,9 @@ import {
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { ItemImage } from "@/components/market/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useFormErrors } from "@/hooks/use-form-errors";
@@ -44,7 +44,7 @@ function submitLabel(charged: number | null, buysOut: boolean): ReactNode {
 		<>
 			{buysOut ? "Buy now for" : "Place bid of"}
 			<CreditsIcon className="size-4 scale-100" />
-			{formatCredits(charged)}
+			<Credits cents={charged} />
 		</>
 	);
 }
@@ -61,7 +61,11 @@ function BidItemLine({
 }) {
 	return (
 		<div className="flex items-center gap-3">
-			<ItemImage className="size-12 shrink-0" item={auction.item} />
+			<ItemImage
+				className="size-12 shrink-0"
+				item={auction.item}
+				preview={false}
+			/>
 			<div className="min-w-0 text-sm">
 				<p className="truncate font-medium">
 					{auction.item.quality} <ColouredText text={auction.item.name} />
@@ -71,7 +75,7 @@ function BidItemLine({
 						? `Starts at ${formatCredits(auction.startPrice)}`
 						: `Current bid ${formatCredits(auction.currentBid)}`}
 					,{" "}
-					<span className={cn(closing && "text-warning font-semibold")}>
+					<span className={cn(closing && "font-semibold text-warning")}>
 						{clockText(msLeft(auction, now))} left
 					</span>
 				</p>
@@ -93,7 +97,7 @@ function BidHoldFacts({
 	buysOut: boolean;
 }) {
 	return (
-		<dl className="bg-muted space-y-1.5 rounded-xl px-3 py-2.5 text-sm">
+		<dl className="space-y-1.5 rounded-xl bg-muted px-3 py-2.5 text-sm">
 			<div className="flex justify-between gap-3">
 				<dt className="text-muted-foreground">
 					{stake?.leading
@@ -106,7 +110,7 @@ function BidHoldFacts({
 					) : (
 						<>
 							<CreditsIcon className="size-3.5" />
-							{formatCredits(hold)}
+							<Credits cents={hold} />
 						</>
 					)}
 				</dd>
@@ -189,14 +193,14 @@ export function BidDialog({
 				<BidItemLine auction={auction} closing={closing} now={now} />
 				{min === seenMin ? null : (
 					<p
-						className="bg-warning/10 flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm"
+						className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-warning/10 px-3 py-2 text-sm"
 						role="status"
 					>
-						Someone just bid. The minimum is now {formatCredits(min)}.
+						Someone just bid. The minimum is now <Credits cents={min} />.
 						<Button onClick={() => pick(min)} size="sm" variant="outline">
 							Use
 							<CreditsIcon className="size-3.5 scale-100" />
-							{formatCredits(min)}
+							<Credits cents={min} />
 						</Button>
 					</p>
 				)}
@@ -242,7 +246,7 @@ export function BidDialog({
 								>
 									{index === 0 ? "Minimum " : ""}
 									<CreditsIcon className="size-3.5 scale-100" />
-									{formatCredits(value)}
+									<Credits cents={value} />
 								</Button>
 							))}
 						</div>
@@ -260,8 +264,8 @@ export function BidDialog({
 					) : null}
 					{auction.buyout === null ? null : (
 						<p className="text-muted-foreground text-xs">
-							A bid of {formatCredits(auction.buyout)} or more buys the item at
-							once for {formatCredits(auction.buyout)}.
+							A bid of <Credits cents={auction.buyout} /> or more buys the item
+							at once for <Credits cents={auction.buyout} />.
 						</p>
 					)}
 					<DialogFooter>

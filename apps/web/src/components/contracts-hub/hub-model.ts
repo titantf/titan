@@ -146,6 +146,7 @@ export function kindCounts(
 ): Record<KindFilter, number> {
 	const counts: Record<KindFilter, number> = {
 		all: 0,
+		challenge: 0,
 		class: 0,
 		job: 0,
 		quest: 0,

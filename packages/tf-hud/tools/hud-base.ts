@@ -9,10 +9,13 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
-import type { HudBaseManifest } from "../src/base/base-dir";
-import { DEFAULT_HUD_BASE_DIR, HUD_BASE_MANIFEST } from "../src/base/base-dir";
-import type { VpkArchive } from "../src/vpk/vpk";
-import { openVpk } from "../src/vpk/vpk";
+
+import {
+	DEFAULT_HUD_BASE_DIR,
+	HUD_BASE_MANIFEST,
+	type HudBaseManifest,
+} from "../src/base/base-dir";
+import { openVpk, type VpkArchive } from "../src/vpk/vpk";
 
 const DEFAULT_GAME = "E:/SteamLibrary/steamapps/common/Team Fortress 2";
 
@@ -28,7 +31,7 @@ function isHudFile(path: string): boolean {
 	);
 }
 
-const PATCH_VERSION = /^PatchVersion=(?<version>\S+)/mu;
+const PATCH_VERSION = /^PatchVersion=(\S+)/m;
 
 function patchVersion(game: string): string {
 	const inf = readFileSync(join(game, "tf", "steam.inf"), "utf8");

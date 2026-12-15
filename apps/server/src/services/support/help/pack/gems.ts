@@ -26,7 +26,7 @@ The rate is **1 gem = $0.30 credits**, with no fee. A conversion cannot be undon
 
 Besides converting gems, credits come from selling items back to the [Shop](/shop), gift cards, promo codes and the credit packs on the **Store** tab of [Gems](/gems), paid with Refined Metal.
 
-Related: [Wallet history](/gems/history), [Gems docs](https://titan.tf/docs/economy/gems). Need help? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Ledger](/gems/history), [Gems docs](https://titan.tf/docs/economy/gems). Need help? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: true,
@@ -42,7 +42,7 @@ Related: [Wallet history](/gems/history), [Gems docs](https://titan.tf/docs/econ
 | Currency | How you get it | What it is for |
 | --- | --- | --- |
 | **Credits** | Converting gems, selling items back, gift cards, promo codes, credit packs paid with Refined Metal | Buying items in the [Shop](/shop), gift cards and other site purchases |
-| **Gems** | Gem drops while you play on Titan servers, referrals, promo codes, buying them with Refined Metal | Converting to credits, withdrawing Refined Metal, EXP packs, Titan+ gift passes |
+| **Gems** | Gem drops while you play on Titan servers, referrals, promo codes, buying them with Refined Metal | Converting to credits, EXP packs, Titan+ gift passes |
 | **Lucky coins** | Playing on Titan servers | Tickets for the [Lottery](/arcade/lottery). They reset every Saturday at 16:00 UTC |
 | **Daily tokens** | Playing the daily games on Titan servers | Collect 7 for bonus loot |
 
@@ -52,20 +52,20 @@ Credits are shown as dollars, for example $0.30, but they are not real money.
 
 - 1 gem converts to $0.30 credits, with no fee.
 - Credits cannot be converted into gems.
-- 1,000 gems withdraw as 1 Refined Metal, and 1 Refined Metal buys 900 gems.
+- 1 Refined Metal buys 900 gems.
 
 ## Good to know
 
-- No currency is paid out as money.
+- Gems have no cash value and cannot be withdrawn or exchanged for TF2 items or money. No other currency is paid out as money either.
 - Do not trade credits, gems or items for real money. This is against the [Terms](/terms).
-- Every change to your balances is listed in [Wallet history](/gems/history).
+- Every change to your balances is listed in [Ledger](/gems/history).
 
 Related: [What are gems?](/help/article/7), [Gems docs](https://titan.tf/docs/economy/gems). Questions? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 132,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:20:00.000Z",
 		slug: "gems-currencies-explained",
 		title:
 			"What is the difference between credits, gems, lucky coins and daily tokens?",
@@ -74,20 +74,20 @@ Related: [What are gems?](/help/article/7), [Gems docs](https://titan.tf/docs/ec
 		category: "gems",
 		content: `**Delivered** means staff finished your order. What you should look for depends on the kind of order.
 
-## Withdraw metal orders
+## Orders sent by Steam trade offer
 
-Staff send the Refined Metal to you by Steam trade offer.
+Staff send TF2 keys and Refined Metal to you by Steam trade offer.
 
 1. Open your [incoming Steam trade offers](https://steamcommunity.com/my/tradeoffers/) and accept the offer.
 2. If you do not see it, it may have expired or been declined. Steam trade offers do not stay open forever.
 3. If Steam put the trade on hold, the items arrive when the hold ends.
-4. Check that the **Steam trade URL** in [Settings](/settings/privacy), **Privacy & Trading**, belongs to the Steam account you checked.
+4. Check that the **Steam trade URL** in [Settings](/settings/privacy), **Privacy**, belongs to the Steam account you checked.
 
 ## Buy gems and Store orders
 
 When you paid with Refined Metal, a delivered order adds gems or credits to your Titan account, not to Steam.
 
-1. Open [Wallet history](/gems/history).
+1. Open [Ledger](/gems/history).
 2. Set **Kind** to **Exchange** to see the amount that was added.
 
 ## Still missing?
@@ -95,7 +95,7 @@ When you paid with Refined Metal, a delivered order adds gems or credits to your
 Open a ticket at [/tickets/new](/tickets/new) and include:
 
 - the order from [Orders](/orders) and its date
-- your Steam trade offer history, if it was a metal withdrawal
+- your Steam trade offer history, if staff sent the order by trade offer
 
 Staff check the trade and sort it out with you.
 
@@ -104,14 +104,14 @@ Related: [Gems exchange order marked as failed](/help/article/9), [What are gems
 		featured: false,
 		legacy: true,
 		number: 10,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "gems-exchange-order-delivered-not-received",
 		title:
 			"My gems exchange order is marked as delivered but I got nothing. What now?",
 	},
 	{
 		category: "gems",
-		content: `An order is marked **Failed** when staff could not deliver it to you by Steam trade offer. This is about **Withdraw metal** orders on the [Gems](/gems) page, which staff send by hand.
+		content: `An order is marked **Failed** when staff could not deliver it to you by Steam trade offer.
 
 ## Common reasons
 
@@ -124,23 +124,23 @@ Staff could not send the trade offer, usually because:
 
 ## What to do
 
-1. Open [Settings](/settings/privacy), **Privacy & Trading**, and check your **Steam trade URL** in the **Trading** card. Use **Find my trade URL** to copy the current one from Steam.
+1. Open [Settings](/settings/privacy), **Privacy**, and check your **Steam trade URL** in the **Trading** card. Use **Find my trade URL** to copy the current one from Steam.
 2. Make sure your Steam inventory is public and your TF2 backpack has free space.
 3. Check that your Steam account can trade.
 4. Open a ticket at [/tickets/new](/tickets/new) with your order details, so staff can try again.
 
 ## What happens to my gems?
 
-The gems leave your balance when you place the order, and a failed order does not return them by itself. Staff then either deliver the order again or refund it. A refund gives back 1,000 gems for every Refined Metal in the order, and you get a notification that says how many gems came back.
+If you paid with gems, they left your balance when you placed the order, and a failed order does not return them by itself. Staff then either deliver the order again or refund it. A refund gives back the gems the order took, and you get a notification that says how many gems came back.
 
-You can follow every order on [Orders](/orders) and every gem change on [Wallet history](/gems/history).
+You can follow every order on [Orders](/orders) and every gem change on [Ledger](/gems/history).
 
 Related: [Order marked as delivered but no items](/help/article/10), [Gems docs](https://titan.tf/docs/economy/gems).
 `,
 		featured: false,
 		legacy: true,
 		number: 9,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "gems-exchange-order-failed",
 		title: "Why was my gems exchange order marked as failed?",
 	},
@@ -224,7 +224,7 @@ Related: [Referrals docs](https://titan.tf/docs/economy/referrals), [What are ge
 	},
 	{
 		category: "gems",
-		content: `Open [Wallet history](/gems/history). It lists every change to your credits, gems, lucky coins and daily tokens, newest first. Only you can see it.
+		content: `Open [Ledger](/gems/history). It lists every change to your XP, credits, gems, lucky coins and daily tokens, newest first. Other players cannot see it.
 
 ## Filtering
 
@@ -263,7 +263,7 @@ Related: [Orders](/orders), [Gems docs](https://titan.tf/docs/economy/gems).
 	},
 	{
 		category: "gems",
-		content: `Gems are the currency you earn by playing on Titan servers. You can turn them into credits, Refined Metal or EXP packs on the [Gems](/gems) page.
+		content: `Gems are the currency you earn by playing on Titan servers. You can turn them into credits or EXP packs on the [Gems](/gems) page.
 
 ## How you earn gems
 
@@ -287,62 +287,20 @@ You can also get gems from [referrals](/referrals), [promo codes](/promotions) a
 | Option | Rate |
 | --- | --- |
 | **Convert gems** to credits | 1 gem = $0.30 credits, no fee |
-| **Withdraw metal** | 1,000 gems = 1 Refined Metal (includes a 100 gem fee) |
 | **Buy gems** with metal | 1 Refined Metal = 900 gems |
 | **EXP packs** | From 7,500 gems |
 
 You can also send gems to another player with **Send** on the **Overview** tab, or buy a Titan+ gift pass in the [Gifts](/gifts) shop.
 
-Gems are not money. They cannot be cashed out, and trading them for real money is against the [Terms](/terms).
+Gems have no cash value and cannot be withdrawn or exchanged for TF2 items or money. Trading them for real money is against the [Terms](/terms).
 
-Related: [Gems docs](https://titan.tf/docs/economy/gems), [Wallet history](/gems/history). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+Related: [Gems docs](https://titan.tf/docs/economy/gems), [Ledger](/gems/history). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: true,
 		legacy: true,
 		number: 7,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:20:00.000Z",
 		slug: "gems-what-are-gems",
 		title: "What are gems?",
-	},
-	{
-		category: "gems",
-		content: `Open [Gems](/gems), pick the **Withdraw metal** tab and place an order. 1,000 gems buy 1 Refined Metal, and staff send it to you by Steam trade offer.
-
-## Before you start
-
-You need a Steam trade URL on your account. If it is missing, the Gems page shows **Set your Steam trade offer URL**.
-
-1. Open [Settings](/settings/privacy) and pick **Privacy & Trading**.
-2. In the **Trading** card, paste your link into **Steam trade URL**. **Find my trade URL** opens the right Steam page.
-3. Press **Save**.
-
-Keep your Steam inventory public and leave free space in your TF2 backpack.
-
-## Placing the order
-
-1. Open [Gems](/gems) and pick **Withdraw metal**.
-2. Enter how many Refined Metal you want. The tab shows how much is in stock and how many orders are in the queue.
-3. Confirm.
-
-| Rate | Detail |
-| --- | --- |
-| 1,000 gems = 1 Refined Metal | A 100 gem fee per Refined Metal is included |
-| When gems leave your balance | As soon as you place the order |
-| Stock | You can only order what is in stock |
-
-## After you order
-
-Staff deliver the order by hand, by Steam trade offer. Accept it on Steam. You get a notification when the order is marked **Delivered** or **Failed**, and you can follow it on [Orders](/orders).
-
-If an order fails, staff can deliver it again or refund it. A refund returns 1,000 gems for every Refined Metal.
-
-Related: [Gems exchange order marked as failed](/help/article/9), [Order marked as delivered but no items](/help/article/10), [Gems docs](https://titan.tf/docs/economy/gems). Need help? Open a ticket at [/tickets/new](/tickets/new).
-`,
-		featured: false,
-		legacy: false,
-		number: 136,
-		revised: "2026-12-09T14:37:00.000Z",
-		slug: "gems-withdraw-refined-metal",
-		title: "How do I withdraw my gems as TF2 Refined Metal?",
 	},
 ];

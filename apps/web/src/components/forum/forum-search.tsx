@@ -31,7 +31,7 @@ export function ForumSearch({
 				router.push(`${base}?feed=search&q=${q}` as Route);
 			}}
 		>
-			<SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+			<SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
 			<Input
 				aria-label="Search threads"
 				autoFocus

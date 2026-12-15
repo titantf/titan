@@ -1,22 +1,21 @@
 "use client";
 
-import { Skeleton } from "@hype/ui/components/skeleton";
 import type { Route } from "next";
-import type { ReactNode, Ref } from "react";
-import { useState } from "react";
+import { type ReactNode, type Ref, useState } from "react";
 
 import type { Listing, MarketItem } from "@/components/market/types";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
-import { BlockError } from "./block-state";
 import { BuyOrderDialog } from "./buy-order-dialog";
 import { BuyOrders } from "./buy-orders";
 import { ForSaleList } from "./for-sale-list";
 import { ForTradeList } from "./for-trade-list";
 import { ItemHero } from "./item-hero";
-import { MarketStats } from "./market-stats";
-import type { PriceRange } from "./price-history";
-import { PriceHistoryCard } from "./price-history-card";
+import {
+	MarketStatsBlock,
+	PriceHistoryBlock,
+	type PriceHistoryState,
+} from "./market-item-blocks";
 import { RecentSales } from "./recent-sales";
 import { TradeForItDialog } from "./trade-for-it-dialog";
 import type {
@@ -26,18 +25,13 @@ import type {
 	MarketSummary,
 	MarketViewer,
 	PlaceBuyOrderBody,
-	PriceHistory,
 	SaleRecord,
 	ViewerState,
 } from "./types";
 
 export interface ItemMarketProps {
 	book: Block<BuyOrderBook>;
-	history: Block<PriceHistory> & {
-		loading: boolean;
-		range: PriceRange;
-		setRange: (range: PriceRange) => void;
-	};
+	history: PriceHistoryState;
 	onCancelOrder: (order: BuyOrder) => void;
 	onPlaceOrder: (body: PlaceBuyOrderBody) => void;
 	onSellNow: (inventoryItemId: string, minPrice: number) => void;
@@ -71,10 +65,10 @@ export function MarketItemView({
 	extra,
 }: {
 	item: MarketItem;
-	/** Active credit listings, cheapest first. */
-	listings: Listing[];
-	/** "12" or "12+" while more pages can load. */
-	count: string;
+	/** Active credit listings, cheapest first (a block: it can fail alone). */
+	listings: Block<Listing[]>;
+	/** "12" or "12+" while more pages can load; null until they are known. */
+	count: string | null;
 	viewer: MarketViewer | null;
 	buyPending: boolean;
 	onBuy: (listing: Listing) => void;
@@ -87,7 +81,9 @@ export function MarketItemView({
 	const [orderOpen, setOrderOpen] = useState(false);
 	const [trading, setTrading] = useState<Listing | null>(null);
 	const { summary, history, sales, book, viewerState } = market;
-	const cheapest = listings.find((l) => l.seller.userId !== viewer?.userId);
+	const cheapest = (listings.data ?? []).find(
+		(l) => l.seller.userId !== viewer?.userId
+	);
 	const myOrder = viewerState?.myOrder ?? null;
 	const openOrder =
 		viewer && viewerState && !myOrder ? () => setOrderOpen(true) : undefined;
@@ -97,7 +93,7 @@ export function MarketItemView({
 
 	return (
 		<PageContainer className="space-y-4">
-			<BackLink href="/market">Marketplace</BackLink>
+			<BackLink href="/market">Market</BackLink>
 			<ItemHero
 				cheapest={cheapest}
 				count={count}
@@ -108,50 +104,16 @@ export function MarketItemView({
 					copy && sellNow ? () => market.onSellNow(copy, sellNow) : undefined
 				}
 				pending={buyPending || market.pending}
-				sellHref={copy ? (`/market?sell=${copy}` as Route) : undefined}
+				sellHref={
+					(copy ? `/market?sell=${copy}` : undefined) as Route | undefined
+				}
 				sellNow={sellNow}
 				viewer={viewer}
 			/>
-			{summary.data ? <MarketStats summary={summary.data} /> : null}
-			{!summary.data && summary.error ? (
-				<BlockError
-					error={summary.error}
-					onRetry={summary.retry}
-					what="the market numbers"
-				/>
-			) : null}
-			{summary.data || summary.error ? null : (
-				<div aria-busy="true" className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-					{["a", "b", "c", "d"].map((key) => (
-						<Skeleton className="h-[4.5rem] rounded-2xl" key={key} />
-					))}
-				</div>
-			)}
+			<MarketStatsBlock summary={summary} />
 			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
 				<div className="min-w-0 space-y-4">
-					{history.data ? (
-						<PriceHistoryCard
-							loading={history.loading}
-							neverSold={neverSold}
-							onRangeChange={history.setRange}
-							points={history.data.points}
-							range={history.range}
-						/>
-					) : (
-						<section className="bg-card rounded-2xl py-4">
-							{history.error ? (
-								<BlockError
-									error={history.error}
-									onRetry={history.retry}
-									what="the price history"
-								/>
-							) : (
-								<div aria-busy="true" className="px-4">
-									<Skeleton className="h-72 rounded-xl" />
-								</div>
-							)}
-						</section>
-					)}
+					<PriceHistoryBlock history={history} neverSold={neverSold} />
 					<RecentSales median={summary.data?.median24h ?? null} sales={sales} />
 				</div>
 				<div className="min-w-0 space-y-4">

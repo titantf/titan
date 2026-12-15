@@ -5,8 +5,7 @@
 // Ban history. The site has no mute record (Profile gameSettings.mute is the
 // custom sounds toggle), so "muted" cannot be checked; see the report.
 import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contracts";
-import type { mongoose } from "@hype/db";
-import { BanModel, ProfileModel, UserModel } from "@hype/db";
+import { BanModel, type mongoose, ProfileModel, UserModel } from "@hype/db";
 
 import { calculateLevel } from "../core/level";
 

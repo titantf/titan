@@ -3,8 +3,7 @@
 // announcements webhook). Sent once per document: the first publish claims
 // `announcedAt`, so later edits never repost; a failed post releases the
 // claim so the next publish (edit to visible) tries again.
-import type { mongoose } from "@hype/db";
-import { BlogPostModel, PatchModel } from "@hype/db";
+import { BlogPostModel, type mongoose, PatchModel } from "@hype/db";
 
 import { ENV } from "../../env.server";
 import { absoluteSiteUrl } from "../../lib/site";
@@ -67,10 +66,10 @@ export async function announcePublished(
 	return ok;
 }
 
-const DISCORD_MARKDOWN = /[\\*_~|>#[\]()`<]/gu;
-const URL_SCHEME = /(?<scheme>[a-z][a-z0-9+.-]*):(?=\/\/)/giu;
-const LINE_BREAKS = /\s*[\r\n]+\s*/gu;
-const TRAILING_BACKSLASHES = /\\+$/u;
+const DISCORD_MARKDOWN = /[\\*_~|>#[\]()`<]/g;
+const URL_SCHEME = /([a-z][a-z0-9+.-]*):(?=\/\/)/gi;
+const LINE_BREAKS = /\s*[\r\n]+\s*/g;
+const TRAILING_BACKSLASHES = /\\+$/;
 
 /**
  * User text for a Discord message: one line (no headers, quotes or lists),

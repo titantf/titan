@@ -13,6 +13,7 @@ import {
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ClockIcon, EyeIcon, PencilIcon, PlusIcon } from "lucide-react";
 import Link from "next/link";
+import { Num } from "@/components/core/num";
 import { BackLink } from "@/components/site/back-link";
 import { PageHeader } from "@/components/site/page-header";
 import { Prose } from "@/components/site/prose";
@@ -65,7 +66,7 @@ export function CalendarList({
 			) : null}
 			<QueryState
 				empty={
-					<Empty className="bg-card rounded-2xl">
+					<Empty className="rounded-2xl bg-card">
 						<EmptyHeader>
 							<EmptyTitle>No posts yet</EmptyTitle>
 							<EmptyDescription>
@@ -91,7 +92,7 @@ export function CalendarList({
 						>
 							<EventBanner className="h-32 rounded-2xl" event={p}>
 								<div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 p-3 text-center text-white transition-colors group-hover:bg-black/40">
-									<h2 className="font-display text-xl leading-none font-extrabold uppercase">
+									<h2 className="font-display font-extrabold text-xl uppercase leading-none">
 										{p.title}
 									</h2>
 									<p className="text-sm text-white/80">
@@ -162,7 +163,7 @@ export function CalendarPostView({ detail }: { detail: CalendarDetail }) {
 								<ClockIcon className="size-4" /> {post.readingTime} read
 							</span>
 							<span className="flex items-center gap-1 tabular-nums">
-								<EyeIcon className="size-4" /> {post.views}
+								<EyeIcon className="size-4" /> <Num value={post.views} />
 							</span>
 						</span>
 					}
@@ -181,7 +182,7 @@ export function CalendarPostView({ detail }: { detail: CalendarDetail }) {
 						className="h-24 rounded-2xl"
 						event={{ banner: patch.banner, id: patch.id }}
 					>
-						<div className="font-display absolute inset-0 flex items-center justify-center bg-black/50 text-xl font-extrabold text-white uppercase">
+						<div className="absolute inset-0 flex items-center justify-center bg-black/50 font-display font-extrabold text-white text-xl uppercase">
 							v{patch.number} patch notes
 						</div>
 					</EventBanner>
@@ -190,7 +191,7 @@ export function CalendarPostView({ detail }: { detail: CalendarDetail }) {
 			<Prose html={post.contentHtml} />
 			{previous ? (
 				<Link
-					className="bg-card hover:bg-muted flex flex-col gap-0.5 rounded-2xl p-4 transition-colors"
+					className="flex flex-col gap-0.5 rounded-2xl bg-card p-4 transition-colors hover:bg-muted"
 					href={`/calendar/${previous.id}`}
 				>
 					<span className="text-muted-foreground text-xs">Previous post</span>

@@ -7,6 +7,7 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { fromBasic } from "@/components/items/preview/preview-from";
 import { RelativeTime } from "@/components/site/relative-time";
 import { formatNumber } from "@/lib/format";
 
@@ -38,7 +39,7 @@ function OfferArt({
 	return (
 		<div
 			className={cn(
-				"item-frame bg-tint relative flex items-center justify-center",
+				"item-frame relative flex items-center justify-center bg-tint",
 				compact ? "aspect-[4/3]" : "aspect-[16/10]"
 			)}
 			{...itemFrame(main?.quality)}
@@ -47,12 +48,13 @@ function OfferArt({
 				alt={plainText(main?.name) || offer.title}
 				className={cn(compact ? "p-3" : "p-5", quiet && "opacity-50 grayscale")}
 				image={main?.image}
+				preview={main ? fromBasic(main) : false}
 				priority={priority}
 				quality={main?.quality}
 				size={compact ? 128 : 192}
 			/>
 			{main && main.quantity > 1 ? (
-				<span className="bg-background absolute top-2 left-2 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums">
+				<span className="absolute top-2 left-2 rounded-full bg-background px-2 py-0.5 font-semibold text-xs tabular-nums">
 					× {main.quantity}
 				</span>
 			) : null}
@@ -60,7 +62,7 @@ function OfferArt({
 				<ul className="absolute right-2 bottom-2 flex gap-1">
 					{rest.slice(0, 3).map((line) => (
 						<li
-							className="item-frame bg-background flex size-9 items-center justify-center"
+							className="item-frame flex size-9 items-center justify-center bg-background"
 							key={line.id}
 							title={`${line.quantity} × ${plainText(line.name)}`}
 							{...itemFrame(line.quality)}
@@ -70,6 +72,7 @@ function OfferArt({
 								className="p-1"
 								iconClassName="size-4"
 								image={line.image}
+								preview={fromBasic(line)}
 								quality={line.quality}
 								size={36}
 							/>
@@ -96,7 +99,7 @@ function StockBar({ stock }: { stock: NonNullable<SupplyOffer["stock"]> }) {
 			</p>
 			<div
 				aria-hidden
-				className="bg-tint-strong h-2 overflow-hidden rounded-full"
+				className="h-2 overflow-hidden rounded-full bg-tint-strong"
 			>
 				<div
 					className={cn("h-full rounded-full", low ? "bg-warning" : "bg-brand")}
@@ -193,12 +196,12 @@ function OfferHeading({
 		<div className="space-y-1.5">
 			<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
 				{offer.exclusive ? (
-					<span className="bg-brand text-brand-foreground rounded-full px-2 py-0.5 text-xs font-semibold">
+					<span className="rounded-full bg-brand px-2 py-0.5 font-semibold text-brand-foreground text-xs">
 						Only here
 					</span>
 				) : null}
 				{chip ? (
-					<span className="bg-tint-strong rounded-full px-2 py-0.5 text-xs font-medium">
+					<span className="rounded-full bg-tint-strong px-2 py-0.5 font-medium text-xs">
 						{chip}
 					</span>
 				) : null}
@@ -206,7 +209,7 @@ function OfferHeading({
 			</div>
 			<h3
 				className={cn(
-					"font-display leading-none font-extrabold text-balance uppercase",
+					"text-balance font-display font-extrabold uppercase leading-none",
 					compact ? "text-lg" : "text-2xl",
 					quiet && "text-muted-foreground"
 				)}
@@ -253,7 +256,7 @@ export function OfferCard({
 	const atLimit =
 		offer.perPlayerLimit !== null && offer.bought >= offer.perPlayerLimit;
 	return (
-		<article className="bg-card flex flex-col gap-3 rounded-xl p-3">
+		<article className="flex flex-col gap-3 rounded-xl bg-card p-3">
 			<OfferArt
 				compact={compact}
 				offer={offer}
@@ -279,7 +282,7 @@ export function OfferCard({
 			<div className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-2 pt-1">
 				<p
 					className={cn(
-						"font-display flex items-center gap-1.5 leading-none font-extrabold tabular-nums",
+						"flex items-center gap-1.5 font-display font-extrabold tabular-nums leading-none",
 						compact ? "text-xl" : "text-3xl",
 						quiet && "text-muted-foreground"
 					)}

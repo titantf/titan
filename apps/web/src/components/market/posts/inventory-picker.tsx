@@ -11,8 +11,7 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import { QueryError } from "@/components/site/query-state";
 
@@ -89,7 +88,7 @@ export function InventoryPicker({
 				</p>
 			</div>
 			{error}
-			<div className="bg-tint max-h-80 overflow-y-auto rounded-lg p-2">
+			<div className="max-h-80 overflow-y-auto rounded-lg bg-tint p-2">
 				{inventory.isPending ? (
 					<div className="grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-10">
 						{Array.from({ length: 20 }, (_, i) => (
@@ -105,7 +104,7 @@ export function InventoryPicker({
 					/>
 				) : null}
 				{items && items.length === 0 ? (
-					<p className="text-muted-foreground p-6 text-center text-sm">
+					<p className="p-6 text-center text-muted-foreground text-sm">
 						Your inventory is empty, so there is no item to post yet. You can
 						still post credits or gems, or get items in the{" "}
 						<Link className="underline underline-offset-2" href="/shop">
@@ -115,7 +114,7 @@ export function InventoryPicker({
 					</p>
 				) : null}
 				{items && items.length > 0 && shown.length === 0 ? (
-					<p className="text-muted-foreground p-6 text-center text-sm">
+					<p className="p-6 text-center text-muted-foreground text-sm">
 						No item in your inventory matches that name.
 					</p>
 				) : null}
@@ -147,7 +146,7 @@ export function InventoryPicker({
 										}
 										aria-pressed={on}
 										className={cn(
-											"focus-visible:ring-ring relative rounded-md p-0.5 outline-none focus-visible:ring-2",
+											"relative rounded-md p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring",
 											on && "bg-brand/30",
 											disabled && "opacity-40"
 										)}
@@ -162,7 +161,7 @@ export function InventoryPicker({
 							>
 								<ItemImage item={entry.item} />
 								{on ? (
-									<span className="bg-brand text-brand-foreground absolute top-0 right-0 flex size-4 items-center justify-center rounded-full">
+									<span className="absolute top-0 right-0 flex size-4 items-center justify-center rounded-full bg-brand text-brand-foreground">
 										<CheckIcon aria-hidden="true" className="size-3" />
 									</span>
 								) : null}

@@ -1,6 +1,5 @@
 // Server maps: legacy `newmaps` (recently added maps) and map requests.
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../../lib/model";
 

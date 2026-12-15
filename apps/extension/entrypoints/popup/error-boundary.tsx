@@ -1,6 +1,5 @@
 import { CLIENT_HEADER, clientHeaderValue } from "@hype/contracts/client";
-import type { ErrorInfo, ReactNode } from "react";
-import { Component } from "react";
+import { Component, type ErrorInfo, type ReactNode } from "react";
 
 import { EXTENSION_VERSION, SITE_URL } from "@/lib/api";
 import {
@@ -41,7 +40,6 @@ export class PopupErrorBoundary extends Component<
 		return { error };
 	}
 
-	// biome-ignore lint/style/useThisInClassMethods: React calls this lifecycle method on the instance
 	override componentDidCatch(error: Error, _info: ErrorInfo): void {
 		reportPopupError(error);
 	}

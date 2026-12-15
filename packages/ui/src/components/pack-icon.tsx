@@ -75,6 +75,14 @@ const ICONS: Record<string, PackArt> = {
 	spray: { fill: QUALITY.genuine, item: "Emote Spray can", team: "grn" },
 };
 
+/** Live pack keys that share one of the bundled TF2 item pictures. */
+const PACK_ALIASES: Record<string, string> = {
+	"maps-ma": "mvm-hud",
+	"maps-mvm": "mvm",
+	"maps-titan": "maps",
+	"mode-mvm": "mvm",
+};
+
 /** Known pack keys, for previews and tests. */
 export const PACK_ICON_KEYS = Object.keys(ICONS);
 
@@ -97,8 +105,9 @@ function hashKey(key: string): number {
 
 /** The team colour a pack wears: its own, or a steady pick for new packs. */
 export function packTeam(key: string): PackTeam {
+	const resolved = PACK_ALIASES[key] ?? key;
 	return (
-		ICONS[key]?.team ??
+		ICONS[resolved]?.team ??
 		(FALLBACK_TEAMS[hashKey(key) % FALLBACK_TEAMS.length] as PackTeam)
 	);
 }
@@ -146,7 +155,8 @@ export function PackIcon({
 	pack: string;
 }) {
 	const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-	const known = ICONS[pack];
+	const resolved = PACK_ALIASES[pack] ?? pack;
+	const known = ICONS[resolved];
 	const fill = known?.fill ?? FALLBACK_FILL[packTeam(pack)] ?? QUALITY.unique;
 	const letter =
 		(name ?? pack)
@@ -154,7 +164,7 @@ export function PackIcon({
 			.trim()
 			.charAt(0)
 			.toUpperCase() || "?";
-	const art = known ? (pack === "brand" ? null : pack) : "core";
+	const art = known ? (resolved === "brand" ? null : resolved) : "core";
 	return (
 		<svg
 			aria-hidden={label ? undefined : true}

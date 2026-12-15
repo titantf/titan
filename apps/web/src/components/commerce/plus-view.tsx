@@ -1,9 +1,11 @@
 "use client";
 
+import { PLUS_SUPPORT } from "@hype/contracts/plus-support";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
+	CardAction,
 	CardDescription,
 	CardFooter,
 	CardHeader,
@@ -27,6 +29,7 @@ import {
 	TrophyIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { BrandCard } from "@/components/items/brand-cards/brand-card";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -35,6 +38,7 @@ import { api } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { KeysCard, SubscribeCard, TrialCard } from "./plus-join";
+import { PlusLoyalty } from "./plus-loyalty";
 import { GAME_PERKS, WEBSITE_PERKS } from "./plus-perks";
 import { GoalCard, PerkGrid, TopSubscribers } from "./plus-showcase";
 import type { PlusPage } from "./types";
@@ -47,13 +51,19 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 		queryKey: ["commerce", "plus"],
 	});
 	const status = data?.status ?? null;
+	// Card checkout off: no Subscribe tab at all (no dead button); Keys first.
+	const card = Boolean(data?.checkoutAvailable);
 
 	return (
 		<PageContainer>
 			<PageHeader
 				actions={<StatusPill status={status} />}
-				description="Support the community and unlock exclusive in-game and website perks."
-				title="Titan Plus"
+				description={
+					status?.active
+						? `${PLUS_SUPPORT.thanks} Your perks are below.`
+						: `${PLUS_SUPPORT.lead} Subscribers keep the servers running and get perks in game and on the website.`
+				}
+				title="Titan+"
 			/>
 			{error && !data ? (
 				<div className="mb-6">
@@ -67,7 +77,7 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 
 			{status?.firstTimeOffer || !status ? (
 				<div className="mb-6 rounded-lg border border-dashed p-4 text-sm">
-					<strong>Never subscribed to Titan Plus before?</strong>{" "}
+					<strong>Never subscribed to Titan+ before?</strong>{" "}
 					<span className="text-muted-foreground">
 						Your first subscription comes with one extra month for free.
 						Claiming the free trial forfeits this bonus.
@@ -76,12 +86,17 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 			) : null}
 
 			<div className="grid gap-6 lg:grid-cols-[1fr_300px]">
-				<Tabs defaultValue="subscribe">
+				<Tabs
+					defaultValue={card ? "subscribe" : "keys"}
+					key={card ? "card" : "keys"}
+				>
 					<TabsList className="w-full sm:w-fit">
-						<TabsTrigger value="subscribe">
-							<CreditCardIcon />
-							Subscribe
-						</TabsTrigger>
+						{card ? (
+							<TabsTrigger value="subscribe">
+								<CreditCardIcon />
+								Subscribe
+							</TabsTrigger>
+						) : null}
 						<TabsTrigger value="keys">
 							<KeyRoundIcon />
 							Keys
@@ -95,12 +110,14 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 							Gift
 						</TabsTrigger>
 					</TabsList>
-					<TabsContent className="pt-3" value="subscribe">
-						<SubscribeCard available={Boolean(data?.checkoutAvailable)} />
-					</TabsContent>
+					{card ? (
+						<TabsContent className="pt-3" value="subscribe">
+							<SubscribeCard available />
+						</TabsContent>
+					) : null}
 					<TabsContent className="pt-3" value="keys">
 						<KeyPaymentFlow
-							fallback={<KeysCard tradeUrl={data?.tradeUrl ?? ""} />}
+							fallback={<KeysCard tradeUrl={data?.tradeUrl ?? null} />}
 							firstTimeOffer={Boolean(status?.firstTimeOffer)}
 							lifetime={Boolean(status?.lifetime)}
 						/>
@@ -114,12 +131,18 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 					<TabsContent className="pt-3" value="gift">
 						<Card size="sm">
 							<CardHeader>
-								<CardTitle>Gift Titan Plus</CardTitle>
+								<CardTitle>Gift Titan+</CardTitle>
 								<CardDescription>
 									Titan+ passes can be bought with gems in the Gift Shop and
 									sent to any player. They activate the subscription when used
 									from the inventory.
 								</CardDescription>
+								<CardAction className="aspect-[1000/630] w-32 sm:w-44">
+									<BrandCard
+										label="Titan+ Access Pass"
+										spec={{ kind: "plus" }}
+									/>
+								</CardAction>
 							</CardHeader>
 							<CardFooter>
 								<Button nativeButton={false} render={<Link href="/gifts" />}>
@@ -140,6 +163,15 @@ export function PlusView({ initial }: { initial: PlusPage | null }) {
 					}
 				/>
 			</div>
+
+			{status ? (
+				<div className="mt-8">
+					<PlusLoyalty
+						active={status.active}
+						months={status.loyalty?.months ?? 0}
+					/>
+				</div>
+			) : null}
 
 			<Tabs className="mt-8" defaultValue="game">
 				<TabsScroller>

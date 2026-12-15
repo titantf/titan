@@ -1,15 +1,14 @@
 // Account settings (legacy settings.php + accounts portal settings_general /
 // settings_customization / settings_game / settings_privacy / settings_connections,
 // session.php naming lives in ./sessions.ts, regenerate_key.php trade secret here).
-import type { mongoose } from "@hype/db";
-import { AccountModel, ProfileModel } from "@hype/db";
+import { AccountModel, type mongoose, ProfileModel } from "@hype/db";
 import { toSteam2, toSteam3 } from "@hype/db/lib/steamid";
 import { Hono } from "hono";
 import { z } from "zod";
 
 import { ENV } from "../../env.server";
-import type { AppEnv } from "../../lib/http";
 import {
+	type AppEnv,
 	badRequest,
 	currentProfile,
 	currentUser,
@@ -23,14 +22,12 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
 import { auth } from "../../services";
-import type {
-	BirthdayInput,
-	StoredBirthday,
-} from "../../services/core/birthday";
 import {
+	type BirthdayInput,
 	birthdayChange,
 	birthdayInputSchema,
 	birthdaySettings,
+	type StoredBirthday,
 } from "../../services/core/birthday";
 import { calculateLevel } from "../../services/core/level";
 import {
@@ -94,6 +91,20 @@ async function saveBirthday(
 	}
 }
 
+/**
+ * Lean read of the site settings: a profile saved before "Full width" (9 Dec
+ * 2026) has no such field and may still hold the dropped `boxed`, which is
+ * left out so boxed players get the default width.
+ */
+function customizationOf<T extends { fullWidth?: boolean }>(
+	settings: T | null | undefined
+) {
+	const { boxed: _dropped, ...rest } = (settings ?? {}) as T & {
+		boxed?: unknown;
+	};
+	return { ...rest, fullWidth: settings?.fullWidth ?? false };
+}
+
 export const settingsRoutes = new Hono<AppEnv>()
 	/** GET /api/core/settings → everything the settings pages render. */
 	.get("/", requireUser, async (c) => {
@@ -109,7 +120,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 		const publicId = typeof p.legacyId === "number" ? p.legacyId : null;
 		return c.json({
 			birthday: birthdaySettings(p.birthday as StoredBirthday | undefined),
-			customization: p.settings,
+			customization: customizationOf(p.settings),
 			game: p.gameSettings,
 			general: {
 				bio: p.bio,
@@ -171,7 +182,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 				$set.contactEmail = body.contactEmail;
 			}
 			if (body.statusText !== undefined) {
-				$set.statusText = cleanText(body.statusText, 140).replace(/\n/gu, " ");
+				$set.statusText = cleanText(body.statusText, 140).replace(/\n/g, " ");
 			}
 			if (body.bio !== undefined) {
 				$set.bio = cleanText(body.bio, 5000);

@@ -42,6 +42,8 @@ export const ADVENT_REWARD_CAPS = {
 	luckycoins: 500,
 	/** Parts in one door. */
 	parts: 4,
+	/** Months of Titan Plus (31 days each). */
+	plusMonths: 12,
 } as const;
 
 export const ADVENT_FLAVOUR_MAX = 140;
@@ -52,6 +54,7 @@ export const ADVENT_REWARD_KINDS = [
 	"luckycoins",
 	"item",
 	"flair",
+	"plus",
 ] as const;
 export type AdventRewardKind = (typeof ADVENT_REWARD_KINDS)[number];
 

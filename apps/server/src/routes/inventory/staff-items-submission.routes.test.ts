@@ -8,8 +8,9 @@ import type {
 	StaffItemDraft,
 	StaffSubmissionPick,
 } from "@hype/contracts/staff-items";
-import type { Cast } from "../../testing/staff-items-harness";
+
 import {
+	type Cast,
 	call,
 	changesFor,
 	createItem,

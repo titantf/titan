@@ -3,9 +3,7 @@
 import type { InventoryRow } from "@hype/contracts/inventory";
 import { useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
-import dynamic from "next/dynamic";
 import { useState } from "react";
-import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { SlotTile } from "@/components/flair/look-tiles";
 import { INVENTORY_KEY } from "@/components/inventory/hooks";
 import {
@@ -13,11 +11,12 @@ import {
 	LoadoutManager,
 } from "@/components/inventory/loadout-manager";
 import { NameCard } from "@/components/name-tags/name-card";
-import type { SampleState } from "@/components/name-tags/sample-name-tags";
+import { NameTagPicker } from "@/components/name-tags/name-tag-picker";
 import {
 	SAMPLE_LOADOUT,
 	SAMPLE_ME,
 	SAMPLE_OPTIONS,
+	type SampleState,
 	sampleNameTags,
 } from "@/components/name-tags/sample-name-tags";
 import type { NameSlot, NameSlots } from "@/components/name-tags/types";
@@ -33,19 +32,10 @@ function DyeSlots() {
 			label={label}
 			onClick={() => toast.info(`${label} is not part of this preview.`)}
 		>
-			<PlusIcon className="text-muted-foreground size-5" />
+			<PlusIcon className="size-5 text-muted-foreground" />
 		</SlotTile>
 	));
 }
-
-/* The picker is a dialog loaded on first open, as on the real page. */
-const NameTagPicker = dynamic(
-	() =>
-		import("@/components/name-tags/name-tag-picker").then(
-			(m) => m.NameTagPicker
-		),
-	{ ssr: false }
-);
 
 /**
  * The name card and its picker on sample data: picking, moving a tag between
@@ -59,7 +49,6 @@ export function NameTagSampleBoard({ state }: { state: SampleState }) {
 	const [owned, setOwned] = useState<InventoryRow[]>();
 	const [saving, setSaving] = useState(false);
 	const [saveError, setSaveError] = useState<string | null>(null);
-	const pickerMounted = useOpenedOnce(picking !== null);
 	const shared = {
 		hasBackSlot: sample.hasBackSlot,
 		prefix: sample.prefix,
@@ -81,29 +70,27 @@ export function NameTagSampleBoard({ state }: { state: SampleState }) {
 			>
 				<DyeSlots />
 			</NameCard>
-			{pickerMounted ? (
-				<NameTagPicker
-					onClose={() => setPicking(null)}
-					onSave={(next) => {
-						setSaving(true);
-						setSaveError(null);
-						setTimeout(() => {
-							setSaving(false);
-							if (state === "save-fails") {
-								setSaveError("The server did not answer. Try again.");
-								return;
-							}
-							setSlots(next);
-							setPicking(null);
-						}, 500);
-					}}
-					owned={owned}
-					saveError={saveError}
-					saving={saving}
-					slot={picking}
-					{...shared}
-				/>
-			) : null}
+			<NameTagPicker
+				onClose={() => setPicking(null)}
+				onSave={(next) => {
+					setSaving(true);
+					setSaveError(null);
+					setTimeout(() => {
+						setSaving(false);
+						if (state === "save-fails") {
+							setSaveError("The server did not answer. Try again.");
+							return;
+						}
+						setSlots(next);
+						setPicking(null);
+					}, 500);
+				}}
+				owned={owned}
+				saveError={saveError}
+				saving={saving}
+				slot={picking}
+				{...shared}
+			/>
 		</div>
 	);
 }

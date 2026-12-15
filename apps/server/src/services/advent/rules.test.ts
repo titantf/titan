@@ -15,11 +15,12 @@ import { mongoose } from "@hype/db";
 
 import { calendarFields } from "./calendar";
 import { ADVENT_DEFAULT_PLAN, planTotals, resolvePlan } from "./plan";
-import type { CalendarLike, PartLike } from "./rules";
 import {
 	baseDoorState,
+	type CalendarLike,
 	calendarPhase,
 	nextDoorAt,
+	type PartLike,
 	payable,
 	snowOpen,
 	snowStanding,
@@ -283,7 +284,11 @@ describe("the default calendar", () => {
 					);
 				} else {
 					const cap =
-						ADVENT_REWARD_CAPS[part.kind as "credits" | "gems" | "luckycoins"];
+						part.kind === "plus"
+							? ADVENT_REWARD_CAPS.plusMonths
+							: ADVENT_REWARD_CAPS[
+									part.kind as "credits" | "gems" | "luckycoins"
+								];
 					expect(part.amount).toBeGreaterThan(0);
 					expect(part.amount).toBeLessThanOrEqual(cap);
 				}
@@ -298,6 +303,7 @@ describe("the default calendar", () => {
 			gems: 110,
 			items: 8,
 			luckycoins: 80,
+			plusMonths: 1,
 		});
 	});
 
@@ -312,6 +318,7 @@ describe("the default calendar", () => {
 			gems: 110,
 			items: 0,
 			luckycoins: 80,
+			plusMonths: 1,
 		});
 		expect(rewards.every((r) => r.reward.length > 0)).toBe(true);
 	});

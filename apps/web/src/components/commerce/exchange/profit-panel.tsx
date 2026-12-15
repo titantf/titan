@@ -30,12 +30,12 @@ function GroupBars({ line }: { line: ProfitCurrency }) {
 					className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-2 text-xs"
 					key={g.group}
 				>
-					<span className="text-muted-foreground truncate">
+					<span className="truncate text-muted-foreground">
 						{LEDGER_GROUP_LABELS[g.group]}
 					</span>
 					<span
 						aria-hidden="true"
-						className="bg-tint h-1.5 overflow-hidden rounded-full"
+						className="h-1.5 overflow-hidden rounded-full bg-tint"
 					>
 						<span
 							className={cn(
@@ -67,12 +67,12 @@ function CurrencyProfit({ line }: { line: ProfitCurrency }) {
 	return (
 		<div className="min-w-0 space-y-3">
 			<div>
-				<p className="text-muted-foreground text-sm font-medium">
+				<p className="font-medium text-muted-foreground text-sm">
 					Net {CURRENCY_LABELS[line.currency].toLowerCase()}, 7 days
 				</p>
 				<p
 					className={cn(
-						"font-display truncate text-[clamp(1.75rem,8vw,2.25rem)] leading-none font-extrabold uppercase tabular-nums",
+						"truncate font-display font-extrabold text-[clamp(1.75rem,8vw,2.25rem)] uppercase tabular-nums leading-none",
 						signTone(line.net),
 						line.net === 0 && "text-foreground"
 					)}
@@ -99,7 +99,7 @@ function CurrencyProfit({ line }: { line: ProfitCurrency }) {
 				</p>
 			)}
 			{traded ? (
-				<div className="bg-tint rounded-lg px-3 py-2 text-xs">
+				<div className="rounded-lg bg-tint px-3 py-2 text-xs">
 					<p className="flex items-baseline justify-between gap-2 text-sm">
 						<span className="font-medium">Market and trades</span>
 						<span
@@ -108,7 +108,7 @@ function CurrencyProfit({ line }: { line: ProfitCurrency }) {
 							{formatSigned(line.currency, trading.net)}
 						</span>
 					</p>
-					<p className="text-muted-foreground mt-0.5 tabular-nums">
+					<p className="mt-0.5 text-muted-foreground tabular-nums">
 						Sold {formatAmount(line.currency, trading.marketSales)}, bought{" "}
 						{formatAmount(line.currency, trading.marketPurchases)}, received in
 						trades {formatAmount(line.currency, trading.tradesReceived)}, paid
@@ -133,11 +133,11 @@ export function ProfitPanel() {
 	return (
 		<section
 			aria-labelledby="profit-heading"
-			className="bg-card rounded-xl p-4 sm:p-5"
+			className="rounded-xl bg-card p-4 sm:p-5"
 		>
 			<div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 				<h2
-					className="font-display text-xl font-extrabold uppercase"
+					className="font-display font-extrabold text-xl uppercase"
 					id="profit-heading"
 				>
 					Profit, last 7 days
@@ -180,7 +180,7 @@ export function ProfitPanel() {
 					</div>
 				)}
 			</QueryView>
-			<p className="text-muted-foreground mt-4 text-xs">
+			<p className="mt-4 text-muted-foreground text-xs">
 				Currency only: items you gave, received, bought or sold are not given a
 				value here. Only you can see this. Updated once a minute.
 			</p>

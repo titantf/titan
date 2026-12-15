@@ -52,9 +52,9 @@ export function SendItems({
 	return (
 		<div className="space-y-2">
 			<div className="flex items-center justify-between gap-2">
-				<p className="text-sm font-medium">
+				<p className="font-medium text-sm">
 					Items{" "}
-					<span className="text-muted-foreground font-normal">
+					<span className="font-normal text-muted-foreground">
 						{selected.length > 0
 							? countLabel(selected.length, "item")
 							: "none picked"}
@@ -82,7 +82,7 @@ export function SendItems({
 									trigger={
 										<button
 											aria-label={`Remove ${plainText(entry?.item.name ?? "item")}`}
-											className="group focus-visible:ring-ring relative rounded-md outline-none focus-visible:ring-2"
+											className="group relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
 											onClick={() => onChange(selected.filter((x) => x !== id))}
 											type="button"
 										/>
@@ -91,7 +91,7 @@ export function SendItems({
 									<ItemImage className="size-11" item={entry?.item ?? null} />
 									<XIcon
 										aria-hidden="true"
-										className="bg-background absolute top-0 right-0 size-3.5 rounded-full"
+										className="absolute top-0 right-0 size-3.5 rounded-full bg-background"
 									/>
 								</ItemTooltip>
 							</li>
@@ -100,7 +100,7 @@ export function SendItems({
 				</ul>
 			) : null}
 			{open ? (
-				<div className="bg-tint space-y-2 rounded-lg p-2">
+				<div className="space-y-2 rounded-lg bg-tint p-2">
 					<Input
 						aria-label="Search your inventory"
 						onChange={(e) => setSearch(e.target.value)}
@@ -118,7 +118,7 @@ export function SendItems({
 						/>
 					) : null}
 					{inventory.data && available.length === 0 ? (
-						<p className="text-muted-foreground p-3 text-center text-sm">
+						<p className="p-3 text-center text-muted-foreground text-sm">
 							{inventory.data.items.length === 0
 								? "Your inventory is empty."
 								: "No items match."}
@@ -137,7 +137,7 @@ export function SendItems({
 								trigger={
 									<button
 										aria-label={`Add ${e.item.quality} ${plainText(e.item.name)}`}
-										className="focus-visible:ring-ring rounded-md outline-none focus-visible:ring-2 disabled:opacity-50"
+										className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
 										disabled={full}
 										onClick={() => onChange([...selected, e.inventoryItemId])}
 										type="button"

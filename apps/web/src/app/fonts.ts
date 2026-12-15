@@ -41,16 +41,17 @@ export const Hanken = localFont({
  * Display face: Mona Sans (variable weight and width, SIL OFL 1.1), set wide
  * (see `.font-display` in @hype/ui globals.css). Heavy, wide capitals for page
  * titles, the wordmark and big figures. The `font-stretch` range must be
- * declared or the browser will not use the width axis. Not preloaded: a title
- * in the fallback face for one frame is cheaper than a second font on every
- * route.
+ * declared or the browser will not use the width axis. Preloaded (a <link
+ * rel=preload crossorigin>, so the font request matches it): every page's
+ * title is set in it, and found only after the stylesheet it was the last
+ * request of the first paint, a second late on a phone.
  */
 export const MonaSans = localFont({
 	adjustFontFallback: false,
 	declarations: [{ prop: "font-stretch", value: "75% 125%" }],
 	display: "swap",
 	fallback: ["ui-sans-serif", "system-ui", "sans-serif"],
-	preload: false,
+	preload: true,
 	src: "./fonts/MonaSans-Variable.woff2",
 	variable: "--font-mona-sans",
 	weight: "200 900",

@@ -2,32 +2,36 @@
 // and viewer-independent, so it can be cached: players with a private
 // profile or inventory are masked for everybody and banned players' rows are
 // left out.
-import type {
-	DropRow,
-	DropsPage,
-	DropsQuery,
-	DropsSummary,
-} from "@hype/contracts/item-history";
 import {
 	DROP_HOWS,
 	DROPS_BEST_LIMIT,
 	DROPS_SERVERS_LIMIT,
+	type DropRow,
+	type DropsPage,
+	type DropsQuery,
+	type DropsSummary,
 	NOTABLE_MIN_QUALITY,
 	qualityRankOf,
 } from "@hype/contracts/item-history";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
-import type { ItemDrop } from "@hype/db";
-import { ItemDropModel, mongoose, ProfileModel, UserModel } from "@hype/db";
+import {
+	type ItemDrop,
+	ItemDropModel,
+	mongoose,
+	ProfileModel,
+	UserModel,
+} from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { isObjectIdString } from "@hype/db/lib/text";
 
 import { cached, clearCache } from "../stats/cache";
 import { loadHistoryItems } from "./history-items";
-import type { PrivacySettings } from "./history-players";
 import {
 	hidesItems,
 	loadHistoryPlayers,
 	PRIVACY_FIELDS,
+	type PrivacySettings,
 } from "./history-players";
 import { sortSpec } from "./sort";
 
@@ -77,7 +81,7 @@ async function toRows(docs: DropDoc[]): Promise<DropRow[]> {
 		return [
 			{
 				activity: d.activity ?? null,
-				at: d.createdAt.toISOString(),
+				at: createdIsoOf(d),
 				how: d.how,
 				id: String(d._id),
 				item: view,

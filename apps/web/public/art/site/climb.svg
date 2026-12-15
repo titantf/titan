@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6.5 2 242 242" width="256" height="256">
+  <defs>
+    <linearGradient id="cl-wood" x1="0" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#d08a4a"/>
+      <stop offset="1" stop-color="#8f5426"/>
+    </linearGradient>
+    <linearGradient id="cl-top" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#d99a5e"/>
+      <stop offset="1" stop-color="#ecc08a"/>
+    </linearGradient>
+    <linearGradient id="cl-side" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8a5025"/>
+      <stop offset="1" stop-color="#5c3417"/>
+    </linearGradient>
+    <linearGradient id="cl-pole" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9aa6b1"/>
+      <stop offset="1" stop-color="#4b5661"/>
+    </linearGradient>
+    <!-- one crate: 48 wide, 44 tall, with a top and a right side -->
+    <g id="cl-crate">
+      <path d="M48 0 l10 -8 v44 l-10 8 z" fill="url(#cl-side)"/>
+      <path d="M0 0 l10 -8 h48 l-10 8 z" fill="url(#cl-top)"/>
+      <rect width="48" height="44" fill="url(#cl-wood)"/>
+      <rect x="4" y="4" width="40" height="36" fill="#a8652f"/>
+      <rect x="4" y="13" width="40" height="3" fill="#7c4720" opacity="0.6"/>
+      <rect x="4" y="26" width="40" height="3" fill="#7c4720" opacity="0.6"/>
+      <path d="M6 38 L42 6" stroke="#c98448" stroke-width="6"/>
+      <rect width="48" height="3" fill="#fff" opacity="0.18"/>
+      <g fill="#3a3f45">
+        <rect x="0" y="0" width="7" height="7"/><rect x="41" y="0" width="7" height="7"/>
+        <rect x="0" y="37" width="7" height="7"/><rect x="41" y="37" width="7" height="7"/>
+      </g>
+    </g>
+  </defs>
+  <!-- the staircase of crates, back to front -->
+  <use href="#cl-crate" x="150" y="62"/>
+  <use href="#cl-crate" x="150" y="106"/>
+  <use href="#cl-crate" x="102" y="106"/>
+  <use href="#cl-crate" x="150" y="150"/>
+  <use href="#cl-crate" x="102" y="150"/>
+  <use href="#cl-crate" x="54" y="150"/>
+  <use href="#cl-crate" x="150" y="194"/>
+  <use href="#cl-crate" x="102" y="194"/>
+  <use href="#cl-crate" x="54" y="194"/>
+  <use href="#cl-crate" x="6" y="194"/>
+  <!-- flag on the top crate -->
+  <rect x="180" y="12" width="5" height="48" rx="2" fill="url(#cl-pole)"/>
+  <circle cx="182.5" cy="12" r="4.5" fill="#e7b53b"/>
+  <path d="M185 16 c14 -4 22 4 38 0 v26 c-16 4 -24 -4 -38 0 z" fill="#c8433f"/>
+  <path d="M185 16 c14 -4 22 4 38 0 v6 c-16 4 -24 -4 -38 0 z" fill="#fff" opacity="0.2"/>
+</svg>

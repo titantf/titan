@@ -1,17 +1,16 @@
 "use client";
 
 import { useTheme } from "fumadocs-ui/provider/base";
-import type { CSSProperties } from "react";
-import { useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 
 /** The width in the first line of Mermaid's SVG, `viewBox="x y width height"`. */
-const VIEW_BOX = /viewBox="[-\d.]+ [-\d.]+ (?<width>[\d.]+) /u;
+const VIEW_BOX = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) /;
 
 /** A flowchart, after its optional frontmatter: it takes the two node kinds. */
-const FLOWCHART = /^(?:---[\s\S]*?---\s*)?(?:flowchart|graph)\b/u;
+const FLOWCHART = /^(?:---[\s\S]*?---\s*)?(?:flowchart|graph)\b/;
 
 /** Anything but letters and digits, dropped from the render id. */
-const NOT_ID = /[^a-zA-Z0-9]/gu;
+const NOT_ID = /[^a-zA-Z0-9]/g;
 
 /**
  * A CSS colour as #rrggbb, laid over `under` the way the page shows it, so
@@ -169,7 +168,7 @@ export function Mermaid({ chart }: { chart: string }) {
 
 	if (state.status === "failed") {
 		return (
-			<pre className="bg-fd-card my-6 overflow-x-auto rounded-xl p-4 text-sm">
+			<pre className="my-6 overflow-x-auto rounded-xl bg-fd-card p-4 text-sm">
 				<code>{chart}</code>
 			</pre>
 		);
@@ -179,16 +178,16 @@ export function Mermaid({ chart }: { chart: string }) {
 		return (
 			<div
 				aria-label="Loading diagram"
-				className="not-prose bg-fd-card my-6 min-h-40 animate-pulse rounded-xl"
+				className="not-prose my-6 min-h-40 animate-pulse rounded-xl bg-fd-card"
 				role="status"
 			/>
 		);
 	}
 
 	return (
-		<figure className="not-prose bg-fd-card my-6 rounded-xl">
+		<figure className="not-prose my-6 rounded-xl bg-fd-card">
 			<div
-				className="overflow-x-auto overscroll-x-contain p-4 [&_svg]:mx-auto [&_svg]:h-auto max-sm:[&_svg]:w-[var(--diagram-w)] max-sm:[&_svg]:!max-w-none sm:[&_svg]:max-w-full"
+				className="max-sm:[&_svg]:!max-w-none overflow-x-auto overscroll-x-contain p-4 [&_svg]:mx-auto [&_svg]:h-auto max-sm:[&_svg]:w-[var(--diagram-w)] sm:[&_svg]:max-w-full"
 				// biome-ignore lint/security/noDangerouslySetInnerHtml: Mermaid's own SVG output, rendered with securityLevel "strict"
 				dangerouslySetInnerHTML={{ __html: state.svg }}
 				ref={scroller}
@@ -199,7 +198,7 @@ export function Mermaid({ chart }: { chart: string }) {
 				}
 			/>
 			{wide ? (
-				<figcaption className="text-fd-muted-foreground flex items-center justify-center gap-1.5 pb-3 text-xs sm:hidden">
+				<figcaption className="flex items-center justify-center gap-1.5 pb-3 text-fd-muted-foreground text-xs sm:hidden">
 					<svg
 						aria-hidden="true"
 						className="size-3.5"

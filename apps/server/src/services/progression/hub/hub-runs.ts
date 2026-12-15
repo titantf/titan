@@ -2,25 +2,31 @@
 // player holds or recently finished, and the board (live offers) as offered
 // or locked cards. Every time, fee and state comes from the same helpers the
 // game handlers and the overdue sweep use (`runClock`, `dropFeeCents`).
+
 import type { HubContract, HubTask } from "@hype/contracts/contracts-hub";
-import type { mongoose } from "@hype/db";
-import { CONTRACT_RUN_STATUSES, ContractRunModel } from "@hype/db";
-import type { RewardView } from "@hype/game-contract";
-import { contractHasFees, contractOverdueFeeCents } from "@hype/game-contract";
+import {
+	CONTRACT_RUN_STATUSES,
+	ContractRunModel,
+	type mongoose,
+} from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
+import {
+	contractHasFees,
+	contractOverdueFeeCents,
+	type RewardView,
+} from "@hype/game-contract";
 
 import { moduleCodes } from "../../game/challenges-contracts/caps";
 import {
 	contractsConfig,
 	sideStartedToday,
 } from "../../game/challenges-contracts/config";
-import type {
-	ContractInfo,
-	TaskRow,
-} from "../../game/challenges-contracts/contract-info";
 import {
+	type ContractInfo,
 	contractInfos,
 	contractRewards,
 	runClock,
+	type TaskRow,
 	tasksByOwner,
 } from "../../game/challenges-contracts/contract-info";
 import { liveOfferGroups } from "../../game/challenges-contracts/contract-offers";
@@ -28,7 +34,6 @@ import { dropFeeCents } from "../../game/challenges-contracts/contracts";
 import { filterOf } from "../../game/challenges-contracts/law";
 import {
 	hubRewardsOf,
-	isoOf,
 	itemImages,
 	moduleDescriptions,
 	ruleOf,
@@ -150,13 +155,13 @@ function runCard(
 	const active = status === "active";
 	return {
 		...fromInfo(info, tasks, look),
-		claimedAt: isoOf(run.rewardedAt),
-		completedAt: isoOf(run.completedAt),
-		deadline: isoOf(clock.deadline),
+		claimedAt: isoOrNull(run.rewardedAt),
+		completedAt: isoOrNull(run.completedAt),
+		deadline: isoOrNull(clock.deadline),
 		dropFeeCents: active ? dropFeeCents(run.acceptedAt, info, now) : null,
-		graceEndsAt: active ? isoOf(clock.graceEndsAt) : null,
+		graceEndsAt: active ? isoOrNull(clock.graceEndsAt) : null,
 		id: String(run._id),
-		lastProgressAt: isoOf(run.lastProgressAt),
+		lastProgressAt: isoOrNull(run.lastProgressAt),
 		lateFeeCents: lateFeeOf(info),
 		lockedReason: null,
 		offerEndsAt: null,
@@ -166,7 +171,7 @@ function runCard(
 				? Math.max(0, Math.floor(run.playedSeconds))
 				: null,
 		score: Math.max(0, Math.floor(run.score ?? 0)),
-		startedAt: isoOf(run.acceptedAt),
+		startedAt: isoOrNull(run.acceptedAt),
 		status,
 		timeLimitSeconds: info.timeLimit,
 	};
@@ -290,7 +295,7 @@ export async function boardContracts(
 				lastProgressAt: null,
 				lateFeeCents: lateFeeOf(info),
 				lockedReason,
-				offerEndsAt: isoOf(group.expiresAt),
+				offerEndsAt: isoOrNull(group.expiresAt),
 				pinned: false,
 				playedSeconds: null,
 				score: 0,

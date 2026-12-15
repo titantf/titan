@@ -2,20 +2,17 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon, ZapIcon } from "lucide-react";
-import type { CSSProperties } from "react";
-import { useId } from "react";
-
+import { type CSSProperties, useId } from "react";
+import { Num } from "@/components/core/num";
 import {
 	seasonAt,
 	seasonColor,
 	seasonTitle,
 	timeLeft,
 } from "@/components/seasons/season-look";
-
 import { GoalMeter } from "./goal-meter";
 import {
 	boostBannerText,
-	formatCompact,
 	laggingTrack,
 	meterMax,
 	seasonQualifyText,
@@ -45,8 +42,10 @@ function TrackGauge({
 				<p className="cg-track-pct">{shownPercent(pct)}%</p>
 			</div>
 			<p className="mt-0.5 text-[13px] text-white/70 tabular-nums">
-				<b className="text-white">{formatCompact(track.current)}</b> /{" "}
-				{formatCompact(track.goal)} {track.unit}
+				<b className="text-white">
+					<Num value={track.current} />
+				</b>{" "}
+				/ <Num value={track.goal} /> {track.unit}
 			</p>
 			<GoalMeter
 				className="mt-2.5"
@@ -190,7 +189,7 @@ export function SeasonGoal({
 					<section className="cg-you" data-state={youState}>
 						<div className="flex items-start justify-between gap-3">
 							<div className="min-w-0">
-								<h3 className="text-base font-bold">Your part</h3>
+								<h3 className="font-bold text-base">Your part</h3>
 								{you ? (
 									<p className="cg-you-amount">
 										{Math.floor(you.hours * 10) / 10}
@@ -210,7 +209,7 @@ export function SeasonGoal({
 								</span>
 							) : null}
 						</div>
-						<p className="mt-2 text-sm font-medium">{seasonQualifyText(you)}</p>
+						<p className="mt-2 font-medium text-sm">{seasonQualifyText(you)}</p>
 					</section>
 					<TopContributors
 						note="Across all three tracks"

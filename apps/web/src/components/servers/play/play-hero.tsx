@@ -1,0 +1,331 @@
+"use client";
+
+import { cn } from "@hype/ui/lib/utils";
+import { ShuffleIcon, ZapIcon } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { type ReactNode, type RefObject, useEffect, useState } from "react";
+
+import type { TfClass } from "@/lib/class-avatar";
+import { countLabel } from "@/lib/format";
+
+import { announceJoin } from "../announce-join";
+import type { Row } from "../browser-model";
+import type { LobbyLook, LobbyTeam } from "../lobby/lobby-look";
+import {
+	drawMenuBackdrop,
+	type MenuBackdrop,
+	menuSrc,
+	menuSrcSet,
+} from "../lobby/menu-backdrops";
+import { PlayButton } from "../lobby/play-panel";
+import { SquadFaces, SquadFlanks } from "../lobby/squad-flanks";
+import { type LobbyMe, YouFigure } from "../lobby/you-figure";
+import { type MapBackdrop, mapBackdrop } from "../map-pictures";
+import { PingMeter } from "../ping-meter";
+import { ModeTag, SeatCount, StatusTag } from "../server-card";
+import type { LivePlayer } from "../types";
+import { serverHref, serverName } from "../utils";
+
+/** The backdrop covers the hero's width (a phone: the 16:9 width of its height). */
+const BACKDROP_SIZES = "(max-aspect-ratio: 1/1) 160vh, 100vw";
+
+/** Fades a backdrop picture in once it has loaded. */
+function useShown() {
+	const [shown, setShown] = useState(false);
+	const ref = (img: HTMLImageElement | null) => {
+		// Cached: the load event can come before React listens.
+		if (img?.complete && img.naturalWidth > 0) {
+			setShown(true);
+		}
+	};
+	return { onLoad: () => setShown(true), ref, up: shown ? "" : undefined };
+}
+
+/** One TF2 main menu background, at every width it is served. */
+function MenuImage({ backdrop }: { backdrop: MenuBackdrop }) {
+	const { onLoad, ref, up } = useShown();
+	return (
+		<picture>
+			<source
+				sizes={BACKDROP_SIZES}
+				srcSet={menuSrcSet(backdrop, "avif")}
+				type="image/avif"
+			/>
+			<source
+				sizes={BACKDROP_SIZES}
+				srcSet={menuSrcSet(backdrop, "webp")}
+				type="image/webp"
+			/>
+			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: onLoad only fades the picture in once it has loaded; nothing here takes input */}
+			<img
+				alt=""
+				className="lobby-backdrop"
+				data-menu={backdrop.key}
+				data-up={up}
+				decoding="async"
+				fetchPriority="high"
+				height={1080}
+				onLoad={onLoad}
+				ref={ref}
+				src={menuSrc(backdrop)}
+				width={1920}
+			/>
+		</picture>
+	);
+}
+
+/** Another picture of the map (a staff thumbnail, the Harvest render). */
+function MapImage({ src }: { src: string }) {
+	const { onLoad, ref, up } = useShown();
+	return (
+		<picture>
+			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: onLoad only fades the picture in once it has loaded; nothing here takes input */}
+			<img
+				alt=""
+				className="lobby-backdrop"
+				data-up={up}
+				decoding="async"
+				fetchPriority="high"
+				height={720}
+				onLoad={onLoad}
+				ref={ref}
+				src={src}
+				width={1280}
+			/>
+		</picture>
+	);
+}
+
+/**
+ * The hero's picture: the map on the card when the site has a picture of it
+ * (map-pictures.ts), else this visit's TF2 main menu background, drawn after
+ * mount from the session's shuffle bag so the server render and the first
+ * client render agree. It fades in over the hero's dark ground.
+ */
+function HeroPicture({ map }: { map: MapBackdrop | null }) {
+	const [drawn, setDrawn] = useState<MenuBackdrop | null>(null);
+	useEffect(() => setDrawn(drawMenuBackdrop()), []);
+	if (map?.kind === "picture") {
+		return <MapImage key={map.src} src={map.src} />;
+	}
+	const backdrop = map?.backdrop ?? drawn;
+	return backdrop ? <MenuImage backdrop={backdrop} key={backdrop.key} /> : null;
+}
+
+/**
+ * Servers a random join may pick: up, not locked, a seat free. Picked on
+ * click, never while rendering, so the server and client renders agree.
+ */
+export function randomPool(rows: readonly Row[]): Row[] {
+	return rows.filter(
+		(row) =>
+			(row.occupancy === "open" || row.occupancy === "quiet") &&
+			!row.server.state?.locked
+	);
+}
+
+/** Opens Steam on a random server from `pool`. */
+export function joinRandom(pool: readonly Row[]): void {
+	const row = pool[Math.floor(Math.random() * pool.length)];
+	if (!row) {
+		return;
+	}
+	announceJoin();
+	window.location.href = row.server.connectUrl;
+}
+
+/** "Random server": the second way in, next to PLAY. */
+export function RandomButton({
+	pool,
+	className,
+}: {
+	pool: readonly Row[];
+	className?: string;
+}) {
+	if (pool.length < 2) {
+		return null;
+	}
+	return (
+		<button
+			className={cn("lobby-secondary", className)}
+			onClick={() => joinRandom(pool)}
+			type="button"
+		>
+			<ShuffleIcon aria-hidden="true" className="size-4" />
+			Random server
+		</button>
+	);
+}
+
+/**
+ * Quick join: one press to the best server for this player right now
+ * (`bestRow`: people on it, a seat free, a good ping), whatever the card shows.
+ */
+function QuickJoinButton({
+	quick,
+	className,
+}: {
+	quick: Row | null;
+	className?: string;
+}) {
+	if (!quick) {
+		return null;
+	}
+	return (
+		<a
+			aria-label={`Quick join: the best server for you now, ${serverName(quick.server)}`}
+			className={cn("lobby-secondary", className)}
+			href={quick.server.connectUrl}
+			onClick={announceJoin}
+		>
+			<ZapIcon aria-hidden="true" className="size-4" />
+			Quick join
+		</a>
+	);
+}
+
+/**
+ * The server on the stage: mode, state, name, map, seats, ping, the big PLAY
+ * and the two quick ways in under it.
+ */
+function HeroCard({
+	row,
+	pool,
+	quick,
+}: {
+	row: Row;
+	pool: readonly Row[];
+	quick: Row | null;
+}) {
+	const s = row.server.state;
+	return (
+		<section aria-label="Play" className="lobby-panel" data-mode={row.mode.key}>
+			<div className="flex flex-wrap items-center gap-1.5">
+				<ModeTag row={row} />
+				<StatusTag row={row} />
+			</div>
+			<h2 className="mt-2 line-clamp-2 font-display font-extrabold text-2xl uppercase leading-none">
+				{serverName(row.server)}
+			</h2>
+			<p className="mt-1 truncate text-sm opacity-85">
+				{s ? s.mapName : "Map unknown while it is down"}
+				{s?.locked ? ". Needs the server password" : ""}
+			</p>
+			{s ? <SeatCount className="mt-3" row={row} /> : null}
+			<div className="mt-2 flex items-center justify-between gap-3 text-sm">
+				<PingMeter ping={row.ping} />
+				<Link className="lobby-link" href={serverHref(row.server) as Route}>
+					Server page
+				</Link>
+			</div>
+			<PlayButton className="mt-4" row={row} />
+			<div className="mt-2 flex gap-2 empty:hidden">
+				<QuickJoinButton className="flex-1 justify-center" quick={quick} />
+				<RandomButton className="flex-1 justify-center" pool={pool} />
+			</div>
+		</section>
+	);
+}
+
+/** The player's figure in the middle of the stage (lobby/you-figure.tsx). */
+export interface StageFigure {
+	live3d: boolean;
+	look: LobbyLook;
+	me: LobbyMe | null;
+	onClass: (tfClass: TfClass) => void;
+	onTeam: (team: LobbyTeam) => void;
+	/** The server the player is in game on right now. */
+	playingOn: string | null;
+}
+
+/**
+ * The top of the Play page, one stage like Renown's: the map's picture, the
+ * title with the live count, YOU in the middle as your class (3D where the
+ * models are served) with the people on the card's server beside you, and
+ * one card with PLAY and the quick joins. With no server up, `fallback`
+ * (the start-a-server panel) takes the card's place. Always drawn dark (art
+ * under it). Styles: servers-play.css.
+ */
+export function PlayHero({
+	row,
+	pool,
+	quick,
+	players,
+	servers,
+	place,
+	fallback,
+	figure,
+	slots,
+	heroRef,
+	thumbnails,
+}: {
+	/** The server on the card, null when none is up. */
+	row: Row | null;
+	pool: readonly Row[];
+	/** The best server for this player now, for Quick join. */
+	quick: Row | null;
+	players: number;
+	servers: number;
+	/** The region page's name ("Asia"), null on /servers. */
+	place: string | null;
+	fallback: ReactNode;
+	figure: StageFigure;
+	/** The four places beside the figure (`flankSlots`, null = open). */
+	slots: readonly (LivePlayer | null)[];
+	heroRef: RefObject<HTMLElement | null>;
+	/** Staff map thumbnails by map, for the picture. */
+	thumbnails: ReadonlyMap<string, string>;
+}) {
+	return (
+		<section
+			aria-labelledby="play-title"
+			className="play-hero dark"
+			data-mode={row?.mode.key}
+			ref={heroRef}
+		>
+			<div aria-hidden="true" className="lobby-backdrops">
+				<HeroPicture map={mapBackdrop(row?.server.state?.map, thumbnails)} />
+			</div>
+			<span aria-hidden="true" className="play-hero-scrim" />
+			<div className="play-hero-grid">
+				<div className="play-hero-title">
+					{place ? (
+						<p className="font-semibold text-sm uppercase tracking-widest opacity-85">
+							{place}
+						</p>
+					) : null}
+					<h1
+						className="font-display font-extrabold text-6xl uppercase leading-[0.9] md:text-7xl"
+						id="play-title"
+					>
+						Play
+					</h1>
+					<p className="mt-2 text-base tabular-nums opacity-90">
+						{servers > 0
+							? `${countLabel(players, "player")} on ${countLabel(servers, "server")}`
+							: "No server is up right now"}
+					</p>
+				</div>
+				<div className="play-hero-left">
+					<SquadFlanks side="left" slots={slots} />
+				</div>
+				<div className="play-hero-you">
+					<YouFigure {...figure}>
+						<SquadFaces slots={slots} />
+					</YouFigure>
+				</div>
+				<div className="play-hero-right">
+					<SquadFlanks side="right" slots={slots} />
+				</div>
+				<div className="play-hero-card">
+					{row === null ? (
+						fallback
+					) : (
+						<HeroCard pool={pool} quick={quick} row={row} />
+					)}
+				</div>
+			</div>
+		</section>
+	);
+}

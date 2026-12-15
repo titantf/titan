@@ -7,6 +7,8 @@ import {
 	useHtmlImageViewer,
 	VIEWABLE_IMAGE_CLASSES,
 } from "@/components/media-viewer/html-images";
+import { useVideoLinkCards } from "@/components/site/video-link-cards";
+import { videoFacades } from "@/lib/video-facade";
 
 /** Accessible name of a hidden spoiler (the API renders it, see spoiler-markup.ts). */
 const HIDDEN_LABEL = "Spoiler, press to reveal";
@@ -28,6 +30,7 @@ export const SPOILER_CLASSES = [
 	"[&_.spoiler:not([aria-expanded=true])_*]:text-transparent",
 	"[&_.spoiler:not([aria-expanded=true])_img]:blur-md",
 	"[&_.spoiler:not([aria-expanded=true])_iframe]:invisible",
+	"[&_.spoiler:not([aria-expanded=true])_.video-facade]:invisible",
 ].join(" ");
 
 const spoilerAt = (target: EventTarget | null): HTMLElement | null =>
@@ -37,7 +40,7 @@ const isOpen = (spoiler: HTMLElement) =>
 	spoiler.getAttribute("aria-expanded") === "true";
 
 /** Links and embeds inside a spoiler, which Tab must skip while it is hidden. */
-const FOCUSABLE = "a[href], iframe, [tabindex]";
+const FOCUSABLE = "a[href], button, iframe, [tabindex]";
 /** Where a hidden spoiler keeps an element's own `tabindex` ("" = none). */
 const SAVED_TABINDEX = "data-spoiler-tabindex";
 
@@ -92,6 +95,7 @@ export function SpoilerHtml({
 	// Before the spoiler effect: it takes the pictures' new tabindex out of a
 	// hidden spoiler's Tab order.
 	const viewer = useHtmlImageViewer(ref, html);
+	useVideoLinkCards(ref, html);
 	useEffect(() => {
 		const root = ref.current;
 		if (!(root && html)) {
@@ -139,7 +143,7 @@ export function SpoilerHtml({
 			<div
 				className={cn(VIEWABLE_IMAGE_CLASSES, className)}
 				// biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by the API (sanitize-html allow-list)
-				dangerouslySetInnerHTML={{ __html: html }}
+				dangerouslySetInnerHTML={{ __html: videoFacades(html) }}
 				ref={ref}
 			/>
 			{viewer}

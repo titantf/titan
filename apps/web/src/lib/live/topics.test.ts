@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { LIVE_TOPICS } from "@hype/contracts/live";
 import { partialMatchKey } from "@tanstack/react-query";
 
+// biome-ignore lint/performance/noNamespaceImport: the test walks every exported key
 import * as queryKeys from "./query-keys";
 import {
 	isLiveKey,
@@ -78,6 +79,7 @@ const OWN_KEYS = new Set([
 	"components/market/market-browser.tsx",
 	"components/secret-santa/chat-thread.tsx",
 	"components/secret-santa/use-santa.ts",
+	"components/servers/admin/builds-panel.tsx",
 	"components/servers/server-lobby.tsx",
 	"components/stats/item-counter.tsx",
 	"components/supply/admin/orders-queue.tsx",
@@ -86,10 +88,10 @@ const OWN_KEYS = new Set([
 	"components/xmas/advent/advent-calendar.tsx",
 ]);
 
-const SOURCE_FILE = /\.tsx?$/u;
-const POLL_LINE = /^\s*refetchInterval:/u;
+const SOURCE_FILE = /\.tsx?$/;
+const POLL_LINE = /^\s*refetchInterval:/;
 /** `livePoll(` or `livePoll<Data>(`. */
-const LIVE_POLL_CALL = /livePoll(?:<[^>]*>)?\(/u;
+const LIVE_POLL_CALL = /livePoll(<[^>]*>)?\(/;
 
 const read = (file: string) => readFileSync(new URL(file, SRC), "utf8");
 
@@ -170,6 +172,18 @@ describe("live topic table", () => {
 		// The social feed's loaded pages are not refreshed by hints.
 		expect(isLiveKey(["social", "feed", "all", "all"])).toBe(false);
 		expect(isLiveKey(["servers", "admin", "config"])).toBe(false);
+	});
+
+	test("a new notification refreshes the open notification lists, not only the badge", () => {
+		expect(keysForHint({ topic: "me" })).toEqual([
+			queryKeys.ME_QUERY_KEY,
+			queryKeys.NOTIFICATIONS_KEY,
+		]);
+		for (const list of ["center", "summary", "popover"]) {
+			expect(
+				liveTopicsOfKey([...queryKeys.NOTIFICATIONS_KEY, list, {}])
+			).toEqual(["me"]);
+		}
 	});
 });
 

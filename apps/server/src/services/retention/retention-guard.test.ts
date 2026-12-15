@@ -4,10 +4,10 @@
 import { describe, expect, test } from "bun:test";
 import { BanModel, ChatMessageModel, mongoose } from "@hype/db";
 import { idleTicketRule } from "./idle-ticket-rule";
-import type { RetentionRule } from "./rule";
 import {
 	assertRuleSafe,
 	PROTECTED_COLLECTIONS,
+	type RetentionRule,
 	ruleCollection,
 	SWEPT_COLLECTIONS,
 } from "./rule";
@@ -81,8 +81,7 @@ describe("allow-list", () => {
 		expect(others.length).toBeGreaterThan(50);
 		for (const name of others) {
 			const message = new RegExp(
-				`^retention: ${name} is (${NOT_ALLOWED}|protected and never swept)$`,
-				"u"
+				`^retention: ${name} is (${NOT_ALLOWED}|protected and never swept)$`
 			);
 			expect(() => assertRuleSafe(ruleOn(name))).toThrow(message);
 			expect(() => assertRuleSafe(ruleDeletingFrom(name))).toThrow(message);

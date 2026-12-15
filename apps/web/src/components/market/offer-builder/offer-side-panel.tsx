@@ -2,16 +2,14 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { XIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
-import { formatCredits } from "@/lib/format";
+import { Credits } from "@/components/core/num";
 
 import { ItemImage, ItemTooltip, UserChip } from "../item-tile";
 import type { InventoryEntry, MarketUser } from "../types";
-import type { SideDraft } from "./offer-draft";
-import { hasAmount } from "./offer-draft";
+import { hasAmount, type SideDraft } from "./offer-draft";
 
 /** Credits or gems on a side of the offer; a click takes the amount out. */
 function CurrencyChip({
@@ -23,7 +21,7 @@ function CurrencyChip({
 }) {
 	return (
 		<button
-			className="hover:bg-muted inline-flex h-10 items-center gap-1 rounded-md border px-2 font-mono text-xs"
+			className="inline-flex h-10 items-center gap-1 rounded-md border px-2 font-mono text-xs hover:bg-muted"
 			onClick={onRemove}
 			title="Remove"
 			type="button"
@@ -77,7 +75,7 @@ export function OfferSidePanel({
 			</div>
 			<section
 				aria-label={`${user ? user.name : title}: offered`}
-				className="focus-visible:ring-ring flex min-h-16 flex-wrap gap-1.5 rounded-md outline-none focus-visible:ring-2"
+				className="flex min-h-16 flex-wrap gap-1.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				data-offer-panel
 				ref={listRef}
 				tabIndex={-1}
@@ -85,7 +83,7 @@ export function OfferSidePanel({
 				{credits ? (
 					<CurrencyChip onRemove={onClearCredits}>
 						<CreditsIcon className="size-3.5" />
-						{formatCredits(Math.round(Number(side.credits) * 100))}
+						<Credits cents={Math.round(Number(side.credits) * 100)} />
 					</CurrencyChip>
 				) : null}
 				{gems ? (
@@ -101,7 +99,7 @@ export function OfferSidePanel({
 						trigger={
 							<button
 								aria-label={`Remove ${plainText(e.item.name)}`}
-								className="group focus-visible:ring-ring relative rounded-md outline-none focus-visible:ring-2"
+								className="group relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
 								onClick={() => removeAt(e.inventoryItemId, i)}
 								type="button"
 							/>
@@ -110,12 +108,12 @@ export function OfferSidePanel({
 						<ItemImage className="size-10" item={e.item} />
 						<XIcon
 							aria-hidden="true"
-							className="bg-background absolute top-0 right-0 hidden size-3 rounded-full group-hover:block group-focus-visible:block"
+							className="absolute top-0 right-0 hidden size-3 rounded-full bg-background group-hover:block group-focus-visible:block"
 						/>
 					</ItemTooltip>
 				))}
 				{entries.length === 0 && !(credits || gems) ? (
-					<span className="text-muted-foreground self-center text-xs">
+					<span className="self-center text-muted-foreground text-xs">
 						Nothing added yet.
 					</span>
 				) : null}

@@ -10,8 +10,8 @@ import {
 } from "@hype/ui/components/select";
 import { cn } from "@hype/ui/lib/utils";
 import { SearchIcon, XIcon } from "lucide-react";
-import type { Filters, Kind, SortKey } from "./browser-model";
-import { SORTS } from "./browser-model";
+
+import { type Filters, type Kind, SORTS, type SortKey } from "./browser-model";
 import { Chip } from "./chip";
 
 /** Search, kind tabs, two switches and the order of the server list. */
@@ -31,7 +31,7 @@ export function BrowserToolbar({
 		<div className="space-y-2.5">
 			<div className="flex flex-wrap items-center gap-2">
 				<div className="relative min-w-52 flex-1 md:max-w-sm">
-					<SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+					<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
 					<Input
 						aria-label="Search servers"
 						className="pr-8 pl-8"
@@ -43,7 +43,7 @@ export function BrowserToolbar({
 					{filters.query ? (
 						<button
 							aria-label="Clear search"
-							className="text-muted-foreground hover:bg-tint-strong hover:text-foreground absolute top-1/2 right-1.5 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full"
+							className="absolute top-1/2 right-1.5 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-tint-strong hover:text-foreground"
 							onClick={() => onChange({ query: "" })}
 							type="button"
 						>
@@ -87,7 +87,7 @@ export function BrowserToolbar({
 				<fieldset
 					aria-label="Kind of server"
 					className={cn(
-						"-mx-4 flex min-w-0 [scrollbar-width:none] gap-1.5 overflow-x-auto px-4 pb-0.5",
+						"-mx-4 flex min-w-0 gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none]",
 						"md:mx-0 md:flex-wrap md:px-0"
 					)}
 				>

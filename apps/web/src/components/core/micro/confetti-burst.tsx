@@ -2,8 +2,9 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
-import type { CSSProperties } from "react";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
+
+import { useHydrated } from "@/hooks/use-hydrated";
 
 /** The 2026 accent hues, one per piece in turn. */
 const HUES = [
@@ -45,7 +46,9 @@ function seed(count: number, spread: number): Piece[] {
  * A one-off burst of confetti in the accent hues, thrown out from the
  * centre of its (relative) parent and falling away. It plays once when it
  * mounts; give it a new `key` to play again. Decorative only. Styles:
- * `.confetti` in micro.css. Reduced motion: nothing shows.
+ * `.confetti` in micro.css. Reduced motion: nothing shows. The pieces are
+ * random, so a burst in server-rendered HTML (the profile birthday banner)
+ * waits for hydration instead of rendering pieces the client cannot match.
  */
 export function ConfettiBurst({
 	count = 22,
@@ -57,13 +60,14 @@ export function ConfettiBurst({
 	className?: string;
 }) {
 	const [pieces] = useState(() => seed(count, spread));
+	const hydrated = useHydrated();
 	return (
 		<span
 			aria-hidden="true"
 			className={cn("confetti", className)}
 			data-small={spread < 60 ? "" : undefined}
 		>
-			{pieces.map((p, i) => (
+			{(hydrated ? pieces : []).map((p, i) => (
 				<i
 					data-round={p.round ? "" : undefined}
 					// biome-ignore lint/suspicious/noArrayIndexKey: a fixed set of pieces

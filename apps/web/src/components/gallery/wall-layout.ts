@@ -74,22 +74,22 @@ export function tileShape(image: GalleryImage, varied: boolean): TileShape {
 }
 
 const STEAM_NAME =
-	/(?:^|_)(?<year>\d{4})(?<month>\d{2})(?<day>\d{2})(?<hour>\d{2})(?<minute>\d{2})(?<second>\d{2})_\d+\.\w+$/u;
-const EXTENSION = /\.\w+$/u;
-const NUMBER_PREFIX = /^(?:\d+(?:\.\d+)?_)+/u;
-const COPY_MARK = /\s*\(\d+\)$/u;
-const FRAME_MARK = /0{4,}$/u;
-const SEPARATORS = /[_-]+/gu;
-const CAMEL = /(?<lower>[a-z])(?<upper>[A-Z])/gu;
-const SPACES = /\s+/gu;
-const WORD = /[A-Za-z]{2,}/gu;
+	/(?:^|_)(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})_\d+\.\w+$/;
+const EXTENSION = /\.\w+$/;
+const NUMBER_PREFIX = /^(?:\d+(?:\.\d+)?_)+/;
+const COPY_MARK = /\s*\(\d+\)$/;
+const FRAME_MARK = /0{4,}$/;
+const SEPARATORS = /[_-]+/g;
+const CAMEL = /([a-z])([A-Z])/g;
+const SPACES = /\s+/g;
+const WORD = /[A-Za-z]{2,}/g;
 /** Upload ids: 22 letters and digits in mixed case, or a long hex string. */
 const UPLOAD_ID =
-	/^(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9_-]{22}$|^[0-9A-Fa-f]{30,}$/u;
+	/^(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9_-]{22}$|^[0-9A-Fa-f]{30,}$/;
 /** One token of letters and digits mixed ("9287wrfh"). */
-const MIXED_TOKEN = /^(?=.*\d)(?=.*[A-Za-z])[A-Za-z0-9]+$/u;
+const MIXED_TOKEN = /^(?=.*\d)(?=.*[A-Za-z])[A-Za-z0-9]+$/;
 /** A capitalised word inside a name ("MovieNight2"): somebody named it. */
-const CAPITAL_WORD = /[A-Z][a-z]{2,}/u;
+const CAPITAL_WORD = /[A-Z][a-z]{2,}/;
 const NO_TITLE = new Set(["download", "image", "screenshot", "unknown"]);
 
 /**

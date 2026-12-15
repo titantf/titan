@@ -31,7 +31,7 @@ import { switchesAnswer } from "./testing/switches-answer";
 
 const OFF = allSwitches(false);
 const ON = allSwitches(true);
-const SERVERS_HREF = /href="\/servers(?:\/[^"]*)?"/u;
+const SERVERS_HREF = /href="\/servers(\/[^"]*)?"/;
 
 const STATE: ServerState = {
 	bots: 0,
@@ -144,8 +144,8 @@ async function views(switches: typeof OFF) {
 describe("OpenSection", () => {
 	const gate = (switches: typeof OFF | null, fallback?: string) =>
 		renderWithSwitches(
-			<OpenSection fallback={fallback} href="/servers/random">
-				<a href="/servers/random">Random server</a>
+			<OpenSection fallback={fallback} href="/servers/parties">
+				<a href="/servers/parties">Parties</a>
 			</OpenSection>,
 			switches
 		);
@@ -154,8 +154,8 @@ describe("OpenSection", () => {
 		expect(gate(OFF)).toBe("");
 		expect(gate(null)).toBe("");
 		expect(gate(OFF, "No server list")).toBe("No server list");
-		expect(gate(ON)).toBe('<a href="/servers/random">Random server</a>');
-		expect(gate({ ...OFF, servers: true })).toContain("Random server");
+		expect(gate(ON)).toBe('<a href="/servers/parties">Parties</a>');
+		expect(gate({ ...OFF, servers: true })).toContain("Parties");
 		expect(gate({ ...ON, servers: false })).toBe("");
 	});
 });
@@ -222,7 +222,7 @@ describe("servers switch on", () => {
 		expect(landing).toContain("All servers");
 		expect(landing).toContain("12 playing now");
 		expect(landing).toContain("Pick one from the live list");
-		expect(landing.match(/href="\/servers"/gu)?.length).toBe(3);
+		expect(landing.match(/href="\/servers"/g)?.length).toBe(3);
 		expect(rail).toContain('href="/servers"');
 		expect(rail).toContain("Titan.TF [SG] | Payload");
 		expect(hub).toContain('href="/servers"');

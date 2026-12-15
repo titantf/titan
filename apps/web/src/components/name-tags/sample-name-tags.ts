@@ -7,8 +7,14 @@ import type {
 	LoadoutResponse,
 	LoadoutSlotView,
 } from "@hype/contracts/inventory";
-import type { ChatPrefix, NameSelf, NameSlots, TagItem } from "./types";
-import { NAME_TAG_SLOT } from "./types";
+
+import {
+	type ChatPrefix,
+	NAME_TAG_SLOT,
+	type NameSelf,
+	type NameSlots,
+	type TagItem,
+} from "./types";
 
 export const SAMPLE_STATES = [
 	"both",
@@ -111,7 +117,7 @@ export function sampleNameTags(state: SampleState): NameSample {
 	}
 }
 
-const SLOT_NUMBER = / \d$/u;
+const SLOT_NUMBER = / \d$/;
 
 const view = (
 	group: string,
@@ -180,6 +186,7 @@ export const SAMPLE_ME: Me = {
 		steamId: SELF.steamId,
 		username: null,
 	},
+	seenBadges: [],
 	unreadNotifications: 0,
 	unviewedNotifications: 0,
 	user: {

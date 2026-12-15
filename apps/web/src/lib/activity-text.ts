@@ -7,7 +7,7 @@ export interface ActivityText {
 	text: string;
 }
 
-const SAFE_PATH = /^\/(?!\/)/u;
+const SAFE_PATH = /^\/(?!\/)/;
 
 const str = (value: unknown): string | null =>
 	typeof value === "string" && value.trim() ? value.trim() : null;
@@ -114,10 +114,8 @@ const DESCRIBE: Record<string, Describe> = {
 		text: `Won jackpot${numbered(p.round)}`,
 	}),
 	"lfg.party": (p) => ({
-		href: "/lfg",
-		text: str(p.title)
-			? `Looking for group: ${str(p.title)}`
-			: "Looking for a group",
+		href: "/servers/parties",
+		text: str(p.title) ? `Started a party: ${str(p.title)}` : "Started a party",
 	}),
 	"market.mysterybox": (p) => ({
 		href: "/market",
@@ -130,7 +128,7 @@ const DESCRIBE: Record<string, Describe> = {
 		const a = str((p.proposer as { name?: unknown } | undefined)?.name);
 		const b = str((p.accepter as { name?: unknown } | undefined)?.name);
 		return {
-			href: "/couples",
+			href: "/leaderboards?tab=couples",
 			text: a && b ? `${a} and ${b} got married` : "A couple got married",
 		};
 	},

@@ -4,13 +4,13 @@ import type { HomeResponse } from "@/components/core/types";
 import { Landing } from "@/components/landing/landing";
 import type { LandingReads } from "@/components/landing/landing-reads";
 import type { BrowserResponse } from "@/components/servers/types";
-import { ActivityFeedChunk } from "@/components/social/feed-chunk";
 import { Timeline } from "@/components/social/timeline";
 import { apiGet, apiGetOrNull } from "@/lib/api";
+import { getFeatureFlags } from "@/lib/feature-flags";
 import { getFeatureSwitches } from "@/lib/feature-switches";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = { title: { absolute: "titan.tf" } };
+export const metadata: Metadata = { title: { absolute: "Titan" } };
 
 /** The landing's API reads (components/landing/landing-reads.ts). */
 const LANDING_READS: LandingReads = {
@@ -22,9 +22,9 @@ const LANDING_READS: LandingReads = {
 /** Home: the timeline when signed in, the landing page for everyone else. */
 export default async function HomePage() {
 	const me = await getMe();
-	return me ? (
-		<Timeline Feed={ActivityFeedChunk} variant="home" />
-	) : (
-		<Landing reads={LANDING_READS} />
-	);
+	if (me) {
+		return <Timeline variant="home" />;
+	}
+	const flags = await getFeatureFlags();
+	return <Landing arcade={flags.arcade} reads={LANDING_READS} />;
 }

@@ -3,8 +3,11 @@
 import { cn } from "@hype/ui/lib/utils";
 
 import { CopyButton } from "@/components/core/copy-button";
-import type { LauncherBuild } from "@/lib/launcher/platforms";
-import { buildLabel, shortSha256 } from "@/lib/launcher/platforms";
+import {
+	buildLabel,
+	type LauncherBuild,
+	shortSha256,
+} from "@/lib/launcher/platforms";
 
 import { LAUNCHER_COPY } from "./launcher-copy";
 

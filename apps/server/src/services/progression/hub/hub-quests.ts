@@ -1,17 +1,21 @@
 // The quests of the hub: the player's active Titan Law quests (the same
 // read as the game's `quests` snapshot section, so the site and the HUD show
 // the same quests, rewards and drop timer) with the report counts.
+
 import type {
 	ContractsHub,
 	HubContract,
 	HubReward,
 } from "@hype/contracts/contracts-hub";
 import { mongoose, QuestReportModel } from "@hype/db";
-import type { QuestItem } from "@hype/game-contract";
-import { QUESTS } from "@hype/game-contract";
-import type { QuestOwner } from "../../game/quests-law/quests";
-import { loadQuestsSection } from "../../game/quests-law/quests";
-import { isoOf, moduleDescriptions, ruleOf } from "./hub-parts";
+import { isoOrNull } from "@hype/db/lib/created-at";
+import { QUESTS, type QuestItem } from "@hype/game-contract";
+
+import {
+	loadQuestsSection,
+	type QuestOwner,
+} from "../../game/quests-law/quests";
+import { moduleDescriptions, ruleOf } from "./hub-parts";
 
 const fromUnix = (s: number | null) => (s === null ? null : new Date(s * 1000));
 
@@ -105,7 +109,7 @@ export async function heldQuests(
 			rewards: questRewards(q),
 			score: 0,
 			scoreGoal: 0,
-			startedAt: isoOf(fromUnix(q.receivedAt)),
+			startedAt: isoOrNull(fromUnix(q.receivedAt)),
 			status: "active",
 			tasks: [
 				{

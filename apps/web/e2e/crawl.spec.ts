@@ -11,21 +11,27 @@ import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import AxeBuilder from "@axe-core/playwright";
-import type { LayoutShiftEntry } from "./checks";
+
 import {
 	CLS_BUDGET,
 	classifyOutcome,
 	cumulativeLayoutShift,
 	ERROR_BOUNDARY_SELECTOR,
+	type LayoutShiftEntry,
 	measureOverflow,
 	hasOverflow as overflows,
 	recordLayoutShifts,
 } from "./checks";
 import { RESULTS_DIR, SCREENSHOT_DIR } from "./env";
-import type { Theme } from "./fixtures";
-import { expect, forceTheme, test } from "./fixtures";
-import type { Outcome, Role } from "./routes";
-import { buildManifest, EXPECTED, loadSeedIds, routeSlug } from "./routes";
+import { expect, forceTheme, type Theme, test } from "./fixtures";
+import {
+	buildManifest,
+	EXPECTED,
+	loadSeedIds,
+	type Outcome,
+	type Role,
+	routeSlug,
+} from "./routes";
 
 const VIEWPORT_WIDTH = { "1440": 1440, "390": 390 } as const;
 
@@ -37,7 +43,7 @@ interface CrawlMeta {
 
 const manifest = buildManifest(loadSeedIds());
 const filter = process.env.E2E_ROUTES
-	? new RegExp(process.env.E2E_ROUTES, "u")
+	? new RegExp(process.env.E2E_ROUTES)
 	: null;
 const routes = manifest.filter((r) => !filter || filter.test(r.pattern));
 
@@ -86,7 +92,7 @@ function expectedReason(
 }
 
 const RESOURCE_STATUS_RE =
-	/Failed to load resource: the server responded with a status of (?<status>\d+)/u;
+	/Failed to load resource: the server responded with a status of (\d+)/;
 
 for (const route of routes) {
 	test(`${route.pattern}`, async ({ page, monitor }, testInfo) => {
@@ -116,7 +122,7 @@ for (const route of routes) {
 			redirects.unshift(r.url());
 		}
 		const notFoundUi = await page
-			.getByText(/this page could not be found|page not found|^404$/iu)
+			.getByText(/this page could not be found|page not found|^404$/i)
 			.first()
 			.isVisible()
 			.catch(() => false);

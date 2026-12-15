@@ -51,12 +51,12 @@ export {
 	type TradePostWantKind,
 } from "./trade-post-limits";
 
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 const postId = z.string().regex(OBJECT_ID_RE, "Invalid id");
 const gemsAmount = z.number().int().min(0).max(TRADE_POST_MAX_GEMS);
 
 /** Short share code of a post (`/market/posts/<code>`): 7 chars, no vowels. */
-export const TRADE_POST_CODE_RE = /^[bcdfghjkmnpqrstvwxz2-9]{7}$/u;
+export const TRADE_POST_CODE_RE = /^[bcdfghjkmnpqrstvwxz2-9]{7}$/;
 
 /* -------------------------------- requests -------------------------------- */
 
@@ -98,7 +98,7 @@ export const tradePostListQuerySchema = z.object({
 	/** SteamID64 of the poster. */
 	user: z
 		.string()
-		.regex(/^\d{17}$/u)
+		.regex(/^\d{17}$/)
 		.optional(),
 	/** Catalogue item id on the Wants side. */
 	wants: postId.optional(),

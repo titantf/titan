@@ -6,11 +6,14 @@ import { fixLegacyText } from "@hype/db/lib/legacy-content";
 
 import { excerpt } from "../../lib/sanitize";
 import { renderContentMarkdown } from "../core/format";
+import { LEGACY_FEED, LEGACY_MENTIONS } from "../core/legacy-markup.fixtures";
 import {
 	contentExcerpt,
 	contentPlainSource,
 	contentText,
 	demoteLoneHeading,
+	EMPTY_CONTENT_CONTEXT,
+	loadContentRenderContext,
 	renderContentHtml,
 } from "./content-text";
 
@@ -168,5 +171,107 @@ describe("demoteLoneHeading", () => {
 		expect(demoteLoneHeading(two)).toBe(two);
 		const mixed = "<h1>One</h1>\n<p>text</p>\n";
 		expect(demoteLoneHeading(mixed)).toBe(mixed);
+	});
+});
+
+describe("old markup in imported posts (legacy-markup.fixtures.ts)", () => {
+	const SPOILER_SPAN =
+		'<span aria-expanded="false" aria-label="Spoiler, press to reveal" class="spoiler" role="button" tabindex="0">';
+	const render = (key: keyof typeof LEGACY_FEED) =>
+		renderContentHtml(
+			{ legacyId: 9000, message: LEGACY_FEED[key] },
+			{ mentions: LEGACY_MENTIONS }
+		).trim();
+
+	test('leftover \\n, \\" and entities show as the characters', () => {
+		expect(render("doubleEscapedBreak")).toBe(
+			"<p>GG everyone!<br />See you all next wipe</p>"
+		);
+		expect(render("doubleEscapedQuotes")).toBe(
+			'<p>He said "gg ez" and ragequit</p>'
+		);
+		expect(render("entities")).toBe(
+			'<p>Trading "Strange Rocket Launcher", don\'t lowball &gt;:(</p>'
+		);
+	});
+
+	test("quote blocks are quotes and the reply is not swallowed", () => {
+		expect(render("quoteNamed")).toBe(
+			"<blockquote>\n<p><strong>Hazard</strong><br />anyone up for mge?</p>\n</blockquote>\n<p>sure, give me 10 mins</p>"
+		);
+		expect(render("quoteNested")).toContain(
+			"<blockquote>\n<p>first!</p>\n</blockquote>"
+		);
+		expect(render("quoteLine")).toBe(
+			"<blockquote>\n<p>Servers restart tonight at 8</p>\n</blockquote>\n<p>ok thanks for the heads up</p>"
+		);
+	});
+
+	test("every spoiler form is hidden", () => {
+		expect(render("spoilerTitled")).toBe(
+			`<p>Finished the campaign <strong>Ending</strong> ${SPOILER_SPAN}the medic was the spy all along</span></p>`
+		);
+		expect(render("spoilerUnclosed")).toBe(
+			`<p>Answer to the riddle: ${SPOILER_SPAN}a payload cart</span></p>`
+		);
+		expect(render("spoilerParagraphs")).toContain(
+			'class="spoiler" role="button" tabindex="0"><p>new map: cp_titan</p>\n<p>new hat: the Crown</p>\n</div>'
+		);
+	});
+
+	test("colours render in every spelling, unknown ones as plain text", () => {
+		expect(render("colorEquals")).toBe(
+			'<p><span class="text-danger">WARNING</span> do not trade with this guy</p>'
+		);
+		expect(render("colorUnknown")).toBe("<p>Happy birthday Mia!</p>");
+		expect(render("colorNested")).toBe(
+			'<p><span class="text-danger">red </span><span class="text-info">blue</span><span class="text-danger"> red again</span></p>'
+		);
+		expect(render("colorParagraphs")).toBe(
+			'<p><span class="text-success">Event starts Friday</span></p>\n<p><span class="text-success">Prizes: 3 keys</span></p>'
+		);
+	});
+
+	test("mentions of old names link to the player", () => {
+		expect(render("mentionSpaces")).toBe(
+			'<p>thanks <a href="/u/76561198000000001">@home invasion</a> for the carry! and <a href="/u/76561198000000003">@Mia</a>.</p>'
+		);
+		expect(render("mentionLegacyId")).toBe(
+			'<p><a href="/u/76561198000000002">@Hazard</a> check your trade offers</p>'
+		);
+		// Without a lookup they stay text.
+		expect(
+			renderContentHtml({ legacyId: 1, message: LEGACY_FEED.mentionSpaces })
+		).not.toContain("<a ");
+	});
+
+	test("code, HTML and unknown emotes stay text", () => {
+		expect(render("codeSpan")).toBe(
+			"<p>type <code>[color=red]text[/color]</code> to get red text</p>"
+		);
+		const html = render("rawHtml");
+		expect(html).not.toContain("<script");
+		expect(html).not.toContain("<b>");
+		expect(html).toContain("&lt;script&gt;");
+		expect(render("emotes")).toContain(":notanemote:");
+	});
+
+	test("previews hide titled and unclosed spoilers too", () => {
+		const doc = { legacyId: 9001, message: LEGACY_FEED.spoilerTitled };
+		expect(contentPlainSource(doc)).toBe(
+			"Finished the campaign **Ending** (spoiler)"
+		);
+		expect(
+			contentExcerpt(
+				{ legacyId: 9002, message: LEGACY_FEED.spoilerUnclosed },
+				80
+			)
+		).toBe("Answer to the riddle: (spoiler)");
+	});
+
+	test("new posts need no lookup", async () => {
+		expect(
+			await loadContentRenderContext([{ message: "@home invasion hi" }])
+		).toBe(EMPTY_CONTENT_CONTEXT);
 	});
 });

@@ -3,44 +3,21 @@
  * No React here, so `community.test.ts` runs them as is.
  */
 
-import type { CommunityMilestone, CommunityTrack } from "./types";
+import { compactNumber, fullNumber } from "@hype/contracts/number-format";
 
-const whole = new Intl.NumberFormat("en-US");
+import type { CommunityMilestone, CommunityTrack } from "./types";
 
 /** 1,284 */
 export function formatWhole(n: number): string {
-	return Number.isFinite(n) ? whole.format(Math.floor(n)) : "0";
+	return Number.isFinite(n) ? fullNumber(Math.floor(n)) : "0";
 }
-
-const UNITS: [number, string][] = [
-	[1e12, "T"],
-	[1e9, "B"],
-	[1e6, "M"],
-	[1e3, "K"],
-];
 
 /**
- * 31.2M, 50M, 12.4K, 9,999. One decimal, rounded down, so a total never
- * reads as the goal before it is: 49,960,000 is "49.9M", not "50M".
+ * 31.2M, 50M, 12.4K, 9,999: the site-wide rule (`@hype/contracts/number-format`).
+ * One decimal, rounded down, so a total never reads as the goal before it
+ * is: 49,960,000 is "49.9M", not "50M".
  */
-export function formatCompact(n: number): string {
-	if (!Number.isFinite(n)) {
-		return "0";
-	}
-	const sign = n < 0 ? "-" : "";
-	const abs = Math.abs(n);
-	if (abs < 10_000) {
-		return sign + formatWhole(abs);
-	}
-	for (const [size, suffix] of UNITS) {
-		if (abs >= size) {
-			const tenths = Math.floor((abs / size) * 10) / 10;
-			const text = tenths >= 100 ? String(Math.floor(tenths)) : String(tenths);
-			return `${sign}${text}${suffix}`;
-		}
-	}
-	return sign + formatWhole(abs);
-}
+export const formatCompact = (n: number): string => compactNumber(n);
 
 /** How far `current` is towards `goal`, in percent. Unclamped: 160 is fine. */
 export function percentOf(current: number, goal: number): number {

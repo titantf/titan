@@ -1,6 +1,7 @@
 // Staff tooling for quests, campaigns and contracts: queries, writes and the
 // explicit wire DTOs (`id`, never `__v`). `_id` is kept as a deprecated alias
 // of `id` until 2027-01-31 (90-day client window, docs/CONVENTIONS.md).
+
 import { DomainError } from "@hype/contracts/errors";
 import type {
 	AdminCampaignDto,
@@ -17,6 +18,7 @@ import {
 	QuestModel,
 	STAFF_CONTRACT_FILTER,
 } from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { contractTaskCounts } from "./contract-templates";
 
@@ -34,9 +36,6 @@ export class ProgressionAdminError extends DomainError {
 		this.name = "ProgressionAdminError";
 	}
 }
-
-const iso = (d: Date | null | undefined): string | null =>
-	d ? new Date(d).toISOString() : null;
 
 interface QuestDoc {
 	_id: Id;
@@ -64,11 +63,12 @@ interface CampaignDoc {
 	_id: Id;
 	banner?: string | null;
 	enabled?: boolean | null;
-	endsAt: Date;
+	/** Absent on the legacy campaign imported without dates (deathsignal). */
+	endsAt?: Date | null;
 	legacyId?: number | string | null;
 	name: string;
 	slug: string;
-	startsAt: Date;
+	startsAt?: Date | null;
 }
 
 export function toCampaignDto(c: CampaignDoc): AdminCampaignDto {
@@ -77,12 +77,12 @@ export function toCampaignDto(c: CampaignDoc): AdminCampaignDto {
 		_id: id,
 		banner: c.banner ?? "",
 		enabled: c.enabled !== false,
-		endsAt: iso(c.endsAt) ?? "",
+		endsAt: isoOrNull(c.endsAt) ?? "",
 		id,
 		legacyId: c.legacyId ?? null,
 		name: c.name,
 		slug: c.slug,
-		startsAt: iso(c.startsAt) ?? "",
+		startsAt: isoOrNull(c.startsAt) ?? "",
 	};
 }
 

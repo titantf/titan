@@ -12,10 +12,11 @@
 // (media-viewer.tsx) swipes, pinches and double-taps to zoom; closed on
 // another photo, the ring turns to it.
 import { useMemo, useState } from "react";
-import type { ViewerItem } from "@/components/media-viewer/media-viewer";
+
 import {
 	MediaViewer,
 	VIEWER_THUMB,
+	type ViewerItem,
 	ViewerTrigger,
 } from "@/components/media-viewer/media-viewer";
 
@@ -109,7 +110,7 @@ function SinglePhoto({ photo }: { photo: PostAttachment }) {
 	return (
 		<ViewerTrigger
 			aria-label={`Open ${photoAlt(photo, 0, 1)}`}
-			className="focus-visible:ring-ring block w-full overflow-hidden rounded-2xl outline-none focus-visible:ring-2"
+			className="block w-full overflow-hidden rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			itemId={photo.id}
 			style={{
 				aspectRatio: `${1 / ratio}`,

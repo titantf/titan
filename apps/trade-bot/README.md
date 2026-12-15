@@ -1,8 +1,9 @@
 # Hype trade bot
 
 Steam bot that accepts **TF2 Mann Co. Supply Crate Keys** as payment for
-**Titan+**. It only ever *receives* keys: it never gives items, never sends
-offers, and declines anything it can't fully check.
+**Titan+**, or (donations mode) every item anyone gives it. It only ever
+*receives* items: it never gives items, never sends offers, and in payments
+mode declines anything it can't fully check.
 
 ```
 user ──/plus → Keys tab──► POST /api/tradebot/orders  → order {code HYPE-XXXX-XXXX, keysRequired, expiresAt}
@@ -21,7 +22,33 @@ bot  ──daily for 30 days──► trade status re-check ─► rollback? bac
 | Web | `/plus` → Keys tab (`apps/web/src/components/tradebot/key-payment/`), admin `/admin/commerce/key-payments` (`apps/web/src/components/tradebot/admin/`) |
 | Expiry job | `tradebot-expire-orders` (every 5 min, `apps/server/src/jobs/pkg-tradebot.ts`; also warns about stuck accepted orders) |
 
-## How an offer is checked
+## Modes
+
+| `TRADEBOT_MODE` | What it does | Backend |
+|---|---|---|
+| `payments` (default) | Titan+ key payments, checked as below | required (lease, match, fulfil) |
+| `donations` | accepts **every** received offer in which the bot gives nothing and gets at least one item: from anyone, any items, any game, no code needed | none |
+
+In `donations` mode an offer that asks the bot for any item is **declined**
+(and `SteamBot.accept` refuses it as a last line of defence), an empty offer is
+declined, offers sent from the bot account are a compromise signal (see the
+runbook), and a confirmation request is never confirmed (alert
+`offer.donation_needs_confirmation`). Each accepted donation is an audit line
+`offer.donation_accepted` with the partner, the item count and up to 20 item
+names. A failed accept is retried on a later poll (after a minute); Steam's
+"error but it went through" responses count as accepted.
+
+### Playing status
+
+In both modes the bot goes Online and shows as playing `PLAYING_APP_ID` (440,
+Team Fortress 2) after every logon (restart, reconnect, Steam update), and
+re-sends it every 10 minutes. It never kicks another session: while the same
+account plays a game elsewhere (e.g. a desktop client), Steam blocks the bot's
+game and the profile shows the other session; the bot takes over as soon as
+that session stops playing. Starting a game on the desktop client while the
+bot plays makes Steam ask that client whether to take over.
+
+## How an offer is checked (payments mode)
 
 For every incoming offer (`newOffer` event plus the poll sweep of active offers), in order:
 
@@ -90,6 +117,13 @@ password manager / vault). The running bot only *receives* items, so it needs
   log in, but cannot confirm any outgoing trade or market listing. If Steam
   rejects the token the bot **stops** (non-zero exit, alert) instead of
   falling back to a password; run `bun run login` again.
+- **No terminal, or no mobile code:** `bun run login:session` (steam-session,
+  SteamClient platform) reads the password from `STEAM_PASSWORD_FILE`, prints
+  the Steam Guard types Steam offers and then, for up to 10 minutes, waits for
+  the sign-in to be **approved in the Steam mobile app**, or for a code (email
+  or mobile) written to `STEAM_GUARD_CODE_FILE` (read once, then deleted), or
+  uses `STEAM_SHARED_SECRET(_FILE)` when set. It stores only the refresh
+  token; remove the password file afterwards.
 - Legacy fallback: `STEAM_PASSWORD` + `STEAM_SHARED_SECRET` (both or neither)
   let the bot re-login by itself. The bot warns at start; prefer token-only.
 - `STEAM_IDENTITY_SECRET` is no longer read (a leftover value only produces a
@@ -146,8 +180,10 @@ Bot (`apps/trade-bot/.env`, see `.env.example`):
 |---|---|---|
 | `STEAM_ACCOUNT_NAME`, `BOT_STEAM_ID` | – | required; the bot stops if logged into another account |
 | `STEAM_PASSWORD`, `STEAM_SHARED_SECRET` | – | optional legacy fallback (both or neither); prefer `bun run login` |
-| `BOT_API_TOKEN`, `BOT_HMAC_SECRET` | – | ≥ 32 chars |
-| `BACKEND_URL` | – | https (http only for localhost/`server`; no `user:pass@`) |
+| `TRADEBOT_MODE` | `payments` | or `donations` (see [Modes](#modes)) |
+| `PLAYING_APP_ID` | `440` | game shown as playing; `0` = none |
+| `BOT_API_TOKEN`, `BOT_HMAC_SECRET` | – | ≥ 32 chars; payments mode only |
+| `BACKEND_URL` | – | https (http only for localhost/`server`; no `user:pass@`); payments mode only |
 | `ALERT_WEBHOOK_URL` | – | https webhook for page-worthy events (`{ text }`) |
 | `INVENTORY_SOFT_CAP` / `INVENTORY_HARD_CAP` | `50` / `200` | keys held: alert / pause new orders until swept |
 | `DATA_DIR` | `./data` | refresh token (0600), poll data, instance lock; `none` = keep nothing |

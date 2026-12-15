@@ -1,6 +1,6 @@
+import type { WardrobeResponse } from "@hype/contracts/wardrobe";
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 
 import { ProfileLook } from "@/components/flair/profile-look";
 import { LoadoutManager } from "@/components/inventory/loadout-manager";
@@ -11,18 +11,22 @@ import {
 	LoadoutBrowseTab,
 	MyLoadoutsTab,
 } from "@/components/tf2/loadouts/loadout-tabs";
-import type { LoadoutView } from "@/components/tf2/loadouts/loadout-views";
 import {
+	type LoadoutView,
 	LoadoutViews,
 	MINE_HREF,
 	parseLoadoutView,
 } from "@/components/tf2/loadouts/loadout-views";
 import { Tf2BuilderTab } from "@/components/tf2/tf2-builder-tab";
 import { ValveNotice } from "@/components/tf2/valve-notice";
+import { WardrobeView } from "@/components/wardrobe/wardrobe-view";
+import { ENV } from "@/env";
+import { apiGetForPage } from "@/lib/api";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
-	description: "Your loadout: what you wear on the site and in game.",
+	description:
+		"Your loadout: what you wear on the site and in game, and the stances, taunts, avatars and unusual effects you earn by playing.",
 	title: "Loadout",
 };
 
@@ -54,6 +58,23 @@ export default async function LoadoutPage({
 	}>;
 }) {
 	const { tab, view } = await searchParams;
+	if (tab === "cosmetics") {
+		// The catalogue, what the viewer owns and their goal. While the
+		// `wardrobe` flag is off the API answers 404, and so does this part.
+		const initial = await apiGetForPage<WardrobeResponse>("/api/wardrobe");
+		// The live 3D figures need the converted models, which exist only where
+		// TF2_ASSETS_DIR points at them (development); everywhere else the tiles
+		// keep their pictures and three.js is never loaded.
+		return (
+			<PageContainer>
+				<PageHeader
+					actions={<LoadoutSwitch at="cosmetics" />}
+					title="Loadout"
+				/>
+				<WardrobeView initial={initial} live3d={Boolean(ENV.TF2_ASSETS_DIR)} />
+			</PageContainer>
+		);
+	}
 	if (tab === "tf2") {
 		const at = parseLoadoutView(view);
 		return (

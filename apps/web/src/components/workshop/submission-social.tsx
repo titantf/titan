@@ -7,10 +7,10 @@ import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
-
+import { Num } from "@/components/core/num";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";
-import { countLabel, formatNumber } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 import { toastSignedOut } from "@/lib/signed-out";
 
 import { FavouriteButton } from "./favourite-button";
@@ -38,7 +38,7 @@ function Approval({ up, down }: { up: number; down: number }) {
 		<div className="space-y-1.5">
 			<div
 				aria-hidden="true"
-				className="bg-destructive/30 flex h-2 overflow-hidden rounded-full"
+				className="flex h-2 overflow-hidden rounded-full bg-destructive/30"
 			>
 				<div className="bg-success" style={{ width: `${share}%` }} />
 			</div>
@@ -108,7 +108,7 @@ function InCollections({ detail }: { detail: WorkshopDetail }) {
 			{count > top.length ? (
 				<span className="text-muted-foreground">
 					{" "}
-					and {formatNumber(count - top.length)} more
+					and <Num value={count - top.length} /> more
 				</span>
 			) : null}
 		</p>
@@ -133,21 +133,21 @@ export function SubmissionSocialPanel({ detail }: { detail: WorkshopDetail }) {
 	return (
 		<section
 			aria-labelledby="submission-vote-title"
-			className="bg-card space-y-4 rounded-xl p-4"
+			className="space-y-4 rounded-xl bg-card p-4"
 		>
-			<h2 className="text-sm font-medium" id="submission-vote-title">
+			<h2 className="font-medium text-sm" id="submission-vote-title">
 				Should this be accepted into titan.tf?
 			</h2>
 			<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
 				<p
 					className={cn(
-						"font-display text-5xl leading-none font-extrabold tabular-nums",
+						"font-display font-extrabold text-5xl tabular-nums leading-none",
 						state.myVote === 1 && "text-success",
 						state.myVote === -1 && "text-destructive"
 					)}
 				>
-					{formatNumber(score)}
-					<span className="text-muted-foreground ml-2 font-sans text-sm font-medium normal-case">
+					<Num value={score} />
+					<span className="ml-2 font-medium font-sans text-muted-foreground text-sm normal-case">
 						{score === 1 || score === -1 ? "point" : "points"}
 					</span>
 				</p>

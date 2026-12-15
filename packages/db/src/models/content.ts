@@ -5,13 +5,12 @@
 // `tf/custom/titan-<key>/`. One document per pack holds the *current*
 // manifest; publishing replaces it (the desktop client diffs by sha256, so
 // only changed files are re-downloaded).
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 
 /** Pack keys become folder names (`titan-<key>`): lowercase slug only. */
-export const CONTENT_PACK_KEY_RE = /^[a-z0-9][a-z0-9-]{0,47}$/u;
+export const CONTENT_PACK_KEY_RE = /^[a-z0-9][a-z0-9-]{0,47}$/;
 
 const contentFileSchema = new Schema(
 	{

@@ -2,8 +2,10 @@
 
 // Staff queue of player jobs: Pending, Live, Reported and Ended tabs with
 // Approve, Reject and Take down (each asks for a reason, kept in the staff log).
-import type { PlayerContractQueue } from "@hype/contracts/player-contract-rules";
-import { PLAYER_CONTRACT_QUEUES } from "@hype/contracts/player-contract-rules";
+import {
+	PLAYER_CONTRACT_QUEUES,
+	type PlayerContractQueue,
+} from "@hype/contracts/player-contract-rules";
 import type {
 	PlayerContractQueueItem,
 	PlayerContractQueuePage,
@@ -14,11 +16,11 @@ import { useMutation } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Credits } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
 import { ApiError, api } from "@/lib/api-client";
-import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { dollars, runLimitLabel, STATUS_LABEL, taskSentence } from "./format";
@@ -88,7 +90,7 @@ function actionsOf(item: PlayerContractQueueItem): Action[] {
 function Item({ item }: { item: PlayerContractQueueItem }) {
 	const actions = actionsOf(item);
 	return (
-		<li className="bg-card space-y-2 rounded-xl p-4">
+		<li className="space-y-2 rounded-xl bg-card p-4">
 			<div className="flex flex-wrap items-start justify-between gap-2">
 				<div className="min-w-0">
 					<Link
@@ -124,7 +126,7 @@ function Item({ item }: { item: PlayerContractQueueItem }) {
 			<ul className="space-y-1">
 				{item.tasks.map((t) => (
 					<li
-						className="bg-muted/50 rounded-md px-2.5 py-1.5 text-sm"
+						className="rounded-md bg-muted/50 px-2.5 py-1.5 text-sm"
 						key={t.name}
 					>
 						{taskSentence(t)}
@@ -134,9 +136,9 @@ function Item({ item }: { item: PlayerContractQueueItem }) {
 			<p className="text-muted-foreground text-xs">
 				{dollars(item.rewardCents)} x {item.slots},{" "}
 				{runLimitLabel(item.runLimitHours)} per run, {item.completions} paid.
-				Escrow {formatCredits(item.ledger.escrowCents)}, fee{" "}
-				{formatCredits(item.ledger.feeCents)}, refunded{" "}
-				{formatCredits(item.ledger.refundedCents)}.
+				Escrow <Credits cents={item.ledger.escrowCents} />, fee{" "}
+				<Credits cents={item.ledger.feeCents} />, refunded{" "}
+				<Credits cents={item.ledger.refundedCents} />.
 				{item.review ? ` ${item.review.reviewer}: ${item.review.reason}` : ""}
 			</p>
 		</li>
@@ -154,15 +156,15 @@ export function PlayerContractQueueView({
 		<div className="space-y-4">
 			<nav
 				aria-label="Queue"
-				className="bg-muted/60 flex flex-wrap gap-1 rounded-lg p-1"
+				className="flex flex-wrap gap-1 rounded-lg bg-muted/60 p-1"
 			>
 				{PLAYER_CONTRACT_QUEUES.map((t) => (
 					<Link
 						aria-current={t === tab ? "page" : undefined}
 						className={
 							t === tab
-								? "bg-background rounded-md px-3 py-1.5 text-sm font-medium shadow-sm"
-								: "text-muted-foreground hover:text-foreground rounded-md px-3 py-1.5 text-sm"
+								? "rounded-md bg-background px-3 py-1.5 font-medium text-sm shadow-sm"
+								: "rounded-md px-3 py-1.5 text-muted-foreground text-sm hover:text-foreground"
 						}
 						href={`/admin/progression/player-contracts?tab=${t}` as Route}
 						key={t}
@@ -172,7 +174,7 @@ export function PlayerContractQueueView({
 				))}
 			</nav>
 			{data.items.length === 0 ? (
-				<p className="bg-muted/40 text-muted-foreground rounded-xl p-6 text-center text-sm">
+				<p className="rounded-xl bg-muted/40 p-6 text-center text-muted-foreground text-sm">
 					Nothing here.
 				</p>
 			) : (
@@ -183,7 +185,7 @@ export function PlayerContractQueueView({
 				</ul>
 			)}
 			{data.pages > 1 ? (
-				<div className="text-muted-foreground flex items-center gap-3 text-xs">
+				<div className="flex items-center gap-3 text-muted-foreground text-xs">
 					{data.page > 1 ? (
 						<Link
 							className="hover:text-foreground"

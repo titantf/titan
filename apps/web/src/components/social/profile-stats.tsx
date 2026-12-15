@@ -7,10 +7,10 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits, Num } from "@/components/core/num";
 import { boardHref } from "@/components/stats/board-scope";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { formatNumberFull } from "@/lib/format";
 
 import type { ProfileView } from "./types";
 
@@ -20,7 +20,7 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 	return (
 		<div className={TILE}>
 			<p className="text-muted-foreground text-xs">{label}</p>
-			<p className="text-lg font-semibold tabular-nums">{value}</p>
+			<p className="font-semibold text-lg tabular-nums">{value}</p>
 		</div>
 	);
 }
@@ -44,10 +44,10 @@ function RankStat({
 	const body = (
 		<>
 			<p className="text-muted-foreground text-xs">{label}</p>
-			<p className="text-lg font-semibold tabular-nums">
-				#{formatNumber(rank.rank)}{" "}
-				<span className="text-muted-foreground text-xs font-normal">
-					of {formatNumber(rank.total)}
+			<p className="font-semibold text-lg tabular-nums">
+				#{formatNumberFull(rank.rank)}{" "}
+				<span className="font-normal text-muted-foreground text-xs">
+					of <Num value={rank.total} />
 				</span>
 			</p>
 			{where ? <p className="truncate text-xs">in {where}</p> : null}
@@ -55,7 +55,7 @@ function RankStat({
 	);
 	return href ? (
 		<Link
-			className={`${TILE} hover:bg-tint-strong focus-visible:ring-ring block transition-colors outline-none focus-visible:ring-2`}
+			className={`${TILE} block outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring`}
 			href={href as Route}
 			prefetch={false}
 			title={`Open the ${where ?? "Global"} leaderboard`}
@@ -80,7 +80,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 	);
 }
 
-const n = formatNumber;
+const n = (value: number) => <Num value={value} />;
 const BOARDS = "/leaderboards";
 
 /** profiles.php Statistics tab. */
@@ -96,7 +96,7 @@ export function ProfileStats({ profile }: { profile: ProfileView }) {
 					value={
 						<span className="inline-flex items-center gap-1.5">
 							<CreditsIcon className="size-4.5" />
-							{formatCredits(stats.credits)}
+							<Credits cents={stats.credits} />
 						</span>
 					}
 				/>

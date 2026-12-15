@@ -6,8 +6,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { useId } from "react";
 
 import { normalizeQuality } from "@/lib/items";
-import type { DropFilters } from "./drop-text";
-import { HOW_CHIPS, QUALITY_OPTIONS } from "./drop-text";
+
+import { type DropFilters, HOW_CHIPS, QUALITY_OPTIONS } from "./drop-text";
 
 /**
  * The filters of the list: the kind of drop as chips, and the lowest quality
@@ -33,7 +33,7 @@ export function DropsFilters({
 						<button
 							aria-pressed={active}
 							className={cn(
-								"focus-visible:ring-ring rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors focus-visible:ring-3",
+								"rounded-full px-3.5 py-1.5 font-semibold text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring",
 								active
 									? "bg-foreground text-background"
 									: "bg-tint text-foreground hover:bg-tint-strong"
@@ -49,7 +49,7 @@ export function DropsFilters({
 			</fieldset>
 			<div className="flex min-w-0 items-center gap-2">
 				<label
-					className="text-muted-foreground shrink-0 text-sm"
+					className="shrink-0 text-muted-foreground text-sm"
 					htmlFor={qualityId}
 				>
 					Show

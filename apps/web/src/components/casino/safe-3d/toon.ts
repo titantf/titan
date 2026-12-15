@@ -4,19 +4,17 @@
  * outline round every part.
  */
 
-import type {
-	BufferGeometry,
-	ColorRepresentation,
-	MeshToonMaterialParameters,
-	Object3D,
-} from "three";
 import {
 	BackSide,
+	type BufferGeometry,
 	Color,
+	type ColorRepresentation,
 	DataTexture,
 	LinearFilter,
 	Mesh,
 	MeshToonMaterial,
+	type MeshToonMaterialParameters,
+	type Object3D,
 	RGBAFormat,
 	ShaderMaterial,
 } from "three";

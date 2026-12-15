@@ -2,23 +2,30 @@
 // sentence come from the reason table (`@hype/contracts/ledger`); here the
 // entries that point at a listing, a trade, a purchase or a promo code get
 // the detail a player recognises ("Sold Skull Charm on the market"). Every
-// lookup is by ids taken from the caller's own entries, one batched read per
-// collection for a whole page.
+// lookup is by ids taken from the page's own entries, one batched read per
+// collection for a whole page. A page may mix players (the whole economy's
+// ledger): each row is read from its own player's side.
 import { plainText } from "@hype/contracts/colour-codes";
-import type { LedgerItem, WalletCurrency } from "@hype/contracts/ledger";
-import { ledgerRule, ledgerSentence } from "@hype/contracts/ledger";
-import type { mongoose } from "@hype/db";
+import {
+	type LedgerCurrency,
+	type LedgerItem,
+	ledgerRule,
+	ledgerSentence,
+} from "@hype/contracts/ledger";
 import {
 	CouponModel,
 	MarketListingModel,
 	MysteryboxModel,
+	type mongoose,
 	ShopPurchaseModel,
 	StoreItemModel,
 	TradeOfferModel,
 } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { isObjectIdString } from "@hype/db/lib/text";
 
 import { loadProfileCards } from "../core/user-cards";
+import { type LedgerAudience, ledgerHref, loadLinkFacts } from "./ledger-links";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -26,7 +33,7 @@ export interface LedgerRow {
 	_id: ObjectId;
 	balanceAfter: number;
 	createdAt: Date;
-	currency: WalletCurrency;
+	currency: LedgerCurrency;
 	delta: number;
 	meta?: Record<string, unknown> | null;
 	reason: string;
@@ -51,8 +58,8 @@ interface Details {
 	listings: Map<string, string>;
 	names: Map<string, string>;
 	purchases: Map<string, Purchase>;
-	/** Trade id → the other player's user id. */
-	trades: Map<string, string>;
+	/** Trade id → its two sides. */
+	trades: Map<string, { partnerId: string; senderId: string }>;
 }
 
 const idsOf = (rows: LedgerRow[], refType: string): string[] => [
@@ -81,10 +88,13 @@ async function listingNames(ids: string[]): Promise<Map<string, string>> {
 	);
 }
 
-async function loadDetails(
-	rows: LedgerRow[],
-	viewerId: string
-): Promise<Details> {
+/** The other side of a trade, seen from the row's player. */
+const otherSide = (
+	trade: { partnerId: string; senderId: string },
+	row: LedgerRow
+) => (trade.senderId === String(row.userId) ? trade.partnerId : trade.senderId);
+
+async function loadDetails(rows: LedgerRow[]): Promise<Details> {
 	const tradeIds = idsOf(rows, "TradeOffer");
 	const purchaseIds = idsOf(rows, "ShopPurchase");
 	const boxIds = idsOf(rows, "Mysterybox");
@@ -124,10 +134,10 @@ async function loadDetails(
 					.exec()
 			: [],
 	]);
-	const others = new Map(
+	const sides = new Map(
 		trades.map((t) => [
 			String(t._id),
-			String(String(t.senderId) === viewerId ? t.partnerId : t.senderId),
+			{ partnerId: String(t.partnerId), senderId: String(t.senderId) },
 		])
 	);
 	const purchaseMap = new Map<string, Purchase>(
@@ -141,8 +151,9 @@ async function loadDetails(
 		])
 	);
 	const cards = await loadProfileCards([
-		...others.values(),
+		...[...sides.values()].flatMap((t) => [t.partnerId, t.senderId]),
 		...[...purchaseMap.values()].map((p) => p.recipientId),
+		...rows.map(staffIdOf),
 	]);
 	return {
 		boxes: new Map(boxes.map((b) => [String(b._id), b.name])),
@@ -150,7 +161,7 @@ async function loadDetails(
 		listings,
 		names: new Map([...cards].map(([id, card]) => [id, card.name || ""])),
 		purchases: purchaseMap,
-		trades: others,
+		trades: sides,
 	};
 }
 
@@ -219,7 +230,8 @@ function detailSentence(row: LedgerRow, d: Details): string | null {
 				(box) => `the mystery box ${box}`
 			);
 		case "TradeOffer": {
-			const other = d.names.get(d.trades.get(ref) ?? "");
+			const trade = d.trades.get(ref);
+			const other = trade ? d.names.get(otherSide(trade, row)) : "";
 			return other ? `Trade with ${other}` : null;
 		}
 		case "ShopPurchase": {
@@ -241,20 +253,57 @@ function detailSentence(row: LedgerRow, d: Details): string | null {
 	}
 }
 
-/** Turn a page of the caller's ledger rows into wire items. */
+/**
+ * Turn a page of ledger rows into wire items (a trade names the side that is
+ * not the row's player); `audience` picks the links (./ledger-links).
+ */
 export async function describeLedger(
 	rows: LedgerRow[],
-	viewerId: string
+	audience: LedgerAudience = "self"
 ): Promise<LedgerItem[]> {
-	const details = await loadDetails(rows, viewerId);
-	return rows.map((row) => ({
-		balanceAfter: row.balanceAfter,
-		createdAt: row.createdAt.toISOString(),
-		currency: row.currency,
-		delta: row.delta,
-		group: ledgerRule(row.reason).group,
-		id: String(row._id),
-		reason: row.reason,
-		text: detailSentence(row, details) ?? ledgerSentence(row.reason, row.delta),
-	}));
+	const [details, facts] = await Promise.all([
+		loadDetails(rows),
+		loadLinkFacts(rows),
+	]);
+	return rows.map((row) => {
+		const text =
+			detailSentence(row, details) ?? ledgerSentence(row.reason, row.delta);
+		return {
+			balanceAfter: row.balanceAfter,
+			createdAt: createdIsoOf(row),
+			currency: row.currency,
+			delta: row.delta,
+			group: ledgerRule(row.reason).group,
+			href: ledgerHref(row, facts, audience),
+			id: String(row._id),
+			reason: row.reason,
+			text: audience === "staff" ? staffSentence(row, text, details) : text,
+		};
+	});
+}
+
+/** The staff member a row names in `meta.by` (admin adjustments), if any. */
+function staffIdOf(row: LedgerRow): string | null {
+	const by = row.meta?.by;
+	return typeof by === "string" && isObjectIdString(by) ? by : null;
+}
+
+/**
+ * Staff see who made a staff change and why: "Adjusted by Ryu: refund for
+ * ticket 1234". Players keep the plain sentence.
+ */
+export function staffSentence(
+	row: LedgerRow,
+	text: string,
+	details: Pick<Details, "names">
+): string {
+	const id = staffIdOf(row);
+	if (!id) {
+		return text;
+	}
+	const name = details.names.get(id) || "a staff member";
+	const note = typeof row.meta?.note === "string" ? row.meta.note.trim() : "";
+	const who =
+		row.reason === "admin" ? `Adjusted by ${name}` : `${text}, by ${name}`;
+	return note ? `${who}: ${note}` : `${who} (no reason given)`;
 }

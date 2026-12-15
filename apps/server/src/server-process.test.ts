@@ -3,8 +3,7 @@
 // a closed one was a random ECONNRESET → 500), /readyz turns ready after
 // startup, and SIGTERM exits cleanly.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import type { AddressInfo } from "node:net";
-import { createServer } from "node:net";
+import { type AddressInfo, createServer } from "node:net";
 import { connect, sleep, spawn } from "bun";
 import { MongoClient } from "mongodb";
 
@@ -98,7 +97,6 @@ async function openKeepAlive() {
 		const until = Date.now() + 5000;
 		while (!(closed || buffer.includes("\r\n\r\n")) && Date.now() < until) {
 			// biome-ignore lint/performance/noAwaitInLoops: wait for the next chunk
-			// biome-ignore lint/suspicious/noLoopFunc: the data handler must wake the current wait; each wait is awaited before the next
 			await new Promise<void>((resolve) => {
 				waiter = resolve;
 				setTimeout(resolve, 100);

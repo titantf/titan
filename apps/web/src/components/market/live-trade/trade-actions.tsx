@@ -10,18 +10,18 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { describeSide } from "@/components/market/offer-summary";
 
 import { statusLine } from "./table-view";
-import type { TradeState, ViewerAction } from "./trade-machine";
 import {
 	allowed,
 	confirmOpensIn,
 	isEmptyTrade,
 	REVIEW_COUNTDOWN_MS,
+	type TradeState,
+	type ViewerAction,
 } from "./trade-machine";
 import { UrgentNotices, urgentKey } from "./trade-notices";
 import type { Swap } from "./trade-safety";
 import { TEAM_BUTTON } from "./trade-side";
-import type { LiveTradeSession } from "./types";
-import { otherSeat } from "./types";
+import { type LiveTradeSession, otherSeat } from "./types";
 
 const BIG =
 	"h-11 min-w-32 px-5 font-display font-extrabold text-lg uppercase tracking-wide sm:min-w-36";
@@ -134,7 +134,7 @@ export function TradeActions({
 			data-team={you}
 		>
 			{notice && folded !== notice ? (
-				<div className="bg-card mb-2 rounded-xl shadow-lg">
+				<div className="mb-2 rounded-xl bg-card shadow-lg">
 					<UrgentNotices
 						now={now}
 						onDismiss={() => setFolded(notice)}
@@ -145,15 +145,15 @@ export function TradeActions({
 			) : null}
 			<div
 				className={cn(
-					"bg-card flex gap-3 rounded-2xl border p-3 shadow-lg sm:flex-row sm:items-center sm:gap-4 sm:px-4",
+					"flex gap-3 rounded-2xl border bg-card p-3 shadow-lg sm:flex-row sm:items-center sm:gap-4 sm:px-4",
 					review ? "flex-col" : "items-center"
 				)}
 			>
 				<div className="min-w-0 flex-1 space-y-0.5">
-					<p aria-live="polite" className="text-sm font-medium" role="status">
+					<p aria-live="polite" className="font-medium text-sm" role="status">
 						{statusLine(trade, you, partner, now)}
 					</p>
-					<p className="text-muted-foreground truncate text-xs max-sm:hidden">
+					<p className="truncate text-muted-foreground text-xs max-sm:hidden">
 						You give {describeSide(me)}. You get{" "}
 						{describeSide(trade.sides[them])}.
 					</p>

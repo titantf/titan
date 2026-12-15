@@ -1,7 +1,10 @@
 // Shared setup of the farm tests: players with profiles, fixed RNGs, plots
 // moved to a state, follows of a given age, and the ledger.
-import type { FarmCropId } from "@hype/contracts/farm-catalog";
-import { FARM_CROPS, FARM_RULES } from "@hype/contracts/farm-catalog";
+import {
+	FARM_CROPS,
+	FARM_RULES,
+	type FarmCropId,
+} from "@hype/contracts/farm-catalog";
 import {
 	FarmPlotModel,
 	FollowModel,
@@ -9,8 +12,8 @@ import {
 	mongoose,
 	ProfileModel,
 } from "@hype/db";
-import type { Oid } from "../commerce/test-helpers";
-import { makeUser } from "../commerce/test-helpers";
+
+import { makeUser, type Oid } from "../commerce/test-helpers";
 import type { FarmOptions } from "./farm";
 import type { FarmRng } from "./rolls";
 

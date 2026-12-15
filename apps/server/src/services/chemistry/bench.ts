@@ -26,13 +26,14 @@ import {
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
-import type {
-	ClientSession,
-	Id,
-	Owner,
-	StoreItemDoc,
+
+import {
+	type ClientSession,
+	type Id,
+	loadOwned,
+	type Owner,
+	type StoreItemDoc,
 } from "../inventory/items";
-import { loadOwned } from "../inventory/items";
 import {
 	DefinitionRaceError,
 	findOrCreateVariant,
@@ -41,8 +42,7 @@ import { pickCopies } from "./copies";
 import { ChemistryError, setNotFound } from "./errors";
 import { destroyRows, grantOne } from "./movement";
 import { recipeOfSet } from "./recipes";
-import type { ProgressDoc } from "./views";
-import { toCraftView, toProgressView } from "./views";
+import { type ProgressDoc, toCraftView, toProgressView } from "./views";
 
 /**
  * Write the player's bench row first, so concurrent starts of one player

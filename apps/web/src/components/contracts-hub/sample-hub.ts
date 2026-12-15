@@ -63,6 +63,38 @@ function quests(at: (offset: number) => string): HubContract[] {
 	];
 }
 
+/**
+ * The Smissmas challenge pack, as the server sends it (one card, its five
+ * challenges are the tasks, a year of Titan Plus once all five are done).
+ * `progress`: false for a player who has not started it.
+ */
+function smissmasPack(
+	at: (offset: number) => string,
+	started: boolean
+): HubContract {
+	const p = (value: number) => (started ? value : 0);
+	return {
+		...BLANK,
+		deadline: started ? at(19 * DAY) : null,
+		description:
+			"Finish all five challenges before the Smissmas season ends to get 1 year of Titan+.",
+		dropFeeCents: started ? 0 : null,
+		id: "pack-smissmas",
+		kind: "challenge",
+		name: "Smissmas 2026",
+		offerEndsAt: started ? null : at(19 * DAY),
+		rewards: [{ amount: 12, kind: "plus" }],
+		status: started ? "active" : "offered",
+		tasks: [
+			task("kill", p(640), 1500, null, "Get 1,500 kills on Titan servers."),
+			task("heal", p(9800), 25_000, null, "Heal 25,000 health for your team."),
+			task("play_time", p(510), 1200, null, "Play 20 hours on Titan servers."),
+			task("win_round", p(50), 50, null, "Win 50 rounds."),
+			task("assist", p(120), 300, null, "Get 300 assists."),
+		],
+	};
+}
+
 function board(at: (offset: number) => string): HubContract[] {
 	const offer = (c: HubContract): HubContract => ({
 		...c,
@@ -94,8 +126,11 @@ export function sampleHub(now: number, state: SampleState): ContractsHub {
 			...jobs(at),
 			...sideAndClass(at),
 			...quests(at),
+			smissmasPack(at, true),
 			...finished(at),
 		];
+	} else if (state === "empty") {
+		contracts = [smissmasPack(at, false)];
 	} else if (state === "signed-out") {
 		contracts = board(at);
 	}

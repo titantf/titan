@@ -6,28 +6,34 @@ import {
 	CircleEllipsisIcon,
 	ExternalLinkIcon,
 	SearchIcon,
-	UserIcon,
 } from "lucide-react";
-import type { Route } from "next";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useId, useState } from "react";
-import type { NavChild, NavEntry } from "@/config/nav";
+
 import {
 	isActivePath,
 	isNavVisible,
 	moreNavGroups,
+	type NavChild,
+	type NavEntry,
 	primaryNav,
 } from "@/config/nav";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 
 import { CommandMenu } from "./command-menu";
-import type { Mode } from "./nav-row";
-import { FOCUS, ICON_BOX, label, order, QuietCount, RowIcon } from "./nav-row";
+import { IntentLink } from "./intent-link";
+import {
+	FOCUS,
+	ICON_BOX,
+	label,
+	type Mode,
+	order,
+	QuietCount,
+	RowIcon,
+} from "./nav-row";
 import { NewBadge } from "./new-badge";
-import { profileHref } from "./user-chip";
 
 // Only signed-in rails carry the bell popover, so its code (the popover
 // primitives) stays out of the shell everyone loads.
@@ -57,13 +63,13 @@ function Children({
 					const active = isActivePath(pathname, child.href);
 					return (
 						<li key={child.href}>
-							<Link
+							<IntentLink
 								aria-current={active ? "page" : undefined}
 								className={cn(
 									"rail-row h-8 text-sm transition-colors",
 									FOCUS,
 									active
-										? "text-foreground font-semibold"
+										? "font-semibold text-foreground"
 										: "text-muted-foreground hover:text-foreground"
 								)}
 								href={child.href}
@@ -77,13 +83,13 @@ function Children({
 										className={cn(
 											"rounded-full",
 											active
-												? "bg-foreground size-2"
-												: "bg-foreground/25 size-1.5"
+												? "size-2 bg-foreground"
+												: "size-1.5 bg-foreground/25"
 										)}
 									/>
 								</span>
 								<span className="rail-label">{child.title}</span>
-							</Link>
+							</IntentLink>
 						</li>
 					);
 				})}
@@ -96,20 +102,20 @@ function Children({
 				const active = isActivePath(pathname, child.href);
 				return (
 					<li key={child.href}>
-						<Link
+						<IntentLink
 							aria-current={active ? "page" : undefined}
 							className={cn(
-								"hover:bg-muted block truncate rounded-full px-3 py-1.5 text-sm transition-colors",
+								"block truncate rounded-full px-3 py-1.5 text-sm transition-colors hover:bg-muted",
 								FOCUS,
 								active
-									? "text-foreground font-semibold"
+									? "font-semibold text-foreground"
 									: "text-muted-foreground hover:text-foreground"
 							)}
 							href={child.href}
 							onClick={onNavigate}
 						>
 							{child.title}
-						</Link>
+						</IntentLink>
 					</li>
 				);
 			})}
@@ -169,7 +175,7 @@ function Row({
 		);
 	} else {
 		rowClass = cn(
-			"group hover:bg-muted flex items-center rounded-full transition-colors",
+			"group flex items-center rounded-full transition-colors hover:bg-muted",
 			FOCUS,
 			small
 				? "gap-3.5 px-3 py-2 text-[15px]"
@@ -223,7 +229,7 @@ function Row({
 	const exact = pathname === item.href;
 	return (
 		<li>
-			<Link
+			<IntentLink
 				aria-current={exact ? "page" : undefined}
 				className={cn(
 					rowClass,
@@ -240,7 +246,7 @@ function Row({
 				<span className={label(mode)}>{item.title}</span>
 				<QuietCount count={badge} rail={rail} />
 				{newWord(item, rail)}
-			</Link>
+			</IntentLink>
 			{inSection && children.length > 0 ? (
 				<Children
 					index={index}
@@ -255,9 +261,10 @@ function Row({
 }
 
 /**
- * The site navigation: first-level destinations, then every other page under
- * "More". The "More" links are always in the document (hidden while closed),
- * so crawlers and in-page search of links still reach every page.
+ * The site navigation: Search, the bell and the first-level sections. Every
+ * other page lives in the account menu ("Explore" signed out); "More" only
+ * shows while the catalog still leaves pages for it. Its links are always in
+ * the document (hidden while closed), so crawlers still reach every page.
  */
 export function NavList({
 	mode,
@@ -275,7 +282,6 @@ export function NavList({
 	const flags = useFlags();
 	const moreId = useId();
 
-	const profile = me ? profileHref(me.user.steamId) : null;
 	const inMore = moreNavGroups.some((group) =>
 		group.items.some(
 			(item) =>
@@ -289,21 +295,27 @@ export function NavList({
 	const primary = primaryNav.filter((item) =>
 		isNavVisible(item, viewer, flags)
 	);
-	// Search takes the place right under Home, so the rows after it move one on.
-	const place = (index: number) => (index === 0 ? 0 : index + 1);
+	const more = moreNavGroups
+		.map((group) => ({
+			...group,
+			items: group.items.filter((item) => isNavVisible(item, viewer, flags)),
+		}))
+		.filter((group) => group.items.length > 0);
+	// Search comes first, so the rows after it move one on.
+	const place = (index: number) => index + 1;
 	// "More" and what it holds come in after the first-level rows.
-	const after = place(primary.length) + (profile ? 1 : 0);
+	const after = place(primary.length);
 
 	// The rail's search is the ⌘K field; the drawer links to the search page,
 	// like the Search tab of the phone bar.
 	const search =
 		mode === "rail" ? (
-			<li style={order(1)}>
+			<li style={order(0)}>
 				<CommandMenu variant="rail" />
 			</li>
 		) : (
 			<Row
-				index={1}
+				index={0}
 				item={{ href: "/search", icon: SearchIcon, title: "Search" }}
 				mode={mode}
 				onNavigate={onNavigate}
@@ -315,6 +327,7 @@ export function NavList({
 	return (
 		<nav aria-label="Main" className="flex flex-col">
 			<ul className="space-y-0.5">
+				{search}
 				{primary.map((item, index) => (
 					<Fragment key={item.href}>
 						{/* Desktop: the bell opens a popover; the phone drawer links to the page. */}
@@ -343,24 +356,9 @@ export function NavList({
 								viewer={viewer}
 							/>
 						)}
-						{index === 0 ? search : null}
 					</Fragment>
 				))}
-				{profile ? (
-					<Row
-						index={place(primary.length)}
-						item={{
-							href: profile as Route,
-							icon: UserIcon,
-							title: "Profile",
-						}}
-						mode={mode}
-						onNavigate={onNavigate}
-						pathname={pathname}
-						viewer={viewer}
-					/>
-				) : null}
-				{mode === "rail" ? (
+				{mode === "rail" && more.length > 0 ? (
 					<li>
 						<button
 							aria-controls={moreId}
@@ -386,7 +384,7 @@ export function NavList({
 								<ChevronDownIcon
 									aria-hidden="true"
 									className={cn(
-										"text-muted-foreground size-4 transition-transform",
+										"size-4 text-muted-foreground transition-transform",
 										moreOpen && "rotate-180"
 									)}
 								/>
@@ -396,13 +394,8 @@ export function NavList({
 				) : null}
 			</ul>
 			<div className="pb-2" hidden={!moreOpen} id={moreId}>
-				{moreNavGroups.map((group, groupIndex) => {
-					const items = group.items.filter((item) =>
-						isNavVisible(item, viewer, flags)
-					);
-					if (items.length === 0) {
-						return null;
-					}
+				{more.map((group, groupIndex) => {
+					const { items } = group;
 					// One step per group, not per row: a long list must not trail in.
 					const at = after + 1 + groupIndex;
 					return (
@@ -411,7 +404,7 @@ export function NavList({
 							    leaves is what sets the groups of icons apart. */}
 							<h2
 								className={cn(
-									"font-display text-muted-foreground pt-4 pb-1 text-[13px] font-bold tracking-[0.1em] uppercase",
+									"pt-4 pb-1 font-bold font-display text-[13px] text-muted-foreground uppercase tracking-[0.1em]",
 									mode === "rail" ? "rail-label px-3.5" : "px-4"
 								)}
 								style={mode === "rail" ? order(at) : undefined}

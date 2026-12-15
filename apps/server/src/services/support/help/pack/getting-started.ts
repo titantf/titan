@@ -97,8 +97,8 @@ Until you finish setup, you see a **Welcome to the new site** screen at [/setup]
 
 1. **Pick a username** in [Settings > General](/settings/general). It is used for @mentions, so keep it short.
 2. **Write a status and a biography** on the same page so other players know who you are.
-3. **Choose a theme** in [Settings > Look & Feel](/settings/customization): light, dark or pure black, plus an accent colour.
-4. **Check your privacy** in [Settings > Privacy & Trading](/settings/privacy). Your profile is public unless you make it private.
+3. **Choose a theme** in [Settings > Customization](/settings/customization): light, dark or pure black, plus an accent colour.
+4. **Check your privacy** in [Settings > Privacy](/settings/privacy). Your profile is public unless you make it private.
 5. **Add your Steam trade URL** on the same page if you want to trade or use the gems exchange.
 6. **Set your in-game options** in [Settings > Game](/settings/game), or type \`!settings\` in game.
 
@@ -113,7 +113,7 @@ Related: [Getting started docs](https://titan.tf/docs/getting-started) · [Comma
 		featured: false,
 		legacy: false,
 		number: 101,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "getting-started-first-steps",
 		title: "What should I do after signing in for the first time?",
 	},
@@ -144,7 +144,7 @@ Related: [Getting started docs](https://titan.tf/docs/getting-started) · [Comma
 
 ## Things to watch out for
 
-- **Custom item sounds** need the latest content pack from [Downloads](/downloads). Do not turn them on without it. This switch is on the website only.
+- **Custom item sounds** download in game when you allow custom downloads in TF2 (Options, Multiplayer, Allow all custom files from server), or ahead of time with Titan Desktop from [Downloads](/downloads). This switch is on the website only.
 - **Auto convert gems** turns the gems you earn on the servers into credits straight away.
 - The **Titan+** chat prefix needs an active [Titan+](/plus), and staff prefixes need a staff role.
 - The in-game HUD page can also hide your HUD, health, chat or crosshair. Those toggles are not saved to your account.
@@ -154,7 +154,7 @@ Related: [In-game settings docs](https://titan.tf/docs/getting-started/in-game-s
 		featured: false,
 		legacy: false,
 		number: 102,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-10T20:30:00.000Z",
 		slug: "getting-started-in-game-settings",
 		title: "How do I change my in-game settings?",
 	},

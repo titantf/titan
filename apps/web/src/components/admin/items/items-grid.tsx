@@ -9,7 +9,7 @@ import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
 import { countLabel } from "@/lib/format";
 
 import { ItemPrice, ItemStatePill } from "./item-bits";
-import { artColor, itemHref } from "./items-table";
+import { artColor, itemHref, staffRowPreview } from "./items-table";
 
 /**
  * Card grid of items: the art large in its quality frame, for scanning by
@@ -34,7 +34,7 @@ export function ItemsGrid({
 					<li className="relative" key={item.id}>
 						<Link
 							className={cn(
-								"item-frame bg-card hover:bg-tint focus-visible:ring-ring flex h-full flex-col gap-2 rounded-lg p-2 transition-colors outline-none focus-visible:ring-2",
+								"item-frame flex h-full flex-col gap-2 rounded-lg bg-card p-2 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring",
 								isSelected && "bg-brand/12 hover:bg-brand/12"
 							)}
 							href={itemHref(item.id)}
@@ -46,12 +46,13 @@ export function ItemsGrid({
 									alt={item.name}
 									color={artColor(item)}
 									image={item.image}
+									preview={staffRowPreview(item)}
 									quality={item.quality}
 									size={160}
 								/>
 							</span>
 							<span className="min-w-0 space-y-1 px-0.5">
-								<span className="block truncate text-sm font-medium">
+								<span className="block truncate font-medium text-sm">
 									{item.name}
 								</span>
 								<QualityTag quality={item.quality} />
@@ -70,7 +71,7 @@ export function ItemsGrid({
 							</span>
 						</Link>
 						{selectable ? (
-							<span className="bg-card/90 absolute top-2 left-2 flex rounded-md p-1">
+							<span className="absolute top-2 left-2 flex rounded-md bg-card/90 p-1">
 								<Checkbox
 									aria-label={`Select ${item.name}`}
 									checked={isSelected}

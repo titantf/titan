@@ -4,9 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { api } from "@/lib/api-client";
-import type { ChartPoint } from "./sparkline-chart";
-import { LineChart, useHydrated } from "./sparkline-chart";
+
+import { type ChartPoint, LineChart } from "./sparkline-chart";
 import { chartTimeLabel } from "./sparkline-geometry";
 import type { MapInfo, ServerView, StatsResponse } from "./types";
 
@@ -30,8 +31,8 @@ export function statsPoints(
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<section className="bg-card space-y-2 rounded-2xl p-4">
-			<h3 className="text-sm font-semibold">{title}</h3>
+		<section className="space-y-2 rounded-2xl bg-card p-4">
+			<h3 className="font-semibold text-sm">{title}</h3>
 			{children}
 		</section>
 	);
@@ -63,7 +64,7 @@ export function ServerHistory({
 	return (
 		<section aria-labelledby="server-history" className="space-y-3">
 			<h2
-				className="font-display text-3xl leading-none font-extrabold uppercase"
+				className="font-display font-extrabold text-3xl uppercase leading-none"
 				id="server-history"
 			>
 				How busy it gets
@@ -103,12 +104,12 @@ export function ServerFacts({ server }: { server: ServerView }) {
 	return (
 		<section aria-labelledby="server-facts" className="space-y-3">
 			<h2
-				className="text-muted-foreground text-sm font-semibold"
+				className="font-semibold text-muted-foreground text-sm"
 				id="server-facts"
 			>
 				Details
 			</h2>
-			<dl className="bg-card grid grid-cols-2 gap-4 rounded-2xl p-4 sm:grid-cols-4">
+			<dl className="grid grid-cols-2 gap-4 rounded-2xl bg-card p-4 sm:grid-cols-4">
 				<Fact label="Bots" value={s?.bots ?? 0} />
 				<Fact
 					label="Wave"

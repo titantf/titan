@@ -1,7 +1,8 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-import type { CoinAccount } from "./week";
+
 import {
+	type CoinAccount,
 	cardStamps,
 	claimCoin,
 	claimStatus,

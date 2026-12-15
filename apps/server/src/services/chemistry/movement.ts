@@ -4,8 +4,12 @@
 // gateway, which writes the ownership log.
 import { endCopies } from "../inventory/item-gateway";
 import type { ItemCause } from "../inventory/item-history";
-import type { ClientSession, Id, Owner } from "../inventory/items";
-import { grantItems } from "../inventory/items";
+import {
+	type ClientSession,
+	grantItems,
+	type Id,
+	type Owner,
+} from "../inventory/items";
 import { pruneLoadout } from "../inventory/loadout";
 import { ChemistryError } from "./errors";
 

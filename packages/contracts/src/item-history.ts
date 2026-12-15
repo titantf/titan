@@ -2,8 +2,12 @@
 // The server validates and documents its responses with these schemas; web
 // and native import the inferred types.
 import { z } from "zod";
-import type { DropHow } from "./item-history-limits";
-import { DROP_HOWS, NOTABLE_MIN_QUALITY } from "./item-history-limits";
+
+import {
+	DROP_HOWS,
+	type DropHow,
+	NOTABLE_MIN_QUALITY,
+} from "./item-history-limits";
 import { ITEM_QUALITIES, normalizeQuality } from "./items";
 
 // Serials, page sizes and the drop kinds live in ./item-history-limits
@@ -20,6 +24,7 @@ export {
 	HISTORY_PAGE_MAX,
 	HISTORY_PAGE_SIZE,
 	NOTABLE_MIN_QUALITY,
+	OWNERS_LIMIT,
 	parseSerial,
 	RECENT_MOVES_LIMIT,
 	SERIAL_MAX,
@@ -182,10 +187,30 @@ export const historyStatsSchema = z.object({
 });
 export type HistoryStats = z.infer<typeof historyStatsSchema>;
 
+/**
+ * One owner of a copy: who held it, from when and until when. Built from the
+ * owner events (created, sold, traded, won); holds, listings and bank moves
+ * do not change the owner. Private players are masked as in the events.
+ */
+export const historyOwnerSchema = z.object({
+	/** When the copy became theirs. */
+	from: z.string(),
+	/** The event that made it theirs. */
+	how: z.enum(OWNER_EVENTS),
+	player: historyPlayerSchema.nullable(),
+	/** False when the copy is older than the log: theirs since at least `from`. */
+	recorded: z.boolean(),
+	/** When it left them (the next owner, or used up); null while it is still theirs. */
+	until: z.string().nullable(),
+});
+export type HistoryOwner = z.infer<typeof historyOwnerSchema>;
+
 export const itemHistorySchema = z.object({
 	events: z.array(historyEventSchema),
 	item: historyItemSchema.extend({ description: z.string() }),
 	nextCursor: z.string().nullable(),
+	/** Owners newest first, the latest OWNERS_LIMIT (`stats.owners` counts them all). */
+	owners: z.array(historyOwnerSchema),
 	serial: z.number(),
 	state: z.object({
 		holder: historyPlayerSchema.nullable(),

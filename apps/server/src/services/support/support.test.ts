@@ -11,7 +11,6 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import type { StartupOrderStatus } from "@hype/db";
 import {
 	HelpCategoryModel,
 	HelpFeedbackModel,
@@ -19,6 +18,7 @@ import {
 	NotificationModel,
 	StartupInvoiceModel,
 	StartupOrderModel,
+	type StartupOrderStatus,
 	SupportTicketModel,
 } from "@hype/db";
 import {

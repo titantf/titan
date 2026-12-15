@@ -1,7 +1,7 @@
 import type { FavoriteServerList } from "@hype/contracts/push";
 import { SectionList, Text, View } from "react-native";
-import type { ServerRowData } from "@/components/server-row";
-import { ServerRow } from "@/components/server-row";
+
+import { ServerRow, type ServerRowData } from "@/components/server-row";
 import { Refresh, SectionTitle, Stat, StateView } from "@/components/ui";
 import { useApi, usePullToRefresh } from "@/hooks/use-api";
 import { useFavoriteServer } from "@/hooks/use-favorite-server";
@@ -86,7 +86,7 @@ export default function ServersScreen() {
 
 	return (
 		<SectionList
-			className="bg-background flex-1"
+			className="flex-1 bg-background"
 			keyExtractor={(item, index) => `${item.serverId}:${index}`}
 			ListEmptyComponent={
 				<StateView

@@ -8,13 +8,11 @@ import {
 import { renderContentMarkdown } from "../../core/format";
 
 import { SupportError, supportNotFound } from "../errors";
-import type { ObjectIdType } from "../mongo";
-import { isValidObjectId } from "../mongo";
+import { isValidObjectId, type ObjectIdType } from "../mongo";
 import { loadPeople, personOrUnknown } from "../people";
-import type { Actor } from "../tickets";
-import { escapeRegex, isStaffRole } from "../tickets";
-import type { ArticleListDoc } from "./shared";
+import { type Actor, escapeRegex, isStaffRole } from "../tickets";
 import {
+	type ArticleListDoc,
 	categoryNames,
 	DEFAULT_ARTICLE_ICON,
 	ARTICLE_LIST_FIELDS as LIST_FIELDS,

@@ -64,7 +64,7 @@ const ACTION: Record<
 	},
 };
 
-const VOWEL_START = /^[aeiou]/u;
+const VOWEL_START = /^[aeiou]/;
 const withArticle = (noun: string) =>
 	`${VOWEL_START.test(noun) ? "an" : "a"} ${noun}`;
 
@@ -72,7 +72,7 @@ const withArticle = (noun: string) =>
 export function ModerationLog({ entries }: { entries: ModLogEntry[] }) {
 	if (entries.length === 0) {
 		return (
-			<p className="text-muted-foreground rounded-xl border px-4 py-12 text-center text-sm">
+			<p className="rounded-xl border px-4 py-12 text-center text-muted-foreground text-sm">
 				No moderation actions yet.
 			</p>
 		);
@@ -86,7 +86,7 @@ export function ModerationLog({ entries }: { entries: ModLogEntry[] }) {
 					<li className="flex gap-3 px-4 py-3" key={e.id}>
 						<span
 							className={cn(
-								"bg-muted mt-0.5 grid size-7 shrink-0 place-items-center rounded-full",
+								"mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-muted",
 								a.tone
 							)}
 						>
@@ -113,13 +113,13 @@ export function ModerationLog({ entries }: { entries: ModLogEntry[] }) {
 								)}
 							</p>
 							{e.detail ? (
-								<p className="text-muted-foreground mt-0.5 text-xs">
+								<p className="mt-0.5 text-muted-foreground text-xs">
 									{e.detail}
 								</p>
 							) : null}
 						</div>
 						<RelativeTime
-							className="text-muted-foreground shrink-0 text-xs"
+							className="shrink-0 text-muted-foreground text-xs"
 							date={e.at}
 							withTitle
 						/>

@@ -1,29 +1,30 @@
 // Coinflip game logic (legacy new_coinflip.php, join_coinflip.php) plus the
 // host cancel (new). Read models live in coinflip-queries.ts.
-import type {
-	CancelCoinflipResult,
-	CreateCoinflipResult,
-	JoinResult,
+import {
+	type CancelCoinflipResult,
+	COINFLIP_MAX_ITEMS,
+	type CreateCoinflipResult,
+	type JoinResult,
 } from "@hype/contracts/coinflip";
-import { COINFLIP_MAX_ITEMS } from "@hype/contracts/coinflip";
-import type { CoinflipSide } from "@hype/db";
 import {
 	ActivityModel,
 	CoinflipItemModel,
 	CoinflipModel,
+	type CoinflipSide,
 	mongoose,
 	NotificationModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { formatCredits } from "@hype/db/lib/wallet";
 
+import { assertNotBanned } from "../core/bans";
 import { CoinflipError } from "./errors";
-import type { StakeItem } from "./escrow";
 import {
 	awardStake,
 	holdStakeItems,
 	moveHouseCutToLottery,
 	returnStake,
+	type StakeItem,
 } from "./escrow";
 import { newCoinflipRoll } from "./fair";
 import { invalidateCoinflipReads } from "./read-cache";
@@ -219,12 +220,14 @@ async function announceResult(
 				...base,
 				message: `You won ${amount} from ${hostWins ? joiner.name : hostName}.`,
 				recipientId: winnerId,
+				senderId: loserId,
 				type: "coinflip.won",
 			},
 			{
 				...base,
 				message: `You lost ${amount} to ${hostWins ? hostName : joiner.name}.`,
 				recipientId: loserId,
+				senderId: winnerId,
 				type: "coinflip.lost",
 			},
 		],
@@ -286,6 +289,14 @@ export async function joinCoinflip(
 		if (cf.hostId.equals(userId)) {
 			throw new CoinflipError("OWN", "You cannot join your own coinflip.", 403);
 		}
+		// The stake of a banned host stays where it is: nobody joins after
+		// the ban (../core/bans.ts).
+		await assertNotBanned(
+			{ steamId: actor.steamId, userId },
+			[{ steamId: cf.hostSteamId, userId: cf.hostId }],
+			new Date(),
+			session
+		);
 		const items = await holdStakeItems(
 			userId,
 			ids,

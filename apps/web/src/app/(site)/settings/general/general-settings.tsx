@@ -7,7 +7,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LockIcon, RefreshCwIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { CopyButton } from "@/components/core/copy-button";
-import { MarkdownEditor } from "@/components/core/markdown-editor";
 import {
 	OptionSelect,
 	SettingRow,
@@ -22,11 +21,13 @@ import {
 } from "@/components/core/use-settings";
 import { UserAvatar } from "@/components/core/user-chip";
 import { QueryView } from "@/components/site/query-state";
+import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { BirthdayCard } from "./birthday-card";
+import { EmailCard } from "./email-card";
 import { SAMPLE_SETTINGS } from "./general-sample";
 
 export function GeneralSettings() {
@@ -44,6 +45,7 @@ export function GeneralSettings() {
 			{(settings) => (
 				<div className="space-y-4">
 					<ProfileCard data={settings} />
+					<EmailCard />
 					<BirthdayCard data={settings} />
 					<PreferencesCard data={settings} />
 					<SteamCard data={settings} />
@@ -53,9 +55,13 @@ export function GeneralSettings() {
 	);
 }
 
+/** The longest biography the server keeps (services/core/settings.ts). */
+const BIO_MAX = 5000;
+
 function ProfileCard({ data }: { data: SettingsResponse }) {
 	const [form, setForm] = useState(data.general);
 	const save = useSaveSettings("general");
+	const bioTooLong = form.bio.length > BIO_MAX;
 	const dirty =
 		form.username !== data.general.username ||
 		form.contactEmail !== data.general.contactEmail ||
@@ -69,13 +75,12 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 			{/* Only imported accounts have a legacy numeric ID; never label the
 			    SteamID64 as one. */}
 			{data.identity.legacyId === null ||
-			// biome-ignore lint/suspicious/noUnnecessaryConditions: guards an absent field in the API reply, which the number | null type cannot show
 			data.identity.legacyId === undefined ? null : (
 				<SettingRow
 					description="Accounts imported from titan.tf keep their public numeric ID (random before 2017, sequential after)."
 					label="User ID"
 				>
-					<span className="text-muted-foreground inline-flex items-center gap-1.5 font-mono text-sm">
+					<span className="inline-flex items-center gap-1.5 font-mono text-muted-foreground text-sm">
 						<LockIcon className="size-3.5" />
 						{data.identity.legacyId}
 					</span>
@@ -102,7 +107,7 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 							onChange={(e) =>
 								setForm({
 									...form,
-									username: e.target.value.replace(/[^a-z0-9]/giu, ""),
+									username: e.target.value.replace(/[^a-z0-9]/gi, ""),
 								})
 							}
 							placeholder="letters and numbers"
@@ -145,8 +150,11 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 				<div className="space-y-1.5">
 					<Label htmlFor="bio">Biography</Label>
 					<MarkdownEditor
+						flavor="rich"
 						id="bio"
+						maxLength={BIO_MAX}
 						onChange={(bio) => setForm({ ...form, bio })}
+						rows={6}
 						value={form.bio}
 					/>
 				</div>
@@ -159,7 +167,10 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 					>
 						Reset
 					</Button>
-					<Button disabled={!dirty || save.isPending} type="submit">
+					<Button
+						disabled={!dirty || bioTooLong || save.isPending}
+						type="submit"
+					>
 						Save profile
 					</Button>
 				</div>
@@ -177,7 +188,7 @@ function PreferencesCard({ data }: { data: SettingsResponse }) {
 				: ["UTC"];
 		return [
 			{ label: "Automatic (browser)", value: "" },
-			...zones.map((z) => ({ label: z.replace(/_/gu, " "), value: z })),
+			...zones.map((z) => ({ label: z.replace(/_/g, " "), value: z })),
 		];
 	}, []);
 	return (
@@ -247,7 +258,7 @@ function SteamCard({ data }: { data: SettingsResponse }) {
 			</SettingRow>
 			{ids.map(([label, value]) => (
 				<SettingRow key={label} label={label}>
-					<span className="text-muted-foreground font-mono text-sm">
+					<span className="font-mono text-muted-foreground text-sm">
 						{value}
 					</span>
 					<CopyButton label={`Copy ${label}`} value={value} />

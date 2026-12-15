@@ -96,33 +96,30 @@ const nextIp = () => {
 
 function fill(path: string): string {
 	const b = personas.userB;
-	return path.replace(
-		/:(?<param>\w+)(?<constraint>\{[^}]*\})?\??/gu,
-		(_m, name: string, re) => {
-			if (re?.includes("0-9") || re?.includes("\\d")) {
-				return "1";
-			}
-			switch (name) {
-				case "steamId":
-				case "steamId64":
-				case "user":
-					return b.steamId ?? "76561198000000000";
-				case "userId":
-					return b.id ?? OBJECT_ID;
-				case "number":
-				case "round":
-				case "legacyId":
-				case "week":
-				case "slot":
-				case "preset":
-					return "1";
-				case "installId":
-					return "00000000-0000-4000-8000-000000000000";
-				default:
-					return OBJECT_ID;
-			}
+	return path.replace(/:(\w+)(\{[^}]*\})?\??/g, (_m, name: string, re) => {
+		if (re?.includes("0-9") || re?.includes("\\d")) {
+			return "1";
 		}
-	);
+		switch (name) {
+			case "steamId":
+			case "steamId64":
+			case "user":
+				return b.steamId ?? "76561198000000000";
+			case "userId":
+				return b.id ?? OBJECT_ID;
+			case "number":
+			case "round":
+			case "legacyId":
+			case "week":
+			case "slot":
+			case "preset":
+				return "1";
+			case "installId":
+				return "00000000-0000-4000-8000-000000000000";
+			default:
+				return OBJECT_ID;
+		}
+	});
 }
 
 async function call(
@@ -214,7 +211,7 @@ beforeAll(async () => {
 	// off by default: their gates count too.
 	const spec = fullSpec(app);
 	const toOpenApi = (p: string) =>
-		p.replace(/\/:(?<param>\w+)(?<constraint>\{[^}]*\})?\??/gu, "/{$1}");
+		p.replace(/\/:(\w+)(\{[^}]*\})?\??/g, "/{$1}");
 	const seen = new Set<string>();
 	for (const r of app.routes) {
 		if (
@@ -320,7 +317,6 @@ async function probe(route: Route, url: string, p: PersonaName) {
 
 describe("gate matrix", () => {
 	for (const pkg of PACKAGES) {
-		// biome-ignore lint/suspicious/noLoopFunc: test bodies run after the beforeAll hook sets routes and personas; they must read its current value
 		test(`every /api/${pkg} route × persona matches its middleware`, async () => {
 			const mismatches: string[] = [];
 			for (const route of routes.filter((r) => packageOf(r.path) === pkg)) {
@@ -436,7 +432,7 @@ function authEndpoints() {
 			.filter((m) => m === "GET" || m === "POST")
 			.map((method) => ({
 				method,
-				path: `/api/auth${e.path?.replace(/:(?:\w+)/gu, "x")}`,
+				path: `/api/auth${e.path?.replace(/:(\w+)/g, "x")}`,
 			}));
 	});
 }

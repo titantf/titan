@@ -5,9 +5,8 @@ import { TableCell, TableRow } from "@hype/ui/components/table";
 import { CalendarIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-
+import { Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatNumber } from "@/lib/format";
 import { formatUtcDate, formatUtcDateTime } from "@/lib/utc";
 
 import { Person } from "../kit/person";
@@ -22,7 +21,7 @@ function Thumb({ banner }: { banner: string }) {
 		return (
 			<span
 				aria-hidden
-				className="bg-tint-strong text-muted-foreground flex h-9 w-12 shrink-0 items-center justify-center rounded-md md:h-10 md:w-16"
+				className="flex h-9 w-12 shrink-0 items-center justify-center rounded-md bg-tint-strong text-muted-foreground md:h-10 md:w-16"
 			>
 				<CalendarIcon className="size-4" />
 			</span>
@@ -31,7 +30,7 @@ function Thumb({ banner }: { banner: string }) {
 	return (
 		<span
 			aria-hidden
-			className="bg-tint-strong h-9 w-12 shrink-0 rounded-md bg-cover bg-center md:h-10 md:w-16"
+			className="h-9 w-12 shrink-0 rounded-md bg-center bg-cover bg-tint-strong md:h-10 md:w-16"
 			style={{
 				backgroundImage: `url("${encodeURI(banner).replaceAll('"', "%22")}")`,
 			}}
@@ -44,7 +43,7 @@ function StateNote({ row }: { row: StaffEventRow }) {
 	if (row.state === "pending") {
 		return (
 			<RelativeTime
-				className="text-muted-foreground block text-xs"
+				className="block text-muted-foreground text-xs"
 				date={row.createdAt}
 				prefix="Sent"
 			/>
@@ -56,7 +55,7 @@ function StateNote({ row }: { row: StaffEventRow }) {
 	const reason = row.remarks || "No reason given";
 	// From a tablet up; a phone reads the reason under the title instead.
 	return (
-		<span className="text-muted-foreground hidden max-w-56 text-xs md:block">
+		<span className="hidden max-w-56 text-muted-foreground text-xs md:block">
 			<span className="block truncate" title={reason}>
 				{reason}
 			</span>
@@ -77,12 +76,12 @@ export function EventRow({ row }: { row: StaffEventRow }) {
 	const hostName = row.host?.name ?? "Titan";
 	return (
 		<TableRow>
-			<TableCell className="py-2.5 pl-3 whitespace-normal">
+			<TableCell className="whitespace-normal py-2.5 pl-3">
 				<div className="flex min-w-0 items-center gap-3">
 					<Thumb banner={row.banner} />
 					<div className="min-w-0">
 						<Link
-							className="line-clamp-2 font-medium break-words hover:underline"
+							className="line-clamp-2 break-words font-medium hover:underline"
 							href={`/events/${row.id}` as Route}
 						>
 							{row.title}
@@ -97,7 +96,7 @@ export function EventRow({ row }: { row: StaffEventRow }) {
 							{hostName}, {formatUtcDateTime(when.startAt)}
 						</p>
 						{row.state === "removed" ? (
-							<p className="text-muted-foreground line-clamp-2 text-xs break-words md:hidden">
+							<p className="line-clamp-2 break-words text-muted-foreground text-xs md:hidden">
 								Reason: {row.remarks || "none given"}
 							</p>
 						) : null}
@@ -118,15 +117,17 @@ export function EventRow({ row }: { row: StaffEventRow }) {
 			</TableCell>
 			<TableCell className="hidden md:table-cell">
 				<StaffTime date={when.startAt} relative={false} />
-				<span className="text-muted-foreground block text-xs tabular-nums">
+				<span className="block text-muted-foreground text-xs tabular-nums">
 					{when.next ? "Next date, " : ""}
 					{lengthNote(when)}
 				</span>
 			</TableCell>
 			<TableCell className="hidden text-right tabular-nums md:table-cell">
-				<span className="block">{formatNumber(row.counts.yes)} going</span>
-				<span className="text-muted-foreground block text-xs">
-					{formatNumber(row.counts.maybe)} interested
+				<span className="block">
+					<Num value={row.counts.yes} /> going
+				</span>
+				<span className="block text-muted-foreground text-xs">
+					<Num value={row.counts.maybe} /> interested
 				</span>
 			</TableCell>
 			<TableCell>

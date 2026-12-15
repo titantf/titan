@@ -12,13 +12,13 @@ import { FairRow, Glossary, VerifyHashForm } from "@/components/coinflip/fair";
 import { formatDateTime } from "@/components/coinflip/lib";
 import { JACKPOT_LINKS } from "@/components/coinflip/nav";
 import type { JackpotVerification } from "@/components/coinflip/types";
+import { Credits } from "@/components/core/num";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
-import { formatCredits } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Super Jackpot fairness" };
 
-const HASH = /^[a-f0-9]{64}$/iu;
+const HASH = /^[a-f0-9]{64}$/i;
 
 const SNIPPET = `import { createHash } from "node:crypto";
 
@@ -71,8 +71,8 @@ export default async function JackpotFairPage({
 							<p
 								className={
 									result.matches
-										? "text-success flex items-center gap-1.5 font-medium"
-										: "text-destructive flex items-center gap-1.5 font-medium"
+										? "flex items-center gap-1.5 font-medium text-success"
+										: "flex items-center gap-1.5 font-medium text-destructive"
 								}
 							>
 								{result.matches ? (
@@ -100,7 +100,9 @@ export default async function JackpotFairPage({
 								<FairRow label="Hash (generated now)">
 									<Mono>{result.computedHash}</Mono>
 								</FairRow>
-								<FairRow label="Total">{formatCredits(result.sum)}</FairRow>
+								<FairRow label="Total">
+									<Credits cents={result.sum} />
+								</FairRow>
 								<FairRow label="Winning ticket">
 									{(result.winningTicket / 100).toFixed(2)}
 								</FairRow>
@@ -130,7 +132,7 @@ export default async function JackpotFairPage({
 					</p>
 					<section
 						aria-label="Verification code"
-						className="bg-muted/40 focus-visible:ring-ring overflow-x-auto rounded-md border outline-none focus-visible:ring-2"
+						className="overflow-x-auto rounded-md border bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						// biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard-reachable
 						tabIndex={0}
 					>

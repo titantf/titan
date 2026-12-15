@@ -2,14 +2,14 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-
-import { formatCompact, formatWhole } from "./logic";
+import { Num } from "@/components/core/num";
+import { formatWhole } from "./logic";
 import type { CommunityContributor } from "./types";
 
 const METALS = ["gold", "silver", "bronze"] as const;
 
 const NOT_LETTERS = /[^\p{L}\p{N} ]/gu;
-const SPACES = /\s+/u;
+const SPACES = /\s+/;
 
 function initials(name: string): string {
 	const letters = name
@@ -43,11 +43,11 @@ export function TopContributors({
 	return (
 		<section className={cn("cg-top", className)}>
 			<header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-				<h3 className="text-base font-bold">{title}</h3>
+				<h3 className="font-bold text-base">{title}</h3>
 				{note ? <p className="text-muted-foreground text-xs">{note}</p> : null}
 			</header>
 			{rows.length === 0 ? (
-				<p className="text-muted-foreground mt-3 text-sm">
+				<p className="mt-3 text-muted-foreground text-sm">
 					No one has added to this goal yet. Be the first.
 				</p>
 			) : (
@@ -92,16 +92,16 @@ export function TopContributors({
 									)}
 								</span>
 								<span className="min-w-0 flex-1">
-									<span className="block truncate text-sm font-semibold">
+									<span className="block truncate font-semibold text-sm">
 										{name}
 									</span>
 									<span aria-hidden="true" className="cg-share" />
 								</span>
 								<span
-									className="shrink-0 text-sm font-bold tabular-nums"
+									className="shrink-0 font-bold text-sm tabular-nums"
 									title={`${formatWhole(r.amount)} ${unit}`}
 								>
-									{formatCompact(r.amount)}
+									<Num value={r.amount} />
 									<span className="sr-only"> {unit}</span>
 								</span>
 							</li>

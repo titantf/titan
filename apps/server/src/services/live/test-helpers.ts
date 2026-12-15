@@ -1,15 +1,14 @@
 // Helpers of the live tests: a sink that records frames, and reading the
 // frames back with the SSE parser the native and desktop clients use.
-import type { SseEvent } from "@hype/contracts/live-sse";
-import { createSseParser } from "@hype/contracts/live-sse";
+import { createSseParser, type SseEvent } from "@hype/contracts/live-sse";
 
 import type { LiveViewer } from "./audience";
-import type {
-	LiveConnection,
-	LiveConnectionOptions,
-	LiveSink,
+import {
+	type LiveConnection,
+	type LiveConnectionOptions,
+	type LiveSink,
+	openLiveConnection,
 } from "./connection";
-import { openLiveConnection } from "./connection";
 import type { LiveHub } from "./hub";
 
 export interface RecordedFrame {

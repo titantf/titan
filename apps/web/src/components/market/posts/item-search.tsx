@@ -12,8 +12,7 @@ import { api } from "@/lib/api-client";
 
 import { ItemImage } from "../item-tile";
 import type { MarketItem } from "../types";
-import type { TradePostCatalog } from "./types";
-import { POSTS_KEY } from "./types";
+import { POSTS_KEY, type TradePostCatalog } from "./types";
 
 const MIN_LETTERS = 2;
 
@@ -92,29 +91,33 @@ export function ItemSearch({
 			{active && !query.error ? (
 				<ul
 					aria-label={`${label}: results`}
-					className="bg-tint max-h-56 space-y-0.5 overflow-y-auto rounded-lg p-1"
+					className="max-h-56 space-y-0.5 overflow-y-auto rounded-lg bg-tint p-1"
 				>
 					{query.isPending ? (
-						<li className="text-muted-foreground px-2 py-1.5 text-sm">
+						<li className="px-2 py-1.5 text-muted-foreground text-sm">
 							Searching…
 						</li>
 					) : null}
 					{query.data && results.length === 0 ? (
-						<li className="text-muted-foreground px-2 py-1.5 text-sm">
+						<li className="px-2 py-1.5 text-muted-foreground text-sm">
 							No item with that name. Try fewer letters.
 						</li>
 					) : null}
 					{results.map((item) => (
 						<li key={item.id}>
 							<button
-								className="hover:bg-tint-strong focus-visible:ring-ring flex w-full items-center gap-2 rounded-md p-1 text-left text-sm outline-none focus-visible:ring-2"
+								className="flex w-full items-center gap-2 rounded-md p-1 text-left text-sm outline-none hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
 								onClick={() => {
 									onPick(item);
 									setText("");
 								}}
 								type="button"
 							>
-								<ItemImage className="size-8 shrink-0" item={item} />
+								<ItemImage
+									className="size-8 shrink-0"
+									item={item}
+									preview={false}
+								/>
 								<span className="min-w-0 flex-1 truncate">
 									<ColouredText text={item.name} />
 									<span className="text-muted-foreground"> {item.quality}</span>

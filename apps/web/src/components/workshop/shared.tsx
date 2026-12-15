@@ -4,10 +4,9 @@ import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import { StarIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { smallAvatar } from "@/lib/avatar";
 import { nameColorStyle } from "@/lib/name-color";
 import type { Author, ReviewResult } from "./types";
@@ -31,11 +30,11 @@ export function AuthorChip({
 				<ClassAvatarFallback seed={author.name} />
 			</Avatar>
 			<span className="min-w-0">
-				<span className="block truncate text-sm font-medium" style={nameStyle}>
+				<span className="block truncate font-medium text-sm" style={nameStyle}>
 					{author.name}
 				</span>
 				{subtitle ? (
-					<span className="text-muted-foreground block text-xs">
+					<span className="block text-muted-foreground text-xs">
 						{subtitle}
 					</span>
 				) : null}
@@ -43,13 +42,9 @@ export function AuthorChip({
 		</span>
 	);
 	return author.steamId ? (
-		<Link
-			className="min-w-0 hover:opacity-80"
-			href={`/u/${author.steamId}` as Route}
-			prefetch={false}
-		>
+		<PlayerLink className="min-w-0 hover:opacity-80" steamId={author.steamId}>
 			{inner}
-		</Link>
+		</PlayerLink>
 	) : (
 		inner
 	);
@@ -119,11 +114,11 @@ export function StatChip({
 }) {
 	return (
 		<div className="flex min-w-24 flex-col gap-0.5 rounded-lg border px-3 py-2">
-			<span className="text-muted-foreground flex items-center gap-1 text-xs">
+			<span className="flex items-center gap-1 text-muted-foreground text-xs">
 				{icon}
 				{label}
 			</span>
-			<span className="font-mono text-sm font-medium tabular-nums">
+			<span className="font-medium font-mono text-sm tabular-nums">
 				{value}
 			</span>
 		</div>
@@ -173,9 +168,9 @@ export function FormSection({
 	return (
 		<section className="grid gap-4 border-b py-6 last:border-b-0 md:grid-cols-[220px_1fr]">
 			<div className="space-y-1">
-				<h2 className="text-sm font-medium">
+				<h2 className="font-medium text-sm">
 					{step ? (
-						<span className="text-muted-foreground mr-2 font-mono">
+						<span className="mr-2 font-mono text-muted-foreground">
 							{String(step).padStart(2, "0")}
 						</span>
 					) : null}

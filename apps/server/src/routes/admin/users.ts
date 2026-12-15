@@ -11,8 +11,9 @@ import { ADMIN_USER_SORTS } from "@hype/contracts/staff-people";
 import { pageQuerySchema, pageResult } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
+
 import {
+	type AppEnv,
 	currentUser,
 	notFound,
 	rateLimit,
@@ -23,7 +24,8 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { auth } from "../../services";
 import { adjustBalance } from "../../services/admin/balance";
-import { banFromWebsite, unbanFromWebsite } from "../../services/admin/bans";
+import { requestUnban } from "../../services/admin/ban-unban";
+import { banFromWebsite } from "../../services/admin/bans";
 import { logStaffAction } from "../../services/admin/logs";
 import { userCounts } from "../../services/admin/user-filters";
 import {
@@ -129,8 +131,9 @@ export const usersRoutes = new Hono<AppEnv>()
 			const { reason, expiresInDays } = c.req.valid("json");
 			const target = await loadTarget(id);
 			assertCanModerate(c, target);
-			// Ban row (history) + User mirror + sessions revoked, one transaction.
-			const { banId } = await banFromWebsite(actorOf(c), {
+			// Ban row (history) + User mirror + sessions revoked, one transaction;
+			// a long ban also opens a staff vote (services/admin/ban-reviews.ts).
+			const { banId, reviewId } = await banFromWebsite(actorOf(c), {
 				expiresInDays: expiresInDays || undefined,
 				reason,
 				target: {
@@ -139,13 +142,15 @@ export const usersRoutes = new Hono<AppEnv>()
 					steamId: target.steamId ?? null,
 				},
 			});
-			return c.json({ ...ok, banId });
+			return c.json({ ...ok, banId, reviewId });
 		}
 	)
 	/**
-	 * POST /api/admin/users/:id/unban { reason } — mod+. Lifts every active
-	 * ban of the player (website and in-game, whoever issued it) and makes
-	 * game servers re-read the player's `bans` section.
+	 * POST /api/admin/users/:id/unban { reason } — mod+. The issuer of every
+	 * active ban, or root, lifts them now (website and in-game) and game
+	 * servers re-read the player's `bans` section: `{ pending: false, revoked }`.
+	 * Anyone else opens a staff vote instead: `{ pending: true, reviewId }`
+	 * (services/admin/ban-unban.ts).
 	 */
 	.post(
 		"/users/:id/unban",
@@ -157,7 +162,7 @@ export const usersRoutes = new Hono<AppEnv>()
 			const { id } = c.req.valid("param");
 			const target = await loadTarget(id);
 			assertCanModerate(c, target);
-			const { revoked } = await unbanFromWebsite(actorOf(c), {
+			const result = await requestUnban(actorOf(c), {
 				reason: c.req.valid("json").reason,
 				target: {
 					id,
@@ -165,7 +170,7 @@ export const usersRoutes = new Hono<AppEnv>()
 					steamId: target.steamId ?? null,
 				},
 			});
-			return c.json({ ...ok, revoked });
+			return c.json({ ...ok, ...result });
 		}
 	)
 	/** POST /api/admin/users/:id/revoke-sessions { reason } — admin+. */

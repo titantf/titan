@@ -5,10 +5,12 @@ import { useSyncExternalStore } from "react";
 
 import { useMe } from "@/hooks/use-me";
 import { accountSeen, showsNewBadge } from "@/lib/new-badges/account";
-import type { NewBadgeId } from "@/lib/new-badges/registry";
-import { badgesOpenedBy } from "@/lib/new-badges/registry";
-import type { SeenStore } from "@/lib/new-badges/store";
-import { createSeenStore, SEEN_BADGES_KEY } from "@/lib/new-badges/store";
+import { badgesOpenedBy, type NewBadgeId } from "@/lib/new-badges/registry";
+import {
+	createSeenStore,
+	SEEN_BADGES_KEY,
+	type SeenStore,
+} from "@/lib/new-badges/store";
 
 let store: SeenStore | null = null;
 

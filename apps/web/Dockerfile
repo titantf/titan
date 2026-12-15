@@ -39,7 +39,16 @@ ENV NEXT_OUTPUT=standalone \
     ASSET_ORIGIN=${ASSET_ORIGIN} \
     TF2_ASSETS_DIR=${TF2_ASSETS_DIR}
 WORKDIR /repo/apps/web
+# What the image is built from (images/hype.sh passes them; scripts/build-info):
+# full commit sha, its build number (commits it contains) and the GitHub repo.
+ARG HYPE_COMMIT=
+ARG HYPE_BUILD=
+ARG HYPE_SOURCE=
+# public/build-info.json (read by GET /api/version) and the footer's
+# NEXT_PUBLIC_BUILD_* values, inlined by the build.
 RUN test -n "$NEXT_PUBLIC_APP_URL" && test -n "$NEXT_PUBLIC_DOCS_URL" \
+ && bun ../../scripts/build-info/write.ts web public/build-info.json --env /tmp/build-info.env \
+ && . /tmp/build-info.env \
  && bun run env:generate \
  && NODE_ENV=production bun run build
 
@@ -65,6 +74,9 @@ COPY --from=build --chown=root:root /repo/apps/web/public /app/apps/web/public
 # machine's address must be on the zeus.titan.tf allow-list.
 ADD --chown=root:root --chmod=644 --checksum=sha256:95a87a65da0b20911b7606dae8096b2b31134a4f7c712627c36a6da9b6973a31 https://zeus.titan.tf/tf/resource/hype-web/tf2-build.ttf /app/apps/web/public/update/tf2-build.ttf
 ADD --chown=root:root --chmod=644 --checksum=sha256:a541a60b559fb54a138c02e155d7da81beb3aa205f85e4b7ee5fefb16d53e89f https://zeus.titan.tf/tf/resource/hype-web/tf2-secondary.ttf /app/apps/web/public/update/tf2-secondary.ttf
+# ADD --chmod also sets the mode of the folder it creates (update/ became
+# 644, so the hype user could not open it and both fonts answered 500).
+RUN chmod 755 /app/apps/web/public/update
 # varlock loads .env.schema from the working directory at startup.
 COPY --from=build --chown=root:root /repo/apps/web/.env.schema /app/apps/web/.env.schema
 # Next writes its incremental (ISR) and image caches under .next at runtime.

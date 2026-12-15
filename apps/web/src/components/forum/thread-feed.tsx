@@ -9,6 +9,7 @@ import {
 } from "@hype/ui/components/empty";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { MoreSkeleton } from "@/components/site/load-more";
 
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
@@ -41,7 +42,7 @@ export function ThreadRows({
 	fresh?: Set<string>;
 }) {
 	return (
-		<div className="bg-card overflow-hidden rounded-xl border">
+		<div className="overflow-hidden rounded-xl border bg-card">
 			{threads.map((thread) => (
 				<ThreadCard
 					fresh={fresh?.has(thread.id) ?? false}
@@ -173,17 +174,20 @@ export function ThreadFeed({
 					title="Could not load more threads"
 				/>
 			) : null}
-			{query.hasNextPage ? (
+			{query.isFetchingNextPage ? (
+				<MoreSkeleton label="Loading more threads" />
+			) : null}
+			{query.hasNextPage && !query.isFetchingNextPage ? (
 				<Button
 					className="w-full"
-					disabled={query.isFetchingNextPage}
 					onClick={() => query.fetchNextPage()}
 					variant="outline"
 				>
-					{query.isFetchingNextPage ? "Loading…" : "Load More"}
+					Load more
 				</Button>
-			) : (
-				<p className="text-muted-foreground py-2 text-center text-xs">
+			) : null}
+			{query.hasNextPage ? null : (
+				<p className="py-2 text-center text-muted-foreground text-xs">
 					No more threads found.
 				</p>
 			)}

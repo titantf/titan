@@ -25,7 +25,7 @@ import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { Credits, Num } from "@/components/core/num";
 import { PacketArt } from "./farm-art-items";
 import { FarmArtDefs } from "./farm-art-parts";
 
@@ -56,7 +56,7 @@ export function FarmSheet({
 			>
 				<FarmArtDefs />
 				<DialogHeader className="tf-sheet-head gap-1.5 py-4 pr-14 pl-5">
-					<DialogTitle className="font-display text-2xl leading-none font-extrabold uppercase">
+					<DialogTitle className="font-display font-extrabold text-2xl uppercase leading-none">
 						{title}
 					</DialogTitle>
 					<DialogDescription className="text-[13px] text-inherit opacity-90">
@@ -143,9 +143,9 @@ export function FarmShopSheet({
 				) : (
 					<>
 						<span className="tf-sheet-soft">{creditsLabel}</span>
-						<span className="font-display flex items-center gap-1.5 text-lg font-extrabold tabular-nums">
+						<span className="flex items-center gap-1.5 font-display font-extrabold text-lg tabular-nums">
 							<CreditsIcon />
-							{formatCredits(credits)}
+							<Credits cents={credits} />
 						</span>
 					</>
 				)
@@ -171,12 +171,12 @@ export function FarmShopSheet({
 								cropId={item.id}
 							/>
 							<div className="min-w-0 flex-1 space-y-1">
-								<p className="font-display text-base leading-none font-extrabold uppercase">
+								<p className="font-display font-extrabold text-base uppercase leading-none">
 									{item.name}
 									{item.owned ? (
 										<span className="tf-sheet-owned tabular-nums">
 											{" "}
-											x{formatNumber(item.owned)}
+											x<Num value={item.owned} />
 										</span>
 									) : null}
 								</p>
@@ -190,9 +190,9 @@ export function FarmShopSheet({
 								) : null}
 							</div>
 							<div className="flex shrink-0 flex-col items-end gap-1.5">
-								<span className="font-display flex items-center gap-1 text-base font-extrabold tabular-nums">
+								<span className="flex items-center gap-1 font-display font-extrabold text-base tabular-nums">
 									<CreditsIcon className="size-3.5" />
-									{formatCredits(item.price)}
+									<Credits cents={item.price} />
 								</span>
 								<Button
 									className="tf-sheet-button"
@@ -203,7 +203,7 @@ export function FarmShopSheet({
 									{pendingId === item.id ? "Buying" : "Buy seed"}
 								</Button>
 								{short ? (
-									<span className="tf-sheet-accent text-[11px] font-medium">
+									<span className="tf-sheet-accent font-medium text-[11px]">
 										Not enough credits
 									</span>
 								) : null}

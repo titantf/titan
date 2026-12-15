@@ -1,18 +1,36 @@
-import { Skeleton } from "@hype/ui/components/skeleton";
+import { OfferCard } from "@/components/market/offer-card";
+import { SAMPLE_OFFERS } from "@/components/market/samples";
+import { TradingNav } from "@/components/market/trading-views";
+import { ListSearch } from "@/components/site/list-search";
+import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { SampleSkeleton } from "@/components/site/skullet";
 
-import { PageContainer } from "@/components/site/page-header";
-
+/**
+ * Trade offers while they load: the real nav, search and offer cards, drawn
+ * from sample offers as skeleton bones (the sample never shows).
+ */
 export default function TradingLoading() {
 	return (
-		<PageContainer className="space-y-4">
-			<Skeleton className="h-8 w-48" />
-			<div className="grid grid-cols-1 gap-4 md:grid-cols-[12rem_minmax(0,1fr)]">
-				<Skeleton className="h-48" />
-				<div className="space-y-3">
-					<Skeleton className="h-40" />
-					<Skeleton className="h-40" />
+		<PageContainer>
+			<SampleSkeleton id="trading" label="Loading trade offers">
+				<PageHeader
+					description="Send and receive offers of items, credits and gems. Offers expire after 2 weeks."
+					title="Trade"
+				/>
+				<TradingNav view="received" />
+				<div className="space-y-4">
+					<ListSearch
+						className="max-w-xl"
+						label="Search received trade offers"
+						placeholder="Search by player name, SteamID or message"
+					/>
+					<div className="space-y-3">
+						{SAMPLE_OFFERS.map((offer) => (
+							<OfferCard key={offer.id} offer={offer} />
+						))}
+					</div>
 				</div>
-			</div>
+			</SampleSkeleton>
 		</PageContainer>
 	);
 }

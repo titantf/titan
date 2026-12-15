@@ -10,12 +10,20 @@ import { Effect } from "effect";
 import { fromPromise, tryFromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
 import { now, transaction } from "../../lib/effect/services";
-import type { Actor, Id, Session } from "./common";
-import { marketFail, toObjectId } from "./common";
+import { emailTradeAccepted } from "../email/triggers";
+
+import {
+	type Actor,
+	type Id,
+	marketFail,
+	type Session,
+	toObjectId,
+} from "./common";
 import { executeOffer, TradeInvalid } from "./trade-execute";
 import { notifyTrade } from "./trade-notify";
 import { markPostTraded } from "./trade-post-offers";
 import type { OfferLean } from "./trade-views";
+import { transferAllowedEffect } from "./transfer-guard";
 
 export {
 	type SendOfferInput,
@@ -128,10 +136,20 @@ export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 					session
 				);
 				if (own) {
-					return own;
+					return { offer: null, transition: own };
 				}
 				return yield* marketFail(404, "NOT_FOUND", NOT_FOUND_MESSAGE);
 			}
+			// Checked at the swap, not only when the offer was sent: an offer
+			// sent before a ban moves nothing after it. The refusal aborts the
+			// transaction, so the offer stays pending.
+			yield* transferAllowedEffect({
+				actor,
+				givers: [{ steamId: offer.senderSteamId, userId: offer.senderId }],
+				kind: "trade",
+				now: at,
+				session,
+			});
 			yield* tryFromPromise(() => executeOffer(offer, session), isTradeVoiding);
 			yield* fromPromise(() => markPostTraded(offer, session));
 			yield* notifyTrade(
@@ -145,10 +163,10 @@ export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 				id: String(offer._id),
 				status: "accepted",
 			};
-			return transition;
+			return { offer, transition };
 		})
 	);
-	return yield* accepted.pipe(
+	const result = yield* accepted.pipe(
 		Effect.catchIf(isTradeVoiding, () =>
 			Effect.andThen(
 				voidOffer(actor, offerId),
@@ -156,6 +174,12 @@ export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 			)
 		)
 	);
+	// Committed, and accepted by this request (not a retry of an earlier one).
+	const done = result.offer;
+	if (done) {
+		emailTradeAccepted({ offerId: done._id });
+	}
+	return result.transition;
 });
 
 export const acceptOffer = (
@@ -287,7 +311,6 @@ export const expireOffersEffect = Effect.fn("market.expireOffers")(function* (
 		}
 		for (const { _id } of due) {
 			// One small transaction per offer keeps the sweep idempotent.
-			// biome-ignore lint/suspicious/noLoopFunc: the transaction is yielded inside this iteration, so the counter is never read stale
 			yield* transaction((session) =>
 				Effect.gen(function* () {
 					const offer = yield* fromPromise(() =>

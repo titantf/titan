@@ -5,11 +5,10 @@ import type {
 } from "@hype/contracts/progression";
 
 import { formatCount } from "../contract-math";
-import type { UnifiedContract } from "../unified";
-import { unifiedId } from "../unified";
+import { type UnifiedContract, unifiedId } from "../unified";
 import { contract } from "./shared";
 
-const QUESTS_HREF = "/quests";
+const QUESTS_HREF = "/contracts?view=pool";
 
 function base(q: QuestSummary) {
 	return {

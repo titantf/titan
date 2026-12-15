@@ -1,8 +1,12 @@
 import { z } from "zod";
-import type { Failure } from "./downloads-fetch";
-import { failure } from "./downloads-fetch";
-import type { LauncherBuild } from "./platforms";
-import { installerKindOf, isLauncherArch, isLauncherOs } from "./platforms";
+
+import { type Failure, failure } from "./downloads-fetch";
+import {
+	installerKindOf,
+	isLauncherArch,
+	isLauncherOs,
+	type LauncherBuild,
+} from "./platforms";
 
 /**
  * The Titan Desktop release feed: the Tauri updater's static `latest.json`,
@@ -29,17 +33,17 @@ export const LAUNCHER_RELEASES_PATH = "/launcher/releases/";
 export const LAUNCHER_FEED_MAX_BUILDS = 32;
 
 const SEMVER =
-	/^v?(?<major>0|[1-9]\d*)\.(?<minor>0|[1-9]\d*)\.(?<patch>0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u;
+	/^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 /** Tauri v2 updater keys: `<os>-<arch>` or `<os>-<arch>-<bundle>`. */
-const PLATFORM_KEY = /^(?<os>[a-z]+)-(?<arch>[a-z0-9_]+)(?:-[a-z]+)?$/u;
-const LEADING_V = /^v/u;
-const SHA256_HEX = /^[0-9a-f]{64}$/iu;
+const PLATFORM_KEY = /^([a-z]+)-([a-z0-9_]+)(?:-[a-z]+)?$/;
+const LEADING_V = /^v/;
+const SHA256_HEX = /^[0-9a-f]{64}$/i;
 /**
  * Encoded dots, slashes, backslashes and percent signs: a file name never
  * needs them, and a host that decodes them could leave the release folder.
  * (The URL parser already turns a literal backslash into a slash.)
  */
-const ENCODED_PATH_TRICK = /%(?:2e|2f|5c|25)/iu;
+const ENCODED_PATH_TRICK = /%(?:2e|2f|5c|25)/i;
 
 /**
  * Unknown keys are dropped (z.object, not strict): the Tauri updater may add
@@ -52,7 +56,7 @@ const platformEntrySchema = z.object({
 	sha256: z.unknown().optional(),
 	signature: z.string().min(1),
 	size: z.number().int().positive().optional(),
-	url: z.url({ protocol: /^https?$/u }),
+	url: z.url({ protocol: /^https?$/ }),
 });
 
 /** The shape of `latest.json` as the publish step writes it (Tauri v2). */

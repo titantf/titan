@@ -9,12 +9,10 @@ import { join } from "node:path";
 import { createAlerter } from "../src/alert";
 import { BackendError } from "../src/backend";
 import { backoffDelay, retry } from "../src/backoff";
-import type { HealthStatus } from "../src/health";
-import { evaluateHealth } from "../src/health";
+import { evaluateHealth, type HealthStatus } from "../src/health";
 import { acquireInstanceLock, InstanceLockError } from "../src/instance-lock";
 import { createLifecycle, ExitCode } from "../src/lifecycle";
-import type { LoginClient } from "../src/login";
-import { runLogin } from "../src/login";
+import { type LoginClient, runLogin } from "../src/login";
 import { BotMonitor, LeaseHeldError } from "../src/monitor";
 import { FileTokenStore } from "../src/token-store";
 import { SECRETS } from "./env-fixtures";
@@ -307,7 +305,7 @@ describe("login bootstrap", () => {
 });
 
 /** `COPY --from=deps /repo/apps/trade-bot /app/apps/trade-bot` would ship .env, data/, secrets/, test/. */
-const WHOLE_APP_COPY = /\/repo\/apps\/trade-bot\s+\/app\/apps\/trade-bot\s*$/mu;
+const WHOLE_APP_COPY = /\/repo\/apps\/trade-bot\s+\/app\/apps\/trade-bot\s*$/m;
 
 describe("deployment files (secrets-ops-docker, compose perms, health bind)", () => {
 	const read = (rel: string) =>

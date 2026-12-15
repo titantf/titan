@@ -22,16 +22,19 @@ import type {
 } from "@hype/contracts/fortune";
 import { fortuneMapById } from "@hype/contracts/fortune-catalog";
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
-import { formatCredits } from "@/lib/format";
-
+import { Credits } from "@/components/core/num";
 import { fortuneSceneArt, fortuneSymbolSrc } from "./fortune-art";
-import type { FortuneBoardMark, FortuneMarkFx } from "./fortune-board";
-import { FortuneBoard, FortunePic, FortunePips } from "./fortune-board";
+import {
+	FortuneBoard,
+	type FortuneBoardMark,
+	type FortuneMarkFx,
+	FortunePic,
+	FortunePips,
+} from "./fortune-board";
 import { clock, cssVars, spokenClock, useAfter } from "./fortune-hooks";
-import { FfNum, ffShort } from "./fortune-number";
+import { FfNum, ffExact } from "./fortune-number";
 
 /** A player's Steam picture, or their first letter on a plate. */
 export function FortuneFace({
@@ -349,7 +352,7 @@ export function FortuneAttack({
 				) : null}
 			</FortuneBoard>
 			<MomentBar
-				kicker={`Level ${ffShort(pending.target.level)}, building ${map?.name ?? "their map"}. Pick a landmark to hit.`}
+				kicker={`Level ${ffExact(pending.target.level)}, building ${map?.name ?? "their map"}. Pick a landmark to hit.`}
 				player={pending.target}
 				seconds={result ? null : secondsLeft}
 				title={`Attack ${pending.target.name}`}
@@ -401,7 +404,7 @@ export function FortuneMapDone({
 						{reward.creditsCents > 0 ? (
 							<span className="ff-done-credits inline-flex items-center gap-1.5">
 								<CreditsIcon className="size-6" />+
-								{formatCredits(reward.creditsCents)}
+								<Credits cents={reward.creditsCents} />
 								<span className="sr-only"> credits</span>
 							</span>
 						) : null}
@@ -410,8 +413,8 @@ export function FortuneMapDone({
 				{reward && reward.cappedCents > 0 ? (
 					<p className="ff-done-capped">
 						This week's credit limit held back{" "}
-						{formatCredits(reward.cappedCents, { unit: true })}. Your XP is paid
-						in full.
+						<Credits cents={reward.cappedCents} unit />. Your XP is paid in
+						full.
 					</p>
 				) : null}
 				<p className="ff-card-detail">

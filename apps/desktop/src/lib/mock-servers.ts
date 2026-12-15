@@ -7,8 +7,13 @@ import type { Server } from "./types";
 
 const SEA = ["SEA", "Southeast Asia (Singapore)", "Azure", "HK"] as const;
 
-// `alias` is the steam://connect target (often empty); the display name is
-// the live `state.hostname`.
+// `alias` is what the API sends: a display name now (sea1, like the live
+// "titan.tf HK | MvM"), a host on older servers (sea3), or empty. The name
+// shown is the live `state.hostname`.
+const aliases: Record<number, string> = {
+	0: "titan.tf SEA | MvM",
+	2: "sea3.titan.tf:27015",
+};
 const rows = [
 	["sea1", "Titan SEA #1 — MvM", "mvm_coaltown", "Coal Town", 6, 6],
 	["sea2", "Titan SEA #2 — Payload", "pl_upward", "Upward", 18, 24],
@@ -21,7 +26,7 @@ const rows = [
 export const mockServers: Server[] = rows.map(
 	([id, hostname, map, mapName, players, slots], i) => ({
 		address: `203.0.113.${10 + i}:27015`,
-		alias: i % 2 === 0 ? `${id}.titan.tf:27015` : "",
+		alias: aliases[i] ?? "",
 		countryId: SEA[3],
 		featured: i === 0,
 		host: SEA[2],

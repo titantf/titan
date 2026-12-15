@@ -4,11 +4,12 @@
  * (which only shows countdowns between server answers). Zod free: client
  * bundles import it. The request and response schemas live in ./farm.
  */
+import { FRIEND_MIN_AGE_DAYS } from "./friends";
 
-import type { RegenClock } from "./regen-clock";
 import {
 	addRegenBonus,
 	nextRegenInSeconds,
+	type RegenClock,
 	regenAt,
 	regenFullInSeconds,
 	regenSecondsToFull,
@@ -140,8 +141,8 @@ export const FARM_RULES = {
 	checkInDrips: 20,
 	/** Seeds of the daily check-in (rolled by `findWeight`). */
 	checkInSeeds: 1,
-	/** A follow both ways must be this old before friends can water each other. */
-	friendMinAgeDays: 3,
+	/** A follow both ways must be this old before friends can water each other (./friends). */
+	friendMinAgeDays: FRIEND_MIN_AGE_DAYS,
 	/** Bonus drips the giver gets back for watering a friend. */
 	friendThanksDrips: 2,
 	/** Most drips one friend watering may pour. */

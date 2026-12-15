@@ -3,12 +3,12 @@
  * the URL, reading event data and when to retry or fall back to polling.
  * The EventSource owner is `connection.ts`.
  */
-import type {
-	LiveHint,
-	LiveScope,
-	LiveStreamEvents,
+import {
+	isLiveTopic,
+	type LiveHint,
+	type LiveScope,
+	type LiveStreamEvents,
 } from "@hype/contracts/live";
-import { isLiveTopic } from "@hype/contracts/live";
 
 export const LIVE_STREAM_PATH = "/api/live";
 

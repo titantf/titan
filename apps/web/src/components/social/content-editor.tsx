@@ -12,8 +12,7 @@ import { Switch } from "@hype/ui/components/switch";
 import { useMutation } from "@tanstack/react-query";
 
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -78,7 +77,7 @@ function Layout({ form, content }: { form: ReactNode; content: string }) {
 		<div className="grid gap-6 lg:grid-cols-2">
 			<div>{form}</div>
 			<div className="hidden rounded-lg border p-4 lg:block">
-				<p className="text-muted-foreground mb-2 text-xs font-medium uppercase">
+				<p className="mb-2 font-medium text-muted-foreground text-xs uppercase">
 					Preview
 				</p>
 				<MarkdownPreview content={content} />

@@ -2,8 +2,15 @@
 import { describe, expect, test } from "bun:test";
 
 import type { SupplyAdminOffer } from "@hype/contracts/supply";
-import type { OfferDraft } from "./offer-draft";
-import { draftErrors, draftOf, offerBody, priceOf, whole } from "./offer-draft";
+
+import {
+	draftErrors,
+	draftOf,
+	type OfferDraft,
+	offerBody,
+	priceOf,
+	whole,
+} from "./offer-draft";
 
 const line = {
 	id: "a".repeat(24),

@@ -22,10 +22,9 @@ import {
 	PinIcon,
 	TrophyIcon,
 } from "lucide-react";
-
+import { Num } from "@/components/core/num";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatNumber } from "@/lib/format";
 
 import { RewardList } from "./reward-tile";
 import type { HubChallenge, HubSet, SetBucket } from "./types";
@@ -47,7 +46,7 @@ function ExpiryNote({ expiresAt }: { expiresAt: string | null }) {
 		<Tooltip>
 			<TooltipTrigger
 				render={
-					<span className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400" />
+					<span className="inline-flex items-center gap-1 text-amber-600 text-xs dark:text-amber-400" />
 				}
 			>
 				<ClockIcon className="size-3" />
@@ -70,9 +69,15 @@ function ChallengeRow({
 	if (challenge.locked) {
 		return (
 			<li className="rounded-md border border-dashed px-3 py-2.5">
-				<p className="font-mono text-sm font-medium">???</p>
+				<p className="font-medium font-mono text-sm">???</p>
 				<p className="text-muted-foreground text-xs">
-					Unlocks <RelativeTime date={challenge.unlockAt} />
+					{challenge.unlockAt ? (
+						<>
+							Unlocks <RelativeTime date={challenge.unlockAt} />
+						</>
+					) : (
+						"No unlock date"
+					)}
 				</p>
 			</li>
 		);
@@ -91,21 +96,21 @@ function ChallengeRow({
 			<Collapsible>
 				<CollapsibleTrigger className="flex w-full items-start gap-3 text-left">
 					<div className="min-w-0 flex-1">
-						<p className="flex items-center gap-1.5 text-sm font-medium">
+						<p className="flex items-center gap-1.5 font-medium text-sm">
 							{done ? (
 								<CheckIcon className="size-3.5 text-emerald-500" />
 							) : null}
 							{challenge.pinned && mine ? (
-								<PinIcon className="text-muted-foreground size-3.5" />
+								<PinIcon className="size-3.5 text-muted-foreground" />
 							) : null}
 							{challenge.name}
 						</p>
-						<p className="text-muted-foreground text-xs whitespace-pre-line">
+						<p className="whitespace-pre-line text-muted-foreground text-xs">
 							{challenge.description || "No description."}
 						</p>
 					</div>
-					<span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
-						{formatNumber(progress)}/{formatNumber(points)}
+					<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
+						<Num value={progress} />/<Num value={points} />
 					</span>
 				</CollapsibleTrigger>
 				{mine && !done ? (
@@ -206,13 +211,13 @@ export function SetPanel({
 	return (
 		<Collapsible
 			className={cn(
-				"bg-card rounded-lg border",
+				"rounded-lg border bg-card",
 				locked && "bg-muted/40 text-muted-foreground"
 			)}
 		>
 			<CollapsibleTrigger className="group flex w-full items-start gap-3 p-4 text-left">
 				<div className="min-w-0 flex-1 space-y-1">
-					<p className="flex items-center gap-2 text-sm font-semibold">
+					<p className="flex items-center gap-2 font-semibold text-sm">
 						<Highlight text={set.name} words={words} />
 						{set.hasCode ? <Badge variant="outline">Event</Badge> : null}
 					</p>
@@ -248,7 +253,7 @@ export function SetPanel({
 						</TooltipContent>
 					</Tooltip>
 				) : null}
-				<ChevronDownIcon className="text-muted-foreground size-4 shrink-0 transition-transform group-data-[panel-open]:rotate-180" />
+				<ChevronDownIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]:rotate-180" />
 			</CollapsibleTrigger>
 			<CollapsibleContent className="space-y-3 border-t p-4">
 				{challenges.length === 0 ? (

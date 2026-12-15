@@ -16,22 +16,21 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
-import { countLabel, formatDate, formatNumber } from "@/lib/format";
-
+import { Num } from "@/components/core/num";
+import { countLabel, formatDate } from "@/lib/format";
 import { BotAvatar, BotTag } from "./bot-mark";
 import { OUTSIDE_LINK } from "./news-clipping";
 import { useNewsLinks } from "./news-links";
 import { displayHost, externalHref } from "./news-logic";
 import type { BotProfile, NewsPost } from "./types";
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, value }: { label: string; value: ReactNode }) {
 	return (
 		<div className="min-w-0">
-			<dd className="font-display text-xl leading-none font-extrabold whitespace-nowrap tabular-nums sm:text-2xl">
+			<dd className="whitespace-nowrap font-display font-extrabold text-xl tabular-nums leading-none sm:text-2xl">
 				{value}
 			</dd>
-			<dt className="mt-1 text-xs text-(--news-soft)">{label}</dt>
+			<dt className="mt-1 text-(--news-soft) text-xs">{label}</dt>
 		</div>
 	);
 }
@@ -101,7 +100,7 @@ export function BotProfileView({
 				<div className="flex flex-wrap items-start gap-x-4 gap-y-3">
 					<BotAvatar bot={bot} size="lg" />
 					<div className="min-w-0 flex-1 basis-48">
-						<h1 className="font-display text-[clamp(1.5rem,7vw,2.25rem)] leading-[0.95] font-extrabold text-balance uppercase">
+						<h1 className="text-balance font-display font-extrabold text-[clamp(1.5rem,7vw,2.25rem)] uppercase leading-[0.95]">
 							{bot.name}
 						</h1>
 						<p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
@@ -152,7 +151,7 @@ export function BotProfileView({
 					)}
 				</div>
 				<dl className="news-clip-foot mt-3 grid grid-cols-[auto_auto_1fr] gap-x-6 pt-3 sm:grid-cols-3">
-					<Fact label="Posts" value={formatNumber(profile.postCount)} />
+					<Fact label="Posts" value={<Num value={profile.postCount} />} />
 					<Fact label="A day at most" value={String(profile.dailyCap)} />
 					<Fact
 						label="First post"
@@ -164,7 +163,7 @@ export function BotProfileView({
 			</header>
 			{note ? (
 				<p
-					className="bg-muted/60 mx-4 mt-3 rounded-2xl px-4 py-3 text-sm"
+					className="mx-4 mt-3 rounded-2xl bg-muted/60 px-4 py-3 text-sm"
 					role="status"
 				>
 					{note}
@@ -172,7 +171,7 @@ export function BotProfileView({
 			) : null}
 			<section aria-labelledby="bot-latest">
 				<div className="flex items-baseline gap-2 px-4 pt-6 pb-1">
-					<h2 className="text-[15px] font-bold" id="bot-latest">
+					<h2 className="font-bold text-[15px]" id="bot-latest">
 						Latest posts
 					</h2>
 					{profile.latest.length > 0 ? (

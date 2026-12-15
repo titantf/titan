@@ -25,7 +25,7 @@ import {
 } from "@/hooks/use-inventory-actions";
 import { useUserId } from "@/hooks/use-me";
 import { showAlert } from "@/lib/dialog";
-import { formatCredits, htmlToText } from "@/lib/format";
+import { formatCredits, formatCreditsFull, htmlToText } from "@/lib/format";
 import { paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -46,7 +46,7 @@ function ItemActions({ data }: { data: InspectResult }) {
 	const confirmSell = () =>
 		showAlert(
 			"Sell to the shop",
-			`Sell ${item.name} for ${formatCredits(actions.sellPrice)}? This cannot be undone.`,
+			`Sell ${item.name} for ${formatCreditsFull(actions.sellPrice)}? This cannot be undone.`,
 			[
 				{ style: "cancel", text: "Cancel" },
 				{
@@ -129,7 +129,7 @@ function ItemActions({ data }: { data: InspectResult }) {
 					</Button>
 				) : null}
 				{actions.primary === "in-game" ? (
-					<Text className="text-muted text-center text-xs">
+					<Text className="text-center text-muted text-xs">
 						This item is used in-game.
 					</Text>
 				) : null}
@@ -151,7 +151,7 @@ export default function InventoryItemScreen() {
 	const { data } = inspect;
 	if (!data) {
 		return (
-			<View className="bg-background flex-1">
+			<View className="flex-1 bg-background">
 				<StateView
 					error={inspect.error}
 					loading={inspect.loading}
@@ -164,7 +164,7 @@ export default function InventoryItemScreen() {
 
 	return (
 		<ScrollView
-			className="bg-background flex-1"
+			className="flex-1 bg-background"
 			contentContainerClassName="pb-10"
 			refreshControl={
 				<Refresh onRefresh={inspect.refresh} refreshing={inspect.refreshing} />
@@ -173,7 +173,7 @@ export default function InventoryItemScreen() {
 			<Stack.Screen options={{ title: item.name }} />
 			<View className="items-center gap-2 px-4 pt-6">
 				<ItemThumb size={120} uri={item.image} />
-				<Text className="text-foreground text-center text-xl font-semibold">
+				<Text className="text-center font-semibold text-foreground text-xl">
 					{item.name}
 				</Text>
 				<Text className="text-muted text-sm">
@@ -181,7 +181,7 @@ export default function InventoryItemScreen() {
 				</Text>
 			</View>
 			{item.description ? (
-				<Text className="text-muted px-4 pt-4 text-sm">
+				<Text className="px-4 pt-4 text-muted text-sm">
 					{htmlToText(item.description)}
 				</Text>
 			) : null}

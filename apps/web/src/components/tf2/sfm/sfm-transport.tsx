@@ -6,8 +6,7 @@
 import type { SfmStage } from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
 import { PauseIcon, PlayIcon } from "lucide-react";
-import type { RefObject } from "react";
-import { useEffect, useState } from "react";
+import { type RefObject, useEffect, useState } from "react";
 
 export type TimeListener = (seconds: number) => void;
 
@@ -45,7 +44,7 @@ export function SfmTransport({
 	}
 
 	return (
-		<div className="bg-muted/50 flex items-center gap-3 rounded-xl p-1.5 pr-4">
+		<div className="flex items-center gap-3 rounded-xl bg-muted/50 p-1.5 pr-4">
 			<Button
 				aria-label={playing ? "Pause" : "Play"}
 				disabled={!stage}
@@ -57,7 +56,7 @@ export function SfmTransport({
 			</Button>
 			<input
 				aria-label="Film position"
-				className="accent-primary h-1.5 min-w-0 flex-1 cursor-pointer disabled:cursor-default"
+				className="h-1.5 min-w-0 flex-1 cursor-pointer accent-primary disabled:cursor-default"
 				disabled={!stage}
 				max={seconds}
 				min={0}
@@ -66,7 +65,7 @@ export function SfmTransport({
 				type="range"
 				value={Math.min(time, seconds)}
 			/>
-			<output className="text-muted-foreground shrink-0 text-sm tabular-nums">
+			<output className="shrink-0 text-muted-foreground text-sm tabular-nums">
 				{time.toFixed(1)} of {seconds.toFixed(1)} s
 			</output>
 		</div>

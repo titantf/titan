@@ -6,11 +6,10 @@ import { DialogFooter } from "@hype/ui/components/dialog";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import type { ReactNode } from "react";
-
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-import { formatCredits } from "@/lib/format";
 
 import {
 	capWords,
@@ -20,8 +19,7 @@ import {
 } from "../browse/price-words";
 import { ItemImage } from "../item-tile";
 import type { InventoryEntry } from "../types";
-import type { ItemQuote } from "./price-panel";
-import { PriceChips } from "./price-panel";
+import { type ItemQuote, PriceChips } from "./price-panel";
 
 /** The typed price against the cap of the picked item. */
 export interface PriceLimit {
@@ -103,7 +101,7 @@ export function submitWords(
 		<>
 			List for
 			<CreditsIcon className="size-4 scale-100" />
-			{formatCredits(cents)}
+			<Credits cents={cents} />
 		</>
 	) : (
 		"List item"
@@ -120,8 +118,12 @@ export function PickedItem({
 	error: ReactNode;
 }) {
 	return (
-		<div className="bg-tint flex min-w-0 items-center gap-3 rounded-2xl p-2.5">
-			<ItemImage className="size-14 shrink-0" item={selected?.item ?? null} />
+		<div className="flex min-w-0 items-center gap-3 rounded-2xl bg-tint p-2.5">
+			<ItemImage
+				className="size-14 shrink-0"
+				item={selected?.item ?? null}
+				preview={false}
+			/>
 			<div className="min-w-0 space-y-0.5">
 				<p
 					className="truncate font-semibold outline-none"
@@ -157,7 +159,7 @@ function CapNote({
 		return <p className="text-muted-foreground text-xs">{capNote}</p>;
 	}
 	return (
-		<p className="bg-warning/15 rounded-xl px-3 py-2 text-sm" role="status">
+		<p className="rounded-xl bg-warning/15 px-3 py-2 text-sm" role="status">
 			This price is above the limit. {capNote}
 			{cap === null ? null : (
 				<Button
@@ -169,7 +171,7 @@ function CapNote({
 				>
 					Use
 					<CreditsIcon className="size-3 scale-100" />
-					{formatCredits(cap)}
+					<Credits cents={cap} />
 				</Button>
 			)}
 		</p>

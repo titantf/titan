@@ -8,9 +8,9 @@ import { afterAll, beforeAll, beforeEach } from "bun:test";
 import { TF2_STEAM_API_PATH } from "@hype/contracts/tf2-steam";
 
 import { writeFixtureCatalog } from "../../../services/tf2/steam/testing/catalog";
-import type { FakeReaderOptions } from "../../../services/tf2/steam/testing/fake-steam";
 import {
 	createFakeSteam,
+	type FakeReaderOptions,
 	fakeSteamReader,
 } from "../../../services/tf2/steam/testing/fake-steam";
 import {
@@ -129,7 +129,7 @@ export async function ok<T>(res: Response, status = 200): Promise<T> {
 }
 
 /** The rate limit counters of these routes (./limits.ts), cleared before each test. */
-const STEAM_RATE_LIMIT_KEYS = /^tf2\.steam\./u;
+const STEAM_RATE_LIMIT_KEYS = /^tf2\.steam\./;
 
 /** Database and Steam hooks every suite registers once. */
 export function registerSteamSuite(): void {

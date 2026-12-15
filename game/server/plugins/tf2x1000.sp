@@ -1338,6 +1338,12 @@ public Action OnObjectRemoved(Handle event, const char[] name, bool dontBroadcas
 
 public Action OnPickupMVMCurrency(Handle event, const char[] name, bool dontBroadcast)
 {
+	// titan: stock cash while x1000 is off (tf2x1000_enabled 0), as on Machine Attacks maps
+	if(!cvarEnabled.BoolValue)
+	{
+		return Plugin_Continue;
+	}
+
 	int client = GetEventInt(event, "player");
 	int dollars = GetEventInt(event, "currency");
 	int newDollahs = 0;

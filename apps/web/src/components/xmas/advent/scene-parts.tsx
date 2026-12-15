@@ -5,8 +5,7 @@
 import type { ReactNode } from "react";
 
 import { round1, XMAS } from "../shared/season";
-import type { Building } from "./layout";
-import { SCENE } from "./layout";
+import { type Building, SCENE } from "./layout";
 
 const G = SCENE.ground;
 const FLOOR = 84;

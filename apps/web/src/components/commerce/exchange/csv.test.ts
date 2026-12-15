@@ -13,6 +13,7 @@ const row = (fields: Partial<LedgerItem>): LedgerItem => ({
 	currency: "credits",
 	delta: 250,
 	group: "market",
+	href: null,
 	id: "a",
 	reason: "market.listing.buy",
 	text: "Sold Skull Charm on the market",
@@ -33,11 +34,31 @@ describe("ledgerCsv", () => {
 			}),
 		]);
 		expect(csv.split("\r\n")).toEqual([
-			"Date (UTC),Group,Description,Currency,Amount,Balance after,Reason",
-			"2026-12-01T10:00:00.000Z,Market,Sold Skull Charm on the market,credits,2.50,10.00,market.listing.buy",
-			"2026-12-01T10:00:00.000Z,Exchange,Converted gems to credits,gems,-10,40,exchange.sell",
+			"Date (UTC),Group,Description,Currency,Amount,Balance after,Reason,Link",
+			"2026-12-01T10:00:00.000Z,Market,Sold Skull Charm on the market,credits,2.50,10.00,market.listing.buy,",
+			"2026-12-01T10:00:00.000Z,Exchange,Converted gems to credits,gems,-10,40,exchange.sell,",
 			"",
 		]);
+	});
+
+	test("XP rows and links to where an entry came from", () => {
+		const csv = ledgerCsv(
+			[
+				row({
+					balanceAfter: 2400,
+					currency: "xp",
+					delta: 150,
+					group: "rewards",
+					href: "/arcade/farm",
+					reason: "farm.harvest",
+					text: "Harvested a crop on Titan Farm",
+				}),
+			],
+			"https://titan.tf"
+		);
+		expect(csv.split("\r\n")[1]).toBe(
+			"2026-12-01T10:00:00.000Z,Rewards,Harvested a crop on Titan Farm,xp,150,2400,farm.harvest,https://titan.tf/arcade/farm"
+		);
 	});
 
 	test("quotes commas and quotes, and defuses cells a spreadsheet would run", () => {
@@ -58,8 +79,12 @@ describe("ledgerCsv", () => {
 	test("amounts and the file name", () => {
 		expect(csvAmount("credits", -1234)).toBe("-12.34");
 		expect(csvAmount("luckycoins", 7)).toBe("7");
+		expect(csvAmount("xp", 1500)).toBe("1500");
 		expect(csvFileName(new Date("2026-12-01T23:59:00Z"))).toBe(
-			"titan-wallet-history-2026-12-01.csv"
+			"titan-ledger-2026-12-01.csv"
+		);
+		expect(csvFileName(new Date("2026-12-01T23:59:00Z"), "Hal [9th]")).toBe(
+			"titan-ledger-hal-9th-2026-12-01.csv"
 		);
 	});
 });

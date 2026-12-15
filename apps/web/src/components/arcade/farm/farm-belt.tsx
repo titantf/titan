@@ -10,9 +10,9 @@
 import "./farm-belt.css";
 
 import { XIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
+import { Num } from "@/components/core/num";
 import { formatNumber } from "@/lib/format";
 import { BucketArt, PacketArt } from "./farm-art-items";
 import { Tf2ItemArt } from "./farm-art-tf2";
@@ -164,7 +164,7 @@ function SeedPouch({
 							>
 								<PacketArt className="tf-packet-art" id={seed.id} />
 								<span className="tf-packet-count tabular-nums">
-									x{formatNumber(seed.count)}
+									x<Num value={seed.count} />
 								</span>
 								<span className="tf-packet-name">{seed.name}</span>
 								<span className="tf-packet-note">

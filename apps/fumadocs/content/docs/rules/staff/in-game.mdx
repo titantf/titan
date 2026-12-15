@@ -1,0 +1,89 @@
+---
+title: In game
+description: The admin menu, moderation commands, player calls and cheaters on titan.tf servers.
+---
+
+Your staff role on the website gives you your admin rights on every titan server as soon as
+you join. Type `!admin` to open the **admin menu**: it lists the main moderation actions your role can use,
+so you can pick players from a list instead of typing names.
+
+Commands work in chat with `!` (shown in chat) or `/` (silent), or in the console with
+`sm_`, for example `sm_kick`.
+
+## Untypable names
+
+Use the player's number instead of their name:
+
+1. Type `status` in the console.
+2. Find the player and the number in the `#` column on the left.
+3. Put `#` and that number where the name goes, for example `!kick #23 "Spamming"`.
+
+## Players
+
+| Command | Description |
+| --- | --- |
+| `!kick <player> [reason]` | Kicks a player from the server. |
+| `!ban <player> <minutes> [reason]` | Bans a player. `0` minutes is permanent. The ban is recorded on the website and covers every titan server. Follow the [punishment ladder](/docs/rules/staff/punishments). |
+| `!mute <player>` | Stops a player's voice chat. `!unmute` undoes it. |
+| `!gag <player>` | Stops a player's text chat. `!ungag` undoes it. |
+| `!silence <player>` | Mute and gag together. `!unsilence` undoes it. |
+| `!slay <player>` | Kills a player. |
+| `!slap <player> [damage]` | Slaps a player. |
+| `!respawn <player>` | Respawns a player. |
+| `!setclass <player> <class>` | Changes a player's class. |
+| `!move <player> <2, 3 or 4>` | Moves a player to spectator (2), BLU (3) or RED (4). `!switch` does the same. |
+| `!goto <player>` | Teleports you to a player. |
+| `!bring <player>` | Teleports a player to you. |
+| `!fly` | Turns noclip on or off for yourself. Not on idle or sandbox servers. |
+| `!noclip <player>` | Turns noclip on or off for a player. |
+| `!freeze <player> [seconds]` | Freezes a player. |
+| `!burn <player> [seconds]` | Sets a player on fire. |
+| `!beacon <player>` | Turns a beacon on or off on a player. |
+| `!blind <player> [amount]` | Blinds a player. |
+| `!drug <player>` | Turns the drug effect on or off on a player. |
+| `!gravity <player> [amount]` | Changes a player's gravity. |
+
+## Chat
+
+| Command | Description |
+| --- | --- |
+| `!chat <message>` | Sends a message to the staff on the server only. |
+| `!psay <player> <message>` | Sends a private message to a player. |
+| `!say <message>` | Sends a message to everyone in chat. |
+| `!csay <message>` | Shows a message in the middle of the screen. |
+| `!hsay <message>` | Shows a message at the bottom of the screen. |
+| `!tsay <message>` | Shows a message in the top left of the screen. |
+| `!msay <message>` | Shows a message as a menu panel. |
+
+Don't overuse the on-screen messages such as `!csay`.
+
+## Server
+
+| Command | Description |
+| --- | --- |
+| `!map <map>` | Changes the map now. |
+| `!vote <question> [answer] [answer] ...` | Starts a vote. |
+| `!cancelvote` | Cancels the running vote. |
+| `!destroydrop` | Removes the supply drop you are looking at. |
+| `!destroyvault` | Removes the vault you are looking at. |
+| `!deleteboss` | Removes every boss on the map. |
+
+## Player calls
+
+Players call a moderator with `!call` (or `!calladmin`), then pick the player and a reason. Staff who are on
+that server at the time are notified in game. Look into the call before you act: watch the
+player, ask the people involved and warn before you punish.
+
+Calling a moderator for no reason is against the [rules](/docs/rules). The first time, warn
+the player. Abusing `!call` again is punished by the [ladder](/docs/rules/staff/punishments).
+
+## Cheaters
+
+A player you find cheating, such as with an aimbot, wallhack or spinbot, gets a **permanent
+ban** at once: `!ban <player> 0 "Cheating"`. No warning and no second chance. The same goes
+for a player who claims to cheat, as the [rules](/docs/rules) count that as cheating.
+
+## Gamemodes
+
+Each gamemode has its own rules, such as no suicide as Death on Deathrun or no side-shooting
+on Dodgeball. See the [gamemode rules](/docs/rules/gamemodes) before you moderate one.

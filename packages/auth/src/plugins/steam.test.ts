@@ -2,38 +2,126 @@
 // Steam sign-in with the desktop PKCE code exchange, end to end against an
 // in-memory Better Auth instance (Steam's check_authentication is faked).
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
-import type { BetterAuthPlugin } from "better-auth";
-import { betterAuth } from "better-auth";
+
+import { type BetterAuthPlugin, betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 
 import { BAN_TOKEN_TTL_SECONDS, verifyBanToken } from "../lib/ban-token";
-import type { SteamCodeExchangeResult } from "./steam";
+
 import {
 	isCustomScheme,
 	nativeRedirectGuard,
 	pkceChallenge,
+	STEAM_OPENID_ENDPOINT,
+	type SteamCodeExchangeResult,
 	steam,
 	verifyPkce,
 } from "./steam";
-import type { Auth } from "./steam.testing";
-import {
-	APP_CALLBACK,
-	BASE,
-	CODE_RE,
-	confirmTarget,
-	cookiesOf,
-	createTestAuth,
-	DESKTOP_CALLBACK,
-	exchange,
-	fakeSteam,
-	SECRET,
-	STEAM_ID,
-	signIn,
-	VERIFIER,
-} from "./steam.testing";
 
-const EXPIRED_STATE_COOKIE_RE = /steam_state=;.*Max-Age=0/iu;
+const BASE = "http://localhost:3000";
+const STEAM_ID = "76561198000000001";
+const VERIFIER = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+const DESKTOP_CALLBACK = "titan-desktop://auth?state=0123456789abcdef";
+const APP_CALLBACK = "hype://auth";
+const CODE_RE = /^[A-Za-z0-9]{48}$/;
+const CONTINUE_LINK_RE = /<a class="go" href="([^"]+)"/;
+const EXPIRED_STATE_COOKIE_RE = /steam_state=;.*Max-Age=0/i;
+
+const fakeSteam = (async () =>
+	new Response(
+		"ns:http://specs.openid.net/auth/2.0\nis_valid:true\n"
+	)) as unknown as typeof fetch;
+
+function createTestAuth() {
+	return betterAuth({
+		baseURL: BASE,
+		database: memoryAdapter({
+			account: [],
+			session: [],
+			user: [],
+			verification: [],
+		}),
+		plugins: [steam({ fetch: fakeSteam }), nativeRedirectGuard()],
+		secret: "test-secret-test-secret-test-secret",
+		trustedOrigins: ["titan-desktop://auth", "hype://"],
+		user: {
+			additionalFields: {
+				steamId: { input: false, required: false, type: "string" },
+			},
+		},
+	});
+}
+
+type Auth = ReturnType<typeof createTestAuth>;
+
+function cookiesOf(res: Response): string {
+	return res.headers
+		.getSetCookie()
+		.map((c) => c.split(";")[0])
+		.join("; ");
+}
+
+/** sign-in → Steam → callback; returns the callback's redirect response. */
+async function signIn(auth: Auth, query: Record<string, string>) {
+	const start = await auth.handler(
+		new Request(`${BASE}/api/auth/steam/sign-in?${new URLSearchParams(query)}`)
+	);
+	if (start.status !== 302) {
+		return start;
+	}
+	const steamUrl = new URL(start.headers.get("location") ?? "");
+	const returnTo = steamUrl.searchParams.get("openid.return_to") ?? "";
+	const claimed = `https://steamcommunity.com/openid/id/${STEAM_ID}`;
+	const callback = new URL(returnTo);
+	for (const [key, value] of Object.entries({
+		"openid.assoc_handle": "1",
+		"openid.claimed_id": claimed,
+		"openid.identity": claimed,
+		"openid.mode": "id_res",
+		"openid.ns": "http://specs.openid.net/auth/2.0",
+		"openid.op_endpoint": STEAM_OPENID_ENDPOINT,
+		"openid.response_nonce": "n",
+		"openid.return_to": returnTo,
+		"openid.sig": "s",
+		"openid.signed":
+			"signed,op_endpoint,claimed_id,identity,return_to,response_nonce,assoc_handle",
+	})) {
+		callback.searchParams.set(key, value);
+	}
+	return auth.handler(
+		new Request(callback.toString(), { headers: { cookie: cookiesOf(start) } })
+	);
+}
+
+/** The confirmation page's "Continue" target (custom-scheme callbacks). */
+async function confirmTarget(res: Response): Promise<string> {
+	expect(res.status).toBe(200);
+	expect(res.headers.get("content-type")).toContain("text/html");
+	expect(res.headers.get("cache-control")).toBe("no-store");
+	expect(res.headers.get("location")).toBeNull();
+	const html = await res.text();
+	const href = CONTINUE_LINK_RE.exec(html)?.[1] ?? "";
+	return href.replaceAll("&amp;", "&");
+}
+
+function exchange(
+	auth: Auth,
+	code: string,
+	codeVerifier: string,
+	path = "/steam/desktop/exchange"
+) {
+	return auth.handler(
+		new Request(`${BASE}/api/auth${path}`, {
+			body: JSON.stringify({ code, codeVerifier }),
+			headers: {
+				"content-type": "application/json",
+				origin: "titan-desktop://auth",
+			},
+			method: "POST",
+		})
+	);
+}
 
 describe("PKCE helpers", () => {
 	test("S256 matches RFC 7636 appendix B", () => {
@@ -299,7 +387,7 @@ describe("native redirect guard", () => {
 				verification: [],
 			}),
 			plugins: [leaky, nativeRedirectGuard()],
-			secret: SECRET,
+			secret: "test-secret-test-secret-test-secret",
 		});
 		const res = await auth.handler(new Request(`${BASE}/api/auth/ok`));
 		expect(res.headers.get("location")).toBe("hype://auth?a=1");

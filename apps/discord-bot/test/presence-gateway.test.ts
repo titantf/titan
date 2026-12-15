@@ -1,12 +1,5 @@
-// biome-ignore-all lint/style/noExcessiveClassesPerFile: the fake socket and the harness that drives it are one test fixture
-
 import { beforeEach, describe, expect, test } from "bun:test";
-import type {
-	GatewayDeps,
-	GatewayOptions,
-	SocketLike,
-	TimerHandle,
-} from "../src/presence-gateway";
+
 import {
 	BACKOFF_BASE_MS,
 	BACKOFF_MAX_MS,
@@ -14,9 +7,13 @@ import {
 	FATAL_CLOSE_CODES,
 	GATEWAY_URL,
 	GatewayClient,
+	type GatewayDeps,
+	type GatewayOptions,
 	Intent,
 	Op,
 	RESUME_CLOSE_CODE,
+	type SocketLike,
+	type TimerHandle,
 	withGatewayQuery,
 } from "../src/presence-gateway";
 
@@ -384,7 +381,6 @@ describe("backoff", () => {
 
 describe("fatal close codes", () => {
 	for (const [code, meaning] of FATAL_CLOSE_CODES) {
-		// biome-ignore lint/suspicious/noLoopFunc: test bodies run after the beforeEach hook sets h; they must read its current value
 		test(`${code} stops with a clear line and does not reconnect`, () => {
 			h.goOnline();
 			h.socket.serverClose(code, "nope");

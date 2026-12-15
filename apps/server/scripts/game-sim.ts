@@ -1,4 +1,3 @@
-// biome-ignore-all lint/style/noExcessiveClassesPerFile: one self-contained simulation script; its error, plugin box and API host are private to it
 // End-to-end simulation of the Game API v1 (docs/game/ARCHITECTURE.md §14).
 //
 // Boots the real Hono app against a throw-away TEST database, serves it over
@@ -61,10 +60,11 @@ import {
 	UserChallengeModel,
 } from "@hype/db";
 import { credit } from "@hype/db/lib/wallet";
-import type { BatchResponse, EventResult } from "@hype/game-contract";
 import {
 	AFK_RULES,
+	type BatchResponse,
 	ECONOMY_XP_BASE,
+	type EventResult,
 	LIMITS,
 	QUESTS,
 } from "@hype/game-contract";
@@ -159,15 +159,6 @@ interface BoxStats {
 }
 
 class NetworkError extends Error {}
-
-function backoffRows(rows: readonly Row[]) {
-	for (const r of rows) {
-		r.attempts += 1;
-		// Full jitter, capped low so the simulation stays fast.
-		r.notBefore =
-			Date.now() + Math.floor(rand() * Math.min(400, 25 * 2 ** r.attempts));
-	}
-}
 
 /** One titan-api instance (one TF2 server box) talking HTTP to the API. */
 class PluginBox {
@@ -356,6 +347,15 @@ class PluginBox {
 		};
 	}
 
+	private backoff(rows: readonly Row[]) {
+		for (const r of rows) {
+			r.attempts += 1;
+			// Full jitter, capped low so the simulation stays fast.
+			r.notBefore =
+				Date.now() + Math.floor(rand() * Math.min(400, 25 * 2 ** r.attempts));
+		}
+	}
+
 	private ack(response: BatchResponse) {
 		for (const r of response.results) {
 			this.stats.statuses[r.status] = (this.stats.statuses[r.status] ?? 0) + 1;
@@ -393,7 +393,7 @@ class PluginBox {
 				throw error;
 			}
 			this.stats.networkErrors += 1;
-			backoffRows(rows);
+			this.backoff(rows);
 			return null;
 		}
 		if (res.status !== 200) {
@@ -402,7 +402,7 @@ class PluginBox {
 			if (res.status === 401 || res.status === 403) {
 				throw new Error(`${this.name}: auth failed (${res.status})`);
 			}
-			backoffRows(rows);
+			this.backoff(rows);
 			return null;
 		}
 		const json = (await res.json()) as BatchResponse;
@@ -729,7 +729,7 @@ function playWindow(p: Player, w: number, weekId: string): number {
 
 /* ---------------------------------- checks ---------------------------------- */
 
-const GAME_REQUEST_ID = /^game:/u;
+const GAME_REQUEST_ID = /^game:/;
 const failures: string[] = [];
 let passed = 0;
 

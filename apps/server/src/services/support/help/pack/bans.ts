@@ -14,7 +14,13 @@ export const bansArticles: HelpPackArticle[] = [
 4. Under **Appeal this ban**, explain why the ban is wrong and include anything staff should check. Use at least 20 characters.
 5. Choose **Send appeal**.
 
-Your appeal becomes an **Appeal a Ban** support ticket and staff review it.
+Your appeal becomes an **Appeal a Ban** support ticket and goes to a staff vote.
+
+## How the vote works
+
+- Staff vote to keep your ban or to lift it, each with a reason. The staff member who banned you can't vote.
+- A side wins when enough staff agree: 30% of the staff who can vote, and at least 2 of them.
+- The result is posted on your ticket with the vote count, and you get an email. If the ban is lifted, you can sign in again.
 
 ## Good to know
 
@@ -35,7 +41,7 @@ Related: [What does a website ban do?](/help) · [Bans docs](https://titan.tf/do
 		featured: true,
 		legacy: true,
 		number: 13,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-13T12:00:00.000Z",
 		slug: "bans-how-to-appeal-a-ban",
 		title: "How and where can I appeal a ban?",
 	},

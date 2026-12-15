@@ -18,7 +18,10 @@ import type { GlyphKind } from "./door-glyphs";
 
 export const PLAY_MINUTES = ADVENT_PLAY_SECONDS / 60;
 
-/** "$10.00 credits", "15 gems", "2 x Rare Chest", "Thin ring (Avatar frame)". */
+/**
+ * "$10.00 credits", "15 gems", "2 x Rare Chest", "Thin ring (Avatar frame)",
+ * "1 month of Titan Plus".
+ */
 export function rewardText(part: AdventRewardView): string {
 	switch (part.kind) {
 		case "credits":
@@ -29,6 +32,8 @@ export function rewardText(part: AdventRewardView): string {
 			return countLabel(part.amount, "lucky coin");
 		case "item":
 			return part.quantity > 1 ? `${part.quantity} x ${part.name}` : part.name;
+		case "plus":
+			return `${countLabel(part.amount, "month")} of Titan+`;
 		default:
 			return `${part.name} (${part.flairKind})`;
 	}
@@ -48,6 +53,8 @@ export function rewardHelp(part: AdventRewardView): string {
 			return "Added to your balance. Lucky coins buy lottery tickets and Break the Safe attempts, and reset with the weekly lottery draw.";
 		case "item":
 			return part.description || "Added to your inventory.";
+		case "plus":
+			return "Added to your account at once, on top of any Titan+ time you have left.";
 		default:
 			return part.blurb
 				? `${part.blurb} Wear it from your flair settings.`
@@ -61,6 +68,9 @@ export function glyphOf(
 ): GlyphKind | null {
 	if (!reward || reward.length === 0) {
 		return null;
+	}
+	if (reward.some((p) => p.kind === "plus")) {
+		return "plus";
 	}
 	const item = reward.find((p) => p.kind === "item");
 	if (item?.kind === "item") {

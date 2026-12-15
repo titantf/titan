@@ -19,8 +19,8 @@ function PresenceText({ presence }: { presence: Presence }) {
 	if (presence.state === "playing") {
 		return (
 			<>
-				<p className="text-sm font-medium">Playing</p>
-				<p className="text-muted-foreground truncate text-xs">
+				<p className="font-medium text-sm">Playing</p>
+				<p className="truncate text-muted-foreground text-xs">
 					on {presence.country ? `[${presence.country}] ` : ""}
 					{presence.server}
 				</p>
@@ -30,7 +30,7 @@ function PresenceText({ presence }: { presence: Presence }) {
 	if (presence.state === "online") {
 		return (
 			<>
-				<p className="text-sm font-medium">Online</p>
+				<p className="font-medium text-sm">Online</p>
 				<p className="text-muted-foreground text-xs">
 					<TimeAgo date={presence.lastSeenWebAt} />
 				</p>
@@ -39,7 +39,7 @@ function PresenceText({ presence }: { presence: Presence }) {
 	}
 	return (
 		<>
-			<p className="text-sm font-medium">Offline</p>
+			<p className="font-medium text-sm">Offline</p>
 			<p className="text-muted-foreground text-xs">
 				{presence.lastSeenWebAt ? (
 					<>
@@ -137,7 +137,12 @@ export function ProfileSidebar({ profile }: { profile: ProfileView }) {
 						<CardTitle>Badge Showcase</CardTitle>
 					</CardHeader>
 					<CardContent className="w-24">
-						<ItemTile item={profile.badgeShowcase} />
+						<ItemTile
+							item={{
+								...profile.badgeShowcase,
+								itemId: profile.badgeShowcase.id,
+							}}
+						/>
 					</CardContent>
 				</Card>
 			) : null}
@@ -147,7 +152,7 @@ export function ProfileSidebar({ profile }: { profile: ProfileView }) {
 				</CardHeader>
 				<CardContent>
 					{profile.statusText ? (
-						<p className="text-sm whitespace-pre-line">{profile.statusText}</p>
+						<p className="whitespace-pre-line text-sm">{profile.statusText}</p>
 					) : (
 						<p className="text-muted-foreground text-sm">No status</p>
 					)}
@@ -165,7 +170,11 @@ export function ProfileSidebar({ profile }: { profile: ProfileView }) {
 					) : (
 						<div className="grid grid-cols-4 gap-1.5">
 							{profile.featuredItems.map((item) => (
-								<ItemTile item={item} key={item.id} size="sm" />
+								<ItemTile
+									item={{ ...item, itemId: item.id }}
+									key={item.id}
+									size="sm"
+								/>
 							))}
 						</div>
 					)}

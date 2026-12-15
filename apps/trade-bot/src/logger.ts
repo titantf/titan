@@ -7,9 +7,7 @@
 //  3. errors are reduced to name/message/code/eresult/cause + a short stack:
 //     library errors carry whole HTTP responses (steam-tradeoffer-manager
 //     sets `error.body`), which never reach the logs.
-
-import type { DestinationStream, Logger } from "pino";
-import pino from "pino";
+import pino, { type DestinationStream, type Logger } from "pino";
 
 const REDACT_PATHS = [
 	"password",

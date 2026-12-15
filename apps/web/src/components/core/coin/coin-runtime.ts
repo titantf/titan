@@ -1,20 +1,22 @@
-// Draws every live coin on a page with one WebGL context (CoinStage). Each
-// coin is a 2D canvas; the stage renders the turning coin once per frame
-// size and copies it in. three.js loads with the first live coin only.
-import type { CoinStage } from "./coin-scene";
+// Draws every live currency on a page with one WebGL context (CoinStage).
+// Each one is a 2D canvas; the stage renders the turning credits coin, lucky
+// coin or gem once per frame size and copies it in. three.js loads with the
+// first live one only.
+import type { CoinKind, CoinStage } from "./coin-scene";
 
-/** Seconds for one full turn (a slow turn). */
-export const TURN_SECONDS = 9;
+/** Seconds for one full turn: a steady, constant spin. */
+export const TURN_SECONDS = 6;
 /** The sweep light crosses the face every this many seconds... */
 const SWEEP_EVERY = 5;
 /** ...taking this long. */
 const SWEEP_SECONDS = 1.4;
-/** About 30 frames a second is plenty for a slow turn. */
+/** About 30 frames a second is plenty for a steady turn. */
 const FRAME_MS = 1000 / 30;
 
 interface Entry {
 	ctx: CanvasRenderingContext2D;
 	drawn: boolean;
+	kind: CoinKind;
 	onFirstFrame: () => void;
 	px: number;
 	visible: boolean;
@@ -32,12 +34,15 @@ function loadStage(): Promise<CoinStage | null> {
 	return stage;
 }
 
-/** Turn and sweep at `now` (ms), shared by every coin so they turn together. */
-export function coinPose(now: number): { yaw: number; sweep: number } {
+/**
+ * Turn (radians past the rest pose) and sweep at `now` (ms), shared by
+ * every live currency so they all turn together, round and round.
+ */
+export function coinPose(now: number): { turn: number; sweep: number } {
 	const t = Math.max(0, now) / 1000;
-	const yaw = -0.42 + ((t % TURN_SECONDS) / TURN_SECONDS) * Math.PI * 2;
+	const turn = ((t % TURN_SECONDS) / TURN_SECONDS) * Math.PI * 2;
 	const s = (t % SWEEP_EVERY) / SWEEP_SECONDS;
-	return { sweep: s <= 1 ? s : -1, yaw };
+	return { sweep: s <= 1 ? s : -1, turn };
 }
 
 function tick(now: number) {
@@ -55,13 +60,20 @@ function tick(now: number) {
 		if (!s) {
 			return;
 		}
-		const { yaw, sweep } = coinPose(now);
-		s.pose(yaw, sweep);
-		for (const e of shown) {
-			s.draw(e.ctx, e.px);
-			if (!e.drawn) {
-				e.drawn = true;
-				e.onFirstFrame();
+		const { turn, sweep } = coinPose(now);
+		const kinds = new Set(shown.map((e) => e.kind));
+		for (const kind of kinds) {
+			s.use(kind);
+			s.turn(turn, sweep);
+			for (const e of shown) {
+				if (e.kind !== kind) {
+					continue;
+				}
+				s.draw(e.ctx, e.px);
+				if (!e.drawn) {
+					e.drawn = true;
+					e.onFirstFrame();
+				}
 			}
 		}
 	});
@@ -78,15 +90,16 @@ if (typeof document !== "undefined") {
 }
 
 /**
- * Starts drawing the turning coin into `canvas` (`px` device pixels square)
- * while `isVisible()` is true. `onFirstFrame` runs once the first frame is
- * in, `onFail` when WebGL is not available. Returns the stop function.
+ * Starts drawing the turning `kind` into `canvas` (`px` device pixels
+ * square) while it is visible. `onFirstFrame` runs once the first frame is
+ * in, `onFail` when WebGL is not available. Returns the controls.
  */
 export function addLiveCoin(
 	canvas: HTMLCanvasElement,
 	px: number,
 	onFirstFrame: () => void,
-	onFail: () => void
+	onFail: () => void,
+	kind: CoinKind = "credits"
 ): { setVisible: (visible: boolean) => void; stop: () => void } {
 	const ctx = canvas.getContext("2d");
 	if (!ctx) {
@@ -95,7 +108,14 @@ export function addLiveCoin(
 	}
 	canvas.width = px;
 	canvas.height = px;
-	const entry: Entry = { ctx, drawn: false, onFirstFrame, px, visible: false };
+	const entry: Entry = {
+		ctx,
+		drawn: false,
+		kind,
+		onFirstFrame,
+		px,
+		visible: false,
+	};
 	entries.add(entry);
 	loadStage().then((s) => {
 		if (!s) {

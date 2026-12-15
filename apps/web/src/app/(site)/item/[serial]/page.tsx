@@ -1,10 +1,14 @@
 import { plainText } from "@hype/contracts/colour-codes";
-import type { ItemHistory } from "@hype/contracts/item-history";
-import { formatSerial, parseSerial } from "@hype/contracts/item-history";
+import {
+	formatSerial,
+	type ItemHistory,
+	parseSerial,
+} from "@hype/contracts/item-history";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
+import { brandCardStill } from "@/components/items/brand-cards/spec";
 import { ItemHistoryView } from "@/components/items/history/item-history-view";
 import { itemHref } from "@/components/items/history/item-href";
 import { apiGetOrNull } from "@/lib/api";
@@ -42,8 +46,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		return { title: "Item not found" };
 	}
 	const name = `${history.item.quality} ${plainText(history.item.name)}`;
+	// titan.tf's own cards share as their drawn card.
+	const card = brandCardStill(history.item.image, history.item.name);
 	return {
 		description: `Ownership history of ${name} ${formatSerial(history.serial)}: where it came from and every owner since.`,
+		openGraph: card ? { images: [card] } : undefined,
 		title: `${name} ${formatSerial(history.serial)}`,
 	};
 }

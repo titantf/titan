@@ -15,8 +15,7 @@ import SteamTotp from "steam-totp";
 import SteamUser from "steam-user";
 
 import { LOGIN_STEAM_USER_OPTIONS } from "./steam-options";
-import type { TokenStore } from "./token-store";
-import { createTokenStore } from "./token-store";
+import { createTokenStore, type TokenStore } from "./token-store";
 
 /** The steam-user surface the bootstrap needs (faked in tests). */
 export interface LoginClient extends EventEmitter {

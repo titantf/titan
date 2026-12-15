@@ -31,13 +31,13 @@ export function ShareBar({
 	}
 	return (
 		<div className={cn("flex items-center gap-2.5", className)}>
-			<span className="w-7 shrink-0 text-xs font-semibold">You</span>
+			<span className="w-7 shrink-0 font-semibold text-xs">You</span>
 			<div
 				aria-label={`Your share: ${amount(counted)} ${unit}. Minimum ${amount(minimum)}, cap ${amount(cap)}.`}
 				aria-valuemax={cap}
 				aria-valuemin={0}
 				aria-valuenow={counted}
-				className="border-foreground/60 bg-tint-strong relative h-2 min-w-10 flex-1 rounded-l-[3px] border-r-2"
+				className="relative h-2 min-w-10 flex-1 rounded-l-[3px] border-foreground/60 border-r-2 bg-tint-strong"
 				role="progressbar"
 			>
 				<div
@@ -49,7 +49,7 @@ export function ShareBar({
 				/>
 				<span
 					aria-hidden="true"
-					className="bg-foreground/60 absolute -inset-y-1 w-0.5"
+					className="absolute -inset-y-1 w-0.5 bg-foreground/60"
 					style={{ left: `${(minimum / cap) * 100}%` }}
 				/>
 			</div>
@@ -60,9 +60,9 @@ export function ShareBar({
 				)}
 			>
 				{earned ? (
-					<CheckIcon aria-hidden="true" className="text-success size-3.5" />
+					<CheckIcon aria-hidden="true" className="size-3.5 text-success" />
 				) : null}
-				<span className="text-foreground font-semibold">{amount(counted)}</span>
+				<span className="font-semibold text-foreground">{amount(counted)}</span>
 				<span>· {note}</span>
 			</span>
 		</div>

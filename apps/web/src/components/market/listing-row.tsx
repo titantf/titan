@@ -9,14 +9,12 @@ import { PlayerCell } from "@/components/stats/player-cell";
 import { formatCredits } from "@/lib/format";
 
 import { comparePrice, stackLabel, wantedProgress } from "./browse/price-words";
-import type {
-	ListingHandler,
-	ListingRowData,
-	ListingViewer,
-} from "./listing-row-parts";
 import {
 	blockedReason,
 	DealAction,
+	type ListingHandler,
+	type ListingRowData,
+	type ListingViewer,
 	OwnActions,
 	priceOnTop,
 	RowAttributes,
@@ -37,7 +35,7 @@ function Seller({
 }) {
 	if (own) {
 		return (
-			<span className="bg-brand/15 text-brand-text rounded-full px-2 py-0.5 text-xs font-medium">
+			<span className="rounded-full bg-brand/15 px-2 py-0.5 font-medium text-brand-text text-xs">
 				Your listing
 			</span>
 		);
@@ -127,7 +125,7 @@ export function ListingRow({
 	return (
 		<li
 			className={cn(
-				"hover:bg-tint flex flex-col gap-x-3 gap-y-2 rounded-xl px-2 py-2.5 transition-colors sm:flex-row sm:items-center",
+				"flex flex-col gap-x-3 gap-y-2 rounded-xl px-2 py-2.5 transition-colors hover:bg-tint sm:flex-row sm:items-center",
 				className
 			)}
 		>

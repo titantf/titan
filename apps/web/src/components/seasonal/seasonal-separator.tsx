@@ -19,6 +19,10 @@ const EDGE = 26;
 const BULB = 3.3;
 // Festivizer bulbs stand off the wire at alternating angles.
 const SPLAY = 12;
+// Narrow strings (phones) draw the same lights smaller, down to this scale,
+// so the bulbs stay whole instead of being dropped; full size from FULL_AT.
+const MIN_SCALE = 0.72;
+const FULL_AT = 1000;
 // With `pageTop` the string drops this much from a plain top edge, so the
 // wire (EDGE - 4 down the SVG) rests 4px inside the window.
 const PAGE_TOP_WIRE = 8;
@@ -98,22 +102,33 @@ function Drift({ width }: { width: number }) {
 	);
 }
 
-/** A string of TF2 Festivizer lights (holiday/tf2-lights.tsx). */
+/** How much a string `width` px wide shrinks its bulbs and spacing. */
+export function lightsScale(width: number): number {
+	return Math.min(1, Math.max(MIN_SCALE, width / FULL_AT));
+}
+
+/**
+ * A string of TF2 Festivizer lights (holiday/tf2-lights.tsx). On a narrow
+ * string the bulbs, the wire and the gaps between bulbs shrink together
+ * (`lightsScale`), so a phone shows the same wire and hanging bulbs as a
+ * desktop, smaller; the sag stays, so the wire still shows its swags.
+ */
 function Lights({ width, y }: { width: number; y: number }) {
-	const id = useId().replace(/[^a-zA-Z0-9_-]/gu, "");
-	const spacing = 110;
+	const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+	const scale = lightsScale(width);
+	const spacing = 110 * scale;
 	const sag = 7;
 	const bulbs = alongSag(width, spacing, sag, 3, y);
 	return (
 		<>
 			<Tf2LightDefs id={id} />
-			<Tf2Wire d={sagString(width, spacing, sag, y)} width={1.3} />
+			<Tf2Wire d={sagString(width, spacing, sag, y)} width={1.3 * scale} />
 			{bulbs.map((b, i) => (
 				<Tf2Bulb
 					angle={b.angle + (i % 2 ? SPLAY : -SPLAY)}
 					id={id}
 					key={b.x}
-					size={BULB}
+					size={BULB * scale}
 					tone={tf2Tone(i)}
 					x={b.x}
 					y={b.y}

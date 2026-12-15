@@ -2,6 +2,7 @@
 import type { HubContract, HubReward, HubTask, LawFilter } from "./types";
 
 const MODULES: Record<string, { amount?: boolean; text: string }> = {
+	assist: { text: "Assist an Elimination" },
 	capture_block: { text: "Block a capture" },
 	capture_flag: { text: "Capture the intelligence" },
 	capture_point: { text: "Capture a control point" },
@@ -15,7 +16,9 @@ const MODULES: Record<string, { amount?: boolean; text: string }> = {
 	kill_sentry: { text: "Kill with a sentry gun" },
 	kill_skeleton: { text: "Kill skeletons" },
 	play_round: { text: "Play a round to the end" },
+	play_time: { amount: true, text: "Play Time (mins)" },
 	push_payload: { amount: true, text: "Push the payload cart" },
+	win_round: { text: "Win Rounds" },
 };
 
 let seq = 0;

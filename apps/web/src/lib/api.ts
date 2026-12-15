@@ -7,23 +7,47 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
 import { ENV } from "@/env";
-import type { Query } from "./api-client";
-import { ApiError, parseApiResponse, withQuery } from "./api-client";
+
+import {
+	ApiError,
+	parseApiResponse,
+	type Query,
+	withQuery,
+} from "./api-client";
+import { asApiDown } from "./api-down";
+import { isRepeatable, throughRestart } from "./api-restart";
 import { isMalformedRef, orNotFound, orNull } from "./page-read";
 
 export { ApiError } from "./api-client";
 export { isMalformedRef } from "./page-read";
 
-const TRAILING_SLASH = /\/$/u;
+const TRAILING_SLASH = /\/$/;
 
 /**
- * Server-side (RSC / route handlers / server actions) fetch to the Hono API.
+ * The one way the server reaches the API: `fetch` + `parseApiResponse`.
+ * Reads first wait out a restart (lib/api-restart.ts); then every "API is
+ * down" failure (no connection, a DNS failure, a timeout or
+ * abort, a gateway 502/503/504) is turned into an ApiUnavailableError by the
+ * shared detector (lib/api-down.ts). Its fixed digest lets the error
+ * boundary show the API-down screen instead of a ref.
+ */
+async function readApi<T>(path: string, init: RequestInit): Promise<T> {
+	const base = ENV.SERVER_URL.replace(TRAILING_SLASH, "");
+	const send = () => fetch(`${base}${path}`, init);
+	try {
+		// Reads wait out an API restart (a deploy); writes are never sent twice.
+		const res = await (isRepeatable(init) ? throughRestart(send) : send());
+		return await parseApiResponse<T>(res);
+	} catch (error) {
+		throw asApiDown(error, path.split("?")[0]);
+	}
+}
+
+/**
+ * Server-side (RSC / route handlers / server actions) read of the Hono API.
  * Forwards the incoming cookie header so the user's session applies.
  */
-async function serverFetch(
-	path: string,
-	init?: RequestInit
-): Promise<Response> {
+async function serverFetch<T>(path: string, init?: RequestInit): Promise<T> {
 	const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
 	const forwarded = new Headers(init?.headers);
 	const cookie = cookieStore.toString();
@@ -45,12 +69,7 @@ async function serverFetch(
 		REQUEST_ID_HEADER,
 		subRequestId(headerStore.get(REQUEST_ID_HEADER))
 	);
-	const base = ENV.SERVER_URL.replace(TRAILING_SLASH, "");
-	return fetch(`${base}${path}`, {
-		cache: "no-store",
-		...init,
-		headers: forwarded,
-	});
+	return readApi<T>(path, { cache: "no-store", ...init, headers: forwarded });
 }
 
 /**
@@ -72,13 +91,10 @@ export async function apiGetPublic<T>(
 			`apiGetPublic(${path}): not in PUBLIC_READS; pass { revalidate } or register it`
 		);
 	}
-	const base = ENV.SERVER_URL.replace(TRAILING_SLASH, "");
-	return parseApiResponse<T>(
-		await fetch(`${base}${withQuery(path, query)}`, {
-			headers: { accept: "application/json" },
-			next: { revalidate: seconds },
-		})
-	);
+	return await readApi<T>(withQuery(path, query), {
+		headers: { accept: "application/json" },
+		next: { revalidate: seconds },
+	});
 }
 
 /**
@@ -89,7 +105,7 @@ export async function apiGetPublic<T>(
  * handlers, server actions) `cache` does not memoize.
  */
 const cachedGet = cache((pathWithQuery: string) =>
-	serverFetch(pathWithQuery).then((res) => parseApiResponse<unknown>(res))
+	serverFetch<unknown>(pathWithQuery)
 );
 
 /** GET JSON from the API (throws ApiError on non-2xx). */
@@ -99,7 +115,7 @@ export async function apiGet<T>(
 	init?: RequestInit
 ): Promise<T> {
 	if (init) {
-		return parseApiResponse<T>(await serverFetch(withQuery(path, query), init));
+		return serverFetch<T>(withQuery(path, query), init);
 	}
 	return (await cachedGet(withQuery(path, query))) as T;
 }

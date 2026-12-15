@@ -20,8 +20,14 @@ import { livePoll } from "@/lib/query-policy";
 
 import { EventGrid, EventGridSkeleton } from "./event-card";
 import type { EventItem } from "./types";
-import type { QuarterId } from "./utils";
-import { addDays, onDay, QUARTERS, quarterRange, startOfDay } from "./utils";
+import {
+	addDays,
+	onDay,
+	QUARTERS,
+	type QuarterId,
+	quarterRange,
+	startOfDay,
+} from "./utils";
 
 type RangeId = "week" | QuarterId;
 
@@ -72,7 +78,6 @@ function groupEvents(id: RangeId, from: Date, events: EventItem[]): Group[] {
 
 const scrollToDay = (key: string) =>
 	document
-		// biome-ignore lint/style/useDomQuerySelector: the id is data, and getElementById needs no CSS escaping for it
 		.getElementById(`day-${key}`)
 		?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
 
@@ -100,7 +105,7 @@ export function Upcoming() {
 	return (
 		<section>
 			<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-				<h2 className="text-sm font-semibold">Upcoming</h2>
+				<h2 className="font-semibold text-sm">Upcoming</h2>
 				<div className="flex flex-wrap items-center gap-2">
 					{me ? (
 						<div className="flex rounded-lg border p-0.5">
@@ -122,7 +127,7 @@ export function Upcoming() {
 							{QUARTERS.map((q) => (
 								<TabsTrigger key={q.id} title={q.months} value={q.id}>
 									{q.label}
-									<span className="text-muted-foreground hidden md:inline">
+									<span className="hidden text-muted-foreground md:inline">
 										{q.months}
 									</span>
 								</TabsTrigger>
@@ -137,8 +142,8 @@ export function Upcoming() {
 					{groups.map((g, i) => (
 						<button
 							className={cn(
-								"hover:bg-muted flex flex-col items-center rounded-md border py-1.5 text-xs transition-colors",
-								i === 0 && "border-foreground",
+								"flex flex-col items-center rounded-md border py-1.5 text-xs transition-colors hover:bg-muted",
+								i === 0 && "border-transparent bg-muted",
 								g.events.length === 0 && "text-muted-foreground"
 							)}
 							key={g.key}
@@ -146,10 +151,10 @@ export function Upcoming() {
 							type="button"
 						>
 							<span>{weekdayShort.format(g.day)}</span>
-							<span className="text-base font-semibold">{g.day.getDate()}</span>
+							<span className="font-semibold text-base">{g.day.getDate()}</span>
 							<span className="h-1.5">
 								{g.events.length > 0 ? (
-									<span className="bg-foreground block size-1 rounded-full" />
+									<span className="block size-1 rounded-full bg-foreground" />
 								) : null}
 							</span>
 						</button>
@@ -180,9 +185,9 @@ export function Upcoming() {
 			<div className="space-y-6">
 				{nonEmpty.map((g) => (
 					<div className="scroll-mt-16" id={`day-${g.key}`} key={g.key}>
-						<h3 className="mb-2 flex items-baseline gap-2 border-b pb-1 text-sm font-medium">
+						<h3 className="mb-2 flex items-baseline gap-2 border-b pb-1 font-medium text-sm">
 							{dayHeading.format(g.day)}
-							<span className="text-muted-foreground text-xs font-normal">
+							<span className="font-normal text-muted-foreground text-xs">
 								{weekday.format(g.day)}
 							</span>
 						</h3>

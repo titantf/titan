@@ -148,6 +148,9 @@ export async function importQuestDefs(): Promise<QuestImportReport> {
 // the misplaced copy so it does not pollute the MvM statistics. Real MvM
 // completions (with a `steamId`) are never touched. When the dump holds the
 // MvM completion table instead, nothing matches and the step is a no-op.
+// Since the stage 2 import (8 Dec 2026) @hype/migrate maps the team mission
+// shape straight to GameMissionDef with the same key (mappings/stage2.ts), so
+// this step only repairs databases imported before it.
 
 export interface MissionImportReport {
 	/** GameMissionDef rows written (inserted or updated). */

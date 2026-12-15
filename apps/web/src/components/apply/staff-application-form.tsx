@@ -1,13 +1,16 @@
 "use client";
 
-import type { Question } from "@hype/contracts/staff-application-questions";
 import {
 	APPLICATION_QUESTIONS,
 	APPLICATION_REQUIREMENTS,
 	asksAvailability,
+	type Question,
 } from "@hype/contracts/staff-application-questions";
-import type { StaffPosition } from "@hype/contracts/staff-applications";
-import { PITCH_MAX, SUPPORT_RULES } from "@hype/contracts/staff-applications";
+import {
+	PITCH_MAX,
+	type StaffPosition,
+	SUPPORT_RULES,
+} from "@hype/contracts/staff-applications";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import {
@@ -45,7 +48,7 @@ const AVAILABILITY_KEYS = [
 	"stopWeekends",
 ] as const;
 
-const STARTS_WITH_VOWEL = /^[aeiou]/iu;
+const STARTS_WITH_VOWEL = /^[aeiou]/i;
 
 /** "a moderator", "an admin", "a hero". */
 const withArticle = (title: string) =>
@@ -152,7 +155,9 @@ export function StaffApplicationForm({
 					type="time"
 					value={values[from] ?? ""}
 				/>
-				<span className="text-muted-foreground text-sm">to</span>
+				<span className="shrink-0 whitespace-nowrap text-muted-foreground text-sm">
+					to
+				</span>
 				<Input
 					aria-label={`${label} to`}
 					onChange={(e) => set(to, e.target.value)}
@@ -199,7 +204,7 @@ export function StaffApplicationForm({
 				</FieldSet>
 			) : null}
 
-			<FieldSet className="bg-tint rounded-2xl p-4 sm:p-5">
+			<FieldSet className="rounded-2xl bg-tint p-4 sm:p-5">
 				<FieldLegend>Your public pitch</FieldLegend>
 				<FieldDescription>
 					Players read this on the candidates board and can back you for{" "}
@@ -281,8 +286,8 @@ export function StaffApplicationForm({
 				</FieldSet>
 			))}
 
-			<div className="bg-tint text-muted-foreground space-y-3 rounded-2xl p-4 text-sm">
-				<p className="text-foreground font-medium">Submission</p>
+			<div className="space-y-3 rounded-2xl bg-tint p-4 text-muted-foreground text-sm">
+				<p className="font-medium text-foreground">Submission</p>
 				<p>
 					By submitting, I confirm this application is true to the best of my
 					knowledge and has no false or misleading information. I have read what{" "}

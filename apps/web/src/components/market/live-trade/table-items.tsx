@@ -3,9 +3,9 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
-import { useRef } from "react";
+import { type CSSProperties, type ReactNode, useRef } from "react";
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
+import { Credits, Num } from "@/components/core/num";
 import { QualityDot } from "@/components/items/item-image";
 import { ItemImage, ItemTooltip } from "@/components/market/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -39,7 +39,7 @@ function Mark({
 	return (
 		<span
 			className={cn(
-				"pointer-events-none absolute -top-1.5 -left-1 z-10 rounded px-1 text-[10px] leading-4 font-semibold",
+				"pointer-events-none absolute -top-1.5 -left-1 z-10 rounded px-1 font-semibold text-[10px] leading-4",
 				tone === "new" ? "trade-team-fill" : "bg-foreground text-background"
 			)}
 		>
@@ -88,7 +88,7 @@ function TableTile({
 					trigger={
 						<button
 							aria-label={`Take ${name} off the table`}
-							className="group focus-visible:ring-ring relative block w-full rounded-md outline-none focus-visible:ring-2"
+							className="group relative block w-full rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
 							onClick={onRemove}
 							type="button"
 						/>
@@ -97,7 +97,7 @@ function TableTile({
 					{art}
 					<XIcon
 						aria-hidden="true"
-						className="bg-background absolute top-0.5 right-0.5 hidden size-4 rounded-full p-0.5 group-hover:block group-focus-visible:block"
+						className="absolute top-0.5 right-0.5 hidden size-4 rounded-full bg-background p-0.5 group-hover:block group-focus-visible:block"
 					/>
 				</ItemTooltip>
 			) : (
@@ -122,7 +122,7 @@ function Amount({
 	return (
 		<span
 			className={cn(
-				"bg-background/70 relative inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold tabular-nums",
+				"relative inline-flex h-9 items-center gap-1.5 rounded-md bg-background/70 px-2.5 font-semibold text-sm tabular-nums",
 				fresh && "trade-fresh"
 			)}
 		>
@@ -233,17 +233,17 @@ export function OfferRows({
 	offer: Offer;
 }) {
 	return (
-		<ul className="divide-foreground/10 divide-y">
+		<ul className="divide-y divide-foreground/10">
 			{offer.items.map((id) => {
 				const entry = items[id];
 				return entry ? (
 					<li className="flex items-center gap-3 py-1.5" key={id}>
 						<ItemImage className="size-10 shrink-0" item={entry.item} />
 						<div className="min-w-0 flex-1">
-							<p className="truncate text-sm font-medium">
+							<p className="truncate font-medium text-sm">
 								<ColouredText text={entry.item.name} />
 							</p>
-							<p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+							<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
 								<QualityDot quality={entry.item.quality} />
 								{entry.item.quality} {entry.item.type}
 							</p>
@@ -254,7 +254,7 @@ export function OfferRows({
 							) : (
 								<>
 									<CreditsIcon className="size-3.5" />
-									{formatCredits(entry.value)}
+									<Credits cents={entry.value} />
 								</>
 							)}
 						</span>
@@ -266,9 +266,9 @@ export function OfferRows({
 					<span className="flex size-10 shrink-0 items-center justify-center">
 						<CreditsIcon className="size-6" />
 					</span>
-					<span className="flex-1 text-sm font-medium">Credits</span>
+					<span className="flex-1 font-medium text-sm">Credits</span>
 					<span className="text-sm tabular-nums">
-						{formatCredits(offer.credits)}
+						<Credits cents={offer.credits} />
 					</span>
 				</li>
 			) : null}
@@ -277,8 +277,8 @@ export function OfferRows({
 					<span className="flex size-10 shrink-0 items-center justify-center">
 						<GemsIcon className="size-6" />
 					</span>
-					<span className="flex-1 text-sm font-medium">
-						{formatNumber(offer.gems)} Gems
+					<span className="flex-1 font-medium text-sm">
+						<Num value={offer.gems} /> Gems
 					</span>
 				</li>
 			) : null}

@@ -1,7 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 
-import { formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
 
 import { describeRule } from "./law-words";
 import type { HubTask, TfClassName } from "./types";
@@ -11,7 +11,7 @@ export function ClassMark({ tfClass }: { tfClass: TfClassName }) {
 	return (
 		<span
 			aria-hidden="true"
-			className="bg-tint-strong text-foreground/80 inline-block size-5 shrink-0 overflow-hidden rounded-full"
+			className="inline-block size-5 shrink-0 overflow-hidden rounded-full bg-tint-strong text-foreground/80"
 		>
 			<svg aria-hidden="true" className="block size-full" focusable="false">
 				<use href={`/avatars/class/${tfClass}.svg#s`} />
@@ -41,7 +41,7 @@ export function FillBar({
 			aria-valuemin={0}
 			aria-valuenow={Math.min(value, max)}
 			className={cn(
-				"bg-tint-strong h-2.5 overflow-hidden rounded-[3px]",
+				"h-2.5 overflow-hidden rounded-[3px] bg-tint-strong",
 				className
 			)}
 			role="progressbar"
@@ -69,16 +69,16 @@ export function Count({
 }) {
 	const done = max > 0 && value >= max;
 	return (
-		<span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold tabular-nums">
+		<span className="inline-flex shrink-0 items-center gap-1 font-semibold text-xs tabular-nums">
 			{done ? (
 				<>
-					<CheckIcon aria-hidden="true" className="text-success size-3.5" />
+					<CheckIcon aria-hidden="true" className="size-3.5 text-success" />
 					<span className="sr-only">Done: </span>
 				</>
 			) : null}
-			{formatNumber(Math.min(value, max))}
-			<span className="text-muted-foreground font-normal">
-				/ {formatNumber(max)}
+			<Num value={Math.min(value, max)} />
+			<span className="font-normal text-muted-foreground">
+				/ <Num value={max} />
 				{unit ? ` ${unit}` : ""}
 			</span>
 		</span>
@@ -123,7 +123,9 @@ export function TaskBar({
 							))}
 							<span className="min-w-0">{sentence}</span>
 						</p>
-						{plain ? null : <Count max={task.goal} value={task.progress} />}
+						{plain && task.goal <= 0 ? null : (
+							<Count max={task.goal} value={task.progress} />
+						)}
 					</div>
 					{plain ? null : (
 						<FillBar label={sentence} max={task.goal} value={task.progress} />

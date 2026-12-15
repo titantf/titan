@@ -1,6 +1,5 @@
 #!/usr/bin/env bun
-import type { ChildProcess } from "node:child_process";
-import { spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 /**
  * End-to-end run: build server + web, seed a fresh demo database, start the
  * API (production bundle), the demo heartbeat loop and `next start`, run
@@ -262,8 +261,10 @@ async function mergeResults() {
 	const summary = {
 		axeViolations: count((v) => len(v.axe) > 0),
 		badStatus: count((v) => v.statusOk === false),
-		consoleErrors: count((v) =>
-			(v.consoleErrors as { expected: boolean }[]).some((e) => !e.expected)
+		consoleErrors: count(
+			(v) =>
+				(v.consoleErrors as { expected: boolean }[]).filter((e) => !e.expected)
+					.length > 0
 		),
 		failedRequests: count((v) => unexpectedRequests(v) > 0),
 		errorBoundary: count((v) => v.outcome === "error"),

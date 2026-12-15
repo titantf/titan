@@ -4,12 +4,13 @@
 // team skins, bodygroups, cosmetics bound to the player's bones, paint, the
 // game's own character shading and the standing animation.
 
-import type { Material, Object3D } from "three";
 import {
 	AnimationMixer,
 	Group,
+	type Material,
 	Mesh,
 	NoBlending,
+	type Object3D,
 	OrthographicCamera,
 	PerspectiveCamera,
 	PlaneGeometry,
@@ -22,11 +23,10 @@ import {
 	WebGLRenderer,
 	WebGLRenderTarget,
 } from "three";
-import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { aimSweep, measureSweep, type Sweep } from "./engine-fit";
 import { aimHead, VIEW_FOV } from "./engine-head";
-import type { Owned } from "./engine-materials";
-import { isMesh, prepare } from "./engine-materials";
+import { isMesh, type Owned, prepare } from "./engine-materials";
 import { bestStillTime, bonemerge, findBone } from "./engine-rig";
 import { createTurn } from "./engine-turn";
 import type { Effect } from "./fx-player";
@@ -104,8 +104,10 @@ async function loadFigure(
 }
 
 /**
- * Points the camera at the whole figure, or at head and shoulders. An
- * unusual effect needs room above the head, so the camera steps back.
+ * Points the camera at head and shoulders (or, when the figure could not be
+ * measured, at the whole figure). An unusual effect needs room above the
+ * head, so the camera steps back. The whole figure is framed by
+ * engine-fit.ts.
  */
 function aimCamera(
 	camera: PerspectiveCamera,
@@ -210,25 +212,26 @@ function linearDraw(
 
 /**
  * Starts the figure's animation and gives a function that moves it to a
- * time. A stance (`hold`) and a still figure do not move: the clip stays at
- * one moment.
+ * time, with how long the moving clip is (0 when it holds still). A stance
+ * (`hold`) and a still figure do not move: the clip stays at one moment.
  */
 function startClip(
 	options: ViewerOptions,
 	player: GLTF
-): (time: number) => void {
+): { duration: number; moveTo: (time: number) => void } {
+	const still = { duration: 0, moveTo: () => undefined };
 	const wanted = options.clip ?? "idle";
 	const clip =
 		player.animations.find((c) => c.name === wanted) ??
 		player.animations.find((c) => c.name === "idle");
 	if (!clip) {
-		return () => undefined;
+		return still;
 	}
 	const mixer = new AnimationMixer(player.scene);
 	mixer.clipAction(clip).play();
 	if (options.hold !== undefined) {
 		mixer.setTime(Math.min(Math.max(options.hold, 0), 0.999) * clip.duration);
-		return () => undefined;
+		return still;
 	}
 	// A cut-off head holds still (it can still turn and play its effect):
 	// a breathing loop would move the chin through the cut.
@@ -238,10 +241,13 @@ function startClip(
 				? bestStillTime(player, mixer, clip.duration)
 				: clip.duration * 0.35
 		);
-		return () => undefined;
+		return still;
 	}
 	mixer.setTime(0);
-	return (time) => mixer.setTime(time);
+	return {
+		duration: clip.duration,
+		moveTo: (time) => mixer.setTime(time),
+	};
 }
 
 export async function createViewer(options: ViewerOptions): Promise<Viewer> {
@@ -262,6 +268,10 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 	const headOnly = options.view === "head";
 	const camera = new PerspectiveCamera(VIEW_FOV[options.view], 1, 0.05, 50);
 	const turn = createTurn(canvas, options);
+	// The whole figure's turning reach, measured once per loaded model; the
+	// camera distance follows the canvas shape on every resize.
+	let sweep: Sweep | null = null;
+	let framed: Group | null = null;
 	const fit = () => {
 		const width = canvas.clientWidth;
 		const height = canvas.clientHeight;
@@ -271,6 +281,9 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 		renderer.setSize(width, height, false);
 		camera.aspect = width / height;
 		camera.updateProjectionMatrix();
+		if (sweep && framed) {
+			aimSweep(camera, framed, sweep);
+		}
 		turn.redraw();
 	};
 	const observer = new ResizeObserver(fit);
@@ -301,15 +314,21 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 
 	try {
 		const { group, player } = await loadFigure(options, owned);
+		framed = group;
 		scene.add(group);
-		const moveTo = startClip(options, player);
+		const { duration, moveTo } = startClip(options, player);
 		scene.updateMatrixWorld(true);
 		const cut = headOnly
 			? aimHead(camera, group, player, Boolean(options.effect))
 			: null;
 		if (cut) {
 			renderer.clippingPlanes = [cut];
-		} else {
+		} else if (options.view === "full" && options.turn !== "none") {
+			// A figure that turns on screen; a still render (turn "none",
+			// the render route's pictures) keeps its portrait framing.
+			sweep = measureSweep(group, moveTo, duration, Boolean(options.effect));
+		}
+		if (!(cut || sweep)) {
 			aimCamera(camera, player, bust || headOnly, Boolean(options.effect));
 		}
 		fit();

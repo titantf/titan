@@ -7,14 +7,22 @@ import {
 } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
-import { currentUser, objectId, requireUser, validate } from "../../lib/http";
+
+import {
+	type AppEnv,
+	currentUser,
+	objectId,
+	requireUser,
+	validate,
+} from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { toNotificationDto } from "../../services/core/dto";
 import {
 	linkFor,
+	notificationActor,
 	notificationViewQuery,
 } from "../../services/core/notifications";
+import { loadProfileCards } from "../../services/core/user-cards";
 import {
 	notificationPage,
 	notificationSummary,
@@ -88,8 +96,16 @@ export const notificationsRoutes = new Hono<AppEnv>()
 				id: d._id,
 				v: d.createdAt,
 			}));
+			// One batched profile read puts a face and a name on each sender.
+			const cards = await loadProfileCards(page.items.map((n) => n.senderId));
 			return c.json({
-				items: page.items.map((n) => toNotificationDto(n, linkFor(n, steamId))),
+				items: page.items.map((n) =>
+					toNotificationDto(
+						n,
+						linkFor(n, steamId),
+						notificationActor(n.senderId, cards)
+					)
+				),
 				nextCursor: page.nextCursor,
 			});
 		}

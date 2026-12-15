@@ -2,17 +2,16 @@ import type { HistoryItem, HistoryPlayer } from "@hype/contracts/item-history";
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import { EyeOffIcon } from "lucide-react";
-import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { Credits } from "@/components/core/num";
 import { PlayerName } from "@/components/flair/player-name";
 import { QualityDot } from "@/components/items/item-image";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { profileHref } from "@/components/site/user-chip";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { smallAvatar } from "@/lib/avatar";
-import { formatCredits } from "@/lib/format";
 import { qualityColor } from "@/lib/items";
-
 import type { Part } from "./event-text";
 
 /**
@@ -33,7 +32,7 @@ export function HistoryPlayerChip({
 		return (
 			<span
 				className={cn(
-					"text-muted-foreground inline-flex items-center gap-1 align-bottom",
+					"inline-flex items-center gap-1 align-bottom text-muted-foreground",
 					className
 				)}
 			>
@@ -62,13 +61,13 @@ export function HistoryPlayerChip({
 	return (
 		<>
 			{href ? (
-				<Link
+				<PlayerLink
 					className={cn(chip, "hover:underline", className)}
 					href={href}
-					prefetch={false}
+					steamId={player.steamId ?? ""}
 				>
 					{face}
-				</Link>
+				</PlayerLink>
 			) : (
 				<span className={cn(chip, className)}>{face}</span>
 			)}
@@ -109,7 +108,7 @@ export function Sentence({ parts }: { parts: readonly Part[] }) {
 				}
 				return (
 					<span className="font-semibold tabular-nums" key={key}>
-						{formatCredits(part.credits, { unit: true })}
+						<Credits cents={part.credits} unit />
 					</span>
 				);
 			})}
@@ -135,7 +134,7 @@ export function QualityChip({
 	return (
 		<span
 			className={cn(
-				"inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--q)_22%,transparent)] px-2.5 py-0.5 text-xs font-semibold",
+				"inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--q)_22%,transparent)] px-2.5 py-0.5 font-semibold text-xs",
 				className
 			)}
 			style={qualityVar(quality)}

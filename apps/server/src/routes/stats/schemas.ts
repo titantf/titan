@@ -3,8 +3,10 @@
 // @hype/contracts/stats-regions for OpenAPI; the handlers are typed against
 // those contract types.
 import { flairLoadoutSchema } from "@hype/contracts/flair";
-import type { PlayerRegion } from "@hype/contracts/player-regions";
-import { PLAYER_REGIONS } from "@hype/contracts/player-regions";
+import {
+	PLAYER_REGIONS,
+	type PlayerRegion,
+} from "@hype/contracts/player-regions";
 import { z } from "zod";
 
 import { isKnownCountryCode } from "../../services/stats/countries";
@@ -191,6 +193,48 @@ const regionRow = z.object({
 	id: z.enum(REGION_IDS),
 	name: z.string(),
 	topPlayer: topPlayer.nullable(),
+});
+
+const bountyTargetRow = z.object({
+	bounties: z.number().describe("Open bounties on the player"),
+	lastPlacedAt: z.string().describe("ISO time of the newest open bounty"),
+	player: playerRef,
+	rank: z.number(),
+	totalCents: z
+		.number()
+		.describe("Credits (cents) the player's killer collects"),
+});
+
+const bountyHunterRow = z.object({
+	bounties: z.number().describe("Bounties collected"),
+	collectedCents: z.number(),
+	kills: z.number().describe("Kills that paid a bounty"),
+	player: playerRef,
+	rank: z.number(),
+});
+
+const bountyClaimRow = z.object({
+	bounties: z.number(),
+	cents: z.number(),
+	claimedAt: z.string().describe("ISO time of the kill"),
+	hunter: playerRef,
+	target: playerRef,
+});
+
+export const bountiesResponse = z.object({
+	hunters: z.array(bountyHunterRow),
+	recent: z.array(bountyClaimRow),
+	totals: z.object({
+		...numbers([
+			"claimedBounties",
+			"claimedCents",
+			"hunters",
+			"openBounties",
+			"openCents",
+			"targets",
+		]),
+	}),
+	wanted: z.array(bountyTargetRow),
 });
 
 export const overallResponse = board(overallRow);

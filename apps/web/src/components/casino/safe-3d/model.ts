@@ -6,7 +6,6 @@
  * outlines come from toon.ts. Units are metres-ish; the floor is FLOOR_Y.
  */
 
-import type { Material, MeshToonMaterial, Object3D } from "three";
 import {
 	BoxGeometry,
 	CircleGeometry,
@@ -14,8 +13,11 @@ import {
 	CylinderGeometry,
 	Group,
 	IcosahedronGeometry,
+	type Material,
 	Mesh,
 	MeshBasicMaterial,
+	type MeshToonMaterial,
+	type Object3D,
 	PlaneGeometry,
 	PointLight,
 	SphereGeometry,

@@ -41,7 +41,7 @@ export function AuctionRows({
 	return (
 		<Panel aside={aside} id={id} title={title}>
 			{auctions.length === 0 ? (
-				<div className="text-muted-foreground px-4 py-8 text-center text-sm">
+				<div className="px-4 py-8 text-center text-muted-foreground text-sm">
 					{empty}
 				</div>
 			) : (
@@ -52,13 +52,13 @@ export function AuctionRows({
 						return (
 							<li key={auction.id}>
 								<Link
-									className="hover:bg-tint flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-2"
+									className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-2 hover:bg-tint"
 									href={hrefOf(auction)}
 									prefetch={false}
 								>
 									<ItemImage className="size-11 shrink-0" item={auction.item} />
 									<div className="min-w-0 flex-1">
-										<p className="truncate text-sm font-medium">
+										<p className="truncate font-medium text-sm">
 											{auction.item.quality}{" "}
 											<ColouredText text={auction.item.name} />
 										</p>
@@ -72,7 +72,7 @@ export function AuctionRows({
 											className={cn(
 												"text-xs tabular-nums",
 												phase === "closing"
-													? "text-warning font-semibold"
+													? "font-semibold text-warning"
 													: "text-muted-foreground"
 											)}
 										>

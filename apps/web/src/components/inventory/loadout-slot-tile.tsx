@@ -10,6 +10,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { PlusIcon, ShuffleIcon, TriangleAlertIcon } from "lucide-react";
 
 import { itemFrame } from "@/components/items/item-image";
+import { fromItemDef } from "@/components/items/preview/preview-from";
 
 import { ItemImage } from "./item-tile";
 import type { LoadoutSlotView } from "./types";
@@ -44,7 +45,7 @@ export function EmptyPoolNote({ slots }: { slots: LoadoutSlotView[] }) {
 		return null;
 	}
 	return (
-		<p className="text-warning mt-2 text-xs" role="status">
+		<p className="mt-2 text-warning text-xs" role="status">
 			{empty.map((s) => s.label).join(", ")}: {emptyPoolWarning(empty.length)}
 		</p>
 	);
@@ -52,31 +53,43 @@ export function EmptyPoolNote({ slots }: { slots: LoadoutSlotView[] }) {
 
 function RandomHint({ slot }: { slot: LoadoutSlotView }) {
 	if (isEmptyRandom(slot)) {
-		return <p className="text-warning mt-1 text-xs">{EMPTY_POOL_WARNING}</p>;
+		return <p className="mt-1 text-warning text-xs">{EMPTY_POOL_WARNING}</p>;
 	}
 	const count = slot.poolSize ?? 0;
 	return (
-		<p className="text-muted-foreground mt-1 text-xs">
+		<p className="mt-1 text-muted-foreground text-xs">
 			Picks one of your {count} favourite {count === 1 ? "item" : "items"} that
 			fit, again every time you connect.
 		</p>
 	);
 }
 
-function SlotBody({ slot }: { slot: LoadoutSlotView }) {
+function SlotBody({
+	slot,
+	preview,
+}: {
+	slot: LoadoutSlotView;
+	/** Open the item preview card from the picture. */
+	preview: boolean;
+}) {
 	const shown = slot.random ? slot.rolled : slot.item;
 	if (shown) {
 		return (
-			<ItemImage alt={plainText(shown.name)} item={shown} src={shown.image} />
+			<ItemImage
+				alt={plainText(shown.name)}
+				item={shown}
+				preview={preview ? fromItemDef(shown) : null}
+				src={shown.image}
+			/>
 		);
 	}
 	if (isEmptyRandom(slot)) {
-		return <TriangleAlertIcon className="text-warning size-6" />;
+		return <TriangleAlertIcon className="size-6 text-warning" />;
 	}
 	if (slot.random) {
-		return <ShuffleIcon className="text-muted-foreground size-6" />;
+		return <ShuffleIcon className="size-6 text-muted-foreground" />;
 	}
-	return <PlusIcon className="text-muted-foreground size-5" />;
+	return <PlusIcon className="size-5 text-muted-foreground" />;
 }
 
 /** One in-game loadout slot: its item, its current random roll, or empty. */
@@ -89,46 +102,46 @@ export function SlotTile({
 }) {
 	const shown = slot.random ? slot.rolled : slot.item;
 	const label = slotText(slot);
+	const buttonProps = {
+		"aria-label": label,
+		className: cn(
+			"relative flex size-20 items-center justify-center p-1.5",
+			shown
+				? "item-frame overflow-hidden"
+				: "rounded-[13px] border-2 border-dashed hover:bg-muted",
+			!shown &&
+				(isEmptyRandom(slot)
+					? "border-warning/70 bg-warning/5"
+					: "border-border")
+		),
+		onClick,
+		...(shown ? itemFrame(shown.quality) : {}),
+	};
+	// A fixed item opens the item preview card from its picture; random and
+	// empty slots keep the tooltip that explains them.
+	const ownCard = Boolean(shown && !slot.random);
 	return (
 		<div className="flex w-20 flex-col items-center gap-1">
-			<Tooltip>
-				<TooltipTrigger
-					render={
-						<button
-							aria-label={label}
-							className={cn(
-								"relative flex size-20 items-center justify-center p-1.5",
-								shown
-									? "item-frame overflow-hidden"
-									: "hover:bg-muted rounded-[13px] border-2 border-dashed",
-								!shown &&
-									(isEmptyRandom(slot)
-										? "border-warning/70 bg-warning/5"
-										: "border-border")
-							)}
-							onClick={onClick}
-							type="button"
-							{...(shown ? itemFrame(shown.quality) : {})}
-						/>
-					}
-				>
-					<SlotBody slot={slot} />
-					{slot.random && shown ? (
-						<span className="bg-background/90 absolute top-1 right-1 rounded-full p-0.5 shadow-sm">
-							<ShuffleIcon aria-hidden className="size-3" />
-						</span>
-					) : null}
-				</TooltipTrigger>
-				<TooltipContent className="max-w-64">
-					<p className="font-medium">{label}</p>
-					{slot.random ? <RandomHint slot={slot} /> : null}
-					{!slot.random && slot.item?.description ? (
-						<p className="text-muted-foreground mt-1 text-xs whitespace-pre-line">
-							{slot.item.description}
-						</p>
-					) : null}
-				</TooltipContent>
-			</Tooltip>
+			{ownCard ? (
+				<button {...buttonProps} type="button">
+					<SlotBody preview slot={slot} />
+				</button>
+			) : (
+				<Tooltip>
+					<TooltipTrigger render={<button {...buttonProps} type="button" />}>
+						<SlotBody preview={false} slot={slot} />
+						{slot.random && shown ? (
+							<span className="absolute top-1 right-1 rounded-full bg-background/90 p-0.5 shadow-sm">
+								<ShuffleIcon aria-hidden className="size-3" />
+							</span>
+						) : null}
+					</TooltipTrigger>
+					<TooltipContent className="max-w-64">
+						<p className="font-medium">{label}</p>
+						{slot.random ? <RandomHint slot={slot} /> : null}
+					</TooltipContent>
+				</Tooltip>
+			)}
 			<span
 				className={cn(
 					"w-full truncate text-center text-[11px]",

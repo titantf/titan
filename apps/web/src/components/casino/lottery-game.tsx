@@ -27,10 +27,11 @@ import { useRef, useState } from "react";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
+import { Num } from "@/components/core/num";
 import { QueryError } from "@/components/site/query-state";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { formatCredits, formatCreditsFull, formatNumber } from "@/lib/format";
 import { LOTTERY_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
@@ -145,7 +146,7 @@ function AutoBuyDialog({
 						<Input
 							id="autobuy-amount"
 							inputMode="numeric"
-							onChange={(e) => setAmount(e.target.value.replace(/\D/gu, ""))}
+							onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
 							placeholder="100"
 							value={amount}
 						/>
@@ -155,7 +156,7 @@ function AutoBuyDialog({
 						<Input
 							id="autobuy-start"
 							inputMode="numeric"
-							onChange={(e) => setStart(e.target.value.replace(/\D/gu, ""))}
+							onChange={(e) => setStart(e.target.value.replace(/\D/g, ""))}
 							placeholder={String(defaultStart)}
 							value={start}
 						/>
@@ -256,9 +257,11 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 			<div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
 				<Card>
 					<CardHeader>
-						<CardTitle>Lottery #{formatNumber(view.lottery.number)}</CardTitle>
+						<CardTitle>
+							Lottery #<Num value={view.lottery.number} />
+						</CardTitle>
 						<CardDescription>
-							{formatNumber(view.lottery.itemCount)} items · draws on{" "}
+							<Num value={view.lottery.itemCount} /> items · draws on{" "}
 							{formatDateTime(view.lottery.drawAt)} (in{" "}
 							<Countdown endedLabel="drawing…" to={view.lottery.drawAt} />)
 						</CardDescription>
@@ -281,9 +284,13 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 						</CardAction>
 					</CardHeader>
 					<CardContent className="space-y-4">
-						<p className="flex items-center gap-3 font-mono text-5xl font-semibold tabular-nums">
+						<p className="flex items-center gap-3 font-mono font-semibold text-5xl tabular-nums">
 							<Coin3D size={44} />
-							<RollingNumber format={formatCredits} value={view.lottery.pot} />
+							<RollingNumber
+								format={formatCredits}
+								full={formatCreditsFull}
+								value={view.lottery.pot}
+							/>
 							<span className="sr-only"> credits</span>
 						</p>
 						{view.items.length === 0 ? (
@@ -302,9 +309,12 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 				</Card>
 				<Card>
 					<CardHeader>
-						<CardTitle className="font-mono text-2xl tabular-nums">
+						<CardTitle className="flex items-center gap-2 font-mono text-2xl tabular-nums">
 							{signedIn ? (
-								<RollingNumber format={formatNumber} value={luckycoins} />
+								<>
+									<Coin3D currency="luckycoins" size={30} />
+									<RollingNumber value={luckycoins} />
+								</>
 							) : (
 								"—"
 							)}
@@ -322,8 +332,8 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 							chance of winning
 						</p>
 						<p className="text-muted-foreground">
-							{formatNumber(view.myTickets)} of{" "}
-							{formatNumber(view.lottery.ticketCount)} tickets are yours.
+							<Num value={view.myTickets} /> of{" "}
+							<Num value={view.lottery.ticketCount} /> tickets are yours.
 						</p>
 						<p className="text-muted-foreground text-xs">
 							Lucky coins reset to zero after every draw.
@@ -385,7 +395,7 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 											!mineAtOpen.current?.has(n) &&
 											"ticket-stamp",
 										owner === false &&
-											"text-muted-foreground/40 cursor-not-allowed",
+											"cursor-not-allowed text-muted-foreground/40",
 										!isTaken && "hover:border-foreground hover:bg-accent"
 									)}
 									disabled={

@@ -4,10 +4,7 @@
 // staff log rows. Lock, pin, categories and the lists are in
 // ./staff-forum-manage.test.ts.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type {
-	ThreadPage,
-	ThreadRow,
-} from "../../testing/staff-content-fixtures";
+
 import {
 	act,
 	FORUM_STAFF as BASE,
@@ -15,9 +12,10 @@ import {
 	makeThread,
 	patchThread as patch,
 	THREAD_BODY,
+	type ThreadPage,
+	type ThreadRow,
 	threadOf,
 } from "../../testing/staff-content-fixtures";
-import type { TestUser } from "../../testing/staff-content-harness";
 import {
 	call,
 	codeOf,
@@ -26,6 +24,7 @@ import {
 	logged,
 	newId,
 	setUpCast,
+	type TestUser,
 	tearDown,
 } from "../../testing/staff-content-harness";
 
@@ -181,8 +180,7 @@ describe("threads: remove and restore", () => {
 			title: "Selling hats",
 		});
 		const removedLog = new RegExp(
-			`removed forum thread ${threadId} by "${alice.steamId}".*reason: scam offer`,
-			"u"
+			`removed forum thread ${threadId} by "${alice.steamId}".*reason: scam offer`
 		);
 		expect(await logged(mod, removedLog)).toBe(1);
 
@@ -204,8 +202,7 @@ describe("threads: remove and restore", () => {
 		expect(shown.thread).toMatchObject({ deleted: 0, message: THREAD_BODY });
 		expect(await inFeed(threadId)).toBe(true);
 		const restoredLog = new RegExp(
-			`restored forum thread ${threadId}.*reason: it was fine`,
-			"u"
+			`restored forum thread ${threadId}.*reason: it was fine`
 		);
 		expect(await logged(mod, restoredLog)).toBe(1);
 		const notRemoved = await act(mod, "threads", threadId, "restore");
@@ -250,7 +247,7 @@ describe("threads: remove and restore", () => {
 		const threadId = await makeThread(alice);
 		const res = await call("DELETE", `/api/forum/threads/${threadId}`, mod2);
 		expect(await res.json()).toEqual({ deleted: FORUM_DELETED.admin });
-		const log = new RegExp(`deleted forum thread ${threadId}`, "u");
+		const log = new RegExp(`deleted forum thread ${threadId}`);
 		expect(await logged(mod2, log)).toBe(1);
 		expect((await act(mod, "threads", threadId, "restore")).status).toBe(200);
 		expect((await threadOf(threadId))?.deleted).toBe(FORUM_DELETED.none);
@@ -281,8 +278,7 @@ describe("replies: remove and restore keep the thread's count right", () => {
 		expect(await count()).toBe(0);
 		expect(await publicIds()).toEqual([]);
 		const removedLog = new RegExp(
-			`removed forum comment ${replyId} .*in thread ${threadId}.*reason: insult`,
-			"u"
+			`removed forum comment ${replyId} .*in thread ${threadId}.*reason: insult`
 		);
 		expect(await logged(mod, removedLog)).toBe(1);
 		const again = await act(mod, "replies", replyId, "remove");
@@ -292,7 +288,7 @@ describe("replies: remove and restore keep the thread's count right", () => {
 		expect((await act(mod, "replies", replyId, "restore")).status).toBe(200);
 		expect(await count()).toBe(1);
 		expect(await publicIds()).toEqual([replyId]);
-		const restoredLog = new RegExp(`restored forum comment ${replyId}`, "u");
+		const restoredLog = new RegExp(`restored forum comment ${replyId}`);
 		expect(await logged(mod, restoredLog)).toBe(1);
 	});
 });

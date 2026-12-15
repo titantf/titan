@@ -5,8 +5,7 @@
  * emitted. Prefer `c.get("log")` in route code.
  */
 import type { WalletChange } from "@hype/db/lib/wallet";
-import type { RequestLogger } from "evlog";
-import { log as globalLog } from "evlog";
+import { log as globalLog, type RequestLogger } from "evlog";
 // Aliased: this is evlog's request-scope accessor, not a React hook.
 import { useLogger as requestScopeLogger } from "evlog/hono";
 

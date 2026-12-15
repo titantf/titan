@@ -4,8 +4,7 @@ import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties } from "react";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { OpenSection } from "@/components/core/open-section";
 
 import { BRAND_NEW, REBUILD, THEN_NOW } from "./legends-then-now-data";
@@ -98,7 +97,7 @@ function Compare() {
 	);
 }
 
-/** Titan 2 to Titan 3: the walkthrough band between the hall and the chapters. */
+/** Titan 2 to Titan 3: the walkthrough band between the legends and the chapters. */
 export function LegendsThenNow() {
 	return (
 		<section
@@ -112,7 +111,7 @@ export function LegendsThenNow() {
 					to <span className="rotl-tn-team rotl-tn-team--blu">Titan 3</span>
 				</h2>
 				<p className="rotl-tn-lede">
-					The old titan.tf is still up. Pick a page, then drag the line to see
+					The old Titan site is still up. Pick a page, then drag the line to see
 					it next to the new one.
 				</p>
 			</div>
@@ -135,10 +134,7 @@ export function LegendsThenNow() {
 									width={960}
 								/>
 								<span className="rotl-tn-tip">
-									<span className="rotl-tn-card-name" data-quality={f.quality}>
-										{f.name}
-									</span>
-									<span className="rotl-tn-card-kind">Level 3 {f.kind}</span>
+									<span className="rotl-tn-card-name">{f.name}</span>
 									<span className="rotl-tn-card-line">{f.line}</span>
 								</span>
 							</Link>
@@ -149,12 +145,11 @@ export function LegendsThenNow() {
 
 			<h3 className="rotl-tn-subtitle">Under the hood</h3>
 			<div className="rotl-tn-strange">
-				<p className="rotl-tn-strange-name">Strange Titan 3</p>
-				<p className="rotl-tn-card-kind">Level 3 Website</p>
 				<ul className="rotl-tn-counters">
 					{REBUILD.map((r) => (
 						<li key={r.value}>
-							{r.label}: {r.value}
+							<span className="rotl-tn-count">{r.value}</span>
+							<span className="rotl-tn-count-label">{r.label}</span>
 						</li>
 					))}
 				</ul>

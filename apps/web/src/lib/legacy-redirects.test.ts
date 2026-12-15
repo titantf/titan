@@ -4,26 +4,22 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import {
-	EXTERNAL_LINKS,
-	EXTERNAL_REDIRECTS,
-	LEGACY_REDIRECTS,
-} from "./legacy-redirects";
+import { EXTERNAL_REDIRECTS, LEGACY_REDIRECTS } from "./legacy-redirects";
 import { LEGACY_DROPPED, LEGACY_SOURCES } from "./legacy-sources";
 
 const WEB = join(import.meta.dir, "../..");
 const APP = join(WEB, "src/app");
 const DOCS_CONTENT = join(WEB, "../fumadocs/content/docs");
 
-const GROUP = /^\(.+\)$/u;
-const SOURCE_FILE = /\.(?:tsx?|mdx?)$/u;
-const TITAN_LINK = /https?:\/\/(?:www\.)?titan\.tf(?<path>\/[\w./-]*)?/gu;
-const PARAM = /^:(?<name>\w+)(?:\((?<pattern>.+)\))?(?<modifier>[*+])?$/u;
-const CATCH_ALL = /^\[\.\.\.\w+\]$/u;
-const OPTIONAL_CATCH_ALL = /^\[\[\.\.\.\w+\]\]$/u;
-const DYNAMIC = /^\[\w+\]$/u;
-const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/gu;
-const QUERY = /\?.*$/u;
+const GROUP = /^\(.+\)$/;
+const SOURCE_FILE = /\.(tsx?|mdx?)$/;
+const TITAN_LINK = /https?:\/\/(?:www\.)?titan\.tf(\/[\w./-]*)?/g;
+const PARAM = /^:(\w+)(?:\((.+)\))?([*+])?$/;
+const CATCH_ALL = /^\[\.\.\.\w+\]$/;
+const OPTIONAL_CATCH_ALL = /^\[\[\.\.\.\w+\]\]$/;
+const DYNAMIC = /^\[\w+\]$/;
+const REGEX_SPECIAL = /[.*+?^${}()|[\]\\]/g;
+const QUERY = /\?.*$/;
 
 /** Sample values for the `:name` segments of legacy sources. */
 const SAMPLE: Record<string, string> = {
@@ -40,6 +36,11 @@ const SAMPLE: Record<string, string> = {
  */
 const SHADOWS: Record<string, string> = {
 	"/workshop/my": "legacy 'my submissions'; workshop/[id] would 404 on it",
+	"/servers/random":
+		"Random server is a card on the Play page; servers/[slug] would 404 on it",
+	"/votes/my": "Yours is a tab of /votes; votes/[id] would 404 on it",
+	"/market/posts/mine":
+		"Yours is a tab of /market/posts; market/posts/[id] would 404 on it",
 };
 
 /** Top-level URL segments the app serves (route groups flattened). */
@@ -67,7 +68,7 @@ function servedRoutes(
 	out: { pattern: RegExp; route: string }[] = []
 ): { pattern: RegExp; route: string }[] {
 	if (existsSync(join(dir, "page.tsx")) || existsSync(join(dir, "route.ts"))) {
-		out.push({ pattern: new RegExp(`^${prefix || "/"}$`, "u"), route: prefix });
+		out.push({ pattern: new RegExp(`^${prefix || "/"}$`), route: prefix });
 	}
 	for (const name of readdirSync(dir)) {
 		const path = join(dir, name);
@@ -106,7 +107,7 @@ function sourcePattern(source: string): RegExp {
 			re += `/(?:${param[2] ?? "[^/]+"})`;
 		}
 	}
-	return new RegExp(`^${re || "/"}$`, "u");
+	return new RegExp(`^${re || "/"}$`);
 }
 
 /** A concrete URL for a path pattern (`:name` replaced by a sample). */
@@ -175,10 +176,16 @@ describe("legacy redirects", () => {
 		expect(hidden).toEqual([]);
 	});
 
-	test("the legacy download short links go to the real downloads", () => {
-		const map = new Map(EXTERNAL_REDIRECTS);
-		expect(map.get("/dlc")).toBe(EXTERNAL_LINKS.content);
-		expect(map.get("/ucp")).toBe(EXTERNAL_LINKS.ucp);
+	test("the retired DLC short links go to the downloads page", () => {
+		const map = new Map(LEGACY_REDIRECTS);
+		expect(map.get("/dlc")).toBe("/downloads");
+		expect(map.get("/ucp")).toBe("/downloads");
+		const external = new Map(EXTERNAL_REDIRECTS);
+		expect(external.has("/dlc")).toBe(false);
+		expect(external.has("/ucp")).toBe(false);
+	});
+
+	test("the external short links leave the site and hide no page", () => {
 		for (const [source, destination] of EXTERNAL_REDIRECTS) {
 			expect(destination.startsWith("https://"), source).toBe(true);
 			// An external short link must not shadow a real page.

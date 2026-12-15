@@ -42,11 +42,11 @@ export function FeedLog({ entries }: { entries: FeedLogEntry[] }) {
 			title="Recent changes"
 		>
 			{entries.length === 0 ? (
-				<p className="bg-card text-muted-foreground rounded-2xl px-4 py-3 text-sm">
+				<p className="rounded-2xl bg-card px-4 py-3 text-muted-foreground text-sm">
 					No changes yet.
 				</p>
 			) : (
-				<ul className="bg-card overflow-hidden rounded-2xl py-1">
+				<ul className="overflow-hidden rounded-2xl bg-card py-1">
 					{entries.slice(0, SHOWN).map((entry) => (
 						<li
 							className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2 text-sm"
@@ -56,11 +56,11 @@ export function FeedLog({ entries }: { entries: FeedLogEntry[] }) {
 								{VERBS[entry.action]} {entry.feedName}
 							</span>
 							{entry.detail ? (
-								<span className="text-muted-foreground min-w-0">
+								<span className="min-w-0 text-muted-foreground">
 									{entry.detail}
 								</span>
 							) : null}
-							<span className="text-muted-foreground ml-auto text-xs whitespace-nowrap">
+							<span className="ml-auto whitespace-nowrap text-muted-foreground text-xs">
 								{entry.actor.name} · <RelativeTime date={entry.at} withTitle />
 							</span>
 						</li>

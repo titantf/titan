@@ -7,11 +7,12 @@
 // The foundation already clamped every delta to its plausibility cap and
 // rejected unknown XP reasons before these handlers run.
 import { GamePlayerStateModel, ProfileModel } from "@hype/db";
-import type { StatKey, XpModifier } from "@hype/game-contract";
 import {
 	catalogue,
 	STAT_KEYS,
+	type StatKey,
 	XP_MODIFIERS,
+	type XpModifier,
 	xpKeepPct,
 } from "@hype/game-contract";
 

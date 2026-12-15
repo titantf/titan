@@ -3,12 +3,14 @@ import { defaultStatements } from "better-auth/plugins/admin/access";
 
 export {
 	ADMIN_ROLE_PATTERN,
+	adminRoleQuery,
 	hasRole,
 	highestRole,
 	outranks,
 	ROLES,
 	type Role,
 	STAFF_ROLE_PATTERN,
+	staffRoleQuery,
 } from "../role-rank";
 
 export const ac = createAccessControl(defaultStatements);

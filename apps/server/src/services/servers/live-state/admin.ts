@@ -1,9 +1,10 @@
 // Staff view of a server's live state (admin servers page): online or
 // offline since when, last A2S answer, last plugin event, sources and the
 // A2S round-trip time.
-import type { ServerLiveSource } from "@hype/db";
 
-import { isoOrNull as iso } from "../format";
+import type { ServerLiveSource } from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
+
 import { isLive } from "./state";
 import type { LiveState } from "./types";
 
@@ -47,16 +48,16 @@ export function toLiveStatusDto(
 	const polledAt = doc.a2s.polledAt ? new Date(doc.a2s.polledAt) : null;
 	return {
 		a2sError: doc.a2s.error,
-		lastA2sAt: iso(doc.a2s.answeredAt),
-		lastPluginAt: iso(doc.plugin.at),
+		lastA2sAt: isoOrNull(doc.a2s.answeredAt),
+		lastPluginAt: isoOrNull(doc.plugin.at),
 		lastPluginEvent: doc.plugin.type,
-		lastSnapshotAt: iso(doc.plugin.snapshotAt),
+		lastSnapshotAt: isoOrNull(doc.plugin.snapshotAt),
 		misses: doc.misses,
 		online: isLive(doc, now),
 		polled: Boolean(polledAt && now.getTime() - polledAt.getTime() < 60_000),
 		revision: doc.revision,
 		rttMs: doc.a2s.rttMs,
-		since: iso(doc.since),
+		since: isoOrNull(doc.since),
 		sources: {
 			counts: doc.stamps.counts?.source ?? null,
 			info: doc.stamps.info?.source ?? null,

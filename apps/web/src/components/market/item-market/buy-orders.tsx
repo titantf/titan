@@ -7,6 +7,7 @@ import type { CSSProperties } from "react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits, Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 
@@ -25,16 +26,16 @@ function MyOrder({
 	onCancel: (order: BuyOrder) => void;
 }) {
 	return (
-		<div className="bg-brand/15 mx-2 mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm">
+		<div className="mx-2 mb-1 flex items-center gap-3 rounded-xl bg-brand/15 px-3 py-2.5 text-sm">
 			<p className="min-w-0 flex-1">
 				<span className="font-semibold">Your order:</span>{" "}
 				{countLabel(order.remaining, "item")} at{" "}
 				<span className="inline-flex items-center gap-1 align-bottom font-semibold tabular-nums">
 					<CreditsIcon className="size-3.5" />
-					{formatCredits(order.price)}
+					<Credits cents={order.price} />
 				</span>
-				<span className="text-muted-foreground block text-xs">
-					{formatCredits(order.held)} is held.{" "}
+				<span className="block text-muted-foreground text-xs">
+					<Credits cents={order.held} /> is held.{" "}
 					{order.filled > 0
 						? `${formatNumber(order.filled)} bought so far. `
 						: ""}
@@ -98,13 +99,13 @@ export function BuyOrders({
 				{({ levels }) => {
 					const peak = Math.max(1, ...levels.map((l) => l.quantity));
 					return levels.length === 0 ? (
-						<p className="text-muted-foreground px-4 py-8 text-center text-sm">
+						<p className="px-4 py-8 text-center text-muted-foreground text-sm">
 							No buy orders. Place one and the item is yours as soon as someone
 							sells at your price.
 						</p>
 					) : (
 						<table className="w-full text-sm">
-							<thead className="text-muted-foreground text-left text-xs">
+							<thead className="text-left text-muted-foreground text-xs">
 								<tr>
 									<th className="px-4 py-2 font-medium" scope="col">
 										Price
@@ -128,11 +129,11 @@ export function BuyOrders({
 										<td className="px-4 py-1.5 font-semibold tabular-nums">
 											<span className="inline-flex items-center gap-1">
 												<CreditsIcon className="size-3.5 scale-100" />
-												{formatCredits(level.price)}
+												<Credits cents={level.price} />
 											</span>
 										</td>
 										<td className="px-4 py-1.5 text-right tabular-nums">
-											{formatNumber(level.quantity)}
+											<Num value={level.quantity} />
 										</td>
 									</tr>
 								))}
@@ -141,10 +142,10 @@ export function BuyOrders({
 					);
 				}}
 			</BlockBody>
-			<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 px-4 pt-2 text-xs">
+			<div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-2 text-muted-foreground text-xs">
 				{signedIn ? (
 					<Link
-						className="hover:text-foreground underline-offset-2 hover:underline"
+						className="underline-offset-2 hover:text-foreground hover:underline"
 						href="/market/orders"
 					>
 						All your orders and held credits

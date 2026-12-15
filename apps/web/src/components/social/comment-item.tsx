@@ -1,24 +1,35 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@hype/ui/components/dropdown-menu";
 import { cn } from "@hype/ui/lib/utils";
-import { EllipsisIcon, ReplyIcon } from "lucide-react";
-import { lazy, Suspense, useState, useTransition } from "react";
-import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
+import { useMutation } from "@tanstack/react-query";
+import {
+	CopyIcon,
+	EllipsisIcon,
+	FlagIcon,
+	ReplyIcon,
+	Trash2Icon,
+} from "lucide-react";
+import { useState } from "react";
+import { ConfirmDialog } from "@/components/core/confirm-button";
 import { Prose } from "@/components/site/prose";
+import { ReportContentDialog } from "@/components/support/report-content-dialog";
+import { api } from "@/lib/api-client";
+import { toast } from "@/lib/toast";
 import { AuthorAvatar, AuthorLine } from "./author";
 import { AuthorLiked, PostAuthorBadge } from "./author-marks";
 import { useCommentGestures } from "./comment-gestures";
 import { isPendingComment } from "./comment-threads";
+import { errorToast } from "./feedback";
 import { LikeButton } from "./like-button";
 import { TimeAgo } from "./time-ago";
 import type { AuthorSummary, FeedComment } from "./types";
-
-const loadMenu = () => import("./comment-menu");
-const CommentMenu = lazy(() =>
-	loadMenu().then((m) => ({ default: m.CommentMenu }))
-);
-const preloadMenu = preloadChunk(loadMenu);
 
 /**
  * `page`: the post's own page. `inline`: under a post in the feed. `sheet`:
@@ -48,31 +59,8 @@ function SwipeHint({ offset, armed }: { offset: number; armed: boolean }) {
 	);
 }
 
-/** The button drawn until the menu's code is in; the menu draws the same one. */
-function MenuButton(props: { "aria-expanded": boolean; onClick?: () => void }) {
-	return (
-		<Button
-			{...props}
-			aria-haspopup="menu"
-			aria-label="Comment actions"
-			className="text-muted-foreground shrink-0"
-			data-tap=""
-			onFocus={preloadMenu}
-			onPointerEnter={preloadMenu}
-			size="icon-xs"
-			variant="ghost"
-		>
-			<EllipsisIcon />
-		</Button>
-	);
-}
-
-/**
- * The comment's menu (comment-menu.tsx), loaded the first time it opens: by a
- * press on its button or a long-press on the comment. The press is a
- * transition, so the button stays put (and focused) while the chunk arrives.
- */
-function CommentMenuSlot({
+/** The comment's menu (copy, report, delete) and the dialogs it opens. */
+function CommentMenu({
 	comment,
 	open,
 	onOpenChange,
@@ -83,24 +71,75 @@ function CommentMenuSlot({
 	onOpenChange: (open: boolean) => void;
 	onDeleted: () => void;
 }) {
-	const mounted = useOpenedOnce(open);
-	const [loading, startLoading] = useTransition();
+	const [confirm, setConfirm] = useState(false);
+	const [reporting, setReporting] = useState(false);
+	const remove = useMutation({
+		mutationFn: () => api.delete(`/api/social/comments/${comment.id}`),
+		onError: (error) => errorToast(error),
+		onSuccess: () => {
+			toast.success("Comment deleted");
+			onDeleted();
+		},
+	});
+	const copy = async () => {
+		try {
+			await navigator.clipboard.writeText(comment.message);
+			toast.success("Copied");
+		} catch {
+			toast.error("Couldn't copy the comment");
+		}
+	};
 	return (
-		<Suspense fallback={<MenuButton aria-expanded />}>
-			{mounted ? (
-				<CommentMenu
-					comment={comment}
-					onDeleted={onDeleted}
-					onOpenChange={onOpenChange}
-					open={open}
-				/>
-			) : (
-				<MenuButton
-					aria-expanded={loading}
-					onClick={() => startLoading(() => onOpenChange(true))}
-				/>
-			)}
-		</Suspense>
+		<>
+			<DropdownMenu onOpenChange={onOpenChange} open={open}>
+				<DropdownMenuTrigger
+					render={
+						<Button
+							aria-label="Comment actions"
+							className="shrink-0 text-muted-foreground"
+							data-tap=""
+							size="icon-xs"
+							variant="ghost"
+						/>
+					}
+				>
+					<EllipsisIcon />
+				</DropdownMenuTrigger>
+				<DropdownMenuContent align="end">
+					<DropdownMenuItem onClick={copy}>
+						<CopyIcon /> Copy text
+					</DropdownMenuItem>
+					{comment.canReport ? (
+						<DropdownMenuItem onClick={() => setReporting(true)}>
+							<FlagIcon /> Report
+						</DropdownMenuItem>
+					) : null}
+					{comment.canDelete ? (
+						<DropdownMenuItem
+							onClick={() => setConfirm(true)}
+							variant="destructive"
+						>
+							<Trash2Icon /> Delete
+						</DropdownMenuItem>
+					) : null}
+				</DropdownMenuContent>
+			</DropdownMenu>
+			<ConfirmDialog
+				confirmLabel="Delete"
+				description="This comment will be removed from the post."
+				destructive
+				onConfirm={() => remove.mutate()}
+				onOpenChange={setConfirm}
+				open={confirm}
+				title="Delete comment?"
+			/>
+			<ReportContentDialog
+				onOpenChange={setReporting}
+				open={reporting}
+				targetId={comment.id}
+				type="comment"
+			/>
+		</>
 	);
 }
 
@@ -122,7 +161,7 @@ function CommentActions({
 	const [authorLiked, setAuthorLiked] = useState(comment.likedByPostAuthor);
 	return (
 		<div
-			className="text-muted-foreground mt-1 -ml-2 flex items-center gap-1"
+			className="mt-1 -ml-2 flex items-center gap-1 text-muted-foreground"
 			data-comment-actions=""
 		>
 			<LikeButton
@@ -143,7 +182,7 @@ function CommentActions({
 					size="xs"
 					variant="ghost"
 				>
-					<ReplyIcon />
+					<ReplyIcon className="size-3.5" strokeWidth={2.5} />
 					Reply
 				</Button>
 			) : null}
@@ -214,7 +253,7 @@ export function CommentItem({
 				<div className="min-w-0 flex-1">
 					<div
 						className={cn(
-							"text-muted-foreground flex min-w-0 items-center gap-1.5",
+							"flex min-w-0 items-center gap-1.5 text-muted-foreground",
 							metaText
 						)}
 					>
@@ -222,7 +261,7 @@ export function CommentItem({
 						<span aria-hidden="true">·</span>
 						<span>Posting…</span>
 					</div>
-					<p className="mt-0.5 text-sm break-words whitespace-pre-wrap">
+					<p className="mt-0.5 whitespace-pre-wrap break-words text-sm">
 						{comment.message}
 					</p>
 				</div>
@@ -232,8 +271,8 @@ export function CommentItem({
 	return (
 		<li
 			className={cn(
-				"target:bg-brand/10 relative flex touch-pan-y scroll-mt-24 gap-3 rounded-2xl transition-colors",
-				page ? "hover:bg-muted/50 px-4 py-3" : "py-2",
+				"relative flex touch-pan-y scroll-mt-24 gap-3 rounded-2xl transition-colors target:bg-brand/10",
+				page ? "px-4 py-3 hover:bg-muted/50" : "py-2",
 				sheet && "px-4",
 				nested && "pl-0"
 			)}
@@ -264,7 +303,7 @@ export function CommentItem({
 					<div className="flex items-center justify-between gap-2">
 						<div
 							className={cn(
-								"text-muted-foreground flex min-w-0 items-center gap-1.5",
+								"flex min-w-0 items-center gap-1.5 text-muted-foreground",
 								metaText
 							)}
 						>
@@ -276,7 +315,7 @@ export function CommentItem({
 								date={comment.createdAt}
 							/>
 						</div>
-						<CommentMenuSlot
+						<CommentMenu
 							comment={comment}
 							onDeleted={onDeleted}
 							onOpenChange={setMenu}

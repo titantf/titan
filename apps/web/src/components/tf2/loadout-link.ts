@@ -4,10 +4,20 @@
 //
 //   /loadout?tab=tf2&c=soldier&primary=18&cosmetic1=378-pb8383b
 
-import type { ItemPick, TfClass, UnusualEffectId } from "@hype/tf-stage";
-import { isTfClass, UNUSUAL_EFFECT_IDS } from "@hype/tf-stage";
-import type { Kit, WeaponSlot } from "./loadout-kit";
-import { isWeaponSlot, SLOT_IDS } from "./loadout-kit";
+import {
+	type ItemPick,
+	isTfClass,
+	type TfClass,
+	UNUSUAL_EFFECT_IDS,
+	type UnusualEffectId,
+} from "@hype/tf-stage";
+
+import {
+	isWeaponSlot,
+	type Kit,
+	SLOT_IDS,
+	type WeaponSlot,
+} from "./loadout-kit";
 
 export interface LoadoutLink {
 	cls: TfClass;
@@ -23,8 +33,7 @@ export const MAX_LOADOUT_NAME = 60;
 /** The class the builder opens on when the address names none. */
 export const DEFAULT_CLASS: TfClass = "soldier";
 
-const PICK =
-	/^(?<defindex>\d{1,7})(?:-p(?<paint>[0-9a-f]{6}))?(?:-s(?<style>\d{1,2}))?$/u;
+const PICK = /^(\d{1,7})(?:-p([0-9a-f]{6}))?(?:-s(\d{1,2}))?$/;
 /** Every key a loadout writes; anything else in the address is not ours. */
 const KEYS = ["c", ...SLOT_IDS, "bare", "held", "effect", "name"] as const;
 

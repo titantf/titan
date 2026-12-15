@@ -2,7 +2,7 @@
 
 import { BottomSheet } from "@hype/ui/components/bottom-sheet";
 import type { RefObject } from "react";
-
+import { Num } from "@/components/core/num";
 import { Comments } from "./comments";
 import type { FeedPost } from "./types";
 
@@ -31,7 +31,9 @@ export function CommentsSheet({
 		<BottomSheet
 			aside={
 				count > 0 ? (
-					<span className="text-muted-foreground tabular-nums">{count}</span>
+					<span className="text-muted-foreground tabular-nums">
+						<Num value={count} />
+					</span>
 				) : null
 			}
 			finalFocus={returnFocus}

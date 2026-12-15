@@ -8,12 +8,15 @@ import { useCallback, useTransition } from "react";
 import { resultsLabel } from "./filters";
 import type { MapDatabaseData } from "./load-maps";
 import { EmptyDatabase, MapListError, NoResults } from "./map-list-states";
-import type { ListNavigate } from "./map-toolbar";
-import { MapToolbar } from "./map-toolbar";
+import { type ListNavigate, MapToolbar } from "./map-toolbar";
 import { MapWall } from "./map-wall";
 import { NewMapsShelf } from "./new-maps-shelf";
-import type { MapListState } from "./url-state";
-import { isFiltered, listHref, listQuery } from "./url-state";
+import {
+	isFiltered,
+	listHref,
+	listQuery,
+	type MapListState,
+} from "./url-state";
 
 /**
  * /maps: search, sort and mode chips, the "New maps" shelf, then the wall.
@@ -79,7 +82,7 @@ export function MapDatabase({
 				<section aria-labelledby="all-maps-title" className="space-y-3">
 					<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
 						<h2
-							className="font-display text-lg leading-none font-extrabold uppercase sm:text-xl"
+							className="font-display font-extrabold text-lg uppercase leading-none sm:text-xl"
 							id="all-maps-title"
 						>
 							{filtered ? "Results" : "All maps"}

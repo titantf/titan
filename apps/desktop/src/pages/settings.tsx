@@ -187,7 +187,7 @@ export function SettingsPage() {
 				<Separator />
 
 				<h2 className="text-muted-foreground mt-6 text-xs font-medium tracking-wider uppercase">
-					Content
+					Downloads
 				</h2>
 				<Row
 					description="Update outdated Titan packs when the app starts."

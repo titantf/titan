@@ -4,9 +4,10 @@
 // the base is there; until then the routes answer 503 HUD_BASE_MISSING.
 
 import { TF2_HUD_ERROR_CODES } from "@hype/contracts/tf2-hud";
-import type { HudBase, HudDefaults } from "@hype/tf-hud/server";
 import {
 	describeDefaults,
+	type HudBase,
+	type HudDefaults,
 	hudBaseExists,
 	openHudBaseDir,
 } from "@hype/tf-hud/server";

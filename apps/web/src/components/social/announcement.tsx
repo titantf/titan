@@ -2,15 +2,20 @@ import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-
+import { PlayerLink } from "@/components/social/profile-hover";
+import { formatNumber } from "@/lib/format";
 import { AnnouncementArt } from "./announcement-art";
-import type { AnnouncementStyle, Progress } from "./announcement-kinds";
-import { headline, splitSubtitle } from "./announcement-kinds";
-import { AuthorAvatar, profileHref } from "./author";
+import {
+	type AnnouncementStyle,
+	headline,
+	type Progress,
+	splitSubtitle,
+} from "./announcement-kinds";
+import { AuthorAvatar } from "./author";
 import { SystemIcon } from "./system-icon";
 import type { FeedPost } from "./types";
 
-const count = (n: number) => n.toLocaleString("en-US");
+const count = (n: number) => formatNumber(n);
 
 /** The big line and the small one, picked from the server's headline. */
 function lines(style: AnnouncementStyle, title: string, text: string) {
@@ -69,14 +74,13 @@ function Mark({
 	}
 	return (
 		<span className="ann-who">
-			<Link
+			<PlayerLink
 				aria-label={author.name}
 				className="ann-author"
-				href={profileHref(author.steamId)}
-				prefetch={false}
+				steamId={author.steamId}
 			>
 				<AuthorAvatar author={author} size={tier === "strip" ? "lg" : "sm"} />
-			</Link>
+			</PlayerLink>
 			<span aria-hidden="true" className="ann-badge ann-badge-mini">
 				<SystemIcon name={event.icon} />
 			</span>

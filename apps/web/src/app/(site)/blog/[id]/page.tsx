@@ -1,6 +1,7 @@
 import { ClockIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 
+import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { blogHref, patchHref } from "@/components/social/content-cards";
 import { ContentDetail, RelatedCard } from "@/components/social/content-detail";
@@ -35,13 +36,17 @@ export default async function BlogPostPage({ params }: Props) {
 	const { blog, canEdit } = await load((await params).id);
 	return (
 		<PageContainer className="max-w-3xl">
+			<BackLink href="/updates?type=blog">Blog</BackLink>
 			<ContentDetail
 				author={blog.author}
 				banner={blog.banner}
 				draftLabel="This blog post is currently not visible to the public."
-				editHref={canEdit ? (`/blog/${blog.id}/edit` as Route) : undefined}
+				editHref={
+					(canEdit ? `/blog/${blog.id}/edit` : undefined) as Route | undefined
+				}
 				feedPostId={blog.feedPostId}
 				html={blog.html}
+				kind="blog"
 				likeCount={blog.likeCount}
 				liked={blog.liked}
 				meta={

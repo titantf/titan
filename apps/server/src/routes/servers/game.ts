@@ -5,8 +5,9 @@ import type { mongoose } from "@hype/db";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
+
 import {
+	type AppEnv,
 	HttpError,
 	notFound,
 	objectId,

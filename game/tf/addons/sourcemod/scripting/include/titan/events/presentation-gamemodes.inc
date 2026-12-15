@@ -25,6 +25,16 @@
 #define TITAN_EV_DODGEBALL_SPEED_CLASS "progress"
 #define TITAN_EV_DODGEBALL_SPEED_FLAGS TitanEmit_Default
 
+// legend.killed [progress] server-scoped, v1
+#define TITAN_EV_LEGEND_KILLED "legend.killed"
+#define TITAN_EV_LEGEND_KILLED_CLASS "progress"
+#define TITAN_EV_LEGEND_KILLED_FLAGS (TitanEmit_ServerScoped)
+
+// legend.wave.lost [progress] server-scoped, v1
+#define TITAN_EV_LEGEND_WAVE_LOST "legend.wave.lost"
+#define TITAN_EV_LEGEND_WAVE_LOST_CLASS "progress"
+#define TITAN_EV_LEGEND_WAVE_LOST_FLAGS (TitanEmit_ServerScoped)
+
 // mvm.mission.complete [progress] server-scoped, v1
 #define TITAN_EV_MVM_MISSION_COMPLETE "mvm.mission.complete"
 #define TITAN_EV_MVM_MISSION_COMPLETE_CLASS "progress"
@@ -49,6 +59,9 @@
 #define TITAN_EV_SEASONAL_BOSS_DEFEATED "seasonal.boss.defeated"
 #define TITAN_EV_SEASONAL_BOSS_DEFEATED_CLASS "value"
 #define TITAN_EV_SEASONAL_BOSS_DEFEATED_FLAGS (TitanEmit_ServerScoped)
+
+// ---- counter prefixes (TitanAPI_AddCounter keys) ----
+#define TITAN_COUNTER_LEGEND "legend"
 
 // ---- XP reasons (counter key xp:<reason>, base milli-XP) ----
 #define TITAN_XP_ESCAPED "xp:escaped"

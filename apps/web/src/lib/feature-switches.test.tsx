@@ -10,8 +10,10 @@
 // imports lib/api, so no module is mocked (a mock of ./api stays for every test
 // file that runs after it) and a mock left by an earlier file cannot reach it.
 import { beforeEach, describe, expect, test } from "bun:test";
-import type { FeatureSwitches } from "@hype/contracts/feature-switches";
-import { FEATURE_SWITCHES_PATH } from "@hype/contracts/feature-switches";
+import {
+	FEATURE_SWITCHES_PATH,
+	type FeatureSwitches,
+} from "@hype/contracts/feature-switches";
 import { defaultFeatureFlags } from "@hype/contracts/flag-registry";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -36,7 +38,7 @@ const ON: FeatureSwitches = {
 	items: true,
 	servers: true,
 };
-const SWITCHED = /^\/(?:guilds|factions|item)(?:\/|$)/u;
+const SWITCHED = /^\/(guilds|factions|item)(\/|$)/;
 
 const api = switchesAnswer();
 const { reads } = api;
@@ -107,7 +109,7 @@ describe("switches off", () => {
 		const hrefs = await tabHrefs();
 		expect(hrefs).not.toContain("/guilds");
 		expect(hrefs.filter((href) => SWITCHED.test(href))).toEqual([]);
-		expect(hrefs).toContain("/couples");
+		expect(hrefs).toContain("/leaderboards?tab=couples");
 	});
 
 	test("the nav and the footer have no entry to a switched section", async () => {

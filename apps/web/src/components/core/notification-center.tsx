@@ -8,11 +8,9 @@
  * marked read or unread one by one.
  */
 import { Button } from "@hype/ui/components/button";
-import type {
-	InfiniteData,
-	UseInfiniteQueryResult,
-} from "@tanstack/react-query";
 import {
+	type InfiniteData,
+	type UseInfiniteQueryResult,
 	useInfiniteQuery,
 	useMutation,
 	useQuery,
@@ -25,6 +23,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { NOTIFICATIONS_KEY } from "@/lib/live/query-keys";
 import { nearsEnd, scrollArea, viewTopOf } from "@/lib/scroll-area";
 import { toast } from "@/lib/toast";
 import type { CursorPage } from "@/lib/types";
@@ -36,10 +35,10 @@ import {
 	ResultCount,
 } from "./notification-filters";
 import { NotificationList } from "./notification-list";
-import type { NotificationView } from "./notification-view";
 import {
 	categoryTabs,
 	listQuery,
+	type NotificationView,
 	summaryQuery,
 	viewToParams,
 } from "./notification-view";
@@ -102,14 +101,14 @@ export function NotificationCenter({
 				cursor: pageParam,
 				limit: PAGE_SIZE,
 			}),
-		queryKey: ["core", "notifications", "center", lq],
+		queryKey: [...NOTIFICATIONS_KEY, "center", lq],
 	}) as UseInfiniteQueryResult<InfiniteData<CursorPage<CoreNotification>>>;
 	const summary = useQuery({
 		initialData: initialSummary,
 		placeholderData: (previous) => previous,
 		queryFn: () =>
 			api.get<NotificationSummary>("/api/core/notifications/summary", sq),
-		queryKey: ["core", "notifications", "summary", sq],
+		queryKey: [...NOTIFICATIONS_KEY, "summary", sq],
 	});
 
 	// Opening the centre clears the bell badge (legacy: viewed = 1 on page load).
@@ -122,7 +121,7 @@ export function NotificationCenter({
 
 	const refresh = () =>
 		Promise.all([
-			queryClient.invalidateQueries({ queryKey: ["core", "notifications"] }),
+			queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
 			invalidateMe(),
 		]);
 	const markAll = useMutation({
@@ -134,8 +133,8 @@ export function NotificationCenter({
 		},
 	});
 	const markOne = useMutation({
-		mutationFn: ({ id, read }: { id: string; read: boolean }) =>
-			api.post("/api/core/notifications/read", { ids: [id], read }),
+		mutationFn: ({ ids, read }: { ids: string[]; read: boolean }) =>
+			api.post("/api/core/notifications/read", { ids, read }),
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: refresh,
 	});
@@ -193,7 +192,7 @@ export function NotificationCenter({
 				    they stuck out and made the whole page scroll sideways. */}
 				<nav
 					aria-label="Categories"
-					className="relative -mx-4 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-4 pb-1 md:hidden"
+					className="relative -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:hidden"
 				>
 					{visibleTabs.map((t) => (
 						<Chip
@@ -243,7 +242,7 @@ export function NotificationCenter({
 					endRef={endRef}
 					list={list}
 					onClear={clearAll}
-					onMark={(id, read) => markOne.mutate({ id, read })}
+					onMark={(ids, read) => markOne.mutate({ ids, read })}
 					view={view}
 				/>
 			</section>

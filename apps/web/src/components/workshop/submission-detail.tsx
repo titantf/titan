@@ -7,12 +7,12 @@ import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { DownloadIcon, ExternalLinkIcon, TrashIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { Num } from "@/components/core/num";
 import { Prose } from "@/components/site/prose";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { CommentsSection, errorMessage, ReasonDialog } from "./client";
 import { SubmissionDesign } from "./designer/submission-design";
@@ -25,7 +25,7 @@ import { SubmissionSocialPanel } from "./submission-social";
 import type { WorkshopDetail } from "./types";
 import { useWorkshopDetail } from "./use-workshop-detail";
 
-const STAT_COLOR = /color:\s*(?<color>\w+)/iu;
+const STAT_COLOR = /color:\s*(\w+)/iu;
 
 function statClass(type: string): string {
 	const color = STAT_COLOR.exec(type)?.[1]?.toLowerCase();
@@ -145,7 +145,7 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 		<div className="space-y-6">
 			<div className="flex flex-wrap items-end justify-between gap-3">
 				<div className="flex min-w-0 flex-wrap items-center gap-2">
-					<h1 className="font-display text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase">
+					<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
 						{s.title}
 					</h1>
 					{s.deleted ? <Badge variant="destructive">Deleted</Badge> : null}
@@ -191,8 +191,8 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 							<h2 className={SIDE_TITLE}>Changelog</h2>
 							<ol className="space-y-2">
 								{detail.changelogs.map((c) => (
-									<li className="bg-card space-y-2 rounded-2xl p-4" key={c.id}>
-										<p className="text-sm font-medium">{c.title}</p>
+									<li className="space-y-2 rounded-2xl bg-card p-4" key={c.id}>
+										<p className="font-medium text-sm">{c.title}</p>
 										{c.description ? (
 											<p className="text-muted-foreground text-sm">
 												{c.description}
@@ -218,13 +218,13 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 						// biome-ignore lint/performance/noImgElement: arbitrary user-provided image hosts
 						<img
 							alt=""
-							className="bg-card aspect-square w-full rounded-2xl object-cover"
+							className="aspect-square w-full rounded-2xl bg-card object-cover"
 							height={280}
 							src={s.thumbnail}
 							width={280}
 						/>
 					) : null}
-					<div className="bg-card space-y-4 rounded-2xl p-4">
+					<div className="space-y-4 rounded-2xl bg-card p-4">
 						<AuthorChip
 							author={s.author}
 							size="default"
@@ -242,7 +242,9 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 							<dt className="text-muted-foreground">Type</dt>
 							<dd>{s.type}</dd>
 							<dt className="text-muted-foreground">Views</dt>
-							<dd className="tabular-nums">{formatNumber(s.views)}</dd>
+							<dd className="tabular-nums">
+								<Num value={s.views} />
+							</dd>
 						</dl>
 					</div>
 					<TagList tags={s.tags} />

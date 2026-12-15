@@ -1,7 +1,7 @@
 import { COUNTED_MEMBERS } from "@hype/contracts/guilds-rules";
 import { formatLeft } from "@hype/contracts/guilds-week";
 import type { ReactNode } from "react";
-import { formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
 import { Moved } from "../parts";
 import type { HqWeekClock, Standing, WeekMember } from "../types";
 import { ordinal } from "../words";
@@ -19,10 +19,10 @@ function Stat({
 	return (
 		<div className="min-w-0">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
-			<dd className="font-display mt-1 flex items-baseline justify-center gap-1.5 text-3xl leading-none font-extrabold uppercase tabular-nums md:justify-start">
+			<dd className="mt-1 flex items-baseline justify-center gap-1.5 font-display font-extrabold text-3xl uppercase tabular-nums leading-none md:justify-start">
 				{children}
 			</dd>
-			<dd className="text-muted-foreground mt-1.5 text-xs">{note}</dd>
+			<dd className="mt-1.5 text-muted-foreground text-xs">{note}</dd>
 		</div>
 	);
 }
@@ -92,13 +92,13 @@ export function HeroStats({
 				label="Guild score"
 				note={`Best ${counted} of ${memberCount} members`}
 			>
-				{formatNumber(standing?.score ?? 0)}
+				<Num value={standing?.score ?? 0} />
 			</Stat>
 			<Stat
 				label={me ? "Your points" : "Members"}
 				note={me ? myNote : "Read only"}
 			>
-				{formatNumber(me ? me.week.points : memberCount)}
+				<Num value={me ? me.week.points : memberCount} />
 			</Stat>
 			<Stat
 				label="Week ends in"

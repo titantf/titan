@@ -1,16 +1,11 @@
 import { plainText } from "@hype/contracts/colour-codes";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
+import { Credits } from "@/components/core/num";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
-import { ColouredText } from "@/components/name-tags/coloured-text";
-import { formatCredits } from "@/lib/format";
+import { ItemHover } from "@/components/items/preview/item-hover";
 import type { CasinoItem } from "./types";
 
-/** Small item thumbnail with a tooltip (quality, name, description, price). */
+/** Small item thumbnail that opens the item preview card (with its price). */
 export function ItemTile({
 	item,
 	size = "sm",
@@ -35,8 +30,8 @@ export function ItemTile({
 				size={80}
 			/>
 			{size === "md" ? (
-				<span className="bg-background/80 absolute inset-x-0 bottom-0 truncate px-1 text-center font-mono text-[10px] tabular-nums">
-					{formatCredits(item.price)}
+				<span className="absolute inset-x-0 bottom-0 truncate bg-background/80 px-1 text-center font-mono text-[10px] tabular-nums">
+					<Credits cents={item.price} />
 				</span>
 			) : null}
 		</>
@@ -44,40 +39,44 @@ export function ItemTile({
 	const classes = cn(
 		"item-frame relative shrink-0 overflow-hidden",
 		dims,
-		selected && "ring-foreground ring-2",
+		selected && "ring-2 ring-foreground",
 		onClick && "cursor-pointer",
 		className
 	);
+	// `item.id` is the staked copy, not the item definition, so the preview
+	// card shows the fields the casino sends (no catalog lookup).
 	return (
-		<Tooltip>
-			<TooltipTrigger
-				render={
-					onClick ? (
-						<button
-							className={classes}
-							onClick={onClick}
-							type="button"
-							{...itemFrame(item.quality)}
-						/>
-					) : (
-						<span className={classes} {...itemFrame(item.quality)} />
-					)
-				}
-			>
-				{content}
-			</TooltipTrigger>
-			<TooltipContent className="max-w-64">
-				<div className="space-y-1">
-					<p className="font-medium">
-						{item.quality} <ColouredText text={item.name} />
+		<ItemHover
+			item={{
+				description: item.description,
+				extra: (
+					<p className="tabular-nums">
+						<Credits cents={item.price} />
 					</p>
-					{item.description ? (
-						<p className="text-xs opacity-80">{item.description}</p>
-					) : null}
-					<p className="font-mono text-xs">{formatCredits(item.price)}</p>
-				</div>
-			</TooltipContent>
-		</Tooltip>
+				),
+				image: item.image,
+				name: item.name,
+				quality: item.quality,
+				type: item.type || null,
+			}}
+			label={`${item.quality} ${plainText(item.name)}`}
+			render={
+				onClick ? (
+					<button
+						className={classes}
+						onClick={onClick}
+						type="button"
+						{...itemFrame(item.quality)}
+					>
+						{content}
+					</button>
+				) : (
+					<span className={classes} {...itemFrame(item.quality)}>
+						{content}
+					</span>
+				)
+			}
+		/>
 	);
 }
 

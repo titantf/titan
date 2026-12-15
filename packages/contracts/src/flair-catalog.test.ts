@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import type { FlairItem } from "./flair-catalog";
+
 import {
 	CHRISTMAS_2026,
 	cleanLoadout,
@@ -10,6 +10,7 @@ import {
 	FLAIR_KINDS,
 	FLAIR_SHOP_CENTS,
 	FLAIR_SOURCE_KINDS,
+	type FlairItem,
 	findFlairItem,
 	flairOfKind,
 	flairOfSource,
@@ -27,16 +28,22 @@ import {
 	SOLD_FLAIR_KINDS,
 	seasonOpen,
 } from "./flair-catalog";
+import {
+	LEGEND_BANNER_IDS,
+	LEGEND_CREST_BANNER_ID,
+	LEGENDS_HUNT_EVENT,
+} from "./flair-legends";
 import { ITEM_QUALITIES } from "./items";
 
-const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"(?<spec>[^"]+)";/gmu;
-const FLAIR_FILE_RE = /^\.\/flair-[a-z-]+$/u;
+const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
+const FLAIR_FILE_RE = /^\.\/flair-[a-z-]+$/;
 
-/** Items on sale or earned by a goal: not a season item, a medal or a birthday hat. */
+/** Items on sale or earned by a goal: not a season or event item, a medal or a birthday hat. */
 const regular = (i: FlairItem) =>
 	!isSeasonFlair(i) &&
 	i.source.kind !== "legacy" &&
-	i.source.kind !== "birthday";
+	i.source.kind !== "birthday" &&
+	i.source.kind !== "event";
 
 describe("flair catalogue", () => {
 	test("ids are unique, short and found by id", () => {
@@ -48,13 +55,13 @@ describe("flair catalogue", () => {
 		expect(findFlairItem("nope")).toBeUndefined();
 	});
 
-	test("counts per kind (86 items to buy or earn, 1 season item, 2 medals, 5 birthday hats)", () => {
+	test("counts per kind (86 items to buy or earn, 1 season item, 8 event banners, 2 medals, 5 birthday hats)", () => {
 		const counts = Object.fromEntries(
 			FLAIR_KINDS.map((kind) => [kind, flairOfKind(kind).length])
 		);
 		expect(counts).toEqual({
 			backdrop: 19,
-			banner: 7,
+			banner: 15,
 			effect: 10,
 			frame: 6,
 			badge: 2,
@@ -62,7 +69,7 @@ describe("flair catalogue", () => {
 			nameStyle: 6,
 			nameplate: 6,
 		});
-		expect(FLAIR).toHaveLength(94);
+		expect(FLAIR).toHaveLength(102);
 		expect(FLAIR.filter(regular)).toHaveLength(86);
 	});
 
@@ -75,6 +82,7 @@ describe("flair catalogue", () => {
 			battlepass: 11,
 			birthday: 5,
 			contract: 9,
+			event: 8,
 			legacy: 2,
 			playtime: 9,
 			season: 1,
@@ -162,6 +170,20 @@ describe("flair catalogue", () => {
 		for (const i of FLAIR) {
 			expect(flairSourceShort(i.source)).not.toContain("—");
 			expect(flairSourceText(i.source)).not.toContain("—");
+		}
+	});
+
+	test("event items are not sold, carry their event and are listed to owners only", () => {
+		const events = flairOfSource("event");
+		expect(events.map((i) => i.id)).toEqual([
+			...LEGEND_BANNER_IDS,
+			LEGEND_CREST_BANNER_ID,
+		]);
+		for (const i of events) {
+			expect(i.source).toEqual({ kind: "event", label: LEGENDS_HUNT_EVENT });
+			expect(i.event).toBe(LEGENDS_HUNT_EVENT);
+			expect(flairPriceCents(i)).toBeNull();
+			expect(flairTradeable(i)).toBe(false);
 		}
 	});
 
@@ -298,7 +320,7 @@ describe("flair catalogue", () => {
 		}
 	});
 
-	test("the catalogue modules stay zod free (flair files and a type import of ./items only)", () => {
+	test("the catalogue modules stay zod free (flair files, ./number-format and a type import of ./items only)", () => {
 		const seen = new Set<string>();
 		const walk = (file: string) => {
 			if (seen.has(file)) {
@@ -311,6 +333,11 @@ describe("flair catalogue", () => {
 					expect(source).toContain(
 						'import type { ItemQuality } from "./items";'
 					);
+				} else if (spec === "./number-format") {
+					// The site-wide number rule: plain Intl, no imports of its own.
+					expect(
+						readFileSync(new URL("./number-format.ts", import.meta.url), "utf8")
+					).not.toMatch(IMPORT_RE);
 				} else {
 					expect(spec).toMatch(FLAIR_FILE_RE);
 					walk(`${spec}.ts`);
@@ -324,6 +351,7 @@ describe("flair catalogue", () => {
 			"./flair-items-avatar.ts",
 			"./flair-items-profile.ts",
 			"./flair-legacy.ts",
+			"./flair-legends.ts",
 			"./flair-source.ts",
 			"flair-catalog.ts",
 		]);

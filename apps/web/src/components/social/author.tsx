@@ -2,20 +2,21 @@ import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
-import Link from "next/link";
 
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { LevelNum } from "@/components/core/num";
 import type { FlairContext } from "@/components/flair/flair-model";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
 import { SantaHat } from "@/components/seasonal/santa-hat";
 import { profileHref as siteProfileHref } from "@/components/site/user-chip";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { smallAvatar } from "@/lib/avatar";
 import type { AuthorSummary, Badge as BadgeT } from "./types";
 
 /** Shared /u/<steamId> link; unknown authors (no SteamID) fall back to the directory. */
 export const profileHref = (steamId: string): Route =>
-	siteProfileHref(steamId) ?? ("/profiles" as Route);
+	((siteProfileHref(steamId) as string | null) ?? "/profiles") as Route;
 
 export function AuthorAvatar({
 	author,
@@ -37,7 +38,7 @@ export function AuthorAvatar({
 			steamId={author.steamId}
 		>
 			<Avatar
-				className={cn(author.plus && "ring-foreground/40 ring-1", className)}
+				className={cn(author.plus && "ring-1 ring-foreground/40", className)}
 				size={size}
 			>
 				<AvatarImage alt="" src={smallAvatar(author.avatar)} />
@@ -80,15 +81,14 @@ export function AuthorLine({
 		// line past its column instead of being cut with "…".
 		<span
 			className={cn(
-				"inline-flex max-w-full min-w-0 items-center gap-1.5",
+				"inline-flex min-w-0 max-w-full items-center gap-1.5",
 				className
 			)}
 		>
 			{author.steamId ? (
-				<Link
-					className="truncate text-sm font-medium hover:underline"
-					href={profileHref(author.steamId)}
-					prefetch={false}
+				<PlayerLink
+					className="truncate font-medium text-sm hover:underline"
+					steamId={author.steamId}
 				>
 					<PlayerName
 						birthday={author.birthday}
@@ -99,19 +99,19 @@ export function AuthorLine({
 					>
 						{author.name}
 					</PlayerName>
-				</Link>
+				</PlayerLink>
 			) : (
-				<span className="truncate text-sm font-medium">{author.name}</span>
+				<span className="truncate font-medium text-sm">{author.name}</span>
 			)}
 			<RoleBadge badge={author.badge} />
 			{showLevel ? (
 				<span
 					className={cn(
-						"text-muted-foreground shrink-0 text-xs tabular-nums",
+						"shrink-0 text-muted-foreground text-xs tabular-nums",
 						levelClassName
 					)}
 				>
-					Lv {author.level}
+					Lv <LevelNum value={author.level} />
 				</span>
 			) : null}
 		</span>

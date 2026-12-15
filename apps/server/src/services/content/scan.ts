@@ -4,8 +4,9 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
-import type { ContentFileInput } from "./manifest";
+
 import {
+	type ContentFileInput,
 	contentUrl,
 	isSafeContentPath,
 	sortFiles,
@@ -67,6 +68,10 @@ export interface ScanOptions {
 	concurrency?: number;
 	/** Sub-directories of `root` to include (e.g. `materials`, `models`). */
 	dirs: readonly string[];
+	/** Skip manifest paths matching this pattern. */
+	exclude?: RegExp;
+	/** Include only manifest paths matching this pattern. */
+	include?: RegExp;
 	root: string;
 }
 
@@ -81,7 +86,7 @@ export interface ScanResult {
 const DEFAULT_CONCURRENCY = 8;
 const MAX_CONCURRENCY = 32;
 
-const CONCURRENCY_RE = /^\d+$/u;
+const CONCURRENCY_RE = /^\d+$/;
 
 /** CLI `--concurrency`: an integer in 1..32, else an error (never NaN). */
 export function parseConcurrency(raw: string | undefined): number {
@@ -95,6 +100,24 @@ export function parseConcurrency(raw: string | undefined): number {
 		);
 	}
 	return value;
+}
+
+/** CLI `--include` / `--exclude`: compile a regex pattern, or undefined when omitted. */
+export function parseFilterPattern(
+	raw: string | undefined,
+	flag: string
+): RegExp | undefined {
+	if (raw === undefined) {
+		return undefined;
+	}
+	try {
+		return new RegExp(raw, "iu");
+	} catch (error) {
+		const detail = error instanceof Error ? error.message : String(error);
+		throw new Error(`Invalid ${flag} pattern "${raw}": ${detail}`, {
+			cause: error,
+		});
+	}
 }
 
 /** Hashing parallelism: an integer in 1..32 (anything else → default). */
@@ -116,6 +139,12 @@ export async function scanContent(options: ScanOptions): Promise<ScanResult> {
 			const path = toManifestPath(
 				relative(options.root, entry.path).split(sep).join("/")
 			);
+			if (options.include && !options.include.test(path)) {
+				continue;
+			}
+			if (options.exclude?.test(path)) {
+				continue;
+			}
 			if (entry.kind === "symlink") {
 				symlinks.push(path);
 			} else if (isSafeContentPath(path)) {

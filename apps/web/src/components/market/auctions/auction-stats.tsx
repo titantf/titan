@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits as CreditsAmount } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import { countLabel, formatCredits } from "@/lib/format";
+import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 
 import { percentChange } from "./price-history";
 import { TrendChip } from "./trend-chip";
@@ -19,9 +19,9 @@ function Stat({
 	note?: ReactNode;
 }) {
 	return (
-		<div className="bg-card rounded-xl px-4 py-3">
+		<div className="rounded-xl bg-card px-4 py-3">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
-			<dd className="mt-0.5 text-lg leading-tight font-semibold tabular-nums">
+			<dd className="mt-0.5 font-semibold text-lg tabular-nums leading-tight">
 				{value}
 			</dd>
 			{note ? <dd className="text-muted-foreground text-xs">{note}</dd> : null}
@@ -34,7 +34,7 @@ function Credits({ cents }: { cents: number }) {
 	return (
 		<span className="inline-flex items-center gap-1">
 			<CreditsIcon className="size-4.5" />
-			{formatCredits(cents)}
+			<CreditsAmount cents={cents} />
 		</span>
 	);
 }
@@ -61,7 +61,7 @@ export function AuctionStats({ auction }: { auction: Auction }) {
 						? countLabel(auction.bidderCount, "bidder")
 						: "Be the first"
 				}
-				value={auction.bidCount.toLocaleString("en-US")}
+				value={formatNumber(auction.bidCount)}
 			/>
 			<Stat
 				label="Against market median"

@@ -12,14 +12,14 @@ import {
 	expect,
 	test,
 } from "bun:test";
-import type {
-	DropsPage,
-	DropsSummary,
-	HistoryPlayer,
-	ItemHistory,
-	RecentHistory,
+import {
+	type DropsPage,
+	type DropsSummary,
+	type HistoryPlayer,
+	type ItemHistory,
+	PRIVATE_PLAYER_NAME,
+	type RecentHistory,
 } from "@hype/contracts/item-history";
-import { PRIVATE_PLAYER_NAME } from "@hype/contracts/item-history";
 
 import {
 	clearTestDatabase,
@@ -130,7 +130,6 @@ async function setUp(setting: Setting) {
 }
 
 for (const setting of ["privateInventory", "privateProfile"] as const) {
-	// biome-ignore lint/suspicious/noLoopFunc: the tests read the users and serials the beforeAll hook creates
 	describe(`a player with ${setting}`, () => {
 		beforeEach(() => setUp(setting), 60_000);
 
@@ -164,8 +163,18 @@ for (const setting of ["privateInventory", "privateProfile"] as const) {
 			masked(traded?.from);
 			named(traded?.to, pub);
 			masked(body.events.find((e) => e.event === "created")?.to);
+			// The owners list: the new owner since the trade, then the past
+			// owner (masked) from the unbox until the trade.
+			const [now, before] = body.owners;
+			expect(body.owners).toHaveLength(2);
+			named(now?.player, pub);
+			expect(now).toMatchObject({ how: "traded", until: null });
+			masked(before?.player);
+			expect(before).toMatchObject({ how: "created", until: now?.from });
+			expect(JSON.stringify(body.owners)).not.toContain(hidden.name);
 			const own = await get<ItemHistory>(path, hidden);
 			named(own.body.events.find((e) => e.event === "traded")?.from, hidden);
+			named(own.body.owners[1]?.player, hidden);
 			const mod = await get<ItemHistory>(path, staff);
 			named(mod.body.events.find((e) => e.event === "traded")?.from, hidden);
 		});
@@ -185,7 +194,6 @@ for (const setting of ["privateInventory", "privateProfile"] as const) {
 					viewer
 				);
 				expect(status).toBe(200);
-				// biome-ignore lint/suspicious/noLoopFunc: find runs synchronously; tradedSerial is set once in beforeAll
 				const traded = body.items.find((m) => m.serial === tradedSerial);
 				masked(traded?.from);
 				named(traded?.to, pub);

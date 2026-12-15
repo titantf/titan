@@ -14,10 +14,8 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-
+import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { api } from "@/lib/api-client";
-
-import { MarkdownEditor } from "./markdown-editor";
 import { useSubmit } from "./use-submit";
 
 /**

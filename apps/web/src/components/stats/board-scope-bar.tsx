@@ -14,8 +14,13 @@ import type { ReactNode } from "react";
 import { docsUrl } from "@/components/core/docs-link";
 import { apiGetPublic } from "@/lib/api";
 import { countLabel } from "@/lib/format";
-import type { CountryOption } from "./board-scope";
-import { boardHref, REGION_RULE, scopeName } from "./board-scope";
+
+import {
+	boardHref,
+	type CountryOption,
+	REGION_RULE,
+	scopeName,
+} from "./board-scope";
 import { CountryPicker } from "./country-picker";
 
 /** Regions that always have a chip (where the game servers are busiest). */
@@ -139,15 +144,15 @@ export function ScopeBarView({
 					selected={activeCountry}
 				/>
 			</nav>
-			<p className="text-muted-foreground max-w-prose text-[13px]">
-				<span className="text-foreground font-medium">
+			<p className="max-w-prose text-[13px] text-muted-foreground">
+				<span className="font-medium text-foreground">
 					{scopeName(scope)}: {countLabel(scope.players, "player")}.
 				</span>{" "}
 				{scope.kind === "country" && scope.region ? (
 					<>
 						Part of{" "}
 						<Link
-							className="text-foreground font-medium underline underline-offset-2"
+							className="font-medium text-foreground underline underline-offset-2"
 							href={href({ region: scope.region.id }) as Route}
 						>
 							{scope.region.name}
@@ -156,12 +161,12 @@ export function ScopeBarView({
 					</>
 				) : null}
 				{REGION_RULE}{" "}
-				<a
+				<Link
 					className="underline underline-offset-2"
-					href={docsUrl("community/leaderboards")}
+					href={docsUrl("community/leaderboards") as Route}
 				>
 					How regions work
-				</a>
+				</Link>
 			</p>
 		</div>
 	);

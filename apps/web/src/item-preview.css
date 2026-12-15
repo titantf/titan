@@ -1,0 +1,258 @@
+/*
+ * The item preview (components/items/preview): TF2's in-game item tooltip,
+ * the sound player and the chat box mock. These boxes are drawn like the
+ * game, in both site themes, so they keep the game's dark panel and its
+ * colours. TF2 Secondary (already in the repo for the update page) is used
+ * only inside them. Imported by index.css.
+ */
+
+@font-face {
+	font-display: swap;
+	font-family: "TF2 Secondary";
+	src: url("/update/tf2-secondary.ttf") format("truetype");
+}
+
+@layer components {
+	/* --------------------------------- card -------------------------------- */
+
+	.item-tip-popup {
+		width: 296px;
+		max-width: calc(100vw - 16px);
+		outline: none;
+		transform-origin: var(--transform-origin);
+		transition:
+			opacity 140ms ease-out,
+			transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+	}
+	.item-tip-popup[data-starting-style],
+	.item-tip-popup[data-ending-style] {
+		opacity: 0;
+		transform: scale(0.96);
+	}
+
+	.item-tip {
+		--tip-bg: rgb(36 32 28 / 0.97);
+		--tip-text: #ebe2ca;
+		--tip-muted: #a49a8a;
+		padding: 12px 14px 14px;
+		font-family: "TF2 Secondary", var(--font-hanken), sans-serif;
+		color: var(--tip-text);
+		text-align: center;
+		background:
+			radial-gradient(
+				90% 70% at 50% 0%,
+				color-mix(in srgb, var(--q) 22%, transparent),
+				transparent 70%
+			),
+			var(--tip-bg);
+		border: 1px solid color-mix(in srgb, var(--q) 55%, rgb(0 0 0 / 0.4));
+		border-radius: 6px;
+		box-shadow:
+			0 18px 40px -12px rgb(0 0 0 / 0.7),
+			0 2px 6px rgb(0 0 0 / 0.5);
+	}
+
+	.item-tip-art {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 132px;
+		height: 132px;
+		margin: 0 auto 6px;
+	}
+	.item-tip-art img,
+	.item-tip-art > span {
+		filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.55));
+	}
+
+	.item-tip-name {
+		font-size: 19px;
+		line-height: 1.15;
+		letter-spacing: 0.01em;
+		text-wrap: balance;
+	}
+
+	.item-tip-kind {
+		margin-top: 3px;
+		font-size: 13px;
+		color: var(--tip-muted);
+	}
+
+	.item-tip-lines {
+		display: grid;
+		gap: 3px;
+		margin-top: 9px;
+		font-size: 13px;
+		line-height: 1.3;
+	}
+	.item-tip-lines li {
+		display: inline-flex;
+		gap: 6px;
+		align-items: baseline;
+		justify-content: center;
+		text-wrap: balance;
+	}
+	.item-tip-lines li[data-tone="positive"] {
+		color: #99ccff;
+	}
+	.item-tip-lines li[data-tone="negative"] {
+		color: #ff4040;
+	}
+	.item-tip-lines li[data-tone="neutral"] {
+		color: var(--tip-text);
+	}
+	.item-tip-swatch {
+		display: inline-block;
+		flex: none;
+		width: 10px;
+		height: 10px;
+		border-radius: 3px;
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25);
+		transform: translateY(1px);
+	}
+
+	.item-tip-hex {
+		font-family: var(--font-hanken), sans-serif;
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.item-tip-desc {
+		margin-top: 9px;
+		font-size: 13px;
+		line-height: 1.35;
+		color: var(--tip-text);
+		white-space: pre-line;
+		opacity: 0.85;
+	}
+
+	.item-tip-extra {
+		margin-top: 9px;
+		font-family: var(--font-hanken), sans-serif;
+		font-size: 12px;
+		color: var(--tip-muted);
+	}
+
+	.item-tip-game {
+		margin-top: 12px;
+		text-align: left;
+	}
+
+	/* -------------------------------- sound -------------------------------- */
+
+	.item-sound {
+		padding: 8px 10px;
+		font-family: "TF2 Secondary", var(--font-hanken), sans-serif;
+		color: #ebe2ca;
+		background: rgb(0 0 0 / 0.35);
+		border-radius: 6px;
+	}
+	.item-sound-button {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		color: #ebe2ca;
+		background: #776b5f;
+		border-radius: 4px;
+		transition: background-color 120ms;
+	}
+	.item-sound-button:hover {
+		background: #8c7f71;
+	}
+	.item-sound[data-playing] .item-sound-button {
+		background: #b8383b;
+	}
+	.item-sound-button:focus-visible {
+		outline: 2px solid #99ccff;
+		outline-offset: 2px;
+	}
+	.item-sound-button:disabled {
+		opacity: 0.5;
+	}
+	.item-sound-wave {
+		display: flex;
+		flex: 1;
+		gap: 1.5px;
+		align-items: center;
+		min-width: 0;
+		height: 28px;
+	}
+	.item-sound-wave > span {
+		flex: 1;
+		min-height: 2px;
+		background: rgb(235 226 202 / 0.32);
+		border-radius: 1px;
+		transition: height 300ms ease-out;
+	}
+	.item-sound-time {
+		flex: none;
+		min-width: 3.2em;
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+		color: #a49a8a;
+		text-align: right;
+	}
+
+	/* ------------------------------ chat box ------------------------------- */
+
+	.item-chat {
+		font-family: "TF2 Secondary", var(--font-hanken), sans-serif;
+		color: #ebe2ca;
+	}
+	.item-chat-label {
+		display: flex;
+		justify-content: space-between;
+		margin-bottom: 5px;
+		font-size: 11px;
+		color: #a49a8a;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	/* A dim map behind the see-through box, so it reads as the game's HUD. */
+	.item-chat-box {
+		display: grid;
+		gap: 2px;
+		padding: 8px 10px;
+		background:
+			linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.5)) padding-box,
+			linear-gradient(160deg, #4b5a5e 0%, #6b5844 55%, #3d3026 100%);
+		border-radius: 4px;
+	}
+	.item-chat-line {
+		font-family: Verdana, "TF2 Secondary", sans-serif;
+		font-size: 12px;
+		font-weight: 700;
+		line-height: 1.35;
+		overflow-wrap: anywhere;
+		text-shadow: 1px 1px 0 rgb(0 0 0 / 0.85);
+	}
+	.item-chat-note {
+		margin-top: 5px;
+		font-size: 12px;
+		color: #a49a8a;
+	}
+
+	/* ------------------------------ triggers ------------------------------- */
+
+	/* A long press opens the card: no text selection or image callout. */
+	[data-item-hover] {
+		-webkit-touch-callout: none;
+		user-select: none;
+	}
+	span[data-item-hover][tabindex]:focus-visible,
+	img[data-item-hover][tabindex]:focus-visible {
+		outline: 2px solid var(--ring, #99ccff);
+		outline-offset: 2px;
+		border-radius: 6px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.item-tip-popup,
+		.item-sound-wave > span {
+			transition: none;
+		}
+	}
+}

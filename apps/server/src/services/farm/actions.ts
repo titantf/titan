@@ -1,11 +1,12 @@
 // Plant, water, check in and buy seeds: the rules applied to one plot inside
 // the caller's transaction (the website's `withTransaction` or a game event's
 // session). The server's clock only; nothing from the client but the choice.
-import type { FarmCropId, FarmWaterAmount } from "@hype/contracts/farm-catalog";
 import {
 	addBonusDrips,
 	dripsAt,
 	FARM_RULES,
+	type FarmCropId,
+	type FarmWaterAmount,
 	farmCrop,
 	farmDay,
 	spendDrips,
@@ -16,8 +17,15 @@ import { applyDeltas } from "@hype/db/lib/wallet";
 
 import type { FarmCtx } from "./context";
 import { FARM_ERRORS } from "./errors";
-import type { ObjectId, Plot } from "./plot";
-import { clockFields, clockOf, loadPlot, savePlot, seedCount } from "./plot";
+import {
+	clockFields,
+	clockOf,
+	loadPlot,
+	type ObjectId,
+	type Plot,
+	savePlot,
+	seedCount,
+} from "./plot";
 import { rollSeed } from "./rolls";
 import { isRipe } from "./state";
 

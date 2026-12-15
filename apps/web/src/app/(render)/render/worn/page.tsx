@@ -11,8 +11,7 @@ import {
 	sampleLook,
 } from "@/components/worn-look/sample-looks";
 import { WornRender } from "@/components/worn-look/worn-render";
-import type { TfClass } from "@/lib/class-avatar";
-import { TF_CLASSES } from "@/lib/class-avatar";
+import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
 
 export const metadata: Metadata = {
 	robots: { follow: false, index: false },

@@ -1,6 +1,8 @@
 // Job status for GET /api/jobs, /healthz (`jobs.overdue`) and /metrics:
 // the last run of every registered job (JobRun) and its delayed queue rows.
+
 import { JobRunModel } from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
 import { Cron } from "croner";
 
 import { queueSummaries } from "./queue/store";
@@ -53,8 +55,6 @@ export interface JobStatus {
 	schedule: string;
 }
 
-const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
-
 /**
  * Status of every registered job. Overdue detection covers jobs that ran at
  * least once (a JobRun exists): a scheduler that stopped (JOBS_ENABLED=false
@@ -89,7 +89,7 @@ export async function jobStatuses(now = new Date()): Promise<JobStatus[]> {
 			overdue,
 			queue: queued
 				? {
-						nextRunAt: iso(queued.nextRunAt),
+						nextRunAt: isoOrNull(queued.nextRunAt),
 						pending: queued.pending,
 						retrying: queued.retrying,
 					}
@@ -98,10 +98,10 @@ export async function jobStatuses(now = new Date()): Promise<JobStatus[]> {
 				? {
 						lastDurationMs: run.lastDurationMs ?? null,
 						lastError: run.lastError ?? null,
-						lastFinishedAt: iso(run.lastFinishedAt),
-						lastRunAt: iso(run.lastRunAt),
+						lastFinishedAt: isoOrNull(run.lastFinishedAt),
+						lastRunAt: isoOrNull(run.lastRunAt),
 						lastStatus: run.lastStatus ?? null,
-						lastSuccessAt: iso(run.lastSuccessAt),
+						lastSuccessAt: isoOrNull(run.lastSuccessAt),
 						runCount: run.runCount ?? 0,
 						running:
 							run.lastStatus === "running" &&

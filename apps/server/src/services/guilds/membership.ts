@@ -1,36 +1,35 @@
-// Guild mutations by players: create, settings, join / request, invites,
-// and answering join requests. Ranks, kick, leave and disband are in
-// ./ranks. Every rank check goes through ./guards (see the permission model
-// there).
+// Guild mutations by players: create, settings, join / request, and
+// answering join requests. Invites are in ./invites; ranks, kick, leave and
+// disband in ./ranks. Every rank check goes through ./guards (see the
+// permission model there).
 
 import type {
 	CreateGuildInput,
 	GuildJoinResult,
 	UpdateGuildInput,
 } from "@hype/contracts/guilds";
-import {
-	GUILD_MAX_OPEN_INVITES,
-	GUILD_MAX_OPEN_REQUESTS,
-} from "@hype/contracts/guilds-limits";
+import { GUILD_MAX_OPEN_REQUESTS } from "@hype/contracts/guilds-limits";
 import {
 	GuildMemberModel,
 	GuildModel,
 	GuildPendingModel,
 	mongoose,
-	ProfileModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { clearCache } from "../stats/cache";
 import type { GuildLean, PendingLean } from "./dto";
 import { alreadyInGuild, GuildError, guildChanged } from "./errors";
-import type { GuildActor, ObjectId, Session } from "./guards";
 import {
 	addMember,
+	type GuildActor,
+	guildKeys,
 	loadGuildByTag,
 	mapDuplicate,
+	nameClash,
 	nameTaken,
 	notifyAll,
+	type ObjectId,
 	officerIds,
 	oid,
 	openPending,
@@ -38,8 +37,11 @@ import {
 	PENDING_MS,
 	requireFreeSeat,
 	requireRank,
+	type Session,
+	tagClash,
 	tagTaken,
 } from "./guards";
+import { recordDecline } from "./invites";
 import { afterMembershipChange, GUILD_LIST_CACHE } from "./stats";
 
 export type { GuildActor } from "./guards";
@@ -55,7 +57,7 @@ export async function createGuild(
 	actor: GuildActor,
 	input: CreateInput
 ): Promise<GuildLean> {
-	const nameKey = input.name.toLowerCase();
+	const { nameKey = "", nameLookKey = "", tagLookKey = "" } = guildKeys(input);
 	let created: GuildLean;
 	try {
 		created = await withTransaction(async (session) => {
@@ -66,10 +68,19 @@ export async function createGuild(
 			) {
 				throw alreadyInGuild();
 			}
-			if (await GuildModel.exists({ tag: input.tag }).session(session)) {
+			// Look-alikes count as taken: "T0P" when "TOP" exists, "Bl1nd" for "Blind".
+			if (
+				await GuildModel.exists(tagClash(input.tag, tagLookKey)).session(
+					session
+				)
+			) {
 				throw tagTaken();
 			}
-			if (await GuildModel.exists({ nameKey }).session(session)) {
+			if (
+				await GuildModel.exists(nameClash(nameKey, nameLookKey)).session(
+					session
+				)
+			) {
 				throw nameTaken();
 			}
 			const [doc] = await GuildModel.create(
@@ -82,8 +93,10 @@ export async function createGuild(
 						memberCount: 0,
 						name: input.name,
 						nameKey,
+						nameLookKey,
 						ownerId: oid(actor.id),
 						tag: input.tag,
+						tagLookKey,
 					},
 				],
 				opts(session)
@@ -245,164 +258,23 @@ export async function joinGuild(
 	return { status: result.status };
 }
 
-/** The actor withdraws their own request or declines their own invite. */
+/**
+ * The actor withdraws their own request or declines their own invite. A
+ * declined invite starts the re-invite cooldown of that guild.
+ */
 export async function dropOwnPending(
 	actor: GuildActor,
 	tag: string
 ): Promise<void> {
 	const guild = await loadGuildByTag(tag);
-	await GuildPendingModel.deleteOne({
-		guildId: guild._id,
-		userId: oid(actor.id),
-	});
-}
-
-/* --------------------------------- invites -------------------------------- */
-
-/** The player to invite: must exist, not be the actor, and be in no guild. */
-async function findInvitee(
-	steamId: string,
-	actor: GuildActor,
-	session: Session
-): Promise<{ steamId: string; userId: ObjectId }> {
-	const target = await ProfileModel.findOne(
-		{ steamId },
-		"userId steamId",
-		opts(session)
-	).lean<{ steamId: string; userId: ObjectId }>();
-	if (!target) {
-		throw new GuildError(
-			404,
-			"PLAYER_NOT_FOUND",
-			"No player with that SteamID."
-		);
-	}
-	if (String(target.userId) === actor.id) {
-		throw new GuildError(
-			400,
-			"CANNOT_INVITE_SELF",
-			"You are already in this guild."
-		);
-	}
-	if (
-		await GuildMemberModel.exists({ userId: target.userId }).session(session)
-	) {
-		throw new GuildError(
-			409,
-			"PLAYER_IN_GUILD",
-			"That player is already in a guild."
-		);
-	}
-	return target;
-}
-
-/**
- * Officer or owner invites a player by SteamID64. If that player already
- * asked to join, the invite accepts the request instead.
- */
-export async function invitePlayer(
-	actor: GuildActor,
-	tag: string,
-	steamId: string
-): Promise<{ status: "invited" | "joined" }> {
-	const now = new Date();
-	const result = await withTransaction(async (session) => {
-		const guild = await loadGuildByTag(tag, session);
-		await requireRank(guild, actor.id, "invite", session);
-		const target = await findInvitee(steamId, actor, session);
-		requireFreeSeat(guild);
-		const pending = await GuildPendingModel.findOne(
-			{ guildId: guild._id, userId: target.userId, ...openPending(now) },
-			"kind",
-			opts(session)
-		).lean<{ kind: string }>();
-		if (pending?.kind === "request") {
-			await addMember(
-				guild,
-				{ id: target.userId, steamId: target.steamId },
-				"member",
-				session
-			);
-			await notifyAll(
-				[
-					{
-						message: `Your request to join [${guild.tag}] ${guild.name} was accepted.`,
-						recipientId: target.userId,
-						senderId: actor.id,
-						tag: guild.tag,
-						title: "Welcome to the guild",
-						type: "guild.request.accepted",
-					},
-				],
-				session
-			);
-			return { guild, status: "joined" as const };
-		}
-		if (!pending) {
-			const open = await GuildPendingModel.countDocuments(
-				{ guildId: guild._id, kind: "invite", ...openPending(now) },
-				opts(session)
-			);
-			if (open >= GUILD_MAX_OPEN_INVITES) {
-				throw new GuildError(
-					409,
-					"GUILD_INVITE_LIMIT",
-					`This guild already has ${GUILD_MAX_OPEN_INVITES} open invites.`
-				);
-			}
-		}
-		await GuildPendingModel.updateOne(
-			{ guildId: guild._id, userId: target.userId },
-			{
-				$set: {
-					byId: oid(actor.id),
-					expiresAt: new Date(now.getTime() + PENDING_MS),
-					kind: "invite",
-					steamId: target.steamId,
-				},
-			},
-			{ session, upsert: true }
-		);
-		// A repeated invite refreshes the expiry without a second notification.
-		if (!pending) {
-			await notifyAll(
-				[
-					{
-						message: `${actor.name} invited you to join [${guild.tag}] ${guild.name}.`,
-						recipientId: target.userId,
-						senderId: actor.id,
-						tag: guild.tag,
-						title: "Guild invite",
-						type: "guild.invite",
-					},
-				],
-				session
-			);
-		}
-		return { guild, status: "invited" as const };
-	});
-	if (result.status === "joined") {
-		await afterMembershipChange(result.guild._id);
-	}
-	return { status: result.status };
-}
-
-/** Officer or owner withdraws an invite. */
-export async function revokeInvite(
-	actor: GuildActor,
-	tag: string,
-	userId: string
-): Promise<void> {
 	await withTransaction(async (session) => {
-		const guild = await loadGuildByTag(tag, session);
-		await requireRank(guild, actor.id, "invite", session);
-		if (!mongoose.isObjectIdOrHexString(userId)) {
-			return;
+		const dropped = await GuildPendingModel.findOneAndDelete(
+			{ guildId: guild._id, userId: oid(actor.id) },
+			{ projection: { kind: 1 }, session }
+		).lean<{ kind: string }>();
+		if (dropped?.kind === "invite") {
+			await recordDecline(guild, actor.id, new Date(), session);
 		}
-		await GuildPendingModel.deleteOne(
-			{ guildId: guild._id, kind: "invite", userId: oid(userId) },
-			opts(session)
-		);
 	});
 }
 

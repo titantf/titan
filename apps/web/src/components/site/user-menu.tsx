@@ -29,19 +29,15 @@ import {
 	ChevronRightIcon,
 	EllipsisIcon,
 	LogOutIcon,
-	MonitorIcon,
-	MoonIcon,
 	ShieldIcon,
-	SunIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
-import type { ReactElement, ReactNode } from "react";
-import { useState } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
-import { LevelBadge } from "@/components/progression/level-badge";
+import { LevelNum } from "@/components/core/num";
+import { PlayerLevels } from "@/components/progression/player-levels";
 import { SantaHat } from "@/components/seasonal/santa-hat";
 import { useLook } from "@/hooks/use-look";
 import { ACCENTS, parseAccent } from "@/lib/accent";
@@ -56,13 +52,9 @@ import {
 } from "./account-links";
 import { BalanceTiles } from "./balances";
 import { useSetAccent } from "./look-sync";
+import { RAIL_MENU, useRailAnchor } from "./nav-row";
+import { ThemePill, ThemeSubmenu } from "./theme-options";
 import { profileHref } from "./user-chip";
-
-const THEMES = [
-	{ icon: SunIcon, id: "light", name: "Light" },
-	{ icon: MoonIcon, id: "dark", name: "Dark" },
-	{ icon: MonitorIcon, id: "system", name: "System" },
-] as const;
 
 /** A gap between the menu's groups: space, not a rule. */
 const GAP = "mx-2 my-1 bg-transparent";
@@ -93,23 +85,39 @@ function AccountAvatar({ className, me }: { className: string; me: Me }) {
 	);
 }
 
-/** Name, then level badge, level and Titan+. */
-function Identity({ me }: { me: Me }) {
+/**
+ * Name, Titan+ and "Profile" on one baseline. The name gives way (truncates)
+ * first; the badge and the link never wrap or shrink. The levels sit in a row
+ * of their own (`Levels`).
+ */
+function Identity({ chevron, me }: { chevron: string; me: Me }) {
 	return (
-		<span className="flex min-w-0 flex-1 flex-col text-left">
-			<span className="text-foreground truncate text-base leading-5 font-bold">
+		<span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-left">
+			<span className="min-w-0 truncate font-bold text-base text-foreground leading-5">
 				{me.user.name}
 			</span>
-			<span className="text-muted-foreground mt-1 flex items-center gap-1.5 text-xs">
-				<LevelBadge kind="career" level={me.level} size={18} />
-				<span className="font-mono">Level {me.level}</span>
-				{me.plus ? (
-					<span className="bg-brand/15 text-brand rounded-full px-1.5 py-px text-[11px] font-semibold">
-						Titan+
-					</span>
-				) : null}
+			{me.plus ? (
+				<span className="shrink-0 whitespace-nowrap rounded-full bg-brand/15 px-1.5 py-px font-semibold text-[11px] text-brand leading-4">
+					Titan+
+				</span>
+			) : null}
+			<span className="ml-auto flex shrink-0 items-center gap-0.5 self-center whitespace-nowrap pl-1 text-muted-foreground text-xs">
+				Profile
+				<ChevronRightIcon aria-hidden="true" className={chevron} />
 			</span>
 		</span>
+	);
+}
+
+/** Every level of the account (career, season, collectors), as chips. */
+function Levels({ className, me }: { className: string; me: Me }) {
+	return (
+		<PlayerLevels
+			career={me.level}
+			className={className}
+			onMuted
+			steamId={me.user.steamId}
+		/>
 	);
 }
 
@@ -122,6 +130,8 @@ export function UserMenu({
 	variant?: "icon" | "row";
 }) {
 	const { isMobile } = useSidebar();
+	const rail = useRailAnchor<HTMLButtonElement>();
+	const row = variant === "row" && !isMobile;
 	const trigger = (
 		<Button
 			aria-label="Account"
@@ -130,6 +140,8 @@ export function UserMenu({
 					? "h-12 w-full justify-start gap-0 rounded-full p-0"
 					: "rounded-full"
 			}
+			data-rail-menu={row ? "" : undefined}
+			ref={row ? rail.ref : undefined}
 			size={variant === "row" ? "default" : "icon-sm"}
 			variant="ghost"
 		/>
@@ -153,15 +165,15 @@ export function UserMenu({
 			{variant === "row" ? (
 				<>
 					<span className="rail-label min-w-0 flex-1 pl-1 text-left">
-						<span className="block truncate text-sm leading-5 font-bold">
+						<span className="block truncate font-bold text-sm leading-5">
 							{me.user.name}
 						</span>
-						<span className="text-muted-foreground block truncate text-xs font-normal">
-							Level {me.level}
+						<span className="block truncate font-normal text-muted-foreground text-xs">
+							Level <LevelNum value={me.level} />
 							{me.plus ? " · Titan+" : ""}
 						</span>
 					</span>
-					<EllipsisIcon className="rail-label text-muted-foreground mr-3.5" />
+					<EllipsisIcon className="rail-label mr-3.5 text-muted-foreground" />
 				</>
 			) : null}
 		</>
@@ -169,7 +181,12 @@ export function UserMenu({
 	return isMobile ? (
 		<AccountSheet face={face} me={me} trigger={trigger} />
 	) : (
-		<AccountDropdown face={face} me={me} trigger={trigger} variant={variant} />
+		<AccountDropdown
+			anchor={row ? rail.anchor : undefined}
+			face={face}
+			me={me}
+			trigger={trigger}
+		/>
 	);
 }
 
@@ -181,38 +198,37 @@ interface MenuProps {
 
 /** Desktop: a dropdown, its pages in submenus. */
 function AccountDropdown({
+	anchor,
 	face,
 	me,
 	trigger,
-	variant,
-}: MenuProps & { variant: "icon" | "row" }) {
+}: MenuProps & {
+	/** The rail's account row: open beside the closed rail (`useRailAnchor`). */
+	anchor?: ReturnType<typeof useRailAnchor>["anchor"];
+}) {
 	const router = useRouter();
-	const { setTheme, theme } = useTheme();
 	const { look } = useLook();
 	const { setAccent } = useSetAccent();
-	const profileLink = profileHref(me.user.steamId) ?? ("/profiles/me" as Route);
+	const profileLink = ((profileHref(me.user.steamId) as string | null) ??
+		"/profiles/me") as Route;
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger render={trigger}>{face}</DropdownMenuTrigger>
 			<DropdownMenuContent
-				align={variant === "row" ? "start" : "end"}
+				{...(anchor ? { ...RAIL_MENU, anchor } : { align: "end" as const })}
 				className="w-72 p-1.5"
-				side={variant === "row" ? "top" : "bottom"}
 			>
 				{/* Who you are and what you hold. The row opens the profile. */}
-				<div className="bg-muted rounded-xl p-1.5">
+				<div className="rounded-xl bg-muted p-1.5">
 					<DropdownMenuItem
 						className="gap-3 rounded-lg p-1.5"
 						onClick={() => router.push(profileLink)}
 					>
 						<AccountAvatar className="size-11" me={me} />
-						<Identity me={me} />
-						<span className="text-muted-foreground flex items-center gap-0.5 text-xs">
-							Profile
-							<ChevronRightIcon aria-hidden="true" className="size-3.5" />
-						</span>
+						<Identity chevron="size-3.5" me={me} />
 					</DropdownMenuItem>
-					<BalanceTiles balances={me.balances} className="mt-1" />
+					<Levels className="mt-1 px-1.5" me={me} />
+					<BalanceTiles balances={me.balances} className="mt-2" />
 				</div>
 				<DropdownMenuSeparator className={GAP} />
 				<DropdownMenuGroup>
@@ -231,41 +247,24 @@ function AccountDropdown({
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator className={GAP} />
 				<DropdownMenuGroup>
+					<AccountSubmenus
+						only={["community", "compete", "shop"]}
+						viewer={me.user}
+					/>
+				</DropdownMenuGroup>
+				<DropdownMenuSeparator className={GAP} />
+				<DropdownMenuGroup>
 					<AccountSubmenus only={["help", "titan", "legal"]} viewer={me.user} />
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator className={GAP} />
 				<DropdownMenuGroup>
-					<DropdownMenuSub>
-						<DropdownMenuSubTrigger className={MENU_ROW}>
-							<span className={MENU_TILE}>
-								<SunIcon />
-							</span>
-							Theme
-						</DropdownMenuSubTrigger>
-						<DropdownMenuSubContent className="w-44 p-1.5" sideOffset={6}>
-							<DropdownMenuRadioGroup
-								onValueChange={(value) => setTheme(String(value))}
-								value={theme ?? "system"}
-							>
-								{THEMES.map((option) => (
-									<DropdownMenuRadioItem
-										className="[&_svg]:text-muted-foreground gap-2.5 rounded-lg py-1.5"
-										key={option.id}
-										value={option.id}
-									>
-										<option.icon />
-										{option.name}
-									</DropdownMenuRadioItem>
-								))}
-							</DropdownMenuRadioGroup>
-						</DropdownMenuSubContent>
-					</DropdownMenuSub>
+					<ThemeSubmenu rowClassName={MENU_ROW} tileClassName={MENU_TILE} />
 					<DropdownMenuSub>
 						<DropdownMenuSubTrigger className={MENU_ROW}>
 							<span className={MENU_TILE}>
 								<span
 									aria-hidden="true"
-									className="bg-brand size-3.5 rounded-full"
+									className="size-3.5 rounded-full bg-brand"
 								/>
 							</span>
 							Accent colour
@@ -319,33 +318,29 @@ const SHEET_ROW =
 function AccountSheet({ face, me, trigger }: MenuProps) {
 	const [open, setOpen] = useState(false);
 	const close = () => setOpen(false);
-	const { setTheme, theme } = useTheme();
 	const { look } = useLook();
 	const { setAccent } = useSetAccent();
-	const profileLink = profileHref(me.user.steamId) ?? ("/profiles/me" as Route);
-	const current = theme ?? "system";
+	const profileLink = ((profileHref(me.user.steamId) as string | null) ??
+		"/profiles/me") as Route;
 	return (
 		<Dialog onOpenChange={setOpen} open={open}>
 			<DialogTrigger render={trigger}>{face}</DialogTrigger>
 			<DialogContent className="gap-2.5 px-3 pt-5" showCloseButton={false}>
 				<DialogTitle className="sr-only">Account</DialogTitle>
-				<div className="bg-muted rounded-2xl p-2">
+				<div className="rounded-2xl bg-muted p-2">
 					<Link
-						className="hover:bg-foreground/[0.05] focus-visible:ring-ring active:bg-foreground/[0.08] flex items-center gap-3 rounded-xl p-1.5 outline-none focus-visible:ring-2"
+						className="flex items-center gap-3 rounded-xl p-1.5 outline-none hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/[0.08]"
 						href={profileLink}
 						onClick={close}
 					>
 						<AccountAvatar className="size-12" me={me} />
-						<Identity me={me} />
-						<span className="text-muted-foreground flex items-center gap-0.5 text-xs">
-							Profile
-							<ChevronRightIcon aria-hidden="true" className="size-4" />
-						</span>
+						<Identity chevron="size-4" me={me} />
 					</Link>
-					<BalanceTiles balances={me.balances} className="mt-1.5" />
+					<Levels className="mt-1.5 px-1.5" me={me} />
+					<BalanceTiles balances={me.balances} className="mt-2" />
 				</div>
 				{hasRole(me.user.role, "mod") ? (
-					<div className="bg-muted/70 rounded-2xl p-1">
+					<div className="rounded-2xl bg-muted/70 p-1">
 						<Link className={SHEET_ROW} href="/admin" onClick={close}>
 							<span className={MENU_TILE}>
 								<ShieldIcon />
@@ -355,36 +350,20 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 					</div>
 				) : null}
 				<AccountSections onNavigate={close} viewer={me.user} />
-				<div className="bg-muted/70 flex flex-col gap-2.5 rounded-2xl p-2.5">
+				<div className="flex flex-col gap-2.5 rounded-2xl bg-muted/70 p-2.5">
 					<div className="flex items-center justify-between gap-2">
-						<span className="text-sm font-medium">Theme</span>
-						<div className="bg-background/70 dark:bg-background/45 flex rounded-full p-0.5">
-							{THEMES.map((option) => (
-								<button
-									aria-label={option.name}
-									aria-pressed={current === option.id}
-									className={cn(
-										"text-muted-foreground focus-visible:ring-ring grid h-8 w-10 place-items-center rounded-full outline-none focus-visible:ring-2 [&_svg]:size-4",
-										current === option.id && "bg-foreground text-background"
-									)}
-									key={option.id}
-									onClick={() => setTheme(option.id)}
-									type="button"
-								>
-									<option.icon aria-hidden="true" />
-								</button>
-							))}
-						</div>
+						<span className="font-medium text-sm">Theme</span>
+						<ThemePill />
 					</div>
 					<div className="flex flex-col gap-2">
-						<span className="text-sm font-medium">Accent colour</span>
+						<span className="font-medium text-sm">Accent colour</span>
 						<div className="grid grid-cols-6 justify-items-center gap-y-2">
 							{ACCENTS.map((option) => (
 								<button
 									aria-label={option.name}
 									aria-pressed={look.accent === option.id}
 									className={cn(
-										"focus-visible:ring-ring focus-visible:ring-offset-muted grid size-9 place-items-center rounded-full text-white outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+										"grid size-9 place-items-center rounded-full text-white outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted",
 										option.swatch
 									)}
 									key={option.id}
@@ -404,7 +383,7 @@ function AccountSheet({ face, me, trigger }: MenuProps) {
 					</div>
 				</div>
 				<button
-					className="bg-destructive/10 text-destructive focus-visible:ring-ring active:bg-destructive/15 flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold outline-none focus-visible:ring-2"
+					className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-destructive/10 font-semibold text-destructive text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-destructive/15"
 					onClick={signOut}
 					type="button"
 				>

@@ -5,8 +5,7 @@ import { FieldError } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
-import type { RefObject } from "react";
-import { useState } from "react";
+import { type RefObject, useState } from "react";
 
 import { useFormErrors } from "@/hooks/use-form-errors";
 
@@ -68,7 +67,7 @@ export function AppCodeForm({
 		>
 			<label
 				className={cn(
-					"block text-sm font-medium",
+					"block font-medium text-sm",
 					!start && "text-center",
 					hideLabel && "sr-only"
 				)}
@@ -96,7 +95,7 @@ export function AppCodeForm({
 				id={`${id}-note`}
 			>
 				{pending ? (
-					<p className="text-muted-foreground inline-flex items-center gap-2">
+					<p className="inline-flex items-center gap-2 text-muted-foreground">
 						<Spinner aria-hidden="true" role="presentation" />
 						Checking the code…
 					</p>
@@ -138,7 +137,7 @@ export function BackupCodeForm({
 				})
 			)}
 		>
-			<label className="block text-sm font-medium" htmlFor={id}>
+			<label className="block font-medium text-sm" htmlFor={id}>
 				One of your backup codes
 			</label>
 			<Input
@@ -146,7 +145,7 @@ export function BackupCodeForm({
 				autoComplete="off"
 				autoCorrect="off"
 				autoFocus
-				className="font-display h-12 text-center text-xl font-extrabold tracking-widest uppercase tabular-nums placeholder:text-base placeholder:font-normal placeholder:tracking-normal md:text-xl"
+				className="h-12 text-center font-display font-extrabold text-xl uppercase tabular-nums tracking-widest placeholder:font-normal placeholder:text-base placeholder:tracking-normal md:text-xl"
 				disabled={pending}
 				id={id}
 				onChange={(e) => {

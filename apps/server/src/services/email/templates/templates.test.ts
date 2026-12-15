@@ -1,0 +1,249 @@
+/// <reference types="bun" />
+// Email templates (12 Dec 2026 redesign): subjects, escaping, the footer and
+// unsubscribe rules, and the plain-text part of every kind.
+
+import { describe, expect, test } from "bun:test";
+
+import { type EmailKind, KIND_CATEGORY } from "../types";
+import { EMAIL_KINDS, EmailDataError, renderEmail } from "./index";
+import { EMAIL_SETTINGS_PATH, linkUrl } from "./layout";
+import { SAMPLE_CONTEXT, SAMPLE_DATA } from "./samples";
+
+const render = (kind: EmailKind, ctx = SAMPLE_CONTEXT) =>
+	renderEmail(kind, SAMPLE_DATA[kind], ctx);
+
+const SUBJECTS: Record<EmailKind, string> = {
+	"appeal-result": "Ban appeal #1042: decision",
+	"ban-notice": "Your Titan account is banned",
+	birthday: "Happy birthday, Sample Player",
+	"gift-received": "Another Player sent you a gift on Titan",
+	"market-sold": "Sold: Eternal Midnight for $99.00",
+	"monthly-recap": "Your November on Titan: 42 h played, Season 1 #87",
+	news: "The winter update is here",
+	receipt: "Your Titan receipt: Titan+ (1 month)",
+	"season-result": "Season 1: you finished #87",
+	"ticket-reply": "Ticket #1043: new support reply",
+	"trade-completed": "Another Player accepted your trade",
+	"trade-offer": "Another Player sent you a trade offer",
+	"verify-address": "Your titan.tf code: 482913",
+};
+
+const SIGN_OFFS: Partial<Record<EmailKind, string>> = {
+	"appeal-result": "Titan staff",
+	"ban-notice": "Titan staff",
+	"ticket-reply": "Titan support",
+};
+
+const ALL_CAPS_BRAND = /\bTITAN\b(?! \|)/;
+
+describe("email templates", () => {
+	test("all thirteen kinds render the sample data", () => {
+		expect(EMAIL_KINDS).toHaveLength(13);
+		for (const kind of EMAIL_KINDS) {
+			const mail = render(kind);
+			expect(mail.subject).toBe(SUBJECTS[kind]);
+			expect(mail.html.startsWith("<!DOCTYPE html>")).toBe(true);
+			expect(mail.html).toContain(`<title>${mail.subject}</title>`);
+			expect(mail.text.length).toBeGreaterThan(0);
+		}
+	});
+
+	test("the brand is Titan in copy, never all caps", () => {
+		for (const kind of EMAIL_KINDS) {
+			const mail = render(kind);
+			// Line 1 is the title, set in caps like the html; the sample server
+			// name "TITAN | Trade #1" is data, not copy.
+			const copy = mail.text.split("\n").slice(1).join("\n");
+			expect(copy).not.toMatch(ALL_CAPS_BRAND);
+			expect(mail.subject).not.toMatch(ALL_CAPS_BRAND);
+		}
+	});
+
+	test("greeting and sign-off follow who is writing", () => {
+		for (const kind of EMAIL_KINDS) {
+			const { text } = render(kind);
+			const staff = SIGN_OFFS[kind];
+			if (staff) {
+				expect(text).toContain("Hi Sample Player,");
+				expect(text).toContain(`\n${staff}\n`);
+				expect(text).not.toContain("See you on the servers,");
+			} else {
+				expect(text).toContain("Hey Sample Player,");
+				expect(text).toContain("See you on the servers,\nTitan\n");
+			}
+		}
+	});
+
+	test("unsubscribe shows only on mail the player can turn off", () => {
+		const url = SAMPLE_CONTEXT.unsubscribeUrl ?? "";
+		expect(url).not.toBe("");
+		for (const kind of EMAIL_KINDS) {
+			const { html, text } = render(kind);
+			if (KIND_CATEGORY[kind] === "required") {
+				expect(html).not.toContain("Unsubscribe");
+				expect(text).not.toContain("Unsubscribe");
+				expect(text).toContain("This is a required account email");
+			} else {
+				expect(html).toContain(">Unsubscribe</a>");
+				expect(text).toContain(`Unsubscribe: ${url}`);
+				expect(text).toContain("You get this because");
+			}
+		}
+	});
+
+	test("no unsubscribe link without a token, even on opt-out mail", () => {
+		const { html, text } = render("news", {
+			...SAMPLE_CONTEXT,
+			unsubscribeUrl: null,
+		});
+		expect(html).not.toContain("Unsubscribe");
+		expect(text).not.toContain("Unsubscribe");
+	});
+
+	test("plain text ends with the footer", () => {
+		const settings = `Email settings: ${linkUrl(EMAIL_SETTINGS_PATH)}`;
+		for (const kind of EMAIL_KINDS) {
+			const lines = render(kind).text.split("\n");
+			expect(lines.at(-1)).toBe("");
+			expect(lines.at(-2)).toBe("titan.tf");
+			expect(lines.at(-3)).toBe(settings);
+			expect(lines).toContain("--");
+			const why = lines[lines.indexOf("--") + 1] ?? "";
+			expect(why.endsWith(".")).toBe(true);
+		}
+	});
+
+	test("player text is escaped in html and kept as is in text", () => {
+		const evil = `<script>alert("x")</script>`;
+		const mail = renderEmail(
+			"gift-received",
+			{ fromName: evil, items: [`Hat ' & "quote"`] },
+			{ ...SAMPLE_CONTEXT, name: `"><img src=x>` }
+		);
+		expect(mail.html).not.toContain("<script>");
+		expect(mail.html).not.toContain("<img src=x>");
+		expect(mail.html).toContain("&lt;script&gt;");
+		expect(mail.html).toContain("&amp;");
+		expect(mail.subject).toBe(`${evil} sent you a gift on Titan`);
+		expect(mail.text).toContain(`Hat ' & "quote"`);
+	});
+
+	test("news body never passes html through", () => {
+		const mail = renderEmail(
+			"news",
+			{ body: "<b>bold</b>\n\nsecond", title: "Hi <i>there</i>" },
+			SAMPLE_CONTEXT
+		);
+		expect(mail.html).not.toContain("<b>bold</b>");
+		expect(mail.html).not.toContain("<i>there</i>");
+		expect(mail.html).toContain("&lt;b&gt;bold&lt;/b&gt;");
+	});
+
+	test("subjects stay on one line", () => {
+		const mail = renderEmail(
+			"market-sold",
+			{
+				itemLabel: "Line\nbreak",
+				listingId: "000000000000000000000001",
+				priceCents: 100,
+			},
+			SAMPLE_CONTEXT
+		);
+		expect(mail.subject).not.toContain("\n");
+	});
+
+	test("bad data throws EmailDataError", () => {
+		expect(() => renderEmail("receipt", {}, SAMPLE_CONTEXT)).toThrow(
+			EmailDataError
+		);
+	});
+});
+
+describe("email copy", () => {
+	test("monthly recap compares with last month in plain numbers", () => {
+		const { text } = render("monthly-recap");
+		expect(text).toContain("Played: 42 h (7 h more than October)");
+		expect(text).toContain("XP: 24,500 (3,500 more than October)");
+		expect(text).toContain(
+			"Credits earned: $482.50 ($81.50 more than October)"
+		);
+		expect(text).toContain("Numbers cover November in UTC.");
+	});
+
+	test("recap without last month or a season leaves those parts out", () => {
+		const { previous, season, ...rest } = SAMPLE_DATA["monthly-recap"];
+		const mail = renderEmail("monthly-recap", rest, SAMPLE_CONTEXT);
+		expect(previous).toBeDefined();
+		expect(season).toBeDefined();
+		expect(mail.subject).toBe("Your November on Titan: 42 h played");
+		expect(mail.text).not.toContain("than October");
+		expect(mail.text).not.toContain("SO FAR");
+	});
+
+	test("birthday: the hat, and years on Titan only from the first year", () => {
+		const base = { hatName: "Candle Cone", year: 2027 };
+		const one = renderEmail(
+			"birthday",
+			{ ...base, yearsOnTitan: 1 },
+			SAMPLE_CONTEXT
+		);
+		expect(one.text).toContain("It's your birthday, so we got you something.");
+		expect(one.text).toContain("1 Year on Titan\nThanks for every round.");
+		expect(one.text).toContain(
+			"Candle Cone (2027) is yours to keep. There's a new one every year."
+		);
+		expect(one.text).toContain(`Wear it: ${linkUrl("/loadout#look")}`);
+		expect(one.html).toContain("/email/birthday-hero-2027.png");
+		// The hat on the avatar is ONE server-drawn picture (no stacked images).
+		expect(one.html).not.toContain("/email/hat-2027.png");
+		expect(one.html).toContain(
+			'/api/core/email/hat/2027/default.png" width="80" height="106" alt="Candle Cone, the 2027 Titan birthday hat"'
+		);
+		// No stats: no stat section at all, never zeros.
+		expect(one.text).not.toContain("YOUR YEARS IN NUMBERS");
+		const first = renderEmail("birthday", base, SAMPLE_CONTEXT);
+		expect(first.text).not.toContain("on Titan");
+		const three = render("birthday");
+		expect(three.text).toContain(
+			"3 Years on Titan\nSince November 2023. Thanks for every round."
+		);
+		expect(three.text).toContain("YOUR YEARS IN NUMBERS");
+		expect(three.text).toContain("Hours played: 412 h");
+		expect(three.text).toContain("Level: 27 (48,210 XP)");
+		expect(three.text).toContain(
+			"Most played map: pl_upward (96 h, 540 rounds)"
+		);
+		expect(three.text).toContain(
+			"You get this because you saved your birthday on titan.tf and recap emails are on."
+		);
+	});
+
+	test("birthday: only the stats that are known get a tile", () => {
+		const mail = renderEmail(
+			"birthday",
+			{
+				hatName: "Candle Cone",
+				stats: { hours: 3, kills: null, level: null, roundsWon: 0 },
+				year: 2027,
+				yearsOnTitan: 0,
+			},
+			SAMPLE_CONTEXT
+		);
+		expect(mail.text).toContain("YOUR NUMBERS SO FAR\n\n- Hours played: 3 h");
+		for (const gone of ["Level", "Kills", "Rounds won", "Most played map"]) {
+			expect(mail.text).not.toContain(gone);
+		}
+	});
+
+	test("ban notice gives the end date or says it is permanent", () => {
+		const timed = render("ban-notice");
+		expect(timed.text).toContain("(UTC)");
+		const forever = renderEmail(
+			"ban-notice",
+			{ expiresAt: null, reason: "Cheating" },
+			SAMPLE_CONTEXT
+		);
+		expect(forever.text).not.toContain("(UTC)");
+		expect(forever.text).toContain("Cheating");
+	});
+});

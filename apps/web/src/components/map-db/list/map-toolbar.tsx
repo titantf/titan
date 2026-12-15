@@ -13,12 +13,12 @@ import { cn } from "@hype/ui/lib/utils";
 import { SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { countLabel, formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
+import { countLabel } from "@/lib/format";
 
 import { MODE_LABEL } from "../mode-meta";
 import { chipModes, countAll } from "./filters";
-import type { MapListState } from "./url-state";
-import { SORT_LABEL, SORT_OPTIONS } from "./url-state";
+import { type MapListState, SORT_LABEL, SORT_OPTIONS } from "./url-state";
 
 /** How the toolbar asks for a new URL state. */
 export type ListNavigate = (
@@ -123,7 +123,7 @@ function ModeFilterChip({
 			aria-label={`${label}, ${countLabel(count, "map")}`}
 			aria-pressed={active}
 			className={cn(
-				"inline-flex h-8 shrink-0 snap-start items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors",
+				"inline-flex h-8 shrink-0 snap-start items-center gap-1.5 rounded-full px-3 font-medium text-sm transition-colors",
 				active
 					? "bg-brand text-brand-foreground"
 					: "bg-muted text-foreground hover:bg-tint-strong"
@@ -132,7 +132,9 @@ function ModeFilterChip({
 			type="button"
 		>
 			{label}
-			<span className="tabular-nums opacity-70">{formatNumber(count)}</span>
+			<span className="tabular-nums opacity-80">
+				<Num value={count} />
+			</span>
 		</button>
 	);
 }
@@ -159,7 +161,7 @@ export function MapToolbar({
 				<SearchBox navigate={navigate} q={state.q} />
 				<div className="flex items-center gap-2">
 					<label
-						className="text-muted-foreground shrink-0 text-sm"
+						className="shrink-0 text-muted-foreground text-sm"
 						htmlFor="map-sort"
 					>
 						Sort by

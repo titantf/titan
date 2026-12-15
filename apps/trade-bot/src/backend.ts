@@ -1,4 +1,3 @@
-// biome-ignore-all lint/style/noExcessiveClassesPerFile: the backend client and the error it throws
 // Signed client for the backend bot API (/api/tradebot/bot/*).
 import { signedHeaders } from "./signing";
 
@@ -158,7 +157,7 @@ export interface BackendClientOptions {
 }
 
 const PREFIX = "/api/tradebot/bot";
-const TRAILING_SLASHES = /\/+$/u;
+const TRAILING_SLASHES = /\/+$/;
 
 export class BackendClient implements Backend, LeaseBackend {
 	private readonly baseUrl: string;

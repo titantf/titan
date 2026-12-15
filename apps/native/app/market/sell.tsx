@@ -1,10 +1,10 @@
-import type {
-	CreateListingBody,
-	CreateListingResult,
-	InventoryEntry,
-	Items,
+import {
+	type CreateListingBody,
+	type CreateListingResult,
+	type InventoryEntry,
+	type Items,
+	LISTING_PRICE_MULTIPLIER,
 } from "@hype/contracts/market";
-import { LISTING_PRICE_MULTIPLIER } from "@hype/contracts/market";
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, cn, Input } from "heroui-native";
@@ -17,7 +17,7 @@ import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useUserId } from "@/hooks/use-me";
 import { mapItems } from "@/lib/cache";
 import { showAlert } from "@/lib/dialog";
-import { formatCredits, parseDollars } from "@/lib/format";
+import { formatCredits, formatCreditsFull, parseDollars } from "@/lib/format";
 import { canList } from "@/lib/inventory";
 import { keys, paths } from "@/lib/query-keys";
 
@@ -37,7 +37,7 @@ function listingPriceError(
 		return "Enter an amount like 4.20";
 	}
 	if (cap !== null && cents > cap) {
-		return `At most ${formatCredits(cap)} (${LISTING_PRICE_MULTIPLIER}× the shop price)`;
+		return `At most ${formatCreditsFull(cap)} (${LISTING_PRICE_MULTIPLIER}× the shop price)`;
 	}
 	return null;
 }
@@ -93,7 +93,7 @@ function PriceForm({
 		}
 		showAlert(
 			"List item",
-			`List ${entry.item.name} for ${formatCredits(cents)}? It leaves your inventory until it sells or you remove the listing.`,
+			`List ${entry.item.name} for ${formatCreditsFull(cents)}? It leaves your inventory until it sells or you remove the listing.`,
 			[
 				{ style: "cancel", text: "Cancel" },
 				{
@@ -109,11 +109,11 @@ function PriceForm({
 	};
 
 	return (
-		<View className="border-border bg-surface gap-3 rounded-lg border p-3">
+		<View className="gap-3 rounded-lg border border-border bg-surface p-3">
 			<View className="flex-row items-center gap-3">
 				<ItemThumb uri={entry.item.image} />
 				<View className="flex-1">
-					<Text className="text-foreground font-medium" numberOfLines={1}>
+					<Text className="font-medium text-foreground" numberOfLines={1}>
 						{entry.item.name}
 					</Text>
 					<Text className="text-muted text-xs">
@@ -171,7 +171,7 @@ function EntryRow({
 			accessibilityRole="radio"
 			accessibilityState={{ checked: selected, disabled: !listable }}
 			className={cn(
-				"border-border flex-row items-center gap-3 border-b px-4 py-3 active:opacity-60",
+				"flex-row items-center gap-3 border-border border-b px-4 py-3 active:opacity-60",
 				selected && "bg-surface",
 				!listable && "opacity-50"
 			)}
@@ -192,7 +192,7 @@ function EntryRow({
 			</View>
 			<View
 				className={cn(
-					"border-foreground h-4 w-4 rounded-full border",
+					"h-4 w-4 rounded-full border border-foreground",
 					selected && "bg-foreground"
 				)}
 			/>
@@ -228,7 +228,7 @@ export default function SellScreen() {
 
 	return (
 		<FlatList
-			className="bg-background flex-1"
+			className="flex-1 bg-background"
 			data={visible}
 			keyboardShouldPersistTaps="handled"
 			keyExtractor={(entry) => entry.inventoryItemId}

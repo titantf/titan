@@ -8,17 +8,31 @@ import { formatAbout, formatSpan } from "@hype/contracts/contract-time";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 import type { HubContract, HubReward } from "./types";
 
-const UNITS: Record<Exclude<HubReward["kind"], "credits" | "item">, string> = {
+const UNITS: Record<
+	Exclude<HubReward["kind"], "credits" | "item" | "plus">,
+	string
+> = {
 	battlepassXp: "pass XP",
 	gems: "gems",
 	luckycoins: "lucky coins",
 	xp: "XP",
 };
 
-/** "$45.00", "1,500 XP", "Rare Key", "2 × Rare Key". */
+/** "1 month of Titan Plus", "1 year of Titan Plus", "18 months of Titan Plus". */
+export function plusText(months: number): string {
+	if (months > 0 && months % 12 === 0) {
+		return `${countLabel(months / 12, "year")} of Titan+`;
+	}
+	return `${countLabel(months, "month")} of Titan+`;
+}
+
+/** "$45.00", "1,500 XP", "Rare Key", "2 × Rare Key", "1 year of Titan Plus". */
 export function rewardText(reward: HubReward): string {
 	if (reward.kind === "credits") {
 		return formatCredits(reward.amount);
+	}
+	if (reward.kind === "plus") {
+		return plusText(reward.amount);
 	}
 	if (reward.kind === "item") {
 		const name = [reward.item?.quality, reward.item?.name]
@@ -108,6 +122,13 @@ export function dropWords(
 	c: HubContract,
 	credits: number
 ): { canPay: boolean; description: string } {
+	if (c.kind === "challenge") {
+		return {
+			canPay: true,
+			description:
+				"Dropping is free and your progress is kept. Start the pack again before it ends to carry on where you left off.",
+		};
+	}
 	const fee = c.dropFeeCents ?? 0;
 	if (fee <= 0) {
 		return {

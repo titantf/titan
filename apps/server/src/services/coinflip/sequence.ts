@@ -1,5 +1,9 @@
-import type { mongoose } from "@hype/db";
-import { CoinflipCounterModel, CoinflipModel, JackpotModel } from "@hype/db";
+import {
+	CoinflipCounterModel,
+	CoinflipModel,
+	JackpotModel,
+	type mongoose,
+} from "@hype/db";
 
 type Kind = "coinflip" | "jackpot";
 

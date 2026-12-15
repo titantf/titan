@@ -4,8 +4,8 @@ import type { AdventRewardView } from "@hype/contracts/advent";
 import { ADVENT_TOTAL_PLAY_SECONDS } from "@hype/contracts/advent-rules";
 import { Button } from "@hype/ui/components/button";
 import { useEffect, useRef } from "react";
-import type { PlacedDoor } from "./layout";
-import { SCENE } from "./layout";
+
+import { type PlacedDoor, SCENE } from "./layout";
 import { RewardList } from "./rewards";
 
 export interface Revealed {
@@ -63,11 +63,11 @@ export function RevealCard({
 		>
 			<div
 				aria-labelledby="advent-reveal-title"
-				className="adv-reveal bg-popover text-popover-foreground space-y-3 rounded-2xl p-4 shadow-lg"
+				className="adv-reveal space-y-3 rounded-2xl bg-popover p-4 text-popover-foreground shadow-lg"
 				role="dialog"
 			>
 				<h3
-					className="font-display text-xl leading-none font-extrabold uppercase"
+					className="font-display font-extrabold text-xl uppercase leading-none"
 					id="advent-reveal-title"
 				>
 					Behind door {revealed.day}
@@ -80,8 +80,8 @@ export function RevealCard({
 					</p>
 				) : null}
 				{revealed.keepsake ? (
-					<div className="bg-tint space-y-2 rounded-xl p-3">
-						<p className="text-sm font-semibold">
+					<div className="space-y-2 rounded-xl bg-tint p-3">
+						<p className="font-semibold text-sm">
 							You opened every door from your first one. Your keepsake:
 						</p>
 						<RewardList parts={revealed.keepsake} />

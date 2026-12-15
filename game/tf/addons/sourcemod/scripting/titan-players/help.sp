@@ -2,7 +2,7 @@
 // info, rules, commands, settings, report, Titan Plus, stuck in spectate, fix
 // x10 stats, voting, rank help, clear ads, support, map rotation, FAQ.
 // Entries owned by other plugins run their commands (sm_rules, sm_commands,
-// sm_fix, sm_ads, sm_donate, sm_quests, sm_challenges, sm_contracts). The
+// sm_fix, sm_ads, sm_plus, sm_quests, sm_challenges, sm_contracts). The
 // unreachable legacy submenus (Fun, Tasks, Web Links, Socials: their menu
 // entries were commented out) are dropped. The earnings toggle writes the
 // `autoConvert` setting (the reward kernel converts gems at 0.30 credits).
@@ -357,7 +357,7 @@ public int Menu_HelpSellItems(Menu menu, MenuAction action, int client, int item
 {
 	if (action == MenuAction_Select)
 	{
-		FakeClientCommand(client, "sm_donate");
+		FakeClientCommand(client, "sm_plus");
 	}
 	return Menu_HelpBackToExchange(menu, action, client, item);
 }

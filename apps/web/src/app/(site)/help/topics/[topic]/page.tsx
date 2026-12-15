@@ -11,6 +11,7 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Num } from "@/components/core/num";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
@@ -21,7 +22,7 @@ import { SupportTabs } from "@/components/support/support-tabs";
 
 export const metadata: Metadata = { title: "Help Center" };
 
-const TOPIC = /^(?:[a-f0-9]{24}|my|general|all)$/iu;
+const TOPIC = /^(?:[a-f0-9]{24}|my|general|all)$/i;
 
 function emptyCopy(
 	search: string | null | undefined,
@@ -55,7 +56,7 @@ function TopicEmpty({
 }) {
 	const copy = emptyCopy(search, topic);
 	return (
-		<Empty className="bg-card rounded-2xl">
+		<Empty className="rounded-2xl bg-card">
 			<EmptyHeader>
 				<EmptyTitle>{copy.title}</EmptyTitle>
 				<EmptyDescription>{copy.text}</EmptyDescription>
@@ -120,8 +121,9 @@ export default async function HelpTopicPage({
 				description={
 					searching ? (
 						<span className="inline-flex flex-wrap items-center gap-2">
-							{data.total} {data.total === 1 ? "result" : "results"} (
-							{data.elapsedSeconds} seconds)
+							<Num value={data.total} />{" "}
+							{data.total === 1 ? "result" : "results"} ({data.elapsedSeconds}{" "}
+							seconds)
 							{topic === "all" ? null : (
 								<Badge variant="secondary">{data.topic.name}</Badge>
 							)}

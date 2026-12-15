@@ -1,5 +1,4 @@
-import type { Role } from "@hype/auth/role-rank";
-import { hasRole } from "@hype/auth/role-rank";
+import { hasRole, type Role } from "@hype/auth/role-rank";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -18,7 +17,7 @@ export default async function KeyPaymentsAdminPage() {
 	return (
 		<PageContainer className="max-w-7xl">
 			<PageHeader
-				description="Trade bot orders (TF2 keys → Titan Plus) and the ledger of received keys."
+				description="Trade bot orders (TF2 keys → Titan+) and the ledger of received keys."
 				title="Key payments"
 			/>
 			<AdminKeyPayments />

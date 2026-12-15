@@ -1,6 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import type { ClientVersionsResponse } from "@hype/contracts/client";
-import { isClientOutdated } from "@hype/contracts/client";
+import {
+	type ClientVersionsResponse,
+	isClientOutdated,
+} from "@hype/contracts/client";
 import * as WebBrowser from "expo-web-browser";
 import { Button, useThemeColor } from "heroui-native";
 import { Linking, Platform, Text, View } from "react-native";
@@ -38,11 +40,11 @@ export function UpdateNotice() {
 	return (
 		<View
 			accessibilityRole="alert"
-			className="border-border bg-surface mx-4 mt-4 gap-3 rounded-lg border p-3"
+			className="mx-4 mt-4 gap-3 rounded-lg border border-border bg-surface p-3"
 		>
 			<View className="flex-row items-center gap-3">
 				<Ionicons color={foreground} name="arrow-up-circle-outline" size={20} />
-				<Text className="text-foreground flex-1 text-sm">
+				<Text className="flex-1 text-foreground text-sm">
 					This version of the app is no longer supported. Update it from the App
 					Store or Google Play to keep everything working.
 				</Text>

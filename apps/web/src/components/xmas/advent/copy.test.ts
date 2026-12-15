@@ -31,6 +31,7 @@ const calendar = (today: AdventDoor): AdventCalendarView => ({
 	doors: [today],
 	firstDate: "2026-12-01",
 	lastDate: "2026-12-25",
+	lastDoorPlusMonths: 0,
 	liveAt: "2026-12-01T00:00:00.000Z",
 	nextDoorAt: "2026-12-13T00:00:00.000Z",
 	phase: "open",
@@ -86,6 +87,10 @@ describe("rewards", () => {
 		expect(rewardText({ amount: 20, kind: "luckycoins" })).toBe(
 			"20 lucky coins"
 		);
+		expect(rewardText({ amount: 1, kind: "plus" })).toBe("1 month of Titan+");
+		expect(rewardText({ amount: 12, kind: "plus" })).toBe(
+			"12 months of Titan+"
+		);
 	});
 
 	test("the cut-out in an opened window is the most special part", () => {
@@ -109,6 +114,7 @@ describe("rewards", () => {
 		).toBe("gems");
 		expect(glyphOf([{ amount: 1, kind: "credits" }, chest])).toBe("chest");
 		expect(glyphOf([{ ...chest, chest: false }])).toBe("item");
+		expect(glyphOf([chest, { amount: 1, kind: "plus" }])).toBe("plus");
 	});
 });
 

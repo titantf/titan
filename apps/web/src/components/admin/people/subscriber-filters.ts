@@ -1,14 +1,12 @@
 /** Filters and orders of the subscribers list, as the address bar keeps them. */
-import type {
-	SubscriberSort,
-	SubscriberSource,
-	SubscriberStatus,
-} from "@hype/contracts/staff-people";
 import {
 	SUBSCRIBER_ENDED_DAYS,
 	SUBSCRIBER_SORTS,
 	SUBSCRIBER_SOURCES,
 	SUBSCRIBER_STATUSES,
+	type SubscriberSort,
+	type SubscriberSource,
+	type SubscriberStatus,
 } from "@hype/contracts/staff-people";
 
 /** Address-bar filters; a value equal to its default is left out of the URL. */
@@ -43,19 +41,19 @@ export const EMPTY_STATE: Record<
 	{ hint: string; title: string }
 > = {
 	active: {
-		hint: "Nobody has Titan Plus right now. Staff who only have it with their role are not listed.",
+		hint: "Nobody has Titan+ right now. Staff who only have it with their role are not listed.",
 		title: "No active subscribers",
 	},
 	ended: {
-		hint: `Nobody's Titan Plus ended in the last ${SUBSCRIBER_ENDED_DAYS} days.`,
+		hint: `Nobody's Titan+ ended in the last ${SUBSCRIBER_ENDED_DAYS} days.`,
 		title: "Nothing ended lately",
 	},
 	ending: {
-		hint: "Nobody's Titan Plus ends this week.",
+		hint: "Nobody's Titan+ ends this week.",
 		title: "Nothing ends soon",
 	},
 	lifetime: {
-		hint: "Nobody has lifetime Titan Plus.",
+		hint: "Nobody has lifetime Titan+.",
 		title: "No lifetime subscribers",
 	},
 };

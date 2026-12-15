@@ -45,10 +45,14 @@
 		/* Every display line on the page, scenes included, sets in TF2 Build. */
 		--font-display:
 			"TF2 Build", var(--font-mona-sans), ui-sans-serif, sans-serif;
+		/* Print grain (posters, paper, the whole page) and a torn paper edge. */
+		--rotl-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+		--rotl-torn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 16' preserveAspectRatio='none'%3E%3Cpath d='M0 16V10L5 11L14 2L18 4L24 2L32 7L36 4L43 11L47 7L51 11L55 4L60 2L68 11L72 7L76 5L82 11L87 4L95 8L103 5L107 7L113 4L121 4L129 2L137 7L144 11L155 10L162 13L168 8L173 5L182 7L186 8L194 13L200 13L206 4L210 11L215 10L220 13L227 2L236 4L240 10V16z'/%3E%3C/svg%3E");
 		position: relative;
 		font-synthesis: none;
 		color: var(--rotl-cream);
 		background: var(--rotl-night);
+		isolation: isolate;
 	}
 	/* TF2 Build has one weight; titles get the game's hard drop shadow. */
 	.rotl :where(h1, h2, h3, .rotl-hard) {
@@ -57,6 +61,17 @@
 	}
 	.rotl-hard {
 		color: var(--tf2-tan);
+	}
+	/* A fine grain over the whole page, like the print of a city guide. */
+	.rotl::after {
+		position: absolute;
+		inset: 0;
+		z-index: 20;
+		pointer-events: none;
+		content: "";
+		background-image: var(--rotl-noise);
+		background-size: 180px;
+		opacity: 0.05;
 	}
 
 	/* ------------------------------ chapter bar ------------------------------ */
@@ -101,7 +116,6 @@
 		gap: 0.25rem;
 		min-width: 0;
 		overflow-x: auto;
-		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): the default scrollbar shows where unsupported */
 		scrollbar-width: none;
 	}
 	.rotl-nav-link {
@@ -183,11 +197,31 @@
 		padding: 2rem 1.25rem 1.5rem;
 		margin-inline: auto;
 	}
+	.rotl-hero-tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem 1rem;
+		align-items: center;
+	}
 	.rotl-kicker {
-		font-family: var(--rotl-item);
-		font-size: 1.05rem;
+		font-family: var(--font-display);
+		font-size: clamp(1.1rem, 1.8vw, 1.45rem);
 		color: var(--tf2-tan);
-		text-shadow: 0 1px 3px rgb(0 0 0 / 0.85);
+		text-transform: uppercase;
+		text-shadow: 0 0.08em 0 rgb(0 0 0 / 0.7);
+	}
+	/* The rubber stamp of a major update, slapped on at an angle. */
+	.rotl-stamp {
+		padding: 0.4em 0.75em 0.28em;
+		font-family: var(--font-display);
+		font-size: clamp(0.95rem, 1.5vw, 1.25rem);
+		line-height: 1;
+		color: var(--tf2-ink);
+		text-transform: uppercase;
+		background: var(--tf2-strange);
+		border-radius: 0.2rem;
+		box-shadow: 0 0.2rem 0 rgb(0 0 0 / 0.5);
+		rotate: -5deg;
 	}
 	.rotl-title {
 		display: flex;
@@ -222,6 +256,117 @@
 	.rotl-actions--center {
 		justify-content: center;
 	}
+	/* The seven, fanned out like a hand of cards (wide screens only). */
+	.rotl-hero-fan {
+		display: none;
+	}
+	@media (min-width: 1100px) {
+		.rotl-hero-fan {
+			position: absolute;
+			right: max(6.5rem, calc((100% - 84rem) / 2 + 6rem));
+			bottom: 6.75rem;
+			z-index: 2;
+			display: flex;
+			padding-left: 2rem;
+		}
+		.rotl-hero-fan > li {
+			--team: var(--tf2-red);
+			width: clamp(5rem, 5.4vw, 6.5rem);
+			margin-left: -1.25rem;
+			transform: rotate(var(--fan, 0deg));
+			transform-origin: 50% 340%;
+			transition: translate 260ms cubic-bezier(0.2, 1.4, 0.4, 1);
+		}
+		.rotl-hero-fan > li[data-team="blu"] {
+			--team: var(--tf2-blu);
+		}
+		.rotl-hero-fan > li:nth-child(1) {
+			--fan: -12deg;
+		}
+		.rotl-hero-fan > li:nth-child(2) {
+			--fan: -8deg;
+		}
+		.rotl-hero-fan > li:nth-child(3) {
+			--fan: -4deg;
+		}
+		.rotl-hero-fan > li:nth-child(5) {
+			--fan: 4deg;
+		}
+		.rotl-hero-fan > li:nth-child(6) {
+			--fan: 8deg;
+		}
+		.rotl-hero-fan > li:nth-child(7) {
+			--fan: 12deg;
+		}
+		.rotl-hero-fan > li:hover {
+			z-index: 1;
+			translate: 0 -0.9rem;
+		}
+		.rotl-hero-fan a {
+			position: relative;
+			display: block;
+			aspect-ratio: 5 / 7;
+			overflow: hidden;
+			background:
+				radial-gradient(
+					60% 45% at 50% 40%,
+					rgb(255 236 200 / 0.3),
+					transparent 72%
+				),
+				linear-gradient(
+					180deg,
+					color-mix(in oklab, var(--team) 88%, #f6e6c4),
+					color-mix(in oklab, var(--team) 60%, #120e0c)
+				);
+			border-radius: 0.35rem;
+			box-shadow:
+				-0.4rem 0.8rem 1.4rem -0.4rem rgb(0 0 0 / 0.7),
+				0 0 0 1px rgb(0 0 0 / 0.25);
+		}
+		.rotl-hero-fan a:focus-visible {
+			outline: 2px solid var(--tf2-tan);
+			outline-offset: 3px;
+		}
+		.rotl-hero-fan img {
+			position: absolute;
+			bottom: 14%;
+			left: 50%;
+			width: auto;
+			max-width: none;
+			height: 92%;
+			translate: -50% 0;
+		}
+		.rotl-hero-fan-mark {
+			position: absolute;
+			inset: 0 0 18%;
+			display: grid;
+			place-items: center;
+			font-family: var(--font-display);
+			font-size: 4rem;
+			color: var(--tf2-tan);
+		}
+		.rotl-hero-fan-name {
+			position: absolute;
+			inset: auto 0 0;
+			padding: 1.2rem 0.4rem 0.45rem;
+			font-family: var(--font-display);
+			font-size: 0.72rem;
+			line-height: 1;
+			color: var(--tf2-tan);
+			text-align: center;
+			text-transform: uppercase;
+			background: linear-gradient(
+				to top,
+				color-mix(in oklab, var(--team) 30%, #120e0c) 45%,
+				transparent
+			);
+		}
+	}
+	@media (min-width: 1100px) and (prefers-reduced-motion: reduce) {
+		.rotl-hero-fan > li {
+			transition: none;
+		}
+	}
 	.rotl-hero-index {
 		position: relative;
 		z-index: 2;
@@ -232,7 +377,6 @@
 		padding: 0.75rem 1rem 1.25rem;
 		margin-inline: auto;
 		overflow-x: auto;
-		/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): the default scrollbar shows where unsupported */
 		scrollbar-width: none;
 	}
 	.rotl-hero-index a {
@@ -270,8 +414,6 @@
 		transform: translateY(-1px);
 	}
 	.rotl-button:focus-visible,
-	.rotl-flag:focus-visible,
-	.rotl-link-button:focus-visible,
 	.rotl-text-link:focus-visible,
 	.rotl-nav-link:focus-visible,
 	.rotl-hero-index a:focus-visible {

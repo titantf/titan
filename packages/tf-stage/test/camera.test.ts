@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import type { CameraKey, Focus } from "../src/camera";
+
 import {
 	CAMERA_PRESETS,
+	type CameraKey,
 	clearShot,
+	type Focus,
 	presetShot,
 	resolvePath,
 	shotAt,

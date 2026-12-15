@@ -1,8 +1,7 @@
 // Classic MvM dataset: the older un-prefixed legacy tables
 // (`author|map|mission|missions|player|pool|tour|wave`, used by
 // novus/maps|missions|authors|top|history).
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../../lib/legacy";
 import { defineModel } from "../../lib/model";

@@ -14,6 +14,8 @@ export type {
 	ListingGroup,
 	ListingWant,
 	MarketItem,
+	MarketItemPage,
+	MarketShelves,
 	MarketUser,
 	Mysterybox,
 	OfferCounts,

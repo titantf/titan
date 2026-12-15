@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="27 28 202 202" width="256" height="256">
+  <defs>
+    <linearGradient id="jp-gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a8741f"/>
+      <stop offset="0.28" stop-color="#f6d47c"/>
+      <stop offset="0.5" stop-color="#e4ae48"/>
+      <stop offset="1" stop-color="#7d5317"/>
+    </linearGradient>
+    <linearGradient id="jp-goldv" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8dc8e"/>
+      <stop offset="1" stop-color="#9a6a1f"/>
+    </linearGradient>
+    <linearGradient id="jp-wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a4f2d"/>
+      <stop offset="1" stop-color="#43281a"/>
+    </linearGradient>
+    <radialGradient id="jp-coin" cx="0.38" cy="0.32" r="0.8">
+      <stop offset="0" stop-color="#fff0b8"/>
+      <stop offset="0.5" stop-color="#e7b54c"/>
+      <stop offset="1" stop-color="#94651d"/>
+    </radialGradient>
+    <linearGradient id="jp-gem" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d8fbff"/>
+      <stop offset="0.5" stop-color="#6fd8ea"/>
+      <stop offset="1" stop-color="#2a8fb0"/>
+    </linearGradient>
+  </defs>
+  <!-- base -->
+  <path d="M74 214 h108 l-8 -26 h-92 z" fill="url(#jp-wood)"/>
+  <rect x="70" y="212" width="116" height="12" rx="3" fill="#36210f"/>
+  <rect x="104" y="195" width="48" height="11" rx="2" fill="url(#jp-goldv)"/>
+  <!-- stem -->
+  <path d="M110 188 h36 l-6 -14 c-2 -10 -2 -18 4 -26 h-32 c6 8 6 16 4 26 z" fill="url(#jp-gold)"/>
+  <rect x="102" y="184" width="52" height="7" rx="3.5" fill="url(#jp-goldv)"/>
+  <!-- handles -->
+  <path d="M68 92 c-30 2 -30 46 6 52" fill="none" stroke="url(#jp-goldv)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M188 92 c30 2 30 46 -6 52" fill="none" stroke="url(#jp-goldv)" stroke-width="10" stroke-linecap="round"/>
+  <!-- bowl -->
+  <path d="M62 86 h132 c0 44 -26 66 -66 66 s-66 -22 -66 -66 z" fill="url(#jp-gold)"/>
+  <!-- heap of coins inside the rim -->
+  <g>
+    <ellipse cx="96" cy="82" rx="20" ry="9" fill="#8a5d1a"/>
+    <ellipse cx="96" cy="79" rx="20" ry="9" fill="url(#jp-coin)"/>
+    <ellipse cx="160" cy="82" rx="20" ry="9" fill="#8a5d1a"/>
+    <ellipse cx="160" cy="79" rx="20" ry="9" fill="url(#jp-coin)"/>
+    <ellipse cx="128" cy="74" rx="22" ry="10" fill="#8a5d1a"/>
+    <ellipse cx="128" cy="70" rx="22" ry="10" fill="url(#jp-coin)"/>
+    <g transform="rotate(-24 110 62)">
+      <ellipse cx="110" cy="62" rx="18" ry="16" fill="#8a5d1a"/>
+      <ellipse cx="108" cy="60" rx="18" ry="16" fill="url(#jp-coin)"/>
+      <path d="M108 50 l3.3 6.6 7.2 1 -5.2 5 1.2 7.2 -6.5 -3.4 -6.5 3.4 1.2 -7.2 -5.2 -5 7.2 -1z" fill="#a9721f" opacity="0.8"/>
+    </g>
+    <!-- a gem on top -->
+    <path d="M146 44 l16 -10 18 8 -2 16 -18 10 -16 -8 z" fill="url(#jp-gem)"/>
+    <path d="M146 44 l16 -10 18 8 -16 6 z" fill="#effdff" opacity="0.75"/>
+    <path d="M164 48 l14 10 -18 10 z" fill="#2178a0" opacity="0.5"/>
+  </g>
+  <!-- rim in front of the heap -->
+  <path d="M60 84 h136 v8 c0 2 -1 3 -3 3 h-130 c-2 0 -3 -1 -3 -3 z" fill="url(#jp-goldv)"/>
+  <!-- star plate on the bowl -->
+  <path d="M128 104 l6 12 13.2 1.9 -9.6 9.3 2.3 13.2 -11.9 -6.2 -11.9 6.2 2.3 -13.2 -9.6 -9.3 13.2 -1.9z" fill="#c8433f"/>
+  <path d="M128 104 l6 12 13.2 1.9 -9.6 9.3 -9.6 -4 z" fill="#fff" opacity="0.2"/>
+  <!-- sheen -->
+  <path d="M80 98 c4 22 14 34 26 40" stroke="#fff" stroke-opacity="0.45" stroke-width="6" stroke-linecap="round" fill="none"/>
+</svg>

@@ -7,8 +7,7 @@
  * `./item-effects`): their names, limits, placeholders and slots come from
  * there, so the designer can never allow what the game refuses.
  */
-import type { ItemEffectSpec } from "./item-effects";
-import { ITEM_EFFECTS } from "./item-effects";
+import { ITEM_EFFECTS, type ItemEffectSpec } from "./item-effects";
 
 export const DESIGNER_KIND_IDS = [
 	"name-tag",

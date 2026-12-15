@@ -5,8 +5,13 @@ import type {
 	MarketItem,
 	MarketUser,
 } from "@/components/market/types";
-import type { PriceRange } from "./price-history";
-import { DAY_MS, HOUR_MS, percentChange } from "./price-history";
+
+import {
+	DAY_MS,
+	HOUR_MS,
+	type PriceRange,
+	percentChange,
+} from "./price-history";
 import type {
 	BuyOrderBook,
 	MarketSummary,

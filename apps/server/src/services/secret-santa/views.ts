@@ -2,6 +2,7 @@
 // player may know is decided here, in one place: who they give to (name, wish,
 // likes; the profile link only when that profile is public) and, about their
 // own Santa, nothing at all until they have opened the parcel.
+
 import { hasRole } from "@hype/auth";
 import type {
 	SantaEntryView,
@@ -23,6 +24,7 @@ import {
 	SecretSantaParcelModel,
 	StoreItemModel,
 } from "@hype/db";
+import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
 import { isObjectIdString } from "@hype/db/lib/text";
 
 import { cleanItemName } from "../commerce/items";
@@ -36,12 +38,8 @@ import type {
 	SantaActor,
 } from "./common";
 import { checkEligibility, santaBanUntil } from "./entries";
-import type { GiftDef } from "./gift-rules";
-import { loadGiftDefs, toParcelItem } from "./gift-rules";
+import { type GiftDef, loadGiftDefs, toParcelItem } from "./gift-rules";
 import { currentEvent, scheduleOf, stageOf } from "./schedule";
-
-const iso = (date: Date | null | undefined): string | null =>
-	date ? date.toISOString() : null;
 
 const paperOf = (paper: string): SantaPaper =>
 	(SANTA_PAPERS as readonly string[]).includes(paper)
@@ -175,12 +173,12 @@ function outgoingView(
 		card: parcel.card,
 		id: String(parcel._id),
 		items,
-		openedAt: iso(parcel.openedAt),
+		openedAt: isoOrNull(parcel.openedAt),
 		paper: paperOf(parcel.paper),
 		returnedReason:
 			parcel.state === "returned" ? (parcel.returnedReason ?? null) : null,
 		state: parcel.state,
-		wrappedAt: parcel.createdAt.toISOString(),
+		wrappedAt: createdIsoOf(parcel),
 	};
 }
 
@@ -201,7 +199,7 @@ async function incomingView(
 		card: opened ? parcel.card : null,
 		id: String(parcel._id),
 		items: opened ? items : null,
-		openedAt: iso(parcel.openedAt),
+		openedAt: isoOrNull(parcel.openedAt),
 		paper: paperOf(parcel.paper),
 		santa: opened ? await personOf(parcel.santaId) : null,
 		state: opened ? "opened" : "wrapped",
@@ -254,7 +252,7 @@ async function viewerState(
 			: null,
 	]);
 	const base: SantaViewer = {
-		banUntil: iso(banUntil),
+		banUntil: isoOrNull(banUntil),
 		eligibility,
 		entry: null,
 		incoming: null,
@@ -326,7 +324,7 @@ function entryViewOf(
 	// Confirmed too late to be matched: the same as not confirming.
 	const late = entry.state === "confirmed" && Boolean(event.matchedAt);
 	return {
-		confirmedAt: iso(entry.confirmedAt),
+		confirmedAt: isoOrNull(entry.confirmedAt),
 		likes,
 		rematched: Boolean(entry.rematchedAt),
 		state: late ? "dropped" : entry.state,

@@ -10,18 +10,23 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
-import type { Currency } from "@hype/db/lib/wallet";
-import { applyDeltas } from "@hype/db/lib/wallet";
+import { applyDeltas, type Currency } from "@hype/db/lib/wallet";
 import { progressInLevel } from "@hype/game-contract";
 import { ENV } from "../../../env.server";
 import { levelProgress } from "../../core/level";
 import { recordXpDay } from "../../core/xp-day";
+import { recordXpEntry, type XpLedgerLine } from "../../core/xp-ledger";
 import { itemRefs } from "../../inventory/found";
 import { grantItems } from "../../inventory/items";
 import { addSeasonXp } from "../../progression/seasons/xp";
 import { GameRejection } from "./errors";
-import type { FoundVia, GameFound } from "./found";
-import { addGameFound, foundMethodForReason, recordGameFound } from "./found";
+import {
+	addGameFound,
+	type FoundVia,
+	foundMethodForReason,
+	type GameFound,
+	recordGameFound,
+} from "./found";
 import { gameItemCause } from "./item-cause";
 import type { EventCtx } from "./registry";
 import type { ObjectId } from "./types";
@@ -146,7 +151,7 @@ export function registerRewardHandler(
 
 /* ---------------------------------- grants --------------------------------- */
 
-const LEGACY_ID_RE = /^\d{1,10}$/u;
+const LEGACY_ID_RE = /^\d{1,10}$/;
 
 function itemFilter(ref: string): Record<string, unknown> {
 	if (isObjectIdString(ref)) {
@@ -202,7 +207,8 @@ async function grantXp(
 	ctx: EventCtx,
 	user: { country: string | null; steamId: string; userId: ObjectId },
 	reward: Extract<Reward, { kind: "xp" }>,
-	summary: GrantSummary
+	summary: GrantSummary,
+	line: XpLedgerLine
 ) {
 	if (!(Number.isSafeInteger(reward.baseMilliXp) && reward.baseMilliXp >= 0)) {
 		throw new GameRejection("INVALID_REWARD", "baseMilliXp must be >= 0");
@@ -247,6 +253,7 @@ async function grantXp(
 	if (!after) {
 		throw new GameRejection("PROFILE_NOT_FOUND", "No profile");
 	}
+	await recordXpEntry(user.userId, xp, after.score, line, ctx.session);
 	// The profile activity graph: XP per UTC day, on the server's own clock.
 	await recordXpDay(user.steamId, xp, ctx.session, ctx.receivedAt);
 	summary.xp += xp;
@@ -334,6 +341,13 @@ async function grantItemReward(
 	ctx.touch(user.steamId, "inventory");
 }
 
+/** Reason, ref and meta of a grant's ledger rows, wallet and XP alike. */
+const ledgerLine = (ctx: EventCtx, opts: GrantOpts): XpLedgerLine => ({
+	meta: { eventId: ctx.eventId, type: ctx.type },
+	reason: `${ctx.origin === "site" ? "site" : "game"}:${opts.reason}`,
+	ref: ctx.ledgerRef ?? { id: ctx.gameEventId, type: "GameEvent" },
+});
+
 /** Grant rewards to a user inside the event transaction. */
 export async function grantRewards(
 	ctx: EventCtx,
@@ -395,7 +409,7 @@ export async function grantRewards(
 				await grantItemReward(ctx, { found, opts, summary, user }, reward);
 				break;
 			case "xp":
-				await grantXp(ctx, user, reward, summary);
+				await grantXp(ctx, user, reward, summary, ledgerLine(ctx, opts));
 				break;
 			case "battlepassXp":
 			case "chest":
@@ -414,9 +428,7 @@ export async function grantRewards(
 		ctx.budget("luckycoinsOut", nonZero.luckycoins ?? 0);
 		ctx.budget("tokensOut", nonZero.tokens ?? 0);
 		const balances = await applyDeltas(userId, nonZero, {
-			meta: { eventId: ctx.eventId, type: ctx.type },
-			reason: `${ctx.origin === "site" ? "site" : "game"}:${opts.reason}`,
-			ref: ctx.ledgerRef ?? { id: ctx.gameEventId, type: "GameEvent" },
+			...ledgerLine(ctx, opts),
 			session: ctx.session,
 		});
 		for (const c of Object.keys(nonZero) as Currency[]) {

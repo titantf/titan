@@ -1,14 +1,16 @@
 "use client";
 
+import { MoreSkeleton } from "@/components/site/load-more";
 // The comments under a trade, as on TF2 Outpost's trade page: who said what
 // and when, oldest first, with the poster's own answers marked. Signed out
 // the thread is read only and ends in the sign-in button.
 
 import type { CursorPage } from "@hype/contracts/pagination";
-import type { Listing, TradeComment } from "@hype/contracts/tf2-trading";
 import {
 	commentBodySchema,
+	type Listing,
 	MAX_COMMENT_LENGTH,
+	type TradeComment,
 } from "@hype/contracts/tf2-trading";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { Textarea } from "@hype/ui/components/textarea";
@@ -57,7 +59,7 @@ function Comment({
 			<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
 				<TraderChip trader={comment.author} />
 				{comment.byOwner ? (
-					<span className="bg-brand text-brand-foreground inline-flex h-5 items-center rounded-full px-2 text-xs font-semibold">
+					<span className="inline-flex h-5 items-center rounded-full bg-brand px-2 font-semibold text-brand-foreground text-xs">
 						Poster
 					</span>
 				) : null}
@@ -94,7 +96,7 @@ function Comment({
 					) : null}
 				</span>
 			</div>
-			<p className="pl-9 text-sm break-words whitespace-pre-line">
+			<p className="whitespace-pre-line break-words pl-9 text-sm">
 				{comment.body}
 			</p>
 			{reporting ? (
@@ -202,7 +204,7 @@ export function TradeThread({
 	const open = listing.status !== "closed";
 
 	return (
-		<div className="bg-muted/50 space-y-4 rounded-lg p-3 sm:p-4" id={id}>
+		<div className="space-y-4 rounded-lg bg-muted/50 p-3 sm:p-4" id={id}>
 			{query.error ? (
 				<QueryError
 					error={query.error}
@@ -230,14 +232,19 @@ export function TradeThread({
 					)}
 				</SkeletonOf>
 			) : null}
-			{query.hasNextPage ? (
+			{query.isFetchingNextPage ? (
+				<MoreSkeleton
+					className="h-14 rounded-lg"
+					label="Loading later comments"
+				/>
+			) : null}
+			{query.hasNextPage && !query.isFetchingNextPage ? (
 				<Button
-					disabled={query.isFetchingNextPage}
 					onClick={() => query.fetchNextPage()}
 					size="sm"
 					variant="secondary"
 				>
-					{query.isFetchingNextPage ? "Loading…" : "Later comments"}
+					Later comments
 				</Button>
 			) : null}
 			{open && meId !== null ? <Composer postId={listing.id} /> : null}

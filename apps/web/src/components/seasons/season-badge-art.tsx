@@ -1,8 +1,8 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
+import { formatNumberFull } from "@/lib/format";
 import { LevelBadge } from "./level-badge";
-import type { SeasonLook } from "./season-look";
-import { seasonAt } from "./season-look";
+import { type SeasonLook, seasonAt } from "./season-look";
 import { seasonTheme } from "./season-theme";
 import { HollySprig } from "./xmas-motif";
 
@@ -48,7 +48,7 @@ export function SeasonBadgeArt({
 	const xmas = seasonTheme(season).motif === "xmas";
 	const label = place
 		? `${place.label}, Season ${season.number}`
-		: `Level ${level}, Season ${season.number}`;
+		: `Level ${formatNumberFull(level)}, Season ${season.number}`;
 	return (
 		<span
 			aria-label={label}

@@ -2,10 +2,9 @@
 
 import { Button } from "@hype/ui/components/button";
 import { CheckIcon } from "lucide-react";
-
+import { LevelNum } from "@/components/core/num";
 import { GuildEst } from "@/components/guilds/guild-est";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-
 import { GuildBanner } from "../banner/guild-banner";
 import { TagPlate } from "../parts";
 import type { BoardRow } from "../types";
@@ -30,7 +29,7 @@ export function Suggestion({
 	);
 	if (joined) {
 		action = (
-			<p className="text-success flex h-9 items-center justify-center gap-1.5 text-sm font-semibold">
+			<p className="flex h-9 items-center justify-center gap-1.5 font-semibold text-sm text-success">
 				<CheckIcon aria-hidden="true" className="size-4" />
 				Joined
 			</p>
@@ -41,7 +40,7 @@ export function Suggestion({
 		);
 	}
 	return (
-		<li className="bg-card flex flex-col gap-4 rounded-2xl border p-4">
+		<li className="flex flex-col gap-4 rounded-2xl border bg-card p-4">
 			<div className="flex items-start gap-4">
 				<GuildBanner
 					className="-mt-4 w-14 drop-shadow"
@@ -49,12 +48,14 @@ export function Suggestion({
 					size="md"
 				/>
 				<div className="min-w-0 flex-1">
-					<h3 className="font-display truncate text-xl leading-none font-extrabold uppercase">
+					<h3 className="truncate font-display font-extrabold text-xl uppercase leading-none">
 						{guild.name}
 					</h3>
 					<p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
 						<TagPlate tag={guild.tag} />
-						<span className="font-medium">Level {row.level}</span>
+						<span className="font-medium">
+							Level <LevelNum value={row.level} />
+						</span>
 						<GuildEst
 							className="text-muted-foreground text-xs"
 							createdAt={row.createdAt}
@@ -63,15 +64,15 @@ export function Suggestion({
 					<dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
 						<div>
 							<dt className="text-muted-foreground">This week</dt>
-							<dd className="font-display text-xl leading-tight font-extrabold">
+							<dd className="font-display font-extrabold text-xl leading-tight">
 								#{row.position}
 							</dd>
 						</div>
 						<div>
 							<dt className="text-muted-foreground">Members</dt>
-							<dd className="font-display text-xl leading-tight font-extrabold tabular-nums">
+							<dd className="font-display font-extrabold text-xl tabular-nums leading-tight">
 								{row.memberCount}
-								<span className="text-muted-foreground font-sans text-xs font-normal">
+								<span className="font-normal font-sans text-muted-foreground text-xs">
 									{" "}
 									/ {row.seats}
 								</span>

@@ -1,8 +1,7 @@
 "use client";
 
 import { ArrowLeftIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { PageContainer } from "@/components/site/page-header";
 
@@ -16,8 +15,7 @@ import { ItemPicker } from "./item-picker";
 import { craftHint } from "./labels";
 import type { SheetPhase } from "./output-drawing";
 import { PoolChances } from "./pool-chances";
-import type { Picks, Slot } from "./rules";
-import { slotsOf, validatePicks } from "./rules";
+import { type Picks, type Slot, slotsOf, validatePicks } from "./rules";
 import type {
 	Blueprint,
 	CraftRecord,
@@ -148,7 +146,7 @@ export function Workbench({
 	return (
 		<PageContainer className="space-y-4">
 			<button
-				className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
+				className="inline-flex items-center gap-1 text-muted-foreground text-sm hover:text-foreground"
 				onClick={onBack}
 				type="button"
 			>

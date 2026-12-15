@@ -11,4 +11,7 @@
 @import "./battlepass-stubs.css";
 @import "./battlepass-phone.css";
 @import "./battlepass-tierup.css";
+@import "./battlepass-campaign.css";
+@import "./battlepass-campaign-track.css";
+@import "./battlepass-campaign-list.css";
 @import "./battlepass-calm.css";

@@ -2,8 +2,7 @@
 // global onError renders as hype's one error body; codes are the platform's
 // common ones or TF2_CREATION_ERROR_CODES.
 
-import type { ErrorStatus } from "@hype/contracts/errors";
-import { DomainError } from "@hype/contracts/errors";
+import { DomainError, type ErrorStatus } from "@hype/contracts/errors";
 import type {
 	Issue,
 	Tf2CreationErrorCode,

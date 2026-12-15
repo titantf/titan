@@ -3,9 +3,10 @@
 // the stage's methods.
 
 import type { Shot, Vec3 } from "./camera";
+import type { FreeMove } from "./camera-move";
 import type { ClipInfo } from "./clips";
 import type { ClipOptions, VideoMethod } from "./export";
-import type { FreeMove, ViewId } from "./free-view";
+import type { ViewId } from "./free-view";
 import type { LightId } from "./lighting";
 import type { LookId } from "./look";
 import type { MapInfo } from "./maps";

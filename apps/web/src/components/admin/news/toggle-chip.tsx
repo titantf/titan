@@ -22,7 +22,7 @@ export function ToggleChip({
 		<button
 			aria-pressed={pressed}
 			className={cn(
-				"focus-visible:ring-ring flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2",
+				"flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
 				pressed
 					? "bg-foreground text-background"
 					: "bg-tint text-muted-foreground hover:bg-tint-strong hover:text-foreground"

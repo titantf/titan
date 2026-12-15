@@ -3,6 +3,7 @@
 // and public aggregates are cacheable.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHmac, randomUUID } from "node:crypto";
+import type { BountyBoard } from "@hype/contracts/stats";
 import {
 	clearTestDatabase,
 	resetTestDatabase,
@@ -13,8 +14,13 @@ const DB_URL = SERVER_TEST_DB_URL;
 process.env.DATABASE_URL = DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { mongoose, ProfileModel, StatisticsSnapshotModel, UserModel } =
-	await import("@hype/db");
+const {
+	GameBountyModel,
+	mongoose,
+	ProfileModel,
+	StatisticsSnapshotModel,
+	UserModel,
+} = await import("@hype/db");
 const { createApp } = await import("../app");
 const { auth } = await import("../services");
 const { ENV } = await import("../env.server");
@@ -171,6 +177,89 @@ describe("reads", () => {
 		});
 		expect(res.status).toBe(200);
 		expect(await res.json()).toEqual({ available: true, clusters: [] });
+	});
+
+	test("the bounty board ranks open bounties, hunters and the latest kills", async () => {
+		const a = "76561198200009001";
+		const b = "76561198200009002";
+		const h = "76561198200009003";
+		const placer = "76561198200009009";
+		await ProfileModel.create({
+			name: "Wanted A",
+			steamId: a,
+			userId: new mongoose.Types.ObjectId(),
+		});
+		const t0 = new Date("2026-12-01T00:00:00Z");
+		const later = new Date("2026-12-02T00:00:00Z");
+		const claimed = (amountCents: number, target: string, at: Date) => ({
+			amountCents,
+			claimedAt: at,
+			claimedBySteamId: h,
+			placedAt: t0,
+			placerSteamId: placer,
+			status: "claimed" as const,
+			targetSteamId: target,
+		});
+		await GameBountyModel.create([
+			{
+				amountCents: 500,
+				placedAt: t0,
+				placerSteamId: placer,
+				targetSteamId: a,
+			},
+			{
+				amountCents: 700,
+				placedAt: later,
+				placerSteamId: placer,
+				targetSteamId: a,
+			},
+			{
+				amountCents: 900,
+				placedAt: t0,
+				placerSteamId: placer,
+				targetSteamId: b,
+			},
+			// One kill on b collected two bounties; an earlier kill on a, one.
+			claimed(300, b, later),
+			claimed(200, b, later),
+			claimed(100, a, t0),
+		]);
+		const res = await call("GET", "/api/stats/leaderboards/bounties");
+		expect(res.status).toBe(200);
+		expect(res.headers.get("cache-control")).toContain("public");
+		const body = (await res.json()) as BountyBoard;
+		expect(
+			body.wanted.map((r) => [r.player.steamId, r.totalCents, r.bounties])
+		).toEqual([
+			[a, 1200, 2],
+			[b, 900, 1],
+		]);
+		expect(body.wanted[0]?.player.name).toBe("Wanted A");
+		expect(body.wanted[0]?.lastPlacedAt).toBe(later.toISOString());
+		// No profile: the card falls back to the SteamID.
+		expect(body.wanted[1]?.player.name).toBe(b);
+		expect(body.hunters).toEqual([
+			expect.objectContaining({
+				bounties: 3,
+				collectedCents: 600,
+				kills: 2,
+				rank: 1,
+			}),
+		]);
+		expect(
+			body.recent.map((r) => [r.target.steamId, r.cents, r.bounties])
+		).toEqual([
+			[b, 500, 2],
+			[a, 100, 1],
+		]);
+		expect(body.totals).toEqual({
+			claimedBounties: 3,
+			claimedCents: 600,
+			hunters: 1,
+			openBounties: 3,
+			openCents: 2100,
+			targets: 2,
+		});
 	});
 
 	test("public leaderboards are cacheable", async () => {

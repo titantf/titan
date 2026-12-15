@@ -9,6 +9,7 @@ import type { TradeOffer } from "@/components/market/types";
 import { many, SOME_TIME } from "../commerce-sample";
 import type {
 	CursorPage,
+	LedgerChart,
 	LedgerItem,
 	MetalDesk,
 	ProfitCurrency,
@@ -24,6 +25,7 @@ export const sampleLedger = (count: number): LedgerItem[] =>
 		currency: "credits",
 		delta: 1000,
 		group: "shop",
+		href: null,
 		id: `sample-ledger-${index}`,
 		reason: "shop.buy",
 		text: "Bought an item in the shop",
@@ -33,6 +35,17 @@ export const sampleLedger = (count: number): LedgerItem[] =>
 export const SAMPLE_RECENT_LEDGER: CursorPage<LedgerItem> = {
 	items: sampleLedger(8),
 	nextCursor: null,
+};
+
+/** The ledger chart: 30 days. */
+export const SAMPLE_LEDGER_CHART: LedgerChart = {
+	currency: "credits",
+	days: many(30, (day) => ({
+		balance: 100_000 + day * 1000,
+		date: `2026-11-${String(day + 1).padStart(2, "0")}`,
+		in: 1000,
+		out: 0,
+	})),
 };
 
 /** The four wallets with a 30 day line each. */

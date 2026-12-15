@@ -9,8 +9,8 @@ import {
 } from "@/components/admin/kit/surface";
 import { QueueTiles } from "@/components/admin/queue-tiles";
 import { requireAdminRole } from "@/components/admin/require-role";
+import { Num } from "@/components/core/num";
 import { apiGetForPage } from "@/lib/api";
-import { formatNumber } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Activity" };
 
@@ -42,30 +42,30 @@ export default async function AdminHomePage() {
 						hint="Follow ups you still have to write"
 						label="For you"
 						tone={overview.myActionRequired > 0 ? "attention" : "plain"}
-						value={formatNumber(overview.myActionRequired)}
+						value={<Num value={overview.myActionRequired} />}
 					/>
 					{isRoot ? (
 						<StatTile
 							hint="Follow ups sent in, last 7 days"
 							label="To review"
 							tone={overview.pendingReview > 0 ? "attention" : "plain"}
-							value={formatNumber(overview.pendingReview)}
+							value={<Num value={overview.pendingReview} />}
 						/>
 					) : null}
 					<StatTile
 						hint="All staff, last 7 days"
 						label="Logged actions"
-						value={formatNumber(overview.logsThisWeek)}
+						value={<Num value={overview.logsThisWeek} />}
 					/>
 					<StatTile
 						hint="Moderators, admins and owners"
 						label="Team"
-						value={formatNumber(overview.staff)}
+						value={<Num value={overview.staff} />}
 					/>
 					<StatTile
 						hint="Banned right now"
 						label="Banned players"
-						value={formatNumber(overview.banned)}
+						value={<Num value={overview.banned} />}
 					/>
 				</div>
 				<ActivityPanel isRoot={isRoot} />

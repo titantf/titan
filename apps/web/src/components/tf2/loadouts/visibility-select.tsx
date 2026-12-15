@@ -2,8 +2,10 @@
 // everyone (it is listed in Browse). The builder's Save and each card of My
 // loadouts offer the same three.
 
-import type { Visibility } from "@hype/contracts/tf2-creations/common";
-import { VISIBILITIES } from "@hype/contracts/tf2-creations/common";
+import {
+	VISIBILITIES,
+	type Visibility,
+} from "@hype/contracts/tf2-creations/common";
 import { NativeSelect } from "@hype/ui/components/native-select";
 
 const NAMES: Readonly<Record<Visibility, string>> = {

@@ -1,7 +1,7 @@
 """The TF2 item catalog the stage and the server read: every weapon and
 cosmetic a class can equip, by its definition index (the number Steam and
-the game use), with its name, slot, model, backpack icon and the body groups
-it hides. One file per class (items-<class>.json), so a loadout screen loads
+the game use), with its name, slot, model, backpack icon, the body groups
+it hides and, for a weapon, the stand pose it is held in. One file per class (items-<class>.json), so a loadout screen loads
 one class; the format is CatalogEntry in packages/tf-stage/src/catalog.ts.
 
   build(schema, tokens) -> Catalog
@@ -32,6 +32,9 @@ CLASSES = (
 WEAPON_SLOTS = frozenset(("primary", "secondary", "melee", "pda", "pda2", "building"))
 COSMETIC_SLOTS = frozenset(("head", "misc"))
 COSMETIC = "cosmetic"
+# The anim_slot of a weapon TF2 never puts in the hands (shields, boots,
+# cloak watches): the game gives it no stand pose, so it is worn.
+FORCE_NOT_USED = "force_not_used"
 
 # The weapons a class holds with nothing equipped (TF2's stock items), by slot.
 STOCK = {
@@ -210,6 +213,34 @@ def _held_model(item, model):
     return None if model and "/v_models/" in model else model
 
 
+def anim_slot(item):
+    """The slot whose stand pose TF2 holds a weapon in: items_game's
+    anim_slot in lower case (stand_<SLOT> on the class model), or None when
+    the item has none (or an empty one) and the game takes its own slot.
+
+    The game takes the weapon script's WeaponType when there is no
+    anim_slot; for every weapon in the schema of 8 Dec 2026 that has none,
+    the WeaponType of its scripts/tf_weapon_*.ctx is its item slot, so the
+    slot stands in for it. Designer's anim_slots.py (the Renown model sweep
+    of 8 Dec 2026) first listed the 129 items whose anim_slot differs from
+    their slot; this reads the same key through the same prefabs, with the
+    schema reader the catalog already has."""
+    value = (text(item, "anim_slot") or "").strip().lower()
+    return value or None
+
+
+def _held_role(entry, item, slot, worn):
+    """Marks a weapon worn ("w") when it is a wearable, acts as one (items_game's
+    act_as_wearable: the B.A.S.E. Jumper, whose only model is its pack) or TF2
+    never holds it, or gives the anim slot ("a") a held one stands in when it
+    is not its slot."""
+    anim = anim_slot(item)
+    if worn or text(item, "act_as_wearable") == "1" or anim == FORCE_NOT_USED:
+        entry["w"] = 1
+    elif anim and anim != slot:
+        entry["a"] = anim
+
+
 def _entry(item, catalog, slot, model_name, class_id, name):
     """One class's catalog entry for an item, or None for a cosmetic without a model."""
     item_class = (text(item, "item_class") or "").lower()
@@ -233,8 +264,8 @@ def _entry(item, catalog, slot, model_name, class_id, name):
     hides = bodygroups(visuals)
     if hides:
         entry["b"] = hides
-    if not cosmetic and worn:
-        entry["w"] = 1
+    if not cosmetic:
+        _held_role(entry, item, slot, worn)
     extra = model_key(text(item, "extra_wearable"))
     if extra:
         entry["x"] = extra

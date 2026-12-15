@@ -1,23 +1,18 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
-import {
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsScroller,
-	TabsTrigger,
-} from "@hype/ui/components/tabs";
+import { Tabs, TabsContent } from "@hype/ui/components/tabs";
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
+import { SubNav } from "@/components/site/sub-nav";
 import { useMe } from "@/hooks/use-me";
 
-import { ActivityFeedChunk } from "./feed-chunk";
+import { ActivityFeed } from "./feed";
 import type { ProfileTab } from "./profile-tab";
-import { parseProfileTab } from "./profile-tab";
 import type { FeedPage } from "./types";
 
 // Only the open tab mounts, so the other tabs load as their own chunks when
@@ -51,6 +46,18 @@ const ProfileWall = dynamic(
 	{ loading: TabLoading }
 );
 
+/** The profile's tabs in order; Chat is for staff only. */
+const TAB_TITLES: [ProfileTab, string][] = [
+	["activity", "Activity"],
+	["forum", "Forum"],
+	["achievements", "Achievements"],
+	["statistics", "Statistics"],
+	["analysis", "Analysis"],
+	["sessions", "Sessions"],
+	["comments", "Comments"],
+	["chat", "Chat"],
+];
+
 /**
  * Profile tabs; the active tab lives in ?tab= so it can be linked
  * (notifications). The page passes the parsed tab (`initialTab`) instead of
@@ -83,55 +90,50 @@ export function ProfileTabs({
 		setTab(initialTab);
 	}
 	const staff = hasRole(me.data?.user.role, "mod");
+	const pathname = usePathname();
+	const select = (next: ProfileTab) => {
+		setTab(next);
+		const url = new URL(window.location.href);
+		url.searchParams.set("tab", next);
+		window.history.replaceState(window.history.state, "", url);
+	};
+	const shown = staff ? TAB_TITLES : TAB_TITLES.filter(([v]) => v !== "chat");
 	return (
 		<Tabs
 			// The header's Message button links here (#profile-tabs).
 			className="scroll-mt-20"
 			id="profile-tabs"
-			onValueChange={(value) => {
-				const next = parseProfileTab(value);
-				setTab(next);
-				const url = new URL(window.location.href);
-				url.searchParams.set("tab", next);
-				window.history.replaceState(window.history.state, "", url);
-			}}
 			value={tab}
 		>
-			<TabsScroller>
-				<TabsList variant="line">
-					<TabsTrigger value="activity">Activity</TabsTrigger>
-					<TabsTrigger value="forum">Forum</TabsTrigger>
-					<TabsTrigger value="achievements">Achievements</TabsTrigger>
-					<TabsTrigger value="statistics">Statistics</TabsTrigger>
-					<TabsTrigger value="analysis">Analysis</TabsTrigger>
-					<TabsTrigger value="sessions">Sessions</TabsTrigger>
-					<TabsTrigger value="comments">Comments</TabsTrigger>
-					{staff ? <TabsTrigger value="chat">Chat</TabsTrigger> : null}
-				</TabsList>
-			</TabsScroller>
-			<TabsContent className="pt-3" value="activity">
-				<ActivityFeedChunk author={steamId} initial={initialFeed} />
+			<SubNav
+				items={shown.map(([value, title]) => ({
+					active: tab === value,
+					href: `${pathname}?tab=${value}`,
+					onSelect: () => select(value),
+					title,
+				}))}
+				label="Profile"
+				scroll={false}
+			/>
+			<TabsContent value="activity">
+				<ActivityFeed author={steamId} initial={initialFeed} />
 			</TabsContent>
-			<TabsContent className="pt-3" value="forum">
+			<TabsContent value="forum">
 				<ProfileThreads steamId={steamId} />
 			</TabsContent>
-			<TabsContent className="pt-3" value="achievements">
-				{achievements}
-			</TabsContent>
-			<TabsContent className="pt-3" value="statistics">
-				{statistics}
-			</TabsContent>
-			<TabsContent className="pt-3" value="analysis">
+			<TabsContent value="achievements">{achievements}</TabsContent>
+			<TabsContent value="statistics">{statistics}</TabsContent>
+			<TabsContent value="analysis">
 				{tab === "analysis" ? <ProfileAnalysisTab steamId={steamId} /> : null}
 			</TabsContent>
-			<TabsContent className="pt-3" value="sessions">
+			<TabsContent value="sessions">
 				{tab === "sessions" ? <ProfileSessions steamId={steamId} /> : null}
 			</TabsContent>
-			<TabsContent className="pt-3" value="comments">
+			<TabsContent value="comments">
 				<ProfileWall steamId={steamId} />
 			</TabsContent>
 			{staff ? (
-				<TabsContent className="pt-3" value="chat">
+				<TabsContent value="chat">
 					<ProfileChat steamId={steamId} />
 				</TabsContent>
 			) : null}

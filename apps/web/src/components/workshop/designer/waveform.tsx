@@ -2,21 +2,33 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { useTheme } from "next-themes";
-import type { KeyboardEvent, PointerEvent } from "react";
-import { useEffect, useRef, useState } from "react";
+import {
+	type KeyboardEvent,
+	type PointerEvent,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 import { prefersReducedMotion } from "@/lib/a11y";
 import type { Peaks } from "@/lib/audio/peaks";
-import type { Selection, SelectionLimits, View } from "@/lib/audio/selection";
 import {
 	clampSelection,
 	formatClock,
 	moveSelection,
 	nudgeSamples,
 	resizeSelection,
+	type Selection,
+	type SelectionLimits,
+	type View,
 } from "@/lib/audio/selection";
-import type { WaveformColors } from "./waveform-draw";
-import { drawWaveform, hitTest, xToSample } from "./waveform-draw";
+
+import {
+	drawWaveform,
+	hitTest,
+	type WaveformColors,
+	xToSample,
+} from "./waveform-draw";
 
 /** The cut window on the waveform: what the player can move and resize. */
 export interface WaveformCut {
@@ -255,7 +267,7 @@ export function Waveform({
 	return (
 		<div
 			className={cn(
-				"bg-tint focus-visible:ring-ring relative w-full rounded-xl outline-none select-none focus-visible:ring-3",
+				"relative w-full select-none rounded-xl bg-tint outline-none focus-visible:ring-3 focus-visible:ring-ring",
 				cut && "cursor-grab touch-pan-y active:cursor-grabbing",
 				className
 			)}

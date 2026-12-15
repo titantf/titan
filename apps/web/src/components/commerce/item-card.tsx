@@ -3,6 +3,7 @@ import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 import { itemFrame } from "@/components/items/item-image";
+import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 
 import { ItemImage, QualityTag } from "./item-visuals";
@@ -29,7 +30,7 @@ export function ItemCard({
 	return (
 		<div
 			className={cn(
-				"item-frame group bg-card relative flex flex-col gap-2 rounded-lg p-2",
+				"item-frame group relative flex flex-col gap-2 rounded-lg bg-card p-2",
 				className
 			)}
 			{...itemFrame(item.quality)}
@@ -43,10 +44,9 @@ export function ItemCard({
 				</Badge>
 			) : null}
 			<button
-				className="focus-visible:ring-ring focus-visible:ring-offset-card flex flex-col gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+				className="flex flex-col gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
 				disabled={!onInspect}
 				onClick={onInspect}
-				title={item.description || plainText(item.name)}
 				type="button"
 			>
 				<ItemImage
@@ -54,12 +54,13 @@ export function ItemCard({
 					effect={item.effect}
 					image={item.image}
 					name={plainText(item.name)}
+					preview={fromMarketItem(item)}
 					priority={priority}
 					quality={item.quality}
 					type={item.type}
 				/>
 				<div className="min-w-0 space-y-0.5 px-0.5">
-					<p className="truncate text-sm font-medium">
+					<p className="truncate font-medium text-sm">
 						<ColouredText text={item.name} />
 					</p>
 					<QualityTag quality={item.quality} />

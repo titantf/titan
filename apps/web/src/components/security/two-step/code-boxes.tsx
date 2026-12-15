@@ -1,8 +1,7 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import type { RefObject } from "react";
-import { useState } from "react";
+import { type RefObject, useState } from "react";
 
 import {
 	CODE_LENGTH,
@@ -65,10 +64,10 @@ export function CodeBoxes({
 				{boxes.map((box, i) => (
 					<span
 						className={cn(
-							"bg-input font-display flex h-14 w-11 items-center justify-center rounded-xl text-3xl font-extrabold tabular-nums transition-shadow sm:h-16 sm:w-12",
+							"flex h-14 w-11 items-center justify-center rounded-xl bg-input font-display font-extrabold text-3xl tabular-nums transition-shadow sm:h-16 sm:w-12",
 							i === CODE_LENGTH / 2 && "ml-2 sm:ml-3",
-							box.active && "ring-ring ring-2",
-							invalid && !box.active && "ring-destructive/70 ring-2",
+							box.active && "ring-2 ring-ring",
+							invalid && !box.active && "ring-2 ring-destructive/70",
 							disabled && "opacity-60"
 						)}
 						// biome-ignore lint/suspicious/noArrayIndexKey: six fixed boxes, the index is the identity
@@ -76,7 +75,7 @@ export function CodeBoxes({
 					>
 						{box.char}
 						{box.active && !box.char ? (
-							<span className="bg-foreground h-7 w-0.5 animate-pulse rounded-full motion-reduce:animate-none" />
+							<span className="h-7 w-0.5 animate-pulse rounded-full bg-foreground motion-reduce:animate-none" />
 						) : null}
 					</span>
 				))}

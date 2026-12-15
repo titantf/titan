@@ -2,15 +2,12 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { SmartphoneIcon, TriangleAlertIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useState } from "react";
-
+import { type ReactNode, useState } from "react";
+import { LevelNum } from "@/components/core/num";
 import { UserAvatar } from "@/components/core/user-chip";
 import { PlayerName } from "@/components/flair/player-name";
-
 import { gameChatFit, leftOutNotes, NAME_ROOM } from "./name-fit";
-import type { Team } from "./tf2-chat";
-import { KillFeedLine, Tf2Chat } from "./tf2-chat";
+import { KillFeedLine, type Team, Tf2Chat } from "./tf2-chat";
 import type { ChatPrefix, NameDyes, NameSelf, NameTags } from "./types";
 
 const TEAMS: { dot: string; id: Team; label: string }[] = [
@@ -20,7 +17,7 @@ const TEAMS: { dot: string; id: Team; label: string }[] = [
 
 function Label({ children }: { children: ReactNode }) {
 	return (
-		<h4 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+		<h4 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
 			{children}
 		</h4>
 	);
@@ -28,9 +25,9 @@ function Label({ children }: { children: ReactNode }) {
 
 function SiteRow({ children, place }: { children: ReactNode; place: string }) {
 	return (
-		<div className="bg-tint flex items-center gap-2.5 rounded-lg px-3 py-2.5">
+		<div className="flex items-center gap-2.5 rounded-lg bg-tint px-3 py-2.5">
 			{children}
-			<span className="text-muted-foreground ml-auto shrink-0 pl-2 text-[10px] tracking-wide uppercase">
+			<span className="ml-auto shrink-0 pl-2 text-[10px] text-muted-foreground uppercase tracking-wide">
 				{place}
 			</span>
 		</div>
@@ -70,7 +67,6 @@ export function NamePreview({
 			>
 				<div className="min-w-0 space-y-1.5">
 					<div className="flex items-center justify-between gap-2">
-						{/* biome-ignore lint/a11y/noLabelWithoutControl: caption for a read-only preview, not a form field */}
 						<Label>In game chat</Label>
 						{/* biome-ignore lint/a11y/useSemanticElements: two toggle buttons, not a form field */}
 						<div
@@ -81,7 +77,7 @@ export function NamePreview({
 							{TEAMS.map((option) => (
 								<button
 									aria-pressed={team === option.id}
-									className="text-muted-foreground hover:bg-muted aria-pressed:bg-muted aria-pressed:text-foreground inline-flex h-6 items-center gap-1.5 rounded-md px-2 text-xs font-medium"
+									className="inline-flex h-6 items-center gap-1.5 rounded-md px-2 font-medium text-muted-foreground text-xs hover:bg-muted aria-pressed:bg-muted aria-pressed:text-foreground"
 									key={option.id}
 									onClick={() => setTeam(option.id)}
 									type="button"
@@ -120,21 +116,20 @@ export function NamePreview({
 				</div>
 				<div className="min-w-0 space-y-1.5">
 					<div className="flex h-6 items-center">
-						{/* biome-ignore lint/a11y/noLabelWithoutControl: caption for a read-only preview, not a form field */}
 						<Label>On the site</Label>
 					</div>
 					<div className="space-y-1">
 						<SiteRow place="Profile">
 							<UserAvatar className="size-10" user={self} />
 							<div className="min-w-0">
-								<p className="text-lg leading-tight font-semibold tracking-tight">
+								<p className="font-semibold text-lg leading-tight tracking-tight">
 									<PlayerName context="profile" {...name}>
 										{self.name}
 									</PlayerName>
 								</p>
 								{self.level ? (
 									<p className="text-muted-foreground text-xs">
-										Level {self.level}
+										Level <LevelNum value={self.level} />
 									</p>
 								) : null}
 							</div>
@@ -144,7 +139,7 @@ export function NamePreview({
 								<SiteRow place="Post">
 									<UserAvatar user={self} />
 									<PlayerName
-										className="truncate text-sm font-medium"
+										className="truncate font-medium text-sm"
 										{...name}
 									>
 										{self.name}
@@ -154,12 +149,12 @@ export function NamePreview({
 									<UserAvatar className="size-6 self-start" user={self} />
 									<div className="min-w-0 space-y-1">
 										<PlayerName
-											className="block truncate text-xs font-medium"
+											className="block truncate font-medium text-xs"
 											{...name}
 										>
 											{self.name}
 										</PlayerName>
-										<p className="bg-muted w-fit rounded-lg px-3 py-1.5 text-sm">
+										<p className="w-fit rounded-lg bg-muted px-3 py-1.5 text-sm">
 											gg
 										</p>
 									</div>

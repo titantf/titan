@@ -39,7 +39,7 @@ export function DeliveryTrack({
 	const [first] = order.items;
 	return (
 		<div aria-hidden className={cn("relative h-11", className)}>
-			<div className="bg-tint-strong absolute inset-x-5.5 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full">
+			<div className="absolute inset-x-5.5 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-tint-strong">
 				<div
 					className={cn(
 						"size-full origin-left",
@@ -55,7 +55,7 @@ export function DeliveryTrack({
 					style={{ transform: `translateX(${progress * 100}%)`, ...timing }}
 				>
 					<span
-						className="item-frame bg-background flex size-11 items-center justify-center"
+						className="item-frame flex size-11 items-center justify-center bg-background"
 						{...itemFrame(first?.quality)}
 					>
 						<ItemImg
@@ -63,6 +63,7 @@ export function DeliveryTrack({
 							className="p-1.5"
 							iconClassName="size-5"
 							image={first?.image}
+							preview={false}
 							quality={first?.quality}
 							size={44}
 						/>

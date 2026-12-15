@@ -5,8 +5,7 @@ import { Button } from "@hype/ui/components/button";
 import { NativeSelect } from "@hype/ui/components/native-select";
 import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
 import { useListUrl } from "./list-url";
 
@@ -36,7 +35,7 @@ function ParamSelect({
 	const id = useId();
 	return (
 		<div className="flex min-w-0 items-center gap-2 text-sm">
-			<label className="text-muted-foreground shrink-0" htmlFor={id}>
+			<label className="shrink-0 text-muted-foreground" htmlFor={id}>
 				{label}
 			</label>
 			<NativeSelect

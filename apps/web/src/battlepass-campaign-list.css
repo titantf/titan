@@ -1,0 +1,169 @@
+/*
+ * Campaign battle pass, part 3 of 3: /battlepass, a poster per pass with its
+ * rarest rewards fanned out as ticket stubs.
+ */
+@layer components {
+	/* ------------------------------------------------------------------ */
+	/* /battlepass: a poster per pass, its rarest rewards fanned out.      */
+	/* ------------------------------------------------------------------ */
+	.bpc-posters {
+		display: grid;
+		gap: 1rem;
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+	.bpc-poster {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.5rem;
+		min-height: 15rem;
+		padding: 1.75rem 1.5rem;
+		overflow: hidden;
+		color: #fff;
+		background:
+			radial-gradient(70% 90% at 12% 110%, #1b1b24 0%, transparent 70%),
+			linear-gradient(160deg, #15151c 0%, #0c0c11 60%, #08080b 100%);
+		border-radius: 1.5rem;
+		isolation: isolate;
+		transition: translate 200ms var(--micro-out);
+	}
+	@media (min-width: 40rem) {
+		.bpc-poster {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: center;
+			padding: 2.25rem 2.5rem;
+		}
+	}
+	.bpc-poster:hover {
+		translate: 0 -3px;
+	}
+	.bpc-poster:focus-visible {
+		outline: 3px solid var(--ring);
+		outline-offset: 3px;
+	}
+	.bpc-poster-art {
+		position: absolute;
+		inset: -30% -12% -30% 62%;
+		z-index: -1;
+		box-shadow:
+			-8px 0 0 #0c0c11,
+			-16px 0 0 var(--bp-accent);
+		transform: skewX(-14deg);
+	}
+	.bpc-poster-art:not(.bpc-paint) {
+		background-position: center;
+		background-size: cover;
+	}
+	.bpc-poster-body {
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+		min-width: 0;
+	}
+	.bpc-poster-kicker {
+		font-size: 0.75rem;
+		font-weight: 800;
+		color: rgb(255 255 255 / 0.7);
+		text-transform: uppercase;
+		letter-spacing: 0.18em;
+	}
+	.bpc-poster-name {
+		font-family: var(--font-display);
+		font-size: clamp(2rem, 7vw, 3.5rem);
+		font-weight: 800;
+		line-height: 0.9;
+		text-transform: uppercase;
+	}
+	.bpc-poster-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-top: 0.35rem;
+	}
+	.bpc-poster-chips .bp-chip {
+		padding: 0.35rem 0.75rem;
+		font-size: 0.8rem;
+	}
+	.bpc-chip-you {
+		color: var(--bp-on-accent);
+		background: var(--bp-accent);
+	}
+	.bpc-poster-go {
+		display: inline-flex;
+		gap: 0.4rem;
+		align-items: center;
+		margin-top: 0.5rem;
+		font-size: 0.875rem;
+		font-weight: 800;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+	}
+	.bpc-poster-go svg {
+		width: 1rem;
+		height: 1rem;
+		transition: translate 200ms var(--micro-out);
+	}
+	.bpc-poster:hover .bpc-poster-go svg {
+		translate: 4px 0;
+	}
+	.bpc-fan {
+		display: flex;
+		justify-content: center;
+		padding-inline: 1rem;
+	}
+	.bpc-fan-stub.bp-stub {
+		width: 7.5rem;
+		height: 9.75rem;
+		margin-inline: -0.9rem;
+		box-shadow:
+			var(--bp-edge),
+			0 10px 24px rgb(0 0 0 / 0.4);
+		transition:
+			rotate 260ms var(--micro-out),
+			translate 260ms var(--micro-out);
+	}
+	.bpc-fan-stub:nth-child(1) {
+		z-index: 2;
+		rotate: -9deg;
+		translate: 0 6px;
+	}
+	.bpc-fan-stub:nth-child(2) {
+		z-index: 3;
+		translate: 0 -6px;
+	}
+	.bpc-fan-stub:nth-child(3) {
+		z-index: 1;
+		rotate: 9deg;
+		translate: 0 6px;
+	}
+	.bpc-poster:hover .bpc-fan-stub:nth-child(1) {
+		rotate: -14deg;
+		translate: -10px 4px;
+	}
+	.bpc-poster:hover .bpc-fan-stub:nth-child(3) {
+		rotate: 14deg;
+		translate: 10px 4px;
+	}
+	.bpc-fan-stub .bp-art-img {
+		width: 4.25rem;
+		height: 4.25rem;
+	}
+	@media (max-width: 39.99rem) {
+		/* Stacked on a phone: the art turns into a slanted band under the fan,
+		   clear of the name and chips, its stripes on the top edge. */
+		.bpc-poster-art {
+			inset: auto -12% -2rem;
+			height: 10.5rem;
+			box-shadow:
+				0 -8px 0 #0c0c11,
+				0 -16px 0 var(--bp-accent);
+			transform: skewY(-7deg);
+		}
+		.bpc-fan-stub.bp-stub {
+			width: 6.25rem;
+			height: 8.25rem;
+		}
+	}
+}

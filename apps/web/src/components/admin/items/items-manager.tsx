@@ -31,10 +31,9 @@ import {
 } from "@/components/admin/kit/surface";
 import { pageOf, useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { SimpleSelect } from "@/components/admin/simple-select";
+import { Num } from "@/components/core/num";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
-
 import { BulkBar, BulkDialog } from "./bulk-actions";
 import { NEW_ITEM_HREF } from "./item-pages";
 import { fetchItemsMeta, ITEMS_API, ITEMS_KEY, META_KEY } from "./items-api";
@@ -121,22 +120,22 @@ function RootActions() {
 function ItemStats({ stats }: { stats: StaffItemPage["stats"] }) {
 	return (
 		<div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-			<StatTile label="Items in total" value={formatNumber(stats.total)} />
+			<StatTile label="Items in total" value={<Num value={stats.total} />} />
 			<StatTile
 				hint="Price above 0 and not retired"
 				label="On sale"
 				tone="good"
-				value={formatNumber(stats.shop)}
+				value={<Num value={stats.shop} />}
 			/>
 			<StatTile
 				hint="Out of the shop and the drops"
 				label="Retired"
-				value={formatNumber(stats.retired)}
+				value={<Num value={stats.retired} />}
 			/>
 			<StatTile
 				hint="Named by a challenge, contract or battle pass"
 				label="Used as rewards"
-				value={formatNumber(stats.rewards)}
+				value={<Num value={stats.rewards} />}
 			/>
 		</div>
 	);
@@ -153,7 +152,7 @@ function ViewSwitch({
 	return (
 		<div
 			aria-label="View"
-			className="bg-tint flex shrink-0 gap-1 rounded-full p-1"
+			className="flex shrink-0 gap-1 rounded-full bg-tint p-1"
 			role="radiogroup"
 		>
 			{VIEWS.map((option) => (
@@ -161,7 +160,7 @@ function ViewSwitch({
 				<button
 					aria-checked={view === option.value}
 					aria-label={`${option.label} view`}
-					className="text-muted-foreground hover:text-foreground focus-visible:ring-ring aria-checked:bg-foreground aria-checked:text-background flex size-8 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2"
+					className="flex size-8 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-checked:bg-foreground aria-checked:text-background"
 					key={option.value}
 					onClick={() => onView(option.value)}
 					role="radio"

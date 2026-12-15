@@ -1,0 +1,42 @@
+/*
+ * Birthday gifts between friends (components/birthday/gifts): the styles of
+ * the gift components around the present. The present itself, its four
+ * papers and the unwrap are the Designer's GiftWrapArt, styled by
+ * gift-wrap-art.css, which gift-wrap-art.tsx imports. No class or keyframe
+ * is defined in both files (wraps.test.ts checks it). Each component that
+ * uses a class of this file imports it.
+ *
+ * With `.bgift-rise` what came out of a present rises into place, one
+ * after another (`--i`). Reduced motion: it fades in.
+ */
+@layer components {
+	.bgift-rise {
+		animation: bgift-rise 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+		animation-delay: calc(var(--i, 0) * 70ms);
+	}
+
+	@keyframes bgift-rise {
+		from {
+			opacity: 0;
+			transform: translateY(1rem) scale(0.94);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	@keyframes bgift-rise-fade {
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.bgift-rise {
+			animation: bgift-rise-fade 0.3s ease-out both;
+		}
+	}
+}

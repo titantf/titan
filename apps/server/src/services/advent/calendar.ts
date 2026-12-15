@@ -8,15 +8,14 @@
 import {
 	ADVENT_DOORS,
 	ADVENT_KEEPSAKE_DAYS,
+	ADVENT_REWARD_CAPS,
 } from "@hype/contracts/advent-rules";
 import { CHRISTMAS_2026 } from "@hype/contracts/flair-catalog";
-import type { mongoose } from "@hype/db";
-import { AdventCalendarModel } from "@hype/db";
+import { AdventCalendarModel, type mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
-import type { ResolvedPlan } from "./plan";
-import { resolveDefaultPlan } from "./plan";
-import type { CalendarLike } from "./rules";
-import { addDays, dayStart, utcDayKey } from "./rules";
+
+import { type ResolvedPlan, resolveDefaultPlan } from "./plan";
+import { addDays, type CalendarLike, dayStart, utcDayKey } from "./rules";
 
 export type CalendarDoc = CalendarLike & {
 	_id: mongoose.Types.ObjectId;
@@ -91,6 +90,8 @@ export interface EnsureResult {
 	liveAt?: string;
 	/** Legacy item ids the catalogue lacked (those doors pay credits). */
 	missingItems?: number[];
+	/** The month of Titan Plus was added to the last door of a stored calendar. */
+	plusAdded?: true;
 	reason?: "exists" | "over";
 	year: number;
 }
@@ -112,7 +113,9 @@ export async function ensureDefaultCalendar(
 		return { created: false, reason: "over", year };
 	}
 	if (await AdventCalendarModel.exists({ year })) {
-		return { created: false, reason: "exists", year };
+		return (await addPlusBonus(year, now))
+			? { created: false, plusAdded: true, reason: "exists", year }
+			: { created: false, reason: "exists", year };
 	}
 	const plan = await resolveDefaultPlan();
 	const liveAt = now.getTime() > first.getTime() ? now : first;
@@ -125,6 +128,7 @@ export async function ensureDefaultCalendar(
 				year,
 			}),
 			closesAt: new Date(SEASON.until),
+			plusBonusAt: now,
 		});
 	} catch (error) {
 		// Another replica created it between the check and the insert.
@@ -139,4 +143,32 @@ export async function ensureDefaultCalendar(
 		missingItems: plan.missingItems,
 		year,
 	};
+}
+
+/**
+ * The 2026 calendar went live before the last door held a month of Titan Plus
+ * (./plan.ts door 25). Add that part to the stored last door, once: the
+ * `plusBonusAt` marker is set in the same write, so a staff edit that later
+ * changes the door is left alone. A door that already holds Titan Plus or is
+ * full (`ADVENT_REWARD_CAPS.parts`) is not touched.
+ */
+export async function addPlusBonus(year: number, now: Date): Promise<boolean> {
+	const result = await AdventCalendarModel.updateOne(
+		{
+			doors: {
+				$elemMatch: {
+					day: ADVENT_DOORS,
+					[`reward.${ADVENT_REWARD_CAPS.parts - 1}`]: { $exists: false },
+					"reward.kind": { $ne: "plus" },
+				},
+			},
+			plusBonusAt: { $exists: false },
+			year,
+		},
+		{
+			$push: { "doors.$.reward": { amount: 1, kind: "plus" } },
+			$set: { plusBonusAt: now },
+		}
+	);
+	return result.modifiedCount > 0;
 }

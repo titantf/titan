@@ -4,6 +4,7 @@
 // Mounted at /api/stats by ./index.ts (pre-wired). All reads are public
 // except the personal MvM history (signed in) and the research data (mod+).
 import type {
+	BountyBoard,
 	CasinoRow,
 	DodgeballRow,
 	OverallRow,
@@ -14,11 +15,11 @@ import type {
 	ScopedActivityLeaderboard,
 	ScopedLeaderboard,
 } from "@hype/contracts/stats-regions";
-import type { Context } from "hono";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../lib/http";
+
 import {
+	type AppEnv,
 	cacheFor,
 	currentProfile,
 	rateLimit,
@@ -32,6 +33,7 @@ import { withFactionTags } from "../services/factions/tags";
 import { withGuildTags } from "../services/guilds/tags";
 import { readItemCount } from "../services/inventory";
 import { activityLeaderboard } from "../services/stats/activity-leaderboard";
+import { bountyBoard } from "../services/stats/bounty-board";
 import { cached, clearCache } from "../services/stats/cache";
 import { casinoLeaderboard } from "../services/stats/casino-leaderboard";
 import {
@@ -39,8 +41,7 @@ import {
 	overallLeaderboard,
 } from "../services/stats/leaderboards";
 import { playerStanding } from "../services/stats/player-standing";
-import type { Scope } from "../services/stats/scope";
-import { scopeKey, scopeOf } from "../services/stats/scope";
+import { type Scope, scopeKey, scopeOf } from "../services/stats/scope";
 import {
 	countryStandings,
 	describeScope,
@@ -56,6 +57,7 @@ import { disconnectClusters } from "../services/stats/statistics-servers";
 import { worldMap } from "../services/stats/worldmap";
 import {
 	activityResponse,
+	bountiesResponse,
 	casinoResponse,
 	countriesResponse,
 	dodgeballResponse,
@@ -181,6 +183,37 @@ const leaderboardRoutes = new Hono<AppEnv>()
 				"casino",
 				scope,
 				async () => withNameTags(await casinoLeaderboard(25, scope))
+			);
+			publicCache(c);
+			return c.json(body);
+		}
+	)
+	/** GET /leaderboards/bounties: open bounties, top hunters and the latest collected ones. */
+	.get(
+		"/bounties",
+		describe({
+			description:
+				"Open bounties by target (biggest total first, as in-game `!bounty`), the 25 players who collected the most bounty credits, and the 15 latest kills that collected one. Amounts are credits in cents.",
+			response: bountiesResponse,
+			summary: "Bounty board",
+			tags: ["stats"],
+		}),
+		async (c) => {
+			const body: BountyBoard = await cached(
+				"lb:bounties",
+				TTL_MS,
+				async () => {
+					const board = await bountyBoard();
+					await withNameTags([
+						...board.wanted,
+						...board.hunters,
+						...board.recent.flatMap((r) => [
+							{ player: r.hunter },
+							{ player: r.target },
+						]),
+					]);
+					return board;
+				}
 			);
 			publicCache(c);
 			return c.json(body);

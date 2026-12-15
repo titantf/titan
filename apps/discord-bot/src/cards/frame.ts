@@ -3,8 +3,7 @@
 
 import type { LeaderboardRow, PlayerCard } from "../backend";
 import type { Board } from "../definitions";
-import type { CardNode, Child } from "./h";
-import { h, img } from "./h";
+import { type CardNode, type Child, h, img } from "./h";
 import { COLORS, FONT, markSvg, svgDataUri, WORDMARK } from "./theme";
 
 /** Card width in CSS pixels; the PNG is drawn at SCALE times this. */

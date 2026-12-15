@@ -3,8 +3,8 @@
 // exercised and screenshotted with `vite dev`.
 
 import { createAccountMock } from "./mock-account";
+import { createFavoritesMock } from "./mock-favorites";
 import { createLegacyMock } from "./mock-legacy";
-import { mockServers } from "./mock-servers";
 import { createUpdaterMock } from "./mock-updates";
 import type {
 	Account,
@@ -76,7 +76,13 @@ const settings: Settings = {
 	autoUpdateContent: !scenarios.has("no-auto-update"),
 	closeToTray: true,
 	concurrency: 4,
-	favorites: [{ address: "sea1.titan.tf:27015", name: "Titan SEA #1 — MvM" }],
+	favorites: [
+		{
+			address: "203.0.113.10:27015",
+			name: "Titan SEA #1 — MvM",
+			serverId: "sea1",
+		},
+	],
 	launchOptions: "-novid -high +exec autoexec",
 	siteUrl: "https://titan.tf",
 	tf2Path: null,
@@ -412,7 +418,10 @@ const signedIn = createAccountMock(scenarios, mockError, {
 	},
 });
 
+const servers = createFavoritesMock(scenarios, mockError, settings);
+
 const impl: Impl = {
+	...servers.commands,
 	...updater.commands,
 	...legacy.commands,
 	...signedIn.commands,
@@ -449,7 +458,6 @@ const impl: Impl = {
 		cancelled.add(key);
 		return true;
 	},
-	connect_server: () => null,
 	delete_custom_entry: ({ name }) => {
 		custom = custom.filter((e) => e.name !== name);
 		return null;
@@ -550,15 +558,6 @@ const impl: Impl = {
 			totalSize: custom.reduce((s, e) => s + e.size, 0),
 		};
 	},
-	list_servers: () => {
-		if (scenarios.has("servers-error")) {
-			throw mockError(
-				"NETWORK",
-				"network error: error sending request for url (https://titan.tf/api/servers)"
-			);
-		}
-		return scenarios.has("no-servers") ? [] : mockServers;
-	},
 	open_custom_folder: () => null,
 	open_logs_dir: () => null,
 	quit_app: () => null,
@@ -572,15 +571,6 @@ const impl: Impl = {
 			e.name === name ? { ...e, conflicts: 0, enabled } : e
 		);
 		return null;
-	},
-	toggle_favorite: ({ address, name }) => {
-		const i = settings.favorites.findIndex((f) => f.address === address);
-		if (i >= 0) {
-			settings.favorites.splice(i, 1);
-		} else {
-			settings.favorites.push({ address, name });
-		}
-		return settings.favorites;
 	},
 	uninstall_content_pack: ({ key }) => {
 		const pack = packs.find((p) => p.key === key);

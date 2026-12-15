@@ -15,6 +15,9 @@ import { ArrowRightIcon, ExternalLinkIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { CurrencyIcon } from "@/components/core/currency-icon";
+import { Credits, Num } from "@/components/core/num";
+import { CardArt } from "@/components/site/card-art";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
@@ -40,6 +43,12 @@ import type { MetalDesk, MetalOrder } from "./types";
 const DESK_KEY = ["commerce", "metal"] as const;
 /** Gem packs of the Store tab, in Refined Metal. */
 const GEM_PACKS = [1, 5, 10, 30];
+
+/** A bigger heap of Refined Metal for a bigger pack (public/art/tf2). */
+const metalPile = (refined: number) => {
+	const step = [1, 5, 10, 20].findIndex((max) => refined <= max);
+	return `/art/tf2/refined-pile-${step === -1 ? 5 : step + 1}.webp`;
+};
 
 const refinedLabel = (n: number) => `${formatNumber(n)} Refined Metal`;
 const payout = (order: Pick<MetalOrder, "amount" | "want">) =>
@@ -98,9 +107,9 @@ function WaitingOrder({ desk }: { desk: MetalDesk }) {
 		return null;
 	}
 	return (
-		<div className="bg-warning/10 space-y-3 rounded-xl p-4" role="status">
+		<div className="space-y-3 rounded-xl bg-warning/10 p-4" role="status">
 			<div>
-				<p className="font-display text-lg font-extrabold uppercase">
+				<p className="font-display font-extrabold text-lg uppercase">
 					Waiting for staff to confirm your trade
 				</p>
 				<p className="text-sm">
@@ -121,15 +130,21 @@ function WaitingOrder({ desk }: { desk: MetalDesk }) {
 				</li>
 			</ol>
 			<div className="flex flex-wrap gap-2">
-				<Button
-					nativeButton={false}
-					render={
-						<a href={desk.tradeUrl} rel="noopener noreferrer" target="_blank" />
-					}
-				>
-					Open Steam trade offer
-					<ExternalLinkIcon />
-				</Button>
+				{desk.tradeUrl ? (
+					<Button
+						nativeButton={false}
+						render={
+							<a
+								href={desk.tradeUrl}
+								rel="noopener noreferrer"
+								target="_blank"
+							/>
+						}
+					>
+						Open Steam trade offer
+						<ExternalLinkIcon />
+					</Button>
+				) : null}
 				<ConfirmButton
 					confirmLabel="Cancel order"
 					description="The order is closed and nothing is credited. If you already sent the metal, do not cancel: open a support ticket instead."
@@ -158,7 +173,7 @@ function LastOrder({ order }: { order: MetalOrder | null }) {
 		return null;
 	}
 	return (
-		<p className="bg-tint text-muted-foreground rounded-lg px-3 py-2 text-sm">
+		<p className="rounded-lg bg-tint px-3 py-2 text-muted-foreground text-sm">
 			Your last metal order ({refinedLabel(order.refined)} for {payout(order)},{" "}
 			{formatDate(order.createdAt)}) was closed and nothing was credited.
 			{order.note ? ` ${order.note}.` : ""}
@@ -208,7 +223,7 @@ export function BuyGemsCard() {
 							<CardHeader>
 								<CardTitle>Buy gems with Refined Metal</CardTitle>
 								<CardDescription>
-									1 Refined Metal = {formatNumber(gemsPerRefined)} gems. {HOW}
+									1 Refined Metal = <Num value={gemsPerRefined} /> gems. {HOW}
 								</CardDescription>
 							</CardHeader>
 							<CardContent className="space-y-2">
@@ -288,32 +303,42 @@ export function StoreCard() {
 					<div className="space-y-3">
 						<WaitingOrder desk={data} />
 						<LastOrder order={order ? null : data.last} />
-						<p className="text-muted-foreground max-w-prose text-sm">
+						<p className="max-w-prose text-muted-foreground text-sm">
 							Pick a pack, then send the metal by Steam trade. {HOW}
 						</p>
 						<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 							{packs.map((pack) => (
 								<li
-									className="bg-card flex flex-col gap-2 rounded-xl p-4"
+									className="group flex flex-col gap-3 rounded-xl bg-card p-4"
 									key={`${pack.want}-${pack.refined}`}
 								>
-									<p className="flex flex-wrap items-center gap-x-2 text-sm">
-										<span className="tabular-nums">
-											{refinedLabel(pack.refined)}
-										</span>
-										<ArrowRightIcon
-											aria-hidden="true"
-											className="text-muted-foreground size-3.5"
-										/>
-										<span className="font-display text-lg font-extrabold uppercase tabular-nums">
-											{pack.get}
-										</span>
-									</p>
-									{pack.bonus > 0 ? (
-										<p className="text-success text-xs">
-											{formatCredits(pack.bonus)} more than converting the gems
-										</p>
-									) : null}
+									<div className="flex items-center gap-3">
+										<CardArt size="sm" src={metalPile(pack.refined)} />
+										<div className="min-w-0 space-y-0.5">
+											<p className="flex items-center gap-1.5 text-muted-foreground text-sm">
+												<span className="tabular-nums">
+													{refinedLabel(pack.refined)}
+												</span>
+												<ArrowRightIcon
+													aria-hidden="true"
+													className="size-3.5"
+												/>
+											</p>
+											<p className="flex items-center gap-1.5 font-display font-extrabold text-lg uppercase tabular-nums leading-tight">
+												<CurrencyIcon
+													className="size-5"
+													currency={pack.want === "gems" ? "gems" : "credits"}
+												/>
+												{pack.get}
+											</p>
+											{pack.bonus > 0 ? (
+												<p className="text-success text-xs">
+													<Credits cents={pack.bonus} /> more than converting
+													the gems
+												</p>
+											) : null}
+										</div>
+									</div>
 									<Button
 										className="mt-auto"
 										disabled={Boolean(order) || place.isPending}

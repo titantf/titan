@@ -6,11 +6,13 @@
 @import "./flair-hats.css";
 @import "./flair-warpaints.css";
 @import "./flair-effects.css";
+@import "./flair-legends.css";
 @import "./level-badges.css";
 @import "./birthday.css";
 @import "./achievements.css";
 @import "./unbox.css";
 @import "./purchase.css";
+@import "./brand-cards.css";
 @import "./contracts.css";
 @import "./podium.css";
 @import "./battlepass.css";
@@ -33,8 +35,11 @@
 @import "./media-viewer.css";
 @import "./moderation.css";
 @import "./news.css";
+@import "./updates.css";
+@import "./updates-entry.css";
 @import "./rail.css";
 @import "./coin.css";
+@import "./docs.css";
 @import "./components/streaks/streak-fire.css";
 
 /*
@@ -46,8 +51,21 @@
 @import "./site-looks.css";
 @import "./navbar.css";
 @import "./item-frame.css";
+@import "./item-preview.css";
 @import "./like-heart.css";
 @import "./feed-touch.css";
 @import "./site-alert.css";
 @import "./seasonal.css";
 @import "./plus-titan.css";
+@import "./legal.css";
+@import "./video-link-card.css";
+
+/*
+ * Loading skeletons pulse instead of shimmer. The shimmer slides a gradient
+ * across every bar, which the browser repaints on the main thread each frame:
+ * on a phone that cost about a second on the market, contracts and leaderboard
+ * pages. A pulse only fades opacity, which runs off the main thread.
+ */
+:root {
+	--skullet-animation: pulse;
+}

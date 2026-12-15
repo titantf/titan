@@ -2,15 +2,16 @@
 // code off and on (admin), change the uses left and the expiry (root). Every
 // change is one conditional update with its staff log row in the same
 // transaction; creating codes stays in ./coupons (root).
+
 import type { AdminCoupon, CouponState } from "@hype/contracts/exchange-hub";
 import type { PageResult } from "@hype/contracts/pagination";
-import type { CouponRewardType } from "@hype/db";
-import { CouponModel } from "@hype/db";
+import { CouponModel, type CouponRewardType } from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
 import { pageResult } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
 import { withTransaction } from "@hype/db/lib/tx";
-import type { StaffActor } from "../admin/logs";
-import { logStaffAction } from "../admin/logs";
+
+import { logStaffAction, type StaffActor } from "../admin/logs";
 import { rewardText } from "./coupons";
 import { CommerceError } from "./errors";
 import type { ObjectId } from "./types";
@@ -66,14 +67,12 @@ function stateFilter(state: CouponState, now: Date): Record<string, unknown> {
 	}
 }
 
-const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
-
 export const toAdminCoupon = (c: CouponRow, now: Date): AdminCoupon => ({
 	code: c.code,
 	comments: c.comments ?? "",
-	createdAt: iso(c.createdAt),
-	disabledAt: iso(c.disabledAt),
-	expiresAt: iso(c.expiresAt),
+	createdAt: isoOrNull(c.createdAt),
+	disabledAt: isoOrNull(c.disabledAt),
+	expiresAt: isoOrNull(c.expiresAt),
 	id: String(c._id),
 	kind: c.kind ?? "promo",
 	reward:
@@ -195,7 +194,7 @@ export function editCoupon(
 		if (edit.expiresAt !== undefined) {
 			$set.expiresAt = edit.expiresAt;
 			changes.push(
-				`expiry ${iso(before.expiresAt) ?? "never"} → ${iso(edit.expiresAt) ?? "never"}`
+				`expiry ${isoOrNull(before.expiresAt) ?? "never"} → ${isoOrNull(edit.expiresAt) ?? "never"}`
 			);
 		}
 		// Guarded on the values that were read: a redeem in between retries us.

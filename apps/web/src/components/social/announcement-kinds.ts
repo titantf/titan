@@ -109,7 +109,7 @@ const STYLES: Record<string, AnnouncementStyle> = {
 	marriage: banner("marriage", "Just married", "See the couples"),
 	mystery_box: strip("box", "Mystery box", "Take a look"),
 	patch: banner("patch", "Patch notes", "Read the notes", NAMED),
-	plus_donation: strip("plus", "Titan Plus", "See Plus"),
+	plus_donation: strip("plus", "Titan+", "See Plus"),
 	safe_exploded: banner("safe-boom", "Break the safe", "See the next safe"),
 	safe_new: banner("safe", "Break the safe", "Try a code"),
 	safe_status: strip("safe", "Break the safe", "Try a code"),
@@ -149,10 +149,10 @@ export interface SubtitleParts {
 	text: string;
 }
 
-const COUNT = /\(?\s*(?<done>\d[\d,]*)\s*\/\s*(?<total>\d[\d,]*)\s*\)?/u;
-const DASH = /\s+[–—]\s+/u;
-const COMMA = /,/gu;
-const TRAILING = /[\s–—-]+$/u;
+const COUNT = /\(?\s*(\d[\d,]*)\s*\/\s*(\d[\d,]*)\s*\)?/;
+const DASH = /\s+[–—]\s+/;
+const COMMA = /,/g;
+const TRAILING = /[\s–—-]+$/;
 
 const toNumber = (text: string): number => Number(text.replace(COMMA, ""));
 
@@ -189,7 +189,7 @@ export function splitSubtitle(subtitle: string): SubtitleParts {
 	};
 }
 
-const END_MARK = /[.!]+$/u;
+const END_MARK = /[.!]+$/;
 
 /** A headline without its closing full stop or exclamation marks. */
 export const headline = (title: string): string =>

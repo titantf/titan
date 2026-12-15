@@ -2,8 +2,7 @@
 // is a DomainError, rendered by the global onError as hype's one error body;
 // codes are hype's common ones or TF2_TRADING_ERROR_CODES.
 
-import type { ErrorStatus } from "@hype/contracts/errors";
-import { DomainError } from "@hype/contracts/errors";
+import { DomainError, type ErrorStatus } from "@hype/contracts/errors";
 import {
 	plainTextMessage,
 	plainTextProblem,

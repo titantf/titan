@@ -31,13 +31,17 @@ import {
 	withEffectFunctions,
 } from "../../inventory";
 import type { ObjectId } from "../core/types";
-import type { ItemDefLike } from "./common";
-import { itemFields, itemRefFilter, slotKeyOfId } from "./common";
+import {
+	type ItemDefLike,
+	itemFields,
+	itemRefFilter,
+	slotKeyOfId,
+} from "./common";
 
 type Query = z.infer<typeof InventoryQuery>;
 
-const CHEST_RE = /chest/iu;
-const FRAGMENT_RE = /fragment/iu;
+const CHEST_RE = /chest/i;
+const FRAGMENT_RE = /fragment/i;
 
 interface ItemDoc extends ItemDefLike {
 	_id: ObjectId;

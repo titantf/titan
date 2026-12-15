@@ -1,4 +1,3 @@
-// biome-ignore-all lint/style/noExcessiveClassesPerFile: the game API's single error adapter defines both of its DomainError subclasses
 // Single error adapter of the game API (ARCHITECTURE.md §5.3 step 4):
 // every error thrown while applying an event becomes exactly one outcome,
 // `rejected <code>` (permanent, stored) or `retry <code>` (transient, not
@@ -6,8 +5,7 @@
 // `ctx.retry`); errors of the composed website services are mapped by shape.
 // Both extend `DomainError`, so a service shared by an HTTP route (e.g. MOTD
 // minting) can throw them and the global `onError` renders the HTTP status.
-import type { ErrorStatus } from "@hype/contracts/errors";
-import { DomainError } from "@hype/contracts/errors";
+import { DomainError, type ErrorStatus } from "@hype/contracts/errors";
 import { InsufficientFunds, WalletError } from "@hype/db/lib/wallet";
 import { z } from "zod";
 
@@ -43,7 +41,7 @@ export type Outcome =
 			message?: string;
 	  };
 
-const CODE_RE = /^[A-Z][A-Z0-9_]{1,63}$/u;
+const CODE_RE = /^[A-Z][A-Z0-9_]{1,63}$/;
 
 /** A property of an unknown thrown value (undefined for non-objects). */
 function prop(value: unknown, key: string): unknown {

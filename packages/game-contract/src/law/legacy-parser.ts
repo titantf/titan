@@ -5,22 +5,21 @@
 // ./legacy-tokens.
 import type { z } from "zod";
 import { addToAnyNone, appendTo, withAppended } from "./filter-append";
-import type {
-	LawCountsSchema,
-	LawFilter,
-	LawPlayerFilter,
-	LawTargetFilter,
-	MapRule,
+import {
+	type LawCountsSchema,
+	type LawFilter,
+	LawFilterSchema,
+	type LawPlayerFilter,
+	type LawTargetFilter,
+	type MapRule,
 } from "./filter-schema";
-import { LawFilterSchema } from "./filter-schema";
 import {
 	numberArg,
 	parseCompare,
 	parseMatchMarkers,
 	stripSideSuffixes,
 } from "./legacy-tokens";
-import type { TfClass, TfTeam } from "./vocabulary";
-import { TF_CLASSES } from "./vocabulary";
+import { TF_CLASSES, type TfClass, type TfTeam } from "./vocabulary";
 
 const COUNT_KEYS: Record<string, keyof z.infer<typeof LawCountsSchema>> = {
 	bluealive: "blueAlive",
@@ -78,7 +77,7 @@ interface ParseState {
 	unknown: string[];
 }
 
-const SIDE_TOKEN_RE = /^(?<word>\w+)!(?<who>SELF|ENEMY)$/u;
+const SIDE_TOKEN_RE = /^(\w+)!(SELF|ENEMY)$/;
 
 function parseClassOrTeam(token: string, state: ParseState): boolean {
 	const match = SIDE_TOKEN_RE.exec(token);

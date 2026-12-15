@@ -52,6 +52,8 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 	{ path: "/api/maps", revalidate: 30, sample: "/api/maps" },
 	// No sample: an empty database knows no map, so every name answers 404.
 	{ path: "/api/maps/:name", revalidate: 30 },
+	// No sample: an empty database knows no item, so every ref answers 404.
+	{ path: "/api/market/items/:ref", revalidate: 15 },
 	{
 		path: "/api/market/listings",
 		revalidate: 30,
@@ -88,6 +90,11 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		sample: "/api/stats/leaderboards/casino",
 	},
 	{
+		path: "/api/stats/leaderboards/bounties",
+		revalidate: 60,
+		sample: "/api/stats/leaderboards/bounties",
+	},
+	{
 		path: "/api/stats/leaderboards/countries",
 		revalidate: 60,
 		sample: "/api/stats/leaderboards/countries",
@@ -118,9 +125,25 @@ export const PUBLIC_READS: readonly PublicRead[] = [
 		revalidate: 60,
 		sample: "/api/stats/worldmap",
 	},
+	// The updates hub (routes/updates.ts): the same for everybody.
+	{ path: "/api/updates", revalidate: 60, sample: "/api/updates" },
+	{
+		path: "/api/updates/facets",
+		revalidate: 60,
+		sample: "/api/updates/facets",
+	},
+	{
+		path: "/api/updates/sitemap",
+		revalidate: 60,
+		sample: "/api/updates/sitemap",
+	},
+	{ path: "/api/updates/rss", revalidate: 300, sample: "/api/updates/rss" },
+	// No sample: an empty database has no entry or picture, so these answer 404.
+	{ path: "/api/updates/:slug", revalidate: 60 },
+	{ path: "/api/updates/media/:file", revalidate: 3600 },
 ];
 
-const PARAM_SEGMENT = /^:/u;
+const PARAM_SEGMENT = /^:/;
 
 /** The registry entry for `path` (query string ignored), if any. */
 export function findPublicRead(path: string): PublicRead | undefined {

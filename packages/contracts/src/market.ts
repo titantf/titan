@@ -26,7 +26,7 @@ export {
 	TRADE_MESSAGE_MAX,
 } from "./market-limits";
 
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 const marketId = z.string().regex(OBJECT_ID_RE, "Invalid id");
 
 /* -------------------------------- requests -------------------------------- */
@@ -179,6 +179,13 @@ export const itemListingsSchema = z.object({
 });
 export type ItemListings = z.infer<typeof itemListingsSchema>;
 
+/**
+ * One item of the Marketplace without its listings: the item page reads it
+ * on its own, so a failed listings read only fails the listings panel.
+ */
+export const marketItemPageSchema = z.object({ item: marketItemSchema });
+export type MarketItemPage = z.infer<typeof marketItemPageSchema>;
+
 export const createListingResultSchema = z.object({
 	id: z.string(),
 	item: marketItemSchema,
@@ -248,6 +255,19 @@ export const inventoryEntrySchema = z.object({
 	item: marketItemSchema,
 });
 export type InventoryEntry = z.infer<typeof inventoryEntrySchema>;
+
+/**
+ * The caller's market stall: shelves it has and uses (`used` can be above
+ * `total` for listings made before the limit), the Shelf Expanders in their
+ * inventory, and the expander's market page for a player who has none.
+ */
+export const marketShelvesSchema = z.object({
+	expanderItemId: z.string().nullable(),
+	expanders: z.array(inventoryEntrySchema),
+	total: z.number().int(),
+	used: z.number().int(),
+});
+export type MarketShelves = z.infer<typeof marketShelvesSchema>;
 
 export const TRADE_STATUSES = [
 	"pending",

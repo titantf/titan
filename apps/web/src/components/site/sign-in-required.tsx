@@ -19,12 +19,40 @@ export function SignInRequired({
 	description = "Sign in with Steam to continue.",
 	callbackURL,
 	children,
+	action,
+	variant = "page",
 }: {
 	title?: string;
 	description?: ReactNode;
 	callbackURL?: string;
 	children?: ReactNode;
+	/** The verb the sign-in unlocks: the button reads "Sign in to <action>". */
+	action?: string;
+	/**
+	 * `bar`: one row for a slim surface such as the floating composer: the
+	 * description beside the button, no title.
+	 */
+	variant?: "page" | "bar";
 }) {
+	const label = action ? `Sign in to ${action}` : undefined;
+	if (variant === "bar") {
+		// The button names the action; the line beside it only fits on wider
+		// screens (a phone keeps it for screen readers).
+		return (
+			<div className="flex min-h-10 items-center justify-end gap-3 py-0.5 pl-2 sm:justify-between">
+				<p className="min-w-0 text-muted-foreground text-sm max-sm:sr-only">
+					{description}
+				</p>
+				<SteamSignInButton
+					callbackURL={callbackURL}
+					className="shrink-0 rounded-full"
+					label={label}
+					size="sm"
+				/>
+				{children}
+			</div>
+		);
+	}
 	return (
 		<Empty className="border border-dashed">
 			<EmptyHeader>
@@ -32,7 +60,11 @@ export function SignInRequired({
 				<EmptyDescription>{description}</EmptyDescription>
 			</EmptyHeader>
 			<EmptyContent>
-				<SteamSignInButton callbackURL={callbackURL} size="default" />
+				<SteamSignInButton
+					callbackURL={callbackURL}
+					label={label}
+					size="default"
+				/>
 				{children}
 			</EmptyContent>
 		</Empty>

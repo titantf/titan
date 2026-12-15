@@ -9,6 +9,7 @@ import {
 	InventoryItemModel,
 	ProfileModel,
 	StoreItemModel,
+	XpEntryModel,
 } from "@hype/db";
 
 import { race, setupTestDb } from "../commerce/test-helpers";
@@ -174,6 +175,13 @@ describe("harvest", () => {
 		expect(rows[0]?.refType).toBe("FarmHarvest");
 		const profile = await ProfileModel.findOne({ userId: p.userId }).lean();
 		expect(profile?.score).toBe(corn.xp);
+		// The XP side of the ledger: same reason and ref, the score after it.
+		const xpRows = await XpEntryModel.find({ userId: p.userId }).lean();
+		expect(
+			xpRows.map((r) => [r.reason, r.refType, r.refId, r.delta, r.balanceAfter])
+		).toEqual([
+			["farm.harvest", "FarmHarvest", rows[0]?.refId, corn.xp, corn.xp],
+		]);
 	});
 
 	test("concurrent harvests of one crop pay exactly once", async () => {
@@ -183,6 +191,7 @@ describe("harvest", () => {
 		expect(ok).toHaveLength(1);
 		expect(failed).toHaveLength(7);
 		expect(await ledger(p.userId, "farm.harvest")).toHaveLength(1);
+		expect(await XpEntryModel.countDocuments({ userId: p.userId })).toBe(1);
 		expect(await FarmHarvestModel.countDocuments({ userId: p.userId })).toBe(1);
 		expect(await creditsOf(p.userId)).toBe(farmCrop("pumpkin").creditsCents);
 	});

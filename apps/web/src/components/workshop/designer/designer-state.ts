@@ -5,11 +5,9 @@
  */
 
 import { normalizeItemText } from "@hype/contracts/item-text-rules";
-import type {
-	DesignerKind,
-	DesignerKindId,
-} from "@hype/contracts/workshop-designer";
 import {
+	type DesignerKind,
+	type DesignerKindId,
 	designerKind,
 	designFunction,
 } from "@hype/contracts/workshop-designer";
@@ -27,8 +25,7 @@ import {
 } from "@hype/contracts/workshop-text";
 
 import type { PreviewValues } from "./design-preview";
-import type { CharColors } from "./tag-model";
-import { encodeTag } from "./tag-model";
+import { type CharColors, encodeTag } from "./tag-model";
 
 export interface DesignState {
 	/** Name Tag: shown after the name. */

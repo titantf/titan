@@ -2,12 +2,12 @@
 
 // Sort and filters of the Player Jobs board, kept in the URL (the page is a
 // server component that reads them back).
-import type { PlayerContractSort } from "@hype/contracts/player-contract-rules";
 import {
 	PLAYER_CONTRACT_CLASSES,
 	PLAYER_CONTRACT_LAW,
 	PLAYER_CONTRACT_LAW_CODES,
 	PLAYER_CONTRACT_SORTS,
+	type PlayerContractSort,
 } from "@hype/contracts/player-contract-rules";
 import { NativeSelect } from "@hype/ui/components/native-select";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
@@ -46,7 +46,7 @@ export function BoardControls({
 		router.push(`/workshop/contracts?${qs.toString()}` as Route);
 	};
 	return (
-		<div className="bg-muted/50 flex flex-wrap items-center gap-2 rounded-xl p-2">
+		<div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 p-2">
 			<ToggleGroup
 				aria-label="Sort"
 				onValueChange={(v) => {

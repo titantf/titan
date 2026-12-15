@@ -1,0 +1,20 @@
+Main menu backgrounds (servers lobby stage)
+
+Team Fortress 2 main menu backgrounds by Valve Corporation. Team Fortress 2
+and its art are trademarks or copyrights of Valve Corporation. titan.tf is a
+free fan site and is not affiliated with or endorsed by Valve.
+
+Source: the Team Fortress 2 game files, tf/tf2_textures_dir.vpk,
+materials/console/<name>_widescreen.vtf, converted from VTF and drawn at
+16:9 as the game draws them, then saved as AVIF and WebP.
+
+classic01   background01_widescreen.vtf
+classic02   background02_widescreen.vtf
+2fort       background_2fort_widescreen.vtf
+gravelpit   background_gravelpit_widescreen.vtf
+mvm         background_mvm_widescreen.vtf
+summer2023  background_summer2023_widescreen.vtf
+upward      background_upward_widescreen.vtf
+xmas2011    background_xmas2011_widescreen.vtf
+xmas2020    background_xmas2020_widescreen.vtf
+xmas2023    background_xmas2023_widescreen.vtf

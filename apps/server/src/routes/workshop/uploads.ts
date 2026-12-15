@@ -13,8 +13,9 @@ import {
 } from "@hype/contracts/workshop-designer";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
+
 import {
+	type AppEnv,
 	HttpError,
 	rateLimit,
 	requireRole,
@@ -39,7 +40,7 @@ import {
 } from "./designer-schemas";
 import { actorOf, idParam } from "./schemas";
 
-const RANGE = /^bytes=(?<start>\d*)-(?<suffix>\d*)$/u;
+const RANGE = /^bytes=(\d*)-(\d*)$/;
 
 /** One `Range: bytes=a-b` request against `size` bytes; null = not satisfiable. */
 export function byteRange(

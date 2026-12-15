@@ -17,7 +17,8 @@ const { app, call, ENV, makeUser, origin, staff } =
 const { getActiveBan } = await import("../../services/core/bans");
 const { signBanToken } = await import("@hype/auth/lib/ban-token");
 
-const UNBANNED_RE = /unbanned/u;
+// The mod asked first, so root lifting it ends that vote as a root decision.
+const ROOT_LIFT_RE = /decided by root: ban of .* lifted/;
 
 describe("website unban (parity2-web-unban-leaves-ingame-ban)", () => {
 	test("lifts an in-game ban issued by another staff member and re-syncs servers", async () => {
@@ -51,24 +52,34 @@ describe("website unban (parity2-web-unban-leaves-ingame-ban)", () => {
 		});
 		expect(noReason.status).toBe(400);
 
-		const res = await call("POST", `/api/admin/users/${player.id}/unban`, {
+		// A mod can not lift another staff member's ban alone: it goes to a
+		// staff vote (ban-reviews.routes.test.ts). Root lifts it now.
+		const asked = await call("POST", `/api/admin/users/${player.id}/unban`, {
 			body: { reason: "wrongful ban" },
 			user: staff.mod,
+		});
+		expect(asked.status).toBe(200);
+		expect(((await asked.json()) as { pending: boolean }).pending).toBe(true);
+		expect(await getActiveBan(player.steamId)).not.toBeNull();
+
+		const res = await call("POST", `/api/admin/users/${player.id}/unban`, {
+			body: { reason: "wrongful ban" },
+			user: staff.root,
 		});
 		expect(res.status).toBe(200);
 		expect(((await res.json()) as { revoked: number }).revoked).toBe(1);
 		expect(await getActiveBan(player.steamId)).toBeNull();
 		const row = await BanModel.findOne({ steamId: player.steamId }).lean();
 		expect(row?.revokedAt).toBeInstanceOf(Date);
-		expect(String(row?.revokedById)).toBe(staff.mod.id);
+		expect(String(row?.revokedById)).toBe(staff.root.id);
 		expect((await UserModel.findById(player.id).lean())?.banned).toBe(false);
 		const revs = await GamePlayerRevModel.findOne({
 			steamId: player.steamId,
 		}).lean<{ revs?: Record<string, string> }>();
 		expect(revs?.revs?.bans).toBeString();
 		const log = await ServerLogModel.findOne({
-			actorId: staff.mod.id,
-			message: UNBANNED_RE,
+			actorId: staff.root.id,
+			message: ROOT_LIFT_RE,
 		}).lean();
 		expect(log?.message).toContain("wrongful ban");
 	});

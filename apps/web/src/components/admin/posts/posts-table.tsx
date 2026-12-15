@@ -13,8 +13,8 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { cn } from "@hype/ui/lib/utils";
-import type { RowAction } from "./post-row";
-import { PostRow } from "./post-row";
+
+import { PostRow, type RowAction } from "./post-row";
 
 const COLUMN: Record<StaffContentKind, string> = {
 	comment: "Comment",

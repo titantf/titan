@@ -5,7 +5,8 @@
 //! - `tf2`      TF2 install validation / folders
 //! - `content`  Titan content packs (manifest diffing, downloads, atomic installs)
 //! - `custom`   `tf/custom` manager (types, conflicts, enable/disable, backups)
-//! - `launcher` server list, favorites, steam:// connect + launch
+//! - `launcher` server list, steam:// connect + launch
+//! - `favorites` saved favourite servers, repaired from the server list
 //! - `live`     live update stream (`GET /api/live`) handed to the webview
 //! - `auth`     Sign in with Steam via deep link, session in the OS keyring
 //! - `account`  notifications, signed-in devices, site links
@@ -21,6 +22,7 @@ pub mod commands;
 pub mod content;
 pub mod custom;
 pub mod error;
+pub mod favorites;
 pub mod fsutil;
 pub mod launcher;
 pub mod live;

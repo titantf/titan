@@ -1,0 +1,110 @@
+/*
+ * Return of the Legends update page: "And so much more" (legends-more.tsx),
+ * between the last chapter and the notes. Plain tiles on warm charcoal, one
+ * per page: TF2 Build name, a short line, an arrow that nudges on hover.
+ */
+@layer components {
+	.rotl-more {
+		padding: 5.5rem 1rem;
+		scroll-margin-top: 3.25rem;
+		background:
+			radial-gradient(
+				60% 50% at 50% 0%,
+				rgb(88 133 162 / 0.22),
+				transparent 70%
+			),
+			linear-gradient(180deg, #1c1917, var(--rotl-night));
+	}
+	.rotl-more-inner {
+		max-width: 84rem;
+		margin-inline: auto;
+	}
+	.rotl-more-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+		gap: 0.75rem;
+		padding: 0;
+		margin-top: 0.9rem;
+		list-style: none;
+	}
+	.rotl-more-group {
+		margin-top: 2.75rem;
+	}
+	.rotl-more-group + .rotl-more-group {
+		margin-top: 2.25rem;
+	}
+	.rotl-more-group-title {
+		font-family: var(--font-display);
+		font-size: 1.05rem;
+		color: var(--rotl-muted);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	.rotl-more-tile {
+		display: flex;
+		flex-direction: column;
+		gap: 0.45rem;
+		height: 100%;
+		padding: 1.1rem 1.2rem 1.2rem;
+		color: var(--tf2-tan);
+		background: var(--tf2-tooltip);
+		border-radius: 0.6rem;
+		transition: background-color 150ms ease-out;
+	}
+	.rotl-more-tile:hover {
+		background: var(--tf2-panel);
+	}
+	.rotl-more-tile:focus-visible {
+		outline: 3px solid var(--tf2-unique);
+		outline-offset: 3px;
+	}
+	.rotl-more-name {
+		display: flex;
+		gap: 0.4rem;
+		align-items: center;
+		justify-content: space-between;
+		font-family: var(--font-display);
+		font-size: 1.25rem;
+		line-height: 1.05;
+		text-transform: uppercase;
+	}
+	.rotl-more-arrow {
+		flex: none;
+		color: var(--tf2-blu);
+	}
+	.rotl-more-line {
+		font-size: 0.95rem;
+		line-height: 1.45;
+		color: var(--rotl-muted);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.rotl-more-arrow {
+			transition: transform 150ms ease-out;
+		}
+		.rotl-more-tile:hover .rotl-more-arrow {
+			transform: translateX(3px);
+		}
+	}
+	@media (min-width: 900px) {
+		.rotl-more {
+			padding-block: 7rem;
+		}
+	}
+	/* Phones: two narrow tiles a row, so the long list stays a short scroll. */
+	@media (max-width: 639px) {
+		.rotl-more-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 0.5rem;
+		}
+		.rotl-more-tile {
+			padding: 0.85rem 0.9rem 0.9rem;
+		}
+		.rotl-more-name {
+			font-size: 1rem;
+			overflow-wrap: anywhere;
+		}
+		.rotl-more-line {
+			font-size: 0.85rem;
+		}
+	}
+}

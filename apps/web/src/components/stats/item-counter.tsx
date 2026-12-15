@@ -7,8 +7,9 @@
 // restyles it.
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-
+import { Num } from "@/components/core/num";
 import { api } from "@/lib/api-client";
+import { formatNumberFull } from "@/lib/format";
 import { livePoll } from "@/lib/query-policy";
 
 import { StatTile } from "./stat-tile";
@@ -21,8 +22,6 @@ export interface ItemCount {
 
 /** The server caches the count for 5 s; asking more often shows nothing new. */
 const REFRESH_MS = 10_000;
-
-const number = new Intl.NumberFormat("en-US");
 
 export function ItemCounter({
 	className,
@@ -40,7 +39,7 @@ export function ItemCounter({
 	});
 	const count = query.data;
 	const show = (value: number | undefined) =>
-		value === undefined ? "..." : number.format(value);
+		value === undefined ? "..." : formatNumberFull(value);
 	return (
 		<section
 			// No live region: a number that changes every few seconds would
@@ -48,7 +47,10 @@ export function ItemCounter({
 			aria-label="Live item counter"
 			className={cn("grid grid-cols-2 gap-2 sm:max-w-md", className)}
 		>
-			<StatTile label="Items in existence" value={show(count?.total)} />
+			<StatTile
+				label="Items in existence"
+				value={count ? <Num value={count.total} /> : "..."}
+			/>
 			<StatTile
 				label="Latest item number"
 				value={count ? `#${show(count.latestId)}` : "..."}

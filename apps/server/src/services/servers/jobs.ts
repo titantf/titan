@@ -8,8 +8,13 @@ import {
 	ServerLiveModel,
 } from "@hype/db";
 import { toSteam3 } from "@hype/db/lib/steamid";
-import type { DiscordMessage } from "./discord";
-import { getServersConfig, hexColor, postWebhook } from "./discord";
+
+import {
+	type DiscordMessage,
+	getServersConfig,
+	hexColor,
+	postWebhook,
+} from "./discord";
 
 /* --------------------------------- seeds ---------------------------------- */
 

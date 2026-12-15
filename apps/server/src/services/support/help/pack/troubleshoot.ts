@@ -44,13 +44,15 @@ Related: [Machine Attacks](/help/article/30)
 
 When you play on a Titan server without the pack, chat says you are unable to hear a sound because you have not installed the custom content pack, or have not updated it. At the end of a round, players with the pack also see either **Your content pack is up to date** or **A new content update was released**.
 
-## 1. Install or update the content pack
+## 1. Get the latest content
 
-1. Open [Downloads](/downloads).
-2. Under **Titan DLC / Content Pack**, use **One-step install**. Your game connects to the content distributor, which installs the latest pack for you.
-3. Restart Team Fortress 2 when it is done.
+Titan content now downloads in game. The old GitHub and file-host packs are retired.
 
-Joining the content distributor also switches custom item sounds back on for your account.
+1. In Team Fortress 2, open **Options** > **Multiplayer** and set **When a game server tries to download custom content to your computer** to **Allow all custom files from server**, then click **Apply**.
+2. Join any Titan server. The content downloads while you connect.
+3. Or install it ahead of time with Titan Desktop, from [Downloads](/downloads).
+
+Once the content has downloaded, custom item sounds switch back on for your account.
 
 ## 2. Check your sound settings
 
@@ -72,43 +74,38 @@ No console yet? Enable it in **Options** > **Keyboard** > **Advanced** > **Enabl
 
 ## Still silent?
 
-Run the one-step install again and restart the game. If nothing helps, open a ticket at [/tickets/new](/tickets/new).
+Check that custom downloads are allowed, join a Titan server again and restart the game. If nothing helps, open a ticket at [/tickets/new](/tickets/new).
 
 Related: [Where can I download the optional DLC?](/help/article/12)
 `,
 		featured: false,
 		legacy: true,
 		number: 11,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-10T20:30:00.000Z",
 		slug: "troubleshoot-cant-hear-dlc-sounds",
 		title: "Why can't I hear DLC sounds?",
 	},
 	{
 		category: "troubleshoot",
-		content: `On the [Downloads](/downloads) page. The Titan DLC (content pack) is free and optional, but you need it to see and hear custom content on Titan servers: item sounds, particles and models.
+		content: `You no longer download it by hand. Titan's custom content (item sounds, particles, models and maps) now comes in game, and the old GitHub DLC, the Ultimate DLC and the file-host mirrors are retired.
 
-## Install the content pack
+## Get it in game
 
-1. Open [Downloads](/downloads).
-2. Under **Titan DLC / Content Pack**, press **One-step install**.
-3. Steam opens Team Fortress 2 and connects you to the **Content Distributor** server, which downloads the pack for you. You only need to join once.
-4. Restart the game when it is done.
+1. In Team Fortress 2, open **Options** > **Multiplayer**.
+2. Set **When a game server tries to download custom content to your computer** to **Allow all custom files from server** and click **Apply**.
+3. Join any Titan server. The content downloads while you connect, and updates the same way when a new content update is released.
 
-You can also paste this into your browser to start the same install:
+## Get it ahead of time
 
-\`\`\`
-steam://connect/download.titan.tf:11111
-\`\`\`
+Titan Desktop installs the content before you join and keeps it up to date, so joining is quick. Get it from [Downloads](/downloads).
 
-## After installing
+## After it has downloaded
 
-Joining the Content Distributor turns on **Custom Item Sounds** for your account. You can check it any time in [Settings](/settings/game) under **Game** > **Sounds**.
-
-When a new content update is released, Titan servers tell you at the end of a round. Join the Content Distributor again to update.
+Custom item sounds switch on for your account once the content has downloaded. You can check it any time in [Settings](/settings/game) under **Game** > **Sounds**.
 
 ## Other downloads
 
-The same page also has HUDs and mods for Machine Attacks, the mysthud2 HUD, sprays, the brand kit and wallpapers. HUDs and mods go in your \`tf/custom\` folder. See [How do I find my tf folder?](/help/article/26) if you are not sure where that is.
+The [Downloads](/downloads) page also has HUDs and mods for Machine Attacks, the mysthud2 HUD, sprays, the brand kit and wallpapers. HUDs and mods go in your \`tf/custom\` folder. See [How do I find my tf folder?](/help/article/26) if you are not sure where that is.
 
 Install guides for each download are in the [Downloads docs](https://titan.tf/docs/help/downloads).
 
@@ -117,7 +114,7 @@ Related: [Why can't I hear DLC sounds?](/help/article/11)
 		featured: true,
 		legacy: true,
 		number: 12,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-10T20:30:00.000Z",
 		slug: "troubleshoot-download-optional-dlc",
 		title: "Where can I download the optional DLC?",
 	},
@@ -206,9 +203,9 @@ If your ping is only high on Titan servers and not on others in the same region,
 
 ![The download setting in the Multiplayer options](https://media.titan.tf/legacy/discord/210139351600857089-806099337003532318-unknown.png)
 
-## 2. Install the Titan content pack
+## 2. Get the Titan content
 
-Titan's custom item sounds, particles and models come with the free Titan content pack, and you need it to see and hear them. Open [Downloads](/downloads) and use **One-step install** under **Titan DLC / Content Pack**.
+Titan's custom item sounds, particles and models download in game once step 1 is done. To get them before you join, install Titan Desktop from [Downloads](/downloads).
 
 ## 3. Report it
 
@@ -222,7 +219,7 @@ Related: [Where can I download the optional DLC?](/help/article/12) and [Why can
 		featured: false,
 		legacy: true,
 		number: 28,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-10T20:30:00.000Z",
 		slug: "troubleshoot-missing-files",
 		title: "Why are models, textures or sounds missing?",
 	},
@@ -332,7 +329,7 @@ When you join a Titan server that runs a map you do not have, your game download
 ## Speed it up
 
 1. **Allow all custom files.** In **Options** > **Multiplayer**, set **When a game server tries to download custom content to your computer** to **Allow all custom files from server** and click **Apply**. Other settings can block the files you need.
-2. **Install the content pack.** The Titan DLC from [Downloads](/downloads) already holds the custom item sounds, particles and models, so there is less to fetch.
+2. **Install Titan Desktop.** It installs Titan's custom item sounds, particles and models ahead of time (see [Downloads](/downloads)), so there is less to fetch when you join.
 3. **Download big maps ahead.** Open the map in the [Map Database](/maps), press **Download .bsp.bz2**, extract it and put the \`.bsp\` in \`tf/maps\`.
 4. **Check your connection.** Pause other downloads, streams and updates while you join.
 
@@ -346,7 +343,7 @@ Related: [Why can't I join because of a missing map?](/help/article/27)
 		featured: false,
 		legacy: false,
 		number: 120,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-10T20:30:00.000Z",
 		slug: "troubleshoot-slow-downloads-fastdl",
 		title: "Why are map and file downloads slow when I join?",
 	},

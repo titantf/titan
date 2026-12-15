@@ -1,28 +1,35 @@
-// A player's own wallet history: the paged ledger (GET /ledger) and the
-// wallets strip of the exchange dashboard (GET /wallets: balance, 24 hour
-// change and a 30 day balance line per currency). Read-only; every query is
-// scoped to one user id and served by the `{ userId, … }` ledger indexes.
-import type {
-	LedgerGroup,
-	LedgerItem,
-	WalletCurrency,
-	WalletsOverview,
-} from "@hype/contracts/ledger";
+// A player's ledger: the paged history of wallets and XP (GET /ledger, and
+// the staff view of any player) and the wallets strip of the exchange
+// dashboard (GET /wallets: balance, 24 hour change and a 30 day balance line
+// per currency). Read-only; every query here is scoped to one user id and
+// served by the `{ userId, … }` ledger indexes (the whole economy's ledger,
+// ./economy-ledger.ts, reuses the filter and the merge without an owner).
 import {
+	LEDGER_CURRENCIES,
 	LEDGER_REASON_PREFIXES,
 	LEDGER_REASONS,
+	type LedgerCurrency,
+	type LedgerGroup,
+	type LedgerItem,
 	WALLET_CURRENCIES,
+	type WalletCurrency,
+	type WalletsOverview,
 } from "@hype/contracts/ledger";
 import type { CursorPage } from "@hype/contracts/pagination";
-import { LedgerEntryModel, mongoose } from "@hype/db";
-import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
+import { LedgerEntryModel, mongoose, XpEntryModel } from "@hype/db";
+import {
+	cursorFilter,
+	cursorPage,
+	decodeCursor,
+} from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
 import { getBalances } from "@hype/db/lib/wallet";
 
 import { cached } from "../stats/cache";
 import { CommerceError } from "./errors";
-import type { LedgerRow } from "./ledger-text";
-import { describeLedger } from "./ledger-text";
+import type { LedgerAudience } from "./ledger-links";
+import { ledgerOpenings, openingItem, openingsForPage } from "./ledger-opening";
+import { describeLedger, type LedgerRow } from "./ledger-text";
 
 const DAY_MS = 86_400_000;
 /** Days of the wallets' balance line (today included). */
@@ -84,7 +91,7 @@ export function reasonFilterOf(group: LedgerGroup): Record<string, unknown> {
 /* --------------------------------- history -------------------------------- */
 
 export interface LedgerQuery {
-	currency?: WalletCurrency;
+	currency?: LedgerCurrency;
 	cursor?: string;
 	from?: Date;
 	kind?: LedgerGroup;
@@ -92,26 +99,44 @@ export interface LedgerQuery {
 	to?: Date;
 }
 
-/**
- * The caller's ledger, newest first. The cursor is only a position
- * (createdAt, _id): the `userId` filter is always applied, so a cursor copied
- * from another player pages the caller's own entries and nothing else.
- */
-export async function listLedger(
-	userId: string,
-	query: LedgerQuery
-): Promise<CursorPage<LedgerItem>> {
-	if (query.from && query.to && query.from > query.to) {
+export function assertRange(from?: Date, to?: Date): void {
+	if (from && to && from > to) {
 		throw new CommerceError(
 			400,
 			"INVALID_RANGE",
 			"The start date is after the end date"
 		);
 	}
-	const filter: Record<string, unknown> = { userId: toObjectId(userId) };
-	if (query.currency) {
-		filter.currency = query.currency;
+}
+
+/** Newest first, ties by id: the order of every page and of the merge. */
+const newestFirst = (a: LedgerRow, b: LedgerRow) =>
+	b.createdAt.getTime() - a.createdAt.getTime() ||
+	String(b._id).localeCompare(String(a._id));
+
+/**
+ * "Before history started" rows for the query: they belong to the Other group
+ * and to their own currency, and are dated just before the first row they open.
+ */
+function openingsFor(userId: string, query: LedgerQuery) {
+	if (query.kind && query.kind !== "other") {
+		return [];
 	}
+	return ledgerOpenings(
+		userId,
+		query.currency ? [query.currency] : LEDGER_CURRENCIES
+	).then((found) =>
+		found.filter(
+			(o) =>
+				(!query.from || o.at >= query.from) && (!query.to || o.at <= query.to)
+		)
+	);
+}
+
+/** The time, kind and cursor filter of a ledger query (no owner, no currency). */
+export function ledgerFilter(query: LedgerQuery): Record<string, unknown> {
+	assertRange(query.from, query.to);
+	const filter: Record<string, unknown> = {};
 	if (query.from || query.to) {
 		filter.createdAt = {
 			...(query.from ? { $gte: query.from } : {}),
@@ -122,24 +147,99 @@ export async function listLedger(
 	if (query.kind) {
 		and.push(reasonFilterOf(query.kind));
 	}
-	const position = cursorFilter(query.cursor, "createdAt", -1);
-	if (Object.keys(position).length > 0) {
-		and.push(position);
+	const after = cursorFilter(query.cursor, "createdAt", -1);
+	if (Object.keys(after).length > 0) {
+		and.push(after);
 	}
 	if (and.length > 0) {
 		filter.$and = and;
 	}
-	const rows = await LedgerEntryModel.find(filter)
-		.sort({ createdAt: -1, _id: -1 })
-		.limit(query.limit + 1)
-		.maxTimeMS(LEDGER_MAX_TIME_MS)
-		.lean<LedgerRow[]>();
+	return filter;
+}
+
+/**
+ * The newest `limit + 1` rows matching `filter`: wallet entries and XP entries
+ * (`xp_entries`), merged by (createdAt, _id) when no currency is picked.
+ * `after` are extra stages run on each row, newest first, before the limit
+ * (the whole economy's country filter).
+ */
+export async function ledgerRows(
+	filter: Record<string, unknown>,
+	query: Pick<LedgerQuery, "currency" | "limit">,
+	after: mongoose.PipelineStage[] = []
+): Promise<LedgerRow[]> {
+	const read = <T>(
+		model: typeof LedgerEntryModel | typeof XpEntryModel,
+		match: Record<string, unknown>
+	): Promise<T[]> =>
+		after.length === 0
+			? (model as typeof LedgerEntryModel)
+					.find(match)
+					.sort({ createdAt: -1, _id: -1 })
+					.limit(query.limit + 1)
+					.maxTimeMS(LEDGER_MAX_TIME_MS)
+					.lean<T[]>()
+					.exec()
+			: (model as typeof LedgerEntryModel)
+					.aggregate<T>([
+						{ $match: match },
+						{ $sort: { createdAt: -1, _id: -1 } },
+						...after,
+						{ $limit: query.limit + 1 },
+					])
+					.option({ maxTimeMS: LEDGER_MAX_TIME_MS })
+					.exec();
+	const wallet =
+		query.currency === "xp"
+			? []
+			: read<LedgerRow>(
+					LedgerEntryModel,
+					query.currency ? { ...filter, currency: query.currency } : filter
+				);
+	const xp =
+		query.currency && query.currency !== "xp"
+			? []
+			: read<Omit<LedgerRow, "currency">>(XpEntryModel, filter).then((found) =>
+					found.map((r) => ({ ...r, currency: "xp" as const }))
+				);
+	const [walletRows, xpRows] = await Promise.all([wallet, xp]);
+	return [...walletRows, ...xpRows].sort(newestFirst).slice(0, query.limit + 1);
+}
+
+/**
+ * One player's ledger, newest first. The cursor is only a position: the
+ * `userId` filter is always applied, so a cursor copied from another player
+ * pages this player's entries and nothing else. `audience` picks the links
+ * (./ledger-links). Each currency's "Before history started" row
+ * (./ledger-opening) is merged in by its time.
+ */
+export async function listLedger(
+	userId: string,
+	query: LedgerQuery,
+	audience: LedgerAudience = "self"
+): Promise<CursorPage<LedgerItem>> {
+	const filter = { ...ledgerFilter(query), userId: toObjectId(userId) };
+	const [rows, openingRows] = await Promise.all([
+		ledgerRows(filter, query),
+		openingsFor(userId, query),
+	]);
 	const page = cursorPage(rows, query.limit, (r) => ({
 		id: r._id,
 		v: r.createdAt,
 	}));
+	const position = decodeCursor(query.cursor)?.value;
+	const openingItems = openingsForPage(openingRows, {
+		before: position instanceof Date ? position : undefined,
+		oldestOnPage: page.nextCursor ? page.items.at(-1)?.createdAt : undefined,
+	}).map(openingItem);
+	const items = await describeLedger(page.items, audience);
 	return {
-		items: await describeLedger(page.items, userId),
+		items:
+			openingItems.length > 0
+				? [...items, ...openingItems].sort((a, b) =>
+						b.createdAt.localeCompare(a.createdAt)
+					)
+				: items,
 		nextCursor: page.nextCursor,
 	};
 }

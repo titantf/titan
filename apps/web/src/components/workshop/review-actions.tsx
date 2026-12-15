@@ -8,6 +8,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { api } from "@/lib/api-client";
+import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { errorMessage, ReasonDialog } from "./client";
@@ -39,10 +40,15 @@ export function ReviewActions({
 }) {
 	const label = NOUN_LABEL[noun];
 	const accept = useMutation({
-		mutationFn: () => api.post(`${apiPath}/accept`),
+		mutationFn: () =>
+			api.post<{ result: string; tickets?: number }>(`${apiPath}/accept`),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: () => {
-			toast.success(`${label} accepted.`);
+		onSuccess: (res) => {
+			toast.success(
+				res.tickets
+					? `${label} accepted. +${countLabel(res.tickets, "ticket")} to the author.`
+					: `${label} accepted.`
+			);
 			onChanged();
 		},
 	});

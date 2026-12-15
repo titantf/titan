@@ -71,7 +71,7 @@ export function LogsPanel() {
 						<TableBody>
 							{seeds.data?.items.map((s) => (
 								<TableRow key={s.id}>
-									<TableCell className="text-muted-foreground pl-4 text-xs">
+									<TableCell className="pl-4 text-muted-foreground text-xs">
 										<RelativeTime date={s.createdAt} />
 									</TableCell>
 									<TableCell className="text-xs">
@@ -113,7 +113,7 @@ export function LogsPanel() {
 						<TableBody>
 							{connectItems.map((c) => (
 								<TableRow key={c.id}>
-									<TableCell className="text-muted-foreground pl-4 text-xs">
+									<TableCell className="pl-4 text-muted-foreground text-xs">
 										<RelativeTime date={c.createdAt} />
 									</TableCell>
 									<TableCell className="font-mono text-xs">

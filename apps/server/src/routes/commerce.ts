@@ -6,8 +6,8 @@
 // are HTTP only.
 import { registerPolarFulfilment } from "@hype/auth/lib/polar-hooks";
 import { Hono } from "hono";
-import type { AppEnv } from "../lib/http";
-import { cacheFor, currentUser, requireUser } from "../lib/http";
+
+import { type AppEnv, cacheFor, currentUser, requireUser } from "../lib/http";
 import { withBannedChargeBackstop } from "../services/commerce/banned-charges";
 import { billingHistory } from "../services/commerce/billing";
 import {
@@ -28,6 +28,7 @@ import { plusRoutes } from "./commerce/plus";
 import { shopRoutes } from "./commerce/shop";
 import { supplyRoutes } from "./commerce/supply";
 import { supplyAdminRoutes } from "./commerce/supply-admin";
+import { ticketRoutes } from "./commerce/tickets";
 
 // Polar webhooks (verified by Better Auth) call into the commerce services;
 // a charge or renewal of a banned player is then flagged for staff.
@@ -63,6 +64,7 @@ export const commerceRoutes = new Hono<AppEnv>()
 	.route("/", exchangeRoutes)
 	.route("/", hubRoutes)
 	.route("/", supplyRoutes)
+	.route("/", ticketRoutes)
 	.route("/admin/supply", supplyAdminRoutes)
 	/** GET /billing → payment history (payments.php). */
 	.get("/billing", requireUser, async (c) =>

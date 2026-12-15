@@ -2,7 +2,6 @@ import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { LockIcon, PlayIcon, RefreshCwIcon, StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -11,24 +10,11 @@ import { useMemo, useState } from "react";
 import { Dot, PageBody, PageHeader } from "../components/page";
 import { PlusSupport } from "../components/plus-support";
 import { serversEmptyText } from "../lib/empty-states";
-import { keys, useCommand, useServers, useSettings } from "../lib/queries";
+import { useFavorites } from "../lib/favorites";
+import { useCommand, useServers } from "../lib/queries";
+import { connectTarget, isFavoriteIn, serverName } from "../lib/servers";
 import { errorMessage } from "../lib/tauri";
-import type { Server, Settings } from "../lib/types";
-
-/** Display name: the live hostname, else the connect alias, else the address. */
-function serverName(server: Server) {
-	return server.state?.hostname || server.alias || server.address;
-}
-
-/** What `steam://connect/` dials — same rule as the website (`alias || address`). */
-function connectTarget(server: Server) {
-	return server.alias || server.address;
-}
-
-/** Favorites store the connect target (older ones the raw address). */
-function isFavoriteIn(favorites: ReadonlySet<string>, server: Server) {
-	return favorites.has(connectTarget(server)) || favorites.has(server.address);
-}
+import type { Server } from "../lib/types";
 
 function playersLabel(server: Server) {
 	if (!server.state) {
@@ -198,19 +184,10 @@ const sumPlayers = (list: Server[]) =>
 
 export function ServersPage() {
 	const servers = useServers();
-	const settings = useSettings();
-	const client = useQueryClient();
+	const { favorites, isFavorite, toggle } = useFavorites();
 	const connect = useCommand("connect_server");
-	const toggle = useCommand("toggle_favorite", [], {
-		success: () => null,
-	});
 	const [region, setRegion] = useState("all");
 	const [query, setQuery] = useState("");
-	const favorites = useMemo(
-		() => new Set(settings.data?.favorites.map((f) => f.address) ?? []),
-		[settings.data]
-	);
-	const isFavorite = (s: Server) => isFavoriteIn(favorites, s);
 
 	/** Region code to its display name (the code when the API has none). */
 	const regions = useMemo(() => {
@@ -249,17 +226,6 @@ export function ServersPage() {
 					(b.state?.players ?? 0) - (a.state?.players ?? 0)
 			);
 	}, [servers.data, region, query, favorites]);
-
-	const onFavorite = (server: Server) =>
-		toggle.mutate(
-			{ address: connectTarget(server), name: serverName(server) },
-			{
-				onSuccess: (next) =>
-					client.setQueryData<Settings>(keys.settings, (prev) =>
-						prev ? { ...prev, favorites: next } : prev
-					),
-			}
-		);
 
 	// An error with nothing cached shows only the alert, not an empty table.
 	const showTable = !(servers.isPending || (servers.error && !servers.data));
@@ -369,7 +335,7 @@ export function ServersPage() {
 										onConnect={() =>
 											connect.mutate({ address: connectTarget(server) })
 										}
-										onFavorite={() => onFavorite(server)}
+										onFavorite={() => toggle(server)}
 										server={server}
 									/>
 								))}

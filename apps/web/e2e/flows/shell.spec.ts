@@ -2,8 +2,7 @@
 // soft 404s, a11y names, phone-width layout, presence/401 console noise, CSP
 // on legacy prefetches and Base UI inline scripts, prefetch fan-out.
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import { BASE_URL } from "../env";
 import { forceTheme, monitorPage, routeDemoCdn } from "../fixtures";
@@ -45,7 +44,7 @@ function overflowOffenders(page: Page) {
 			const rect = el.getBoundingClientRect();
 			if (rect.width > 0 && rect.right > width + 1 && !clipped(el)) {
 				out.push(
-					`${el.tagName.toLowerCase()}.${String(el.className).split(/\s+/u).slice(0, 3).join(".")} → ${Math.round(rect.right)}`
+					`${el.tagName.toLowerCase()}.${String(el.className).split(/\s+/).slice(0, 3).join(".")} → ${Math.round(rect.right)}`
 				);
 			}
 		}
@@ -175,7 +174,7 @@ test("Base UI's slider pre-hydration script carries the CSP nonce", async ({
 	await settle(page);
 	expect(
 		monitor.consoleErrors.filter((e) =>
-			/Refused to execute inline script/u.test(e.text)
+			/Refused to execute inline script/.test(e.text)
 		)
 	).toEqual([]);
 });
@@ -280,7 +279,7 @@ test("dense lists do not prefetch profile / thread routes", async ({
 		const url = new URL(req.url());
 		if (
 			headers["next-router-prefetch"] &&
-			/^\/(?:u|profiles|forum\/thread|forum\/category|market)\//u.test(
+			/^\/(u|profiles|forum\/thread|forum\/category|market)\//.test(
 				url.pathname
 			)
 		) {

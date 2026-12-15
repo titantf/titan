@@ -3,22 +3,20 @@
 // One task as a sentence: "Get [50] [kills] as [Soldier] on [any team] in
 // [any map] ([any gamemode])". Each bracketed word is a picker; the goal's
 // limits show right under it, never as an error after sending.
-import type {
-	PlayerContractClass,
-	PlayerContractLawCode,
-	PlayerContractTeam,
-} from "@hype/contracts/player-contract-rules";
 import {
 	PLAYER_CONTRACT_CLASSES,
 	PLAYER_CONTRACT_LAW,
+	type PlayerContractClass,
+	type PlayerContractLawCode,
+	type PlayerContractTeam,
 } from "@hype/contracts/player-contract-rules";
 import type { PlayerContractOptions } from "@hype/contracts/player-contracts";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import type { TaskDraft } from "./draft";
-import { goalLimits, goalProblem } from "./draft";
+
+import { goalLimits, goalProblem, type TaskDraft } from "./draft";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -77,9 +75,9 @@ export function TaskLine({
 	const problem = goalProblem(task, runLimitHours);
 	const set = (patch: Partial<TaskDraft>) => onChange({ ...task, ...patch });
 	return (
-		<div className="bg-muted/50 rounded-lg p-3">
+		<div className="rounded-lg bg-muted/50 p-3">
 			<div className="flex items-start gap-2">
-				<span className="text-muted-foreground pt-1.5 text-sm font-semibold">
+				<span className="pt-1.5 font-semibold text-muted-foreground text-sm">
 					{index + 1}.
 				</span>
 				<div className="flex flex-1 flex-wrap items-center gap-x-1.5 gap-y-2 text-sm leading-8">
@@ -95,9 +93,7 @@ export function TaskLine({
 								problem && "bg-warning/15 text-warning"
 							)}
 							inputMode="numeric"
-							onChange={(e) =>
-								set({ goal: e.target.value.replace(/\D/gu, "") })
-							}
+							onChange={(e) => set({ goal: e.target.value.replace(/\D/g, "") })}
 							value={task.goal}
 						/>
 					</span>

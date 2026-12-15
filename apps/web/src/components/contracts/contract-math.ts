@@ -1,10 +1,10 @@
+import { compactNumber } from "@hype/contracts/number-format";
+
 import type { ContractCardData, ContractDifficulty } from "./types";
 
-const whole = new Intl.NumberFormat("en-US");
-
-/** 5,000 */
+/** 5,000, then 12.4K (the site-wide rule). */
 export const formatCount = (n: number): string =>
-	whole.format(Math.max(0, Math.floor(n)));
+	compactNumber(Math.max(0, Math.floor(n)));
 
 /** Progress held between 0 and the goal (whole numbers). */
 export function clampProgress(progress: number, goal: number): number {

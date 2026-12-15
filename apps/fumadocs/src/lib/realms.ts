@@ -1,10 +1,10 @@
-import type { LucideIcon } from "lucide-react";
 import {
 	Braces,
 	Coins,
 	Dices,
 	Gavel,
 	LifeBuoy,
+	type LucideIcon,
 	Rocket,
 	Scale,
 	Server,
@@ -72,7 +72,7 @@ export const realms = [
 		title: "Help center",
 	},
 	{
-		description: "The rules overview and gamemode rules.",
+		description: "The rules overview, gamemode rules and the staff handbook.",
 		icon: Gavel,
 		slug: "rules",
 		title: "Rules",
@@ -96,7 +96,7 @@ export type RealmSlug = (typeof realms)[number]["slug"];
 const realmSlugs: ReadonlySet<string> = new Set(realms.map(({ slug }) => slug));
 
 /** Where the query string or the fragment of a path starts. */
-const queryOrFragment = /[?#]/u;
+const queryOrFragment = /[?#]/;
 
 export function isRealmSlug(value: string | undefined): value is RealmSlug {
 	return value !== undefined && realmSlugs.has(value);

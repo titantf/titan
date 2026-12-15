@@ -19,6 +19,7 @@ import { seedSocial } from "./social";
 import { seedStats } from "./stats";
 import { seedSupport } from "./support";
 import { seedTextItems } from "./text-items";
+import { seedUpdates } from "./updates";
 import { seedUsers } from "./users";
 import { seedWorkshop } from "./workshop";
 
@@ -59,4 +60,7 @@ export const SECTIONS: SeedSection[] = [
 	// After everything that moves items: backfills the copies seeded so far,
 	// then writes one item's full story and a few drops through the API.
 	{ name: "item-history", run: seedItemHistory, version: 1 },
+	// After social and events: the hub's rows of the seeded blog posts, patch
+	// notes, events and calendar posts.
+	{ name: "updates", run: seedUpdates, version: 1 },
 ];

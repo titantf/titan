@@ -1,16 +1,25 @@
 import { timingSafeEqual } from "node:crypto";
 import { zValidator } from "@hono/zod-validator";
-import type { AuthSession, AuthUser, Role } from "@hype/auth";
-import { getTrustedOrigins, hasRole, highestRole } from "@hype/auth";
+import {
+	type AuthSession,
+	type AuthUser,
+	getTrustedOrigins,
+	hasRole,
+	highestRole,
+	type Role,
+} from "@hype/auth";
 import { findPublicRead, PUBLIC_READS } from "@hype/contracts/public-reads";
-import type { mongoose, Profile } from "@hype/db";
-import { ProfileModel, SessionModel } from "@hype/db";
+import {
+	type mongoose,
+	type Profile,
+	ProfileModel,
+	SessionModel,
+} from "@hype/db";
 import { identifyUser } from "evlog/better-auth";
 import type { EvlogVariables } from "evlog/hono";
 import type { Context, MiddlewareHandler } from "hono";
 import { createMiddleware } from "hono/factory";
-import type { ZodType } from "zod";
-import { z } from "zod";
+import { type ZodType, z } from "zod";
 import { ENV } from "../env.server";
 import { auth } from "../services";
 import { staffGrantExpired } from "../services/core/roles";
@@ -89,7 +98,7 @@ export const validate = <T extends Target, S extends ZodType>(
 	);
 
 /** 24-hex ObjectId string (use in params: `z.object({ id: objectId })`). */
-export const objectId = z.string().regex(/^[a-f0-9]{24}$/iu, "Invalid id");
+export const objectId = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
 
 /* ----------------------------- session / auth ----------------------------- */
 
@@ -151,7 +160,7 @@ export const isGameServerRoute = (path: string): boolean =>
 	!path.startsWith(GAME_V1_PUBLIC);
 
 /** `Authorization: Bearer gs_…` (game server token shape). */
-const GAME_TOKEN_RE = /^Bearer gs_/u;
+const GAME_TOKEN_RE = /^Bearer gs_/;
 
 /**
  * Viewer-independent reads that signed-in tabs poll but that are not in the
@@ -203,6 +212,8 @@ const SCOPE_ALLOW: readonly { method: string; prefix: string }[] = [
 	{ method: "GET", prefix: "/api/core/me" },
 	{ method: "GET", prefix: "/api/core/notifications" },
 	{ method: "POST", prefix: "/api/core/notifications/read" },
+	// The 16+ confirmation, so a player first seen in game can answer it there.
+	{ method: "POST", prefix: "/api/core/age" },
 	{ method: "GET", prefix: "/api/social/profiles" },
 	{ method: "GET", prefix: "/api/stats" },
 	{ method: "GET", prefix: "/api/inventory" },
@@ -382,6 +393,8 @@ export const trustedOrigins = new Set(getTrustedOrigins(ENV));
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 /** `POST /api/core/client-errors` (routes/core/client-errors.ts). */
 export const CLIENT_ERRORS_PATH = "/api/core/client-errors";
+/** One-click unsubscribe (RFC 8058): mail providers POST it with no origin. */
+export const EMAIL_UNSUBSCRIBE_PATH = "/api/core/email/unsubscribe";
 const ALLOWED_CONTENT_TYPES = ["application/json", "multipart/form-data"];
 
 /** See `csrfOriginsFor`: web origins exact, our own native apps by scheme. */
@@ -415,6 +428,11 @@ export const csrf = createMiddleware<AppEnv>((c, next) => {
 	// cookie-less report needs no web origin — the extension popup
 	// (chrome-extension://…) reports with credentials omitted.
 	if (!headers.has("cookie") && c.req.path === CLIENT_ERRORS_PATH) {
+		return next();
+	}
+	// One-click unsubscribe: a mail provider posts a form body with no
+	// cookie; the signed token in the URL is the only credential read.
+	if (!headers.has("cookie") && c.req.path === EMAIL_UNSUBSCRIBE_PATH) {
 		return next();
 	}
 	const origin =

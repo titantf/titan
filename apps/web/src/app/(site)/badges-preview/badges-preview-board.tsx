@@ -33,7 +33,7 @@ function Section({
 	return (
 		<section className="space-y-3" data-shot={shot}>
 			<div>
-				<h2 className="text-lg font-semibold">{title}</h2>
+				<h2 className="font-semibold text-lg">{title}</h2>
 				{note ? <p className="text-muted-foreground text-sm">{note}</p> : null}
 			</div>
 			{children}
@@ -45,7 +45,7 @@ function Cell({ children, label }: { children: ReactNode; label: string }) {
 	return (
 		<div className="flex flex-col items-center gap-1">
 			{children}
-			<span className="text-muted-foreground text-center text-[11px] leading-tight">
+			<span className="text-center text-[11px] text-muted-foreground leading-tight">
 				{label}
 			</span>
 		</div>
@@ -72,7 +72,7 @@ export function BadgesPreviewBoard() {
 								<th />
 								{GRADES.map((g) => (
 									<th
-										className="text-muted-foreground text-xs font-medium"
+										className="font-medium text-muted-foreground text-xs"
 										key={g}
 									>
 										{g}
@@ -83,7 +83,7 @@ export function BadgesPreviewBoard() {
 						<tbody>
 							{[1, 2, 3, 4, 5, 6, 7, 8].map((tier) => (
 								<tr key={tier}>
-									<th className="text-muted-foreground pr-2 text-right text-xs font-medium">
+									<th className="pr-2 text-right font-medium text-muted-foreground text-xs">
 										Tier {tierNumeral(tier)}
 									</th>
 									{GRADES.map((g, grade) => (
@@ -133,7 +133,7 @@ export function BadgesPreviewBoard() {
 						["Christmas", "level-season-christmas"],
 					].map(([title, cls]) => (
 						<div className={cls} key={title}>
-							<p className="text-muted-foreground mb-2 text-xs font-medium">
+							<p className="mb-2 font-medium text-muted-foreground text-xs">
 								{title}
 							</p>
 							<div className="flex flex-wrap gap-4">
@@ -208,7 +208,7 @@ export function BadgesPreviewBoard() {
 			<Section shot="context" title="In context">
 				<div className="grid gap-4 lg:grid-cols-2">
 					<div className="space-y-2 rounded-xl border p-4 text-sm">
-						<p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+						<p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
 							Chat
 						</p>
 						{[
@@ -224,7 +224,7 @@ export function BadgesPreviewBoard() {
 						))}
 					</div>
 					<div className="rounded-xl border p-4 text-sm">
-						<p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
+						<p className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
 							Season leaderboard
 						</p>
 						{[
@@ -236,7 +236,7 @@ export function BadgesPreviewBoard() {
 								className="flex items-center gap-3 border-t py-2 first:border-t-0"
 								key={String(name)}
 							>
-								<span className="text-muted-foreground w-4 text-right tabular-nums">
+								<span className="w-4 text-right text-muted-foreground tabular-nums">
 									{rank}
 								</span>
 								<span className="min-w-0 flex-1 truncate font-medium">
@@ -248,11 +248,11 @@ export function BadgesPreviewBoard() {
 						))}
 					</div>
 					<div className="flex items-center gap-4 rounded-xl border p-4 lg:col-span-2">
-						<div className="bg-muted grid size-16 place-items-center rounded-full text-xl font-bold">
+						<div className="grid size-16 place-items-center rounded-full bg-muted font-bold text-xl">
 							K
 						</div>
 						<div className="min-w-0 flex-1">
-							<p className="text-xl font-semibold">Kettle Drum</p>
+							<p className="font-semibold text-xl">Kettle Drum</p>
 							<p className="text-muted-foreground text-sm">
 								Profile header: season and career side by side
 							</p>

@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
-import type { Look } from "@/lib/accent";
+
 import {
 	DEFAULT_LOOK,
 	LOOK_COOKIE,
 	LOOK_COOKIE_MAX_AGE,
+	type Look,
 	lookAttributes,
 	parseAccent,
+	parseDepth,
 	serializeLook,
 } from "@/lib/accent";
 import {
@@ -28,24 +30,27 @@ function subscribe(listener: () => void) {
 // One string per state, so useSyncExternalStore sees a stable snapshot.
 const readKey = () => {
 	const { dataset } = document.documentElement;
-	return `${parseAccent(dataset.accent)}|${dataset.depth === "dim" ? "dim" : "black"}|${"boxed" in dataset ? 1 : 0}|${"quiet" in dataset ? 1 : 0}|${dataset.flairOthers === "off" ? 0 : 1}|${dataset.navbar ?? ""}|${"navbarInverse" in dataset ? 1 : 0}`;
+	return `${parseAccent(dataset.accent)}|${parseDepth(dataset.depth)}|${"fullWidth" in dataset ? 1 : 0}|${"quiet" in dataset ? 1 : 0}|${dataset.flairOthers === "off" ? 0 : 1}|${dataset.navbar ?? ""}|${"navbarInverse" in dataset ? 1 : 0}`;
 };
 // The default look has no nav colour: the last two parts are empty and 0.
 const serverKey = () =>
-	`${DEFAULT_LOOK.accent}|${DEFAULT_LOOK.depth}|${DEFAULT_LOOK.boxed ? 1 : 0}|${DEFAULT_LOOK.quiet ? 1 : 0}|${DEFAULT_LOOK.flairOthers ? 1 : 0}||0`;
+	`${DEFAULT_LOOK.accent}|${DEFAULT_LOOK.depth}|${DEFAULT_LOOK.fullWidth ? 1 : 0}|${DEFAULT_LOOK.quiet ? 1 : 0}|${DEFAULT_LOOK.flairOthers ? 1 : 0}||0`;
 
 function fromKey(key: string): Look {
-	const [accent, depth, boxed, quiet, flairOthers, navbar, navbarInverse] =
+	const [accent, depth, fullWidth, quiet, flairOthers, navbar, navbarInverse] =
 		key.split("|");
 	return {
 		accent: parseAccent(accent),
-		boxed: boxed === "1",
-		depth: depth === "dim" ? "dim" : "black",
+		depth: parseDepth(depth),
 		flairOthers: flairOthers !== "0",
+		fullWidth: fullWidth === "1",
 		navbar: parseNavbarValue(navbar, navbarInverse === "1"),
 		quiet: quiet === "1",
 	};
 }
+
+/** The look on <html> now (outside React: event handlers, effects). */
+export const readLook = (): Look => fromKey(readKey());
 
 /** Writes a look to <html> and to the cookie, and tells every subscriber. */
 export function applyLook(next: Look) {

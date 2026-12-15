@@ -2,34 +2,35 @@
 
 import type { NewsItem } from "@hype/contracts/news";
 import { POST_MAX_LENGTH } from "@hype/contracts/social";
-import type { PostKind } from "@hype/db";
 import {
 	DELETED,
 	mongoose,
 	NotificationModel,
+	type PostKind,
 	PostLikeModel,
 	PostModel,
 	PostSubscriptionModel,
 } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 import { cleanText } from "../../lib/sanitize";
 import { absoluteSiteUrl } from "../../lib/site";
 import { relayActivity } from "./announce";
-import type { AuthorSummary } from "./authors";
-import { loadAuthors, unknownAuthor } from "./authors";
-import { contentText, renderContentHtml } from "./content-text";
-import type { DailyReward } from "./daily";
-import { claimDaily } from "./daily";
+import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
+import {
+	type ContentRenderContext,
+	contentText,
+	loadContentRenderContext,
+	renderContentHtml,
+} from "./content-text";
+import { claimDaily, type DailyReward } from "./daily";
 import { emptyContent, SocialError, socialNotFound } from "./errors";
 import { isObjectIdString } from "./ids";
 import { loadNewsItems } from "./news/serialize";
 import { notify, notifyMentions } from "./notify";
-import type { Refs } from "./post-refs";
-import { loadRefs, refKey } from "./post-refs";
-import type { SystemDescription } from "./system-posts";
-import { describeSystemPost } from "./system-posts";
-import type { Viewer } from "./viewer";
-import { isModerator } from "./viewer";
+import { loadRefs, type Refs, refKey } from "./post-refs";
+import { describeSystemPost, type SystemDescription } from "./system-posts";
+import { isModerator, type Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;
@@ -93,6 +94,7 @@ interface SerializeContext {
 	news: Map<string, NewsItem>;
 	refs: Refs;
 	subscribed: Set<string>;
+	text: ContentRenderContext;
 	viewer: Viewer | null;
 }
 
@@ -127,7 +129,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 		...permissionsFor(p, ctx, visible),
 		author,
 		commentCount: p.commentCount ?? 0,
-		createdAt: p.createdAt.toISOString(),
+		createdAt: createdIsoOf(p),
 		deleted: p.deleted ?? 0,
 		editedAt: p.editedAt ? p.editedAt.toISOString() : null,
 		event: describeSystemPost(p.kind, p.payload, {
@@ -136,7 +138,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 			patch: ctx.refs.patchBy.get(key) ?? null,
 			postId: id,
 		}),
-		html: body ? renderContentHtml(p) : "",
+		html: body ? renderContentHtml(p, ctx.text) : "",
 		id,
 		kind: p.kind,
 		likeCount: p.likeCount ?? 0,
@@ -157,7 +159,7 @@ export async function serializePosts(
 	}
 	const ids = posts.map((p) => p._id);
 	const viewerId = viewer ? new ObjectId(viewer.id) : null;
-	const [authors, liked, subscribed, refs, news] = await Promise.all([
+	const [authors, liked, subscribed, refs, news, text] = await Promise.all([
 		loadAuthors(posts.map((p) => p.authorId)),
 		viewerId
 			? PostLikeModel.find({ postId: { $in: ids }, userId: viewerId })
@@ -171,6 +173,11 @@ export async function serializePosts(
 			: Promise.resolve([]),
 		loadRefs(posts),
 		loadNewsItems(posts),
+		loadContentRenderContext(
+			posts.filter(
+				(p) => p.kind === "user" && (p.deleted ?? 0) === DELETED.visible
+			)
+		),
 	]);
 	const ctx: SerializeContext = {
 		authors,
@@ -179,6 +186,7 @@ export async function serializePosts(
 		news,
 		refs,
 		subscribed: new Set(subscribed.map((s) => String(s.postId))),
+		text,
 		viewer,
 	};
 	return posts.map((p) => serializePost(p, ctx));

@@ -2,8 +2,11 @@
 // and level. Deterministic on the database: the season is the latest season
 // document (not the wall clock), the XP its `season_players` row.
 import { SeasonPlayerModel } from "@hype/db";
-import type { SeasonSection } from "@hype/game-contract";
-import { progressInLevel, SeasonSectionSchema } from "@hype/game-contract";
+import {
+	progressInLevel,
+	type SeasonSection,
+	SeasonSectionSchema,
+} from "@hype/game-contract";
 
 import { latestSeason } from "../../progression/seasons/seasons";
 

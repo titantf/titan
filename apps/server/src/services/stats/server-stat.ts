@@ -1,11 +1,16 @@
 // save_server_stat.php: snapshot live player/bot counts per game server (from
 // the live documents: A2S poller + plugin events) plus a network-wide "all"
 // row into the servers package's `server_stats` collection.
-import type { mongoose } from "@hype/db";
-import { GameServerModel, SERVER_STAT_ALL, ServerStatModel } from "@hype/db";
+import {
+	GameServerModel,
+	type mongoose,
+	SERVER_STAT_ALL,
+	ServerStatModel,
+} from "@hype/db";
 
 import { liveRows } from "../servers/live-state/read";
 import { cleanHostname } from "./formulas";
+import { rawSampleCutoff } from "./samples";
 
 /** Snapshot slot size: rows are keyed by (ip, slot) so a re-run overwrites instead of duplicating. */
 export const SERVER_STAT_SLOT_MS = 5 * 60_000;
@@ -110,12 +115,18 @@ export async function saveServerStats(
  * raises the sample of its own slot: presence corroboration judges the
  * backlog's `session.start`s by the count of their time, and the chart gets
  * the outage. Never lowers a sample, never touches the network-wide row.
+ * Samples older than the raw keep period are dropped: their hour is already
+ * rolled up and its raw rows deleted (./sample-rollup.ts).
  */
 export async function raiseServerStatSample(
 	serverId: mongoose.Types.ObjectId,
 	sample: { bots: number; hostname: string; map: string; players: number },
-	at: Date
+	at: Date,
+	now = new Date()
 ): Promise<void> {
+	if (at.getTime() < rawSampleCutoff(now).getTime()) {
+		return;
+	}
 	const node = await GameServerModel.findById(serverId)
 		.select({ address: 1, countryId: 1 })
 		.lean();

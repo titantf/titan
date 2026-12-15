@@ -3,10 +3,8 @@
 // entries fail the run.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { TestCase } from "./junit";
-import { LEADING_DOT_SLASH } from "./junit";
-import type { StepStatus } from "./step";
-import { ROOT } from "./step";
+import { LEADING_DOT_SLASH, type TestCase } from "./junit";
+import { ROOT, type StepStatus } from "./step";
 
 export const QUARANTINE_FILE = "tests/quarantine.json";
 export const QUARANTINE_MAX = 10;
@@ -19,7 +17,7 @@ export interface QuarantineEntry {
 	test: string;
 }
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/u;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ENTRY_KEYS = ["test", "file", "owner", "reason", "expires"] as const;
 
 export const today = () => new Date().toISOString().slice(0, 10);

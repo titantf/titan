@@ -7,13 +7,11 @@
 
 import { Button } from "@hype/ui/components/button";
 import type { ReactNode } from "react";
-
-import { formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
 import { FruitArt, TowerArt } from "./farm-art-items";
 import { Tf2ItemArt } from "./farm-art-tf2";
 import { checkInSeedText } from "./farm-rows";
-import type { FarmSheetProps } from "./farm-sheets";
-import { FarmSheet, SeedPacket } from "./farm-sheets";
+import { FarmSheet, type FarmSheetProps, SeedPacket } from "./farm-sheets";
 
 export interface FarmFriendRow {
 	/** What grows on their mound, or null for an empty plot. */
@@ -98,7 +96,7 @@ export function FarmFriendsSheet({
 								)}
 							</span>
 							<div className="min-w-0 flex-1 space-y-0.5">
-								<p className="truncate text-sm font-semibold">
+								<p className="truncate font-semibold text-sm">
 									{friend.who ?? friend.name}
 								</p>
 								<p className="tf-sheet-soft truncate text-xs">
@@ -166,7 +164,7 @@ export function FarmDailySheet({
 }) {
 	const words = checkInSeedText(seeds);
 	const seedCount = (
-		<p className="font-display text-base leading-none font-extrabold uppercase">
+		<p className="font-display font-extrabold text-base uppercase leading-none">
 			{words.count}
 		</p>
 	);
@@ -181,8 +179,8 @@ export function FarmDailySheet({
 			<div className="grid grid-cols-2">
 				<div className="tf-sheet-shelf flex flex-col items-center gap-2 p-5 text-center">
 					<TowerArt className="h-20 w-auto" />
-					<p className="font-display text-2xl leading-none font-extrabold tabular-nums">
-						+{formatNumber(drips)}
+					<p className="font-display font-extrabold text-2xl tabular-nums leading-none">
+						+<Num value={drips} />
 					</p>
 					<p className="tf-sheet-soft text-xs">bonus drips in the tank</p>
 				</div>

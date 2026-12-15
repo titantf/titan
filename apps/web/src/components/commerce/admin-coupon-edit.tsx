@@ -29,7 +29,7 @@ const IDS = {
 	reason: "coupon-reason",
 	uses: "coupon-uses",
 } as const;
-const WHOLE = /^\d+$/u;
+const WHOLE = /^\d+$/;
 
 /** ISO date-time to the value of an `<input type="datetime-local">` (local time). */
 function toLocalInput(iso: string | null): string {

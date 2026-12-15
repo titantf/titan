@@ -15,11 +15,12 @@
 // `--only` keeps the files whose path starts with that prefix. Exits 1 when a
 // file fails.
 import { writeFileSync } from "node:fs";
-import type { ClassCatalog, MapsIndex } from "@hype/tf-stage";
 import {
+	type ClassCatalog,
 	catalogFiles,
 	catalogUrl,
 	DEFAULT_ASSET_BASE,
+	type MapsIndex,
 	mapFiles,
 	mapsIndexUrl,
 	SKIN_TEAMS,
@@ -27,8 +28,12 @@ import {
 	skinIndexUrl,
 	TF_CLASSES,
 } from "@hype/tf-stage";
-import type { CheckResult } from "../src/lib/asset-check";
-import { assetChecks, checkFiles, rateLimited } from "../src/lib/asset-check";
+import {
+	assetChecks,
+	type CheckResult,
+	checkFiles,
+	rateLimited,
+} from "../src/lib/asset-check";
 import { namedAssets } from "../src/lib/asset-names";
 
 const args = process.argv.slice(2);
@@ -40,8 +45,8 @@ const out = flag("--out");
 const concurrency = Number(flag("--concurrency") ?? 24);
 const only = flag("--only") ?? "/";
 const limitedFetch = rateLimited(fetch, Number(flag("--rate") ?? 5));
-const TRAILING_SLASHES = /\/+$/u;
-const EFFECT_FILE = /\/fx\/\d+\.json$/u;
+const TRAILING_SLASHES = /\/+$/;
+const EFFECT_FILE = /\/fx\/\d+\.json$/;
 const origin = (args[0] ?? "https://titan.tf").replace(TRAILING_SLASHES, "");
 
 /** The tf2 conversions whose manifest the site can load (render-params.ts). */

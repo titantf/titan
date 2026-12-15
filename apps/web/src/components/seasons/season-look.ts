@@ -10,6 +10,8 @@
  * and 50. Australium, from 50, wears the full drifting gradient.
  */
 
+import { compactNumber } from "@hype/contracts/number-format";
+
 /** The parts of a season the visuals need (structurally a SeasonDto). */
 export interface SeasonLook {
 	endsAt: string;
@@ -166,7 +168,5 @@ export function timeLeft(iso: string, now = Date.now()): string | null {
 	return `${Math.max(1, minutes)} m`;
 }
 
-const whole = new Intl.NumberFormat("en-US");
-
-/** 12,400 */
-export const formatXp = (xp: number): string => whole.format(Math.floor(xp));
+/** 9,999, then 12.4K, 130M (the site-wide rule). */
+export const formatXp = (xp: number): string => compactNumber(Math.floor(xp));

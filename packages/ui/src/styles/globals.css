@@ -1,10 +1,13 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./springs.css";
 @import "./motion.css";
+@import "./drawer-phone.css";
 @import "./sheet-motion.css";
 @import "./toast.css";
 @import "./scrollbars.css";
+@import "./classic.css";
 @plugin "@tailwindcss/typography";
 @source "../../../apps/**/*.{ts,tsx}";
 @source "../**/*.{ts,tsx}";
@@ -309,7 +312,8 @@
 
 /*
  * Dim dark ("Dark" in Settings; "Lights out" and the system's dark mode keep
- * the full-black page above). `data-depth="dim"` on <html> lifts the page and
+ * the full-black page above; Classic Titan, `data-depth="classic"`, is in
+ * classic.css). `data-depth="dim"` on <html> lifts the page and
  * every surface a few steps into graphite, the same blue-leaning hue.
  */
 .dark[data-depth="dim"] {
@@ -432,7 +436,6 @@
 	body {
 		@apply bg-background font-sans text-foreground antialiased;
 	}
-	/* biome-ignore lint/suspicious/useBaseline: progressive enhancement (AGENTS.md): default selection colours where unsupported */
 	::selection {
 		@apply bg-brand text-brand-foreground;
 	}
@@ -457,10 +460,10 @@
 	*,
 	*::before,
 	*::after {
-		scroll-behavior: auto !important;
-		transition-duration: 0.01ms !important;
 		animation-duration: 0.01ms !important;
 		animation-iteration-count: 1 !important;
+		scroll-behavior: auto !important;
+		transition-duration: 0.01ms !important;
 	}
 }
 

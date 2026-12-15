@@ -17,8 +17,12 @@ pub const DEFAULT_CLOSE_TO_TRAY: bool = !cfg!(target_os = "linux");
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct FavoriteServer {
+    /// What `steam://connect/` dials (see `launcher::connect_target`).
     pub address: String,
     pub name: String,
+    /// The API's `serverId`; empty in files written before it was saved.
+    #[serde(default)]
+    pub server_id: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

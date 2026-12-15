@@ -19,7 +19,7 @@ import type { AuthorSummary } from "./types";
 export function PostAuthorBadge() {
 	return (
 		<Badge
-			className="bg-brand/15 text-brand-text h-4 shrink-0 px-1.5 text-[10px] font-bold"
+			className="h-4 shrink-0 bg-brand/15 px-1.5 font-bold text-[10px] text-brand-text"
 			variant="secondary"
 		>
 			Author
@@ -61,7 +61,7 @@ export function AuthorLiked({
 					<AvatarImage alt="" src={smallAvatar(author.avatar)} />
 					<ClassAvatarFallback seed={author.name} />
 				</Avatar>
-				<span className="bg-background absolute -right-1.5 -bottom-1 flex size-3.5 items-center justify-center rounded-full">
+				<span className="absolute -right-1.5 -bottom-1 flex size-3.5 items-center justify-center rounded-full bg-background">
 					<HeartIcon
 						aria-hidden="true"
 						className="size-2.5 fill-(--like) text-(--like)"

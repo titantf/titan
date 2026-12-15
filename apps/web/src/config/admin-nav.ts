@@ -1,12 +1,10 @@
-import type { Role } from "@hype/auth/role-rank";
-import { hasRole } from "@hype/auth/role-rank";
-import type {
-	FeatureFlagKey,
-	FeatureFlags,
+import { hasRole, type Role } from "@hype/auth/role-rank";
+import {
+	defaultFeatureFlags,
+	type FeatureFlagKey,
+	type FeatureFlags,
 } from "@hype/contracts/flag-registry";
-import { defaultFeatureFlags } from "@hype/contracts/flag-registry";
 import type { StaffQueueKey } from "@hype/contracts/staff-queues";
-import type { LucideIcon } from "lucide-react";
 import {
 	ActivityIcon,
 	BellRingIcon,
@@ -19,7 +17,9 @@ import {
 	FlaskConicalIcon,
 	GaugeIcon,
 	GemIcon,
+	GlobeIcon,
 	KeyRoundIcon,
+	type LucideIcon,
 	MailIcon,
 	MapIcon,
 	MegaphoneIcon,
@@ -28,6 +28,7 @@ import {
 	PackageIcon,
 	ReceiptIcon,
 	RssIcon,
+	ScaleIcon,
 	ScrollTextIcon,
 	ServerIcon,
 	SettingsIcon,
@@ -37,6 +38,7 @@ import {
 	SquarePenIcon,
 	SwordsIcon,
 	TagIcon,
+	TagsIcon,
 	TerminalIcon,
 	TicketIcon,
 	ToggleRightIcon,
@@ -109,7 +111,15 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "Players",
 			},
 			{
-				description: "Who has Titan Plus now, since when and until when",
+				description: "Staff votes on long bans, appeals and unbans",
+				href: "/admin/ban-reviews",
+				icon: ScaleIcon,
+				minRole: "mod",
+				queue: "banReviews",
+				title: "Ban reviews",
+			},
+			{
+				description: "Who has Titan+ now, since when and until when",
 				href: "/admin/subscribers",
 				icon: CrownIcon,
 				minRole: "admin",
@@ -170,6 +180,14 @@ export const adminNavGroups: AdminNavGroup[] = [
 				icon: MessagesSquareIcon,
 				minRole: "mod",
 				title: "Forum",
+			},
+			{
+				description: "Forum tags: names, colours and order",
+				href: "/forum/tags",
+				icon: TagsIcon,
+				// Same role as the page and the tag endpoints.
+				minRole: "admin",
+				title: "Forum tags",
 			},
 			{
 				description: "Review and manage community events",
@@ -258,6 +276,13 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "Server logs",
 			},
 			{
+				description: "The Titan build each game server reports",
+				href: "/admin/servers/builds",
+				icon: PackageIcon,
+				minRole: "mod",
+				title: "Builds",
+			},
+			{
 				description: "Game API sync, trust tiers, suspensions, event audit",
 				href: "/admin/servers/game-api",
 				icon: ActivityIcon,
@@ -315,11 +340,34 @@ export const adminNavGroups: AdminNavGroup[] = [
 				title: "Orders",
 			},
 			{
+				description: "Any player's XP, credits, gems and coins, with CSV",
+				href: "/admin/commerce/ledger",
+				icon: ScrollTextIcon,
+				// Same role as GET /api/admin/ledger/:id.
+				minRole: "admin",
+				title: "Ledger",
+			},
+			{
+				description: "What all players hold and spend, by country",
+				href: "/admin/commerce/economy",
+				icon: GlobeIcon,
+				// Same role as GET /api/admin/economy.
+				minRole: "admin",
+				title: "Whole economy",
+			},
+			{
 				description: "Titan+ paid in TF2 keys through the trade bot",
 				href: "/admin/commerce/key-payments",
 				icon: KeyRoundIcon,
 				minRole: "admin",
 				title: "Key payments",
+			},
+			{
+				description: "Reward tickets: earn rates and the Titan+ price",
+				href: "/admin/commerce/tickets",
+				icon: TicketIcon,
+				minRole: "admin",
+				title: "Reward tickets",
 			},
 			{
 				description: "Supply Store goods, stock and deliveries",

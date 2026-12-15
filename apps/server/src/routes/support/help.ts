@@ -2,8 +2,8 @@
 
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
 import {
+	type AppEnv,
 	objectId,
 	rateLimit,
 	requireRole,
@@ -32,7 +32,7 @@ const icon = z
 	.string()
 	.trim()
 	.max(64)
-	.regex(/^[A-Za-z0-9 -]*$/u, "Letters, digits, spaces and dashes only")
+	.regex(/^[a-z0-9 -]*$/i, "Letters, digits, spaces and dashes only")
 	.optional();
 
 export const articleBody = z.object({

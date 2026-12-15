@@ -3,8 +3,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { OpenSection } from "@/components/core/open-section";
-import type { Chapter, ChapterStatus } from "./legends-data";
-import { STATUS_LABEL } from "./legends-data";
+
+import { type Chapter, type ChapterStatus, STATUS_LABEL } from "./legends-data";
 
 /** The status chip and the line next to it: whether it is live, and where. */
 function StatusLine({
@@ -25,7 +25,7 @@ function StatusLine({
 /**
  * One chapter of the update as a full-width band: a huge numeral behind the
  * copy, a status chip that says honestly whether it is live, and a big stage
- * where the chapter's illustrated, playable scene lives. Bands take turns
+ * for the chapter's poster (legends-art.tsx). Bands take turns
  * putting the stage left and right on wide screens; on phones the stage
  * comes first, like a comic panel above its caption.
  */

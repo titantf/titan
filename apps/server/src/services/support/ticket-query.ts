@@ -1,21 +1,21 @@
 // Mongo filters, sort orders and section keys of the staff ticket queues. The
 // category clauses are generated from the registry (./categories), so the
 // queries and `categoryGroup()` always agree.
-import type {
-	TicketGroupBy,
-	TicketGroupId,
-	TicketQueue,
-	TicketSort,
-	TicketStatusFilter,
+import {
+	TICKET_GROUP_IDS,
+	type TicketGroupBy,
+	type TicketGroupId,
+	type TicketQueue,
+	type TicketSort,
+	type TicketStatusFilter,
 } from "@hype/contracts/support-queues";
-import { TICKET_GROUP_IDS } from "@hype/contracts/support-queues";
-import type { mongoose } from "@hype/db";
-import { TICKET_STATUS } from "@hype/db";
+import { type mongoose, TICKET_STATUS } from "@hype/db";
 import { escapeRegex } from "@hype/db/lib/text";
-import type { GroupMembers } from "./categories";
+
 import {
 	FALLBACK_GROUP,
 	FALLBACK_QUEUE,
+	type GroupMembers,
 	groupMembers,
 	groupQueue,
 	membersOf,
@@ -25,8 +25,7 @@ import { mapKeyExpression, mapSubjectFilter } from "./ticket-maps";
 
 type Filter = Record<string, unknown>;
 
-const prefixPattern = (prefix: string) =>
-	new RegExp(`^${escapeRegex(prefix)}`, "u");
+const prefixPattern = (prefix: string) => new RegExp(`^${escapeRegex(prefix)}`);
 const patterns = (m: GroupMembers) => [
 	...m.names,
 	...m.prefixes.map(prefixPattern),
@@ -85,7 +84,7 @@ export function statusFilter(status: StatusParam): Filter {
 	return { status: { $in: STATUS_VALUES[status] } };
 }
 
-const HASH_PREFIX = /^#/u;
+const HASH_PREFIX = /^#/;
 
 /** Staff search: subject or category substring, or the ticket number ("#123"). */
 export function searchFilter(q: string | null): Filter {

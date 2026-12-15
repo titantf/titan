@@ -14,9 +14,12 @@ import {
 } from "./lib/health";
 import { assertCriticalIndexes } from "./lib/indexes";
 import { createShutdown } from "./lib/shutdown";
+import { startEmailPipeline } from "./services/email";
 import { logGameError } from "./services/game/core/log";
-import type { RevWatcher } from "./services/game/core/rev-watcher";
-import { startRevWatcher } from "./services/game/core/rev-watcher";
+import {
+	type RevWatcher,
+	startRevWatcher,
+} from "./services/game/core/rev-watcher";
 import { liveSnapshot, startLive, stopLive } from "./services/live/runtime";
 
 /**
@@ -43,6 +46,10 @@ await startAppRuntime();
 
 // Exactly-once guards rely on unique indexes; never run jobs without them.
 await assertCriticalIndexes();
+
+// Player email: queueEmail writes to the outbox from here on (a logged
+// no-op before; it answers "disabled" when useSend is not configured).
+startEmailPipeline();
 
 if (ENV.JOBS_ENABLED !== false && ENV.NODE_ENV !== "test") {
 	startScheduler();

@@ -4,14 +4,16 @@
 import { join } from "node:path";
 
 import { z } from "zod";
-import type {
-	Domain,
-	GameEventDef,
-	SectionDef,
-	ServerSectionDef,
-	TuningDef,
+
+import {
+	catalogue,
+	type Domain,
+	type GameEventDef,
+	LIMITS,
+	type SectionDef,
+	type ServerSectionDef,
+	type TuningDef,
 } from "../src";
-import { catalogue, LIMITS } from "../src";
 import { spConstName } from "./gen-sp";
 import { DOCS_DIR, DOMAINS, emit, finish } from "./shared";
 

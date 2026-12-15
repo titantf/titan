@@ -6,11 +6,11 @@ import type {
 	StatisticsData,
 } from "@hype/contracts/stats";
 import { Badge } from "@hype/ui/components/badge";
-import type { Column } from "./data-table";
-import { DataTable } from "./data-table";
-import { fmt, fmt1, formatSession } from "./format";
+import { type Column, DataTable } from "./data-table";
+import { fmt1, formatSession } from "./format";
 import { hasServerSessions } from "./series-data";
 import { EmptyPanel } from "./series-panels";
+import { statNum } from "./stat-num";
 import { Section } from "./stat-tile";
 
 const usageColumns: Column<ServerUsageRow>[] = [
@@ -18,7 +18,7 @@ const usageColumns: Column<ServerUsageRow>[] = [
 		cell: (r) => (
 			<span className="flex flex-col">
 				<span className="font-medium">{r.server}</span>
-				<span className="text-muted-foreground font-mono text-[11px]">
+				<span className="font-mono text-[11px] text-muted-foreground">
 					{r.ip}
 				</span>
 			</span>
@@ -29,7 +29,7 @@ const usageColumns: Column<ServerUsageRow>[] = [
 	},
 	{
 		align: "right",
-		cell: (r) => fmt(r.sessions),
+		cell: (r) => statNum(r.sessions),
 		header: "Sessions",
 		id: "sessions",
 		sort: (r) => r.sessions,
@@ -51,7 +51,7 @@ const sessionColumns: Column<ServerSessionRow>[] = [
 				{r.live ? <Badge variant="outline">live</Badge> : null}
 				<span className="flex flex-col">
 					<span className="font-medium">{r.name}</span>
-					<span className="text-muted-foreground font-mono text-[11px]">
+					<span className="font-mono text-[11px] text-muted-foreground">
 						{r.country ? `${r.country} · ` : ""}
 						{r.ip}
 					</span>
@@ -65,7 +65,7 @@ const sessionColumns: Column<ServerSessionRow>[] = [
 	...SESSION_WINDOWS.map(
 		(w): Column<ServerSessionRow> => ({
 			align: "right",
-			cell: (r) => fmt(r.windows[w].sessions),
+			cell: (r) => statNum(r.windows[w].sessions),
 			header: `Sessions (${w === "all" ? "total" : w})`,
 			id: `s-${w}`,
 			sort: (r) => r.windows[w].sessions,

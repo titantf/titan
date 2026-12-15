@@ -1,9 +1,9 @@
 "use client";
 
-import type { StaffMapRequest } from "@hype/contracts/staff-maps-commands";
 import {
 	MAP_REQUEST_NOTE_MAX,
 	MAP_REQUEST_NOTE_MIN,
+	type StaffMapRequest,
 } from "@hype/contracts/staff-maps-commands";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -92,7 +92,7 @@ export function MapRequestDialog({
 					)}
 				>
 					<DialogHeader>
-						<DialogTitle className="leading-snug break-words">
+						<DialogTitle className="break-words leading-snug">
 							{copy.title(request.mapName)}
 						</DialogTitle>
 						<DialogDescription>{copy.description}</DialogDescription>

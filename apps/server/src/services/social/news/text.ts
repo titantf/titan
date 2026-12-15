@@ -6,8 +6,8 @@
 import sanitizeHtml from "sanitize-html";
 
 const BLOCK_TAG =
-	/<\/?(?:p|div|br|hr|li|ul|ol|dl|dt|dd|h[1-6]|tr|td|th|table|blockquote|pre|section|article|header|footer|figure|figcaption)\b[^>]*>/giu;
-const HAS_MARKUP = /<[a-zA-Z!/?][^>]*>/u;
+	/<\/?(?:p|div|br|hr|li|ul|ol|dl|dt|dd|h[1-6]|tr|td|th|table|blockquote|pre|section|article|header|footer|figure|figcaption)\b[^>]*>/gi;
+const HAS_MARKUP = /<[a-zA-Z!/?][^>]*>/;
 
 /** Named HTML entities worth knowing in news text; others are dropped. */
 const NAMED: Record<string, string> = {
@@ -37,8 +37,7 @@ const NAMED: Record<string, string> = {
 	yen: "¥",
 };
 
-const ENTITY =
-	/&(?<entity>#x[0-9a-fA-F]{1,6}|#\d{1,7}|[a-zA-Z][a-zA-Z0-9]{0,31});/gu;
+const ENTITY = /&(#x[0-9a-fA-F]{1,6}|#\d{1,7}|[a-zA-Z][a-zA-Z0-9]{0,31});/g;
 
 /** Decodes HTML entities once (an encoded `&amp;lt;` becomes `&lt;`, not `<`). */
 export function decodeHtmlEntities(text: string): string {
@@ -57,17 +56,13 @@ export function decodeHtmlEntities(text: string): string {
 }
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: removing them is the point
-const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/gu;
+const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
 /** Zero-width and bidirectional controls: they can disguise text. */
 const INVISIBLE =
-	/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/gu;
-const SPACES = /\s+/gu;
-const TRAILING = /[\s,;:.!?\-(]+$/u;
-/** Drops a high surrogate left at the end by a cut inside a surrogate pair. */
-const dropTrailingHighSurrogate = (s: string): string => {
-	const last = s.charCodeAt(s.length - 1);
-	return last >= 0xd8_00 && last <= 0xdb_ff ? s.slice(0, -1) : s;
-};
+	/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g;
+const SPACES = /\s+/g;
+const TRAILING = /[\s,;:.!?\-(]+$/;
+const HIGH_SURROGATE = /[\uD800-\uDBFF]$/;
 
 export interface CleanText {
 	/** The text was longer than `max` and was cut. */
@@ -85,7 +80,7 @@ export function capText(
 	if (text.length <= max) {
 		return { cut: false, text };
 	}
-	const hard = dropTrailingHighSurrogate(text.slice(0, max - 1));
+	const hard = text.slice(0, max - 1).replace(HIGH_SURROGATE, "");
 	const lastSpace = hard.lastIndexOf(" ");
 	const body = lastSpace > max / 2 ? hard.slice(0, lastSpace) : hard;
 	return { cut: true, text: `${body.replace(TRAILING, "")}…` };

@@ -12,17 +12,15 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 import { getBalances } from "@hype/db/lib/wallet";
-import type {
-	FragmentFunction,
-	GrantedItem,
-	StoreUseKind,
-	StoreUsePayload,
-	StoreUseResult,
-} from "@hype/game-contract";
 import {
 	FRAGMENT_ROLLS,
+	type FragmentFunction,
+	type GrantedItem,
 	isCheatCodeFunction,
 	STORE_USE_COOLDOWN_SECONDS,
+	type StoreUseKind,
+	type StoreUsePayload,
+	type StoreUseResult,
 } from "@hype/game-contract";
 
 import {
@@ -37,12 +35,10 @@ import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { activateCheatCode, cheatDefOf, cheatMessage } from "./cheats";
 import { itemsById, rollFragment } from "./grants";
-import type { StoreItemDoc } from "./items";
-import { ownerOf, toGranted, toItemRef } from "./items";
+import { ownerOf, type StoreItemDoc, toGranted, toItemRef } from "./items";
 import { alterQuest } from "./quest-alter";
 
-const EXP_PACK_RE =
-	/^[Ii][Tt][Ee][Mm]_[Ee][Xx][Pp][Pp][Aa][Cc][Kk](?<amount>\d{1,9})$/u;
+const EXP_PACK_RE = /^Item_EXPPack(\d{1,9})$/i;
 const MILLI = 1000;
 
 /** What `store.use` does with an item function (null = not usable here). */
@@ -152,7 +148,7 @@ async function openChestUse(
 	};
 }
 
-/** Gift cards, Titan+ gift, refund, mystery bundle, backpack expander (inventory `applyItem`). */
+/** Gift cards, Titan+ gift, refund, mystery bundle, Shelf Expander (inventory `applyItem`). */
 async function applyInventoryUse(
 	ctx: EventCtx,
 	item: StoreItemDoc,

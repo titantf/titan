@@ -6,23 +6,27 @@
 // in batches, re-checks every row against the rule when deleting it (or, for
 // a "close" rule, closing it), and stops at the per-run cap. Holds are read
 // again before each rule.
-import type { Holds } from "./holds";
-import { loadHolds } from "./holds";
-import type { LastIpOutcome } from "./last-ip";
-import { dropProfileLastIp } from "./last-ip";
+import { type Holds, loadHolds } from "./holds";
+import { dropProfileLastIp, type LastIpOutcome } from "./last-ip";
 import { retentionCutoff } from "./periods";
-import type {
-	Filter,
-	RemoveResult,
-	RetentionRule,
-	Row,
-	RuleAction,
-	RuleContext,
+import {
+	assertRuleSafe,
+	type Filter,
+	type RemoveResult,
+	type RetentionRule,
+	type Row,
+	type RuleAction,
+	type RuleContext,
+	ruleCollection,
+	ruleName,
 } from "./rule";
-import { assertRuleSafe, ruleCollection, ruleName } from "./rule";
 import { RETENTION_RULES } from "./rules";
-import type { RetentionLimits, RetentionMode } from "./switch";
-import { pauseBetweenBatches, retentionLimits } from "./switch";
+import {
+	pauseBetweenBatches,
+	type RetentionLimits,
+	type RetentionMode,
+	retentionLimits,
+} from "./switch";
 
 export interface RuleOutcome {
 	/** What the rule does to its rows: delete them, or close them (tickets). */

@@ -25,7 +25,7 @@ export function PaintRow({
 		<section aria-label="Paint" className={cn("min-w-0", className)}>
 			<p className="mb-2 text-sm">
 				<span className="font-medium">Paint</span>
-				<span className="text-muted-foreground ml-2">
+				<span className="ml-2 text-muted-foreground">
 					{can?.name ?? "Not painted"}
 				</span>
 			</p>
@@ -35,7 +35,7 @@ export function PaintRow({
 					aria-pressed={paint === undefined}
 					className={cn(
 						SWATCH,
-						"bg-muted text-muted-foreground flex items-center justify-center"
+						"flex items-center justify-center bg-muted text-muted-foreground"
 					)}
 					onClick={() => onPaint(undefined)}
 					title="No paint"

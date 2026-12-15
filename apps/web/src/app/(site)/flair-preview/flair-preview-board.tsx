@@ -1,20 +1,17 @@
 "use client";
 
-import type {
-	FlairItem,
-	FlairKind,
-	FlairLoadout,
-} from "@hype/contracts/flair-catalog";
 import {
 	FLAIR_KIND_PLURAL,
 	FLAIR_KINDS,
+	type FlairItem,
+	type FlairKind,
+	type FlairLoadout,
 	flairOfKind,
 	flairSourceShort,
 } from "@hype/contracts/flair-catalog";
 import { qualityColor } from "@hype/contracts/items";
 import { Avatar } from "@hype/ui/components/avatar";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import {
 	AuthorAvatar as ChatAvatar,
@@ -36,7 +33,7 @@ import {
 } from "@/components/social/author";
 import { PlayerCell } from "@/components/stats/player-cell";
 import { useLook } from "@/hooks/use-look";
-import type { Sample } from "./flair-preview-samples";
+
 import {
 	asAuthor,
 	asChat,
@@ -47,6 +44,7 @@ import {
 	PLAYERS,
 	pick,
 	SAMPLE_OWNED,
+	type Sample,
 	SELF,
 	steam,
 } from "./flair-preview-samples";
@@ -56,7 +54,7 @@ import {
 function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<section className="space-y-3">
-			<h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+			<h2 className="font-semibold text-lg tracking-tight">{title}</h2>
 			{children}
 		</section>
 	);
@@ -140,7 +138,7 @@ function ItemCard({ item, owner }: { item: FlairItem; owner: Sample }) {
 		);
 	}
 	return (
-		<li className="bg-card min-w-0 space-y-2 rounded-xl border p-3">
+		<li className="min-w-0 space-y-2 rounded-xl border bg-card p-3">
 			{body}
 			<div className="flex items-center gap-1.5 text-xs">
 				<span
@@ -149,7 +147,7 @@ function ItemCard({ item, owner }: { item: FlairItem; owner: Sample }) {
 					style={{ background: qualityColor(item.quality) }}
 				/>
 				<span className="truncate font-medium">{item.name}</span>
-				<span className="text-muted-foreground ml-auto shrink-0">
+				<span className="ml-auto shrink-0 text-muted-foreground">
 					{flairSourceShort(item.source)}
 					{item.animated ? " · moves" : ""}
 				</span>
@@ -163,7 +161,7 @@ function Catalogue() {
 		<div className="space-y-6">
 			{FLAIR_KINDS.map((kind: FlairKind) => (
 				<div className="space-y-2" key={kind}>
-					<h3 className="text-muted-foreground text-sm font-medium">
+					<h3 className="font-medium text-muted-foreground text-sm">
 						{FLAIR_KIND_PLURAL[kind]}
 					</h3>
 					<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -180,16 +178,16 @@ function Catalogue() {
 function ListRows() {
 	return (
 		<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-			<div className="bg-card overflow-hidden rounded-xl border">
-				<p className="border-b px-3 py-2 text-sm font-medium">Leaderboard</p>
+			<div className="overflow-hidden rounded-xl border bg-card">
+				<p className="border-b px-3 py-2 font-medium text-sm">Leaderboard</p>
 				<table className="w-full text-sm">
 					<tbody>
 						{PLAYERS.map((p, i) => (
 							<tr
-								className="hover:bg-muted border-b last:border-0"
+								className="border-b last:border-0 hover:bg-muted"
 								key={p.steamId}
 							>
-								<td className="text-muted-foreground w-10 px-3 py-2 text-right font-mono text-xs tabular-nums">
+								<td className="w-10 px-3 py-2 text-right font-mono text-muted-foreground text-xs tabular-nums">
 									{i + 1}
 								</td>
 								<td className="max-w-0 py-2 pr-3">
@@ -203,8 +201,8 @@ function ListRows() {
 					</tbody>
 				</table>
 			</div>
-			<div className="bg-card overflow-hidden rounded-xl border">
-				<p className="border-b px-3 py-2 text-sm font-medium">Chat</p>
+			<div className="overflow-hidden rounded-xl border bg-card">
+				<p className="border-b px-3 py-2 font-medium text-sm">Chat</p>
 				<ul className="divide-y">
 					{PLAYERS.map((p, i) => {
 						const author = asChat(p, 12 + i * 9);
@@ -225,12 +223,12 @@ function ListRows() {
 					})}
 				</ul>
 			</div>
-			<div className="bg-card overflow-hidden rounded-xl border">
-				<p className="border-b px-3 py-2 text-sm font-medium">Forum</p>
+			<div className="overflow-hidden rounded-xl border bg-card">
+				<p className="border-b px-3 py-2 font-medium text-sm">Forum</p>
 				<ul className="divide-y">
 					{PLAYERS.map((p, i) => (
 						<li className="space-y-1 px-3 py-2.5" key={p.steamId}>
-							<p className="truncate text-sm font-medium">
+							<p className="truncate font-medium text-sm">
 								{
 									[
 										"Map feedback thread",
@@ -248,16 +246,16 @@ function ListRows() {
 				</ul>
 			</div>
 			<div className="space-y-4">
-				<div className="bg-card rounded-xl border p-3">
-					<p className="mb-3 text-sm font-medium">Who is online</p>
+				<div className="rounded-xl border bg-card p-3">
+					<p className="mb-3 font-medium text-sm">Who is online</p>
 					<div className="flex flex-wrap gap-x-4 gap-y-3">
 						{PLAYERS.map((p, i) => (
 							<UserChip key={p.steamId} showLevel user={asUser(p, 5 + i * 7)} />
 						))}
 					</div>
 				</div>
-				<div className="bg-card overflow-hidden rounded-xl border">
-					<p className="border-b px-3 py-2 text-sm font-medium">Feed</p>
+				<div className="overflow-hidden rounded-xl border bg-card">
+					<p className="border-b px-3 py-2 font-medium text-sm">Feed</p>
 					<ul className="divide-y">
 						{PLAYERS.slice(0, 4).map((p, i) => {
 							const author = asAuthor(p, 20 + i * 15);
@@ -300,7 +298,7 @@ function Backdrops() {
 		<ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
 			{rows.map((row, i) => (
 				<li
-					className="bg-card space-y-3 rounded-xl border p-3"
+					className="space-y-3 rounded-xl border bg-card p-3"
 					data-backdrop-row={i}
 					key={row.name}
 				>
@@ -321,7 +319,7 @@ function Backdrops() {
 							</span>
 						))}
 					</div>
-					<p className="truncate text-xs font-medium">{row.name}</p>
+					<p className="truncate font-medium text-xs">{row.name}</p>
 				</li>
 			))}
 		</ul>
@@ -344,11 +342,11 @@ function ProfileHeaderSample({
 				<div className="flex items-end gap-3">
 					<AuthorAvatar
 						author={author}
-						className="ring-background size-20 ring-4"
+						className="size-20 ring-4 ring-background"
 						context="profile"
 					/>
 					<div className="min-w-0 self-start pt-9">
-						<h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+						<h1 className="flex items-center gap-2 font-semibold text-xl tracking-tight">
 							<PlayerName
 								context="profile"
 								flair={flair}

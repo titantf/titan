@@ -7,7 +7,14 @@
 // Rendering: custom tokens → Markdown, foundation `renderMarkdown` (escapes raw
 // HTML + allow-list sanitizer), custom bracket tags → allow-listed spans /
 // youtube-nocookie iframes, then a second allow-list pass (defence in depth).
+//
+// Threads and comments imported from the old site (`{ legacy: true }`) first
+// lose leftover `\n` / `\"` escapes and HTML entities, get their old tags
+// paired and spelled the way this renderer reads them ([quote],
+// [spoiler=Title], [color=red] …, core/legacy-markup.ts), and link @mentions
+// of old names, spaces included (core/legacy-mentions.ts).
 import { ProfileModel } from "@hype/db";
+import { cleanLegacyText } from "@hype/db/lib/legacy-content";
 import sanitizeHtml from "sanitize-html";
 
 import {
@@ -16,8 +23,15 @@ import {
 	excerpt,
 	renderMarkdown,
 } from "../../lib/sanitize";
-import type { EmoteLite } from "./emotes";
-import { findEmotesByNames } from "./emotes";
+import { usableEmoteImage } from "../core/emote-image";
+import { normalizeLegacyMarkup } from "../core/legacy-markup";
+import {
+	type LegacyMentions,
+	linkLegacyMentions,
+	NO_LEGACY_MENTIONS,
+	resolveLegacyMentions,
+} from "../core/legacy-mentions";
+import { type EmoteLite, findEmotesByNames } from "./emotes";
 
 export interface MentionTarget {
 	name: string;
@@ -27,7 +41,14 @@ export interface MentionTarget {
 
 export interface RenderContext {
 	emotes: Map<string, EmoteLite>;
+	/** @mentions in legacy text, by mention text (names may hold spaces). */
+	legacyMentions?: LegacyMentions;
 	mentions: Map<string, MentionTarget>;
+}
+
+export interface RenderOptions {
+	/** Text imported from the old site (a `legacyId` row). */
+	legacy?: boolean;
 }
 
 export const EMPTY_RENDER_CONTEXT: RenderContext = {
@@ -35,31 +56,29 @@ export const EMPTY_RENDER_CONTEXT: RenderContext = {
 	mentions: new Map(),
 };
 
-const CODE_SPLIT = /(?<code>```[\s\S]*?```|`[^`\n]*`)/gu;
-const MENTION_RE = /(?<lead>^|[^A-Za-z0-9_])@(?<handle>[A-Za-z0-9_]{1,32})/gu;
-const EMOTE_RE = /:(?<name>[A-Za-z0-9_]{1,32}):/gu;
-const THREAD_EMBED_RE = /!thread (?<id>[A-Za-z0-9]{1,24})/gu;
-const ITEM_EMBED_RE = /!item (?<id>[A-Za-z0-9]{1,24})/gu;
-const REPLY_TOKEN_RE =
-	/(?<lead>^|[^a-z0-9_])!reply (?<replyTo>[0-9a-f]{1,24})\s?/iu;
-const NUMERIC_RE = /^\d{1,10}$/u;
-const STEAMID64_RE = /^\d{17}$/u;
-const MD_SPECIAL = /[\\`*_{}[\]()#+\-.!|<>]/gu;
-const SAFE_IMAGE_RE = /^(?:https?:\/\/|\/)/iu;
+const CODE_SPLIT = /(```[\s\S]*?```|`[^`\n]*`)/g;
+const MENTION_RE = /(^|[^A-Za-z0-9_])@([A-Za-z0-9_]{1,32})/g;
+const EMOTE_RE = /:([A-Za-z0-9_]{1,32}):/g;
+const THREAD_EMBED_RE = /!thread ([A-Za-z0-9]{1,24})/g;
+const ITEM_EMBED_RE = /!item ([A-Za-z0-9]{1,24})/g;
+const REPLY_TOKEN_RE = /(^|[^a-z0-9_])!reply ([0-9a-f]{1,24})\s?/i;
+const NUMERIC_RE = /^\d{1,10}$/;
+const STEAMID64_RE = /^\d{17}$/;
+const MD_SPECIAL = /[\\`*_{}[\]()#+\-.!|<>]/g;
 const COLORS = ["red", "green", "orange", "blue", "dark", "light"] as const;
 const COLOR_OPEN = new RegExp(
 	`\\[color:\\s*(${COLORS.join("|")})\\s*\\]`,
-	"giu"
+	"gi"
 );
 const VIDEO_RE =
-	/\[video\]\s*(?:<a[^>]*href="(?<href>[^"]+)"[^>]*>[\s\S]*?<\/a>|(?<url>[^\s<[]+))\s*\[\/video\]/giu;
+	/\[video\]\s*(?:<a[^>]*href="([^"]+)"[^>]*>[\s\S]*?<\/a>|([^\s<[]+))\s*\[\/video\]/gi;
 const YOUTUBE_RE =
-	/(?:youtube\.com\/(?:watch\?(?:[^"\s]*?&(?:amp;)?)?v=|embed\/|shorts\/)|youtu\.be\/)(?<id>[\w-]{11})/iu;
-const CUSTOM_TAG_RE = /\[\/?(?:color(?::\s*[a-z]+)?|center|spoiler|video)\]/giu;
-const URL_RE = /https?:\/\/\S+/gu;
+	/(?:youtube\.com\/(?:watch\?(?:[^"\s]*?&(?:amp;)?)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/i;
+const CUSTOM_TAG_RE =
+	/\[\/?(?:colou?r(?:\s*[:=][^\]\n]{0,40})?|center|spoiler(?:\s*=[^\]\n]{0,40})?|video(?:=[\w.-]*)?|quote(?:\s*=[^\]\n]{0,40})?)\]/gi;
+const URL_RE = /https?:\/\/\S+/g;
 /** `[video]url[/video]`: GFM autolinking would swallow the closing tag into the URL. */
-const VIDEO_SOURCE_RE =
-	/\[video\]\s*(?<url>https?:\/\/[^\s<>[\]]+)\s*\[\/video\]/giu;
+const VIDEO_SOURCE_RE = /\[video\]\s*(https?:\/\/[^\s<>[\]]+)\s*\[\/video\]/gi;
 
 const escapeMd = (text: string) => text.replace(MD_SPECIAL, "\\$&");
 
@@ -79,7 +98,7 @@ export function extractReplyToken(content: string): {
 	content: string;
 	replyTo: string | null;
 } {
-	const all = content.match(new RegExp(REPLY_TOKEN_RE.source, "giu"));
+	const all = content.match(new RegExp(REPLY_TOKEN_RE.source, "gi"));
 	if (all?.length !== 1) {
 		return { content, replyTo: null };
 	}
@@ -171,20 +190,37 @@ export async function resolveMentions(
 	return map;
 }
 
-/** Batch-resolve emotes + mentions used by a set of messages (one query each). */
+/**
+ * Batch-resolve emotes + mentions used by a set of messages (one query each).
+ * `legacySources` are the messages among them imported from the old site,
+ * whose mentions may name players with spaces.
+ */
 export async function buildRenderContext(
-	sources: string[]
+	sources: string[],
+	legacySources: string[] = []
 ): Promise<RenderContext> {
 	const joined = sources.join("\n");
-	const [emotes, mentions] = await Promise.all([
+	const [emotes, mentions, legacyMentions] = await Promise.all([
 		findEmotesByNames(emoteNames(joined)),
 		resolveMentions(mentionTokens(joined)),
+		legacySources.length > 0
+			? resolveLegacyMentions(legacySources.map(cleanLegacyText))
+			: NO_LEGACY_MENTIONS,
 	]);
-	return { emotes, mentions };
+	return { emotes, legacyMentions, mentions };
 }
 
-function preprocess(md: string, ctx: RenderContext): string {
-	return mapOutsideCode(md.replace(/\r/gu, ""), (text) =>
+/** Legacy text in this renderer's dialect, its mentions linked. */
+function legacyMarkup(md: string, ctx: RenderContext): string {
+	return linkLegacyMentions(
+		normalizeLegacyMarkup(cleanLegacyText(md.replace(/\r/g, "")), "forum"),
+		ctx.legacyMentions ?? NO_LEGACY_MENTIONS,
+		(steamId) => `/profiles/${steamId}`
+	);
+}
+
+function preprocess(md: string, ctx: RenderContext, legacy: boolean): string {
+	return mapOutsideCode(md.replace(/\r/g, ""), (text) =>
 		text
 			.replace(VIDEO_SOURCE_RE, (_m, url: string) => `[video]<${url}>[/video]`)
 			.replace(
@@ -196,22 +232,21 @@ function preprocess(md: string, ctx: RenderContext): string {
 				(_m, id: string) => `[Item #${id}](/inventory?item=${id})`
 			)
 			.replace(MENTION_RE, (m, lead: string, token: string) => {
-				const target = ctx.mentions.get(token);
+				// Legacy mentions were linked by legacyMarkup.
+				const target = legacy ? undefined : ctx.mentions.get(token);
 				return target
 					? `${lead}[@${escapeMd(target.name)}](/profiles/${target.steamId})`
 					: m;
 			})
 			.replace(EMOTE_RE, (m, name: string) => {
-				const emote = ctx.emotes.get(name);
-				return emote && SAFE_IMAGE_RE.test(emote.image)
-					? `![:${name}:](${encodeURI(emote.image)})`
-					: m;
+				const image = usableEmoteImage(ctx.emotes.get(name)?.image);
+				return image ? `![:${name}:](${encodeURI(image)})` : m;
 			})
 	);
 }
 
 function videoEmbed(_m: string, href?: string, raw?: string): string {
-	const url = (href ?? raw ?? "").replace(/&amp;/gu, "&");
+	const url = (href ?? raw ?? "").replace(/&amp;/g, "&");
 	const id = YOUTUBE_RE.exec(url)?.[1];
 	if (!id) {
 		return href ? `<a href="${href}">${href}</a>` : "";
@@ -225,14 +260,14 @@ function postprocess(html: string): string {
 			COLOR_OPEN,
 			(_m, c: string) => `<span class="fm-color-${c.toLowerCase()}">`
 		)
-		.replace(/\[\/color\]/giu, "</span>")
-		.replace(/\[center\]/giu, '<span class="fm-center">')
-		.replace(/\[\/center\]/giu, "</span>")
-		.replace(/\[spoiler\]/giu, '<span class="fm-spoiler">')
-		.replace(/\[\/spoiler\]/giu, "</span>")
+		.replace(/\[\/color\]/gi, "</span>")
+		.replace(/\[center\]/gi, '<span class="fm-center">')
+		.replace(/\[\/center\]/gi, "</span>")
+		.replace(/\[spoiler\]/gi, '<span class="fm-spoiler">')
+		.replace(/\[\/spoiler\]/gi, "</span>")
 		.replace(VIDEO_RE, videoEmbed)
 		.replace(
-			/<img (?<attrs>[^>]*?)alt="(?<alt>:[A-Za-z0-9_]+:)"/gu,
+			/<img ([^>]*?)alt="(:[A-Za-z0-9_]+:)"/g,
 			'<img class="fm-emote" $1alt="$2"'
 		);
 }
@@ -250,10 +285,10 @@ const FORUM_SANITIZE: sanitizeHtml.IOptions = {
 		th: ["align"],
 	},
 	allowedClasses: {
-		code: [/^language-[\w-]+$/u],
+		code: [/^language-[\w-]+$/],
 		img: ["fm-emote"],
 		span: [
-			/^fm-(?:center|spoiler|color-(?:red|green|orange|blue|dark|light))$/u,
+			/^fm-(?:center|spoiler|color-(?:red|green|orange|blue|dark|light))$/,
 		],
 	},
 	allowedIframeHostnames: ["www.youtube-nocookie.com"],
@@ -265,10 +300,13 @@ const FORUM_SANITIZE: sanitizeHtml.IOptions = {
 /** Render forum markup to sanitized HTML (safe for dangerouslySetInnerHTML). */
 export function renderForumMarkdown(
 	md: string,
-	ctx: RenderContext = EMPTY_RENDER_CONTEXT
+	ctx: RenderContext = EMPTY_RENDER_CONTEXT,
+	options: RenderOptions = {}
 ): string {
+	const legacy = options.legacy === true;
+	const source = legacy ? legacyMarkup(md, ctx) : md;
 	return sanitizeHtml(
-		postprocess(renderMarkdown(preprocess(md, ctx))),
+		postprocess(renderMarkdown(preprocess(source, ctx, legacy))),
 		FORUM_SANITIZE
 	);
 }
@@ -277,7 +315,7 @@ export function renderForumMarkdown(
 export function forumExcerpt(md: string, max = 300): string {
 	const cleaned = md
 		.replace(CUSTOM_TAG_RE, "")
-		.replace(/!\[[^\]]*\]\([^)]*\)/gu, "")
+		.replace(/!\[[^\]]*\]\([^)]*\)/g, "")
 		.replace(URL_RE, "");
-	return excerpt(cleaned, max).replace(/#/gu, "").trim();
+	return excerpt(cleaned, max).replace(/#/g, "").trim();
 }

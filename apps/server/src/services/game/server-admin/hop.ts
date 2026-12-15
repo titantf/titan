@@ -11,21 +11,20 @@ import {
 	GameServerModel,
 	UserModel,
 } from "@hype/db";
-import type {
-	HopGroup,
-	HopPartner,
-	HopServer,
-	ServerHopResponse,
+import {
+	HOP_NAME_MAX,
+	type HopGroup,
+	type HopPartner,
+	type HopServer,
+	type ServerHopResponse,
 } from "@hype/game-contract";
-import { HOP_NAME_MAX } from "@hype/game-contract";
 
 import {
 	CONNECT_TARGET_RE,
 	connectTarget,
 	REGION_TITLES,
 } from "../../servers/format";
-import type { ServerView } from "../../servers/live";
-import { getServerViews } from "../../servers/live";
+import { getServerViews, type ServerView } from "../../servers/live";
 import { serverModes } from "./hop-modes";
 import { hopPartners } from "./hop-partners";
 

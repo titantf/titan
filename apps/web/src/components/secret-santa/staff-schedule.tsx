@@ -1,13 +1,11 @@
 "use client";
 
 import { dollarsToCents } from "@hype/contracts/money";
-import type {
-	SantaEventView,
-	SantaScheduleKey,
-} from "@hype/contracts/secret-santa";
 import {
 	SANTA_SCHEDULE_KEYS,
 	SANTA_SCHEDULE_LABELS,
+	type SantaEventView,
+	type SantaScheduleKey,
 } from "@hype/contracts/secret-santa";
 import type { SantaStaffOverview } from "@hype/contracts/secret-santa-staff";
 import { Button } from "@hype/ui/components/button";
@@ -15,6 +13,7 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { Credits } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
@@ -24,7 +23,7 @@ import { utcStamp } from "./format";
 import { SANTA_KEY } from "./use-santa";
 
 const BASE = "/api/secret-santa/admin";
-const YEAR_RE = /^20\d\d$/u;
+const YEAR_RE = /^20\d\d$/;
 
 /** "2026-12-11T00:00" (UTC) for a datetime-local input. */
 const toField = (iso: string) => iso.slice(0, 16);
@@ -75,7 +74,7 @@ export function ScheduleEditor({
 				{SANTA_SCHEDULE_KEYS.map((key) => {
 					const open = editable.includes(key);
 					return (
-						<li className="bg-tint space-y-1 rounded-xl p-3" key={key}>
+						<li className="space-y-1 rounded-xl bg-tint p-3" key={key}>
 							<Label htmlFor={`${id}-${key}`}>
 								{SANTA_SCHEDULE_LABELS[key]}
 							</Label>
@@ -133,8 +132,8 @@ export function MinimumEditor({ event }: { event: SantaEventView }) {
 			<h3 className="font-semibold">Minimum per item</h3>
 			<p className="text-muted-foreground text-sm">
 				Each gift item must be worth more than{" "}
-				<span className="text-foreground font-semibold tabular-nums">
-					{formatCredits(event.minItemValueCents)}
+				<span className="font-semibold text-foreground tabular-nums">
+					<Credits cents={event.minItemValueCents} />
 				</span>{" "}
 				at the shop price. After sign-ups close it can only be lowered.
 			</p>

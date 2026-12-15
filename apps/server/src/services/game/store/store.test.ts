@@ -21,19 +21,19 @@ import {
 	ShopPurchaseModel,
 	StoreItemModel,
 } from "@hype/db";
-import type {
-	CatalogPage,
-	StorePurchaseResult,
-	StoreUseResult,
+import {
+	type CatalogPage,
+	defineEvent,
+	STACK_OF_CHESTS_TABLE,
+	type StorePurchaseResult,
+	type StoreUseResult,
 } from "@hype/game-contract";
-import { defineEvent, STACK_OF_CHESTS_TABLE } from "@hype/game-contract";
 import { z } from "zod";
 
 import type { App } from "../../../app";
 import { registerEvent } from "../core/registry";
 import { setupGameTests } from "../testing/setup";
-import type { SimServer } from "../testing/sim";
-import { createSimServer } from "../testing/sim";
+import { createSimServer, type SimServer } from "../testing/sim";
 import { clearCatalogCache } from "./catalog";
 import { rollTable } from "./grants";
 import {
@@ -59,8 +59,8 @@ import {
 } from "./test-kit";
 import { kindOfUse } from "./use";
 
-const GIFT_RE = /gift/iu;
-const EXP_PACK_RE = /exppack/iu;
+const GIFT_RE = /gift/i;
+const EXP_PACK_RE = /exppack/i;
 
 let app: App;
 

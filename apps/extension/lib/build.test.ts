@@ -18,11 +18,11 @@ const dev = { command: "serve", mode: "development" };
 describe("resolveSiteOrigin", () => {
 	test("production builds require an explicit https origin", () => {
 		expect(() => resolveSiteOrigin(undefined, release)).toThrow(
-			/WXT_PUBLIC_SITE_URL is required/u
+			/WXT_PUBLIC_SITE_URL is required/
 		);
-		expect(() => resolveSiteOrigin("  ", release)).toThrow(/required/u);
+		expect(() => resolveSiteOrigin("  ", release)).toThrow(/required/);
 		expect(() => resolveSiteOrigin("http://localhost:3001", release)).toThrow(
-			/must be https/u
+			/must be https/
 		);
 		expect(resolveSiteOrigin("https://titan.tf/path", release)).toBe(
 			"https://titan.tf"

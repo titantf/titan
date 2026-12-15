@@ -11,8 +11,7 @@ import {
 } from "@hype/ui/components/card";
 import { Input } from "@hype/ui/components/input";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { FormEvent } from "react";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { LabeledField } from "@/components/core/labeled-field";
 import { api } from "@/lib/api-client";
@@ -131,7 +130,7 @@ export function StaffActionCard({ action }: { action: StaffAction }) {
 					pending ? (
 						<span className="block space-y-1">
 							{pending.recipient ? (
-								<span className="text-foreground block font-medium">
+								<span className="block font-medium text-foreground">
 									Recipient: {pending.recipient.name || "Unnamed"} (
 									<span className="font-mono">{pending.recipient.steamId}</span>
 									)

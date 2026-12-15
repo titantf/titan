@@ -2,8 +2,17 @@
 // code changes by one line after its transaction commits. Every helper is
 // fire and forget (never throws, never delays the response); the pipeline
 // decides whether the player gets mail (address, preferences, suppression).
-import { ProfileModel } from "@hype/db";
+import { plainText } from "@hype/contracts/colour-codes";
+import { itemImageUrl } from "@hype/contracts/items";
+import {
+	PaymentOrderModel,
+	ProfileModel,
+	StoreItemModel,
+	TradeItemModel,
+	TradeOfferModel,
+} from "@hype/db";
 
+import { type OfferLean, tradeRef } from "../market/trade-views";
 import { queueEmail } from "./queue";
 import type { EnqueueEmailInput } from "./types";
 
@@ -25,6 +34,54 @@ export async function settleEmailTriggers(): Promise<void> {
 
 const send = (input: EnqueueEmailInput) => fire(() => queueEmail(input));
 
+/** A store item as the mail shows it: clean name, icon path (none when unset), quality. */
+interface StoreItemLike {
+	readonly image?: string | null;
+	readonly name: string;
+	readonly quality?: string | null;
+}
+
+export function mailItem(item: StoreItemLike) {
+	return {
+		imageUrl: item.image ? itemImageUrl(item.image) : null,
+		name: (plainText(item.name).trim() || "Item").slice(0, 200),
+		quality: item.quality ? item.quality.slice(0, 40) : null,
+	};
+}
+
+type ItemLean = StoreItemLike & { _id: Id };
+
+async function storeItems(ids: readonly Id[]): Promise<Map<string, ItemLean>> {
+	const rows = await StoreItemModel.find({ _id: { $in: ids.map(String) } })
+		.select({ image: 1, name: 1, quality: 1 })
+		.lean<ItemLean[]>();
+	return new Map(rows.map((r) => [String(r._id), r]));
+}
+
+/** Gift card values that have their own still (public/art/brand-cards). */
+const GIFT_CARD_STILLS = new Set([1, 5, 10, 25, 50, 100, 200, 500, 1000]);
+
+/**
+ * The card still a receipt shows, from the payment's product slug: the Titan+
+ * pass, or the gift card of the value bought (the plain gift card for any
+ * other value). Null for anything else.
+ */
+export function receiptArt(
+	slug: string | null | undefined,
+	fulfilment: { creditsCents?: unknown } | null | undefined
+): string | null {
+	if (slug === "titan-plus") {
+		return "titan-plus-pass";
+	}
+	if (slug !== "giftcard") {
+		return null;
+	}
+	const dollars = Number(fulfilment?.creditsCents ?? 0) / 100;
+	return Number.isInteger(dollars) && GIFT_CARD_STILLS.has(dollars)
+		? `gift-card-${dollars}`
+		: "gift-card";
+}
+
 /** Polar order fulfilled (commerce/polar.ts handleOrderPaid). */
 export function emailReceipt(order: {
 	amountCents: number;
@@ -34,17 +91,25 @@ export function emailReceipt(order: {
 	productName: string;
 	userId: Id;
 }): void {
-	send({
-		data: {
-			amountCents: order.amountCents,
-			currency: order.currency,
-			orderId: order.polarOrderId,
-			paidAt: order.paidAt.toISOString(),
-			productName: order.productName || "TITAN order",
-		},
-		idempotencyKey: `receipt:${order.polarOrderId}`,
-		kind: "receipt",
-		userId: String(order.userId),
+	fire(async () => {
+		const payment = await PaymentOrderModel.findOne({
+			polarOrderId: order.polarOrderId,
+		})
+			.select({ fulfilment: 1, slug: 1 })
+			.lean<{ fulfilment?: { creditsCents?: unknown }; slug?: string }>();
+		await queueEmail({
+			data: {
+				amountCents: order.amountCents,
+				currency: order.currency,
+				orderId: order.polarOrderId,
+				paidAt: order.paidAt.toISOString(),
+				productArt: receiptArt(payment?.slug, payment?.fulfilment),
+				productName: order.productName || "Titan order",
+			},
+			idempotencyKey: `receipt:${order.polarOrderId}`,
+			kind: "receipt",
+			userId: String(order.userId),
+		});
 	});
 }
 
@@ -55,7 +120,7 @@ export function emailReceipt(order: {
 export function emailGift(
 	buyerUserId: Id,
 	result: {
-		items: readonly { name: string }[];
+		items: readonly { id: string; name: string; quality?: string }[];
 		purchaseId: string;
 		recipient: { id: string } | null;
 		replayed: boolean;
@@ -72,12 +137,17 @@ export function emailGift(
 	}
 	fire(async () => {
 		const buyer = await ProfileModel.findOne({ userId: String(buyerUserId) })
-			.select({ name: 1 })
-			.lean<{ name?: string }>();
+			.select({ avatar: 1, name: 1 })
+			.lean<{ avatar?: string; name?: string }>();
+		const gifted = result.items.slice(0, 50);
+		const store = await storeItems(gifted.map((i) => i.id));
 		await queueEmail({
 			data: {
+				fromAvatarUrl: buyer?.avatar || null,
 				fromName: (buyer?.name ?? "").slice(0, 64),
-				items: result.items.slice(0, 50).map((i) => i.name.slice(0, 200)),
+				items: gifted.map((i) =>
+					mailItem(store.get(i.id) ?? { name: i.name, quality: i.quality })
+				),
 			},
 			idempotencyKey: `gift-received:${result.purchaseId}`,
 			kind: "gift-received",
@@ -86,35 +156,199 @@ export function emailGift(
 	});
 }
 
-/** The partner accepted a trade offer: tell the sender (market/trades.ts). */
-export function emailTradeAccepted(trade: {
-	offerId: Id;
-	partnerName: string;
-	senderId: Id;
-}): void {
-	send({
+interface TradeItemLean {
+	itemId: Id;
+	ownerId: Id;
+	serial?: number | null;
+}
+
+/** One side of a trade: its items (with their serials), then credits and gems. */
+function tradeSide(
+	rows: readonly TradeItemLean[],
+	store: Map<string, ItemLean>,
+	credits: number,
+	gems: number
+) {
+	return [
+		...rows.flatMap((r) => {
+			const item = store.get(String(r.itemId));
+			return item
+				? [
+						{
+							...mailItem(item),
+							serial: r.serial && r.serial > 0 ? r.serial : null,
+						},
+					]
+				: [];
+		}),
+		...(credits > 0 ? [{ amount: credits, currency: "credits" as const }] : []),
+		...(gems > 0 ? [{ amount: gems, currency: "gems" as const }] : []),
+	].slice(0, 100);
+}
+
+type OfferRecord = Pick<
+	OfferLean,
+	| "_id"
+	| "createdAt"
+	| "endedAt"
+	| "expiresAt"
+	| "gems"
+	| "legacyId"
+	| "money"
+	| "partnerGems"
+	| "partnerId"
+	| "partnerMoney"
+	| "senderId"
+>;
+
+const STEAM_ID64 = /^\d{17}$/;
+
+/**
+ * A trade as the mail shows it, from the offer record: both sides seen by
+ * `viewer` (sender or partner), the other player's name, avatar and profile,
+ * the short reference and the dates. Null when the offer is gone.
+ */
+async function loadTrade(offerId: Id, viewer: "partner" | "sender") {
+	const offer = await TradeOfferModel.findById(String(offerId))
+		.select({
+			createdAt: 1,
+			endedAt: 1,
+			expiresAt: 1,
+			gems: 1,
+			legacyId: 1,
+			money: 1,
+			partnerGems: 1,
+			partnerId: 1,
+			partnerMoney: 1,
+			senderId: 1,
+		})
+		.lean<OfferRecord>();
+	if (!offer) {
+		return null;
+	}
+	const rows = await TradeItemModel.find({ tradeId: offer._id })
+		.select({ itemId: 1, ownerId: 1, serial: 1 })
+		.lean<TradeItemLean[]>();
+	const [store, other] = await Promise.all([
+		storeItems(rows.map((r) => r.itemId)),
+		ProfileModel.findOne({
+			userId: viewer === "sender" ? offer.partnerId : offer.senderId,
+		})
+			.select({ avatar: 1, name: 1, steamId: 1 })
+			.lean<{ avatar?: string; name?: string; steamId?: string }>(),
+	]);
+	const bySender = (r: TradeItemLean) =>
+		String(r.ownerId) === String(offer.senderId);
+	const senderSide = tradeSide(
+		rows.filter(bySender),
+		store,
+		offer.money,
+		offer.gems
+	);
+	const partnerSide = tradeSide(
+		rows.filter((r) => !bySender(r)),
+		store,
+		offer.partnerMoney,
+		offer.partnerGems
+	);
+	const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
+	return {
 		data: {
-			offerId: String(trade.offerId),
-			partnerName: trade.partnerName.slice(0, 64),
+			offerId: String(offer._id),
+			partnerAvatarUrl: other?.avatar || null,
+			partnerName: plainText(other?.name ?? "")
+				.trim()
+				.slice(0, 64),
+			partnerSteamId:
+				other?.steamId && STEAM_ID64.test(other.steamId) ? other.steamId : null,
+			sentAt: iso(offer.createdAt),
+			tradeRef: tradeRef(offer),
 		},
-		idempotencyKey: `trade-completed:${String(trade.offerId)}`,
-		kind: "trade-completed",
-		userId: String(trade.senderId),
+		/** The other player's user id. */
+		from: String(viewer === "sender" ? offer.partnerId : offer.senderId),
+		iso,
+		offer,
+		partnerSide,
+		senderSide,
+		/** The user the mail goes to. */
+		to: String(viewer === "sender" ? offer.senderId : offer.partnerId),
+	};
+}
+
+/**
+ * A new trade offer: show the partner both sides, who sent it and when it
+ * expires (market/trade-send.ts). At most one mail per sender and partner an
+ * hour, so a burst of offers is one email (the site notification shows them
+ * all).
+ */
+export function emailTradeOffer(offerId: Id): void {
+	fire(async () => {
+		const trade = await loadTrade(offerId, "partner");
+		if (!trade) {
+			return;
+		}
+		const hour = Math.floor(trade.offer.createdAt.getTime() / 3_600_000);
+		await queueEmail({
+			data: {
+				...trade.data,
+				asked: trade.partnerSide,
+				expiresAt: trade.iso(trade.offer.expiresAt),
+				offered: trade.senderSide,
+			},
+			idempotencyKey: `trade-offer:${trade.to}:${trade.from}:${hour}`,
+			kind: "trade-offer",
+			userId: trade.to,
+		});
+	});
+}
+
+/**
+ * The partner accepted a trade offer: tell the sender (market/trades.ts) what
+ * they gave and got, who with and when, read from the trade record.
+ */
+export function emailTradeAccepted(trade: { offerId: Id }): void {
+	fire(async () => {
+		const loaded = await loadTrade(trade.offerId, "sender");
+		if (!loaded) {
+			return;
+		}
+		await queueEmail({
+			data: {
+				...loaded.data,
+				acceptedAt: loaded.iso(loaded.offer.endedAt),
+				gave: loaded.senderSide,
+				got: loaded.partnerSide,
+			},
+			idempotencyKey: `trade-completed:${loaded.data.offerId}`,
+			kind: "trade-completed",
+			userId: loaded.to,
+		});
 	});
 }
 
 /** A Black Market listing sold: tell the seller (market/listings.ts). */
 export function emailListingSold(sale: {
+	feeCents: number;
+	/** The sold item (market ItemView); null when it could not be loaded. */
+	item: StoreItemLike | null;
 	itemLabel: string;
 	listingId: Id;
+	netCents: number;
 	priceCents: number;
 	sellerId: Id;
+	soldAt: Date;
 }): void {
+	const item = sale.item ? mailItem(sale.item) : null;
 	send({
 		data: {
-			itemLabel: sale.itemLabel.slice(0, 200) || "item",
+			feeCents: sale.feeCents,
+			imageUrl: item?.imageUrl ?? null,
+			itemLabel: item?.name ?? (sale.itemLabel.slice(0, 200) || "item"),
 			listingId: String(sale.listingId),
+			netCents: sale.netCents,
 			priceCents: sale.priceCents,
+			quality: item?.quality ?? null,
+			soldAt: sale.soldAt.toISOString(),
 		},
 		idempotencyKey: `market-sold:${String(sale.listingId)}`,
 		kind: "market-sold",
@@ -148,8 +382,12 @@ export function emailBanNotice(ban: {
 export function emailTicketReply(reply: {
 	appeal: boolean;
 	closed: boolean;
+	/** The staff reply (ticket markdown); its start is quoted in the mail. */
+	message?: string;
 	ownerId: Id;
 	replyId: string;
+	/** Display name of the staff member who replied. */
+	staffName?: string;
 	subject: string;
 	ticketNumber: number;
 }): void {
@@ -166,6 +404,8 @@ export function emailTicketReply(reply: {
 		data: {
 			appeal: reply.appeal,
 			closed: reply.closed,
+			excerpt: replyExcerpt(reply.message ?? ""),
+			staffName: (reply.staffName ?? "").slice(0, 64),
 			subject: reply.subject.slice(0, 200),
 			ticketNumber: reply.ticketNumber,
 		},
@@ -173,4 +413,22 @@ export function emailTicketReply(reply: {
 		kind: "ticket-reply",
 		userId: String(reply.ownerId),
 	});
+}
+
+const EXCERPT_MAX = 300;
+const MD_LINK = /!?\[([^\]]*)\]\([^)]*\)/g;
+const MD_MARKS = /(\*\*|__|`|^#{1,6}\s+|^>\s?)/gm;
+const BLANK_LINES = /\n{3,}/g;
+
+/** The first 300 characters of a ticket reply as plain text (no markdown marks). */
+export function replyExcerpt(message: string): string {
+	const text = plainText(message)
+		.replace(MD_LINK, "$1")
+		.replace(MD_MARKS, "")
+		.replace(BLANK_LINES, "\n\n")
+		.trim();
+	if (text.length <= EXCERPT_MAX) {
+		return text;
+	}
+	return `${text.slice(0, EXCERPT_MAX - 1).trimEnd()}\u2026`;
 }

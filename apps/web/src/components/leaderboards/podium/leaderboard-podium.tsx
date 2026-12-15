@@ -2,14 +2,13 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { flagEmoji } from "@/components/stats/format";
 import { smallAvatar } from "@/lib/avatar";
-import type { TfClass } from "@/lib/class-avatar";
-import { classAvatar, TF_CLASSES } from "@/lib/class-avatar";
+import { classAvatar, TF_CLASSES, type TfClass } from "@/lib/class-avatar";
 import { PodiumConfetti } from "./podium-confetti";
 import { PodiumFigureSlot } from "./podium-figure-slot";
-import type { PodiumEntry } from "./podium-model";
-import { PODIUM_METAL, podiumOrdinal } from "./podium-model";
+import { PODIUM_METAL, type PodiumEntry, podiumOrdinal } from "./podium-model";
 
 export {
 	type PodiumEntry,
@@ -74,8 +73,35 @@ export function LeaderboardPodium({
 	);
 }
 
+/** The plaque name: a player opens their hover card, others just link. */
+function PlaceName({
+	href,
+	name,
+	steamId,
+}: Pick<PodiumEntry, "href" | "name" | "steamId">) {
+	if (steamId) {
+		return (
+			<PlayerLink
+				className="podium-name"
+				href={href as Route | undefined}
+				steamId={steamId}
+			>
+				{name}
+			</PlayerLink>
+		);
+	}
+	if (href) {
+		return (
+			<Link className="podium-name" href={href as Route} prefetch={false}>
+				{name}
+			</Link>
+		);
+	}
+	return <span className="podium-name">{name}</span>;
+}
+
 function Place({ entry }: { entry: PodiumEntry }) {
-	const { rank, name, href, value, badge } = entry;
+	const { rank, name, href, value, badge, steamId } = entry;
 	const figure = <Figure entry={entry} />;
 	return (
 		<li
@@ -125,17 +151,7 @@ function Place({ entry }: { entry: PodiumEntry }) {
 					/>
 					<p className="podium-plaque">
 						<span className="sr-only">{podiumOrdinal(rank)} place, </span>
-						{href ? (
-							<Link
-								className="podium-name"
-								href={href as Route}
-								prefetch={false}
-							>
-								{name}
-							</Link>
-						) : (
-							<span className="podium-name">{name}</span>
-						)}
+						<PlaceName href={href} name={name} steamId={steamId} />
 						<span className="sr-only">, </span>
 						<span className="podium-value">
 							<span className="podium-value-text">{value}</span>

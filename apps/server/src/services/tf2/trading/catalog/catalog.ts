@@ -14,10 +14,13 @@ import type {
 	CatalogSearch,
 } from "@hype/contracts/tf2-trading/items";
 import { PAINTS } from "@hype/contracts/tf2-trading/paints";
-import type { Tf2JsonSource } from "../../catalog/json-source";
-import { Tf2CatalogUnavailable } from "../../catalog/json-source";
-import type { CatalogFiles } from "./catalog-files";
+
 import {
+	Tf2CatalogUnavailable,
+	type Tf2JsonSource,
+} from "../../catalog/json-source";
+import {
+	type CatalogFiles,
 	loadCatalogFiles,
 	readEffects,
 	readEquipment,
@@ -44,8 +47,8 @@ export interface Catalog {
 /** Reads the catalog; the running server's reloads itself as the files change. */
 export type CatalogProvider = () => Promise<Catalog>;
 
-const PUNCTUATION = /[^a-z0-9 ]+/gu;
-const SPACES = / +/gu;
+const PUNCTUATION = /[^a-z0-9 ]+/g;
+const SPACES = / +/g;
 
 /** Lower case without punctuation, so "bills hat" finds "Bill's Hat". */
 function searchText(text: string): string {

@@ -120,12 +120,11 @@ export function NewGiveawayDialog({
 							<Input
 								id="ga-entries"
 								inputMode="numeric"
-								onChange={(e) => setEntries(e.target.value.replace(/\D/gu, ""))}
+								onChange={(e) => setEntries(e.target.value.replace(/\D/g, ""))}
 								value={entries}
 							/>
 						</div>
 						<div className="space-y-1.5">
-							{/* biome-ignore lint/a11y/noLabelWithoutControl: caption for the Select below; its trigger button carries aria-label="Length" */}
 							<Label>Length</Label>
 							<Select
 								onValueChange={(v) => setLength(String(v))}

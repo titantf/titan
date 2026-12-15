@@ -1,0 +1,10 @@
+Stock map pictures (server rows, map cards)
+
+Team Fortress 2 map select pictures by Valve Corporation. Team Fortress 2
+and its art are trademarks or copyrights of Valve Corporation. titan.tf is a
+free fan site and is not affiliated with or endorsed by Valve.
+
+Source: the Team Fortress 2 game files, tf/tf2_textures_dir.vpk,
+materials/vgui/maps/menu_photos_<map>.vtf (else menu_thumb_<map>.vtf),
+converted from VTF and laid on a 16:9 card over a blurred copy of
+themselves by scripts/valve-assets/map-menu-pictures.py, saved as WebP.

@@ -23,6 +23,8 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
+import { Credits } from "@/components/core/num";
+import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
@@ -212,7 +214,7 @@ export function CartView() {
 							</CardHeader>
 							<CardContent className="space-y-3">
 								<div className="space-y-1.5">
-									<p className="text-xs font-medium">Gift to (optional)</p>
+									<p className="font-medium text-xs">Gift to (optional)</p>
 									<RecipientPicker onChange={setRecipient} value={recipient} />
 								</div>
 								<Separator />
@@ -222,16 +224,16 @@ export function CartView() {
 								</div>
 								<div className="flex justify-between text-sm">
 									<span className="text-muted-foreground">Your credits</span>
-									<span className="inline-flex items-center gap-1 font-mono tabular-nums">
+									<span className="inline-flex items-center gap-1 tabular-nums">
 										<CreditsIcon className="size-3.5" />
-										{formatCredits(credits)}
+										<Credits cents={credits} />
 									</span>
 								</div>
 								<div className="flex justify-between font-medium">
 									<span>Total</span>
-									<span className="inline-flex items-center gap-1 font-mono tabular-nums">
+									<span className="inline-flex items-center gap-1 tabular-nums">
 										<CreditsIcon className="size-4" />
-										{formatCredits(shown.total)}
+										<Credits cents={shown.total} />
 									</span>
 								</div>
 								<Button
@@ -249,7 +251,7 @@ export function CartView() {
 											{recipient ? "Send gift" : "Checkout"}
 											<span className="inline-flex items-center">
 												(<CreditsIcon className="mr-0.5 size-4 scale-100" />
-												{formatCredits(shown.total)}
+												<Credits cents={shown.total} />
 												<span className="sr-only"> credits</span>)
 											</span>
 										</>
@@ -280,11 +282,13 @@ function CartLineRow({
 					className="size-14 shrink-0"
 					image={line.item.image}
 					name={plainText(line.item.name)}
+					preview={fromMarketItem(line.item)}
 					quality={line.item.quality}
+					sizes="56px"
 				/>
 			</PictureOrBlock>
 			<div className="min-w-0 flex-1">
-				<p className="truncate text-sm font-medium">
+				<p className="truncate font-medium text-sm">
 					<ColouredText text={line.item.name} />
 				</p>
 				<QualityTag quality={line.item.quality} />
@@ -299,7 +303,7 @@ function CartLineRow({
 				>
 					<MinusIcon />
 				</Button>
-				<span className="w-8 text-center font-mono text-sm tabular-nums">
+				<span className="w-8 text-center text-sm tabular-nums">
 					{line.quantity}
 				</span>
 				<Button
@@ -313,13 +317,13 @@ function CartLineRow({
 				</Button>
 			</div>
 			<div className="w-24 text-right">
-				<p className="flex items-center justify-end gap-1 font-mono text-sm tabular-nums">
+				<p className="flex items-center justify-end gap-1 text-sm tabular-nums">
 					<CreditsIcon className="size-3.5" />
-					{formatCredits(line.lineTotal)}
+					<Credits cents={line.lineTotal} />
 				</p>
-				<p className="text-muted-foreground flex items-center justify-end gap-1 font-mono text-xs tabular-nums">
+				<p className="flex items-center justify-end gap-1 text-muted-foreground text-xs tabular-nums">
 					<CreditsIcon className="size-3" />
-					{formatCredits(line.unitPrice)} each
+					<Credits cents={line.unitPrice} /> each
 				</p>
 			</div>
 			<Button

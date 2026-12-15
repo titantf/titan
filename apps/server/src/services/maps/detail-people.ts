@@ -4,11 +4,10 @@
 // titan name and avatar when they have a profile.
 import type { MapDetail } from "@hype/contracts/maps";
 import { MapPlayerDayModel } from "@hype/db";
-import type { ProfileCard } from "../core/user-cards";
-import { loadProfileCards } from "../core/user-cards";
+
+import { loadProfileCards, type ProfileCard } from "../core/user-cards";
 import { dayKey, lastDays, mapKey, RECENT_DAYS } from "./keys";
-import type { MapRecordRow } from "./records";
-import { readRecords } from "./records";
+import { type MapRecordRow, readRecords } from "./records";
 
 /** Rows of the "Top players" panel. */
 export const MAP_TOP_PLAYERS = 10;

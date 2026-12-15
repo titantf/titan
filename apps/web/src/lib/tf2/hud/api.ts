@@ -7,15 +7,14 @@ import {
 	MUTATION_TIMEOUT_MS,
 	parseApiResponse,
 } from "@hype/contracts/http-client";
-import type { Tf2HudDefaultsBody } from "@hype/contracts/tf2-hud";
 import {
 	TF2_HUD_COMPILE_PATH,
 	TF2_HUD_DEFAULTS_PATH,
 	TF2_HUD_FONT_FIELD,
 	TF2_HUD_LAYOUT_FIELD,
+	type Tf2HudDefaultsBody,
 } from "@hype/contracts/tf2-hud";
-import type { HudLayout } from "@hype/tf-hud";
-import { HUD_LAYOUT_VERSION } from "@hype/tf-hud";
+import { HUD_LAYOUT_VERSION, type HudLayout } from "@hype/tf-hud";
 import type { HudDefaults } from "@hype/tf-hud/server";
 
 import { api } from "@/lib/api-client";
@@ -77,7 +76,7 @@ export interface CompiledZip {
 	name: string;
 }
 
-const ZIP_NAME = /filename="(?<filename>[^"]+)"/u;
+const ZIP_NAME = /filename="([^"]+)"/;
 const FALLBACK_ZIP = "titan-hud.zip";
 
 /** Posts the layout to the compiler; a refusal throws the API's own error. */

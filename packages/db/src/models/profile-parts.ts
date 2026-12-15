@@ -34,9 +34,9 @@ export const birthdaySchema = new Schema(
 /** Site settings (legacy `user` columns; `openGifts` is new). */
 export const siteSettingsSchema = new Schema(
 	{
-		boxed: { default: false, type: Boolean }, // boxed
-		dark: { default: 0, type: Number }, // dark (0 Default, 1 Dark, 2 Light, 3 Lights Out)
+		dark: { default: 0, type: Number }, // dark (0 Default, 1 Dark, 2 Light, 3 Lights Out, 4 Classic Titan)
 		darkSidebar: { default: false, type: Boolean }, // dark_sidebar
+		fullWidth: { default: false, type: Boolean }, // (new) "Full width" look; replaced boxed (9 Dec 2026)
 		intensity: { default: 600, type: Number }, // intensity (100–800, default 600)
 		inverseNavbar: { default: false, type: Boolean }, // inverse_navbar
 		navbar: { default: "grey", type: String }, // navbar (colour name)

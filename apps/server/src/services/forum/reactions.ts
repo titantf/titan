@@ -9,8 +9,7 @@ import { ForumError, isDuplicateKey } from "./errors";
 import { Types } from "./mongo";
 import { notifyForum } from "./notify";
 import { claimDailyForumReward } from "./rewards";
-import type { Viewer } from "./shared";
-import { findThread } from "./shared";
+import { findThread, type Viewer } from "./shared";
 
 /**
  * Toggle an emote reaction (legacy react_thread.php). Adding: +0.1 score,

@@ -13,8 +13,7 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import type { ClassTier } from "@hype/contracts/contract-ranks";
-import { RANK_DEFAULTS } from "@hype/contracts/contract-ranks";
+import { type ClassTier, RANK_DEFAULTS } from "@hype/contracts/contract-ranks";
 import {
 	ContractModel,
 	ContractOfferModel,
@@ -33,8 +32,7 @@ import { ContractsSectionSchema } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import type { SimServer } from "../testing/sim";
-import { createSimServer } from "../testing/sim";
+import { createSimServer, type SimServer } from "../testing/sim";
 import { contractOfferDetail } from "./contract-offers";
 import { RANK_CONTRACTS } from "./rank-contracts-data";
 import { seedRankContracts } from "./rank-contracts-seed";

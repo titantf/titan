@@ -9,10 +9,9 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon, PinIcon } from "lucide-react";
 import type { ReactNode } from "react";
-
+import { Num } from "@/components/core/num";
 import { CardActions } from "./card-actions";
-import type { DisplayState } from "./hub-model";
-import { displayState, isOpen } from "./hub-model";
+import { type DisplayState, displayState, isOpen } from "./hub-model";
 import { KindTab, kindVars, Stars, TIERS } from "./kind-meta";
 import { describeRule } from "./law-words";
 import { RewardRow } from "./reward-row";
@@ -39,7 +38,7 @@ function TierStamp({ contract }: { contract: HubContract }) {
 	return (
 		<span
 			aria-hidden="true"
-			className="font-display mr-1.5 -rotate-6 rounded-md border-2 border-(--kind) px-1.5 py-0.5 text-lg leading-none font-extrabold text-(--kind) uppercase"
+			className="mr-1.5 -rotate-6 rounded-md border-(--kind) border-2 px-1.5 py-0.5 font-display font-extrabold text-(--kind) text-lg uppercase leading-none"
 		>
 			{TIERS[contract.tier].stamp}
 		</span>
@@ -90,8 +89,8 @@ function ScoreBody({ contract }: { contract: HubContract }) {
 			<ul className="space-y-1 text-sm">
 				{contract.tasks.map((task) => (
 					<li className="flex items-baseline gap-2" key={task.id}>
-						<span className="w-16 shrink-0 text-xs font-semibold tabular-nums">
-							+{task.goal} CP
+						<span className="w-16 shrink-0 font-semibold text-xs tabular-nums">
+							+<Num value={task.goal} /> CP
 						</span>
 						<span className="min-w-0">
 							{task.label ?? describeRule(task.rule, 1).sentence}
@@ -101,6 +100,46 @@ function ScoreBody({ contract }: { contract: HubContract }) {
 			</ul>
 		</div>
 	);
+}
+
+/** The one big button a card may carry: claim when ready, start a pack. */
+function MainAction({
+	contract,
+	state,
+	pending,
+	actions,
+}: {
+	contract: HubContract;
+	state: ReturnType<typeof displayState>;
+	pending: boolean;
+	actions: HubActions;
+}) {
+	if (state === "ready") {
+		return (
+			<Button
+				className="w-full"
+				disabled={pending}
+				onClick={() => actions.onClaim([contract.id])}
+				size="lg"
+			>
+				{pending ? "Claiming…" : "Claim rewards"}
+			</Button>
+		);
+	}
+	if (state === "offered" && contract.kind === "challenge") {
+		return (
+			<Button
+				className="w-full"
+				disabled={pending}
+				onClick={() => actions.onStart(contract.id)}
+				size="lg"
+				variant="outline"
+			>
+				{pending ? "Starting…" : "Start pack"}
+			</Button>
+		);
+	}
+	return null;
 }
 
 /**
@@ -159,7 +198,7 @@ export function ContractCard({
 				</div>
 				<div className="flex shrink-0 items-center gap-1 pt-1.5">
 					<TierStamp contract={contract} />
-					{viewer && open && !waiting ? (
+					{viewer && open && !waiting && contract.kind !== "challenge" ? (
 						<PinButton
 							contract={contract}
 							onPin={actions.onPin}
@@ -173,7 +212,7 @@ export function ContractCard({
 				<div>
 					<h3
 						className={cn(
-							"font-display leading-[1.05] font-extrabold text-balance uppercase",
+							"text-balance font-display font-extrabold uppercase leading-[1.05]",
 							solo ? "text-lg" : "text-xl"
 						)}
 					>
@@ -187,15 +226,13 @@ export function ContractCard({
 				</div>
 				{body}
 				<RewardRow className="mt-auto pt-1" rewards={contract.rewards} />
-				{state === "ready" && viewer ? (
-					<Button
-						className="w-full"
-						disabled={pending}
-						onClick={() => actions.onClaim([contract.id])}
-						size="lg"
-					>
-						{pending ? "Claiming…" : "Claim rewards"}
-					</Button>
+				{viewer ? (
+					<MainAction
+						actions={actions}
+						contract={contract}
+						pending={pending}
+						state={state}
+					/>
 				) : null}
 			</div>
 

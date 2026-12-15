@@ -58,7 +58,7 @@ const SHAPES: Readonly<Record<string, Shape>> = {
 	you: "coin",
 };
 
-const AVATAR = /avatar|leader/iu;
+const AVATAR = /avatar|leader/i;
 
 function shapeOf(def: PanelDef): Shape {
 	if (AVATAR.test(def.id)) {

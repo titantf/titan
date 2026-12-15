@@ -13,12 +13,19 @@
 //
 // Short CI mode: `E2E_WEBPERF_RUNS=1` (one load per page instead of 3).
 import { existsSync, readFileSync } from "node:fs";
-import type { Browser, BrowserContext, Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
-import type { LayoutShiftEntry } from "../checks";
+
+import {
+	type Browser,
+	type BrowserContext,
+	expect,
+	type Page,
+	test,
+} from "@playwright/test";
+
 import {
 	CLS_BUDGET,
 	cumulativeLayoutShift,
+	type LayoutShiftEntry,
 	recordLayoutShifts,
 } from "../checks";
 import { API_EVENTS_FILE, BASE_URL, storageStateFor } from "../env";
@@ -27,7 +34,7 @@ import { buildManifest, loadSeedIds } from "../routes";
 
 test.describe.configure({ mode: "default" });
 
-const POINTER_EVENT_RE = /click|pointer/u;
+const POINTER_EVENT_RE = /click|pointer/;
 const RUNS = Number(process.env.E2E_WEBPERF_RUNS ?? 3);
 const CPU_SLOWDOWN = 4;
 /**
@@ -137,12 +144,12 @@ test("first data is server-rendered (shop, notifications, profile feed, inventor
 	const shop = await html(signedOut, "/shop");
 	// Item tiles with their art are in the HTML; the first row is eager.
 	expect(shop).toMatch(
-		/<img(?=[^>]*fetchpriority="high")(?=[^>]*src="\/assets\/)[^>]*>/iu
+		/<img(?=[^>]*fetchpriority="high")(?=[^>]*src="\/assets\/)[^>]*>/i
 	);
 	expect(shop).not.toContain("unknown.gif");
 
 	const notifications = await html(user, "/notifications");
-	expect(notifications).toMatch(/divide-y rounded-lg border[^>]*>\s*<li/u);
+	expect(notifications).toMatch(/divide-y rounded-lg border[^>]*>\s*<li/);
 
 	// The tabs (and the activity feed in them) are in the shell, not in a
 	// streamed segment revealed later (`<div hidden id="S:…">`).
@@ -155,7 +162,7 @@ test("first data is server-rendered (shop, notifications, profile feed, inventor
 	}
 
 	const inventory = await html(signedOut, pathOf("/inventory/[user]"));
-	expect(inventory).toMatch(/fetchPriority="high"/iu);
+	expect(inventory).toMatch(/fetchPriority="high"/i);
 
 	await signedOut.close();
 	await user.close();

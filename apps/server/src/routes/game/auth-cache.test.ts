@@ -11,7 +11,7 @@
 import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { randomBytes } from "node:crypto";
 
-import { GameServerModel, RateLimitModel } from "@hype/db";
+import { GameServerModel, mongoose, RateLimitModel } from "@hype/db";
 
 const { clearGameDb, setupGameTests } = await import(
 	"../../services/game/testing/setup"
@@ -37,7 +37,7 @@ const {
 } = await import("../../services/servers/game");
 
 /** Rate-limit keys of the per-server game limiters (`<bucket>:gs:<server id>`). */
-const PER_SERVER_KEY_RE = /gs:/u;
+const PER_SERVER_KEY_RE = /gs:/;
 const A = "76561198000000401";
 const B = "76561198000000402";
 
@@ -149,6 +149,24 @@ describe("token cache on read requests", () => {
 		expect(serverTokenCacheKeys()).toEqual([]);
 		expect((await ping(sim)).status).toBe(401);
 		sim.token = fresh as string;
+		expect((await ping(sim)).status).toBe(200);
+	});
+
+	test("a suspension made through this process (staff or a failed event) cuts a cached token off at once", async () => {
+		const { suspendServer, unsuspendServer } = await import(
+			"../../services/game/core/budgets"
+		);
+		const sim = await createSimServer(app);
+		expect((await ping(sim)).status).toBe(200);
+		expect(serverTokenCacheKeys()).toHaveLength(1);
+		expect(
+			await suspendServer(new mongoose.Types.ObjectId(sim.serverId), "probe")
+		).toBe(true);
+		expect(serverTokenCacheKeys()).toEqual([]);
+		const res = await ping(sim);
+		expect(res.status).toBe(403);
+		expect(await codeOf(res)).toBe("SUSPENDED");
+		expect(await unsuspendServer(String(sim.serverId))).toBe(true);
 		expect((await ping(sim)).status).toBe(200);
 	});
 

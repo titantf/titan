@@ -5,6 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits, Num } from "@/components/core/num";
 import {
 	ItemImage,
 	ItemTooltip,
@@ -12,7 +13,7 @@ import {
 } from "@/components/market/item-tile";
 import type { Listing, ListingWant } from "@/components/market/types";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { formatCredits } from "@/lib/format";
 
 import { BlockBody } from "./block-state";
 import { Panel } from "./panel";
@@ -33,25 +34,25 @@ export function WantTile({
 				<div className="relative">
 					<ItemImage className="size-12" item={want.item} />
 					{want.quantity > 1 ? (
-						<span className="bg-foreground text-background absolute -right-1 -bottom-1 rounded-md px-1 text-[11px] font-semibold tabular-nums">
-							×{formatNumber(want.quantity)}
+						<span className="absolute -right-1 -bottom-1 rounded-md bg-foreground px-1 font-semibold text-[11px] text-background tabular-nums">
+							×<Num value={want.quantity} />
 						</span>
 					) : null}
 				</div>
 			</ItemTooltip>
 			<span className="sr-only">
-				{formatNumber(want.quantity)} × {want.item.quality}{" "}
+				<Num value={want.quantity} /> × {want.item.quality}{" "}
 				<ColouredText text={want.item.name} />
 			</span>
 			{signedIn ? (
 				<span
 					className={cn(
 						"text-[11px] leading-tight",
-						enough ? "text-success font-medium" : "text-muted-foreground"
+						enough ? "font-medium text-success" : "text-muted-foreground"
 					)}
 				>
-					You have {formatNumber(Math.min(want.have, want.quantity))} of{" "}
-					{formatNumber(want.quantity)}
+					You have <Num value={Math.min(want.have, want.quantity)} /> of{" "}
+					<Num value={want.quantity} />
 				</span>
 			) : null}
 		</li>
@@ -95,12 +96,12 @@ export function ForTradeList({
 							const own = viewer?.userId === listing.seller.userId;
 							return (
 								<li
-									className="hover:bg-muted space-y-2 rounded-xl px-2 py-2 transition-colors"
+									className="space-y-2 rounded-xl px-2 py-2 transition-colors hover:bg-muted"
 									key={listing.id}
 								>
 									<div className="flex items-center justify-between gap-2 text-sm">
 										<UserChip className="min-w-0" user={listing.seller} />
-										<span className="text-muted-foreground shrink-0 text-xs">
+										<span className="shrink-0 text-muted-foreground text-xs">
 											{own ? "Your listing" : "wants"}
 										</span>
 									</div>
@@ -117,12 +118,12 @@ export function ForTradeList({
 										))}
 									</ul>
 									<div className="flex flex-wrap items-center justify-between gap-2">
-										<span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
+										<span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
 											{listing.price > 0 ? (
 												<>
 													Plus
 													<CreditsIcon className="size-3" />
-													{formatCredits(listing.price)} on top
+													<Credits cents={listing.price} /> on top
 												</>
 											) : (
 												"No credits on top"

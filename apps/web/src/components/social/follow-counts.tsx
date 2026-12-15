@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
-import { formatCompact, formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
 
 import { useFollowCounts } from "./follow-queries";
 
@@ -32,12 +32,9 @@ function Count({
 }) {
 	const text = (
 		<>
-			{/* 1.2K like X; the exact count is in the tooltip. */}
-			<span
-				className="text-foreground font-bold tabular-nums"
-				title={formatNumber(count)}
-			>
-				{formatCompact(count)}
+			{/* 12.3K from 10,000 up; Num puts the exact count in the tooltip. */}
+			<span className="font-bold text-foreground tabular-nums">
+				<Num value={count} />
 			</span>{" "}
 			{label}
 		</>
@@ -47,7 +44,7 @@ function Count({
 	}
 	return (
 		<button
-			className="focus-visible:ring-ring rounded-sm outline-none hover:underline focus-visible:ring-2"
+			className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 			onClick={onOpen}
 			onFocus={preloadListDialog}
 			onPointerEnter={preloadListDialog}
@@ -81,7 +78,7 @@ export function FollowCountsLine({
 	const open = (next: FollowListKind) =>
 		listable ? () => setKind(next) : undefined;
 	return (
-		<div className="text-muted-foreground flex flex-wrap gap-x-5 text-sm">
+		<div className="flex flex-wrap gap-x-5 text-muted-foreground text-sm">
 			<Count count={following} label="Following" onOpen={open("following")} />
 			<Count
 				count={followers}

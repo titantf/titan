@@ -1,17 +1,31 @@
 import { resolveClientIp } from "@hype/contracts/client-ip";
 import { acceptRequestId, REQUEST_ID_HEADER } from "@hype/contracts/request-id";
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
 import { ENV } from "@/env";
+import { API_DOWN_API_BODY } from "@/lib/api-down";
+import {
+	API_DOWN_RECHECK_MS,
+	apiDownTitle,
+	backLine,
+	detailLine,
+	retryAfterSeconds,
+	sgtTime,
+	upcomingTime,
+} from "@/lib/api-down-copy";
+import { API_WATCH_PROBE_TIMEOUT_MS, createApiWatch } from "@/lib/api-watch";
 import { buildCsp } from "@/lib/csp";
+import { checkApiReady } from "@/lib/health";
 import {
 	MAINTENANCE_API_BODY,
-	MAINTENANCE_HTML,
+	MAINTENANCE_PATH,
 	MAINTENANCE_RETRY_AFTER,
 	maintenanceAction,
 	maintenanceConfig,
+	maintenancePageHtml,
 } from "@/lib/maintenance";
+import { maintenanceStatus } from "@/lib/maintenance-status";
+import { statusPageHtml } from "@/lib/status-html";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -40,8 +54,65 @@ const PREFETCH_HEADER = "next-router-prefetch";
 const isRouterPrefetch = (request: NextRequest) =>
 	request.headers.has(PREFETCH_HEADER);
 
-/** Pages: per-request CSP nonce + request id. API: request id. Both: maintenance. */
-export function proxy(request: NextRequest) {
+/**
+ * Is the API down? (lib/api-watch.ts: background probes of its /readyz, never
+ * a wait while it is up; lib/health.ts names a failure with the shared
+ * detector.) One watch per web process.
+ */
+const apiWatch = createApiWatch(
+	async () =>
+		(await checkApiReady(ENV.SERVER_URL, fetch, API_WATCH_PROBE_TIMEOUT_MS))
+			.ready
+);
+
+/** Headers every 503 status answer carries: never cached, never indexed. */
+const STATUS_HEADERS = {
+	"Cache-Control": "no-store",
+	"X-Robots-Tag": "noindex",
+} as const;
+
+/** 503 headers of the API-down state (Retry-After until the status time, else 120 s). */
+const apiDownHeaders = (requestId: string, until: string | null) => ({
+	...STATUS_HEADERS,
+	"Retry-After": String(retryAfterSeconds(until)),
+	[REQUEST_ID_HEADER]: requestId,
+});
+
+/**
+ * The API-down page (503): "titan.tf is importing data." and what that means
+ * when a planned stop is set (status file or MAINTENANCE_ETA), else
+ * "titan.tf is updating."; always where to follow along (Discord, Steam);
+ * re-checks `/readyz` every 30 s and reloads itself when the API is back.
+ */
+function apiDownPage(csp: string, nonce: string, requestId: string) {
+	const status = maintenanceStatus();
+	const at = upcomingTime(status.until);
+	const sgt = sgtTime(status.until);
+	const html = statusPageHtml({
+		description: backLine(status.until),
+		detail: detailLine(status),
+		recheck: {
+			everySeconds: API_DOWN_RECHECK_MS / 1000,
+			nonce,
+			time: at && sgt ? { iso: at.toISOString(), sgt } : null,
+		},
+		title: apiDownTitle(status),
+	});
+	return new NextResponse(html, {
+		headers: {
+			...apiDownHeaders(requestId, status.until),
+			"Content-Security-Policy": csp,
+			"Content-Type": "text/html; charset=utf-8",
+		},
+		status: 503,
+	});
+}
+
+/**
+ * Pages: per-request CSP nonce + request id. API: request id. Both: the
+ * maintenance switch, then the API-down state (manual maintenance wins).
+ */
+export async function proxy(request: NextRequest) {
 	// Runtime values (process env), not ENV: see maintenanceConfig.
 	const switchState = maintenanceConfig();
 	const requestId = requestIdOf(request);
@@ -59,23 +130,41 @@ export function proxy(request: NextRequest) {
 	if (maintenance === "api") {
 		return NextResponse.json(MAINTENANCE_API_BODY, {
 			headers: {
-				"Cache-Control": "no-store",
+				...STATUS_HEADERS,
 				"Retry-After": MAINTENANCE_RETRY_AFTER,
 			},
 			status: 503,
 		});
 	}
-	if (request.nextUrl.pathname.startsWith("/api/")) {
-		return apiRequest(request, requestId);
+	// While the API is down: every page and /api/* answer 503 (/maintenance
+	// stays the manual switch's page).
+	const apiDown =
+		maintenance === "pass" &&
+		request.nextUrl.pathname !== MAINTENANCE_PATH &&
+		(await apiWatch.isDown());
+	const { pathname } = request.nextUrl;
+	if (pathname === "/api" || pathname.startsWith("/api/")) {
+		return apiDown
+			? NextResponse.json(API_DOWN_API_BODY, {
+					headers: apiDownHeaders(requestId, maintenanceStatus().until),
+					status: 503,
+				})
+			: apiRequest(request, requestId);
 	}
 	if (maintenance === "page" && isRouterPrefetch(request)) {
 		// A prefetch must not render the live page around the switch.
 		return new NextResponse(null, {
 			headers: {
-				"Cache-Control": "no-store",
+				...STATUS_HEADERS,
 				"Retry-After": MAINTENANCE_RETRY_AFTER,
 				[REQUEST_ID_HEADER]: requestId,
 			},
+			status: 503,
+		});
+	}
+	if (apiDown && isRouterPrefetch(request)) {
+		return new NextResponse(null, {
+			headers: apiDownHeaders(requestId, maintenanceStatus().until),
 			status: 503,
 		});
 	}
@@ -97,16 +186,24 @@ export function proxy(request: NextRequest) {
 	headers.set("Content-Security-Policy", csp);
 	headers.set(REQUEST_ID_HEADER, requestId);
 	if (maintenance === "page") {
-		return new NextResponse(MAINTENANCE_HTML, {
-			headers: {
-				"Cache-Control": "no-store",
-				"Content-Security-Policy": csp,
-				"Content-Type": "text/html; charset=utf-8",
-				"Retry-After": MAINTENANCE_RETRY_AFTER,
-				[REQUEST_ID_HEADER]: requestId,
-			},
-			status: 503,
-		});
+		// Names the import when the cutover's status file is set (the same
+		// file the API-down page reads), else the plain maintenance copy.
+		return new NextResponse(
+			maintenancePageHtml(maintenanceStatus(), { nonce }),
+			{
+				headers: {
+					...STATUS_HEADERS,
+					"Content-Security-Policy": csp,
+					"Content-Type": "text/html; charset=utf-8",
+					"Retry-After": MAINTENANCE_RETRY_AFTER,
+					[REQUEST_ID_HEADER]: requestId,
+				},
+				status: 503,
+			}
+		);
+	}
+	if (apiDown) {
+		return apiDownPage(csp, nonce, requestId);
 	}
 	const response = NextResponse.next({ request: { headers } });
 	response.headers.set("Content-Security-Policy", csp);
@@ -121,6 +218,6 @@ export const config = {
 		// a `missing` next-router-prefetch condition skipped the maintenance switch for
 		// any request carrying that header, which then rendered the live page
 		// (200, no CSP) during a cutover. Prefetches get no nonce (see proxy()).
-		"/((?!_next/static|_next/image|assets/|favicon.ico|robots.txt|sitemap.xml|healthz|readyz).*)",
+		"/((?!_next/static|_next/image|assets/|img/|favicon.ico|robots.txt|sitemap.xml|healthz|readyz).*)",
 	],
 };

@@ -13,8 +13,11 @@ import { ITEM_QUALITIES } from "@/lib/items";
 
 import { AmountForm } from "./amount-form";
 import { valueText } from "./table-items";
-import type { TradeState, ViewerAction } from "./trade-machine";
-import { LIVE_TRADE_MAX_ITEMS } from "./trade-machine";
+import {
+	LIVE_TRADE_MAX_ITEMS,
+	type TradeState,
+	type ViewerAction,
+} from "./trade-machine";
 import type { LiveTradeSession, TradeItem } from "./types";
 
 function PickerTile({
@@ -48,7 +51,7 @@ function PickerTile({
 								: name
 						}
 						aria-pressed={locked ? undefined : on}
-						className="group focus-visible:ring-ring relative block w-full rounded-md outline-none focus-visible:ring-2"
+						className="group relative block w-full rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						onClick={locked || disabled ? undefined : onToggle}
 						type="button"
 					/>
@@ -68,7 +71,7 @@ function PickerTile({
 					</span>
 				) : null}
 				{locked ? (
-					<span className="bg-foreground text-background absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full">
+					<span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-foreground text-background">
 						<LockIcon aria-hidden="true" className="size-2.5" />
 					</span>
 				) : null}
@@ -115,21 +118,21 @@ export function InventoryPicker({
 	return (
 		<section
 			aria-labelledby="trade-inventory-title"
-			className="bg-card overflow-hidden rounded-2xl border"
+			className="overflow-hidden rounded-2xl border bg-card"
 			data-team={session.you}
 		>
 			<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b px-3 py-2 sm:px-4">
 				<div className="flex min-w-0 items-baseline gap-2">
-					<h2 className="text-sm font-semibold" id="trade-inventory-title">
+					<h2 className="font-semibold text-sm" id="trade-inventory-title">
 						Your inventory
 					</h2>
-					<span className="text-muted-foreground truncate text-xs">
+					<span className="truncate text-muted-foreground text-xs">
 						{mine.items.length} of {LIVE_TRADE_MAX_ITEMS} on the table
 					</span>
 				</div>
 				<div className="flex w-full gap-2 sm:w-auto">
 					<div className="relative min-w-0 flex-1 sm:w-44">
-						<SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+						<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
 						<Input
 							aria-label="Search your inventory"
 							className="pl-8"
@@ -154,12 +157,12 @@ export function InventoryPicker({
 				</div>
 			</div>
 			{full ? (
-				<p className="text-muted-foreground border-b px-3 py-1.5 text-xs sm:px-4">
+				<p className="border-b px-3 py-1.5 text-muted-foreground text-xs sm:px-4">
 					Your side is full. Take an item off to add another.
 				</p>
 			) : null}
 			{shown.length === 0 ? (
-				<p className="text-muted-foreground px-4 py-10 text-center text-sm">
+				<p className="px-4 py-10 text-center text-muted-foreground text-sm">
 					{session.inventory.length === 0
 						? "Your inventory is empty. You can still offer credits or gems."
 						: `No items match. ${countLabel(session.inventory.length, "item")} in your inventory.`}

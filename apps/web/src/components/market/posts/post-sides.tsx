@@ -6,7 +6,7 @@ import { HandshakeIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
-import { formatCredits, formatNumber } from "@/lib/format";
+import { Credits, Num } from "@/components/core/num";
 
 import { ItemImage, ItemTooltip } from "../item-tile";
 import type { MarketItem } from "../types";
@@ -19,7 +19,7 @@ export function CreditsChip({ cents }: { cents: number }) {
 	return (
 		<span className={CHIP}>
 			<CreditsIcon className="size-4" />
-			{formatCredits(cents)}
+			<Credits cents={cents} />
 			<span className="sr-only"> credits</span>
 		</span>
 	);
@@ -29,7 +29,7 @@ export function GemsChip({ gems }: { gems: number }) {
 	return (
 		<span className={CHIP}>
 			<GemsIcon className="size-4" />
-			{formatNumber(gems)} {gems === 1 ? "gem" : "gems"}
+			<Num value={gems} /> {gems === 1 ? "gem" : "gems"}
 		</span>
 	);
 }
@@ -67,7 +67,7 @@ export function PostItemTile({
 			trigger={
 				<button
 					aria-label={`${item ? `${item.quality} ${plainText(item.name)}` : "Unknown item"}${gone ? ", no longer has this item" : ""}`}
-					className="focus-visible:ring-ring relative rounded-md outline-none focus-visible:ring-2"
+					className="relative rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					type="button"
 				/>
 			}
@@ -80,7 +80,7 @@ export function PostItemTile({
 				item={item}
 			/>
 			{gone ? (
-				<span className="bg-background/85 text-muted-foreground absolute inset-x-0 bottom-0 rounded-b-md py-0.5 text-center text-[10px] font-medium uppercase">
+				<span className="absolute inset-x-0 bottom-0 rounded-b-md bg-background/85 py-0.5 text-center font-medium text-[10px] text-muted-foreground uppercase">
 					Gone
 				</span>
 			) : null}
@@ -119,7 +119,7 @@ export function PostSide({
 			<div className="flex flex-wrap items-center gap-1.5">
 				{children}
 				{empty ? (
-					<p className="text-muted-foreground py-2 text-sm">{empty}</p>
+					<p className="py-2 text-muted-foreground text-sm">{empty}</p>
 				) : null}
 			</div>
 		</section>
@@ -131,7 +131,7 @@ const MAX_TILES = 8;
 
 function More({ count }: { count: number }) {
 	return count > 0 ? (
-		<span className="bg-background/70 text-muted-foreground inline-flex h-9 items-center rounded-full px-3 text-sm tabular-nums">
+		<span className="inline-flex h-9 items-center rounded-full bg-background/70 px-3 text-muted-foreground text-sm tabular-nums">
 			+{count} more
 		</span>
 	) : null;

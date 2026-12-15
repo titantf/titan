@@ -7,8 +7,7 @@ import { BROWSE_MAX_GROUPS } from "@hype/contracts/market-browse-limits";
 import { MarketListingModel } from "@hype/db";
 
 import { cached } from "../stats/cache";
-import type { ItemView, ObjectId } from "./common";
-import { loadItemViews } from "./common";
+import { type ItemView, loadItemViews, type ObjectId } from "./common";
 
 /**
  * Starts with "market:overview": every listing write of the market package
@@ -46,7 +45,8 @@ async function readBrowseIndex(): Promise<BrowseEntry[]> {
 				_id: "$itemId",
 				count: { $sum: 1 },
 				forItems: { $sum: { $cond: [{ $eq: ["$forItems", true] }, 1, 0] } },
-				listedAt: { $max: "$createdAt" },
+				// Rows of the legacy import may lack createdAt: their ObjectId time.
+				listedAt: { $max: { $ifNull: ["$createdAt", { $toDate: "$_id" }] } },
 				// A listing that asks for items has no credit price ($min skips null).
 				minPrice: {
 					$min: { $cond: [{ $eq: ["$forItems", true] }, null, "$price"] },

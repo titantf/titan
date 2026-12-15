@@ -250,23 +250,23 @@ const SAFE_NAME = "[A-Za-z0-9_-]{1,64}";
  */
 export const ITEM_FUNCTION_FORMATS: Record<ItemKindInput, RegExp | null> = {
 	chest: null,
-	color: new RegExp(`^${HEX}$`, "u"),
+	color: new RegExp(`^${HEX}$`),
 	consumable: null,
-	expPack: /^Item_EXPPack(?<amount>[1-9]\d{0,6})$/u,
-	giftCard: /^Item_Gift(?<amount>[1-9]\d{0,3})$/u,
-	material: /^(?!.*\.\.)[A-Za-z0-9_\-/.]{1,120}\.vmt$/u,
-	sound: new RegExp(`^${SAFE_NAME}$`, "u"),
-	soundSeconds: new RegExp(`^(${SAFE_NAME}),(\\d{1,4}(?:\\.\\d{1,3})?)$`, "u"),
+	expPack: /^Item_EXPPack([1-9]\d{0,6})$/,
+	giftCard: /^Item_Gift([1-9]\d{0,3})$/,
+	material: /^(?!.*\.\.)[A-Za-z0-9_\-/.]{1,120}\.vmt$/,
+	sound: new RegExp(`^${SAFE_NAME}$`),
+	soundSeconds: new RegExp(`^(${SAFE_NAME}),(\\d{1,4}(?:\\.\\d{1,3})?)$`),
 	special: null,
-	sprite: new RegExp(`^${SAFE_NAME}$`, "u"),
-	twoColors: new RegExp(`^(${HEX}),(${HEX})$`, "u"),
+	sprite: new RegExp(`^${SAFE_NAME}$`),
+	twoColors: new RegExp(`^(${HEX}),(${HEX})$`),
 };
 
-const GIFT_OR_EXP = /^Item_(?:Gift|EXPPack)/iu;
-const GIFT_CARD = /^Item_Gift\d+$/u;
-const EXP_PACK = /^Item_EXPPack\d+$/u;
-const CHEST = /chest/iu;
-const FRAGMENT = /fragment/iu;
+const GIFT_OR_EXP = /^Item_(Gift|EXPPack)/i;
+const GIFT_CARD = /^Item_Gift\d+$/;
+const EXP_PACK = /^Item_EXPPack\d+$/;
+const CHEST = /chest/i;
+const FRAGMENT = /fragment/i;
 const STACK_OF_CHESTS = "Item_StackOfChests";
 const REFUND = "Item_Refund";
 
@@ -377,7 +377,7 @@ export interface ItemFunctionParts {
 	seconds?: number;
 }
 
-const LEADING_HASH = /^#/u;
+const LEADING_HASH = /^#/;
 const hex = (value: string | undefined): string =>
 	(value ?? "").trim().replace(LEADING_HASH, "").toUpperCase();
 

@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useInvalidateStakeItems } from "@/components/casino/stake-item-picker";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useMe } from "@/hooks/use-me";
@@ -69,12 +70,12 @@ function SideColumn({
 }) {
 	return (
 		<div
-			className="versus-side bg-muted/40 flex flex-col items-center gap-2 rounded-2xl p-4"
+			className="versus-side flex flex-col items-center gap-2 rounded-2xl bg-muted/40 p-4"
 			data-live={live ? "" : undefined}
 			data-outcome={outcome ?? undefined}
 			data-side={side}
 		>
-			<p className="text-muted-foreground text-xs tracking-wide uppercase">
+			<p className="text-muted-foreground text-xs uppercase tracking-wide">
 				{label}
 			</p>
 			<PlayerAvatar player={player} size="lg" />
@@ -90,14 +91,15 @@ function SideColumn({
 				) : null}
 			</div>
 			{value === null && waitingRange ? (
-				<p className="text-muted-foreground inline-flex items-center gap-1 font-mono text-sm tabular-nums">
+				<p className="inline-flex items-center gap-1 font-mono text-muted-foreground text-sm tabular-nums">
 					<ScaleIcon className="size-3.5" />
-					{formatCredits(waitingRange.min)} – {formatCredits(waitingRange.max)}
+					<Credits cents={waitingRange.min} /> –{" "}
+					<Credits cents={waitingRange.max} />
 				</p>
 			) : (
 				<p className="inline-flex items-center gap-1 font-mono font-semibold tabular-nums">
 					<CreditsIcon className="size-4" />
-					{formatCredits(value ?? 0)}
+					<Credits cents={value ?? 0} />
 				</p>
 			)}
 			<div className="flex flex-wrap justify-center gap-1">
@@ -201,7 +203,7 @@ function LobbyHeader({ cf }: { cf: CoinflipDetail }) {
 					</Link>
 				</p>
 			</div>
-			<div className="text-muted-foreground flex items-center gap-2 text-xs">
+			<div className="flex items-center gap-2 text-muted-foreground text-xs">
 				<span>
 					<RelativeTime date={cf.createdAt} />
 				</span>
@@ -344,7 +346,7 @@ export function CoinflipView({
 		}
 		return (
 			<Card>
-				<CardContent className="text-muted-foreground py-10 text-center">
+				<CardContent className="py-10 text-center text-muted-foreground">
 					Coinflip lobby not found.
 				</CardContent>
 			</Card>
@@ -395,7 +397,7 @@ export function CoinflipView({
 					/>
 
 					{cf.ended && cf.serverSeed ? (
-						<p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+						<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
 							<ShieldCheckIcon className="size-3.5" />
 							Server seed revealed: <Mono>{cf.serverSeed}</Mono>
 						</p>
@@ -452,10 +454,10 @@ export function CoinflipView({
 					<>
 						Deposit between{" "}
 						<span className="font-mono">
-							{formatCredits(cf.joinRange.min)} –{" "}
-							{formatCredits(cf.joinRange.max)}
+							<Credits cents={cf.joinRange.min} /> –{" "}
+							<Credits cents={cf.joinRange.max} />
 						</span>{" "}
-						to match {formatCredits(cf.hostSum)}. You play{" "}
+						to match <Credits cents={cf.hostSum} />. You play{" "}
 						{SIDE_LABEL[cf.participantSide].toLowerCase()}.
 					</>
 				}

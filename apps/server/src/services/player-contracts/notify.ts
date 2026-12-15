@@ -30,7 +30,7 @@ const TYPES: Record<PlayerContractEvent["kind"], string> = {
 	takenDown: "player_contract.taken_down",
 };
 
-const SENTENCE_END = /[.!?]$/u;
+const SENTENCE_END = /[.!?]$/;
 
 const sentence = (text: string) => {
 	const t = text.trim();
@@ -46,7 +46,7 @@ export function playerContractCopy(
 	switch (event.kind) {
 		case "approved":
 			return {
-				message: `Your job ${job} is live on the Player Jobs board.`,
+				message: `Your job ${job} is live on the Player jobs board.`,
 				title: "Job approved",
 			};
 		case "rejected":

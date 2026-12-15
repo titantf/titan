@@ -7,6 +7,7 @@ const REGION_TIME_ZONES: Readonly<Record<string, string>> = {
 	AU: "Australia/Sydney",
 	BR: "America/Sao_Paulo",
 	EU: "Europe/Berlin",
+	HK: "Asia/Hong_Kong",
 	RU: "Europe/Moscow",
 	SEA: "Asia/Singapore",
 	UK: "Europe/London",

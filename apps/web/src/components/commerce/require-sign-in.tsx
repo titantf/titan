@@ -12,16 +12,20 @@ export async function RequireSignIn({
 	children,
 	callbackURL,
 	title,
+	nav,
 }: {
 	children: ReactNode;
 	callbackURL: string;
 	title: string;
+	/** The section's SubNav, above the title as on the signed-in page. */
+	nav?: ReactNode;
 }) {
 	if (await getMe()) {
 		return children;
 	}
 	return (
 		<PageContainer>
+			{nav}
 			<PageHeader title={title} />
 			<SignInRequired callbackURL={callbackURL} />
 		</PageContainer>

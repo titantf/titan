@@ -14,8 +14,8 @@ import { CheckIcon, ClockIcon } from "lucide-react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { HoldButton } from "@/components/core/micro/hold-button";
+import { Credits } from "@/components/core/num";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { formatCredits } from "@/lib/format";
 
 import { unlockState } from "./state";
 import { Wardrobe3D } from "./wardrobe-3d";
@@ -48,7 +48,7 @@ function UnlockAction({
 						label="Sign in to unlock"
 						size="lg"
 					/>
-					<p className="text-muted-foreground text-center text-xs">
+					<p className="text-center text-muted-foreground text-xs">
 						Credits come from playing on Titan servers.
 					</p>
 				</div>
@@ -64,7 +64,7 @@ function UnlockAction({
 			return (
 				<HoldButton className={wide} disabled={pending} onConfirm={onUnlock}>
 					Hold to unlock for <CreditsIcon className="size-4 scale-100" />
-					{formatCredits(item.priceCents)}
+					<Credits cents={item.priceCents} />
 				</HoldButton>
 			);
 		default:
@@ -147,7 +147,7 @@ export function PreviewDialog({
 						</div>
 						<div className="flex flex-col gap-5 p-6">
 							<DialogHeader className="text-left">
-								<DialogTitle className="font-display text-3xl leading-none font-extrabold uppercase">
+								<DialogTitle className="font-display font-extrabold text-3xl uppercase leading-none">
 									{item.name}
 								</DialogTitle>
 								<DialogDescription>{item.blurb}</DialogDescription>
@@ -160,7 +160,7 @@ export function PreviewDialog({
 								rate={rate}
 							/>
 							<div
-								className="max-sm:bg-popover mt-auto max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-6 max-sm:-mb-6 max-sm:px-6 max-sm:pt-3 max-sm:pb-4"
+								className="mt-auto max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-6 max-sm:-mb-6 max-sm:bg-popover max-sm:px-6 max-sm:pt-3 max-sm:pb-4"
 								data-drawer-footer=""
 							>
 								<UnlockAction

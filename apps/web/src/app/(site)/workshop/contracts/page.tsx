@@ -16,21 +16,20 @@ import { cn } from "@hype/ui/lib/utils";
 import { BriefcaseIcon, PlusIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
-
+import { Num } from "@/components/core/num";
 import { BoardControls } from "@/components/player-contracts/board-controls";
 import { JobCard } from "@/components/player-contracts/job-card";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGet } from "@/lib/api";
-import { formatNumber } from "@/lib/format";
 
 export const metadata: Metadata = {
 	description:
 		"Contracts designed and paid for by players. Take one in game from the ConTracker and get paid from the author's escrow.",
-	title: "Player Jobs",
+	title: "Player jobs",
 };
 
-const NUMBER_RE = /^\d{1,7}$/u;
+const NUMBER_RE = /^\d{1,7}$/;
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -91,14 +90,14 @@ export default async function PlayerJobsPage({
 					</>
 				}
 				description="Jobs designed and paid for by players. Take one in game from the ConTracker, finish it in time and get paid from the author's escrow."
-				title="Player Jobs"
+				title="Player jobs"
 			/>
 			<div className="space-y-4">
 				<BoardControls query={query} />
 				{board.items.length === 0 ? (
-					<Empty className="bg-muted/40 rounded-xl">
+					<Empty className="rounded-xl bg-muted/40">
 						<EmptyHeader>
-							<BriefcaseIcon className="text-muted-foreground mx-auto size-8" />
+							<BriefcaseIcon className="mx-auto size-8 text-muted-foreground" />
 							<EmptyTitle>No jobs</EmptyTitle>
 							<EmptyDescription>
 								Nothing matches right now. Design one and pay other players to
@@ -113,9 +112,9 @@ export default async function PlayerJobsPage({
 						))}
 					</div>
 				)}
-				<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
+				<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
 					<span>
-						{formatNumber(board.total)} live job{board.total === 1 ? "" : "s"}
+						<Num value={board.total} /> live job{board.total === 1 ? "" : "s"}
 					</span>
 					{board.pages > 1 ? (
 						<div className="flex items-center gap-2">

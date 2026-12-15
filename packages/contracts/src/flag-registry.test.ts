@@ -15,9 +15,12 @@ describe("feature flag registry", () => {
 		expect(FEATURE_FLAG_KEYS).toContain("wardrobe");
 		expect(FEATURE_FLAGS.wardrobe.default).toBe(true);
 		expect(defaultFeatureFlags()).toEqual({
+			arcade: true,
 			challenges: false,
+			exchangeWithdrawals: true,
 			fortune: false,
 			hudBuilder: true,
+			legendsHunt: false,
 			wardrobe: true,
 		});
 	});
@@ -44,11 +47,19 @@ describe("feature flag registry", () => {
 		expect(flagNeedsServer("hudBuilder")).toBe(true);
 		expect(flagNeedsServer("wardrobe")).toBe(false);
 		expect(unansweredFeatureFlags()).toEqual({
+			arcade: true,
 			challenges: false,
+			exchangeWithdrawals: true,
 			fortune: false,
 			hudBuilder: false,
+			legendsHunt: false,
 			wardrobe: true,
 		});
+	});
+
+	test("the casino, crates and arcade kill switch ships on", () => {
+		expect(FEATURE_FLAG_KEYS).toContain("arcade");
+		expect(FEATURE_FLAGS.arcade.default).toBe(true);
 	});
 
 	test("every flag has a description", () => {

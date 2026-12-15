@@ -7,8 +7,13 @@ import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowUpIcon } from "lucide-react";
-import type { FormEvent, KeyboardEvent, ReactNode } from "react";
-import { useRef, useState } from "react";
+import {
+	type FormEvent,
+	type KeyboardEvent,
+	type ReactNode,
+	useRef,
+	useState,
+} from "react";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { isSubmitEnter } from "@/lib/keys";
@@ -129,14 +134,14 @@ export function Composer({
 			<form className={cn("flex items-end", s.form)} onSubmit={submit}>
 				<EmotePicker
 					align="start"
-					className={cn("bg-tint hover:bg-tint-strong rounded-full", s.emote)}
+					className={cn("rounded-full bg-tint hover:bg-tint-strong", s.emote)}
 					onPick={insertEmote}
 				/>
-				<div className="bg-input focus-within:ring-ring flex min-w-0 flex-1 items-end rounded-[22px] transition-shadow focus-within:ring-2">
+				<div className="flex min-w-0 flex-1 items-end rounded-[22px] bg-input transition-shadow focus-within:ring-2 focus-within:ring-ring">
 					<textarea
 						aria-label="Message"
 						className={cn(
-							"placeholder:text-muted-foreground field-sizing-content min-w-0 flex-1 resize-none bg-transparent outline-none disabled:cursor-not-allowed disabled:opacity-50",
+							"field-sizing-content min-w-0 flex-1 resize-none bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
 							s.field
 						)}
 						data-chat-input
@@ -153,7 +158,7 @@ export function Composer({
 						<Button
 							aria-label="Send message"
 							className={cn(
-								"bg-brand text-brand-foreground hover:bg-brand/85 m-1 shrink-0 rounded-full",
+								"m-1 shrink-0 rounded-full bg-brand text-brand-foreground hover:bg-brand/85",
 								s.send
 							)}
 							disabled={disabled || send.isPending}

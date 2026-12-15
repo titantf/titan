@@ -11,8 +11,8 @@ import { AlertCircleIcon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { api } from "@/lib/api-client";
-import { MarkdownEditor } from "./markdown-editor";
 import { useSubmit } from "./use-submit";
 
 export interface ArticleDraft {
@@ -136,7 +136,6 @@ export function ArticleEditor({
 						id="a-content"
 						maxLength={50_000}
 						onChange={(v) => set("content", v)}
-						required
 						rows={18}
 						value={draft.content}
 					/>
@@ -157,7 +156,10 @@ export function ArticleEditor({
 					<Button onClick={() => router.back()} type="button" variant="ghost">
 						Cancel
 					</Button>
-					<Button disabled={save.isPending} type="submit">
+					<Button
+						disabled={save.isPending || !draft.content.trim()}
+						type="submit"
+					>
 						{number ? "Update" : "Submit"}
 					</Button>
 				</div>

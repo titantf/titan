@@ -1,8 +1,9 @@
 // Plain words for a Titan Law rule. A quest (and a contract task) is stored
 // as a module code plus parameters; this writes the objective a player reads
 // from that data, so a new quest needs no hand-written text and the text can
-// never say something else than the rule counts.
-import { formatNumber } from "@/lib/format";
+// never say something else than the rule counts. Goals stay exact
+// ("Deal 12,345 damage"): a player needs the real target, not "12.3K".
+import { formatNumberFull as formatNumber } from "@/lib/format";
 
 import { ruleNotes } from "./law-notes";
 import type { LawRule, LawTargetFilter, TfClassName } from "./types";

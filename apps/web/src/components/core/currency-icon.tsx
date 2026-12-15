@@ -1,17 +1,17 @@
 import { cn } from "@hype/ui/lib/utils";
 
 /**
- * The painted currency art (public/art/currency, generated once with an image
- * model; the 512px masters sit next to the 96px files used here). Each icon
- * takes the props a lucide icon takes in these spots, so it drops in where
- * `CoinsIcon`, `GemIcon` or `CloverIcon` used to be. The art carries its own
- * colours, so a text colour class has no effect on it.
+ * The currency art (public/art/currency; the 512px masters sit next to the
+ * 96px files used here). Each icon takes the props a lucide icon takes in
+ * these spots, so it drops in where `CoinsIcon`, `GemIcon` or `CloverIcon`
+ * used to be. The art carries its own colours, so a text colour class has no
+ * effect on it.
  *
- * The credits coin is rendered from the 3D gold coin (components/core/coin).
- * `spin` turns it now and then from a 36-frame sprite of the same model
- * (coin.css): one small image, no WebGL, still with reduced motion or the
- * Quiet look. Use it for a coin that stands alone (the header balance), not
- * for every price in a list.
+ * Credits, lucky coins and gems are rendered from their 3D models
+ * (components/core/coin, scripts/coin/render-coin.ts). `spin` keeps them
+ * spinning from a 36-frame sprite of the same model (coin.css): one small
+ * image, no WebGL, still with reduced motion or the Quiet look. Use it for an
+ * icon that stands alone (the header balance), not for every price in a list.
  */
 export type Currency =
 	| "credits"
@@ -19,6 +19,9 @@ export type Currency =
 	| "luckycoins"
 	| "xp"
 	| "battlepass-xp";
+
+/** The currencies with a 3D model, so a spin sprite. */
+const SPINS: ReadonlySet<Currency> = new Set(["credits", "gems", "luckycoins"]);
 
 export const CURRENCY_ART: Record<Currency, string> = {
 	"battlepass-xp": "/art/currency/battlepass-xp-96.webp",
@@ -36,15 +39,16 @@ export function CurrencyIcon({
 	currency: Currency;
 	className?: string;
 	"aria-hidden"?: boolean | "true" | "false";
-	/** Credits only: the coin turns now and then (coin.css). */
+	/** Credits, gems and lucky coins: keeps spinning (coin.css). */
 	spin?: boolean;
 }) {
-	if (spin && currency === "credits") {
+	if (spin && SPINS.has(currency)) {
 		return (
 			<span
 				aria-hidden="true"
 				className={cn(
 					"coin-spin inline-block size-4 shrink-0 scale-125",
+					currency !== "credits" && `coin-spin--${currency}`,
 					className
 				)}
 			/>
@@ -73,9 +77,15 @@ interface IconProps {
 	className?: string;
 }
 
-/** The header's coin: turns now and then (see `spin`). */
+/** The header's balance icons: they keep spinning (see `spin`). */
 export const SpinningCreditsIcon = (props: IconProps) => (
 	<CurrencyIcon currency="credits" spin {...props} />
+);
+export const SpinningGemsIcon = (props: IconProps) => (
+	<CurrencyIcon currency="gems" spin {...props} />
+);
+export const SpinningLuckyCoinsIcon = (props: IconProps) => (
+	<CurrencyIcon currency="luckycoins" spin {...props} />
 );
 
 export const CreditsIcon = (props: IconProps) => (

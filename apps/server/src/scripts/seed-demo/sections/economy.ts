@@ -1,8 +1,8 @@
 // Purchases, carts, gifts, chests, loadouts, favourites and the collection
 // book, all through the commerce/inventory API as each player.
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
-import type { Seeder, SeedUser } from "../context";
-import { rng } from "../context";
+
+import { rng, type Seeder, type SeedUser } from "../context";
 
 /** Loadout slot per equippable item type (first slot of the category). */
 const SLOT_BY_TYPE: Record<string, number> = {
@@ -21,7 +21,7 @@ const SLOT_BY_TYPE: Record<string, number> = {
 	"Ubercharge Reaction": 9,
 };
 
-const SPECIAL_FN_RE = /gift|exppack|cheatcode/iu;
+const SPECIAL_FN_RE = /gift|exppack|cheatcode/i;
 
 interface ItemRow {
 	_id: unknown;

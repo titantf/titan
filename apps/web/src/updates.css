@@ -1,0 +1,388 @@
+/*
+ * Updates hub (/updates) and its entry pages (components/updates).
+ *
+ * One idea: a game's update history. Every entry has a kind, and each kind
+ * has one fixed colour, the same on the type filter, the card, the entry
+ * hero and the older/newer links. Most of the history is text only, so the
+ * colour and the date carry the card: a tinted date stub on the left, a
+ * filled type tag, the title. Major entries (seasons, holiday events, big
+ * launches) get a larger card and hero in their kind's colour with a faint
+ * diagonal stripe. Fills and colour separate things; no rules or borders.
+ */
+:root,
+.light {
+	/* The fill of a kind: tag, active filter, Major wash. Ink on it is dark. */
+	--upd-announcement: oklch(0.84 0.15 84);
+	--upd-update: oklch(0.74 0.14 250);
+	--upd-patch: oklch(0.82 0.16 150);
+	--upd-event: oklch(0.76 0.16 48);
+	--upd-promo: oklch(0.76 0.15 2);
+	--upd-blog: oklch(0.82 0.11 196);
+	/* A kind as text on the page (date stub, links): AA on the light page. */
+	--upd-announcement-text: oklch(0.5 0.11 74);
+	--upd-update-text: oklch(0.48 0.15 256);
+	--upd-patch-text: oklch(0.48 0.13 150);
+	--upd-event-text: oklch(0.52 0.16 42);
+	--upd-promo-text: oklch(0.52 0.18 6);
+	--upd-blog-text: oklch(0.48 0.09 205);
+	--upd-ink: oklch(0.21 0.03 245);
+	--upd-wash-share: 15%;
+	--upd-stub-share: 24%;
+}
+
+.dark {
+	--upd-announcement: oklch(0.84 0.15 84);
+	--upd-update: oklch(0.72 0.14 252);
+	--upd-patch: oklch(0.8 0.16 150);
+	--upd-event: oklch(0.75 0.16 48);
+	--upd-promo: oklch(0.74 0.15 2);
+	--upd-blog: oklch(0.82 0.11 196);
+	--upd-announcement-text: oklch(0.86 0.14 84);
+	--upd-update-text: oklch(0.8 0.12 252);
+	--upd-patch-text: oklch(0.85 0.15 150);
+	--upd-event-text: oklch(0.82 0.14 50);
+	--upd-promo-text: oklch(0.8 0.13 4);
+	--upd-blog-text: oklch(0.86 0.1 196);
+	--upd-wash-share: 18%;
+	--upd-stub-share: 26%;
+}
+
+@layer components {
+	/* A kind's colour for everything inside (card, chip, hero, link). */
+	.upd-k-announcement {
+		--upd: var(--upd-announcement);
+		--upd-text: var(--upd-announcement-text);
+	}
+	.upd-k-update {
+		--upd: var(--upd-update);
+		--upd-text: var(--upd-update-text);
+	}
+	.upd-k-patch {
+		--upd: var(--upd-patch);
+		--upd-text: var(--upd-patch-text);
+	}
+	.upd-k-event {
+		--upd: var(--upd-event);
+		--upd-text: var(--upd-event-text);
+	}
+	.upd-k-promo {
+		--upd: var(--upd-promo);
+		--upd-text: var(--upd-promo-text);
+	}
+	.upd-k-blog {
+		--upd: var(--upd-blog);
+		--upd-text: var(--upd-blog-text);
+	}
+	/* A record that is not an update (a player, a guild): the site's colour. */
+	.upd-k-site {
+		--upd: var(--primary);
+		--upd-text: var(--foreground);
+	}
+
+	/* The filled type tag. */
+	.upd-tag {
+		display: inline-flex;
+		gap: 0.375rem;
+		align-items: center;
+		height: 1.375rem;
+		padding: 0 0.5rem;
+		font-size: 0.75rem;
+		font-weight: 600;
+		line-height: 1;
+		color: var(--upd-ink);
+		white-space: nowrap;
+		background: var(--upd);
+		border-radius: 999px;
+	}
+
+	/* Major: the page's ink as a fill, so it reads on every kind's colour. */
+	.upd-major {
+		display: inline-flex;
+		align-items: center;
+		height: 1.375rem;
+		padding: 0 0.5rem;
+		font-family: var(--font-display);
+		font-size: 0.8125rem;
+		font-weight: 800;
+		line-height: 1;
+		color: var(--background);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		background: var(--foreground);
+		border-radius: 0.375rem;
+	}
+
+	/* ---------- Timeline card ---------- */
+
+	.upd-card {
+		position: relative;
+		display: grid;
+		grid-template-columns: 4.25rem minmax(0, 1fr);
+		overflow: hidden;
+		background: var(--card);
+		border-radius: 0.875rem;
+		transition: background-color 150ms ease;
+	}
+	.upd-card:hover {
+		background: color-mix(in oklab, var(--upd) 7%, var(--card));
+	}
+	.upd-card:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+	.upd-card:has(> .upd-card-cover) {
+		grid-template-columns: 4.25rem minmax(0, 1fr) auto;
+	}
+
+	/* The date stub: the kind's colour as a tint, the day large. */
+	.upd-stub {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: flex-start;
+		padding: 0.875rem 0.25rem;
+		color: var(--upd-text);
+		text-align: center;
+		background: color-mix(
+			in oklab,
+			var(--upd) var(--upd-stub-share),
+			var(--card)
+		);
+	}
+	.upd-stub-day {
+		font-family: var(--font-display);
+		font-size: 1.875rem;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		line-height: 0.9;
+	}
+	.upd-stub-month {
+		margin-top: 0.25rem;
+		font-family: var(--font-display);
+		font-size: 0.8125rem;
+		font-weight: 800;
+		line-height: 1;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	.upd-stub-year {
+		margin-top: 0.25rem;
+		font-size: 0.6875rem;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+		opacity: 0.8;
+	}
+
+	.upd-card-cover {
+		width: 8.5rem;
+		height: 100%;
+		min-height: 6rem;
+		object-fit: cover;
+		background: var(--muted);
+	}
+
+	/* Major: a full card in the kind's colour with a faint diagonal stripe. */
+	.upd-card[data-major] {
+		grid-template-columns: 5.5rem minmax(0, 1fr);
+		background:
+			repeating-linear-gradient(
+				-45deg,
+				color-mix(in oklab, var(--upd) 9%, transparent) 0 14px,
+				transparent 14px 28px
+			),
+			linear-gradient(
+				100deg,
+				color-mix(in oklab, var(--upd) 40%, var(--card)) 0%,
+				color-mix(in oklab, var(--upd) 16%, var(--card)) 55%,
+				color-mix(in oklab, var(--upd) 8%, var(--card)) 100%
+			);
+	}
+	.upd-card[data-major]:has(> .upd-card-cover) {
+		grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+	}
+	.upd-card[data-major]:hover {
+		background:
+			repeating-linear-gradient(
+				-45deg,
+				color-mix(in oklab, var(--upd) 12%, transparent) 0 14px,
+				transparent 14px 28px
+			),
+			linear-gradient(
+				100deg,
+				color-mix(in oklab, var(--upd) 48%, var(--card)) 0%,
+				color-mix(in oklab, var(--upd) 20%, var(--card)) 55%,
+				color-mix(in oklab, var(--upd) 10%, var(--card)) 100%
+			);
+	}
+	.upd-card[data-major] .upd-stub {
+		color: var(--upd-ink);
+		background: var(--upd);
+	}
+	.upd-card[data-major] .upd-stub-day {
+		font-size: 2.5rem;
+	}
+	.upd-card[data-major] .upd-card-cover {
+		width: 15rem;
+	}
+
+	/* ---------- Year bands ---------- */
+
+	.upd-year {
+		scroll-margin-top: 5rem;
+	}
+	.upd-year-head {
+		display: flex;
+		gap: 0.75rem;
+		align-items: baseline;
+	}
+	.upd-year-num {
+		font-family: var(--font-display);
+		font-size: clamp(2.5rem, 7vw, 3.75rem);
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		line-height: 0.85;
+		letter-spacing: -0.01em;
+	}
+
+	/* ---------- Year rail (filter and quick jump) ---------- */
+
+	.upd-rail-link {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0.5rem;
+		align-items: center;
+		padding: 0.4rem 0.625rem;
+		overflow: hidden;
+		font-size: 0.875rem;
+		border-radius: 0.5rem;
+		isolation: isolate;
+		transition: background-color 150ms ease;
+	}
+	.upd-rail-link:hover {
+		background: var(--tint);
+	}
+	.upd-rail-link[aria-current="page"] {
+		color: var(--background);
+		background: var(--foreground);
+	}
+	/* The share of the history in that year as a slim track under its row,
+	   so a small year reads as a short fill, not a clipped block. */
+	.upd-rail-bar {
+		position: absolute;
+		inset: auto 0.625rem 0.125rem;
+		height: 3px;
+		background: linear-gradient(
+			90deg,
+			color-mix(in oklab, currentColor 55%, transparent) var(--share, 0%),
+			var(--tint) var(--share, 0%)
+		);
+		border-radius: 999px;
+	}
+	.upd-rail-link[aria-current="page"] .upd-rail-bar {
+		display: none;
+	}
+	.upd-rail-year {
+		font-family: var(--font-display);
+		font-size: 1.125rem;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+	}
+
+	/* Year chips on narrow screens: one row that scrolls. */
+	.upd-years-row {
+		display: flex;
+		gap: 0.375rem;
+		padding-inline: 1rem;
+		margin-inline: -1rem;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+	}
+	.upd-years-row::-webkit-scrollbar {
+		display: none;
+	}
+
+	/* ---------- Type filter ---------- */
+
+	.upd-chip {
+		display: inline-flex;
+		flex-shrink: 0;
+		gap: 0.4rem;
+		align-items: center;
+		height: 2rem;
+		padding: 0 0.75rem;
+		font-size: 0.875rem;
+		font-weight: 500;
+		white-space: nowrap;
+		background: var(--tint);
+		border-radius: 999px;
+		transition: background-color 150ms ease;
+	}
+	.upd-chip:hover {
+		background: var(--tint-strong);
+	}
+	.upd-chip-dot {
+		width: 0.625rem;
+		height: 0.625rem;
+		background: var(--upd, var(--foreground));
+		border-radius: 999px;
+	}
+	.upd-chip-count {
+		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
+		opacity: 0.7;
+	}
+	.upd-chip[aria-current="page"] {
+		color: var(--upd-ink);
+		background: var(--upd);
+	}
+	.upd-chip[aria-current="page"] .upd-chip-dot {
+		background: var(--upd-ink);
+	}
+	.upd-chip-all[aria-current="page"] {
+		color: var(--background);
+		background: var(--foreground);
+	}
+	.upd-chip-all[aria-current="page"] .upd-chip-dot {
+		background: var(--background);
+	}
+}
+
+@media (max-width: 639px) {
+	.upd-card,
+	.upd-card[data-major] {
+		grid-template-columns: 3.75rem minmax(0, 1fr);
+	}
+	.upd-card:has(> .upd-card-cover),
+	.upd-card[data-major]:has(> .upd-card-cover) {
+		grid-template-columns: 3.75rem minmax(0, 1fr);
+	}
+	.upd-stub {
+		padding-top: 0.75rem;
+	}
+	.upd-stub-day {
+		font-size: 1.5rem;
+	}
+	.upd-card[data-major] .upd-stub-day {
+		font-size: 1.875rem;
+	}
+	/* The picture moves under the text on a phone. */
+	.upd-card-cover,
+	.upd-card[data-major] .upd-card-cover {
+		grid-column: 2;
+		width: 100%;
+		height: auto;
+		min-height: 0;
+		aspect-ratio: 16 / 7;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.upd-card,
+	.upd-chip,
+	.upd-rail-link {
+		transition: none;
+	}
+}

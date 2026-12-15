@@ -3,8 +3,8 @@
 // and coloured user names / dimmed rows keep AA contrast in both themes.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import type { Theme } from "../fixtures";
-import { forceTheme } from "../fixtures";
+
+import { forceTheme, type Theme } from "../fixtures";
 import { openSession } from "./helpers";
 
 const THEMES: Theme[] = ["light", "dark"];
@@ -48,7 +48,7 @@ test("jackpot: hydrates without mismatches; slices carry one-string titles", asy
 		);
 	}
 	// The draw label never sits at a frozen 0:00 (it shows "Drawing…" instead).
-	await expect(page.getByText(/draw in 0:00/u)).toHaveCount(0);
+	await expect(page.getByText(/draw in 0:00/)).toHaveCount(0);
 	const titles = await page
 		.locator('svg[aria-label="Pot distribution"] title')
 		.evaluateAll((els) => els.map((el) => el.childNodes.length));

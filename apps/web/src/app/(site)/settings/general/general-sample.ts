@@ -7,9 +7,9 @@ import type { SettingsResponse } from "@/components/core/types";
 export const SAMPLE_SETTINGS: SettingsResponse = {
 	birthday: { day: 14, editableUntil: null, lockedUntil: null, month: 6 },
 	customization: {
-		boxed: false,
 		dark: 1,
 		darkSidebar: false,
+		fullWidth: false,
 		intensity: 50,
 		inverseNavbar: false,
 		navbar: "default",

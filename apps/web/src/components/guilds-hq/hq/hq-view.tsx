@@ -1,10 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { PageContainer } from "@/components/site/page-header";
-import type { GuildLinks } from "../guilds-nav";
-import { GuildsNav } from "../guilds-nav";
+import { type GuildLinks, GuildsNav } from "../guilds-nav";
 import { guildVars } from "../parts";
 import { RuleTiles } from "../rules-drawn/rule-tiles";
 import type { GuildHq, HqActions } from "../types";
@@ -22,12 +20,15 @@ import { HqPanels } from "./hq-panels";
  */
 export function HqView({
 	actions,
+	contractsSlot,
 	headerActions,
 	hq,
 	links,
 }: {
 	/** Picking and pinning contracts; absent, the HQ is read only. */
 	actions?: HqActions;
+	/** The guild's picked contracts (members), drawn under the banner. */
+	contractsSlot?: ReactNode;
 	/** Join, leave and staff buttons of the guild core, next to the tabs. */
 	headerActions?: ReactNode;
 	hq: GuildHq;
@@ -47,6 +48,7 @@ export function HqView({
 			</div>
 			<div className="space-y-8" style={guildVars(guild.color)}>
 				<HqHero hq={hq} nowMs={nowMs} />
+				{contractsSlot}
 				{contracts && week ? (
 					<ContractsSection
 						actions={actions}

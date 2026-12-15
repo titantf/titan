@@ -10,7 +10,7 @@ export const SIDE_DOT: Record<Side, string> = {
 	2: "bg-sky-500",
 };
 
-const WHITESPACE = /\s+/u;
+const WHITESPACE = /\s+/;
 
 export const initials = (name: string) =>
 	name

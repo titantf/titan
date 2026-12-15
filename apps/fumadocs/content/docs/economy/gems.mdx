@@ -1,6 +1,6 @@
 ---
 title: Gems exchange, wallets & EXP packs
-description: See your wallets, your wallet history and your profit, send credits, gems or items to a player, convert gems into credits or TF2 metal, and spend gems on EXP packs.
+description: See your wallets, your ledger and your profit, send credits, gems or items to a player, convert gems into credits, and spend gems on EXP packs.
 ---
 
 The <SiteLink href="/gems">Gems exchange</SiteLink> turns your gems into other currencies.
@@ -17,28 +17,42 @@ coins** and **daily tokens**. Each tile has:
 - the change over the **last 24 hours**, written with a plus or minus sign;
 - a small line of the balance over the last **30 days**, one point per day (UTC).
 
-## Wallet history
+## Ledger
 
-Every change to a wallet is recorded. The exchange shows the latest entries, and the
-<SiteLink href="/gems/history">wallet history</SiteLink> page lists all of them, newest
-first, in plain words: "Sold Skull Charm on the market", "Bought 2 EXP packs", "Trade
+Every change to your XP and your wallets is recorded. The exchange shows the latest
+entries, and the <SiteLink href="/gems/history">ledger</SiteLink> page lists all of them,
+newest first, in plain words: "Sold Skull Charm on the market", "Bought 2 EXP packs", "Trade
 with Halcyon", "Lottery ticket", "Daily reward".
 
 | Filter | Options |
 | --- | --- |
-| Currency | Credits, gems, lucky coins, daily tokens |
+| Currency | XP, credits, gems, lucky coins, daily tokens |
 | Kind | Market, Trades, Shop, Casino, Rewards, Exchange, Gifts, Staff, Other |
 | Dates | From a day, to a day (your local days) |
 
 **Download CSV** saves the entries that match your filters as a file you can open in a
 spreadsheet. One file holds the newest **5,000** entries; narrow the dates to get older
-ones. The file is built in your browser from your own history.
+ones. The file is built in your browser from your own history, with a link column.
 
-Only you can see your wallet history.
+An entry links to where it came from when that has a page: your order, trade, quest,
+contract, the item copy, the server of a match. Entries without such a page have no link.
+
+**Balance over time** above the list draws one currency per day (UTC) for the dates of
+your filters, or the last 30 days: the balance as a line, what came in and went out as
+bars under it. Move along it with the pointer, a finger or the arrow keys, or open
+**Show data** for the numbers as a table.
+
+**Items** at the top of the ledger page switches to your items: every copy you unboxed,
+bought, traded, sold, won, listed or used up, newest first, with its serial and who was
+on the other side. **+1** is a copy that came to you, **−1** one that left you. Credits and
+gems a trade or a sale moved stay in the currency rows, so nothing is counted twice. Filter
+the items by kind (Market, Trades, Shop, Casino, Rewards, Gifts, Staff, Other) and by date.
+
+Only you and staff can see your ledger.
 
 ## Profit
 
-The **Profit, last 7 days** panel adds up your wallet history:
+The **Profit, last 7 days** panel adds up your ledger:
 
 - **Net credits** and **net gems** of the last 7 days, and the difference to the 7 days
   before, with a plus or minus sign.
@@ -93,40 +107,16 @@ link to send to them. See [who can send you offers](/docs/economy/trading#who-ca
 | Exchange | Rate | Delivery |
 | --- | --- | --- |
 | Gems to credits | **1 gem = $0.30** credits | Instant, no fee |
-| Gems to TF2 Refined Metal | **1,000 gems = 1 Refined** | Steam trade offer, sent by staff |
 | TF2 Refined Metal to gems | **1 Refined = 900 gems** | Credited by staff after your trade |
-| Gems → credits | **1 gem = $0.30** credits | Instant |
-| Gems → TF2 Refined Metal | **1,000 gems = 1 Refined** | Steam trade offer |
-| TF2 Refined Metal → gems | **1 Refined = 900 gems** | After staff confirm your trade |
 
 <Callout type="info">
   After converting gems to credits, reconnect to your current server for the change to
   apply in-game.
 </Callout>
 
-## Withdrawing to TF2 metal
+Gems have no cash value and cannot be withdrawn or exchanged for TF2 items or money.
 
-<Steps>
-<Step>
-
-**Set your Steam trade offer URL** in your settings. You cannot place a withdraw order
-without it.
-
-</Step>
-<Step>
-
-**Place an order** on the **Withdraw metal** tab for a whole number of Refined Metal. Each
-Refined costs 1,000 gems (a 100 gem fee per Refined is included), and you can only order
-as much as is in stock. The gems are taken when the order is placed.
-
-</Step>
-<Step>
-
-**Accept the trade offer.** Staff process withdraw orders by hand and send the metal in a
-Steam trade offer.
-
-</Step>
-</Steps>
+## Orders
 
 Your orders are listed on the <SiteLink href="/orders">orders</SiteLink> page:
 
@@ -136,9 +126,7 @@ Your orders are listed on the <SiteLink href="/orders">orders</SiteLink> page:
 | Pending | Waiting to be processed by staff |
 | Delivered | Staff marked the order as delivered |
 | Failed | The order could not be delivered |
-| Refunded | The order was refunded; for a withdraw order your gems are returned |
-
-<Figure name="gems-to-metal-order" />
+| Refunded | The order was refunded; for an order paid with gems, your gems are returned |
 
 Items still not delivered after an order was marked **Delivered**? [Open a
 ticket](/docs/help#support-tickets) so we can investigate.
@@ -150,10 +138,6 @@ offer to the trade link shown there. Staff then credit the gems to your account 
 get an **Order Delivered** notification.
 
 ## Buying TF2 keys and metal
-| Pending | Waiting to be processed |
-| Delivered | The trade offer was sent |
-| Failed | The delivery failed. Staff deliver it again or refund it |
-| Refunded | The order was refunded and your gems are back |
 
 The **Keys & refined** tab sells TF2 keys and Refined Metal for real money by card. You
 need a Steam trade offer URL, and the price and stock are set by staff. Once you have

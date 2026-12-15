@@ -3,11 +3,10 @@
 import type { PlayerContractDetail } from "@hype/contracts/player-contracts";
 import { Badge } from "@hype/ui/components/badge";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import {
 	CancelJobButton,
 	ReportJobButton,
@@ -22,14 +21,14 @@ import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { apiGetOrNull } from "@/lib/api";
-import { formatCredits } from "@/lib/format";
 
 interface Props {
 	params: Promise<{ id: string }>;
 }
 
-const OBJECT_ID = /^[a-f0-9]{24}$/iu;
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
 async function load(id: string) {
 	return OBJECT_ID.test(id)
@@ -42,15 +41,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	return job
 		? {
 				description: job.description.slice(0, 200),
-				title: `${job.name} - Player Jobs`,
+				title: `${job.name} - Player jobs`,
 			}
-		: { title: "Player Jobs" };
+		: { title: "Player jobs" };
 }
 
 function Panel({ children, title }: { children: ReactNode; title: string }) {
 	return (
-		<section className="bg-card space-y-2 rounded-xl p-4">
-			<h2 className="text-sm font-semibold">{title}</h2>
+		<section className="space-y-2 rounded-xl bg-card p-4">
+			<h2 className="font-semibold text-sm">{title}</h2>
 			{children}
 		</section>
 	);
@@ -58,7 +57,7 @@ function Panel({ children, title }: { children: ReactNode; title: string }) {
 
 function Stat({ label, value }: { label: string; value: ReactNode }) {
 	return (
-		<div className="bg-muted/50 rounded-lg px-3 py-2">
+		<div className="rounded-lg bg-muted/50 px-3 py-2">
 			<p className="text-muted-foreground text-xs">{label}</p>
 			<p className="font-semibold">{value}</p>
 		</div>
@@ -72,7 +71,7 @@ export default async function PlayerJobPage({ params }: Props) {
 	}
 	return (
 		<PageContainer className="max-w-5xl">
-			<BackLink href="/workshop/contracts">Player Jobs</BackLink>
+			<BackLink href="/workshop/contracts">Player jobs</BackLink>
 			<PageHeader
 				actions={
 					<>
@@ -116,7 +115,7 @@ export default async function PlayerJobPage({ params }: Props) {
 						<ol className="space-y-1.5">
 							{job.tasks.map((t) => (
 								<li
-									className="bg-muted/50 rounded-md px-3 py-2 text-sm"
+									className="rounded-md bg-muted/50 px-3 py-2 text-sm"
 									key={t.name}
 								>
 									{taskSentence(t)}
@@ -142,10 +141,10 @@ export default async function PlayerJobPage({ params }: Props) {
 										className="flex justify-between gap-3"
 										key={`${c.steamId}-${c.paidAt}`}
 									>
-										<Link className="hover:underline" href={`/u/${c.steamId}`}>
+										<PlayerLink className="hover:underline" steamId={c.steamId}>
 											{c.name}
-										</Link>
-										<span className="text-muted-foreground inline-flex items-center gap-1">
+										</PlayerLink>
+										<span className="inline-flex items-center gap-1 text-muted-foreground">
 											<CreditsIcon className="size-3.5" />
 											{dollars(c.cents)} <RelativeTime date={c.paidAt} />
 										</span>
@@ -171,7 +170,7 @@ export default async function PlayerJobPage({ params }: Props) {
 									{runLimitLabel(job.runLimitHours)} and turn it in.
 								</p>
 							) : (
-								<ul className="text-muted-foreground space-y-1 text-sm">
+								<ul className="space-y-1 text-muted-foreground text-sm">
 									{job.eligibility.reasons.map((r) => (
 										<li key={r}>{r}</li>
 									))}
@@ -205,7 +204,7 @@ export default async function PlayerJobPage({ params }: Props) {
 										<dt className="text-muted-foreground">{label}</dt>
 										<dd className="inline-flex items-center gap-1 tabular-nums">
 											<CreditsIcon className="size-3.5" />
-											{formatCredits(cents)}
+											<Credits cents={cents} />
 										</dd>
 									</div>
 								))}

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="13 18.5 224 224" width="256" height="256">
+  <defs>
+    <linearGradient id="lt-paper" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#fff7e2"/>
+      <stop offset="1" stop-color="#e8d3a3"/>
+    </linearGradient>
+    <linearGradient id="lt-paper2" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#efe2c0"/>
+      <stop offset="1" stop-color="#cdb582"/>
+    </linearGradient>
+    <linearGradient id="lt-gold" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#fbe39a"/>
+      <stop offset="0.5" stop-color="#deaa45"/>
+      <stop offset="1" stop-color="#8f621e"/>
+    </linearGradient>
+    <radialGradient id="lt-green" cx="0.4" cy="0.35" r="0.8">
+      <stop offset="0" stop-color="#5f9a45"/>
+      <stop offset="1" stop-color="#2c5221"/>
+    </radialGradient>
+    <!-- a ticket: notched sides, punched holes along the stub line -->
+    <mask id="lt-cut">
+      <rect x="0" y="0" width="176" height="104" fill="#fff"/>
+      <circle cx="0" cy="52" r="11" fill="#000"/>
+      <circle cx="176" cy="52" r="11" fill="#000"/>
+      <g fill="#000">
+        <circle cx="128" cy="12" r="2.6"/><circle cx="128" cy="24" r="2.6"/>
+        <circle cx="128" cy="36" r="2.6"/><circle cx="128" cy="48" r="2.6"/>
+        <circle cx="128" cy="60" r="2.6"/><circle cx="128" cy="72" r="2.6"/>
+        <circle cx="128" cy="84" r="2.6"/><circle cx="128" cy="96" r="2.6"/>
+      </g>
+    </mask>
+  </defs>
+  <!-- back ticket -->
+  <g transform="translate(30 66) rotate(-16 88 52)">
+    <g mask="url(#lt-cut)">
+      <rect width="176" height="104" rx="8" fill="url(#lt-paper2)"/>
+      <rect x="132" width="44" height="104" fill="#4f7fae"/>
+      <rect x="132" width="44" height="6" fill="#fff" opacity="0.18"/>
+      <g fill="#2a241e" opacity="0.35">
+        <rect x="18" y="22" width="70" height="7" rx="3.5"/>
+        <rect x="18" y="38" width="52" height="5" rx="2.5"/>
+      </g>
+    </g>
+  </g>
+  <!-- front ticket -->
+  <g transform="translate(46 96) rotate(7 88 52)">
+    <rect x="3" y="6" width="176" height="104" rx="8" fill="#000" opacity="0.18" mask="url(#lt-cut)"/>
+    <g mask="url(#lt-cut)">
+      <rect width="176" height="104" rx="8" fill="url(#lt-paper)"/>
+      <rect x="132" width="44" height="104" fill="#c8433f"/>
+      <rect x="132" width="44" height="6" fill="#fff" opacity="0.2"/>
+      <rect x="8" y="8" width="116" height="88" rx="5" fill="none" stroke="#c8433f" stroke-width="2" opacity="0.55"/>
+      <!-- number rows -->
+      <g fill="#2a241e" opacity="0.72">
+        <circle cx="76" cy="30" r="7"/><circle cx="94" cy="30" r="7"/><circle cx="112" cy="30" r="7"/>
+        <circle cx="76" cy="50" r="7"/><circle cx="94" cy="50" r="7"/><circle cx="112" cy="50" r="7"/>
+      </g>
+      <g fill="#fff7e2">
+        <rect x="74" y="26" width="4" height="8" rx="1"/><rect x="92" y="26" width="4" height="8" rx="1"/><rect x="110" y="26" width="4" height="8" rx="1"/>
+        <rect x="74" y="46" width="4" height="8" rx="1"/><rect x="92" y="46" width="4" height="8" rx="1"/><rect x="110" y="46" width="4" height="8" rx="1"/>
+      </g>
+      <rect x="20" y="70" width="92" height="6" rx="3" fill="#2a241e" opacity="0.3"/>
+      <rect x="20" y="81" width="60" height="5" rx="2.5" fill="#2a241e" opacity="0.22"/>
+      <!-- stub stars -->
+      <g fill="#fff7e2" opacity="0.9">
+        <path d="M154 30 l3 6 6.5 1 -4.7 4.5 1.1 6.5 -5.9 -3.1 -5.9 3.1 1.1 -6.5 -4.7 -4.5 6.5 -1z"/>
+        <path d="M154 62 l3 6 6.5 1 -4.7 4.5 1.1 6.5 -5.9 -3.1 -5.9 3.1 1.1 -6.5 -4.7 -4.5 6.5 -1z"/>
+      </g>
+    </g>
+    <!-- lucky coin seal on the ticket -->
+    <g transform="translate(40 40)">
+      <circle r="27" fill="#000" opacity="0.18" cx="2" cy="3"/>
+      <circle r="27" fill="url(#lt-gold)"/>
+      <circle r="20.5" fill="url(#lt-green)"/>
+      <g fill="url(#lt-gold)">
+        <circle cx="0" cy="-7" r="6.2"/><circle cx="7" cy="0" r="6.2"/>
+        <circle cx="0" cy="7" r="6.2"/><circle cx="-7" cy="0" r="6.2"/>
+        <path d="M1 5 q4 9 9 12 l-2 2 q-6 -4 -9.5 -13z"/>
+      </g>
+      <path d="M-22 -12 a24 24 0 0 1 20 -13" stroke="#fff" stroke-opacity="0.5" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

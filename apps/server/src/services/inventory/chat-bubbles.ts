@@ -13,8 +13,8 @@ import { composeEffectFunction } from "@hype/contracts/item-effect-functions";
 import { ItemClaimModel, StoreItemModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
-import type { Owner } from "./items";
-import { grantItems } from "./items";
+
+import { grantItems, type Owner } from "./items";
 
 export interface StarterBubble {
 	free?: boolean;

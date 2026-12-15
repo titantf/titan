@@ -6,7 +6,9 @@
 @layer components {
 	.bp-hero,
 	.bp-track,
-	.bp-tierup {
+	.bp-tierup,
+	.bpc-pass,
+	.bpc-posters {
 		--bp-accent: var(--season-color, oklch(0.831 0.139 72));
 		--bp-on-accent: #121009;
 		--bp-paper: #fffaf0;
@@ -14,7 +16,7 @@
 		--bp-ink: #221d16;
 		--bp-accent-ink: color-mix(in oklab, var(--bp-accent) 52%, #000);
 	}
-	.dark :is(.bp-hero, .bp-track, .bp-tierup) {
+	.dark :is(.bp-hero, .bp-track, .bp-tierup, .bpc-pass, .bpc-posters) {
 		--bp-paper: #2c2931;
 		--bp-paper-dim: #232027;
 		--bp-ink: #f1ebdf;
@@ -109,10 +111,8 @@
 		color: transparent;
 		-webkit-text-fill-color: transparent;
 		-webkit-background-clip: text;
-		/* biome-ignore lint/suspicious/useBaseline: the -webkit- spelling above covers the rest */
 		background-clip: text;
 		-webkit-box-decoration-break: clone;
-		/* biome-ignore lint/suspicious/useBaseline: the -webkit- spelling above covers the rest */
 		box-decoration-break: clone;
 	}
 	.bp-hero-meta {
@@ -172,16 +172,16 @@
 	@keyframes bp-stamp {
 		0% {
 			opacity: 0;
-			rotate: -16deg;
 			scale: 2.2;
+			rotate: -16deg;
 		}
 		55% {
 			opacity: 1;
 			scale: 0.92;
 		}
 		100% {
-			rotate: -5deg;
 			scale: 1;
+			rotate: -5deg;
 		}
 	}
 
@@ -220,19 +220,19 @@
 			radial-gradient(circle 9px at 100% 50%, #0000 8.5px, #000 9px) right / 51%
 			100% no-repeat;
 	}
-	.bp-buy:focus-visible {
-		outline: 3px solid #fff;
-		outline-offset: 3px;
-	}
-	.bp-buy:disabled {
-		cursor: default;
-	}
 	.bp-buy:hover:not(:disabled) {
 		filter: brightness(1.07);
 		translate: 0 -2px;
 	}
 	.bp-buy:active:not(:disabled) {
 		translate: 0 1px;
+	}
+	.bp-buy:focus-visible {
+		outline: 3px solid #fff;
+		outline-offset: 3px;
+	}
+	.bp-buy:disabled {
+		cursor: default;
 	}
 	.bp-buy[aria-busy] {
 		filter: saturate(0.6);

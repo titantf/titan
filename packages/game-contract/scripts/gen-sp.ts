@@ -3,8 +3,8 @@
 // tuning with its stocks) from the contract catalogue. `--check` fails when the committed files drift.
 //   bun run game:gen-sp            (root script)
 import { join } from "node:path";
-import type { Domain } from "../src";
-import { catalogue } from "../src";
+
+import { catalogue, type Domain } from "../src";
 import { DOMAINS, emit, finish, SP_EVENTS_DIR } from "./shared";
 
 const HEADER =
@@ -13,8 +13,8 @@ const HEADER =
 /** `players.discordInvited` → `PLAYERS_DISCORD_INVITED`. */
 export function spConstName(value: string): string {
 	return value
-		.replace(/(?<before>[a-z0-9])(?<upper>[A-Z])/gu, "$1_$2")
-		.replace(/[^A-Za-z0-9]+/gu, "_")
+		.replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+		.replace(/[^A-Za-z0-9]+/g, "_")
 		.toUpperCase();
 }
 

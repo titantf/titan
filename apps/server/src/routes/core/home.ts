@@ -5,8 +5,12 @@
 import { hasRole } from "@hype/auth";
 import { verifyBanToken } from "@hype/auth/lib/ban-token";
 import type { HomeResponse } from "@hype/contracts/core";
-import type { mongoose } from "@hype/db";
-import { ActivityModel, ProfileModel, UserModel } from "@hype/db";
+import {
+	ActivityModel,
+	type mongoose,
+	ProfileModel,
+	UserModel,
+} from "@hype/db";
 import {
 	cursorFilter,
 	cursorPage,
@@ -16,8 +20,8 @@ import { isSteamId64 } from "@hype/db/lib/steamid";
 import { Hono } from "hono";
 import { z } from "zod";
 import { ENV } from "../../env.server";
-import type { AppEnv } from "../../lib/http";
 import {
+	type AppEnv,
 	currentProfile,
 	currentUser,
 	HttpError,
@@ -55,7 +59,7 @@ import {
 import { homeTitles } from "../../services/titles/page";
 
 const DAY = 86_400_000;
-const NUMERIC_STATUS_RE = /^[0-9]+$/u;
+const NUMERIC_STATUS_RE = /^[0-9]+$/;
 /** load_home.php windows: 24 h, 7 d and one month (2,629,746 s). */
 const WINDOWS = { day: DAY, month: 2_629_746_000, week: 7 * DAY } as const;
 
@@ -344,7 +348,7 @@ export const homeRoutes = new Hono<AppEnv>()
 				message: z
 					.string()
 					.max(MAX_TEXT * 2)
-					.transform((s) => cleanText(s.replace(/\r/gu, ""), MAX_TEXT))
+					.transform((s) => cleanText(s.replace(/\r/g, ""), MAX_TEXT))
 					.pipe(
 						z.string().min(20, "Tell us why the ban is wrong").max(MAX_TEXT)
 					),

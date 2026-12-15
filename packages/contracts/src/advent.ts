@@ -37,8 +37,8 @@ export {
 	adventMinutes,
 } from "./advent-rules";
 
-const objectIdString = z.string().regex(/^[a-f0-9]{24}$/iu, "Invalid id");
-const utcDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/u, "Use YYYY-MM-DD");
+const objectIdString = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
+const utcDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 
 /* ------------------------------ stored reward ------------------------------ */
 
@@ -67,6 +67,11 @@ export const adventRewardPartSchema = z.discriminatedUnion("kind", [
 		/** Id in the flair catalogue (`@hype/contracts/flair-catalog`). */
 		flairId: z.string().min(1).max(64),
 		kind: z.literal("flair"),
+	}),
+	z.object({
+		/** Months of Titan Plus (31 days each), added to any time left. */
+		amount: z.number().int().min(1).max(ADVENT_REWARD_CAPS.plusMonths),
+		kind: z.literal("plus"),
 	}),
 ]);
 export type AdventRewardPart = z.infer<typeof adventRewardPartSchema>;
@@ -104,6 +109,8 @@ export const adventRewardViewSchema = z.discriminatedUnion("kind", [
 		name: z.string(),
 		quality: z.string(),
 	}),
+	/** Months of Titan Plus. */
+	z.object({ amount: z.number(), kind: z.literal("plus") }),
 ]);
 export type AdventRewardView = z.infer<typeof adventRewardViewSchema>;
 
@@ -152,6 +159,11 @@ export const adventCalendarSchema = z.object({
 			open: z.boolean(),
 		})
 		.nullable(),
+	/**
+	 * Months of Titan Plus in the last door (0: none), so the page can say so
+	 * before that door opens.
+	 */
+	lastDoorPlusMonths: z.number(),
 	/** True when a keepsake is set for opening every door through the last. */
 	streakKeepsake: z.boolean(),
 	/** Door number whose day is today (UTC), or null. */

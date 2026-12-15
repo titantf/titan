@@ -7,7 +7,6 @@
  * never more than twice the screen's pixel density.
  */
 
-import type { Vector3 } from "three";
 import {
 	Clock,
 	DirectionalLight,
@@ -16,6 +15,7 @@ import {
 	PerspectiveCamera,
 	Scene,
 	SRGBColorSpace,
+	type Vector3,
 	WebGLRenderer,
 } from "three";
 import { buildSafe, FLOOR_Y } from "./model";

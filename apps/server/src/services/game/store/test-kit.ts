@@ -1,9 +1,16 @@
 // Shared fixtures of the store domain suites (store.test.ts, cheat-codes.test.ts):
 // players, the seeded catalogue, inventory rows and one-result lookups.
-import type { mongoose } from "@hype/db";
-import { InventoryItemModel, ProfileModel, StoreItemModel } from "@hype/db";
-import type { EventResult } from "@hype/game-contract";
-import { BASKET_OF_EGGS_IDS, STACK_OF_CHESTS_TABLE } from "@hype/game-contract";
+import {
+	InventoryItemModel,
+	type mongoose,
+	ProfileModel,
+	StoreItemModel,
+} from "@hype/db";
+import {
+	BASKET_OF_EGGS_IDS,
+	type EventResult,
+	STACK_OF_CHESTS_TABLE,
+} from "@hype/game-contract";
 
 import { grantItems } from "../../inventory/testing";
 import { clearGameDb } from "../testing/setup";
@@ -119,7 +126,7 @@ export async function seedCatalog() {
 		{
 			function: "Item_BackpackExpander",
 			legacyId: EXPANDER,
-			name: "Backpack Expander",
+			name: "Shelf Expander",
 			quality: "Epic",
 		},
 		{

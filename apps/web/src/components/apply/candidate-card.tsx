@@ -7,11 +7,11 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { PersonAvatar } from "@/components/support/person-chip";
-
+import { formatNumber, formatNumberFull } from "@/lib/format";
 import { ROLES } from "./staff-roles";
 import { SupportActions } from "./support-actions";
 
-const COLOR = /^[0-9a-f]{3,8}$/iu;
+const COLOR = /^[0-9a-f]{3,8}$/i;
 const DAY = 86_400_000;
 
 export const roleOf = (position: CandidateSummary["position"]) =>
@@ -33,8 +33,8 @@ const YEAR = new Intl.DateTimeFormat("en-GB", {
 
 export function candidateFacts(c: CandidateSummary): string[] {
 	return [
-		`Level ${c.person.level}`,
-		`${c.hours.toLocaleString("en-US")} h played`,
+		`Level ${formatNumberFull(c.person.level)}`,
+		`${formatNumber(c.hours)} h played`,
 		...(c.memberSince
 			? [`Joined ${YEAR.format(new Date(c.memberSince))}`]
 			: []),
@@ -59,7 +59,7 @@ export function SupportMeter({
 				<span className="flex items-baseline gap-1.5">
 					<span
 						className={cn(
-							"font-display leading-none font-extrabold tabular-nums",
+							"font-display font-extrabold tabular-nums leading-none",
 							large ? "text-5xl" : "text-3xl"
 						)}
 					>
@@ -70,11 +70,11 @@ export function SupportMeter({
 						{large ? candidate.person.name : "them"}
 					</span>
 				</span>
-				<span className="text-muted-foreground shrink-0 text-xs">
+				<span className="shrink-0 text-muted-foreground text-xs">
 					{closesLabel(candidate)}
 				</span>
 			</div>
-			<div className="bg-tint-strong h-2 overflow-hidden rounded-full">
+			<div className="h-2 overflow-hidden rounded-full bg-tint-strong">
 				<div
 					className={cn("h-full rounded-full", role?.tone.fill)}
 					style={{ width: `${share}%` }}
@@ -93,7 +93,7 @@ export function PositionChip({
 	return (
 		<span
 			className={cn(
-				"font-display inline-flex rounded-full px-2 py-0.5 text-[11px] font-extrabold tracking-wide uppercase",
+				"inline-flex rounded-full px-2 py-0.5 font-display font-extrabold text-[11px] uppercase tracking-wide",
 				role?.tone.fill
 			)}
 		>
@@ -119,10 +119,10 @@ export function CandidateCard({
 		? `#${c.person.nameColor}`
 		: undefined;
 	return (
-		<article className="bg-card flex flex-col gap-4 overflow-hidden rounded-2xl">
+		<article className="flex flex-col gap-4 overflow-hidden rounded-2xl bg-card">
 			<Link
 				className={cn(
-					"hover:bg-tint flex items-center gap-3 p-4 pb-3 transition-colors",
+					"flex items-center gap-3 p-4 pb-3 transition-colors hover:bg-tint",
 					role?.tone.soft
 				)}
 				href={href}
@@ -131,12 +131,12 @@ export function CandidateCard({
 				<div className="min-w-0 space-y-1">
 					<PositionChip position={c.position} />
 					<p
-						className="font-display truncate text-xl leading-none font-extrabold uppercase"
+						className="truncate font-display font-extrabold text-xl uppercase leading-none"
 						style={{ color }}
 					>
 						{c.person.name}
 					</p>
-					<p className="text-muted-foreground truncate text-xs">
+					<p className="truncate text-muted-foreground text-xs">
 						{candidateFacts(c).join(" · ")}
 					</p>
 				</div>
@@ -158,7 +158,7 @@ export function CandidateCard({
 						vote={c.viewerVote}
 					/>
 					<Link
-						className="text-muted-foreground hover:text-foreground text-sm"
+						className="text-muted-foreground text-sm hover:text-foreground"
 						href={href}
 					>
 						Read more

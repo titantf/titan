@@ -4,7 +4,7 @@ import type { StaffContentRow } from "@hype/contracts/staff-content";
 import { Button } from "@hype/ui/components/button";
 import { RotateCcwIcon, Trash2Icon } from "lucide-react";
 
-import { formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
 
 import {
 	DetailSheet,
@@ -37,10 +37,10 @@ function Body({ row }: { row: StaffContentRow }) {
 				{row.system ? <StatusPill tone="accent">Site post</StatusPill> : null}
 			</div>
 			{row.state === "visible" ? null : (
-				<div className="bg-tint rounded-lg p-3">
+				<div className="rounded-lg bg-tint p-3">
 					<p className="font-medium tabular-nums">{removal}</p>
 					{row.state === "removedByStaff" ? (
-						<p className="text-muted-foreground mt-1 break-words whitespace-pre-wrap">
+						<p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">
 							Reason: {row.removalReason ?? "None given"}
 						</p>
 					) : null}
@@ -79,13 +79,15 @@ function Body({ row }: { row: StaffContentRow }) {
 				) : null}
 				{row.kind === "wall" ? null : (
 					<Fact label="Likes">
-						<span className="tabular-nums">{formatNumber(row.likeCount)}</span>
+						<span className="tabular-nums">
+							<Num value={row.likeCount} />
+						</span>
 					</Fact>
 				)}
 				{row.kind === "post" ? (
 					<Fact label="Comments">
 						<span className="tabular-nums">
-							{formatNumber(row.commentCount)}
+							<Num value={row.commentCount} />
 						</span>
 					</Fact>
 				) : null}

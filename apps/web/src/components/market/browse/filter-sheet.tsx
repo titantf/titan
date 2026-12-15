@@ -13,8 +13,7 @@ import {
 import { countLabel } from "@/lib/format";
 
 import { isFiltered } from "./filters";
-import type { FilterControlsProps } from "./market-filters";
-import { FilterControls } from "./market-filters";
+import { FilterControls, type FilterControlsProps } from "./market-filters";
 
 /**
  * The filters in a sheet from the bottom of a phone. A chunk of its own:

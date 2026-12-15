@@ -10,7 +10,7 @@ const light = css.slice(css.indexOf(":root"), css.indexOf(".dark {"));
 
 function token(name: string): [number, number, number] {
 	const match = light.match(
-		new RegExp(`--${name}:\\s*oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\)`, "u")
+		new RegExp(`--${name}:\\s*oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\)`)
 	);
 	if (!match) {
 		throw new Error(`--${name} not found`);
@@ -71,7 +71,7 @@ const dark = css.slice(css.indexOf(".dark {"), css.indexOf("@theme inline"));
 
 function tokenIn(block: string, name: string): [number, number, number] {
 	const match = block.match(
-		new RegExp(`--${name}:\\s*oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\)`, "u")
+		new RegExp(`--${name}:\\s*oklch\\(([\\d.]+) ([\\d.]+) ([\\d.]+)\\)`)
 	);
 	if (!match) {
 		throw new Error(`--${name} not found`);
@@ -229,4 +229,155 @@ describe("light muted text on the fill surfaces", () => {
 			expect(ratio(ink, surface)).toBeGreaterThanOrEqual(4.5);
 		});
 	}
+});
+
+// Classic Titan (`.dark[data-depth="classic"]`, classic.css): the old site's
+// blue slate. Its surfaces are lighter than dim ones, so body, secondary,
+// accent and state text and the focus rings are checked on each of them.
+const classicCss = readFileSync(
+	new URL("./classic.css", import.meta.url),
+	"utf8"
+);
+
+function classicBlock(selector: string): string | null {
+	const start = classicCss.indexOf(`${selector} {`);
+	return start < 0
+		? null
+		: classicCss.slice(start, classicCss.indexOf("}", start));
+}
+
+const classicMain = classicBlock('.dark[data-depth="classic"]');
+const classicDefault = classicBlock(
+	'.dark[data-depth="classic"]:not([data-accent])'
+);
+if (!(classicMain && classicDefault)) {
+	throw new Error("the Classic Titan blocks are missing from classic.css");
+}
+
+/** A classic token: the classic block's value where it sets one, else the dark one. */
+function classicToken(name: string): [number, number, number] {
+	return classicMain?.includes(`--${name}:`)
+		? tokenIn(classicMain, name)
+		: tokenIn(dark, name);
+}
+
+/** `color` at `alpha` over `surface`, as the browser blends (sRGB space). */
+const over = (color: number[], alpha: number, surface: number[]) =>
+	surface.map((x, i) =>
+		decode(alpha * encode(color[i] ?? 0) + (1 - alpha) * encode(x))
+	);
+
+/** The dark theme's see-through `--tint` / `--tint-strong`: oklch(1 0.03 245). */
+const TINT_INK = toLinear([1, 0.03, 245]);
+
+describe("classic text", () => {
+	const surfaces: [string, number[]][] = [
+		...["background", "card", "popover", "muted", "accent"].map(
+			(name) => [name, toLinear(classicToken(name))] as [string, number[]]
+		),
+		[
+			"a hovered tint (12%) in a popover",
+			over(TINT_INK, 0.12, toLinear(classicToken("popover"))),
+		],
+	];
+	for (const text of ["foreground", "muted-foreground"]) {
+		for (const [name, surface] of surfaces) {
+			test(`--${text} vs classic ${name} ≥ 4.5:1`, () => {
+				expect(
+					ratio(toLinear(classicToken(text)), surface)
+				).toBeGreaterThanOrEqual(4.5);
+			});
+		}
+	}
+	for (const [text, surface] of [
+		["primary-foreground", "primary"],
+		["sidebar-foreground", "sidebar"],
+		["sidebar-accent-foreground", "sidebar-accent"],
+	] as const) {
+		test(`--${text} vs classic --${surface} ≥ 4.5:1`, () => {
+			expect(
+				ratio(toLinear(classicToken(text)), toLinear(classicToken(surface)))
+			).toBeGreaterThanOrEqual(4.5);
+		});
+	}
+});
+
+// Text on its own tint: /10 everywhere, /20 where the app uses it (dark
+// destructive buttons, badges and pills on the page or a card, and the
+// destructive menu item's focus inside a popover).
+describe("classic state colours", () => {
+	for (const name of ["destructive", "success", "warning"]) {
+		const color = toLinear(classicToken(name));
+		for (const surface of ["background", "card", "popover"]) {
+			const base = toLinear(classicToken(surface));
+			const strong = surface !== "popover" || name === "destructive";
+			test(`--${name} text vs classic --${surface} and its tints ≥ 4.5:1`, () => {
+				expect(ratio(color, base)).toBeGreaterThanOrEqual(4.5);
+				expect(ratio(color, over(color, 0.1, base))).toBeGreaterThanOrEqual(
+					4.5
+				);
+				if (strong) {
+					expect(ratio(color, over(color, 0.2, base))).toBeGreaterThanOrEqual(
+						4.5
+					);
+				}
+			});
+		}
+	}
+});
+
+describe("classic accent colours", () => {
+	for (const accent of ACCENT_IDS) {
+		const block =
+			accent === "titan"
+				? classicDefault
+				: (classicBlock(
+						`.dark[data-depth="classic"][data-accent="${accent}"]`
+					) ?? teamBlock(`.dark[data-accent="${accent}"]`));
+		if (accent === "titan") {
+			test("titan classic: ink on the old link blue ≥ 4.5:1", () => {
+				expect(
+					ratio(
+						toLinear(tokenIn(classicDefault, "brand-foreground")),
+						toLinear(tokenIn(classicDefault, "brand"))
+					)
+				).toBeGreaterThanOrEqual(4.5);
+			});
+		}
+		for (const surface of ["background", "card", "popover", "muted"]) {
+			test(`${accent} classic: --brand-text vs --${surface} ≥ 4.5:1`, () => {
+				expect(
+					ratio(
+						toLinear(tokenIn(block, "brand-text")),
+						toLinear(classicToken(surface))
+					)
+				).toBeGreaterThanOrEqual(4.5);
+			});
+		}
+		for (const [ring, surface] of [
+			["ring", "background"],
+			["ring", "card"],
+			["ring", "popover"],
+			["sidebar-ring", "sidebar"],
+		] as const) {
+			test(`${accent} classic: --${ring} vs --${surface} ≥ 3:1`, () => {
+				expect(
+					ratio(toLinear(tokenIn(block, ring)), toLinear(classicToken(surface)))
+				).toBeGreaterThanOrEqual(3);
+			});
+		}
+	}
+
+	test("chart colours 1 to 5 vs classic --popover ≥ 3:1", () => {
+		const popover = toLinear(classicToken("popover"));
+		for (const chart of ["chart-1", "chart-2", "chart-3", "chart-4"]) {
+			const source = chart === "chart-1" ? classicDefault : dark;
+			expect(
+				ratio(toLinear(tokenIn(source, chart)), popover)
+			).toBeGreaterThanOrEqual(3);
+		}
+		expect(
+			ratio(toLinear(classicToken("chart-5")), popover)
+		).toBeGreaterThanOrEqual(3);
+	});
 });

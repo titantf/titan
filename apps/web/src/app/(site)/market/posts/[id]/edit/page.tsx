@@ -33,7 +33,7 @@ function NotEditable({
 	href: Route;
 }) {
 	return (
-		<Empty className="bg-card rounded-xl">
+		<Empty className="rounded-xl bg-card">
 			<EmptyHeader>
 				<EmptyTitle>{title}</EmptyTitle>
 				<EmptyDescription>{text}</EmptyDescription>

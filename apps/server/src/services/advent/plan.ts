@@ -12,7 +12,7 @@
 //        (services/game/economy/levelup.ts CHEST_ITEM_IDS)
 //
 // There is no "Christmas crate" item in the catalogue, so door 25 holds the
-// best chest that exists: the Legendary chest.
+// best chest that exists: the Legendary chest, and one month of Titan Plus.
 //
 // Shape of the month: small credits on most days, gems or lucky coins twice a
 // week, something better on Sundays (6, 13, 20 December 2026), on St Nicholas
@@ -21,16 +21,15 @@
 // Per player who opens every door, with every item in the catalogue:
 //   315.00 credits (31 500 cents), 110 gems, 80 lucky coins,
 //   1 Stuffed Stocking, 1 Festive Gift, 1 Uncommon chest, 2 Rare chests,
-//   2 Epic chests, 1 Legendary chest.
+//   2 Epic chests, 1 Legendary chest, 1 month of Titan Plus.
 // If every item were missing the doors would pay 560.00 credits instead
 // (the test suite pins both totals).
-import type { mongoose } from "@hype/db";
-import { StoreItemModel } from "@hype/db";
+import { type mongoose, StoreItemModel } from "@hype/db";
 
 import type { ItemRef, PartLike } from "./rules";
 
 type PlanPart =
-	| { amount: number; kind: "credits" | "gems" | "luckycoins" }
+	| { amount: number; kind: "credits" | "gems" | "luckycoins" | "plus" }
 	| { kind: "item"; legacyId: number; orCents: number; quantity: number };
 
 interface PlanDoor {
@@ -45,6 +44,8 @@ const credits = (whole: number): PlanPart => ({
 });
 const gems = (amount: number): PlanPart => ({ amount, kind: "gems" });
 const lucky = (amount: number): PlanPart => ({ amount, kind: "luckycoins" });
+/** Months of Titan Plus. */
+const plus = (months: number): PlanPart => ({ amount: months, kind: "plus" });
 const item = (legacyId: number, orCredits: number): PlanPart => ({
 	kind: "item",
 	legacyId,
@@ -103,7 +104,8 @@ export const ADVENT_DEFAULT_PLAN: readonly PlanDoor[] = [
 		"Merry Christmas from Titan.",
 		item(LEGENDARY_CHEST, 60),
 		credits(100),
-		gems(50)
+		gems(50),
+		plus(1)
 	),
 ];
 
@@ -185,11 +187,20 @@ export function planTotals(rewards: readonly PartLike[][]): {
 	gems: number;
 	items: number;
 	luckycoins: number;
+	plusMonths: number;
 } {
-	const totals = { credits: 0, gems: 0, items: 0, luckycoins: 0 };
+	const totals = {
+		credits: 0,
+		gems: 0,
+		items: 0,
+		luckycoins: 0,
+		plusMonths: 0,
+	};
 	for (const part of rewards.flat()) {
 		if (part.kind === "item") {
 			totals.items += part.quantity ?? 0;
+		} else if (part.kind === "plus") {
+			totals.plusMonths += part.amount ?? 0;
 		} else if (
 			part.kind === "credits" ||
 			part.kind === "gems" ||

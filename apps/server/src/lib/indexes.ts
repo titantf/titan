@@ -1,6 +1,9 @@
 import { mongoose } from "@hype/db";
-import type { IndexIssue } from "@hype/db/lib/indexes";
-import { ensureIndexes, findMissingUniqueIndexes } from "@hype/db/lib/indexes";
+import {
+	ensureIndexes,
+	findMissingUniqueIndexes,
+	type IndexIssue,
+} from "@hype/db/lib/indexes";
 
 import { log } from "evlog";
 

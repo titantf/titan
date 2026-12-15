@@ -2,10 +2,9 @@
 // Every play pays something: there is no losing result, nothing is staked
 // and nothing here can be bought. The target is about 25 to 35 gems a coin.
 import { plainText } from "@hype/contracts/colour-codes";
-
+import { formatNumber } from "@/lib/format";
 import type { GameId, Reward, RewardItem } from "../types";
-import type { Rng } from "./rng";
-import { oneIn, randInt } from "./rng";
+import { oneIn, type Rng, randInt } from "./rng";
 
 export interface RewardTier {
 	/** Smallest and largest gem payout, both included. */
@@ -120,7 +119,7 @@ export const describeRewards = (rewards: readonly Reward[]): string =>
 				return plainText(reward.item.name);
 			}
 			return reward.kind === "gems"
-				? `${reward.amount} ${reward.amount === 1 ? "gem" : "gems"}`
-				: `${reward.amount} XP`;
+				? `${formatNumber(reward.amount)} ${reward.amount === 1 ? "gem" : "gems"}`
+				: `${formatNumber(reward.amount)} XP`;
 		})
 		.join(", ");

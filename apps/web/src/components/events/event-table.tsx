@@ -21,11 +21,11 @@ import { useQuery } from "@tanstack/react-query";
 import { PencilIcon, RepeatIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { Num } from "@/components/core/num";
 import { Pager } from "@/components/core/pager";
 import { QueryState } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
-
 import { RsvpIcon } from "./event-card";
 import { HostAvatar } from "./host-avatar";
 import type { EventItem, EventPage } from "./types";
@@ -122,25 +122,25 @@ export function EventTable({
 										{e.recurring ? (
 											<RepeatIcon
 												aria-label="Recurring"
-												className="text-muted-foreground size-3.5 shrink-0"
+												className="size-3.5 shrink-0 text-muted-foreground"
 											/>
 										) : null}
 										{showRsvp ? <RsvpIcon response={e.myRsvp} /> : null}
 										<StatusBadge event={e} />
 									</div>
 								</TableCell>
-								<TableCell className="text-muted-foreground text-xs whitespace-nowrap">
+								<TableCell className="whitespace-nowrap text-muted-foreground text-xs">
 									{formatDateTime(e.startAt)} →{" "}
 									{e.endAt ? formatDateTime(e.endAt) : "-"}
 								</TableCell>
 								<TableCell
-									className="text-muted-foreground text-xs whitespace-nowrap"
+									className="whitespace-nowrap text-muted-foreground text-xs"
 									title={formatDateTime(e.createdAt)}
 								>
 									<RelativeTime date={e.createdAt} />
 								</TableCell>
 								<TableCell className="text-right tabular-nums">
-									{e.views}
+									<Num value={e.views} />
 								</TableCell>
 								<TableCell>
 									<div className="flex flex-wrap gap-1">

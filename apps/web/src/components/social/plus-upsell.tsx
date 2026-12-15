@@ -1,32 +1,50 @@
 "use client";
 
+import { PLUS_SUPPORT } from "@hype/contracts/plus-support";
 import Link from "next/link";
 
-import { useMe } from "@/hooks/use-me";
+import { usePlusActive } from "@/components/site/plus-support-line";
 
-/** Titan+ block shown to signed-in users without an active Titan+ (legacy home.php). */
+/**
+ * Titan+ block in the home rail (legacy home.php): titan.tf runs on Titan+
+ * subscriptions, not donations (packages/contracts plus-support.ts).
+ * Subscribers see a short thank-you instead.
+ */
 export function PlusUpsell() {
-	const me = useMe();
-	const plusUntil = me.data?.profile?.plusUntil;
-	const isPlus =
-		typeof plusUntil === "string" && new Date(plusUntil).getTime() > Date.now();
-	if (!me.data || isPlus) {
+	const active = usePlusActive();
+	if (active === undefined) {
 		return null;
 	}
+	if (active) {
+		return (
+			<section
+				className="rounded-2xl bg-brand/10 p-4 text-sm"
+				data-plus-support="thanks"
+			>
+				<h2 className="font-black font-display text-[20px] uppercase leading-none">
+					Titan+
+				</h2>
+				<p className="mt-2 font-medium">{PLUS_SUPPORT.thanks}</p>
+			</section>
+		);
+	}
 	return (
-		<section className="bg-brand text-brand-foreground rounded-2xl p-4">
-			<h2 className="font-display text-[28px] leading-none font-black uppercase">
+		<section
+			className="rounded-2xl bg-brand p-4 text-brand-foreground"
+			data-plus-support="upsell"
+		>
+			<h2 className="font-black font-display text-[28px] uppercase leading-none">
 				Titan+
 			</h2>
-			<p className="mt-2 text-sm font-medium">
-				Support the servers and unlock cosmetic perks in game and on the
-				website, including a profile badge.
+			<p className="mt-2 font-medium text-sm">
+				{PLUS_SUPPORT.lead} Subscribers also get cosmetic perks in game and on
+				the website.
 			</p>
 			<Link
-				className="bg-brand-foreground text-brand focus-visible:ring-brand-foreground focus-visible:ring-offset-brand mt-3 inline-flex h-9 items-center rounded-full px-4 text-sm font-bold transition-opacity outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-offset-2"
-				href="/plus"
+				className="mt-3 inline-flex h-9 items-center rounded-full bg-brand-foreground px-4 font-bold text-brand text-sm outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-brand-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-brand"
+				href={PLUS_SUPPORT.href}
 			>
-				Get Titan+
+				{PLUS_SUPPORT.cta}
 			</Link>
 		</section>
 	);

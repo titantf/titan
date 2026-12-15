@@ -1,8 +1,7 @@
 // UX sweep regressions (r4/ux): command palette, landmarks + skip link,
 // phone-width wallet, dailies, activity copy, tab strips, inline form
 // validation, coinflip lobby and server header semantics.
-import type { Browser, Page } from "@playwright/test";
-import { expect, test } from "@playwright/test";
+import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import { BASE_URL, storageStateFor } from "../env";
 import { routeDemoCdn } from "../fixtures";
@@ -42,12 +41,12 @@ test("command palette opens by click and by Control+K without hitting the error 
 	await page.goto("/forum");
 	await settle(page);
 
-	await page.getByRole("button", { name: /^Search/u }).click();
-	const input = page.getByPlaceholder(/Search pages/u);
+	await page.getByRole("button", { name: /^Search/ }).click();
+	const input = page.getByPlaceholder(/Search pages/);
 	await expect(input).toBeVisible();
 	await input.fill("dailies");
 	await expect(
-		page.getByRole("option", { name: /Dailies/iu }).first()
+		page.getByRole("option", { name: /Dailies/i }).first()
 	).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(input).toBeHidden();
@@ -55,7 +54,7 @@ test("command palette opens by click and by Control+K without hitting the error 
 	await page.keyboard.press("Control+k");
 	await expect(input).toBeVisible();
 	await input.fill("zzz-nothing");
-	await expect(page.getByRole("option", { name: /Search for/u })).toBeVisible();
+	await expect(page.getByRole("option", { name: /Search for/ })).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(input).toBeHidden();
 
@@ -104,7 +103,7 @@ test("wallet: labelled balances on desktop, in the account sheet at phone width"
 	const wallet = desktop.page.getByTestId("balances");
 	for (const label of ["Credits", "Gems", "Lucky coins"]) {
 		const button = wallet.getByRole("button", {
-			name: new RegExp(`^${label}: `, "u"),
+			name: new RegExp(`^${label}: `),
 		});
 		await expect(button).toHaveCount(1);
 	}
@@ -143,7 +142,7 @@ test("dailies: Claim only on manual tasks; weekly rows say In progress / Collect
 	expect(
 		await page.getByRole("button", { name: "Claim" }).count()
 	).toBeLessThanOrEqual(1);
-	await expect(page.getByText(/^Open$/u)).toHaveCount(0);
+	await expect(page.getByText(/^Open$/)).toHaveCount(0);
 	await context.close();
 });
 
@@ -151,10 +150,9 @@ test("home activity never shows internal type keys", async ({ page }) => {
 	await routeDemoCdn(page);
 	await page.goto("/");
 	await settle(page);
-	// biome-ignore lint/performance/useDomNodeTextContent: innerText is meant: only text the page actually renders counts
 	const text = await page.locator("main").innerText();
 	expect(text).not.toMatch(
-		/Events daily raid|Challenges community (?:started|completed)|Casino (?:safe|lottery|giveaway) /u
+		/Events daily raid|Challenges community (started|completed)|Casino (safe|lottery|giveaway) /
 	);
 });
 
@@ -216,7 +214,7 @@ test("forms explain an empty submission inline (aria-invalid, focus, enabled sub
 
 	await page.goto("/lfg/new");
 	await settle(page);
-	await page.getByRole("button", { name: /Create party/u }).click();
+	await page.getByRole("button", { name: /Create party/ }).click();
 	await expect(page.locator("#party-title")).toHaveAttribute(
 		"aria-invalid",
 		"true"
@@ -247,13 +245,13 @@ test("coinflip lobby counts open and closed flips; server h1 holds only the name
 	const { context, page } = await openSession(browser, "user2");
 	await page.goto("/arcade/coinflips");
 	await settle(page);
-	await expect(page.getByText(/\d+ open · \d+ recently closed/u)).toBeVisible();
+	await expect(page.getByText(/\d+ open · \d+ recently closed/)).toBeVisible();
 
 	const slug = loadSeedIds().routes["servers/[slug]"];
 	if (slug) {
 		await page.goto(`/servers/${encodeURIComponent(slug)}`);
 		await settle(page);
-		await expect(page.locator("h1")).not.toContainText(/Online|Offline/u);
+		await expect(page.locator("h1")).not.toContainText(/Online|Offline/);
 	}
 	await context.close();
 });

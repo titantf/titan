@@ -7,10 +7,11 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Num } from "@/components/core/num";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatDate, formatNumber } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 
 import { HistoryPlayerChip, QualityChip, qualityVar } from "./history-parts";
 
@@ -52,7 +53,7 @@ const STATES: Record<
 };
 
 /** An absolute date. The server and the browser may sit in different time zones. */
-function DateText({ iso }: { iso: string }) {
+export function DateText({ iso }: { iso: string }) {
 	return (
 		<time dateTime={iso} suppressHydrationWarning>
 			{formatDate(iso)}
@@ -60,10 +61,25 @@ function DateText({ iso }: { iso: string }) {
 	);
 }
 
-function Figure({ label, children }: { label: string; children: ReactNode }) {
+/** One number of the papers. `wide` text (a time like "6 years ago") wraps
+ * at a smaller size on phones instead of being cut off. */
+function Figure({
+	label,
+	children,
+	wide = false,
+}: {
+	children: ReactNode;
+	label: string;
+	wide?: boolean;
+}) {
 	return (
-		<div className="bg-tint min-w-0 rounded-2xl px-3 py-2.5 sm:px-4">
-			<dd className="font-display truncate text-2xl leading-tight font-extrabold uppercase tabular-nums sm:text-3xl">
+		<div className="min-w-0 rounded-2xl bg-tint px-3 py-2.5 sm:px-4">
+			<dd
+				className={cn(
+					"font-display font-extrabold uppercase tabular-nums leading-tight sm:text-3xl",
+					wide ? "text-lg sm:truncate" : "truncate text-2xl"
+				)}
+			>
 				{children}
 			</dd>
 			<dt className="text-muted-foreground text-xs">{label}</dt>
@@ -78,7 +94,7 @@ function StateLine({ history }: { history: ItemHistory }) {
 		<div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
 			<span
 				className={cn(
-					"rounded-full px-2.5 py-0.5 text-xs font-semibold",
+					"rounded-full px-2.5 py-0.5 font-semibold text-xs",
 					state.chip
 				)}
 			>
@@ -96,7 +112,7 @@ function StateLine({ history }: { history: ItemHistory }) {
 			</span>
 			{kind === "listed" ? (
 				<Link
-					className="text-brand-text font-semibold hover:underline"
+					className="font-semibold text-brand-text hover:underline"
 					href={`/market/${history.item.id}` as Route}
 				>
 					See the listings
@@ -114,7 +130,7 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 	const { item, serial, stats } = history;
 	return (
 		<section
-			className="bg-card relative overflow-hidden rounded-3xl p-4 sm:p-7"
+			className="relative overflow-hidden rounded-3xl bg-card p-4 sm:p-7"
 			style={qualityVar(item.quality)}
 		>
 			<div
@@ -129,6 +145,7 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 					<ItemImg
 						alt={plainText(item.name)}
 						image={item.image}
+						preview={false}
 						priority
 						quality={item.quality}
 						size={176}
@@ -136,16 +153,16 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 				</div>
 				<div className="min-w-0 flex-1 space-y-3">
 					<div>
-						<p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+						<p className="font-semibold text-muted-foreground text-xs uppercase tracking-wide">
 							Item history
 						</p>
-						<h1 className="font-display text-[clamp(2.75rem,15vw,5.25rem)] leading-[0.9] font-extrabold uppercase tabular-nums">
+						<h1 className="font-display font-extrabold text-[clamp(2.25rem,10vw,5.25rem)] uppercase tabular-nums leading-[0.9]">
 							{formatSerial(serial)}
 						</h1>
 					</div>
 					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
 						<QualityChip quality={item.quality} />
-						<span className="min-w-0 text-lg leading-tight font-semibold">
+						<span className="min-w-0 font-semibold text-lg leading-tight">
 							<ColouredText text={item.name} />
 						</span>
 						{item.type ? (
@@ -157,17 +174,17 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 			</div>
 			<dl className="relative mt-5 grid grid-cols-3 gap-2 sm:mt-7 sm:gap-3">
 				<Figure label={stats.owners === 1 ? "Owner" : "Owners"}>
-					{formatNumber(stats.owners)}
+					<Num value={stats.owners} />
 				</Figure>
 				<Figure label={stats.events === 1 ? "Event" : "Events"}>
-					{formatNumber(stats.events)}
+					<Num value={stats.events} />
 				</Figure>
-				<Figure label={stats.complete ? "Found" : "First seen"}>
+				<Figure label={stats.complete ? "Found" : "First seen"} wide>
 					<RelativeTime date={stats.foundAt} withTitle />
 				</Figure>
 			</dl>
 			{stats.complete ? null : (
-				<p className="text-muted-foreground relative mt-3 max-w-prose text-sm">
+				<p className="relative mt-3 max-w-prose text-muted-foreground text-sm">
 					This copy is older than the item history. It was first seen on{" "}
 					<DateText iso={stats.foundAt} />; what happened to it before that was
 					not recorded.

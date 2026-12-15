@@ -3,8 +3,7 @@ import type { MapDetail, MapShot } from "@hype/contracts/maps";
 import type { SeriesPoint } from "@hype/contracts/stats";
 
 import type { ServerView } from "@/components/servers/types";
-import type { TfClass } from "@/lib/class-avatar";
-import { TF_CLASSES } from "@/lib/class-avatar";
+import { TF_CLASSES, type TfClass } from "@/lib/class-avatar";
 import { percentShares } from "@/lib/format";
 
 import { kdRatio } from "./format";

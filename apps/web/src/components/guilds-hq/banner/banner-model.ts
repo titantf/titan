@@ -1,8 +1,7 @@
 // What a banner looks like, worked out from the guild alone: the pattern
 // (from the id unless one is stored) and the paints (from the colour).
 
-import type { BannerPattern, GuildFlag } from "../types";
-import { BANNER_PATTERNS } from "../types";
+import { BANNER_PATTERNS, type BannerPattern, type GuildFlag } from "../types";
 
 /** A stable number from a string, the same on server and browser. */
 export function hashText(text: string): number {
@@ -22,7 +21,7 @@ export const bannerPattern = (
 	"plain";
 
 type Rgb = [number, number, number];
-const HEX_RE = /^#?(?<hex>[0-9a-f]{6})$/iu;
+const HEX_RE = /^#?([0-9a-f]{6})$/i;
 const FALLBACK: Rgb = [100, 116, 139];
 
 export function parseHex(hex: string): Rgb {

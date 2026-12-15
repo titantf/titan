@@ -6,11 +6,14 @@ import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { addLiveCoin } from "./coin-runtime";
 
-/** The still coin: the 512 master for big coins, the 96 file for small. */
-function stillFor(size: number): string {
+/** The currencies that come in 3D. */
+export type Coin3DCurrency = "credits" | "luckycoins" | "gems";
+
+/** The still: the 512 master for big coins, the 96 file for small. */
+function stillFor(currency: Coin3DCurrency, size: number): string {
 	return size > 48
-		? "/art/currency/credits.webp"
-		: "/art/currency/credits-96.webp";
+		? `/art/currency/${currency}.webp`
+		: `/art/currency/${currency}-96.webp`;
 }
 
 function canTurn(): boolean {
@@ -27,8 +30,9 @@ function canTurn(): boolean {
 }
 
 /**
- * The coin currency as a big 3D gold coin that turns slowly, with a light
- * sweeping across its face now and then. All live coins on a page share one
+ * A currency in 3D: the gold credits coin (default), the green-enamel lucky
+ * coin or the cut gem, spinning round and round, with a light sweeping
+ * across it now and then. All live coins on a page share one
  * WebGL context (coin-runtime.ts), and three.js loads only after the page
  * is idle, so the coin never slows a page's first load. Until then, and with
  * reduced motion, the Quiet look, data saver or no WebGL, the coin is the
@@ -39,10 +43,12 @@ function canTurn(): boolean {
  * amounts use `CurrencyIcon` (the still, or the `spin` sprite).
  */
 export function Coin3D({
+	currency = "credits",
 	size = 96,
 	label,
 	className,
 }: {
+	currency?: Coin3DCurrency;
 	/** CSS pixels, square. */
 	size?: number;
 	/** Accessible name; without one the coin is decorative. */
@@ -65,7 +71,8 @@ export function Coin3D({
 				canvas,
 				px,
 				() => setLive(true),
-				() => setLive(false)
+				() => setLive(false),
+				currency
 			);
 			observer = new IntersectionObserver((entries) => {
 				coin?.setVisible(entries.some((e) => e.isIntersecting));
@@ -85,7 +92,7 @@ export function Coin3D({
 			observer?.disconnect();
 			coin?.stop();
 		};
-	}, [size]);
+	}, [currency, size]);
 
 	const named = label
 		? ({ "aria-label": label, role: "img" } as const)
@@ -106,7 +113,7 @@ export function Coin3D({
 				decoding="async"
 				draggable={false}
 				height={size}
-				src={stillFor(size)}
+				src={stillFor(currency, size)}
 				width={size}
 			/>
 			<canvas

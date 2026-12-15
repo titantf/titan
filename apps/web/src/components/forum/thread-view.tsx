@@ -33,23 +33,25 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import { PopIcon } from "@/components/core/micro/pop-icon";
+import { Num } from "@/components/core/num";
 import { BackLink } from "@/components/site/back-link";
 import { RelativeTime } from "@/components/site/relative-time";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { api } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { AuthorChip } from "./author-chip";
-import type { CommentsData } from "./comments";
-import { ThreadComments } from "./comments";
+import { type CommentsData, ThreadComments } from "./comments";
 import { EmotePicker } from "./emote-picker";
 import { ForumMarkdown } from "./forum-markdown";
 import { PollCard } from "./poll-card";
 import { TagPill } from "./tag-pill";
 import { Reactions, Stats } from "./thread-stats";
 import type { ThreadDetail } from "./types";
-import type { ThreadActions } from "./use-thread-actions";
-import { threadKey, useThreadActions } from "./use-thread-actions";
+import {
+	type ThreadActions,
+	threadKey,
+	useThreadActions,
+} from "./use-thread-actions";
 
 export { threadKey } from "./use-thread-actions";
 
@@ -86,7 +88,7 @@ function ThreadHeaderRow({
 		<div className="flex flex-wrap items-center gap-3">
 			<AuthorChip author={thread.author} size="md" />
 			<span className="text-muted-foreground text-xs">
-				{formatNumber(thread.author.posts)} posts ·{" "}
+				<Num value={thread.author.posts} /> posts ·{" "}
 				<RelativeTime date={thread.createdAt} withTitle />
 				{thread.editedAt ? " · edited" : ""}
 			</span>
@@ -263,7 +265,7 @@ export function ThreadView({
 
 	if (thread.deleted !== 0) {
 		return (
-			<Empty className="bg-card rounded-2xl">
+			<Empty className="rounded-2xl bg-card">
 				<EmptyHeader>
 					<EmptyTitle>
 						{thread.deleted === 1
@@ -289,7 +291,7 @@ export function ThreadView({
 				<BackLink className="-mb-1" href={"/forum" as Route}>
 					Forum
 				</BackLink>
-				<h1 className="font-display flex items-start gap-2 text-[clamp(1.75rem,8.6vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase">
+				<h1 className="flex items-start gap-2 text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
 					{thread.pinned ? (
 						<BookmarkIcon
 							aria-label="Pinned"
@@ -311,7 +313,7 @@ export function ThreadView({
 					source={source}
 				/>
 				{source ? (
-					<pre className="bg-tint max-h-[32rem] overflow-auto rounded-xl p-4 font-sans text-sm break-words whitespace-pre-wrap">
+					<pre className="max-h-[32rem] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-tint p-4 font-sans text-sm">
 						{thread.message}
 					</pre>
 				) : (

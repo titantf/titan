@@ -1,9 +1,7 @@
-import type { LiveStatus } from "@hype/contracts/live-connection";
-import { livePoll } from "@hype/contracts/live-connection";
+import { type LiveStatus, livePoll } from "@hype/contracts/live-connection";
 import { useIsFocused } from "expo-router";
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import type { AppStateStatus } from "react-native";
-import { AppState } from "react-native";
+import { AppState, type AppStateStatus } from "react-native";
 
 import { liveConnection } from "@/lib/live";
 import { pollInterval } from "@/lib/poll";

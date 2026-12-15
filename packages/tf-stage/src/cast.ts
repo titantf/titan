@@ -9,13 +9,12 @@
 
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import type { Actor, ActorInput } from "./actor";
-import { createActor } from "./actor";
+
+import { type Actor, type ActorInput, createActor } from "./actor";
 import type { Focus } from "./camera";
 import type { ClipLibrary } from "./clips";
 import type { StageKit } from "./kit";
-import type { PlacedProp } from "./props";
-import { placeProp } from "./props";
+import { type PlacedProp, placeProp } from "./props";
 import type { SceneDoc, SceneMerc, SceneProp } from "./scene-schema";
 import type { TeamSkins } from "./team-skins";
 
@@ -64,7 +63,8 @@ export interface CastChange {
 /** How far apart the cast stands at least, for framing one merc. */
 const MIN_CAST_WIDTH = 1.2;
 
-/** The cast's middle, height and spread, for the camera's presets. */
+/** The cast's middle, height and spread, for the camera's presets, and
+ * where their heads go as they play, for the camera to keep in shot. */
 export function castFocus(actors: readonly Actor[]): Focus {
 	const xs = actors.map((actor) => actor.merc.position[0]);
 	const zs = actors.map((actor) => actor.merc.position[2]);
@@ -74,6 +74,7 @@ export function castFocus(actors: readonly Actor[]): Focus {
 		values.reduce((sum, value) => sum + value, 0) / values.length;
 	return {
 		center: [mean(xs), 0, mean(zs)],
+		head: actors.flatMap((actor) => actor.headPoints()),
 		height: Math.max(...actors.map((actor) => actor.built.height)),
 		width: Math.max(MIN_CAST_WIDTH, Math.hypot(spread(xs), spread(zs)) + 1),
 	};

@@ -4,13 +4,13 @@ import { CollectionSlotModel, ProfileModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { recordXpDay } from "../core/xp-day";
+import { recordXpEntry } from "../core/xp-ledger";
 import { addSeasonXp } from "../progression/seasons/xp";
 
 import { toItemDefView } from "./catalog";
 import { COLLECTION_REWARDS } from "./collection-data";
 import { InventoryError } from "./errors";
-import type { Id, Owner } from "./items";
-import { consumeAndRelease, loadOwned } from "./items";
+import { consumeAndRelease, type Id, loadOwned, type Owner } from "./items";
 
 /** slot_item.php: permanently move an item into the collection book (+XP by rarity). */
 export function slotIntoCollection(
@@ -30,21 +30,37 @@ export function slotIntoCollection(
 				"This item is already in your collection book."
 			);
 		}
-		await consumeAndRelease(owner, inventoryId, item._id, session, {
-			event: "used",
-			via: "collection",
-		});
+		const slotted = await consumeAndRelease(
+			owner,
+			inventoryId,
+			item._id,
+			session,
+			{ event: "used", via: "collection" }
+		);
 		await CollectionSlotModel.create(
 			[{ itemId: item._id, steamId: owner.steamId, userId: owner.userId }],
 			{ session }
 		);
 		const reward = COLLECTION_REWARDS[item.quality ?? ""] ?? 0;
 		if (reward > 0) {
-			await ProfileModel.updateOne(
+			const after = await ProfileModel.findOneAndUpdate(
 				{ userId: owner.userId },
 				{ $inc: { score: reward } },
-				{ session }
-			);
+				{ projection: { score: 1 }, returnDocument: "after", session }
+			).lean<{ score: number }>();
+			if (after) {
+				await recordXpEntry(
+					owner.userId,
+					reward,
+					after.score,
+					{
+						meta: { itemId: String(item._id), serial: slotted.serial ?? null },
+						reason: "inventory.collection",
+						ref: { id: String(inventoryId), type: "InventoryItem" },
+					},
+					session
+				);
+			}
 			await recordXpDay(owner.steamId, reward, session);
 			await addSeasonXp({
 				now: new Date(),

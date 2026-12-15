@@ -9,10 +9,9 @@ import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { BookmarkIcon } from "lucide-react";
 import { useState } from "react";
-
-import { countLabel, formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
+import { countLabel } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
-
 import { useSaveToggle } from "./loadout-queries";
 
 export type SaveViewer = "owner" | "signed-in" | "signed-out";
@@ -28,13 +27,15 @@ export function SaveCount({
 	return (
 		<span
 			className={cn(
-				"text-muted-foreground inline-flex h-7 shrink-0 items-center gap-1 px-1 text-[0.8rem]",
+				"inline-flex h-7 shrink-0 items-center gap-1 px-1 text-[0.8rem] text-muted-foreground",
 				className
 			)}
 			title={countLabel(count, "save")}
 		>
 			<BookmarkIcon aria-hidden className="size-3.5" />
-			<span className="tabular-nums">{formatNumber(count)}</span>
+			<span className="tabular-nums">
+				<Num value={count} />
+			</span>
 			<span className="sr-only"> saves</span>
 		</span>
 	);
@@ -74,7 +75,9 @@ export function SaveToggle({
 				className={kept ? "fill-current" : undefined}
 				data-icon="inline-start"
 			/>
-			<span className="tabular-nums">{formatNumber(total)}</span>
+			<span className="tabular-nums">
+				<Num value={total} />
+			</span>
 		</>
 	);
 
@@ -103,7 +106,7 @@ export function SaveToggle({
 			}
 			aria-pressed={kept}
 			className={cn(
-				"aria-pressed:bg-primary aria-pressed:text-primary-foreground shrink-0",
+				"shrink-0 aria-pressed:bg-primary aria-pressed:text-primary-foreground",
 				className
 			)}
 			disabled={toggle.isPending}

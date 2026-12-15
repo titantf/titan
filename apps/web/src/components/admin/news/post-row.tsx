@@ -28,8 +28,9 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { Num } from "@/components/core/num";
 import { ApiError, api } from "@/lib/api-client";
-import { countLabel, formatNumber } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { formatUtcDate } from "@/lib/utc";
 
@@ -178,19 +179,19 @@ export function PostRow({
 	const linked = published || canManage;
 	return (
 		<TableRow>
-			<TableCell className="py-2.5 pl-3 whitespace-normal">
+			<TableCell className="whitespace-normal py-2.5 pl-3">
 				{linked ? (
 					<Link
-						className="line-clamp-2 font-medium break-words hover:underline"
+						className="line-clamp-2 break-words font-medium hover:underline"
 						href={row.href as Route}
 					>
 						{name}
 					</Link>
 				) : (
-					<span className="line-clamp-2 font-medium break-words">{name}</span>
+					<span className="line-clamp-2 break-words font-medium">{name}</span>
 				)}
 				{row.number && row.title ? (
-					<p className="text-muted-foreground line-clamp-1 text-sm break-words">
+					<p className="line-clamp-1 break-words text-muted-foreground text-sm">
 						{row.title}
 					</p>
 				) : null}
@@ -217,7 +218,7 @@ export function PostRow({
 				)}
 			</TableCell>
 			<TableCell className="hidden text-right tabular-nums md:table-cell">
-				{formatNumber(row.viewCount)}
+				<Num value={row.viewCount} />
 			</TableCell>
 			<TableCell className="hidden lg:table-cell">
 				{row.author ? (

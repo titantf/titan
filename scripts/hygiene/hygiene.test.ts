@@ -25,18 +25,18 @@ function trackedFiles(): string[] {
 }
 
 const TRACKED = trackedFiles();
-const SHA256_HEX = /^[0-9a-f]{64}$/u;
-const BINARY_EXT = /\.(?:mmdb|so|dll|exe)$/iu;
-const RE2_FLAGS = /^\(\?(?<flags>[a-z]+)\)/u;
-const RE2_FLAGS_PREFIX = /^\(\?[a-z]+\)/u;
-const GITLEAKS_VERSION = /GITLEAKS_VERSION: \d+\.\d+\.\d+/u;
-const GITLEAKS_SHA = /GITLEAKS_SHA256: [0-9a-f]{64}/u;
-const CURL_PIPE_TAR = /curl[^\n]*\|\s*tar/u;
-const USES_LINE = /uses:\s*(?<ref>[^\s#]+)(?<rest>.*)$/gmu;
-const SHA_REF = /@[0-9a-f]{40}$/u;
-const TAG_COMMENT = /#\s*\S+/u;
-const WORKSPACE_MANIFEST = /^(?:apps|packages)\/[^/]+\/package\.json$/u;
-const EXACT_VERSION = /^\d+\.\d+\.\d+$/u;
+const SHA256_HEX = /^[0-9a-f]{64}$/;
+const BINARY_EXT = /\.(mmdb|so|dll|exe)$/i;
+const RE2_FLAGS = /^\(\?([a-z]+)\)/;
+const RE2_FLAGS_PREFIX = /^\(\?[a-z]+\)/;
+const GITLEAKS_VERSION = /GITLEAKS_VERSION: \d+\.\d+\.\d+/;
+const GITLEAKS_SHA = /GITLEAKS_SHA256: [0-9a-f]{64}/;
+const CURL_PIPE_TAR = /curl[^\n]*\|\s*tar/;
+const USES_LINE = /uses:\s*([^\s#]+)(.*)$/gm;
+const SHA_REF = /@[0-9a-f]{40}$/;
+const TAG_COMMENT = /#\s*\S+/;
+const WORKSPACE_MANIFEST = /^(apps|packages)\/[^/]+\/package\.json$/;
+const EXACT_VERSION = /^\d+\.\d+\.\d+$/;
 const SM = "game/tf/addons/sourcemod";
 const AUTO_UPDATE_OFF = /^\s*"DisableAutoUpdate"\s+"yes"/mu;
 const CP_INTO_TF = /\bcp\b[^\n]*"\$tf\//u;
@@ -154,7 +154,8 @@ describe("game vendor pins", () => {
 			}
 			expect(artifact.sha256).toMatch(SHA256_HEX);
 			expect(artifact.file).toContain(artifact.version);
-			expect(artifact.urls.length).toBeGreaterThanOrEqual(2);
+			// Upstream URLs; a mirror copy comes from the VENDOR_MIRROR setting.
+			expect(artifact.urls.length).toBeGreaterThanOrEqual(1);
 			for (const url of artifact.urls) {
 				expect(url.startsWith("https://")).toBe(true);
 				expect(url.endsWith(`/${artifact.file}`)).toBe(true);
@@ -319,8 +320,7 @@ describe("dependency update coverage", () => {
 		config.updates.filter((u) => u["package-ecosystem"] === name);
 
 	test("bun, grouped actions, cargo and every Dockerfile are covered", () => {
-		// The workspaces (/), the release signer (/scripts/release/signer) and the
-		// MCP servers' own lockfile (/tools/mcp).
+		// The workspaces (/) and the MCP servers' own lockfile (/tools/mcp).
 		expect(
 			ecosystems("bun")
 				.map((u) => u.directory)

@@ -27,6 +27,7 @@ import { SellPricePanel, useItemQuote } from "./sell/price-panel";
 import { SellForSwitch, useSellExtras } from "./sell/sell-extras";
 import { SellForItems, wantsBody } from "./sell/sell-for-items";
 import { feeWords, SellNowOffer } from "./sell/sell-now-offer";
+import { SellShelfLine, ShelfGate } from "./sell/shelf-gate";
 import type {
 	CreateListingBody,
 	CreateListingResult,
@@ -34,6 +35,7 @@ import type {
 	Items,
 } from "./types";
 import { MARKET_KEY, useMarketAction } from "./use-market-action";
+import { useShelves } from "./use-shelves";
 
 /**
  * List an inventory item on the Marketplace. Pass `preselected` to skip the
@@ -62,6 +64,9 @@ export function SellItemDialog({
 	const [picked, setPicked] = useState<InventoryEntry | null>(null);
 	const [price, setPrice] = useState("");
 	const form = useFormErrors();
+	// Every listing uses a shelf: when none is free the form gives way to
+	// the ways out (use a Shelf Expander, get one, remove a listing).
+	const shelves = useShelves(open);
 	const inventory = useQuery({
 		enabled: open && !preselected,
 		queryFn: () => api.get<Items<InventoryEntry>>("/api/market/inventory"),
@@ -139,103 +144,108 @@ export function SellItemDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-2xl">
 				<DialogHeader>
-					<DialogTitle>Sell on the Marketplace</DialogTitle>
+					<DialogTitle>Sell on the Market</DialogTitle>
 					<DialogDescription>
 						The item leaves your inventory while listed. Remove the listing any
 						time to get it back. {feeWords}.
 					</DialogDescription>
 				</DialogHeader>
-				{preselected ? null : (
-					<SellItemPicker
-						entries={inventory.data?.items}
-						error={inventory.error}
-						loading={inventory.isPending}
-						onPick={(entry) => {
-							setPicked(entry);
-							form.clear("listing-item");
-						}}
-						onRetry={() => inventory.refetch()}
-						selectedId={selected?.inventoryItemId}
-					/>
-				)}
-				<PickedItem error={form.error("listing-item")} selected={selected} />
-				<SellForSwitch mode={extras.mode} onChange={extras.setMode} />
-				{selected && !forItems ? (
-					<SellPricePanel
-						feeNote={feeWords}
-						item={selected.item}
-						onSellNow={(minPrice) =>
-							extras.sellNow.mutate({
-								inventoryItemId: selected.inventoryItemId,
-								minPrice,
-							})
-						}
-						pending={pending}
-						quote={quote}
-					/>
-				) : null}
-				{forItems ? (
-					<div className="space-y-1">
-						<SellForItems
-							exclude={selected?.item.id}
-							onChange={(wants) => {
-								extras.setWants(wants);
-								form.clear("listing-wants");
+				<ShelfGate onClose={() => onOpenChange(false)} shelves={shelves}>
+					{preselected ? null : (
+						<SellItemPicker
+							entries={inventory.data?.items}
+							error={inventory.error}
+							loading={inventory.isPending}
+							onPick={(entry) => {
+								setPicked(entry);
+								form.clear("listing-item");
 							}}
-							wants={extras.wants}
+							onRetry={() => inventory.refetch()}
+							selectedId={selected?.inventoryItemId}
 						/>
-						<span className="sr-only" id="listing-wants" tabIndex={-1}>
-							Items you want
-						</span>
-						{form.error("listing-wants")}
-					</div>
-				) : null}
-				{/* useFormErrors: "List item" stays enabled and explains what is
-				    missing inline instead of being silently disabled. */}
-				<form
-					className="space-y-3"
-					noValidate
-					onSubmit={form.onSubmit(
-						() => submit(),
-						() =>
-							sellErrors({
-								forItems,
-								limit,
-								picked: selected !== null,
-								price,
-								wants: extras.wants.length,
-							})
 					)}
-				>
-					<SellPriceField
-						error={form.error("listing-price")}
-						forItems={forItems}
-						invalid={form.invalid("listing-price")}
-						limit={limit}
-						onPrice={setPriceTo}
-						price={price}
-						quote={quote}
-					/>
-					{offer !== null && selected ? (
-						<SellNowOffer
-							asked={limit.cents ?? 0}
-							onListAnyway={() => submit(true)}
-							onSellNow={() =>
+					<PickedItem error={form.error("listing-item")} selected={selected} />
+					<SellForSwitch mode={extras.mode} onChange={extras.setMode} />
+					{selected && !forItems ? (
+						<SellPricePanel
+							feeNote={feeWords}
+							item={selected.item}
+							onSellNow={(minPrice) =>
 								extras.sellNow.mutate({
 									inventoryItemId: selected.inventoryItemId,
-									minPrice: offer,
+									minPrice,
 								})
 							}
 							pending={pending}
-							waiting={offer}
+							quote={quote}
 						/>
-					) : (
-						<ListButton
-							label={submitWords(forItems, limit.cents)}
-							pending={list.isPending}
+					) : null}
+					{forItems ? (
+						<div className="space-y-1">
+							<SellForItems
+								exclude={selected?.item.id}
+								onChange={(wants) => {
+									extras.setWants(wants);
+									form.clear("listing-wants");
+								}}
+								wants={extras.wants}
+							/>
+							<span className="sr-only" id="listing-wants" tabIndex={-1}>
+								Items you want
+							</span>
+							{form.error("listing-wants")}
+						</div>
+					) : null}
+					{/* useFormErrors: "List item" stays enabled and explains what is
+					    missing inline instead of being silently disabled. */}
+					<form
+						className="space-y-3"
+						noValidate
+						onSubmit={form.onSubmit(
+							() => submit(),
+							() =>
+								sellErrors({
+									forItems,
+									limit,
+									picked: selected !== null,
+									price,
+									wants: extras.wants.length,
+								})
+						)}
+					>
+						<SellPriceField
+							error={form.error("listing-price")}
+							forItems={forItems}
+							invalid={form.invalid("listing-price")}
+							limit={limit}
+							onPrice={setPriceTo}
+							price={price}
+							quote={quote}
 						/>
-					)}
-				</form>
+						{offer !== null && selected ? (
+							<SellNowOffer
+								asked={limit.cents ?? 0}
+								onListAnyway={() => submit(true)}
+								onSellNow={() =>
+									extras.sellNow.mutate({
+										inventoryItemId: selected.inventoryItemId,
+										minPrice: offer,
+									})
+								}
+								pending={pending}
+								waiting={offer}
+							/>
+						) : (
+							<>
+								<SellShelfLine shelves={shelves} />
+								<ListButton
+									label={submitWords(forItems, limit.cents)}
+									pending={list.isPending}
+								/>
+							</>
+						)}
+					</form>
+				</ShelfGate>
 			</DialogContent>
 		</Dialog>
 	);

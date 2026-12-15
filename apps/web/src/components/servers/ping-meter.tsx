@@ -53,7 +53,19 @@ export function pingSentence(ping: RowPing): string {
 	if (ping.state === "failed") {
 		return "Could not time your connection to this server";
 	}
-	return "This server has no ping point yet";
+	return "Ping unknown: this server has no ping point yet, so your browser cannot time it";
+}
+
+/** The words in place of a number: no ping point, or a test that failed. */
+function NoNumber({ ping }: { ping: RowPing }) {
+	return (
+		<span
+			aria-hidden="true"
+			className="whitespace-nowrap text-muted-foreground text-xs"
+		>
+			{ping.state === "failed" ? "Ping failed" : "Ping unknown"}
+		</span>
+	);
 }
 
 /**
@@ -75,17 +87,20 @@ export function PingMeter({
 					render={
 						<span
 							className={cn(
-								"text-muted-foreground inline-flex items-center gap-2 text-sm",
+								"inline-flex items-center gap-2 text-muted-foreground text-sm",
 								className
 							)}
 						/>
 					}
 				>
 					<PingBars ping={ping} />
-					<span aria-hidden="true">-</span>
+					<NoNumber ping={ping} />
 					<span className="sr-only">{pingSentence(ping)}</span>
 				</TooltipTrigger>
-				<TooltipContent>{pingSentence(ping)}</TooltipContent>
+				<TooltipContent className="max-w-64 text-left leading-snug">
+					This server has no ping point yet, so your browser cannot time your
+					connection to it. No number is shown rather than a guess.
+				</TooltipContent>
 			</Tooltip>
 		);
 	}
@@ -108,11 +123,13 @@ export function PingMeter({
 						<span className="font-semibold">{ping.ms}</span>
 						<span className="text-muted-foreground"> ms</span>
 					</span>
-				) : (
+				) : null}
+				{ping.state === "measuring" ? (
 					<span aria-hidden="true" className="text-muted-foreground">
-						{ping.state === "measuring" ? "…" : "-"}
+						…
 					</span>
-				)}
+				) : null}
+				{ping.state === "failed" ? <NoNumber ping={ping} /> : null}
 				<span className="sr-only">{pingSentence(ping)}</span>
 			</TooltipTrigger>
 			<TooltipContent className="max-w-64 space-y-1 text-left leading-snug">

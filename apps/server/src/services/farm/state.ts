@@ -14,8 +14,13 @@ import {
 	nextDripInSeconds,
 	nextUtcDay,
 } from "@hype/contracts/farm-catalog";
-import type { Plot, PlotCrop, Session } from "./plot";
-import { clockOf, seedBag } from "./plot";
+import {
+	clockOf,
+	type Plot,
+	type PlotCrop,
+	type Session,
+	seedBag,
+} from "./plot";
 import { paidThisWeek } from "./weekly-pay";
 
 export function cropState(crop: PlotCrop): FarmCropState {

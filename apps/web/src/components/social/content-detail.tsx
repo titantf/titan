@@ -4,21 +4,28 @@ import {
 	ChevronLeftIcon,
 	ChevronRightIcon,
 	EyeIcon,
+	FileTextIcon,
 	PencilIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { preload } from "react-dom";
+import { DetailHero } from "@/components/site/detail-hero";
 import { Prose } from "@/components/site/prose";
+import { kindClass, TypeChip } from "@/components/updates/update-card";
+import { formatNumber } from "@/lib/format";
 import { AuthorAvatar, AuthorLine } from "./author";
 import { fmtDate } from "./content-cards";
 import { LikeButton } from "./like-button";
 import type { AuthorSummary } from "./types";
 import { ViewCount } from "./view-count";
 
-/** Shared layout for blog posts and patch notes. */
+/**
+ * Shared layout for blog posts and patch notes: the shared detail hero in
+ * the kind's colour (banner behind the title, date and author under it).
+ */
 export function ContentDetail({
+	kind,
 	title,
 	banner,
 	publishedAt,
@@ -37,6 +44,7 @@ export function ContentDetail({
 	related,
 	draftLabel,
 }: {
+	kind: "blog" | "patch";
 	title: string;
 	banner: string;
 	publishedAt: string;
@@ -56,51 +64,48 @@ export function ContentDetail({
 	related?: ReactNode;
 	draftLabel: string;
 }) {
-	if (banner) {
-		// The hero is a CSS background (invisible to the preload scanner):
-		// announce it so the LCP image starts with the HTML.
-		preload(banner, { as: "image", fetchPriority: "high" });
-	}
 	return (
 		<article className="space-y-5">
-			<header
-				className="bg-muted relative overflow-hidden rounded-xl border bg-cover bg-center"
-				style={
-					banner
-						? { backgroundImage: `url(${JSON.stringify(banner)})` }
-						: undefined
+			<DetailHero
+				accentClass={kindClass(kind)}
+				art={banner || null}
+				chips={<TypeChip type={kind} />}
+				meta={
+					<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+						<time
+							className="upd-hero-date font-semibold"
+							dateTime={publishedAt}
+						>
+							{fmtDate(publishedAt)}
+						</time>
+						{author ? (
+							<>
+								<span aria-hidden className="text-muted-foreground">
+									·
+								</span>
+								<AuthorAvatar author={author} size="sm" />
+								<span className="text-muted-foreground">by</span>
+								<AuthorLine author={author} showLevel={false} />
+							</>
+						) : null}
+					</div>
 				}
-			>
-				<div className="from-background via-background/80 to-background/20 bg-gradient-to-t px-5 pt-24 pb-5">
-					<h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-					<p className="text-muted-foreground mt-1 text-sm">
-						{fmtDate(publishedAt)}
-					</p>
-				</div>
-			</header>
+				title={title}
+			/>
 			{visible ? null : (
 				<Alert>
 					<AlertDescription>{draftLabel}</AlertDescription>
 				</Alert>
 			)}
-			<div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-				<div className="flex items-center gap-2">
-					{author ? (
-						<>
-							<AuthorAvatar author={author} size="sm" />
-							<span className="text-muted-foreground text-sm">by</span>
-							<AuthorLine author={author} showLevel={false} />
-						</>
-					) : null}
-				</div>
-				<div className="text-muted-foreground flex items-center gap-3 text-xs">
+			<div className="flex flex-wrap items-center justify-end gap-3">
+				<div className="flex items-center gap-3 text-muted-foreground text-xs">
 					<span className="inline-flex items-center gap-1">
 						<EyeIcon className="size-3.5" />
 						<span className="font-mono tabular-nums">
 							{viewEndpoint ? (
 								<ViewCount endpoint={viewEndpoint} initial={viewCount} />
 							) : (
-								viewCount.toLocaleString()
+								formatNumber(viewCount)
 							)}
 						</span>
 					</span>
@@ -170,20 +175,22 @@ export function RelatedCard({
 }) {
 	return (
 		<Link
-			className="hover:bg-muted/40 flex items-center gap-3 rounded-lg border p-2 transition-colors"
+			className="flex items-center gap-3 rounded-lg border p-2 transition-colors hover:bg-muted/40"
 			href={href}
 		>
-			<div
-				className="bg-muted size-14 shrink-0 rounded-md bg-cover bg-center"
-				style={
-					banner
-						? { backgroundImage: `url(${JSON.stringify(banner)})` }
-						: undefined
-				}
-			/>
+			{banner ? (
+				<div
+					className="size-14 shrink-0 rounded-md bg-center bg-cover bg-muted"
+					style={{ backgroundImage: `url(${JSON.stringify(banner)})` }}
+				/>
+			) : (
+				<div className="flex size-14 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+					<FileTextIcon aria-hidden className="size-6" />
+				</div>
+			)}
 			<div className="min-w-0">
 				<p className="text-muted-foreground text-xs">{kicker}</p>
-				<p className="truncate text-sm font-medium">{title}</p>
+				<p className="truncate font-medium text-sm">{title}</p>
 			</div>
 		</Link>
 	);

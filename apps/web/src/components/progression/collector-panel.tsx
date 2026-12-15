@@ -3,13 +3,14 @@
 import { Progress } from "@hype/ui/components/progress";
 import { cn } from "@hype/ui/lib/utils";
 
-import { formatNumber } from "@/lib/format";
+import { LevelNum, Num } from "@/components/core/num";
 
 import { LevelBadge } from "./level-badge";
-import type { CollectorKind, CollectorSet } from "./level-badge-model";
 import {
 	COLLECTOR_RANKS,
 	COLLECTOR_SET_BONUS,
+	type CollectorKind,
+	type CollectorSet,
 	collectorProgress,
 } from "./level-badge-model";
 
@@ -62,14 +63,14 @@ export function CollectorPanel({
 			<div className="min-w-0 flex-1 space-y-2">
 				<div className="flex flex-wrap items-baseline justify-between gap-x-3">
 					<p className="font-semibold">
-						{w.title} · Level {p.level}{" "}
+						{w.title} · Level <LevelNum value={p.level} />{" "}
 						<span className="text-muted-foreground">
 							{p.complete ? "Completionist" : COLLECTOR_RANKS[p.rank]}
 						</span>
 					</p>
 					<p className="text-muted-foreground text-xs tabular-nums">
-						{formatNumber(p.into)} / {formatNumber(p.need)} to level{" "}
-						{p.level + 1}
+						<Num value={p.into} /> / <Num value={p.need} /> to level{" "}
+						<LevelNum value={p.level + 1} />
 					</p>
 				</div>
 				<Progress
@@ -77,7 +78,7 @@ export function CollectorPanel({
 					value={p.need > 0 ? (p.into / p.need) * 100 : 0}
 				/>
 				<p className="text-muted-foreground text-xs">
-					{formatNumber(p.unique)} unique {w.thing} · {p.setsDone} of {real}{" "}
+					<Num value={p.unique} /> unique {w.thing} · {p.setsDone} of {real}{" "}
 					{w.sets} complete. Each new {w.thing.slice(0, -1)} is 1 point, each
 					finished {w.set} {COLLECTOR_SET_BONUS[kind]}.
 					{nextRank && !p.complete

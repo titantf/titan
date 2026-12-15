@@ -6,7 +6,7 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin } from "better-auth/plugins/admin";
 import { getTrustedOrigins, isProductionEnv } from "./lib/origins";
-import { createPolarCoreClient } from "./lib/payments";
+import { createPolarClient } from "./lib/payments";
 import {
 	onCustomerStateChanged,
 	onOrderPaid,
@@ -15,10 +15,9 @@ import {
 	onSubscriptionCanceled,
 	onSubscriptionRevoked,
 } from "./lib/polar-hooks";
-import { ensureProfile } from "./lib/profile";
+import { onSteamSignIn as prepareSteamUser } from "./lib/profile";
 import { ac, roles } from "./lib/roles";
-import type { FirstSignInHook } from "./lib/sign-in";
-import { steamSignInHandler } from "./lib/sign-in";
+import { type FirstSignInHook, steamSignInHandler } from "./lib/sign-in";
 import { nativeRedirectGuard, steam } from "./plugins/steam";
 
 export interface AuthConfig {
@@ -129,7 +128,8 @@ export function createAuth(
 ) {
 	const secure = env.BETTER_AUTH_URL.startsWith("https://");
 	const onSteamSignIn = steamSignInHandler({
-		ensureProfile,
+		// Profile first, then any active ban of the SteamID copied onto the user.
+		ensureProfile: prepareSteamUser,
 		logError: (message, error) =>
 			logger
 				? logger.log("error", message, error)
@@ -196,7 +196,7 @@ export function createAuth(
 				roles,
 			}),
 			polar({
-				client: createPolarCoreClient(env),
+				client: createPolarClient(env),
 				// Steam users have no real email; billing creates customers at checkout.
 				createCustomerOnSignUp: false,
 				// No `checkout()`: it forwards client-chosen products, discounts,
@@ -226,7 +226,6 @@ export function createAuth(
 			customRules: {
 				"/sign-in/steam": { max: 10, window: 60 },
 				"/steam/callback": { max: 20, window: 60 },
-				"/steam/desktop/continue": { max: 10, window: 60 },
 				"/steam/desktop/exchange": { max: 10, window: 60 },
 				"/steam/exchange": { max: 10, window: 60 },
 				"/steam/sign-in": { max: 10, window: 60 },
@@ -294,6 +293,10 @@ export function createAuth(
 		},
 		user: {
 			additionalFields: {
+				// Age answers (contracts/age.ts), written only by POST /api/core/age.
+				adultConfirmedAt: { input: false, required: false, type: "date" },
+				ageBracket: { input: false, required: false, type: "string" },
+				ageConfirmedAt: { input: false, required: false, type: "date" },
 				steamId: { input: false, required: false, type: "string" },
 			},
 		},
@@ -315,10 +318,12 @@ export {
 } from "./lib/origins";
 export {
 	ADMIN_ROLE_PATTERN,
+	adminRoleQuery,
 	hasRole,
 	highestRole,
 	outranks,
 	ROLES,
 	type Role,
 	STAFF_ROLE_PATTERN,
+	staffRoleQuery,
 } from "./lib/roles";

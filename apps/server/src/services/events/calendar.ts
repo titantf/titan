@@ -8,8 +8,8 @@ import {
 } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
-import type { Actor } from "./access";
-import { isAdmin, profilesFor } from "./access";
+
+import { type Actor, isAdmin, profilesFor } from "./access";
 import { integrations, safely } from "./integrations";
 import type { ObjectIdT, Session } from "./types";
 import type { CalendarInput } from "./validation";
@@ -29,9 +29,9 @@ interface CalendarLean {
 	visible: boolean;
 }
 
-const URL_RE = /https?:\/\/\S+/gu;
-const WORD_RE = /[A-Za-z'-]+/gu;
-const TAG_RE = /<[^>]*>/gu;
+const URL_RE = /https?:\/\/\S+/g;
+const WORD_RE = /[A-Za-z'-]+/g;
+const TAG_RE = /<[^>]*>/g;
 
 /** Legacy estimate_reading_time: 200 wpm → "N sec" under a minute else "Nm". */
 export function readingTime(content: string): string {

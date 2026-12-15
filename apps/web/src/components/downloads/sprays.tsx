@@ -1,9 +1,10 @@
 import type { Download } from "./types";
 
 /**
- * Sprays, ported from the legacy downloads page. The files are byte-for-byte
- * copies of the legacy `assets/downloads/sprays` and ship with the web app
- * in `public/downloads/sprays`, so they deploy with every build.
+ * Sprays. They ship with the web app in `public/downloads/sprays`, so they
+ * deploy with every build. The Titan QR spray was redrawn in Dec 2026 (ink
+ * code on a Titan blue tile, the sword in the middle); the VTF keeps the
+ * legacy file's format: 512 px, DXT1 with 1-bit alpha, no mipmaps.
  */
 export const SPRAY_DIR = "/downloads/sprays";
 
@@ -12,7 +13,7 @@ export const SPRAY_FOLDER = "materials/vgui/logos";
 
 function Path({ children }: { children: string }) {
 	return (
-		<code className="bg-tint rounded px-1 py-0.5 font-mono text-[0.85em] break-all">
+		<code className="break-all rounded bg-tint px-1 py-0.5 font-mono text-[0.85em]">
 			{children}
 		</code>
 	);
@@ -21,7 +22,7 @@ function Path({ children }: { children: string }) {
 export const SPRAYS: Download[] = [
 	{
 		description:
-			"A QR code in Titan blue that opens titan.tf when someone scans it. A spray is two files: the VMT (the material) and the VTF (the picture).",
+			"A QR code on a Titan blue tile, with the Titan sword in the middle. Scanning it opens titan.tf. A spray is two files: the VMT (the material) and the VTF (the picture).",
 		icon: "spray",
 		install: [
 			<>
@@ -52,12 +53,16 @@ export const SPRAYS: Download[] = [
 			["Download VMT", `${SPRAY_DIR}/titan-qr.vmt`, "titan-qr.vmt"],
 			["Download VTF", `${SPRAY_DIR}/titan-qr.vtf`, "titan-qr.vtf"],
 		],
+		art: [
+			{
+				alt: "The Titan QR spray: a dark QR code on a Titan blue tile, the Titan sword in the middle and TITAN.TF underneath",
+				contain: true,
+				height: 1024,
+				src: `${SPRAY_DIR}/titan-qr.png`,
+				width: 1024,
+			},
+		],
+		artLayout: "side",
 		name: "Titan QR Spray",
-		preview: {
-			alt: "The Titan QR spray: a blue to purple QR code that opens titan.tf",
-			height: 1160,
-			src: `${SPRAY_DIR}/titan-qr.png`,
-			width: 1160,
-		},
 	},
 ];

@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { FlairItem } from "@hype/contracts/flair-catalog";
-import { FLAIR } from "@hype/contracts/flair-catalog";
+import { FLAIR, type FlairItem } from "@hype/contracts/flair-catalog";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { BackdropArt, BannerArt, EffectArt, FrameArt } from "./art";

@@ -5,8 +5,7 @@
 // transaction as the reward (apps/server/src/services/advent/open.ts), and
 // `{ year, userId, day }` is unique, so a door pays a player once whatever the
 // number of clicks, tabs or retries. Day 0 is the streak keepsake.
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 
@@ -18,12 +17,16 @@ export const ADVENT_PART_KINDS = [
 	"luckycoins",
 	"item",
 	"flair",
+	"plus",
 ] as const;
 
-/** One part of a reward: an amount of a currency, items, or a flair unlock. */
+/**
+ * One part of a reward: an amount of a currency, items, a flair unlock, or
+ * months of Titan Plus.
+ */
 const adventRewardPartSchema = new Schema(
 	{
-		/** Credits in cents, gems or lucky coins. */
+		/** Credits in cents, gems, lucky coins, or months of Titan Plus. */
 		amount: { min: 1, type: Number },
 		/** Flair catalogue id. */
 		flairId: { type: String },
@@ -56,6 +59,12 @@ const adventCalendarSchema = new Schema(
 		 * are snowed in.
 		 */
 		liveAt: { required: true, type: Date },
+		/**
+		 * When the month of Titan Plus was added to the last door of a calendar
+		 * stored before that reward existed (services/advent/calendar.ts), so a
+		 * staff edit that later takes it out is not undone.
+		 */
+		plusBonusAt: { type: Date },
 		/** The reminder before the last door was sent (once per calendar). */
 		reminderSentAt: { type: Date },
 		/** Keepsake for opening every door through the last; empty = none. */

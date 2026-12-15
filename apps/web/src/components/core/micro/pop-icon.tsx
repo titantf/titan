@@ -1,8 +1,7 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 /**
  * Wraps a toggle's icon (bookmark, favourite). When it turns on, the icon

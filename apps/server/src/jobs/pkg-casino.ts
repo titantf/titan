@@ -1,8 +1,7 @@
 // Work package: casino — extra scheduled jobs owned by this package (append here).
 import { lotteryReport } from "../services/casino/lottery";
 import { safeReport, tickSafe } from "../services/casino/safe";
-import type { Job } from "./types";
-import { defineJob } from "./types";
+import { defineJob, type Job } from "./types";
 
 /** increment_breakthesafe.php — pot += rand($50, $100) every hour; explodes at $50,000. */
 const incrementSafe = defineJob({

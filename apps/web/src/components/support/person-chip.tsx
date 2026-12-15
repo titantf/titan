@@ -4,9 +4,10 @@ import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { LevelNum } from "@/components/core/num";
 import { smallAvatar } from "@/lib/avatar";
 
-const COLOR = /^[0-9a-f]{3,8}$/iu;
+const COLOR = /^[0-9a-f]{3,8}$/i;
 
 export function PersonAvatar({
 	person,
@@ -43,7 +44,7 @@ export function PersonChip({
 			<PersonAvatar person={person} />
 			<div className="min-w-0 leading-tight">
 				<div className="flex items-center gap-1.5">
-					<span className="truncate text-sm font-medium" style={{ color }}>
+					<span className="truncate font-medium text-sm" style={{ color }}>
 						{person.name}
 					</span>
 					{staff ? (
@@ -53,7 +54,7 @@ export function PersonChip({
 					) : null}
 				</div>
 				<div className="text-muted-foreground text-xs">
-					Level {person.level}
+					Level <LevelNum value={person.level} />
 					{meta ? <> · {meta}</> : null}
 				</div>
 			</div>

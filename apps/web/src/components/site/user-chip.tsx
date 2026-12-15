@@ -6,5 +6,8 @@ import type { Route } from "next";
  * SteamID so callers render plain text instead of a link that 404s.
  */
 export function profileHref(steamId: string | null | undefined): Route | null {
-	return steamId ? (`/u/${steamId}` as Route) : null;
+	if (!steamId) {
+		return null;
+	}
+	return `/u/${steamId}` as Route;
 }

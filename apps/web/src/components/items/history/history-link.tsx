@@ -67,7 +67,7 @@ export function HistoryBriefLine({
 		<>
 			<span className="tabular-nums">{formatSerial(serial)}</span>
 			{brief ? (
-				<span className="text-muted-foreground font-normal">
+				<span className="font-normal text-muted-foreground">
 					{": "}
 					{countLabel(brief.owners, "owner")},{" "}
 					{brief.complete ? "found" : "first seen"}{" "}

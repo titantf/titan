@@ -44,11 +44,10 @@ import {
 	notifyPlusRenewed,
 	shortenPlus,
 } from "./plus";
-// biome-ignore lint/suspicious/noImportCycles: polar.ts and polar-refund.ts only call each other inside webhook handlers, never at module load
+import { emailOrderReceipt } from "./polar-receipt";
 import { handleOrderRefunded } from "./polar-refund";
 import type { ClientSession, ObjectId } from "./types";
-import type { CommerceProfile } from "./users";
-import { getProfileByUserId, notify } from "./users";
+import { type CommerceProfile, getProfileByUserId, notify } from "./users";
 
 export interface PolarProductIds {
 	exchange?: string | undefined;
@@ -115,8 +114,8 @@ export function plusDurationMs(order: PolarOrder): number {
 	}
 	const sub = order.subscription;
 	if (sub) {
-		const count = Math.max(1, sub.recurring_interval_count ?? 1);
-		switch (sub.recurring_interval) {
+		const count = Math.max(1, sub.recurringIntervalCount ?? 1);
+		switch (sub.recurringInterval) {
 			case "year":
 				return 12 * count * PLUS_MONTH_MS;
 			case "week":
@@ -131,9 +130,9 @@ export function plusDurationMs(order: PolarOrder): number {
 }
 
 export const userIdOf = (order: {
-	customer: { external_id?: string | null };
+	customer: { externalId?: string | null };
 }) => {
-	const id = order.customer.external_id;
+	const id = order.customer.externalId;
 	return id && mongoose.Types.ObjectId.isValid(id) ? id : null;
 };
 
@@ -152,11 +151,11 @@ function findIntent(
 	userId: string,
 	session: ClientSession
 ): Promise<Intent | null> {
-	if (!order.checkout_id) {
+	if (!order.checkoutId) {
 		return Promise.resolve(null);
 	}
 	return CheckoutIntentModel.findOne(
-		{ polarCheckoutId: order.checkout_id, userId },
+		{ polarCheckoutId: order.checkoutId, userId },
 		null,
 		{ session }
 	).lean<Intent>();
@@ -168,16 +167,16 @@ function findIntent(
  * grant nothing, and server-priced orders must be paid in full.
  */
 export function amountProblem(
-	order: Pick<PolarOrder, "discount_amount" | "discount_id" | "net_amount">,
+	order: Pick<PolarOrder, "discountAmount" | "discountId" | "netAmount">,
 	expectedCents?: number | null
 ): string | null {
-	if ((order.discount_amount ?? 0) > 0 || order.discount_id) {
+	if ((order.discountAmount ?? 0) > 0 || order.discountId) {
 		return "amount mismatch: discount applied";
 	}
-	if (!(order.net_amount > 0)) {
+	if (!(order.netAmount > 0)) {
 		return "amount mismatch: nothing paid";
 	}
-	if (typeof expectedCents === "number" && order.net_amount < expectedCents) {
+	if (typeof expectedCents === "number" && order.netAmount < expectedCents) {
 		return "amount mismatch: paid below price";
 	}
 	return null;
@@ -265,11 +264,11 @@ function fulfilPlus(
 	return grantPlusPurchase(
 		profile,
 		{
-			amountCents: order.total_amount,
+			amountCents: order.totalAmount,
 			currency: order.currency.toUpperCase(),
 			durationMs: plusDurationMs(order),
 			firstTimeEligible: ["purchase", "subscription_create"].includes(
-				order.billing_reason
+				order.billingReason
 			),
 			paymentOrderId,
 		},
@@ -287,7 +286,7 @@ async function fulfilGiftCard(
 	const perUnit = metaNumber(order.product?.metadata, "credits");
 	const creditsCents = perUnit
 		? Math.round(perUnit * 100)
-		: order.net_amount * GIFTCARD_CREDIT_CENTS_PER_USD_CENT;
+		: order.netAmount * GIFTCARD_CREDIT_CENTS_PER_USD_CENT;
 	const code = generateGiftCode();
 	const coupon = await createCoupon(
 		{
@@ -362,16 +361,16 @@ export async function handleOrderPaid(
 	order: PolarOrder,
 	ids: PolarProductIds
 ): Promise<void> {
-	const slug = slugFor(order.product_id, ids);
+	const slug = slugFor(order.productId, ids);
 	const userId = userIdOf(order);
-	await withTransaction(async (session) => {
+	const fulfilled = await withTransaction(async (session) => {
 		const existing = await PaymentOrderModel.findOne(
 			{ polarOrderId: order.id },
 			null,
 			{ session }
 		);
 		if (existing && existing.status !== "processing") {
-			return; // already fulfilled / refunded / failed
+			return false; // already fulfilled / refunded / failed
 		}
 		const payment =
 			existing ??
@@ -379,13 +378,13 @@ export async function handleOrderPaid(
 				await PaymentOrderModel.create(
 					[
 						{
-							amountCents: order.total_amount,
-							billingReason: order.billing_reason,
+							amountCents: order.totalAmount,
+							billingReason: order.billingReason,
 							currency: order.currency,
-							polarCustomerId: order.customer_id,
+							polarCustomerId: order.customerId,
 							polarOrderId: order.id,
-							polarProductId: order.product_id ?? "",
-							polarSubscriptionId: order.subscription_id ?? undefined,
+							polarProductId: order.productId ?? "",
+							polarSubscriptionId: order.subscriptionId ?? undefined,
 							productName: order.product?.name ?? order.description,
 							slug,
 							userId: userId ?? undefined,
@@ -397,25 +396,21 @@ export async function handleOrderPaid(
 		if (!payment) {
 			throw new Error("payment order insert failed");
 		}
-		const outcome = await fulfilOrder(
-			order,
-			slug,
-			userId,
-			payment._id,
-			session
-		);
+		const result = await fulfilOrder(order, slug, userId, payment._id, session);
 		await PaymentOrderModel.updateOne(
 			{ _id: payment._id },
 			{
 				$set: {
 					fulfilledAt: new Date(),
-					fulfilment: outcome.fulfilment,
-					status: outcome.status,
+					fulfilment: result.fulfilment,
+					status: result.status,
 				},
 			},
 			{ session }
 		);
+		return result.status === "fulfilled";
 	});
+	emailOrderReceipt(order, fulfilled ? userId : null);
 }
 
 interface Outcome {
@@ -493,7 +488,7 @@ async function fulfilOrder(
 			const result = await markTf2OrderPaid(
 				exchangeOrderId,
 				userId,
-				order.net_amount,
+				order.netAmount,
 				paymentId,
 				session
 			);
@@ -513,7 +508,7 @@ export async function handleSubscription(
 	event: SubscriptionEvent,
 	ids: PolarProductIds
 ): Promise<void> {
-	if (slugFor(sub.product_id, ids) !== "titan-plus") {
+	if (slugFor(sub.productId, ids) !== "titan-plus") {
 		return;
 	}
 	const userId = userIdOf(sub);
@@ -525,8 +520,8 @@ export async function handleSubscription(
 			{ polarSubscriptionId: sub.id },
 			{
 				$set: {
-					cancelAtPeriodEnd: sub.cancel_at_period_end,
-					currentPeriodEnd: new Date(sub.current_period_end),
+					cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
+					currentPeriodEnd: sub.currentPeriodEnd,
 					status: event === "revoked" ? "revoked" : sub.status,
 					userId,
 					...(event === "revoked" ? { revokedAt: new Date() } : {}),
@@ -536,7 +531,7 @@ export async function handleSubscription(
 		).lean<{ revokedAt?: Date | null }>();
 		// Revocation ends access now: take back the unused part of the period, once.
 		if (event === "revoked" && !before?.revokedAt) {
-			const remaining = new Date(sub.current_period_end).getTime() - Date.now();
+			const remaining = sub.currentPeriodEnd.getTime() - Date.now();
 			if (remaining > 0) {
 				await shortenPlus(userId, remaining, session);
 			}

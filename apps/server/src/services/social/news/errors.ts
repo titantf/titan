@@ -10,10 +10,16 @@ export class FeedFetchError extends DomainError {
 	declare readonly code: FeedTestErrorCode;
 	/** From a 429 or 503 `Retry-After`: the backoff waits at least this long. */
 	readonly retryAfterSeconds?: number;
+	/** The source's HTTP status, for `HTTP_ERROR` (not this error's own status). */
+	readonly sourceStatus?: number;
 	constructor(
 		code: FeedTestErrorCode,
 		message: string,
-		opts: { cause?: unknown; retryAfterSeconds?: number } = {}
+		opts: {
+			cause?: unknown;
+			retryAfterSeconds?: number;
+			sourceStatus?: number;
+		} = {}
 	) {
 		super(
 			422,
@@ -25,6 +31,9 @@ export class FeedFetchError extends DomainError {
 		this.name = "FeedFetchError";
 		if (opts.retryAfterSeconds !== undefined) {
 			this.retryAfterSeconds = opts.retryAfterSeconds;
+		}
+		if (opts.sourceStatus !== undefined) {
+			this.sourceStatus = opts.sourceStatus;
 		}
 	}
 }

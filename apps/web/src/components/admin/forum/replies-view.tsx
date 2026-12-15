@@ -1,15 +1,13 @@
 "use client";
 
-import type {
-	StaffContentStateFilter,
-	StaffReplyPage,
-	StaffReplyRow,
-	StaffReplySort,
-	StaffThreadDetail,
-} from "@hype/contracts/staff-content";
 import {
 	STAFF_CONTENT_STATES,
 	STAFF_REPLY_SORTS,
+	type StaffContentStateFilter,
+	type StaffReplyPage,
+	type StaffReplyRow,
+	type StaffReplySort,
+	type StaffThreadDetail,
 } from "@hype/contracts/staff-content";
 import {
 	Table,
@@ -27,10 +25,10 @@ import { api } from "@/lib/api-client";
 
 import { AuthorFilterChip, ListError, ListSkeleton } from "../content/parts";
 import { useSearchText } from "../content/use-search-text";
-import type { FilterOption } from "../kit/controls";
 import {
 	FilterBar,
 	FilterChips,
+	type FilterOption,
 	Pager,
 	SearchField,
 	SortSelect,
@@ -44,8 +42,7 @@ import {
 	PAGE_SIZE,
 	reasonWords,
 } from "./forum-shared";
-import type { ReplyAction } from "./reply-parts";
-import { ReplyRow, ReplySheet } from "./reply-parts";
+import { type ReplyAction, ReplyRow, ReplySheet } from "./reply-parts";
 import { useForumActions } from "./use-thread-actions";
 
 const stateOf = (value: string): StaffContentStateFilter =>
@@ -107,11 +104,11 @@ function ThreadFilterChip({
 		title = "Loading";
 	}
 	return (
-		<span className="bg-brand/15 text-brand-text inline-flex h-9 max-w-full items-center gap-1 rounded-full pr-1 pl-3.5 text-sm font-medium">
+		<span className="inline-flex h-9 max-w-full items-center gap-1 rounded-full bg-brand/15 pr-1 pl-3.5 font-medium text-brand-text text-sm">
 			<span className="max-w-64 truncate">Thread: {title}</span>
 			<button
 				aria-label="Show replies of all threads"
-				className="hover:bg-brand/20 focus-visible:ring-ring flex size-7 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2"
+				className="flex size-7 shrink-0 items-center justify-center rounded-full outline-none hover:bg-brand/20 focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={onClear}
 				type="button"
 			>

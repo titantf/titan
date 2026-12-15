@@ -36,7 +36,7 @@ export function RsvpIcon({ response }: { response: RsvpResponse | null }) {
 	return (
 		<Icon
 			aria-label={label}
-			className="text-muted-foreground size-3.5 shrink-0"
+			className="size-3.5 shrink-0 text-muted-foreground"
 		/>
 	);
 }
@@ -93,7 +93,7 @@ export function EventCard({
 	return (
 		<article
 			className={cn(
-				"group bg-card flex flex-col overflow-hidden rounded-lg border",
+				"group flex flex-col overflow-hidden rounded-lg border bg-card",
 				className
 			)}
 		>
@@ -108,13 +108,13 @@ export function EventCard({
 							</Badge>
 						) : null}
 					</div>
-					<p className="absolute right-2 bottom-2 left-2 truncate text-xs text-white/90">
+					<p className="absolute right-2 bottom-2 left-2 truncate text-white/90 text-xs">
 						{formatEventRange(event)}
 					</p>
 				</EventBanner>
 			</Link>
 			<div className="flex flex-1 flex-col gap-2 p-3">
-				<div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
+				<div className="flex items-center justify-between gap-2 text-muted-foreground text-xs">
 					<span className="flex min-w-0 items-center gap-1.5">
 						<HostAvatar profile={event.host} />
 						{event.host ? (
@@ -126,7 +126,7 @@ export function EventCard({
 					</span>
 				</div>
 				<Link
-					className="flex items-center gap-1.5 leading-tight font-medium hover:underline"
+					className="flex items-center gap-1.5 font-medium leading-tight hover:underline"
 					href={`/events/${event.id}`}
 					prefetch={false}
 				>
@@ -134,7 +134,7 @@ export function EventCard({
 					{event.canRegister ? <RsvpIcon response={event.myRsvp} /> : null}
 				</Link>
 				{event.canRegister ? (
-					<p className="text-muted-foreground flex items-center gap-3 text-xs">
+					<p className="flex items-center gap-3 text-muted-foreground text-xs">
 						<span className="inline-flex items-center gap-1">
 							<UsersIcon className="size-3" /> {event.counts.yes} going
 						</span>
@@ -144,7 +144,7 @@ export function EventCard({
 					</p>
 				) : null}
 				{event.excerpt ? (
-					<p className="text-muted-foreground line-clamp-3 text-sm">
+					<p className="line-clamp-3 text-muted-foreground text-sm">
 						{event.excerpt}
 					</p>
 				) : null}
@@ -172,7 +172,7 @@ export function EventGridSkeleton({ count = 3 }: { count?: number }) {
 		<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{Array.from({ length: count }, (_, i) => (
 				<div
-					className="bg-muted/40 h-64 animate-pulse rounded-lg border"
+					className="h-64 animate-pulse rounded-lg border bg-muted/40"
 					// biome-ignore lint/suspicious/noArrayIndexKey: static skeleton list
 					key={i}
 				/>

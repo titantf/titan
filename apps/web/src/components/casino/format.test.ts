@@ -17,7 +17,8 @@ describe("countLabel", () => {
 	test("plural otherwise, with grouping", () => {
 		expect(countLabel(0, "code", "codes")).toBe("0 codes");
 		expect(countLabel(2, "attempt", "attempts")).toBe("2 attempts");
-		expect(countLabel(10_000, "code", "codes")).toBe("10,000 codes");
+		expect(countLabel(9999, "code", "codes")).toBe("9,999 codes");
+		expect(countLabel(10_000, "code", "codes")).toBe("10K codes");
 	});
 });
 

@@ -45,7 +45,7 @@ export function NotificationsBell({ unread }: { unread: number }) {
 				{unread > 0 ? (
 					<span
 						aria-hidden="true"
-						className="badge-pop bg-foreground text-background absolute top-0.5 right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-1 text-[9px] font-semibold tabular-nums"
+						className="badge-pop absolute top-0.5 right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-foreground px-1 font-semibold text-[9px] text-background tabular-nums"
 						data-pop={rises > 0 ? "" : undefined}
 						key={rises}
 					>
@@ -55,7 +55,7 @@ export function NotificationsBell({ unread }: { unread: number }) {
 			</PopoverTrigger>
 			<PopoverContent
 				align="end"
-				className="w-[min(22rem,calc(100vw-1.5rem))] gap-0 overflow-hidden p-0"
+				className="max-h-(--available-height) w-[min(22rem,calc(100vw-1.5rem))] gap-0 overflow-hidden p-0"
 			>
 				<NotificationsPanel onNavigate={() => setOpen(false)} unread={unread} />
 			</PopoverContent>

@@ -2,12 +2,11 @@
 
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import type { CSSProperties } from "react";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
-import { formatCredits } from "@/lib/format";
+import { Credits } from "@/components/core/num";
 import { playSfx } from "@/lib/sfx";
 
 import { PlayerChip } from "./bits";
@@ -195,7 +194,7 @@ export function JackpotDraw({
 	return (
 		<div
 			className={cn(
-				"bg-muted/50 relative flex flex-col items-center gap-4 rounded-2xl p-4 sm:flex-row",
+				"relative flex flex-col items-center gap-4 rounded-2xl bg-muted/50 p-4 sm:flex-row",
 				landed && result.youWon && "bg-success/15"
 			)}
 		>
@@ -220,14 +219,14 @@ export function JackpotDraw({
 				className="min-w-0 flex-1 space-y-1 text-center sm:text-left"
 				role="status"
 			>
-				<p className="text-muted-foreground text-xs tracking-wide uppercase">
+				<p className="text-muted-foreground text-xs uppercase tracking-wide">
 					Super Jackpot #{result.round}
 				</p>
 				{landed ? (
 					<div className="pot-winner space-y-1">
-						<p className="font-display flex items-center justify-center gap-2 text-2xl font-bold tabular-nums sm:justify-start">
+						<p className="flex items-center justify-center gap-2 font-bold font-display text-2xl tabular-nums sm:justify-start">
 							<CreditsIcon className="size-6" />
-							{formatCredits(result.sum)}
+							<Credits cents={result.sum} />
 						</p>
 						<p className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm sm:justify-start">
 							<PlayerChip player={result.winner} />
@@ -238,7 +237,7 @@ export function JackpotDraw({
 						</p>
 					</div>
 				) : (
-					<p className="font-display text-2xl font-bold">Drawing…</p>
+					<p className="font-bold font-display text-2xl">Drawing…</p>
 				)}
 			</div>
 			{landed ? (

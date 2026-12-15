@@ -2,28 +2,26 @@
 
 import { useSidebar } from "@hype/ui/components/sidebar/provider";
 import { cn } from "@hype/ui/lib/utils";
-import type { LucideIcon } from "lucide-react";
 import {
 	BellIcon,
 	HouseIcon,
+	type LucideIcon,
 	MenuIcon,
 	SearchIcon,
 	ZapIcon,
 } from "lucide-react";
 import type { Route } from "next";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { ClassSilhouette } from "@/components/core/class-avatar";
 import { RingingBell, useRises } from "@/components/core/micro/ringing-bell";
 import { isActivePath, isNavVisible, navGroups, PLAY_HREF } from "@/config/nav";
 import type { NavItem } from "@/config/nav-types";
-import { useSectionOpen } from "@/hooks/use-feature-switches";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { smallAvatar } from "@/lib/avatar";
 import type { NewBadgeId } from "@/lib/new-badges/registry";
-
+import { IntentLink } from "./intent-link";
 import { NewBadge } from "./new-badge";
 import { SteamSignInButton } from "./steam-sign-in-button";
 
@@ -74,7 +72,7 @@ function AccountPicture({
 	return (
 		<span
 			aria-hidden="true"
-			className="bg-brand block size-8 rounded-full bg-cover bg-center"
+			className="block size-8 rounded-full bg-brand bg-center bg-cover"
 			style={{ backgroundImage: `url("${avatar}")` }}
 		/>
 	);
@@ -100,7 +98,7 @@ function SignedOutSlot({ pending }: { pending: boolean }) {
 			<SteamSignInButton
 				className={cn(
 					PILL,
-					"bg-brand text-brand-foreground hover:bg-brand/90 p-0 [&>svg]:size-6"
+					"bg-brand p-0 text-brand-foreground hover:bg-brand/90 [&>svg]:size-6"
 				)}
 				label="Sign in with Steam"
 				labelClassName="sr-only"
@@ -127,7 +125,7 @@ function AlertsGlyph({ active, unread }: { active: boolean; unread: number }) {
 				<span
 					aria-hidden="true"
 					className={cn(
-						"badge-pop bg-brand absolute -top-1 -right-1.5 size-2.5 rounded-full ring-2",
+						"badge-pop absolute -top-1 -right-1.5 size-2.5 rounded-full bg-brand ring-2",
 						active ? "ring-background" : "ring-muted"
 					)}
 					data-pop={rises > 0 ? "" : undefined}
@@ -147,9 +145,9 @@ function AlertsGlyph({ active, unread }: { active: boolean; unread: number }) {
  * Signed in: Home and Search, then Notifications and the avatar, which opens
  * the drawer with the full menu, the wallet and the account. Signed out:
  * Home and Search, then the menu and a Steam sign-in button of the same size
- * in the avatar's place, so the bar stays symmetrical. While no game server
- * is registered the server list is a 404: the raised button and the room it
- * takes are gone, and the two halves meet in the middle.
+ * in the avatar's place, so the bar stays symmetrical. The raised button is
+ * always there, as the rail's Play is: with no game server listed /servers
+ * opens on the lobby's "no game server is up" panel.
  * Its height is `--shell-chrome` in app/(site)/layout.tsx.
  */
 export function BottomTabs() {
@@ -158,7 +156,6 @@ export function BottomTabs() {
 	const { openMobile, setOpenMobile } = useSidebar();
 	const unread = me?.unreadNotifications ?? 0;
 	const avatar = smallAvatar(me?.user.image);
-	const serversOpen = useSectionOpen(PLAY_HREF);
 	const serversActive = !openMobile && isActivePath(pathname, PLAY_HREF);
 	const flags = useFlags();
 	const newRows = NEW_ROWS.filter((item) =>
@@ -168,7 +165,7 @@ export function BottomTabs() {
 	const renderTab = (tab: Tab) => {
 		const active = !openMobile && isActivePath(pathname, tab.href);
 		return (
-			<Link
+			<IntentLink
 				aria-current={active ? "page" : undefined}
 				aria-label={tab.title}
 				className={ITEM}
@@ -189,7 +186,7 @@ export function BottomTabs() {
 						/>
 					)}
 				</span>
-			</Link>
+			</IntentLink>
 		);
 	};
 
@@ -201,17 +198,15 @@ export function BottomTabs() {
 		>
 			{/* The nav colour from Settings paints this pill (src/navbar.css). */}
 			<div
-				className="bg-muted/55 pointer-events-auto relative flex h-14 w-full max-w-md items-center rounded-full px-1.5 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.28)] backdrop-blur-xl backdrop-saturate-150 dark:shadow-[0_12px_32px_-6px_rgb(0_0_0/0.7)]"
+				className="pointer-events-auto relative flex h-14 w-full max-w-md items-center rounded-full bg-muted/55 px-1.5 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.28)] backdrop-blur-xl backdrop-saturate-150 dark:shadow-[0_12px_32px_-6px_rgb(0_0_0/0.7)]"
 				data-navbar-surface="bar"
 			>
 				<div className="flex min-w-0 flex-1 items-center">
 					{renderTab(HOME)}
 					{renderTab(SEARCH)}
 				</div>
-				{serversOpen ? (
-					// The room the raised Servers button takes in the middle.
-					<div aria-hidden="true" className="w-[4.75rem] shrink-0" />
-				) : null}
+				{/* The room the raised Servers button takes in the middle. */}
+				<div aria-hidden="true" className="w-[4.75rem] shrink-0" />
 				<div className="flex min-w-0 flex-1 items-center">
 					{me ? renderTab(ALERTS) : null}
 					<button
@@ -228,7 +223,7 @@ export function BottomTabs() {
 								) : (
 									<MenuIcon
 										aria-hidden="true"
-										className="text-foreground/75 size-6"
+										className="size-6 text-foreground/75"
 										strokeWidth={1.8}
 									/>
 								)}
@@ -250,23 +245,21 @@ export function BottomTabs() {
 					</button>
 					{me ? null : <SignedOutSlot pending={isPending} />}
 				</div>
-				{serversOpen ? (
-					<Link
-						aria-current={serversActive ? "page" : undefined}
-						aria-label="Servers"
-						className="group bg-foreground text-background focus-visible:outline-ring absolute top-0 left-1/2 grid size-[3.75rem] -translate-x-1/2 -translate-y-[38%] place-items-center rounded-full shadow-[0_8px_20px_-6px_rgb(0_0_0/0.45)] transition-transform duration-200 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 active:scale-90"
-						href={PLAY_HREF}
-					>
-						<ZapIcon
-							aria-hidden="true"
-							className={cn(
-								"size-7 transition-transform duration-200 group-active:-rotate-12",
-								serversActive && "fill-current"
-							)}
-							strokeWidth={serversActive ? 2.2 : 2}
-						/>
-					</Link>
-				) : null}
+				<IntentLink
+					aria-current={serversActive ? "page" : undefined}
+					aria-label="Servers"
+					className="group absolute top-0 left-1/2 grid size-[3.75rem] -translate-x-1/2 -translate-y-[38%] place-items-center rounded-full bg-foreground text-background shadow-[0_8px_20px_-6px_rgb(0_0_0/0.45)] outline-none transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4 active:scale-90"
+					href={PLAY_HREF}
+				>
+					<ZapIcon
+						aria-hidden="true"
+						className={cn(
+							"size-7 transition-transform duration-200 group-active:-rotate-12",
+							serversActive && "fill-current"
+						)}
+						strokeWidth={serversActive ? 2.2 : 2}
+					/>
+				</IntentLink>
 			</div>
 		</nav>
 	);

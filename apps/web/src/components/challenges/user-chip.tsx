@@ -1,11 +1,10 @@
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
-import type { Route } from "next";
-import Link from "next/link";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { smallAvatar } from "@/lib/avatar";
 import type { UserView } from "./types";
 
-const HEX_COLOR = /^[0-9a-f]{6}$/iu;
+const HEX_COLOR = /^[0-9a-f]{6}$/i;
 
 /** Avatar + name linking to the public profile. */
 export function UserChip({
@@ -22,10 +21,9 @@ export function UserChip({
 		? `#${user.nameColor}`
 		: undefined;
 	return (
-		<Link
+		<PlayerLink
 			className="inline-flex min-w-0 items-center gap-2 hover:underline"
-			href={`/u/${user.steamId}` as Route}
-			prefetch={false}
+			steamId={user.steamId}
 		>
 			<Avatar className="size-6">
 				<AvatarImage alt="" src={smallAvatar(user.avatar)} />
@@ -37,6 +35,6 @@ export function UserChip({
 			<span className="truncate" style={color ? { color } : undefined}>
 				{user.name || "Player"}
 			</span>
-		</Link>
+		</PlayerLink>
 	);
 }

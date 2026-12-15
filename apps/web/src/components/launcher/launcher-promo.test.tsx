@@ -52,14 +52,14 @@ const RELEASE: LauncherRelease = {
 };
 
 /** A disabled control, as an attribute (the button's classes name the state). */
-const DISABLED = /\sdisabled(?:=|\s|>)|aria-disabled="true"/u;
+const DISABLED = /\sdisabled(?:=|\s|>)|aria-disabled="true"/;
 
 /** The list is named by its "Other platforms" label. */
 const LABELLED_LIST =
-	/<span[^>]* id="(?<id>[^"]+)"[^>]*>Other platforms<\/span><ul aria-labelledby="\1"/u;
-const HREF = /<a [^>]*href="(?<href>[^"]+)"/gu;
+	/<span[^>]* id="([^"]+)"[^>]*>Other platforms<\/span><ul aria-labelledby="\1"/;
+const HREF = /<a [^>]*href="([^"]+)"/g;
 /** The main slot with nothing inside. */
-const EMPTY_MAIN = /^<div [^>]*data-launcher-main="none"[^>]*><\/div>$/u;
+const EMPTY_MAIN = /^<div [^>]*data-launcher-main="none"[^>]*><\/div>$/;
 const UNSIGNED = LAUNCHER_COPY.unsignedWindows.replace("'", "&#x27;");
 const UNNOTARIZED = LAUNCHER_COPY.unnotarizedMac
 	.replace("&", "&amp;")
@@ -69,43 +69,31 @@ const links = (html: string) => [...html.matchAll(HREF)].map((m) => m[1]);
 const count = (html: string, text: string) => html.split(text).length - 1;
 
 describe("LauncherPromoView before hydration (server markup)", () => {
-	test.each(["banner", "compact"] as const)(
-		"%s: copy, version, every build in the list with its checks, no main button",
-		(variant) => {
-			const html = renderToStaticMarkup(
-				<LauncherPromoView release={RELEASE} variant={variant} />
-			);
-			expect(html).toContain('data-promo="launcher"');
-			expect(html).toContain(`data-variant="${variant}"`);
-			expect(html).toContain(`>${LAUNCHER_COPY.title}</h2>`);
-			expect(html).toContain("v0.1.0");
-			expect(html).toContain(
-				variant === "banner"
-					? LAUNCHER_COPY.body.replace("'", "&#x27;")
-					: LAUNCHER_COPY.compactBody
-			);
-			// The visitor's system is not known yet: the main slot is empty.
-			expect(html).toContain('data-launcher-main="none"');
-			expect(html).not.toContain(LAUNCHER_COPY.button);
-			expect(html).toContain(LAUNCHER_COPY.others);
-			// The version links to its own section of the release notes.
-			expect(html).toContain(">v0.1.0 release notes</a>");
-			expect(links(html)).toEqual([
-				"http://localhost:4000/docs/help/launcher-releases#v0-1-0",
-				"http://localhost:4000/docs/help/apps#titan-desktop",
-				EXE.url,
-				APPIMAGE.url,
-				DEB.url,
-			]);
-			for (const build of RELEASE.builds) {
-				expect(html).toContain(`title="${build.sha256}"`);
-			}
-			expect(count(html, UNSIGNED)).toBe(1);
-			expect(html).not.toMatch(DISABLED);
-			expect(html.toLowerCase()).not.toContain("coming soon");
-			expect(html).not.toContain("macOS");
+	test("copy, version, every build in the list with its checks, no main button", () => {
+		const html = renderToStaticMarkup(<LauncherPromoView release={RELEASE} />);
+		expect(html).toContain('data-promo="launcher"');
+		expect(html).toContain(`>${LAUNCHER_COPY.title}</h2>`);
+		expect(html).toContain(">v0.1.0</span>");
+		expect(html).toContain(LAUNCHER_COPY.body.replace("'", "&#x27;"));
+		// The visitor's system is not known yet: the main slot is empty.
+		expect(html).toContain('data-launcher-main="none"');
+		expect(html).not.toContain(LAUNCHER_COPY.button);
+		expect(html).toContain(LAUNCHER_COPY.others);
+		// The docs link goes to a page the docs app has (help/downloads.mdx).
+		expect(links(html)).toEqual([
+			"/docs/help/downloads#titan-content",
+			EXE.url,
+			APPIMAGE.url,
+			DEB.url,
+		]);
+		for (const build of RELEASE.builds) {
+			expect(html).toContain(`title="${build.sha256}"`);
 		}
-	);
+		expect(count(html, UNSIGNED)).toBe(1);
+		expect(html).not.toMatch(DISABLED);
+		expect(html.toLowerCase()).not.toContain("coming soon");
+		expect(html).not.toContain("macOS");
+	});
 });
 
 describe("MainDownload", () => {

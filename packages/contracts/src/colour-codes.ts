@@ -24,14 +24,14 @@ export interface ColourRun {
 	text: string;
 }
 
-const CODE = /#(?<hex>[0-9a-f]{6})/giu;
+const CODE = /#([0-9a-f]{6})/gi;
 /** TF2 chat colour bytes: \x07 + 6 hex, \x08 + 8 hex (with alpha). */
 // biome-ignore lint/suspicious/noControlCharactersInRegex: TF2 chat colour bytes
-const CHAT_BYTES = /\u0007[0-9a-f]{6}|\u0008[0-9a-f]{8}/giu;
+const CHAT_BYTES = /\u0007[0-9a-f]{6}|\u0008[0-9a-f]{8}/gi;
 // biome-ignore lint/suspicious/noControlCharactersInRegex: TF2 chat colour bytes
-const HAS_CODE = /#[0-9a-f]{6}|\u0007[0-9a-f]{6}|\u0008[0-9a-f]{8}/iu;
-const FIRST_CODE = /#(?<hex>[0-9a-f]{6})/iu;
-const LEADING_HASH = /^#/u;
+const HAS_CODE = /#[0-9a-f]{6}|\u0007[0-9a-f]{6}|\u0008[0-9a-f]{8}/i;
+const FIRST_CODE = /#([0-9a-f]{6})/i;
+const LEADING_HASH = /^#/;
 
 /** True when `text` carries at least one colour code. */
 export const hasColourCodes = (text: string | null | undefined): boolean =>

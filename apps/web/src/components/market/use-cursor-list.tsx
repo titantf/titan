@@ -1,8 +1,12 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
-import type { InfiniteData, QueryKey } from "@tanstack/react-query";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+	type InfiniteData,
+	type QueryKey,
+	useInfiniteQuery,
+} from "@tanstack/react-query";
+import { MoreSkeleton } from "@/components/site/load-more";
 
 import { api } from "@/lib/api-client";
 import type { PolledQuery } from "@/lib/query-policy";
@@ -74,14 +78,16 @@ export function LoadMore({
 	if (!query.hasNextPage) {
 		return null;
 	}
+	if (query.isFetchingNextPage) {
+		return <MoreSkeleton />;
+	}
 	return (
 		<Button
 			className="w-full"
-			disabled={query.isFetchingNextPage}
 			onClick={() => query.fetchNextPage()}
 			variant="outline"
 		>
-			{query.isFetchingNextPage ? "Loading…" : "Load more"}
+			Load more
 		</Button>
 	);
 }

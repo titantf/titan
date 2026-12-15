@@ -26,3 +26,35 @@ export const tradesCreditsForGems = (offer: {
 }): boolean =>
 	(offer.myCredits > 0 && offer.theirGems > 0) ||
 	(offer.myGems > 0 && offer.theirCredits > 0);
+
+/**
+ * Shelves of a player's market stall: every active listing uses one, a Shelf
+ * Expander adds more. Mystery boxes and buy orders use none.
+ *
+ * The shelves are kept as `Profile.maxSlots`, the extra backpack slots the
+ * old Backpack Expander gave: every `slotsPerShelf` of them is one shelf on
+ * top of `base`, so accounts that used Backpack Expanders keep what they
+ * earned. A Shelf Expander (`Item_BackpackExpander`) adds `perExpander`
+ * shelves, the same +100 / +200 slots as before.
+ */
+export const SHELF_RULES = {
+	/** Shelves every player starts with. */
+	base: 5,
+	/** The most shelves a stall can have. */
+	cap: 30,
+	/** Shelves one expander adds, by quality. */
+	perExpander: { Epic: 1, Legendary: 2 } as Readonly<Record<string, number>>,
+	/** Extra backpack slots that make one shelf. */
+	slotsPerShelf: 100,
+} as const;
+
+/** The item function of the Shelf Expander (its legacy name). */
+export const SHELF_EXPANDER_FUNCTION = "Item_BackpackExpander";
+
+/** Shelves of an account with these extra slots (`Profile.maxSlots`). */
+export const shelvesFromSlots = (extraSlots: number): number =>
+	Math.min(
+		SHELF_RULES.cap,
+		SHELF_RULES.base +
+			Math.floor(Math.max(0, extraSlots || 0) / SHELF_RULES.slotsPerShelf)
+	);

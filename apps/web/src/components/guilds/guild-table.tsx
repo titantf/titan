@@ -10,7 +10,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 
-import { formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
 
 import { GuildEmblem } from "./emblem";
 import { GuildEst } from "./guild-est";
@@ -18,7 +18,7 @@ import { GuildEst } from "./guild-est";
 /** Guild leaderboard rows (server-rendered; positions come from the API). */
 export function GuildTable({ items }: { items: GuildSummary[] }) {
 	return (
-		<div className="bg-tint overflow-x-auto rounded-xl">
+		<div className="overflow-x-auto rounded-xl bg-tint">
 			<Table>
 				<TableHeader>
 					<TableRow>
@@ -33,7 +33,7 @@ export function GuildTable({ items }: { items: GuildSummary[] }) {
 				<TableBody>
 					{items.map((g) => (
 						<TableRow key={g.id}>
-							<TableCell className="text-muted-foreground text-right tabular-nums">
+							<TableCell className="text-right text-muted-foreground tabular-nums">
 								{g.position ?? "-"}
 							</TableCell>
 							<TableCell>
@@ -47,29 +47,29 @@ export function GuildTable({ items }: { items: GuildSummary[] }) {
 										color={g.color}
 										emblem={g.emblem}
 									/>
-									<span className="text-muted-foreground text-xs font-semibold">
+									<span className="font-semibold text-muted-foreground text-xs">
 										[{g.tag}]
 									</span>
 									<span className="min-w-0">
 										<span className="block truncate font-medium">{g.name}</span>
 										<GuildEst
-											className="text-muted-foreground block text-xs font-normal sm:hidden"
+											className="block font-normal text-muted-foreground text-xs sm:hidden"
 											createdAt={g.createdAt}
 										/>
 									</span>
 								</Link>
 							</TableCell>
-							<TableCell className="text-muted-foreground whitespace-nowrap max-sm:hidden">
+							<TableCell className="whitespace-nowrap text-muted-foreground max-sm:hidden">
 								<GuildEst createdAt={g.createdAt} short />
 							</TableCell>
 							<TableCell className="text-right tabular-nums">
 								{g.memberCount}/{g.memberCap}
 							</TableCell>
 							<TableCell className="text-right tabular-nums">
-								{formatNumber(g.score)}
+								<Num value={g.score} />
 							</TableCell>
 							<TableCell className="text-right tabular-nums">
-								{formatNumber(g.playtimeHours)}
+								<Num value={g.playtimeHours} />
 							</TableCell>
 						</TableRow>
 					))}

@@ -6,8 +6,7 @@
  * console (`ContractRankRule`); these are the defaults. Shared by the server
  * (accept gate, offers) and the site (labels, lock reasons, admin form).
  */
-import type { ClassTier } from "./contract-time";
-import { CLASS_TIERS, DAY, SECOND } from "./contract-time";
+import { CLASS_TIERS, type ClassTier, DAY, SECOND } from "./contract-time";
 
 export { CLASS_TIERS, type ClassTier } from "./contract-time";
 

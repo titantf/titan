@@ -1,13 +1,18 @@
 // Memoised HTML of forum comments: renderForumMarkdown output kept for a short
 // TTL under an entry and character budget. Used by comments.ts.
 import type { ForumComment } from "@hype/db";
-import type { RenderContext } from "./format";
-import { renderForumMarkdown } from "./format";
+import { type RenderContext, renderForumMarkdown } from "./format";
 import type { ObjectId } from "./mongo";
 
 type CommentSource = Pick<ForumComment, "createdAt" | "message"> & {
 	_id: ObjectId;
+	/** Set on comments imported from the old site. */
+	legacyId?: number | null;
 };
+
+/** Imported from the old site (its text uses the old markup). */
+export const isLegacyComment = (c: { legacyId?: number | null }): boolean =>
+	typeof c.legacyId === "number";
 
 /** Rendered comment HTML is reused for this long… */
 export const COMMENT_HTML_TTL_MS = 10 * 60_000;
@@ -60,7 +65,9 @@ export function renderCommentHtml(
 	if (hit && hit.expires > now) {
 		return hit.html;
 	}
-	const html = renderForumMarkdown(c.message, ctx);
+	const html = renderForumMarkdown(c.message, ctx, {
+		legacy: isLegacyComment(c),
+	});
 	forgetRendered(key);
 	if (html.length > COMMENT_HTML_MAX_ENTRY_CHARS) {
 		return html;

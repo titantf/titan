@@ -6,11 +6,12 @@ import { formatSerial } from "@hype/contracts/item-history-limits";
 import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 
+import { Num } from "@/components/core/num";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useFeatureSwitches } from "@/hooks/use-feature-switches";
-import { formatNumber } from "@/lib/format";
 
 import {
 	HistoryPlayerChip,
@@ -41,7 +42,7 @@ export function SerialLink({
 		return (
 			<span
 				className={cn(
-					"text-muted-foreground font-semibold tabular-nums",
+					"font-semibold text-muted-foreground tabular-nums",
 					className
 				)}
 			>
@@ -53,7 +54,7 @@ export function SerialLink({
 		<Link
 			aria-label={`History of item ${formatSerial(serial)}`}
 			className={cn(
-				"text-brand-text font-semibold tabular-nums hover:underline",
+				"font-semibold text-brand-text tabular-nums hover:underline",
 				className
 			)}
 			href={itemHref(serial)}
@@ -87,7 +88,7 @@ export function DropRowItem({
 	return (
 		<li
 			className={cn(
-				"bg-card grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-2xl bg-[linear-gradient(90deg,color-mix(in_srgb,var(--q)_16%,transparent),transparent_55%)] p-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:pr-4",
+				"grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-2xl bg-[linear-gradient(90deg,color-mix(in_srgb,var(--q)_16%,transparent),transparent_55%)] bg-card p-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:pr-4",
 				arrived &&
 					"motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:animate-in motion-safe:duration-300"
 			)}
@@ -100,18 +101,19 @@ export function DropRowItem({
 				<ItemImg
 					alt={plainText(item.name)}
 					image={item.image}
+					preview={fromBasic(item)}
 					quality={item.quality}
 					size={56}
 				/>
 			</div>
 			<div className="min-w-0 flex-1 space-y-0.5">
 				<p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-					<span className="min-w-0 leading-tight font-semibold">
+					<span className="min-w-0 font-semibold leading-tight">
 						<ColouredText text={item.name} />
 						{row.quantity > 1 ? (
 							<span className="text-muted-foreground tabular-nums">
 								{" "}
-								× {formatNumber(row.quantity)}
+								× <Num value={row.quantity} />
 							</span>
 						) : null}
 					</span>

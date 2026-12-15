@@ -1,43 +1,27 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { ChevronDownIcon, MonitorDownIcon, XIcon } from "lucide-react";
+import { MonitorDownIcon } from "lucide-react";
 import Image from "next/image";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { docsUrl } from "@/components/core/docs-link";
 import { TitanMark } from "@/components/site/logo";
 import type { LauncherRelease } from "@/lib/launcher/platforms";
 
-import { BuildChecks } from "./build-checks";
 import { LAUNCHER_COPY } from "./launcher-copy";
 import {
 	MainDownload,
 	OtherPlatforms,
 	useLauncherChoice,
 } from "./launcher-download";
-import type { LauncherShot } from "./launcher-shot";
-import { LAUNCHER_SHOT } from "./launcher-shot";
-import {
-	LAUNCHER_STRIP_CLOSED,
-	LAUNCHER_STRIP_COOKIE,
-	LAUNCHER_STRIP_COOKIE_MAX_AGE,
-} from "./launcher-strip";
-
-export type LauncherPromoVariant = "banner" | "compact";
-
-/** The help page that says what the launcher does. */
-export const LAUNCHER_DOCS_PATH = "help/apps#titan-desktop";
+import { LAUNCHER_SHOT, type LauncherShot } from "./launcher-shot";
 
 /**
- * A version's section of the release notes page in the docs. The release step
- * writes that section in the release commit, so it exists before the feed
- * names the version: "0.1.0" is `#v0-1-0`.
+ * The help page that says what the launcher does: the "Titan content"
+ * section of help/downloads in apps/fumadocs.
  */
-export function launcherNotesPath(version: string): string {
-	return `help/launcher-releases#v${version.replaceAll(".", "-")}`;
-}
+export const LAUNCHER_DOCS_PATH = "help/downloads#titan-content";
 
 /** The banner's anchor on /downloads, for links from other pages. */
 export const LAUNCHER_ANCHOR = "titan-launcher";
@@ -47,7 +31,7 @@ export const LAUNCHER_ANCHOR = "titan-launcher";
  * and dark mode alike. Chips and icon buttons inside take a see-through layer
  * of that ink (`--tint`), not the page's.
  */
-const FILL =
+export const LAUNCHER_FILL =
 	"bg-brand text-brand-foreground [--tint-strong:color-mix(in_oklab,var(--brand-foreground)_20%,transparent)] [--tint:color-mix(in_oklab,var(--brand-foreground)_11%,transparent)]";
 
 /**
@@ -59,21 +43,15 @@ const FILL =
 const DOCK =
 	"flex flex-col gap-x-8 gap-y-4 sm:flex-row sm:flex-wrap sm:items-start [&>[data-launcher-main=none]]:hidden";
 
-/**
- * "Titan Desktop · v0.1.0 release notes", the small line above the title. The
- * version is the link to that version's release notes.
- */
+/** "Titan Desktop · v0.1.1", the small line above the title. */
 function Eyebrow({ version }: { version: string }) {
 	return (
-		<p className="flex flex-wrap items-center gap-x-1.5 text-[11px] font-bold tracking-[0.14em] uppercase">
+		<p className="flex flex-wrap items-center gap-x-1.5 font-bold text-[11px] uppercase tracking-[0.14em]">
 			<MonitorDownIcon aria-hidden="true" className="size-3.5 shrink-0" />
 			{LAUNCHER_COPY.eyebrow}
-			<a
-				className="font-medium tracking-normal normal-case underline underline-offset-2 opacity-80 hover:opacity-100"
-				href={docsUrl(launcherNotesPath(version))}
-			>
-				v{version} {LAUNCHER_COPY.releaseNotes}
-			</a>
+			<span className="font-medium normal-case tabular-nums tracking-normal opacity-80">
+				v{version}
+			</span>
 		</p>
 	);
 }
@@ -93,7 +71,7 @@ function DocsLink() {
 function Shot({ shot }: { shot: LauncherShot }) {
 	return (
 		<div aria-hidden="true" className="relative hidden min-h-72 lg:block">
-			<div className="bg-brand-foreground absolute top-1 left-0 w-[118%] -rotate-2 overflow-hidden rounded-xl p-1.5 shadow-2xl">
+			<div className="absolute top-1 left-0 w-[118%] -rotate-2 overflow-hidden rounded-xl bg-brand-foreground p-1.5 shadow-2xl">
 				<Image
 					alt={shot.alt}
 					className="block h-auto w-full rounded-lg"
@@ -107,15 +85,19 @@ function Shot({ shot }: { shot: LauncherShot }) {
 	);
 }
 
-/** The banner at the top of /downloads. */
-function Banner({
+/**
+ * The Titan Desktop banner at the top of /downloads, the one place to get the
+ * launcher. The server renders it only when the release feed is valid.
+ */
+export function LauncherPromoView({
 	className,
 	release,
-	shot,
+	shot = LAUNCHER_SHOT,
 }: {
 	className?: string;
 	release: LauncherRelease;
-	shot: LauncherShot | null;
+	/** The picture of the app; the banner's mark stands in when there is none. */
+	shot?: LauncherShot | null;
 }) {
 	const titleId = useId();
 	const choice = useLauncherChoice(release);
@@ -124,11 +106,10 @@ function Banner({
 			aria-labelledby={titleId}
 			className={cn(
 				"relative isolate scroll-mt-6 overflow-hidden rounded-3xl",
-				FILL,
+				LAUNCHER_FILL,
 				className
 			)}
 			data-promo="launcher"
-			data-variant="banner"
 			id={LAUNCHER_ANCHOR}
 		>
 			<TitanMark
@@ -147,7 +128,7 @@ function Banner({
 				<div className="min-w-0">
 					<Eyebrow version={release.version} />
 					<h2
-						className="font-display mt-3 text-[34px] leading-[0.92] font-extrabold [overflow-wrap:anywhere] uppercase sm:text-[46px]"
+						className="mt-3 font-display font-extrabold text-[34px] uppercase leading-[0.92] [overflow-wrap:anywhere] sm:text-[46px]"
 						id={titleId}
 					>
 						{LAUNCHER_COPY.title}
@@ -163,120 +144,5 @@ function Banner({
 				{shot ? <Shot shot={shot} /> : null}
 			</div>
 		</section>
-	);
-}
-
-/** The strip above the server list on /servers. It can be closed. */
-function Strip({
-	className,
-	release,
-}: {
-	className?: string;
-	release: LauncherRelease;
-}) {
-	const titleId = useId();
-	const choice = useLauncherChoice(release);
-	const [closed, setClosed] = useState(false);
-	if (closed) {
-		return null;
-	}
-	const close = () => {
-		// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API is not in every supported browser yet.
-		document.cookie = `${LAUNCHER_STRIP_COOKIE}=${LAUNCHER_STRIP_CLOSED}; path=/; max-age=${LAUNCHER_STRIP_COOKIE_MAX_AGE}; samesite=lax`;
-		setClosed(true);
-	};
-	return (
-		<section
-			aria-labelledby={titleId}
-			className={cn(
-				"relative isolate overflow-hidden rounded-2xl p-4 pe-12",
-				FILL,
-				className
-			)}
-			data-promo="launcher"
-			data-variant="compact"
-		>
-			<div className="flex flex-col gap-x-8 gap-y-3 sm:flex-row sm:items-center">
-				<div className="flex min-w-0 flex-1 items-center gap-3.5">
-					<span className="bg-brand-foreground text-brand grid size-12 shrink-0 place-items-center rounded-xl">
-						<TitanMark className="h-8" small />
-					</span>
-					<div className="min-w-0 space-y-1.5">
-						<Eyebrow version={release.version} />
-						<h2
-							className="font-display text-xl leading-none font-extrabold [overflow-wrap:anywhere] uppercase"
-							id={titleId}
-						>
-							{LAUNCHER_COPY.title}
-						</h2>
-						<p className="text-sm leading-snug">
-							{LAUNCHER_COPY.compactBody} <DocsLink />
-						</p>
-					</div>
-				</div>
-				<MainDownload
-					checks={false}
-					choice={choice}
-					className="shrink-0 sm:min-h-15 sm:items-end sm:text-end"
-					compact
-					release={release}
-				/>
-			</div>
-			{/* Closed, the strip has one height before and after hydration. */}
-			<details className="group mt-3">
-				<summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md text-xs font-medium [&::-webkit-details-marker]:hidden">
-					{LAUNCHER_COPY.checksSummary}
-					<ChevronDownIcon
-						aria-hidden="true"
-						className="size-3.5 transition-transform group-open:rotate-180"
-					/>
-				</summary>
-				<div className="mt-3 flex flex-col gap-x-10 gap-y-4 sm:flex-row sm:items-start">
-					{choice.picked ? (
-						<div className="flex flex-col items-start gap-2">
-							<span className="text-[11px] font-bold tracking-[0.14em] uppercase opacity-80">
-								{LAUNCHER_COPY.yourFile}
-							</span>
-							<BuildChecks build={choice.picked} />
-						</div>
-					) : null}
-					<OtherPlatforms builds={choice.others} />
-				</div>
-			</details>
-			<Button
-				aria-label={LAUNCHER_COPY.close}
-				className="absolute top-2 right-2 rounded-full text-current hover:bg-current/15 hover:text-current"
-				onClick={close}
-				size="icon-sm"
-				type="button"
-				variant="ghost"
-			>
-				<XIcon />
-			</Button>
-		</section>
-	);
-}
-
-/**
- * The Titan Desktop promo: a banner at the top of /downloads, a compact
- * strip on /servers. Same build choice and links in both; the server
- * renders it only when the release feed is valid.
- */
-export function LauncherPromoView({
-	className,
-	release,
-	shot = LAUNCHER_SHOT,
-	variant,
-}: {
-	className?: string;
-	release: LauncherRelease;
-	/** The picture of the app; the banner's mark stands in when there is none. */
-	shot?: LauncherShot | null;
-	variant: LauncherPromoVariant;
-}) {
-	return variant === "compact" ? (
-		<Strip className={className} release={release} />
-	) : (
-		<Banner className={className} release={release} shot={shot} />
 	);
 }

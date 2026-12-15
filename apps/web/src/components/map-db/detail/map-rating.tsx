@@ -1,5 +1,4 @@
-import type { MapRating } from "@hype/contracts/maps";
-import { MAP_RATING_MIN_MINUTES } from "@hype/contracts/maps";
+import { MAP_RATING_MIN_MINUTES, type MapRating } from "@hype/contracts/maps";
 import { StarIcon } from "lucide-react";
 
 import { countLabel, percentShares } from "@/lib/format";
@@ -21,7 +20,7 @@ export function MapRatingPanel({ rating }: { rating: MapRating }) {
 		<Panel id="map-rating" title="Rating">
 			{rating.count > 0 ? (
 				<div className="flex items-end gap-3">
-					<span className="font-display text-5xl leading-none font-extrabold tabular-nums">
+					<span className="font-display font-extrabold text-5xl tabular-nums leading-none">
 						{formatStars(rating.average)}
 					</span>
 					<div className="space-y-1 pb-0.5">
@@ -36,7 +35,7 @@ export function MapRatingPanel({ rating }: { rating: MapRating }) {
 					</div>
 				</div>
 			) : (
-				<p className="font-display text-muted-foreground text-2xl font-extrabold uppercase">
+				<p className="font-display font-extrabold text-2xl text-muted-foreground uppercase">
 					Not rated yet
 				</p>
 			)}
@@ -49,26 +48,26 @@ export function MapRatingPanel({ rating }: { rating: MapRating }) {
 								className="flex w-7 shrink-0 items-center gap-0.5 tabular-nums"
 							>
 								{stars}
-								<StarIcon className="text-muted-foreground size-3 fill-current" />
+								<StarIcon className="size-3 fill-current text-muted-foreground" />
 							</span>
 							<span className="sr-only">
 								{countLabel(stars, "star")}:{" "}
 								{countLabel(rating.distribution[stars - 1] ?? 0, "rating")},
 							</span>
-							<span className="bg-muted h-2 min-w-0 flex-1 overflow-hidden rounded-full">
+							<span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
 								<span
-									className="bg-brand block h-full rounded-full"
+									className="block h-full rounded-full bg-brand"
 									style={{ width: `${shares[stars - 1] ?? 0}%` }}
 								/>
 							</span>
-							<span className="text-muted-foreground w-10 shrink-0 text-right tabular-nums">
+							<span className="w-10 shrink-0 text-right text-muted-foreground tabular-nums">
 								{shares[stars - 1] ?? 0}%
 							</span>
 						</li>
 					))}
 				</ul>
 			) : null}
-			<p className="bg-muted/60 text-muted-foreground mt-4 rounded-lg p-3 text-sm">
+			<p className="mt-4 rounded-lg bg-muted/60 p-3 text-muted-foreground text-sm">
 				Rate this map in game with !rate after {MAP_RATING_MIN_MINUTES} minutes
 				on it.
 			</p>

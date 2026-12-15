@@ -85,8 +85,9 @@ def _anim_length(data, anim_offset):
 
 def sequences(data):
     """Every sequence: name, activity, delta, post, looping, seconds,
-    frames, and `anim`, the name of the animation it plays (SourceIO names
-    its Blender action after that).
+    frames, `weight` (how often the engine picks it among the sequences of
+    its activity) and `anim`, the name of the animation it plays (SourceIO
+    names its Blender action after that).
 
     A sequence that blends several animations (an aim matrix) is told by its
     first one.
@@ -98,7 +99,7 @@ def sequences(data):
         base = index + i * _SEQ_SIZE
         label = cstr(data, base + struct.unpack_from("<i", data, base + 4)[0])
         activity = cstr(data, base + struct.unpack_from("<i", data, base + 8)[0])
-        flags = struct.unpack_from("<i", data, base + 12)[0]
+        flags, _activity_id, weight = struct.unpack_from("<3i", data, base + 12)
         blends = struct.unpack_from("<i", data, base + 56)[0]
         anim_list = struct.unpack_from("<i", data, base + 60)[0]
         seconds, frames, anim = 0.0, 1, None
@@ -118,6 +119,7 @@ def sequences(data):
                 "name": label,
                 "post": bool(flags & _POST),
                 "seconds": seconds,
+                "weight": weight,
             }
         )
     return out

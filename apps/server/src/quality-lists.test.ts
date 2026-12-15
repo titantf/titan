@@ -34,12 +34,11 @@ const PLUGIN_TABLES = [
 	"titan-items/backpack.sp",
 ];
 
-const STRING_RE = /"(?<entry>[^"]*)"/gu;
-const NAMES_RE =
-	/(?:names\[\]\[\] = \{|g_Rarities\[\]\[\] =\s*\{)(?<names>[^}]*)\}/u;
-const COLORS_RE = /colors\[\]\[\] = \{(?<colors>[^}]*)\}/u;
-const RGB_RE = /^rgb\(\d+ \d+ \d+\)$/u;
-const HEX_RE = /^[0-9A-F]{6}$/u;
+const STRING_RE = /"([^"]*)"/g;
+const NAMES_RE = /(?:names\[\]\[\] = \{|g_Rarities\[\]\[\] =\s*\{)([^}]*)\}/;
+const COLORS_RE = /colors\[\]\[\] = \{([^}]*)\}/;
+const RGB_RE = /^rgb\(\d+ \d+ \d+\)$/;
+const HEX_RE = /^[0-9A-F]{6}$/;
 const strings = (line: string) =>
 	[...line.matchAll(STRING_RE)].map((m) => m[1] ?? "");
 

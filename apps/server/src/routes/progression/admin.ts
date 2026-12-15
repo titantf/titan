@@ -2,8 +2,11 @@
 // and contracts were edited in MySQL directly). Admin role required.
 
 import { staffReasonSchema } from "@hype/contracts/admin";
-import type { ClassTier } from "@hype/contracts/contract-ranks";
-import { CLASS_TIERS, RANK_LIMITS } from "@hype/contracts/contract-ranks";
+import {
+	CLASS_TIERS,
+	type ClassTier,
+	RANK_LIMITS,
+} from "@hype/contracts/contract-ranks";
 import {
 	contractMetaSchema,
 	contractsSettingsSchema,
@@ -14,8 +17,8 @@ import { BattlepassRewardModel, CampaignModel, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
 import {
+	type AppEnv,
 	badRequest,
 	notFound,
 	objectId,
@@ -103,7 +106,7 @@ const campaignInput = z.object({
 		.string()
 		.trim()
 		.toLowerCase()
-		.regex(/^[a-z0-9-_]{1,64}$/u, "Use letters, digits, - or _"),
+		.regex(/^[a-z0-9-_]{1,64}$/, "Use letters, digits, - or _"),
 	startsAt: isoDateTimeSchema,
 });
 

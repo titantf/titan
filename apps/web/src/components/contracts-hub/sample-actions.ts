@@ -1,4 +1,5 @@
-// What the server would do to the sample hub: claim, pin, drop, report, and
+// What the server would do to the sample hub: claim, pin, drop, report,
+// start a challenge pack, and
 // a slice of play so progress, estimates and timers can be tried by hand.
 import { displayState, fractionDone } from "./hub-model";
 import type { ContractsHub, HubContract } from "./types";
@@ -30,9 +31,35 @@ export const pin = (
 	pinned: boolean
 ): ContractsHub => patch(hub, [id], (c) => ({ ...c, pinned }));
 
+/** A dropped pack goes back on offer with its progress (the server keeps it). */
 export const drop = (hub: ContractsHub, id: string): ContractsHub =>
+	patch(hub, [id], (c) => {
+		if (c.status !== "active") {
+			return c;
+		}
+		return c.kind === "challenge"
+			? {
+					...c,
+					deadline: null,
+					dropFeeCents: null,
+					offerEndsAt: c.deadline,
+					status: "offered",
+				}
+			: { ...c, pinned: false, status: "abandoned" };
+	});
+
+/** An offered challenge pack starts running until its end date. */
+export const start = (hub: ContractsHub, id: string): ContractsHub =>
 	patch(hub, [id], (c) =>
-		c.status === "active" ? { ...c, pinned: false, status: "abandoned" } : c
+		c.kind === "challenge" && c.status === "offered"
+			? {
+					...c,
+					deadline: c.offerEndsAt,
+					dropFeeCents: 0,
+					offerEndsAt: null,
+					status: "active",
+				}
+			: c
 	);
 
 export const report = (hub: ContractsHub, id: string): ContractsHub =>
@@ -62,8 +89,9 @@ function advance(c: HubContract, seconds: number, nowIso: string): HubContract {
 	if (fractionDone(next) < 1) {
 		return next;
 	}
-	// Quests pay out on their own; contracts wait to be claimed.
-	return c.kind === "quest"
+	// Quests and challenge packs pay out on their own; contracts wait to be
+	// claimed.
+	return c.kind === "quest" || c.kind === "challenge"
 		? { ...next, claimedAt: nowIso, completedAt: nowIso, status: "rewarded" }
 		: { ...next, completedAt: nowIso, status: "complete" };
 }

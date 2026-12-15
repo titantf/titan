@@ -132,7 +132,7 @@ function RsvpSection({
 					</Text>
 				)}
 				{event.myRsvp === "yes" || event.myRsvp === "maybe" ? (
-					<Text className="text-muted pt-2 text-xs">
+					<Text className="pt-2 text-muted text-xs">
 						You'll get a push 30 minutes before it starts.
 					</Text>
 				) : null}
@@ -197,7 +197,7 @@ function EventHeader({ event }: { event: EventView }) {
 			{banner ? (
 				<Image
 					accessibilityIgnoresInvertColors
-					className="bg-surface aspect-[16/7] w-full"
+					className="aspect-[16/7] w-full bg-surface"
 					resizeMode="cover"
 					source={{ uri: banner }}
 				/>
@@ -212,7 +212,7 @@ function EventHeader({ event }: { event: EventView }) {
 				</View>
 				<Text
 					accessibilityRole="header"
-					className="text-foreground text-2xl font-bold"
+					className="font-bold text-2xl text-foreground"
 				>
 					{event.title}
 				</Text>
@@ -237,7 +237,7 @@ export default function EventScreen() {
 	const { data } = detail;
 	if (!data) {
 		return (
-			<View className="bg-background flex-1">
+			<View className="flex-1 bg-background">
 				<StateView
 					error={detail.error}
 					loading={detail.loading}
@@ -252,7 +252,7 @@ export default function EventScreen() {
 
 	return (
 		<ScrollView
-			className="bg-background flex-1"
+			className="flex-1 bg-background"
 			contentContainerClassName="pb-10"
 			refreshControl={
 				<Refresh onRefresh={detail.refresh} refreshing={detail.refreshing} />
@@ -286,7 +286,7 @@ export default function EventScreen() {
 					<View className="border-border border-t">
 						{data.boosts.map((boost) => (
 							<Text
-								className="border-border text-foreground border-b px-4 py-3 text-sm"
+								className="border-border border-b px-4 py-3 text-foreground text-sm"
 								key={boost.id}
 							>
 								{boost.text}
@@ -299,7 +299,7 @@ export default function EventScreen() {
 			{event.descriptionHtml ? (
 				<>
 					<SectionTitle>About</SectionTitle>
-					<Text className="text-foreground px-4 text-sm leading-5">
+					<Text className="px-4 text-foreground text-sm leading-5">
 						{htmlToText(event.descriptionHtml)}
 					</Text>
 				</>

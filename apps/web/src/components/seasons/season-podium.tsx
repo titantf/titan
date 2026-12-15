@@ -35,6 +35,7 @@ export function SeasonPodium({
 				badge: <LevelBadge level={row.level} size="xs" />,
 				href: profileHref(row.player.steamId),
 				name: row.player.name,
+				steamId: row.player.steamId,
 				value: `${formatXp(row.xp)} XP`,
 			}))}
 			metricLabel="season XP"

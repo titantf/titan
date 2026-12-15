@@ -10,7 +10,7 @@
 // hour) without suspending. The flow of an applied event is added after
 // commit (best effort `$inc`), and crossing `BUDGET_WARN_FRACTION` of a limit
 // raises an admin alert.
-import { ADMIN_ROLE_PATTERN } from "@hype/auth";
+import { adminRoleQuery } from "@hype/auth";
 import {
 	GameAlertModel,
 	GameServerBudgetModel,
@@ -18,9 +18,14 @@ import {
 	NotificationModel,
 	UserModel,
 } from "@hype/db";
-import type { EventClass, ServerBudgets } from "@hype/game-contract";
-import { BUDGET_DAILY_HOURS, BUDGET_WARN_FRACTION } from "@hype/game-contract";
+import {
+	BUDGET_DAILY_HOURS,
+	BUDGET_WARN_FRACTION,
+	type EventClass,
+	type ServerBudgets,
+} from "@hype/game-contract";
 
+import { forgetServerTokens } from "../../servers/tokens";
 import { GameRejection, isDuplicateKey } from "./errors";
 import type { BudgetField, GameServerCtx, ObjectId } from "./types";
 
@@ -103,13 +108,16 @@ export async function suspendServer(
 	if (res.modifiedCount === 0) {
 		return false;
 	}
+	// Read requests may answer from the 5 s token cache: drop this server's
+	// entries so a suspension holds on every route at once.
+	forgetServerTokens(serverId);
 	await GameAlertModel.create({
 		data: { reason },
 		kind: "suspended",
 		message: `Game server token suspended: ${reason}`,
 		serverId,
 	}).catch(() => undefined);
-	const admins = await UserModel.find({ role: { $regex: ADMIN_ROLE_PATTERN } })
+	const admins = await UserModel.find({ role: adminRoleQuery() })
 		.select("_id")
 		.limit(50)
 		.lean();
@@ -137,6 +145,7 @@ export async function unsuspendServer(serverId: string): Promise<boolean> {
 		{ _id: serverId },
 		{ $set: { suspendReason: "", suspendedAt: null } }
 	);
+	forgetServerTokens(serverId);
 	return res.matchedCount === 1;
 }
 

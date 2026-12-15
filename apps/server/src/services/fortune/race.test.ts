@@ -18,7 +18,6 @@ import {
 	pickFortuneCrate,
 	spinFortune,
 } from "./fortune";
-import type { Player } from "./test-helpers";
 import {
 	at,
 	BLANK,
@@ -26,6 +25,7 @@ import {
 	hitsOn,
 	onlyCodes,
 	opts,
+	type Player,
 	pendingAttack,
 	player,
 	race,

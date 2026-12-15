@@ -31,8 +31,9 @@ import { Hono } from "hono";
 import { z } from "zod";
 
 import { ENV } from "../env.server";
-import type { AppContext, AppEnv } from "../lib/http";
 import {
+	type AppContext,
+	type AppEnv,
 	cacheFor,
 	currentProfile,
 	currentUser,
@@ -87,7 +88,7 @@ import { forumStaffRoutes } from "./forum/staff";
 
 /* --------------------------------- helpers -------------------------------- */
 
-const TRAILING_SLASH = /\/$/u;
+const TRAILING_SLASH = /\/$/;
 
 const categoryParam = z
 	.union([z.literal("all"), z.string().regex(PUBLIC_ID_RE, "Invalid category")])

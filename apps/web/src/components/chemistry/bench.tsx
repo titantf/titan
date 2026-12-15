@@ -59,7 +59,7 @@ export function Bench({ runs }: { runs: ChemistryProgressView[] }) {
 								</div>
 							</div>
 							<div className="space-y-2 sm:text-center">
-								<p className="leading-tight font-medium">
+								<p className="font-medium leading-tight">
 									<span style={{ color: qualityColor(run.rarity) }}>
 										{run.rarity}
 									</span>{" "}
@@ -91,7 +91,7 @@ export function Bench({ runs }: { runs: ChemistryProgressView[] }) {
 			{/* The bench top the flasks stand on (desktop). */}
 			<div
 				aria-hidden="true"
-				className="bg-muted mt-2 hidden h-3 rounded-sm sm:block"
+				className="mt-2 hidden h-3 rounded-sm bg-muted sm:block"
 			/>
 
 			<AddCopiesDialog
@@ -136,7 +136,12 @@ export function Bench({ runs }: { runs: ChemistryProgressView[] }) {
 					</DialogHeader>
 					{crafted ? (
 						<div className="flex justify-center py-2">
-							<ItemTile item={crafted.item} size="lg" tooltip={false} />
+							<ItemTile
+								item={crafted.item}
+								preview={false}
+								size="lg"
+								tooltip={false}
+							/>
 						</div>
 					) : null}
 				</DialogContent>

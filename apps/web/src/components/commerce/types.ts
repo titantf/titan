@@ -84,7 +84,8 @@ export interface CommerceMeta {
 	};
 	sellGemCreditCents: number;
 	steamGroupUrl: string;
-	tradeUrl: string;
+	/** The site's Steam trade link; null when it takes no manual Steam trade. */
+	tradeUrl: string | null;
 	withdrawGemsPerRefined: number;
 }
 
@@ -92,6 +93,12 @@ export interface PlusStatus {
 	active: boolean;
 	firstTimeOffer: boolean;
 	lifetime: boolean;
+	/**
+	 * Loyalty: whole months with Titan+ (time actually used, every stretch
+	 * added up; the free trial and prepaid time still to come do not count).
+	 * Worked out by the server (services/commerce/plus-loyalty.ts).
+	 */
+	loyalty: { months: number };
 	plusUntil: string | null;
 	trialClaimed: boolean;
 }
@@ -122,7 +129,8 @@ export interface PlusPage {
 	status: PlusStatus | null;
 	steamGroupUrl: string;
 	topSubscribers: TopSubscriber[];
-	tradeUrl: string;
+	/** The site's Steam trade link; null when it takes no manual Steam trade. */
+	tradeUrl: string | null;
 }
 
 export interface PlusSettings {

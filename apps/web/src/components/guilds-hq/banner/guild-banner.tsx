@@ -2,8 +2,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useId } from "react";
 
 import type { BannerPattern, GuildFlag } from "../types";
-import type { BannerPaints } from "./banner-model";
-import { bannerPaints, bannerPattern } from "./banner-model";
+import { type BannerPaints, bannerPaints, bannerPattern } from "./banner-model";
 import { EMBLEM_LABELS, EmblemArt, isEmblem } from "./emblems";
 
 // The cloth on its own grid: 56 wide, 84 tall, a swallowtail cut at the foot.
@@ -133,7 +132,7 @@ export function GuildBanner({
 }: {
 	className?: string;
 	flag: GuildFlag;
-	/** Read the banner out ("Banner of Sample Sappers: sword, striped"). */
+	/** Read the banner out ("Banner of Night Owls: sword, striped"). */
 	label?: boolean;
 	size?: keyof typeof SIZES;
 }) {

@@ -1,8 +1,7 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ClassIcon } from "@/components/servers/player-faces";
 import { classOfModelUrl, reportModelFailure } from "@/lib/model-failure";

@@ -1,3 +1,8 @@
+import {
+	COLLECTOR_RANKS,
+	type CollectorKind,
+} from "@hype/contracts/collector-levels";
+
 /**
  * Level badges: which badge a career level or a season level shows. Pure
  * functions, shared by the badge drawings (level-badge.tsx) and tests.
@@ -12,6 +17,8 @@
  * season milestones 5, 15, 30 and 50; past 50 every 50 levels is a season
  * prestige star, five at most.
  */
+
+import { formatNumberFull } from "@/lib/format";
 
 export const GRADES = [
 	"Civilian",
@@ -119,7 +126,7 @@ const RIM_NAME: Record<SeasonRim, string> = {
 export function seasonLabel(level: number): string {
 	const n = clampLevel(level);
 	const { rim, stars } = seasonRank(n);
-	const parts = [`Season level ${n}`];
+	const parts = [`Season level ${formatNumberFull(n)}`];
 	if (rim !== "plain") {
 		parts.push(`${RIM_NAME[rim]} rim`);
 	}
@@ -131,95 +138,30 @@ export function seasonLabel(level: number): string {
 
 /** "Level 812, Assassin VI". */
 export const careerLabel = (level: number): string =>
-	`Level ${clampLevel(level)}, ${careerRankName(careerRank(level))}`;
+	`Level ${formatNumberFull(clampLevel(level))}, ${careerRankName(careerRank(level))}`;
 
 /*
- * Collector levels, for items (the collection book) and trading cards. Points:
- * one per unique item or card owned, plus a bonus per finished section or
- * series. Level n needs 5 n (n - 1) / 2 points (0, 5, 15, 30, ... 225 at 10),
- * so early levels come fast and there is no cap. Every five levels is a new
- * rank; owning everything there is to own makes you a Completionist.
+ * Collector levels (items and trading cards): the maths live in
+ * @hype/contracts/collector-levels, one copy for the server's level read and
+ * these badges.
  */
-
-export type CollectorKind = "items" | "cards";
-
-export const COLLECTOR_RANKS = [
-	"Rookie",
-	"Picker",
-	"Hoarder",
-	"Collector",
-	"Curator",
-	"Archivist",
-] as const;
-
-/** Bonus points for a finished collection section or card series. */
-export const COLLECTOR_SET_BONUS: Record<CollectorKind, number> = {
-	cards: 20,
-	items: 25,
-};
-
-export interface CollectorSet {
-	owned: number;
-	total: number;
-}
-
-export interface CollectorProgress {
-	/** Everything owned: every set finished. */
-	complete: boolean;
-	/** Points toward the next level, and the points that level needs. */
-	into: number;
-	level: number;
-	need: number;
-	points: number;
-	rank: number;
-	setsDone: number;
-	unique: number;
-}
-
-/** Points needed to reach `level`. */
-export const collectorPointsFor = (level: number): number =>
-	(5 * level * (level - 1)) / 2;
-
-export function collectorLevelFromPoints(points: number): number {
-	const p = Math.max(0, Math.floor(points));
-	// Solve 5 n (n - 1) / 2 <= p for the largest whole n.
-	let n = Math.max(1, Math.floor((1 + Math.sqrt(1 + (8 * p) / 5)) / 2));
-	while (collectorPointsFor(n + 1) <= p) {
-		n += 1;
-	}
-	while (n > 1 && collectorPointsFor(n) > p) {
-		n -= 1;
-	}
-	return n;
-}
-
-/** Collector progress from what a player owns, set by set. */
-export function collectorProgress(
-	kind: CollectorKind,
-	sets: readonly CollectorSet[]
-): CollectorProgress {
-	const real = sets.filter((s) => s.total > 0);
-	const unique = real.reduce((sum, s) => sum + Math.min(s.owned, s.total), 0);
-	const setsDone = real.filter((s) => s.owned >= s.total).length;
-	const points = unique + setsDone * COLLECTOR_SET_BONUS[kind];
-	const level = collectorLevelFromPoints(points);
-	const base = collectorPointsFor(level);
-	return {
-		complete: real.length > 0 && setsDone === real.length,
-		into: points - base,
-		level,
-		need: collectorPointsFor(level + 1) - base,
-		points,
-		rank: Math.min(COLLECTOR_RANKS.length - 1, Math.floor(level / 5)),
-		setsDone,
-		unique,
-	};
-}
+export {
+	COLLECTOR_RANKS,
+	COLLECTOR_SET_BONUS,
+	type CollectorKind,
+	type CollectorLevel,
+	type CollectorProgress,
+	type CollectorSet,
+	collectorLevel,
+	collectorLevelFromPoints,
+	collectorPointsFor,
+	collectorProgress,
+} from "@hype/contracts/collector-levels";
 
 /** "Item collector level 12, Hoarder". */
 export function collectorLabel(kind: CollectorKind, level: number): string {
 	const n = Math.max(1, Math.floor(level) || 1);
 	const rank =
 		COLLECTOR_RANKS[Math.min(COLLECTOR_RANKS.length - 1, Math.floor(n / 5))];
-	return `${kind === "items" ? "Item" : "Card"} collector level ${n}, ${rank}`;
+	return `${kind === "items" ? "Item" : "Card"} collector level ${formatNumberFull(n)}, ${rank}`;
 }

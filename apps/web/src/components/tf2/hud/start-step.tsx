@@ -3,8 +3,7 @@
 // Step 1: the HUD's name, a preset to start from (each drawn on the game
 // screen as it looks), a layout file to open or save, and starting over.
 
-import type { HudPreset } from "@hype/tf-hud";
-import { findScreen, HUD_PRESETS } from "@hype/tf-hud";
+import { findScreen, HUD_PRESETS, type HudPreset } from "@hype/tf-hud";
 import type { HudDefaults } from "@hype/tf-hud/server";
 import { Button } from "@hype/ui/components/button";
 import { FileDownIcon, FileUpIcon } from "lucide-react";
@@ -43,7 +42,7 @@ function PresetCard({
 	);
 	return (
 		<button
-			className="group bg-card hover:bg-accent focus-visible:ring-ring min-w-0 overflow-hidden rounded-xl text-left transition-colors outline-none focus-visible:ring-3"
+			className="group min-w-0 overflow-hidden rounded-xl bg-card text-left outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring"
 			onClick={onPick}
 			type="button"
 		>
@@ -55,10 +54,10 @@ function PresetCard({
 				screen={GAME}
 			/>
 			<span className="block p-2.5">
-				<span className="font-display block leading-tight font-extrabold uppercase">
+				<span className="block font-display font-extrabold uppercase leading-tight">
 					{layout.name}
 				</span>
-				<span className="text-muted-foreground mt-0.5 line-clamp-2 block text-xs">
+				<span className="mt-0.5 line-clamp-2 block text-muted-foreground text-xs">
 					{preset.description}
 				</span>
 			</span>
@@ -95,7 +94,7 @@ function OpenLayout({ onOpen }: { onOpen: BuilderState["load"] }) {
 				Open layout
 			</Button>
 			{problem ? (
-				<p className="text-destructive w-full text-sm" role="alert">
+				<p className="w-full text-destructive text-sm" role="alert">
 					{problem}
 				</p>
 			) : null}

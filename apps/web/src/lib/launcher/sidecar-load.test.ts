@@ -2,11 +2,12 @@
 
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 
+// biome-ignore lint/performance/noNamespaceImport: spyOn needs the module object to watch isReleaseFile
 import * as feedModule from "./feed";
-import type { FetchCall } from "./feed-fixtures";
 import {
 	APPIMAGE,
 	DEB,
+	type FetchCall,
 	fakeFetch,
 	feed,
 	json,
@@ -18,8 +19,7 @@ import {
 	WINDOWS,
 	withoutSha256,
 } from "./feed-fixtures";
-import type { LauncherLoad } from "./load";
-import { loadLauncherRelease } from "./load";
+import { type LauncherLoad, loadLauncherRelease } from "./load";
 import { SIDECAR_MAX_BYTES } from "./sidecar";
 
 /** The sidecar path of the loader: a feed whose AppImage entry has no hash. */
@@ -69,9 +69,10 @@ describe("sidecar: when it is read", () => {
 	test("a sha256 in the feed: no sidecar fetch", async () => {
 		const { calls, load } = await loadWith(() => text(SHA_DEB), {
 			"linux-x86_64": APPIMAGE,
+			"windows-x86_64": WINDOWS,
 		});
 		expect(calls.map((c) => c.url)).toEqual([FEED_URL]);
-		expect(shown(load)).toEqual([`appimage ${SHA_APPIMAGE}`]);
+		expect(shown(load)).toEqual([`appimage ${SHA_APPIMAGE}`, `exe ${SHA_EXE}`]);
 	});
 
 	test("an invalid sha256 in the feed: dropped, no sidecar fetch", async () => {
@@ -126,6 +127,7 @@ describe("sidecar: when it is read", () => {
 			{
 				"linux-x86_64": withoutSha256(APPIMAGE),
 				"linux-x86_64-deb": withoutSha256(DEB),
+				"windows-x86_64": WINDOWS,
 			},
 			500
 		);
@@ -141,7 +143,11 @@ describe("sidecar: when it is read", () => {
 			expect(call.init).not.toHaveProperty("next");
 		}
 		expect(load.problems).toEqual([]);
-		expect(shown(load)).toEqual([`appimage ${SHA_APPIMAGE}`, `deb ${SHA_DEB}`]);
+		expect(shown(load)).toEqual([
+			`appimage ${SHA_APPIMAGE}`,
+			`deb ${SHA_DEB}`,
+			`exe ${SHA_EXE}`,
+		]);
 	});
 });
 

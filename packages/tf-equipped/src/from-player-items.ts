@@ -4,14 +4,19 @@
 // loadout the player set in TF2 itself.
 
 import { z } from "zod";
-import type { ClassLoadout, Equipped, WornItem } from "./contract";
-import { CUSTOM_NAME_MAX } from "./contract";
-import type { TfClass } from "./positions";
+
+import {
+	type ClassLoadout,
+	CUSTOM_NAME_MAX,
+	type Equipped,
+	type WornItem,
+} from "./contract";
 import {
 	LOADOUT_POSITION_BY_STEAM_SLOT,
 	LOADOUT_POSITIONS,
 	TF_CLASS_BY_STEAM_NUMBER,
 	TF_CLASSES,
+	type TfClass,
 } from "./positions";
 
 /** GetPlayerItems result statuses. */

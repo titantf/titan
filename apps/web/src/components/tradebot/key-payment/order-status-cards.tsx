@@ -10,8 +10,7 @@ import { countLabel, formatClock } from "@/lib/format";
 
 import type { KeyOrder } from "../types";
 import { KeyCard } from "./key-card";
-import type { IntakeState } from "./view";
-import { processingState } from "./view";
+import { type IntakeState, processingState } from "./view";
 
 const UNAVAILABLE: Record<
 	Exclude<IntakeState, "open">,
@@ -19,8 +18,8 @@ const UNAVAILABLE: Record<
 > = {
 	lifetime: {
 		message:
-			"You already have lifetime Titan Plus, so there is nothing to pay for. Thank you for your support!",
-		title: "Lifetime Titan Plus",
+			"You already have lifetime Titan+, so there is nothing to pay for. Thank you for your support!",
+		title: "Lifetime Titan+",
 	},
 	offline: {
 		message:
@@ -58,8 +57,8 @@ export function HeldOrder({ order }: { order: KeyOrder }) {
 				<>
 					Your trade offer for {countLabel(order.keysRequired, "key")} (
 					{order.code}) has a Steam trade hold, so staff review it by hand. Do
-					not send another offer. Titan Plus is activated once Steam completes
-					the trade; if it is declined, your keys stay with you.
+					not send another offer. Titan+ is activated once Steam completes the
+					trade; if it is declined, your keys stay with you.
 				</>
 			}
 			icon={<HourglassIcon className="size-4" />}
@@ -110,7 +109,7 @@ export function ProcessingOrder({ order }: { order: KeyOrder }) {
 			description={
 				<>
 					Your offer of {countLabel(order.keysRequired, "key")} ({order.code})
-					is being completed on Steam; Titan Plus is activated right after. This
+					is being completed on Steam; Titan+ is activated right after. This
 					usually takes less than a minute ({formatClock(since)} so far).
 				</>
 			}
@@ -148,8 +147,8 @@ export function FulfilledOrder({
 					Done
 				</Button>
 			}
-			icon={<CheckCircle2Icon className="text-success size-5" />}
-			title="Titan Plus activated"
+			icon={<CheckCircle2Icon className="size-5 text-success" />}
+			title="Titan+ activated"
 		/>
 	);
 }

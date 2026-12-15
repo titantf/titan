@@ -5,6 +5,7 @@ import type {
 	BanHistoryRow,
 	ServerLogStatus,
 } from "@hype/contracts/admin";
+import { Button } from "@hype/ui/components/button";
 import {
 	Table,
 	TableBody,
@@ -14,11 +15,12 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { cn } from "@hype/ui/lib/utils";
+import type { Route } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { StaffTime } from "@/components/admin/kit/staff-time";
-import type { Tone } from "@/components/admin/kit/status-pill";
-import { StatusPill } from "@/components/admin/kit/status-pill";
+import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { formatUtcDate } from "@/lib/utc";
@@ -43,19 +45,26 @@ function ListPanel({
 	title,
 	hint,
 	empty,
+	actions,
 	children,
 }: {
 	title: string;
 	hint: string;
 	/** Shown instead of the body when there is nothing to list. */
 	empty: string | null;
+	actions?: ReactNode;
 	children: ReactNode;
 }) {
 	return (
 		<Panel flush>
-			<PanelTitle className="p-4 md:px-5" hint={hint} title={title} />
+			<PanelTitle
+				actions={actions}
+				className="p-4 md:px-5"
+				hint={hint}
+				title={title}
+			/>
 			{empty ? (
-				<p className="text-muted-foreground px-4 pb-5 text-sm md:px-5">
+				<p className="px-4 pb-5 text-muted-foreground text-sm md:px-5">
 					{empty}
 				</p>
 			) : (
@@ -65,9 +74,28 @@ function ListPanel({
 	);
 }
 
-export function LedgerPanel({ data }: { data: Detail }) {
+export function LedgerPanel({
+	data,
+	fullLedger,
+}: {
+	data: Detail;
+	/** The whole ledger page, for staff who may open it. */
+	fullLedger?: string;
+}) {
 	return (
 		<ListPanel
+			actions={
+				fullLedger ? (
+					<Button
+						nativeButton={false}
+						render={<Link href={fullLedger as Route} />}
+						size="sm"
+						variant="outline"
+					>
+						Full ledger
+					</Button>
+				) : null
+			}
 			empty={data.ledger.length === 0 ? "No balance changes yet." : null}
 			hint="The last 25 balance changes"
 			title="Ledger"
@@ -92,7 +120,7 @@ export function LedgerPanel({ data }: { data: Detail }) {
 							<TableCell className="max-w-72 whitespace-normal">
 								<span className="block break-words">{e.reason}</span>
 								{e.meta?.note ? (
-									<span className="text-muted-foreground block text-xs break-words">
+									<span className="block break-words text-muted-foreground text-xs">
 										{e.meta.note}
 									</span>
 								) : null}
@@ -105,7 +133,7 @@ export function LedgerPanel({ data }: { data: Detail }) {
 							>
 								{e.delta > 0 ? "+" : "−"}
 								{formatBalance(e.currency, Math.abs(e.delta))}
-								<span className="text-muted-foreground block text-xs font-normal">
+								<span className="block font-normal text-muted-foreground text-xs">
 									{currencyLabel(e.currency)}
 								</span>
 							</TableCell>
@@ -251,7 +279,7 @@ export function StaffActivityPanel({ data }: { data: Detail }) {
 							)}
 							key={l.id}
 						>
-							<p className="min-w-0 flex-1 basis-64 text-sm break-words">
+							<p className="min-w-0 flex-1 basis-64 break-words text-sm">
 								{l.message}
 							</p>
 							<div className="flex items-center gap-3 text-sm">

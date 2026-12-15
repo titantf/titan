@@ -95,7 +95,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !ma|!mahelp|Machine Attacks help.|Server, links and fun
 !maps||Open the maps center.|Server, links and fun
 !ad|!ads|How to mute ads.|Server, links and fun
-!plus|!tplus, !don, !dono, !donate|Titan+ and donations.|Server, links and fun
+!plus|!tplus, !don, !dono, !donate|Get Titan+ at titan.tf/plus.|Server, links and fun
 !rule|!rules, !tos|Open the rules.|Server, links and fun
 !server||Open the server list.|Server, links and fun
 !sup|!support|Open support.|Server, links and fun

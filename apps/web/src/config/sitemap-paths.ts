@@ -1,7 +1,11 @@
-import type { FeatureSwitches } from "@hype/contracts/feature-switches";
-import { isHeldOffHref } from "@hype/contracts/feature-switches";
-import type { FeatureFlags } from "@hype/contracts/flag-registry";
-import { defaultFeatureFlags } from "@hype/contracts/flag-registry";
+import {
+	type FeatureSwitches,
+	isHeldOffHref,
+} from "@hype/contracts/feature-switches";
+import {
+	defaultFeatureFlags,
+	type FeatureFlags,
+} from "@hype/contracts/flag-registry";
 
 import { internalItems, navGroups } from "./nav";
 
@@ -21,7 +25,9 @@ export function sitemapPaths(
 			}
 			paths.add(item.href);
 			for (const child of item.children ?? []) {
-				if (!(child.auth || child.minRole)) {
+				if (
+					!(child.auth || child.minRole || (child.flag && !flags[child.flag]))
+				) {
 					paths.add(child.href);
 				}
 			}

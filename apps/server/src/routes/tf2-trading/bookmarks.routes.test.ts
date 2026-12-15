@@ -3,20 +3,19 @@
 // setting or clearing one on a listing or an order (PUT /:id/bookmark).
 // Every route needs a sign-in and only ever touches the caller's own rows.
 import { describe, expect, test } from "bun:test";
-import type {
-	BookmarkIds,
-	BookmarkImportResult,
-	BookmarkPage,
-	BookmarkState,
-} from "@hype/contracts/tf2-trading/bookmarks";
+
 import {
+	type BookmarkIds,
+	type BookmarkImportResult,
+	type BookmarkPage,
+	type BookmarkState,
 	bookmarkIdsSchema,
 	bookmarkImportResultSchema,
 	bookmarkPageSchema,
 	bookmarkStateSchema,
 	MAX_BOOKMARKS,
 } from "@hype/contracts/tf2-trading/bookmarks";
-import type { SessionUser } from "./testing/kit";
+
 import {
 	call,
 	db,
@@ -29,6 +28,7 @@ import {
 	postListing,
 	postPath,
 	registerOutpostSuite,
+	type SessionUser,
 	setHidden,
 } from "./testing/kit";
 

@@ -19,7 +19,7 @@ export default function AuthReturn() {
 	return (
 		<View
 			accessibilityLabel="Finishing sign-in"
-			className="bg-background flex-1 items-center justify-center"
+			className="flex-1 items-center justify-center bg-background"
 		>
 			<Spinner />
 		</View>

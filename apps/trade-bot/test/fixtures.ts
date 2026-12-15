@@ -1,4 +1,3 @@
-// biome-ignore-all lint/style/noExcessiveClassesPerFile: the shared test fakes for the backend and Steam ports
 // Offer fixtures + fakes (no Steam login anywhere in the tests).
 import { Writable } from "node:stream";
 
@@ -15,9 +14,10 @@ import type {
 import { BackendError } from "../src/backend";
 import { createLogger } from "../src/logger";
 import type { SteamPort, TradeExchange } from "../src/processor";
-import type { OfferItem, OfferSnapshot } from "../src/validator";
 import {
 	KEY_MARKET_HASH_NAME,
+	type OfferItem,
+	type OfferSnapshot,
 	OfferState,
 	TRADE_ROLLED_BACK,
 	TradeStatus,
@@ -128,7 +128,6 @@ export class FakeBackend implements Backend {
 	fulfilled: FulfilPayload[] = [];
 	declines: DeclinePayload[] = [];
 	payments = new Map<string, { reversed: boolean; tradeStatus: number }>();
-	// biome-ignore lint/style/useThisInClassMethods: a replaceable clock: tests assign their own now
 	now = () => Date.now();
 
 	addOrder(o: Partial<FakeOrder> = {}): FakeOrder {

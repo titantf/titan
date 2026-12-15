@@ -9,16 +9,18 @@ import type {
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, CircleSlashIcon, ClockIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useEffect } from "react";
-
 import { formatPlayTime } from "@/components/commerce/exchange/ledger-format";
+import { Coin3D } from "@/components/core/coin/coin-3d";
 import { GemsIcon } from "@/components/core/currency-icon";
+import { Num } from "@/components/core/num";
+import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatDate, formatNumber } from "@/lib/format";
-
+import { formatDate, formatNumber, formatNumberFull } from "@/lib/format";
 import { ReferralLink } from "./referral-link";
 import { UserChip } from "./user-chip";
 
@@ -28,7 +30,7 @@ const hours = (seconds: number) => formatPlayTime(seconds);
 
 /** "level 5 and 2 h of play" with the server's numbers. */
 const barText = (rules: ReferralRules) =>
-	`level ${rules.minLevel} and ${hours(rules.minPlaySeconds)} of play on Titan servers`;
+	`level ${formatNumberFull(rules.minLevel)} and ${hours(rules.minPlaySeconds)} of play on Titan servers`;
 
 function Bar({
 	value,
@@ -45,7 +47,7 @@ function Bar({
 			<p className="text-muted-foreground text-xs tabular-nums">{label}</p>
 			<div
 				aria-hidden="true"
-				className="bg-tint-strong h-1.5 overflow-hidden rounded-full"
+				className="h-1.5 overflow-hidden rounded-full bg-tint-strong"
 			>
 				<div
 					className={cn(
@@ -67,7 +69,7 @@ function Progress({ item }: { item: ReferralItem }) {
 	return (
 		<div className="grid gap-2 sm:grid-cols-2">
 			<Bar
-				label={`Level ${Math.min(p.level, p.minLevel)} of ${p.minLevel}`}
+				label={`Level ${formatNumberFull(Math.min(p.level, p.minLevel))} of ${formatNumberFull(p.minLevel)}`}
 				max={p.minLevel}
 				value={p.level}
 			/>
@@ -98,7 +100,7 @@ function StateChip({ item }: { item: ReferralItem }) {
 	return (
 		<span
 			className={cn(
-				"bg-tint inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium",
+				"inline-flex shrink-0 items-center gap-1 rounded-md bg-tint px-1.5 py-0.5 font-medium text-xs",
 				tone
 			)}
 		>
@@ -110,7 +112,7 @@ function StateChip({ item }: { item: ReferralItem }) {
 
 function ReferralRow({ item }: { item: ReferralItem }) {
 	return (
-		<li className="hover:bg-tint space-y-2 rounded-lg px-2.5 py-2.5">
+		<li className="space-y-2 rounded-lg px-2.5 py-2.5 hover:bg-tint">
 			<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
 				{item.user ? (
 					<UserChip showLevel user={item.user} />
@@ -119,7 +121,7 @@ function ReferralRow({ item }: { item: ReferralItem }) {
 						A player who left
 					</span>
 				)}
-				<div className="text-muted-foreground flex items-center gap-2 text-xs">
+				<div className="flex items-center gap-2 text-muted-foreground text-xs">
 					<span>Joined {formatDate(item.createdAt)}</span>
 					<StateChip item={item} />
 				</div>
@@ -137,7 +139,7 @@ function ReferralRow({ item }: { item: ReferralItem }) {
 			{item.state === "paid" ? (
 				<p className="flex items-center gap-1 text-sm tabular-nums">
 					<GemsIcon className="size-4" />
-					{formatNumber(item.rewardGems)} gems each
+					<Num value={item.rewardGems} /> gems each
 					{item.paidAt ? (
 						<span className="text-muted-foreground">
 							, paid {formatDate(item.paidAt)}
@@ -152,13 +154,13 @@ function ReferralRow({ item }: { item: ReferralItem }) {
 	);
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value }: { label: string; value: ReactNode }) {
 	return (
-		<div className="bg-card min-w-0 rounded-xl p-4">
-			<p className="font-display truncate text-2xl leading-none font-extrabold uppercase tabular-nums">
+		<div className="min-w-0 rounded-xl bg-card p-4">
+			<p className="truncate font-display font-extrabold text-2xl uppercase tabular-nums leading-none">
 				{value}
 			</p>
-			<p className="text-muted-foreground mt-1 text-sm">{label}</p>
+			<p className="mt-1 text-muted-foreground text-sm">{label}</p>
 		</div>
 	);
 }
@@ -166,14 +168,17 @@ function Stat({ label, value }: { label: string; value: string }) {
 function Steps({ rules }: { rules: ReferralRules }) {
 	const steps = [
 		{
+			art: "/art/drawn/horn.webp",
 			text: "They have to open it before they sign in for the first time. It only works for new accounts.",
 			title: "Share your link",
 		},
 		{
+			art: "/art/tf2/tour-of-duty-ticket.webp",
 			text: `Your friend reaches ${barText(rules)} within ${rules.qualifyDays} days. Idle time does not count.`,
 			title: "They play",
 		},
 		{
+			art: "/art/currency/gems.webp",
 			text: `${formatNumber(rules.rewardGems)} gems for you and ${formatNumber(rules.rewardGems)} for them, added by themselves.`,
 			title: "You both get gems",
 		},
@@ -181,12 +186,18 @@ function Steps({ rules }: { rules: ReferralRules }) {
 	return (
 		<ol className="grid gap-3 md:grid-cols-3">
 			{steps.map((step, i) => (
-				<li className="bg-card rounded-xl p-4" key={step.title}>
-					<p className="font-display text-brand-text text-sm font-extrabold uppercase">
-						Step {i + 1}
-					</p>
-					<p className="font-medium">{step.title}</p>
-					<p className="text-muted-foreground mt-1 text-sm">{step.text}</p>
+				<li
+					className="group flex items-start gap-3 rounded-xl bg-card p-4"
+					key={step.title}
+				>
+					<CardArt size="sm" src={step.art} />
+					<div className="min-w-0">
+						<p className="font-display font-extrabold text-brand-text text-sm uppercase">
+							Step {i + 1}
+						</p>
+						<p className="font-medium">{step.title}</p>
+						<p className="mt-1 text-muted-foreground text-sm">{step.text}</p>
+					</div>
 				</li>
 			))}
 		</ol>
@@ -235,18 +246,18 @@ export function ReferralsView({ initial }: { initial: ReferralsOverview }) {
 			/>
 			<section
 				aria-labelledby="referral-link-heading"
-				className="bg-brand/15 space-y-3 rounded-xl p-4 sm:p-5"
+				className="space-y-3 rounded-xl bg-brand/15 p-4 sm:p-5"
 			>
 				<div className="flex flex-wrap items-end justify-between gap-3">
 					<h2
-						className="font-display text-xl font-extrabold uppercase"
+						className="font-display font-extrabold text-xl uppercase"
 						id="referral-link-heading"
 					>
 						Your link
 					</h2>
-					<p className="font-display flex items-center gap-1.5 text-2xl font-extrabold uppercase tabular-nums">
-						<GemsIcon className="size-6" />
-						{formatNumber(rules.rewardGems)} each
+					<p className="flex items-center gap-1.5 font-display font-extrabold text-2xl uppercase tabular-nums">
+						<Coin3D currency="gems" size={30} />
+						<Num value={rules.rewardGems} /> each
 					</p>
 				</div>
 				<ReferralLink code={data.code} />
@@ -260,7 +271,7 @@ export function ReferralsView({ initial }: { initial: ReferralsOverview }) {
 			{data.invitedBy ? (
 				<section
 					aria-labelledby="invited-heading"
-					className="bg-card rounded-xl p-4"
+					className="rounded-xl bg-card p-4"
 				>
 					<h2 className="mb-1 font-medium" id="invited-heading">
 						You joined through a referral
@@ -271,14 +282,14 @@ export function ReferralsView({ initial }: { initial: ReferralsOverview }) {
 				</section>
 			) : null}
 			<div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-				<Stat label="Paid" value={formatNumber(totals.paid)} />
-				<Stat label="Waiting" value={formatNumber(totals.waiting)} />
-				<Stat label="Not counted" value={formatNumber(totals.notCounted)} />
-				<Stat label="Gems earned" value={formatNumber(totals.gemsEarned)} />
+				<Stat label="Paid" value={<Num value={totals.paid} />} />
+				<Stat label="Waiting" value={<Num value={totals.waiting} />} />
+				<Stat label="Not counted" value={<Num value={totals.notCounted} />} />
+				<Stat label="Gems earned" value={<Num value={totals.gemsEarned} />} />
 			</div>
 			<section aria-labelledby="referrals-heading" className="space-y-2">
 				<h2
-					className="font-display text-xl font-extrabold uppercase"
+					className="font-display font-extrabold text-xl uppercase"
 					id="referrals-heading"
 				>
 					Your referrals
@@ -291,12 +302,12 @@ export function ReferralsView({ initial }: { initial: ReferralsOverview }) {
 					/>
 				) : null}
 				{data.items.length === 0 ? (
-					<p className="bg-card text-muted-foreground rounded-xl px-4 py-6 text-sm">
+					<p className="rounded-xl bg-card px-4 py-6 text-muted-foreground text-sm">
 						Nobody has joined through your link yet. Copy it above and send it
 						to a friend who has never signed in to Titan.
 					</p>
 				) : (
-					<ul className="bg-card rounded-xl p-1.5">
+					<ul className="rounded-xl bg-card p-1.5">
 						{data.items.map((item) => (
 							<ReferralRow item={item} key={item.id} />
 						))}

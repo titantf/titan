@@ -1,9 +1,8 @@
 // Filters, sort orders and chip counts of the staff players list.
-import { STAFF_ROLE_PATTERN } from "@hype/auth";
+import { staffRoleQuery } from "@hype/auth";
 import type { AdminUserCounts } from "@hype/contracts/admin";
 import type { AdminUserSort } from "@hype/contracts/staff-people";
-import type { mongoose } from "@hype/db";
-import { ProfileModel, UserModel } from "@hype/db";
+import { type mongoose, ProfileModel, UserModel } from "@hype/db";
 
 import { staffPerkUserIds } from "../commerce/staff-perk";
 
@@ -68,7 +67,7 @@ function narrowUserFilter(
 ): Record<string, unknown> {
 	const filter: Record<string, unknown> = {};
 	if (role === "staff") {
-		filter.role = { $regex: STAFF_ROLE_PATTERN };
+		filter.role = staffRoleQuery();
 	} else if (role) {
 		// Accounts created before the admin plugin have no role field.
 		filter.role = role === "user" ? { $in: ["user", null] } : role;
@@ -140,7 +139,7 @@ export async function userCounts(now = new Date()): Promise<AdminUserCounts> {
 	const [all, banned, staff, plus] = await Promise.all([
 		ProfileModel.estimatedDocumentCount(),
 		UserModel.countDocuments({ banned: true }),
-		UserModel.countDocuments({ role: { $regex: STAFF_ROLE_PATTERN } }),
+		UserModel.countDocuments({ role: staffRoleQuery() }),
 		ProfileModel.countDocuments({
 			plusUntil: { $gt: now },
 			userId: { $nin: [...perk] },

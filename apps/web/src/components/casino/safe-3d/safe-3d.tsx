@@ -2,8 +2,13 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { LockKeyholeIcon } from "lucide-react";
-import type { Ref } from "react";
-import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import {
+	type Ref,
+	useEffect,
+	useImperativeHandle,
+	useRef,
+	useState,
+} from "react";
 import type { SafeOutcome, SafeStage } from "./stage";
 
 export type { SafeOutcome } from "./stage";
@@ -82,7 +87,7 @@ export function Safe3D({
 				<div className="absolute inset-0 flex items-center justify-center">
 					<LockKeyholeIcon
 						className={cn(
-							"text-muted-foreground size-14",
+							"size-14 text-muted-foreground",
 							state === "loading" && "motion-safe:animate-pulse"
 						)}
 					/>

@@ -19,16 +19,17 @@ import { useQuery } from "@tanstack/react-query";
 import { ExternalLinkIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PurchasesNav } from "@/components/commerce/purchases-nav";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import {
 	CopyCheckIcon,
 	useCopied,
 } from "@/components/core/micro/copy-check-icon";
+import { Credits, Num } from "@/components/core/num";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { authClient } from "@/lib/auth-client";
-import { formatCredits, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { SAMPLE_BILLING } from "./commerce-sample";
@@ -48,6 +49,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 
 	return (
 		<PageContainer>
+			<PurchasesNav />
 			<PageHeader
 				actions={
 					billingAction(data) === "portal" ? (
@@ -73,7 +75,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 						</Button>
 					)
 				}
-				description="Your Titan Plus, exchange and card payments."
+				description="Your Titan+, exchange and card payments."
 				title="Billing"
 			/>
 			<QueryView
@@ -87,8 +89,8 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 				{(billing) => (
 					<div className="space-y-8">
 						<Section
-							empty="You haven't subscribed to Titan Plus before."
-							title="Titan Plus"
+							empty="You haven't subscribed to Titan+ before."
+							title="Titan+"
 						>
 							{billing.donations.length ? (
 								<Table>
@@ -104,11 +106,11 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 									<TableBody>
 										{billing.donations.map((d) => (
 											<TableRow key={d.id}>
-												<TableCell className="font-mono text-xs">
+												<TableCell className="text-xs tabular-nums">
 													{d.invoice ?? d.id.slice(-6)}
 												</TableCell>
 												<TableCell>
-													Titan Plus{d.months ? ` · ${d.months} month(s)` : ""}
+													Titan+{d.months ? ` · ${d.months} month(s)` : ""}
 												</TableCell>
 												<TableCell>
 													{d.date ? (
@@ -123,7 +125,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 														</Tooltip>
 													)}
 												</TableCell>
-												<TableCell className="text-right font-mono">
+												<TableCell className="text-right tabular-nums">
 													{formatUsd(d.amountCents, d.currency)}
 												</TableCell>
 												<TableCell className="text-right">
@@ -136,8 +138,8 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 							) : null}
 						</Section>
 						<Section
-							empty="You haven't bought anything from gems exchange before."
-							title="Gems Exchange"
+							empty="You haven't bought anything with gems yet."
+							title="Gems"
 						>
 							{billing.gems.length ? (
 								<Table>
@@ -153,13 +155,13 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 									<TableBody>
 										{billing.gems.map((o) => (
 											<TableRow key={o.id}>
-												<TableCell className="font-mono text-xs">
+												<TableCell className="text-xs tabular-nums">
 													{o.invoice ?? o.id.slice(-6)}
 												</TableCell>
 												<TableCell>Buy Gems</TableCell>
 												<TableCell>{date(o.date)}</TableCell>
-												<TableCell className="text-right font-mono">
-													{formatNumber(o.amount)}
+												<TableCell className="text-right tabular-nums">
+													<Num value={o.amount} />
 												</TableCell>
 												<TableCell className="text-right">
 													<Badge>Paid</Badge>
@@ -186,7 +188,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 											<TableRow key={p.id}>
 												<TableCell>{p.productName || p.slug}</TableCell>
 												<TableCell>{date(p.createdAt)}</TableCell>
-												<TableCell className="text-right font-mono">
+												<TableCell className="text-right tabular-nums">
 													{formatUsd(p.amountCents, p.currency)}
 												</TableCell>
 												<TableCell className="text-right">
@@ -224,7 +226,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 												<TableCell>
 													<span className="inline-flex items-center gap-1">
 														<CreditsIcon className="size-3.5 scale-100" />
-														{formatCredits(g.creditsCents)} credits
+														<Credits cents={g.creditsCents} /> credits
 													</span>
 												</TableCell>
 												<TableCell>{date(g.createdAt)}</TableCell>
@@ -240,7 +242,7 @@ export function BillingView({ initial }: { initial: BillingHistory | null }) {
 							</Section>
 						) : null}
 						<Section empty="" title="Sponsored servers">
-							<p className="text-muted-foreground p-3 text-sm">
+							<p className="p-3 text-muted-foreground text-sm">
 								Sponsored server invoices are listed on the{" "}
 								<Link className="underline" href={"/startups" as never}>
 									Sponsored servers
@@ -261,7 +263,7 @@ function CopyCode({ code }: { code: string }) {
 	return (
 		<button
 			aria-label={copied ? `${code}, copied` : `Copy code ${code}`}
-			className="inline-flex items-center gap-1.5 font-mono text-xs hover:underline"
+			className="inline-flex items-center gap-1.5 text-xs tabular-nums hover:underline"
 			onClick={async () => {
 				if (await copy(code)) {
 					toast.success("Code copied");
@@ -291,7 +293,7 @@ function Section({
 			<h2 className="font-semibold">{title}</h2>
 			<div className="rounded-lg border">
 				{children ?? (
-					<p className="text-muted-foreground p-3 text-sm">{empty}</p>
+					<p className="p-3 text-muted-foreground text-sm">{empty}</p>
 				)}
 			</div>
 		</section>

@@ -8,12 +8,10 @@
 //
 // The parcel keeps every per-copy field (ITEM_COPY_FIELDS: the serial, the
 // item level, the shop price paid…), so a copy comes out as it went in.
-import type { mongoose } from "@hype/db";
-import { InventoryItemModel, ITEM_COPY_FIELDS } from "@hype/db";
-import type { InventoryRowLean } from "./item-gateway";
-import { pickCopyData } from "./item-gateway";
-import type { ItemRef } from "./item-history";
-import { recordItemEvents } from "./item-history";
+import { InventoryItemModel, ITEM_COPY_FIELDS, type mongoose } from "@hype/db";
+
+import { type InventoryRowLean, pickCopyData } from "./item-gateway";
+import { type ItemRef, recordItemEvents } from "./item-history";
 
 type ObjectId = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
@@ -30,7 +28,7 @@ export interface WrappedCopy {
 	serial?: number | null;
 }
 
-const PARCEL_SUFFIX = /Parcel$/u;
+const PARCEL_SUFFIX = /Parcel$/;
 
 /** `secretsanta` from `SecretSantaParcel`… */
 const viaOf = (ref: ItemRef): string =>

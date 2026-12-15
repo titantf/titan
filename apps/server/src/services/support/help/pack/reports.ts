@@ -148,9 +148,9 @@ You can open up to 5 tickets every 10 minutes.
 | Behavioural Issues | Cheating, griefing, harassment, spam, abusive chat, abuse of power |
 | Bug Reports | Bugs on the servers, website, forum, maps or Mann vs Machine |
 | Exploits | Map, gamebreaking, website or forum exploits |
-| Titan Plus | Titan+ not assigned, missing donation records |
+| Titan+ | Titan+ not assigned, missing Titan+ payment |
 | Bans | **Appeal a Ban** |
-| Gems Exchange | A failed delivery or missing items |
+| Gems | A failed delivery or missing items |
 | Titanium Items | Requesting a Titanium item |
 | Staff Applications | Applying for a staff position |
 | Other | Anything else |
@@ -178,7 +178,7 @@ Related: [What happens after I report someone?](/help) · [Tickets docs](https:/
 		featured: false,
 		legacy: false,
 		number: 207,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T14:40:00.000Z",
 		slug: "reports-support-tickets",
 		title: "How do support tickets work?",
 	},

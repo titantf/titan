@@ -3,10 +3,11 @@
 import { useCallback } from "react";
 
 import { useStoredValue } from "@/hooks/use-stored-value";
-import type { DockAction } from "./mini-chat-dock";
+
 import {
 	CHANNEL_KEY,
 	DOCK_KEY,
+	type DockAction,
 	nextDock,
 	parseChannel,
 	parseDock,

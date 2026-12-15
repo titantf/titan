@@ -17,13 +17,13 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { TicketIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api, newIdempotencyKey } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import {
 	errorMessage,
-	MarkdownEditor,
 	ReasonDialog,
 	StringListInput,
 	TagsInput,
@@ -113,7 +113,7 @@ function DeleteVoteButton({ vote }: { vote: VoteDetail["vote"] }) {
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: () => {
 			toast.success("Vote deleted.");
-			router.push("/votes/my");
+			router.push("/votes?scope=mine");
 			router.refresh();
 		},
 	});
@@ -223,7 +223,7 @@ export function VoteForm({
 		return (
 			<Empty className="border">
 				<EmptyHeader>
-					<TicketIcon className="text-muted-foreground mx-auto size-8" />
+					<TicketIcon className="mx-auto size-8 text-muted-foreground" />
 					<EmptyTitle>No Voting Tickets</EmptyTitle>
 					<EmptyDescription>
 						You need 1 voting ticket to create a vote. Get these from the item
@@ -301,7 +301,6 @@ export function VoteForm({
 					</div>
 				) : null}
 				<div className="grid gap-2">
-					{/* biome-ignore lint/a11y/noLabelWithoutControl: caption for TagsInput, a chip list whose text input carries its own aria-label */}
 					<Label>Tags</Label>
 					<TagsInput onChange={setTags} value={tags} />
 				</div>

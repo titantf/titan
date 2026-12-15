@@ -23,6 +23,7 @@ import {
 	StartupInvoiceModel,
 	StartupOrderModel,
 	SupportTicketModel,
+	UpdateEntryModel,
 	VoteModel,
 	WorkshopSubmissionModel,
 } from "@hype/db";
@@ -70,6 +71,7 @@ export async function collectSeedIds(s: Seeder): Promise<SeedIds> {
 		invoice,
 		order,
 		ticket,
+		update,
 		vote,
 		submission,
 	] = await Promise.all([
@@ -93,6 +95,7 @@ export async function collectSeedIds(s: Seeder): Promise<SeedIds> {
 		StartupInvoiceModel.findOne({ userId: user.id }).sort({ number: 1 }).lean(),
 		StartupOrderModel.findOne({ userId: user.id }).lean(),
 		SupportTicketModel.findOne({ userId: user.id }).lean(),
+		UpdateEntryModel.findOne({}).sort({ date: -1, _id: -1 }).lean(),
 		VoteModel.findOne({}).sort({ _id: 1 }).lean(),
 		WorkshopSubmissionModel.findOne({}).sort({ _id: 1 }).lean(),
 	]);
@@ -149,6 +152,7 @@ export async function collectSeedIds(s: Seeder): Promise<SeedIds> {
 			"startups/servers/[number]": field(order, "number"),
 			"tickets/[number]": field(ticket, "number"),
 			"u/[steamId]": other.steamId,
+			"updates/[slug]": field(update, "slug"),
 			"votes/[id]": str(vote?._id),
 			"workshop/[id]": str(submission?._id),
 		},

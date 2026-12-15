@@ -1,6 +1,7 @@
 "use client";
 
 import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { fromBasic } from "@/components/items/preview/preview-from";
 import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 
@@ -16,7 +17,7 @@ export function CraftHistory({ history }: { history: CraftRecord[] }) {
 			title="Your last crafts"
 		>
 			{history.length === 0 ? (
-				<p className="text-muted-foreground px-4 py-6 text-sm">
+				<p className="px-4 py-6 text-muted-foreground text-sm">
 					Nothing crafted yet. Your crafts show up here.
 				</p>
 			) : (
@@ -30,20 +31,21 @@ export function CraftHistory({ history }: { history: CraftRecord[] }) {
 								<ItemImg
 									alt=""
 									image={craft.result.image}
+									preview={fromBasic(craft.result)}
 									quality={craft.result.quality}
 									size={40}
 								/>
 							</span>
 							<span className="min-w-0 flex-1">
-								<span className="block truncate text-sm font-medium">
+								<span className="block truncate font-medium text-sm">
 									{craft.quantity > 1 ? `${craft.quantity} × ` : ""}
 									{craft.result.quality} {craft.result.name}
 								</span>
-								<span className="text-muted-foreground block truncate text-xs">
+								<span className="block truncate text-muted-foreground text-xs">
 									{craft.blueprintName}
 								</span>
 							</span>
-							<span className="text-muted-foreground shrink-0 text-right text-xs">
+							<span className="shrink-0 text-right text-muted-foreground text-xs">
 								<RelativeTime
 									className="block"
 									date={craft.craftedAt}

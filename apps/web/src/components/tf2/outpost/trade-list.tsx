@@ -76,7 +76,7 @@ export function TradeList({
 	if (query.error && listings.length === 0) {
 		return (
 			<QueryError
-				className="bg-card rounded-xl"
+				className="rounded-xl bg-card"
 				error={query.error}
 				onRetry={() => query.refetch()}
 				title="Couldn't load the trades"

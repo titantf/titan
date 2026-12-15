@@ -3,14 +3,21 @@
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon } from "lucide-react";
 import Link from "next/link";
-import type { CSSProperties } from "react";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { SloshGauge } from "@/components/core/micro/slosh-gauge";
+import { LevelNum, Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
+import { formatNumber, formatNumberFull } from "@/lib/format";
 import { LevelBadge } from "./level-badge";
 import { SeasonCrest } from "./season-crest";
-import type { SeasonLook } from "./season-look";
-import { formatXp, nextTier, seasonAt, tierFor, timeLeft } from "./season-look";
+import {
+	formatXp,
+	nextTier,
+	type SeasonLook,
+	seasonAt,
+	tierFor,
+	timeLeft,
+} from "./season-look";
 import { seasonTheme } from "./season-theme";
 import { XmasDrift, XmasGarland, XmasSnow } from "./xmas-motif";
 
@@ -94,10 +101,10 @@ export function SeasonHero({
 				size="lg"
 			/>
 			<div className="relative z-10 max-w-lg space-y-4 pr-28 sm:pr-40">
-				<p className="text-[13px] font-bold tracking-[0.18em] text-white/70 uppercase">
+				<p className="font-bold text-[13px] text-white/70 uppercase tracking-[0.18em]">
 					Season {season.number}
 				</p>
-				<h1 className="season-hero-title font-display text-[clamp(2.6rem,10vw,4.5rem)] leading-[0.88] font-extrabold uppercase">
+				<h1 className="season-hero-title font-display font-extrabold text-[clamp(2.6rem,10vw,4.5rem)] uppercase leading-[0.88]">
 					{theme.name}
 				</h1>
 				{xmas ? (
@@ -105,7 +112,7 @@ export function SeasonHero({
 						Gifts for the bold. Coal for the campers.
 					</p>
 				) : null}
-				<div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 text-sm font-semibold backdrop-blur-sm">
+				<div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-2 font-semibold text-sm backdrop-blur-sm">
 					<ClockIcon aria-hidden="true" className="size-4" />
 					{frozen ? "Final standings" : `Ends in ${left}`}
 				</div>
@@ -154,29 +161,31 @@ function Standing({
 			<LevelBadge level={standing.level} size="lg" />
 			<div className="min-w-0 flex-1 space-y-2.5">
 				<div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-					<p className="text-lg font-bold">
-						Level {standing.level}
-						<span className="ml-2 text-sm font-semibold text-white/60">
+					<p className="font-bold text-lg">
+						Level <LevelNum value={standing.level} />
+						<span className="ml-2 font-semibold text-sm text-white/60">
 							{tier.name}
 						</span>
 					</p>
-					<p className="text-sm font-semibold text-white/80">
-						#{standing.rank} worldwide
+					<p className="font-semibold text-sm text-white/80">
+						#<Num value={standing.rank} /> worldwide
 						{standing.country && standing.countryRank
-							? `, #${standing.countryRank} in ${standing.country.name}`
+							? `, #${formatNumber(standing.countryRank)} in ${standing.country.name}`
 							: ""}
 					</p>
 				</div>
 				<SloshGauge
 					className="season-gauge"
-					label={`Level ${standing.level} progress`}
+					label={`Level ${formatNumberFull(standing.level)} progress`}
 					value={standing.progress * 100}
 				/>
 				<p className="text-[13px] text-white/70">
 					{frozen
 						? `${formatXp(standing.xp)} XP this season`
-						: `${formatXp(toGo)} XP to level ${standing.level + 1}`}
-					{!frozen && next ? `. ${next.name} from level ${next.from}` : ""}
+						: `${formatXp(toGo)} XP to level ${formatNumberFull(standing.level + 1)}`}
+					{!frozen && next
+						? `. ${next.name} from level ${formatNumberFull(next.from)}`
+						: ""}
 				</p>
 			</div>
 		</div>

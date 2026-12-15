@@ -10,8 +10,14 @@ import {
 } from "@hype/contracts/staff-email";
 
 import type { CfAddress, CfRule } from "./cloudflare";
-import type { AliasRecord, StaffPerson } from "./view";
-import { buildBoard, hypeRuleName, markerUserId, recordView } from "./view";
+import {
+	type AliasRecord,
+	buildBoard,
+	hypeRuleName,
+	markerUserId,
+	recordView,
+	type StaffPerson,
+} from "./view";
 
 const D = "titan.tf";
 const ME = "a".repeat(24);

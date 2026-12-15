@@ -30,8 +30,8 @@ const SECTIONS: { title: string; items: [string, ReactNode][] }[] = [
 						such as maps, bosses and custom edits.
 					</p>
 					<p>
-						Each monthly payment includes 1X Titan Plus Gift Pass per server,
-						which you can use yourself or gift to someone else.
+						Each monthly payment includes 1X Titan+ Gift Pass per server, which
+						you can use yourself or gift to someone else.
 					</p>
 				</>,
 			],
@@ -131,14 +131,14 @@ export function StartupFaq() {
 		<div className="space-y-6">
 			{SECTIONS.map((s) => (
 				<section className="space-y-2" key={s.title}>
-					<h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+					<h3 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
 						{s.title}
 					</h3>
-					<Accordion className="bg-card rounded-2xl px-4">
+					<Accordion className="rounded-2xl bg-card px-4">
 						{s.items.map(([q, a]) => (
 							<AccordionItem key={q} value={q}>
 								<AccordionTrigger>{q}</AccordionTrigger>
-								<AccordionContent className="text-muted-foreground space-y-2">
+								<AccordionContent className="space-y-2 text-muted-foreground">
 									<Answer value={a} />
 								</AccordionContent>
 							</AccordionItem>

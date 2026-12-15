@@ -86,6 +86,7 @@ export const SAMPLE_VIEWER: Me = {
 	level: VIEWER_AUTHOR.level,
 	plus: false,
 	profile: null,
+	seenBadges: [],
 	unreadNotifications: 0,
 	unviewedNotifications: 0,
 	user: {

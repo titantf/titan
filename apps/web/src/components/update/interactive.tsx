@@ -1,7 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import { useEffect, useId, useState } from "react";
+import { type CSSProperties, useEffect, useId, useState } from "react";
 import { COIN_METALS } from "@/components/achievements/catalog";
 import { AchievementCoin } from "@/components/achievements/coin";
 import { ServicePatch } from "@/components/achievements/service-patch";
@@ -153,7 +152,7 @@ export function PatchSlider() {
 	);
 }
 
-const TAG_RE = /[^A-Z0-9]/gu;
+const TAG_RE = /[^A-Z0-9]/g;
 
 /** Make a faction tag and see it in chat, the way the server prints it. */
 export function TagMaker() {

@@ -1,4 +1,5 @@
 // Event comments (oldest first, cursor paginated) and deduped page views.
+
 import type { EventComment } from "@hype/contracts/events";
 import type { CursorPage } from "@hype/contracts/pagination";
 import {
@@ -7,13 +8,22 @@ import {
 	mongoose,
 	RateLimitModel,
 } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import {
 	cursorFilter,
 	cursorPage,
 	encodeCursor,
 } from "@hype/db/lib/pagination";
-import type { Actor, EventLean } from "./access";
-import { canView, EventError, isStaff, mustLoad, profilesFor } from "./access";
+
+import {
+	type Actor,
+	canView,
+	EventError,
+	type EventLean,
+	isStaff,
+	mustLoad,
+	profilesFor,
+} from "./access";
 import type { ObjectIdT } from "./types";
 
 const { ObjectId } = mongoose.Types;
@@ -134,7 +144,7 @@ export async function listComments(
 		items: page.items.map((d) => ({
 			author: profiles.get(String(d.authorId)) ?? null,
 			canDelete: staff || (!!viewer && String(d.authorId) === viewer.userId),
-			createdAt: d.createdAt.toISOString(),
+			createdAt: createdIsoOf(d),
 			cursor: encodeCursor(d.createdAt, d._id),
 			html: renderMarkdown(d.message),
 			id: String(d._id),

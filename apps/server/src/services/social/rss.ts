@@ -3,6 +3,7 @@
 import { BlogPostModel, DELETED, PatchModel, PostModel } from "@hype/db";
 import { escapeHtml, excerpt } from "../../lib/sanitize";
 import { loadAuthors } from "./authors";
+import { PUBLISHED } from "./content-common";
 import { contentExcerpt } from "./content-text";
 
 /** Legacy feeds return the 5 latest items. */
@@ -71,7 +72,7 @@ export async function activityRss(origin: string) {
 
 /** rss_blogs: latest 5 visible blog posts. */
 export async function blogsRss(origin: string) {
-	const blogs = await BlogPostModel.find({ visible: true })
+	const blogs = await BlogPostModel.find(PUBLISHED)
 		.sort("-publishedAt")
 		.limit(RSS_LIMIT)
 		.select("title content publishedAt")
@@ -92,7 +93,7 @@ export async function blogsRss(origin: string) {
 
 /** rss_patches: latest 5 visible patches; title "Patch <n> (<title>)". */
 export async function patchesRss(origin: string) {
-	const patches = await PatchModel.find({ visible: true })
+	const patches = await PatchModel.find(PUBLISHED)
 		.sort("-publishedAt")
 		.limit(RSS_LIMIT)
 		.select("number title content publishedAt")
@@ -107,6 +108,6 @@ export async function patchesRss(origin: string) {
 		})),
 		link: `${origin}/patches`,
 		selfUrl: `${origin}/api/social/rss/patches`,
-		title: "Patch Notes",
+		title: "Patch notes",
 	});
 }

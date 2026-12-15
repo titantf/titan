@@ -2,18 +2,21 @@
 // idempotent fulfilment (Titan+ grant through the commerce grant function),
 // post-fulfil trade verification (Steam rollbacks), the bot heartbeat/lease
 // and admin tools. No HTTP/env here — see routes/tradebot.ts.
-import type { KeyPaymentOrderStatus, KeyTradeOfferState } from "@hype/db";
+
 import {
 	DonationModel,
 	KeyPaymentModel,
 	KeyPaymentOrderModel,
+	type KeyPaymentOrderStatus,
 	KeyTradeOfferModel,
+	type KeyTradeOfferState,
 	mongoose,
 	PaymentOrderModel,
 	PLUS_LIFETIME,
 	PLUS_MONTH_MS,
 	TradeBotHeartbeatModel,
 } from "@hype/db";
+import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
 import { isSteamId64 } from "@hype/db/lib/steamid";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -23,12 +26,12 @@ import { grantPlusPurchase } from "../commerce/polar";
 import type { ClientSession, ObjectId } from "../commerce/types";
 import { getProfileByUserId, notify } from "../commerce/users";
 import { generateOrderCode, isOrderCode } from "./code";
-import type { TradebotConfig } from "./config";
 import {
 	LEASE_TTL_MS,
 	ORDER_GRACE_MS,
 	priceInKeys,
 	STUCK_AFTER_MS,
+	type TradebotConfig,
 } from "./config";
 import { TradebotError, wrapError } from "./errors";
 
@@ -50,7 +53,7 @@ export const DECLINE_MESSAGES: Record<string, string> = {
 	NO_ITEMS: "The offer contained no keys.",
 	NOT_TRADABLE: "One or more keys in the offer are not tradable.",
 	ORDER_ALREADY_PAID:
-		"This order was already paid. Create a new order to buy more Titan Plus.",
+		"This order was already paid. Create a new order to buy more Titan+.",
 	ORDER_CANCELLED:
 		"This order was cancelled. Create a new order and use its code.",
 	ORDER_EXPIRED: "Your key payment order had expired.",
@@ -113,8 +116,6 @@ export interface OrderLean {
 	userId: ObjectId;
 }
 
-const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
-
 const isStuck = (o: OrderLean, now: number): boolean =>
 	o.status === "accepted" &&
 	Boolean(o.acceptedAt) &&
@@ -126,28 +127,28 @@ export function serializeOrder(
 	now = Date.now()
 ) {
 	return {
-		acceptedAt: iso(o.acceptedAt),
+		acceptedAt: isoOrNull(o.acceptedAt),
 		bonusMonth: o.bonusMonth === true,
 		// Always the current bot: after a rotation the old account must never be shown next to the new trade link.
 		botSteamId: config.botSteamId,
 		code: o.code,
-		createdAt: o.createdAt.toISOString(),
+		createdAt: createdIsoOf(o),
 		expiresAt: o.expiresAt.toISOString(),
 		failureReason: o.failureReason ?? null,
-		fulfilledAt: iso(o.fulfilledAt),
+		fulfilledAt: isoOrNull(o.fulfilledAt),
 		id: String(o._id),
 		keysRequired: o.keysRequired,
 		lastDecline: o.lastDecline?.reason
 			? {
-					at: iso(o.lastDecline.at),
+					at: isoOrNull(o.lastDecline.at),
 					code: o.lastDecline.reason,
 					kind: (o.lastDecline.kind ?? "declined") as DeclineKind,
 					message: declineMessage(o.lastDecline.reason),
 				}
 			: null,
 		months: o.months,
-		plusUntil: iso(o.plusUntil),
-		refundedAt: iso(o.refundedAt),
+		plusUntil: isoOrNull(o.plusUntil),
+		refundedAt: isoOrNull(o.refundedAt),
 		status: o.status,
 		stuck: isStuck(o, now),
 		tradeOfferId: o.tradeOfferId ?? null,
@@ -375,7 +376,7 @@ export async function createOrder(
 		throw new TradebotError(
 			409,
 			"PLUS_LIFETIME",
-			"You already have lifetime Titan Plus"
+			"You already have lifetime Titan+"
 		);
 	}
 	if (await blockedFromKeys(userId, profile.steamId)) {
@@ -735,7 +736,7 @@ export async function releaseOrder(
 		);
 		await notify(
 			{
-				message: `Your Titan Plus key trade did not complete: ${declineMessage(input.reason)}${stillValid ? " Your order is still open, you can send a new offer." : ""}`,
+				message: `Your Titan+ key trade did not complete: ${declineMessage(input.reason)}${stillValid ? " Your order is still open, you can send a new offer." : ""}`,
 				payload: { orderId: String(order._id), reason: input.reason },
 				recipientId: order.userId,
 				title: "Key payment did not complete",
@@ -897,8 +898,8 @@ async function tellPayer(
 	}
 	await notify({
 		message: held
-			? `Your trade offer for Titan Plus is on hold for manual review: ${declineMessage(reason)} Do not send another offer.`
-			: `Your trade offer for Titan Plus was declined: ${declineMessage(reason)}`,
+			? `Your trade offer for Titan+ is on hold for manual review: ${declineMessage(reason)} Do not send another offer.`
+			: `Your trade offer for Titan+ was declined: ${declineMessage(reason)}`,
 		payload: { orderId: String(order._id), reason },
 		recipientId: order.userId,
 		title: held ? "Key payment on hold" : "Key payment declined",
@@ -933,7 +934,7 @@ export async function listUnfulfilled(limit = 100) {
 		.limit(limit)
 		.lean<OrderLean[]>();
 	return rows.map((o) => ({
-		acceptedAt: iso(o.acceptedAt),
+		acceptedAt: isoOrNull(o.acceptedAt),
 		id: String(o._id),
 		keysRequired: o.keysRequired,
 		status: o.status as "accepted" | "held",
@@ -994,19 +995,19 @@ export interface PaymentLean {
 export const serializePayment = (p: PaymentLean) => ({
 	assetIds: p.assetIds,
 	bonusMonth: p.bonusMonth,
-	createdAt: p.createdAt.toISOString(),
+	createdAt: createdIsoOf(p),
 	grantedMs: p.grantedMs,
 	id: String(p._id),
 	keys: p.keys,
 	months: p.months,
 	note: p.note ?? "",
 	orderId: String(p.orderId),
-	plusUntil: iso(p.plusUntil),
+	plusUntil: isoOrNull(p.plusUntil),
 	receivedAt: p.receivedAt.toISOString(),
 	refund: p.refund?.flaggedAt
 		? {
 				automatic: p.refund.automatic === true,
-				flaggedAt: iso(p.refund.flaggedAt),
+				flaggedAt: isoOrNull(p.refund.flaggedAt),
 				flaggedById: p.refund.flaggedById ? String(p.refund.flaggedById) : null,
 				note: p.refund.note ?? "",
 				reason: p.refund.reason ?? "CHARGEBACK",
@@ -1019,7 +1020,7 @@ export const serializePayment = (p: PaymentLean) => ({
 	tradeOfferId: p.tradeOfferId,
 	tradeStatus: p.tradeStatus ?? null,
 	userId: String(p.userId),
-	verifiedAt: iso(p.verifiedAt),
+	verifiedAt: isoOrNull(p.verifiedAt),
 });
 export type SerializedKeyPayment = ReturnType<typeof serializePayment>;
 
@@ -1583,7 +1584,7 @@ export async function recordTradeVerification(
 	}
 	await notify({
 		message:
-			"Your TF2 key payment was reversed on Steam, so the Titan Plus time it bought was removed. Contact support if this is a mistake.",
+			"Your TF2 key payment was reversed on Steam, so the Titan+ time it bought was removed. Contact support if this is a mistake.",
 		payload: { tradeOfferId: input.tradeOfferId },
 		recipientId: payment.userId,
 		title: "Key payment reversed",

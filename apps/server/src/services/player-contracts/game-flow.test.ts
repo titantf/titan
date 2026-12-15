@@ -13,27 +13,27 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import type { mongoose } from "@hype/db";
+
 import {
 	ContractOfferModel,
 	ContractRunModel,
 	LedgerEntryModel,
+	type mongoose,
 	NotificationModel,
 	PlayerContractModel,
 	PlayerContractPayoutModel,
 	ProfileModel,
 } from "@hype/db";
-import type { EventResult } from "@hype/game-contract";
 import {
 	ContractOffersSchema,
 	ContractsSectionSchema,
+	type EventResult,
 } from "@hype/game-contract";
 
 import type { App } from "../../app";
 import { contractOffers } from "../game/challenges-contracts/contract-offers";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
-import type { SimServer } from "../game/testing/sim";
-import { createSimServer } from "../game/testing/sim";
+import { createSimServer, type SimServer } from "../game/testing/sim";
 import { createPlayerContract } from "./create";
 import { takeBlockers } from "./game";
 import { takeFromEscrow } from "./money";
@@ -56,7 +56,7 @@ const AUTHOR = "76561198000004321";
 const B = "76561198000000001";
 const C = "76561198000000002";
 
-const KERNEL_TURN_IN = /contracts\.turnIn/u;
+const KERNEL_TURN_IN = /contracts\.turnIn/;
 
 let app: App;
 let sim: SimServer;

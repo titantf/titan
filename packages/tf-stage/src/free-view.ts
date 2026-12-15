@@ -8,6 +8,13 @@
 import type * as Three from "three";
 
 import type { Shot, Vec3 } from "./camera";
+import {
+	type FreeMove,
+	MAX_DISTANCE,
+	MIN_DISTANCE,
+	moveShot,
+	POLE,
+} from "./camera-move";
 import type { StageKit } from "./kit";
 import { STAGE_EXTENT } from "./scene-schema";
 
@@ -18,22 +25,6 @@ export type ViewId = (typeof VIEW_IDS)[number];
 
 /** The lowest the work camera goes over a floor, in metres. */
 const MIN_EYE = 0.15;
-const MIN_DISTANCE = 0.5;
-const MAX_DISTANCE = 120;
-/** The nearest the camera comes to looking straight down or up, radians. */
-const POLE = 0.05;
-
-/** A move of the work camera by hand; what is left out stays. */
-export interface FreeMove {
-	/** Puts the look point here; the camera keeps its side and distance. */
-	lookAt?: Vec3;
-	/** Round the look point: radians to the camera's right and up. */
-	orbit?: readonly [number, number];
-	/** Across the picture: shares of its height to the right and up. */
-	pan?: readonly [number, number];
-	/** Times closer: 2 halves the distance, 0.5 doubles it. */
-	zoom?: number;
-}
 
 export interface FreeView {
 	readonly active: boolean;
@@ -134,41 +125,14 @@ export function createFreeView(
 			controls.dispose();
 		},
 		move(move) {
-			const { target } = controls;
-			const offset = camera.position.clone().sub(target);
-			if (move.lookAt) {
-				target.set(...move.lookAt);
+			const next = moveShot(shot(), move);
+			controls.target.set(...next.target);
+			camera.position.set(...next.position);
+			if (next.fov !== camera.fov) {
+				camera.fov = next.fov;
+				camera.updateProjectionMatrix();
 			}
-			const ball = new THREE.Spherical().setFromVector3(offset);
-			if (move.orbit) {
-				ball.theta += move.orbit[0];
-				ball.phi = clamp(ball.phi - move.orbit[1], POLE, Math.PI - POLE);
-			}
-			if (move.zoom && move.zoom > 0) {
-				ball.radius = clamp(
-					ball.radius / move.zoom,
-					MIN_DISTANCE,
-					MAX_DISTANCE
-				);
-			}
-			if (move.pan) {
-				camera.updateMatrixWorld();
-				const tall =
-					2 * ball.radius * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
-				const right = new THREE.Vector3().setFromMatrixColumn(
-					camera.matrixWorld,
-					0
-				);
-				const up = new THREE.Vector3().setFromMatrixColumn(
-					camera.matrixWorld,
-					1
-				);
-				target
-					.addScaledVector(right, move.pan[0] * tall)
-					.addScaledVector(up, move.pan[1] * tall);
-			}
-			camera.position.copy(target).add(offset.setFromSpherical(ball));
-			camera.lookAt(target);
+			camera.lookAt(controls.target);
 			// Runs the controls' own limits; tells `changed` only if it moved.
 			controls.update();
 			keepIn();

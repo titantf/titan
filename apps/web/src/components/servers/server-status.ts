@@ -66,8 +66,12 @@ export function needsPlayers(row: Row): boolean {
  */
 export function cardFacts(row: Row): string[] {
 	const s = row.server.state;
-	const place = row.location?.label ?? row.server.countryId;
-	const facts = [`${place}, ${row.server.region}`];
+	const { countryId, region } = row.server;
+	const place = row.location?.label ?? countryId;
+	// "Singapore, SEA"; a region named like its place ("Hong Kong", HK) once.
+	const facts = [
+		region && region !== countryId ? `${place}, ${region}` : place,
+	];
 	if (s && s.totalWaves > 0) {
 		facts.push(`Wave ${s.currentWave} of ${s.totalWaves}`);
 	} else if (s?.seeding) {

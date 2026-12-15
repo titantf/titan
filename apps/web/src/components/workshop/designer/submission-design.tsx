@@ -1,8 +1,8 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
-import type { DesignerKind } from "@hype/contracts/workshop-designer";
 import {
+	type DesignerKind,
 	designerKind,
 	designFunction,
 	gameSoundFile,
@@ -47,7 +47,7 @@ function Row({
 		<div className="flex items-start justify-between gap-2">
 			<div className="min-w-0">
 				<dt className="text-muted-foreground text-xs">{label}</dt>
-				<dd className="text-sm break-all">{value}</dd>
+				<dd className="break-all text-sm">{value}</dd>
 			</div>
 			{copy && typeof value === "string" ? (
 				<CopyButton label={`Copy ${label.toLowerCase()}`} value={value} />
@@ -90,7 +90,7 @@ function ForTheGame({
 	});
 	const file = isSoundKind(kind) ? gameSoundFile(kind, design.soundName) : null;
 	return (
-		<section className="bg-success/10 space-y-3 rounded-xl p-4">
+		<section className="space-y-3 rounded-xl bg-success/10 p-4">
 			<div className="space-y-1">
 				<h3 className={HEADING}>For the game</h3>
 				<p className="text-sm">
@@ -183,7 +183,7 @@ export function SubmissionDesign({
 						<AudioBlock audio={design.audio} onChanged={onChanged} />
 					) : null}
 					{sound && !design.audio ? (
-						<p className="bg-tint rounded-xl px-3 py-4 text-sm">
+						<p className="rounded-xl bg-tint px-3 py-4 text-sm">
 							This submission has no sound attached.
 						</p>
 					) : null}

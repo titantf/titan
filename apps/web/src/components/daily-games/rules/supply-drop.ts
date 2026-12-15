@@ -1,7 +1,6 @@
 // Supply Drop: three crates, pick one. Each drop has one small, one good and
 // one big haul, in an order only the server knows until the pick.
-import type { Rng } from "./rng";
-import { shuffled } from "./rng";
+import { type Rng, shuffled } from "./rng";
 
 export const HAULS = ["small", "good", "big"] as const;
 export type Haul = (typeof HAULS)[number];

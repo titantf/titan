@@ -10,7 +10,6 @@ import type {
 	StaffItemFacts,
 	StaffItemRewardUse,
 } from "@hype/contracts/staff-items";
-import type { mongoose } from "@hype/db";
 import {
 	BankItemModel,
 	BattlepassRewardModel,
@@ -24,6 +23,7 @@ import {
 	GameContractRewardModel,
 	InventoryItemModel,
 	MarketListingModel,
+	type mongoose,
 	VOTING_TICKET_LEGACY_ITEM_ID,
 } from "@hype/db";
 import { BASKET_OF_EGGS_IDS, STACK_OF_CHESTS_TABLE } from "@hype/game-contract";

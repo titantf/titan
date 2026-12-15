@@ -4,8 +4,8 @@ import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Button } from "@hype/ui/components/button";
 
 import { Logo } from "@/components/site/logo";
-import type { CodePromptProps } from "./code-prompt";
-import { CodePrompt } from "./code-prompt";
+
+import { CodePrompt, type CodePromptProps } from "./code-prompt";
 import { TwoStepShield } from "./shield";
 import type { TwoStepPlayer } from "./types";
 
@@ -25,19 +25,19 @@ export function SignInStep({
 	return (
 		<div className="flex min-h-[80svh] flex-col items-center justify-center gap-6 px-4 py-8">
 			<Logo className="text-[4rem]" />
-			<div className="bg-card w-full max-w-sm space-y-5 rounded-xl p-5 sm:p-6">
+			<div className="w-full max-w-sm space-y-5 rounded-xl bg-card p-5 sm:p-6">
 				<div className="flex items-center gap-3">
 					<TwoStepShield className="h-11 w-10" state="on" />
 					<div className="min-w-0 space-y-0.5">
 						<p className="text-muted-foreground text-xs">
 							Step 2 of 2 · Two-step verification
 						</p>
-						<h1 className="text-lg leading-tight font-semibold tracking-tight">
+						<h1 className="font-semibold text-lg leading-tight tracking-tight">
 							Enter your code
 						</h1>
 					</div>
 				</div>
-				<p className="bg-tint flex items-center gap-2 rounded-lg px-3 py-2 text-sm">
+				<p className="flex items-center gap-2 rounded-lg bg-tint px-3 py-2 text-sm">
 					<Avatar size="sm">
 						<AvatarImage alt="" src={player.avatar} />
 					</Avatar>
@@ -48,7 +48,7 @@ export function SignInStep({
 				</p>
 				<CodePrompt context="sign-in" {...prompt} />
 			</div>
-			<p className="text-muted-foreground max-w-sm text-center text-xs">
+			<p className="max-w-sm text-center text-muted-foreground text-xs">
 				You see this because this device is new, or its 30 days are over.{" "}
 				<Button
 					className="h-auto px-0 py-0 text-xs underline"

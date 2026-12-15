@@ -36,14 +36,14 @@ export function SubmissionImages({ images }: { images: SubmissionImage[] }) {
 					>
 						<ViewerTrigger
 							aria-label={img.title ? `Open ${img.title}` : "Open screenshot"}
-							className="focus-visible:ring-ring block w-full overflow-hidden rounded-2xl outline-none focus-visible:ring-2"
+							className="block w-full overflow-hidden rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 							itemId={img.id}
 						>
 							{(imageRef) => (
 								// biome-ignore lint/performance/noImgElement: arbitrary user-provided image hosts
 								<img
 									alt={img.title}
-									className={`bg-card aspect-video w-full object-cover ${VIEWER_THUMB}`}
+									className={`aspect-video w-full bg-card object-cover ${VIEWER_THUMB}`}
 									height={720}
 									loading="lazy"
 									ref={imageRef}
@@ -54,7 +54,7 @@ export function SubmissionImages({ images }: { images: SubmissionImage[] }) {
 						</ViewerTrigger>
 						{img.title || img.description ? (
 							<figcaption className="text-muted-foreground text-xs">
-								<span className="text-foreground font-medium">{img.title}</span>{" "}
+								<span className="font-medium text-foreground">{img.title}</span>{" "}
 								{img.description}
 							</figcaption>
 						) : null}

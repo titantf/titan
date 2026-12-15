@@ -44,9 +44,10 @@ html:not([data-season="christmas"]):not([data-holiday="xmas"]) .xmas-only {
 	--xmas-cap: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'><path fill='%237f9bbd' fill-opacity='0.45' d='M0 0H100V4.4Q96 8.4 92 5.4Q87 9.4 81 5.9Q76 8.9 70 5.4Q64 9.4 58 5.9Q52 8.4 47 5.4Q41 9.9 35 5.9Q29 8.4 24 5.4Q18 9.4 12 5.9Q6 8.9 0 5.4Z'/><path fill='%23eef3f9' fill-opacity='0.92' d='M0 0H100V3Q96 7 92 4Q87 8 81 4.5Q76 7.5 70 4Q64 8 58 4.5Q52 7 47 4Q41 8.5 35 4.5Q29 7 24 4Q18 8 12 4.5Q6 7.5 0 4Z'/></svg>");
 }
 
-/* Dark mode is a cold winter night instead of pure black (any accent) */
+/* Lights out is a cold winter night instead of pure black (any accent).
+ * Dark (`dim`) and Classic Titan (`classic`) keep their own surfaces. */
 :is(html[data-season="christmas"], html[data-holiday="xmas"]).dark:not(
-	[data-depth="dim"]
+	[data-depth]
 ) {
 	--background: oklch(0.155 0.026 262);
 	--card: oklch(0.205 0.028 260);
@@ -300,7 +301,7 @@ html:not([data-season="christmas"]):not([data-holiday="xmas"]) .xmas-only {
 
 /* A sprig of holly before every "Part N" */
 :is(html[data-season="christmas"], html[data-holiday="xmas"])
-	.t2-part__number::before {
+.t2-part__number::before {
 	flex: none;
 	width: 1.7em;
 	height: 1.25em;

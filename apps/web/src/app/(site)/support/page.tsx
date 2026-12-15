@@ -3,23 +3,16 @@ import type { HelpHome, TicketListItem } from "@hype/contracts/support";
 import { buttonVariants } from "@hype/ui/components/button";
 import {
 	Card,
+	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import type { LucideIcon } from "lucide-react";
-import {
-	BookOpenIcon,
-	ClapperboardIcon,
-	FlagIcon,
-	PenLineIcon,
-	PlusIcon,
-	ServerIcon,
-	ShieldIcon,
-} from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { FaqAccordion } from "@/components/support/faq-accordion";
 import { ticketPath } from "@/components/support/format";
@@ -36,44 +29,45 @@ export const metadata: Metadata = {
 
 const SHORTCUTS: {
 	href: Route;
-	icon: LucideIcon;
+	/** Card picture in public/art (see CardArt). */
+	art: string;
 	title: string;
 	description: string;
 }[] = [
 	{
+		art: "/art/site/report.svg",
 		description: "Report a player, a bug or an exploit with evidence.",
 		href: "/support/report",
-		icon: FlagIcon,
 		title: "Report",
 	},
 	{
+		art: "/art/site/staff.svg",
 		description: "Run for moderator or admin, or back a candidate.",
 		href: "/apply",
-		icon: ShieldIcon,
 		title: "Staff applications",
 	},
 	{
+		art: "/art/tf2/directors-vision.webp",
 		description: "Get paid in gems for videos on our servers.",
 		href: "/sponsorship",
-		icon: ClapperboardIcon,
 		title: "Creator sponsorship",
 	},
 	{
+		art: "/art/site/server.svg",
 		description: "Fund a community server in any gamemode, anywhere.",
 		href: "/startups",
-		icon: ServerIcon,
-		title: "Sponsored servers",
+		title: "Startups",
 	},
 	{
+		art: "/art/tf2/spellbook-magazine.webp",
 		description: "Browse guides written by staff and players.",
 		href: "/help",
-		icon: BookOpenIcon,
-		title: "Help Center",
+		title: "Help",
 	},
 	{
+		art: "/art/site/article.svg",
 		description: "Share what you know: write a help article.",
 		href: "/help/new",
-		icon: PenLineIcon,
 		title: "Write an article",
 	},
 ];
@@ -98,7 +92,7 @@ export default async function SupportPage() {
 				<section aria-labelledby="support-tickets" className="mb-10 space-y-4">
 					<div className="flex flex-wrap items-end justify-between gap-2">
 						<h2
-							className="font-display text-2xl leading-none font-extrabold uppercase"
+							className="font-display font-extrabold text-2xl uppercase leading-none"
 							id="support-tickets"
 						>
 							My tickets
@@ -121,7 +115,7 @@ export default async function SupportPage() {
 					{tickets.data.items.length > 0 ? (
 						<TicketTable hrefFor={ticketPath} items={tickets.data.items} />
 					) : (
-						<p className="bg-card text-muted-foreground rounded-2xl p-5 text-sm">
+						<p className="rounded-2xl bg-card p-5 text-muted-foreground text-sm">
 							You have no tickets. Search the help center first: most answers
 							are already there.
 						</p>
@@ -133,14 +127,15 @@ export default async function SupportPage() {
 				{SHORTCUTS.map((s) => (
 					<Link className="group" href={s.href} key={s.href}>
 						<Card
-							className="group-hover:bg-muted/40 h-full transition-colors"
+							className="h-full transition-colors group-hover:bg-tint-strong"
 							size="sm"
 						>
-							<CardHeader>
-								<CardTitle className="flex items-center gap-2">
-									<s.icon className="size-4" /> {s.title}
-								</CardTitle>
+							<CardHeader className="gap-x-3">
+								<CardTitle>{s.title}</CardTitle>
 								<CardDescription>{s.description}</CardDescription>
+								<CardAction>
+									<CardArt size="sm" src={s.art} />
+								</CardAction>
 							</CardHeader>
 						</Card>
 					</Link>
@@ -150,7 +145,7 @@ export default async function SupportPage() {
 			{help.featured.length > 0 ? (
 				<section aria-labelledby="support-faq" className="mb-10 space-y-4">
 					<h2
-						className="font-display text-2xl leading-none font-extrabold uppercase"
+						className="font-display font-extrabold text-2xl uppercase leading-none"
 						id="support-faq"
 					>
 						Frequently asked
@@ -161,7 +156,7 @@ export default async function SupportPage() {
 
 			<section aria-labelledby="support-topics" className="space-y-4">
 				<h2
-					className="font-display text-2xl leading-none font-extrabold uppercase"
+					className="font-display font-extrabold text-2xl uppercase leading-none"
 					id="support-topics"
 				>
 					Topics
@@ -179,7 +174,7 @@ export default async function SupportPage() {
 										>
 											{c.name}
 										</Link>{" "}
-										<span className="text-muted-foreground text-xs font-normal">
+										<span className="font-normal text-muted-foreground text-xs">
 											({c.articleCount})
 										</span>
 									</CardTitle>
@@ -201,7 +196,7 @@ export default async function SupportPage() {
 							</Card>
 						))}
 				</div>
-				<div className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+				<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4">
 					<p className="text-sm">Can't find what you're looking for?</p>
 					<Link
 						className={buttonVariants({ size: "sm", variant: "outline" })}

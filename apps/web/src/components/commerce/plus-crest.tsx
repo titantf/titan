@@ -2,8 +2,8 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useId, useState } from "react";
-import type { PlusTierId } from "./plus-loyalty-model";
-import { tierById } from "./plus-loyalty-model";
+
+import { type PlusTierId, tierById } from "./plus-loyalty-model";
 
 /**
  * The Titan+ loyalty crest: the Plus heart struck as a medal. Lower tiers are
@@ -176,7 +176,7 @@ function LockedCrest({
 }) {
 	return (
 		<svg
-			className={cn("text-foreground shrink-0", className)}
+			className={cn("shrink-0 text-foreground", className)}
 			height={size}
 			role="img"
 			viewBox="0 0 64 64"
@@ -223,7 +223,7 @@ export function PlusCrest({
 	/** Accessible name; decorative when omitted. */
 	title?: string;
 }) {
-	const uid = useId().replace(/:/gu, "");
+	const uid = useId().replace(/:/g, "");
 	const reduced = useReducedMotion();
 	const t = tierById(tier);
 	const m = MATERIALS[tier];
@@ -391,7 +391,7 @@ export function PlusTag({
 	return (
 		<span
 			className={cn(
-				"bg-tint-strong text-muted-foreground inline-flex h-4 items-center gap-0.5 rounded pr-1 text-[10px] font-medium tracking-wide uppercase",
+				"inline-flex h-4 items-center gap-0.5 rounded bg-tint-strong pr-1 font-medium text-[10px] text-muted-foreground uppercase tracking-wide",
 				t ? "pl-0.5" : "pl-1",
 				className
 			)}

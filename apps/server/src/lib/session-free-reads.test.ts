@@ -43,7 +43,7 @@ const { heldOffBy } = await import("./feature-gate");
 const app = createApp();
 const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
 const env = { auth, origin: ORIGIN, secret: ENV.BETTER_AUTH_SECRET };
-const PARAM_RE = /:\w+/gu;
+const PARAM_RE = /:\w+/g;
 const SESSION_KEYS = new Set(["user", "session", "profile"]);
 
 /** A request path for a listed pattern (`:param` segments filled in). */
@@ -208,7 +208,6 @@ describe("the session middleware skips viewer-independent public reads", () => {
 		];
 		for (const [method, path] of probes) {
 			// biome-ignore lint/performance/noAwaitInLoops: one spy at a time
-			// biome-ignore lint/suspicious/noLoopFunc: the callback runs and is awaited inside this iteration; rootCookie is set once in beforeAll
 			const lookups = await sessionLookups(() =>
 				app.request(path, {
 					headers: { cookie: rootCookie, origin: ORIGIN },
@@ -350,7 +349,6 @@ describe("every session-free read ignores the viewer", () => {
 			const reads: string[] = [];
 			const answeredBy: string[] = [];
 			// biome-ignore lint/performance/noAwaitInLoops: one spy at a time
-			// biome-ignore lint/suspicious/noLoopFunc: the callback runs and is awaited inside this iteration; rootCookie is set once in beforeAll
 			const lookups = await sessionLookups(async () => {
 				const res = await spiedRoutes(reads, answeredBy).request(path, {
 					headers: { cookie: rootCookie },

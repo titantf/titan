@@ -94,7 +94,7 @@ function Dailies({ state }: { state: DailiesState }) {
 			<View className="border-border border-t">
 				{state.tasks.map((task) => (
 					<View
-						className="border-border flex-row items-center gap-3 border-b px-4 py-3"
+						className="flex-row items-center gap-3 border-border border-b px-4 py-3"
 						key={task.key}
 					>
 						<View className="flex-1">
@@ -118,10 +118,10 @@ function Dailies({ state }: { state: DailiesState }) {
 					<View
 						accessibilityLabel={`${tier.hours} hours played this week: ${tier.claimed ? "claimed" : "not claimed"}`}
 						accessible
-						className="border-border bg-surface flex-1 items-center rounded-lg border p-2"
+						className="flex-1 items-center rounded-lg border border-border bg-surface p-2"
 						key={tier.key}
 					>
-						<Text className="text-foreground font-semibold">{tier.hours}h</Text>
+						<Text className="font-semibold text-foreground">{tier.hours}h</Text>
 						<Text className="text-muted text-xs">
 							{tier.claimed ? "Claimed" : "In-game"}
 						</Text>
@@ -250,7 +250,7 @@ export default function ProgressScreen() {
 
 	return (
 		<ScrollView
-			className="bg-background flex-1"
+			className="flex-1 bg-background"
 			contentContainerClassName="pb-10"
 			refreshControl={
 				<Refresh onRefresh={pull.refresh} refreshing={pull.refreshing} />
@@ -273,11 +273,11 @@ export default function ProgressScreen() {
 				<View className="border-border border-t">
 					{active.map((quest) => (
 						<View
-							className="border-border gap-1.5 border-b px-4 py-3"
+							className="gap-1.5 border-border border-b px-4 py-3"
 							key={quest.id}
 						>
 							<View className="flex-row items-start gap-2">
-								<Text className="text-foreground flex-1 text-sm">
+								<Text className="flex-1 text-foreground text-sm">
 									{quest.description}
 								</Text>
 								{quest.hard ? <Pill>Hard</Pill> : null}
@@ -312,10 +312,10 @@ export default function ProgressScreen() {
 				<View className="border-border border-t">
 					{runs.map((run) => (
 						<View
-							className="border-border gap-2 border-b px-4 py-3"
+							className="gap-2 border-border border-b px-4 py-3"
 							key={run.id}
 						>
-							<Text className="text-foreground text-sm font-medium">
+							<Text className="font-medium text-foreground text-sm">
 								{run.contract?.name ?? "Contract"}
 							</Text>
 							{run.tasks.map((task) => (

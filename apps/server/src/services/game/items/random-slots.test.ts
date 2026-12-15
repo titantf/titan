@@ -32,8 +32,7 @@ import {
 	LOADOUT_SLOTS as WEB_SLOTS,
 } from "../../inventory";
 import { clearGameDb, setupGameTests } from "../testing/setup";
-import type { SimServer } from "../testing/sim";
-import { createSimServer } from "../testing/sim";
+import { createSimServer, type SimServer } from "../testing/sim";
 
 const A = "76561198000004321";
 const B = "76561198000000001";

@@ -5,8 +5,9 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import type { AdminUserDetail, AdminUserPage } from "@hype/contracts/admin";
 import type { StaffList } from "@hype/contracts/staff-people";
-import type { Cast, TestUser } from "../../testing/staff-people-harness";
+
 import {
+	type Cast,
 	call,
 	db,
 	inDays,
@@ -14,6 +15,7 @@ import {
 	makeUser,
 	setPlus,
 	setUpCast,
+	type TestUser,
 	tearDown,
 } from "../../testing/staff-people-harness";
 
@@ -261,5 +263,32 @@ describe("GET /api/admin/staff", () => {
 	test("a permanent role gives the lifetime date to plusUntil (the staff perk)", async () => {
 		const profile = await ProfileModel.findOne({ userId: perk.id }).lean();
 		expect(profile?.plusUntil?.getTime()).toBe(PLUS_LIFETIME.getTime());
+	});
+});
+
+describe("join dates of imported players", () => {
+	test("no join date shows as none, not 1 Jan 1970", async () => {
+		const imported = await makeUser("user", "Imported Player");
+		// As the import leaves a player whose legacy `joined` was 0: no profile
+		// join date and the epoch as the account's sign-up date.
+		await ProfileModel.updateOne(
+			{ userId: imported.id },
+			{ $unset: { joinedAt: 1 } }
+		);
+		await UserModel.updateOne(
+			{ _id: imported.id },
+			{ $set: { createdAt: new Date(0) } }
+		);
+
+		const page = await users(`?q=${imported.steamId}`);
+		expect(page.items.map((i) => i.id)).toEqual([imported.id]);
+		expect(page.items[0]).toMatchObject({ createdAt: null, joinedAt: null });
+
+		const res = await call("GET", `${USERS}/${imported.id}`, {
+			user: cast.mod,
+		});
+		const detail = (await res.json()) as AdminUserDetail;
+		expect(detail.profile?.joinedAt).toBeNull();
+		expect(detail.user.createdAt).toBeNull();
 	});
 });

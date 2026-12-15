@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { PaceInput } from "./pace";
-import { estimatePace } from "./pace";
+
+import { estimatePace, type PaceInput } from "./pace";
 
 const H = 3_600_000;
 const base: PaceInput = {

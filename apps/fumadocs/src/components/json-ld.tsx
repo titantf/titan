@@ -1,6 +1,6 @@
 import type { JsonLdData } from "@/lib/json-ld";
 
-const LESS_THAN = /</gu;
+const LESS_THAN = /</g;
 
 /**
  * Structured data for search engines. `<` is escaped so page text cannot

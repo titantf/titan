@@ -3,8 +3,14 @@
 // kept relative to the merc's mark, so it follows him when he is moved.
 // No React here.
 
-import type { CameraPreset, Shot } from "@hype/tf-stage";
-import { MAX_ZOOM, MIN_ZOOM, presetShot } from "@hype/tf-stage";
+import {
+	type CameraPreset,
+	lensZoom,
+	MAX_ZOOM,
+	MIN_ZOOM,
+	presetShot,
+	type Shot,
+} from "@hype/tf-stage";
 
 import type { Mark } from "./sfm-mark";
 
@@ -90,10 +96,16 @@ export function clampZoom(zoom: number): number {
 	return Math.round(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom)) * 100) / 100;
 }
 
-const DEG = Math.PI / 180;
 /** The field of view of each angle, read once off the engine's framing. */
 const angleFov = (angle: CameraPreset) =>
 	presetShot(angle, { center: [0, 0, 0], height: 1, width: 1 }, 16 / 9).fov;
+
+/** The field of view a lens gives a shot: its own for a long or wide lens,
+ * the angle's own for the normal one. */
+export function lensFov(shot: ReelShot, lens: LensId): number {
+	const own = LENSES.find((entry) => entry.id === lens)?.fov;
+	return own ? own : angleFov(shot.angle);
+}
 
 const add = (a: readonly number[], b: readonly number[]): Vec3 => [
 	a[0] + b[0],
@@ -116,12 +128,12 @@ export function shotKey(
 	t: number
 ) {
 	const hand = handOn(shot, standId);
+	// A hand camera keeps the lens it was put through (the stage's
+	// moveCamera stepped it in or back); an angle steps in or back here,
+	// by the stage's own lens rule, so he stays the same size.
 	const ownFov = hand ? hand.fov : angleFov(shot.angle);
-	const lens = LENSES.find((entry) => entry.id === shot.lens);
-	const fov = lens?.fov ? lens.fov : ownFov;
-	// Stepping back or in as the lens widens keeps him the same size.
-	const lensZoom = Math.tan((fov * DEG) / 2) / Math.tan((ownFov * DEG) / 2);
-	const zoom = clampZoom(shot.zoom * lensZoom);
+	const fov = hand ? hand.fov : lensFov(shot, shot.lens);
+	const zoom = clampZoom(shot.zoom * lensZoom(ownFov, fov));
 	const framing = hand
 		? {
 				position: round(add(mark.position, hand.from)),
@@ -137,13 +149,15 @@ export function shotKey(
 	};
 }
 
-/** The shot after its camera was put where `kept` is by hand. The lens and
- * zoom are already in `kept`, so they start again from there. */
+/** The shot after its camera was put where `kept` is by hand, through
+ * `lens` (the shot's own unless a lens was picked). The lens and zoom are
+ * already in `kept`, so the zoom starts again from there. */
 export function keptShot(
 	shot: ReelShot,
 	kept: Shot,
 	standId: string,
-	mark: Mark
+	mark: Mark,
+	lens: LensId = shot.lens
 ): ReelShot {
 	return {
 		...shot,
@@ -153,7 +167,7 @@ export function keptShot(
 			stand: standId,
 			to: round(sub(kept.target, mark.position)),
 		},
-		lens: "own",
+		lens,
 		zoom: 1,
 	};
 }

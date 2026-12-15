@@ -16,8 +16,10 @@ import { useMutation } from "@tanstack/react-query";
 import { CreditCardIcon, KeyRoundIcon } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
+import { useIsMinor } from "@/components/age/use-minor";
 import { CopyButton } from "@/components/core/copy-button";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
+import { CardArt } from "@/components/site/card-art";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
@@ -27,8 +29,17 @@ import { KEY_PLANS } from "./plus-perks";
 import { startCheckout } from "./polar-checkout";
 import { toastError } from "./use-api-error";
 
+/** Mann Co. Supply Crate Keys, heaped by plan size (public/art/tf2). */
+const KEY_ART: Record<number, string> = {
+	1: "/art/tf2/crate-key.webp",
+	3: "/art/tf2/key-pile-3.webp",
+	10: "/art/tf2/key-pile-10.webp",
+};
+
 export function SubscribeCard({ available }: { available: boolean }) {
 	const { data: me } = useMe();
+	// Card payments are 18+: hidden for a player who said they are under 18.
+	const minor = useIsMinor();
 	return (
 		<Card size="sm">
 			<CardHeader>
@@ -41,7 +52,7 @@ export function SubscribeCard({ available }: { available: boolean }) {
 				</CardDescription>
 			</CardHeader>
 			<CardFooter className="gap-2">
-				{me ? (
+				{me && !minor ? (
 					<Button
 						disabled={!available}
 						onClick={() => startCheckout("titan-plus")}
@@ -49,7 +60,8 @@ export function SubscribeCard({ available }: { available: boolean }) {
 						<CreditCardIcon />
 						{available ? "Subscribe" : "Unavailable right now"}
 					</Button>
-				) : (
+				) : null}
+				{me ? null : (
 					<Button
 						nativeButton={false}
 						render={<a href={steamSignInUrl("/plus")} />}
@@ -69,9 +81,27 @@ export function SubscribeCard({ available }: { available: boolean }) {
 	);
 }
 
-export function KeysCard({ tradeUrl }: { tradeUrl: string }) {
+/**
+ * Manual key payment through the site's Steam trade link. With no link
+ * (SITE_TRADE_URL unset) keys are not taken by hand: the card says so and
+ * points at the other tabs instead of showing a trade button.
+ */
+export function KeysCard({ tradeUrl }: { tradeUrl: string | null }) {
 	const { data: me } = useMe();
 	const note = me ? `${me.user.steamId ?? ""} (${me.user.name})` : "";
+	if (!tradeUrl) {
+		return (
+			<Card size="sm">
+				<CardHeader>
+					<CardTitle>Pay with TF2 keys</CardTitle>
+					<CardDescription>
+						This site does not take TF2 keys by hand. Subscribe on the Subscribe
+						tab, or start a free trial.
+					</CardDescription>
+				</CardHeader>
+			</Card>
+		);
+	}
 	return (
 		<Card size="sm">
 			<CardHeader>
@@ -86,25 +116,28 @@ export function KeysCard({ tradeUrl }: { tradeUrl: string }) {
 					{KEY_PLANS.map((p) => (
 						<div
 							className={cn(
-								"rounded-lg border p-3",
-								p.note === "Most popular" && "border-foreground"
+								"group flex items-center gap-3 rounded-lg bg-tint p-3 sm:flex-col sm:items-start",
+								p.note === "Most popular" && "bg-tint-strong"
 							)}
 							key={p.keys}
 						>
-							<p className="text-lg font-semibold">
-								{p.months} month{p.months > 1 ? "s" : ""}
-							</p>
-							<p className="text-muted-foreground text-sm">
-								{p.keys} key{p.keys > 1 ? "s" : ""}
-							</p>
-							{p.note ? (
-								<p className="text-muted-foreground mt-1 text-xs">{p.note}</p>
-							) : null}
+							<CardArt size="sm" src={KEY_ART[p.keys] ?? KEY_ART[1]} />
+							<div>
+								<p className="font-semibold text-lg">
+									{p.months} month{p.months > 1 ? "s" : ""}
+								</p>
+								<p className="text-muted-foreground text-sm">
+									{p.keys} key{p.keys > 1 ? "s" : ""}
+								</p>
+								{p.note ? (
+									<p className="mt-1 text-muted-foreground text-xs">{p.note}</p>
+								) : null}
+							</div>
 						</div>
 					))}
 				</div>
 				{me ? (
-					<div className="bg-muted/40 flex items-center gap-2 rounded-lg border px-3 py-2 font-mono text-xs">
+					<div className="flex items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2 font-mono text-xs">
 						<span className="min-w-0 flex-1 truncate">{note}</span>
 						<CopyButton
 							label="Copy trade message"
@@ -152,11 +185,11 @@ export function TrialCard({
 			moment.celebrate({
 				big: true,
 				from: claimButton.current,
-				label: "Welcome to Titan Plus",
+				label: "Welcome to Titan+",
 				stamp: "Claimed",
 			});
 			toast.success(
-				"You have successfully claimed this offer. Welcome to Titan Plus, good luck and have fun!"
+				"You have successfully claimed this offer. Welcome to Titan+, good luck and have fun!"
 			);
 			await invalidate();
 		},

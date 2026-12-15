@@ -6,10 +6,9 @@
 
 import type { HudLayout, ScreenId } from "@hype/tf-hud";
 import { useCallback, useEffect, useState } from "react";
-import type { Target } from "@/lib/tf2/hud/layout";
-import { emptyLayout } from "@/lib/tf2/hud/layout";
-import type { PreviewState } from "@/lib/tf2/hud/moment";
-import { START_STATE } from "@/lib/tf2/hud/moment";
+
+import { emptyLayout, type Target } from "@/lib/tf2/hud/layout";
+import { type PreviewState, START_STATE } from "@/lib/tf2/hud/moment";
 import type { HudLayoutStore } from "@/lib/tf2/hud/store";
 
 import { useHistory } from "./use-history";

@@ -146,7 +146,8 @@ export interface FactoryOptions {
 		expiresAt: string | null;
 		id: string;
 		name: string;
-		unlockAt: string;
+		/** null: imported pack without an unlock date. */
+		unlockAt: string | null;
 		uses: number;
 		usesRemaining: number;
 	}[];
@@ -174,7 +175,8 @@ export interface HubChallenge {
 	progress: number;
 	rewards: RewardView[];
 	status: UserChallengeStatus | null;
-	unlockAt: string;
+	/** null on legacy challenges imported without an unlock date (always locked). */
+	unlockAt: string | null;
 }
 
 export interface HubBonus {
@@ -200,6 +202,8 @@ export interface HubSet {
 	/** Prerequisites unmet: names of the sets still to complete. */
 	lockedBy: string[];
 	name: string;
+	/** Months of Titan Plus paid with the set bonus (0: none). */
+	plusMonths: number;
 	/** sum(progress) / sum(points) over the user's unlocked challenges. */
 	progressPercent: number;
 	rewards: RewardView[];

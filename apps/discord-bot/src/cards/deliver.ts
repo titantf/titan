@@ -6,19 +6,20 @@
 // When drawing or uploading fails, the same reply goes out as the embed the
 // command made, so the user always gets an answer. When too many cards are
 // already on their way, the embed is sent straight away instead.
-import type {
-	Interaction,
-	InteractionHandler,
-	InteractionResponse,
+import {
+	type Interaction,
+	type InteractionHandler,
+	type InteractionResponse,
+	ResponseType,
+	toWire,
 } from "../commands";
-import { ResponseType, toWire } from "../commands";
 import type { Log } from "../server";
 import type { CardRenderer } from "./render";
 
 export const DISCORD_API = "https://discord.com/api/v10";
 /** Interaction tokens are URL-safe; anything else is not put into a URL. */
-const TOKEN_RE = /^[A-Za-z0-9._~-]{16,1000}$/u;
-const SNOWFLAKE = /^\d{15,22}$/u;
+const TOKEN_RE = /^[A-Za-z0-9._~-]{16,1000}$/;
+const SNOWFLAKE = /^\d{15,22}$/;
 const MAX_PENDING = 20;
 const ATTEMPTS = 4;
 /** Discord may not know the deferred reply yet when the edit arrives. */

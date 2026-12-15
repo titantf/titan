@@ -1,14 +1,12 @@
 "use client";
 
-import type {
-	StaffContentKind,
-	StaffContentPage,
-	StaffContentSort,
-	StaffContentStateFilter,
-} from "@hype/contracts/staff-content";
 import {
 	STAFF_CONTENT_KINDS,
 	STAFF_CONTENT_STATES,
+	type StaffContentKind,
+	type StaffContentPage,
+	type StaffContentSort,
+	type StaffContentStateFilter,
 	staffContentSorts,
 } from "@hype/contracts/staff-content";
 import { Button } from "@hype/ui/components/button";
@@ -16,10 +14,10 @@ import { Input } from "@hype/ui/components/input";
 import { useId } from "react";
 
 import { AuthorFilterChip } from "../content/parts";
-import type { FilterOption } from "../kit/controls";
 import {
 	FilterBar,
 	FilterChips,
+	type FilterOption,
 	SearchField,
 	SortSelect,
 } from "../kit/controls";
@@ -43,7 +41,7 @@ export const POSTS_FILTERS = {
 
 export type PostsFilters = typeof POSTS_FILTERS;
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/u;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const dateOf = (value: string): string => (DATE_RE.test(value) ? value : "");
 
@@ -159,12 +157,12 @@ export function PostsFilterBar({
 			</FilterBar>
 			<FilterBar>
 				<label
-					className="text-muted-foreground flex items-center gap-2 text-sm"
+					className="flex items-center gap-2 text-muted-foreground text-sm"
 					htmlFor={`from-${id}`}
 				>
 					Written from (UTC)
 					<Input
-						className="text-foreground h-9 w-40 tabular-nums"
+						className="h-9 w-40 text-foreground tabular-nums"
 						id={`from-${id}`}
 						max={to || undefined}
 						onChange={(e) => setFilters({ from: e.target.value })}
@@ -173,12 +171,12 @@ export function PostsFilterBar({
 					/>
 				</label>
 				<label
-					className="text-muted-foreground flex items-center gap-2 text-sm"
+					className="flex items-center gap-2 text-muted-foreground text-sm"
 					htmlFor={`to-${id}`}
 				>
 					to (UTC)
 					<Input
-						className="text-foreground h-9 w-40 tabular-nums"
+						className="h-9 w-40 text-foreground tabular-nums"
 						id={`to-${id}`}
 						min={from || undefined}
 						onChange={(e) => setFilters({ to: e.target.value })}

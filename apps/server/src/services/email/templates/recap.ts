@@ -1,36 +1,32 @@
-// Recap mail: the monthly recap (which doubles as the season wrap now that
-// seasons are calendar months), a standalone season result, the account
-// birthday. Optional stats are left out when the data does not exist.
+// Recap mail: the monthly recap (with the running season so far) and a
+// standalone season result (the birthday email lives in ./birthday).
+// Optional stats are left out when the data does not exist. Copy is Designer
+// 2's 12 Dec 2026 redesign (Shared/design/titan-email-spec-1212.md).
 import { z } from "zod";
-import type { Block, StatRow } from "./layout";
+
 import {
+	type Block,
 	button,
+	emailArt,
 	formatCents,
 	formatDuration,
 	formatNumber,
-	heading,
+	label,
+	list,
 	note,
 	paragraph,
+	REASONS,
+	rankHero,
 	renderLayout,
+	rich,
+	type StatRow,
+	stats,
 	statTable,
 } from "./layout";
-import type { Template } from "./registry";
-import { EmailDataError } from "./registry";
-
-function parse<T extends z.ZodType>(
-	kind: string,
-	schema: T,
-	data: unknown
-): z.infer<T> {
-	const result = schema.safeParse(data);
-	if (!result.success) {
-		throw new EmailDataError(kind, result.error.issues);
-	}
-	return result.data;
-}
+import { parseData as parse, type Template } from "./registry";
 
 const count = z.number().int().min(0);
-const MONTH_KEY = /^\d{4}-(?:0[1-9]|1[0-2])$/u;
+const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 export const seasonBlockData = z.object({
 	badges: z.array(z.string().trim().min(1).max(80)).max(10).default([]),
@@ -79,7 +75,7 @@ export const monthlyRecapData = z.object({
 	/** SteamID64 for the profile link. */
 	steamId: z
 		.string()
-		.regex(/^\d{17}$/u)
+		.regex(/^\d{17}$/)
 		.nullable()
 		.default(null),
 	topServer: z
@@ -90,72 +86,137 @@ export const monthlyRecapData = z.object({
 });
 export type MonthlyRecapData = z.input<typeof monthlyRecapData>;
 
-/** "November 2026" for `2026-11`. */
-export function monthLabel(month: string, locale: string): string {
+function monthDate(month: string): Date {
 	const [year, m] = month.split("-").map(Number);
-	const date = new Date(Date.UTC(year ?? 1970, (m ?? 1) - 1, 1));
+	return new Date(Date.UTC(year ?? 1970, (m ?? 1) - 1, 1));
+}
+
+function formatMonth(
+	month: string,
+	locale: string,
+	options: Intl.DateTimeFormatOptions
+): string {
 	try {
 		return new Intl.DateTimeFormat(locale, {
-			month: "long",
+			...options,
 			timeZone: "UTC",
-			year: "numeric",
-		}).format(date);
+		}).format(monthDate(month));
 	} catch {
 		return month;
 	}
 }
 
-/** "up 20% on October", "down 5% on October", "same as October". */
+/** "November 2026" for `2026-11`. */
+export const monthLabel = (month: string, locale: string): string =>
+	formatMonth(month, locale, { month: "long", year: "numeric" });
+
+/** "November" for `2026-11`. */
+export const monthName = (month: string, locale: string): string =>
+	formatMonth(month, locale, { month: "long" });
+
+/**
+ * "7 h more than October", "300 less than October", "same as October", or
+ * null when last month is unknown. `show` formats the difference.
+ */
 export function compare(
 	now: number,
 	before: number | null | undefined,
-	previousLabel: string
+	previousLabel: string,
+	show: (difference: number) => string = String
 ): string | null {
 	if (before === null || before === undefined) {
 		return null;
 	}
-	if (before === 0) {
-		return now > 0 ? `new this month (none in ${previousLabel})` : null;
-	}
-	const change = Math.round(((now - before) / before) * 100);
-	if (change === 0) {
+	const difference = now - before;
+	if (difference === 0) {
 		return `same as ${previousLabel}`;
 	}
-	return change > 0
-		? `up ${change}% on ${previousLabel}`
-		: `down ${Math.abs(change)}% on ${previousLabel}`;
+	return difference > 0
+		? `${show(difference)} more than ${previousLabel}`
+		: `${show(-difference)} less than ${previousLabel}`;
 }
 
 function previousMonthKey(month: string): string {
-	const [year, m] = month.split("-").map(Number);
-	const date = new Date(Date.UTC(year ?? 1970, (m ?? 1) - 2, 1));
+	const date = monthDate(month);
+	date.setUTCMonth(date.getUTCMonth() - 1);
 	return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-const boardName = (board: (typeof RANK_BOARDS)[number], label: string) => {
+const boardName = (board: (typeof RANK_BOARDS)[number], name: string) => {
 	if (board === "xp") {
-		return "All-time XP board";
+		return "XP leaderboard";
 	}
 	if (board === "country") {
-		return label ? `${label} XP board` : "Country XP board";
+		return name || "Your country";
 	}
-	return "Season board";
+	return "Season leaderboard";
 };
 
-function seasonBlocks(season: SeasonBlockData, locale: string): Block[] {
+const levelsUp = (n: number) => (n === 1 ? "1 level up" : `${n} levels up`);
+
+/** "a", "a and b", "a, b and c". */
+function joinAnd(parts: readonly string[]): string {
+	if (parts.length <= 1) {
+		return parts[0] ?? "";
+	}
+	return `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+}
+
+function recapStats(
+	d: z.infer<typeof monthlyRecapData>,
+	locale: string,
+	prev: string
+): StatRow[] {
+	const num = (n: number) => formatNumber(n, locale);
+	const cells: StatRow[] = [
+		{
+			hint: compare(
+				d.playSeconds,
+				d.previous?.playSeconds,
+				prev,
+				formatDuration
+			),
+			label: "Played",
+			value: formatDuration(d.playSeconds),
+		},
+	];
+	if (d.xpGained !== null) {
+		cells.push({
+			hint: compare(d.xpGained, d.previous?.xpGained, prev, num),
+			label: "XP",
+			value: num(d.xpGained),
+		});
+	}
+	if (d.kills !== null) {
+		cells.push({ label: "Kills", value: num(d.kills) });
+	}
+	cells.push({
+		hint: compare(
+			d.creditsEarnedCents,
+			d.previous?.creditsEarnedCents,
+			prev,
+			(c) => formatCents(c, locale)
+		),
+		icon: emailArt("credits.png"),
+		label: "Credits earned",
+		value: formatCents(d.creditsEarnedCents, locale),
+	});
+	return cells;
+}
+
+function seasonSoFar(season: SeasonBlockData, locale: string): Block[] {
 	return [
-		heading(`${season.name} final standings`),
+		label(`${season.name} so far`),
 		statTable([
 			{
 				hint: `of ${formatNumber(season.players, locale)} players`,
-				label: "Final rank",
+				label: "Rank",
 				value: `#${formatNumber(season.rank, locale)}`,
 			},
-			{ label: "Season XP", value: formatNumber(season.xp, locale) },
 			{ label: "Season level", value: formatNumber(season.level, locale) },
 		]),
 		...(season.badges.length > 0
-			? [paragraph(`Badges earned: ${season.badges.join(", ")}.`)]
+			? [label("Badges so far"), list(season.badges)]
 			: []),
 	];
 }
@@ -163,57 +224,33 @@ function seasonBlocks(season: SeasonBlockData, locale: string): Block[] {
 export const monthlyRecap: Template = (data, ctx) => {
 	const d = parse("monthly-recap", monthlyRecapData, data);
 	const { locale } = ctx;
-	const label = monthLabel(d.month, locale);
-	const prevLabel =
-		monthLabel(previousMonthKey(d.month), locale).split(" ")[0] ?? "";
+	const month = monthName(d.month, locale);
+	const prev = monthName(previousMonthKey(d.month), locale);
 	const rows: StatRow[] = [
 		{
-			hint: compare(d.playSeconds, d.previous?.playSeconds, prevLabel),
-			label: "Play time",
-			value: formatDuration(d.playSeconds),
+			hint:
+				d.levelsGained && d.levelsGained > 0 ? levelsUp(d.levelsGained) : null,
+			label: "Level",
+			value: formatNumber(d.level, locale),
 		},
 	];
-	if (d.xpGained !== null) {
-		rows.push({
-			hint: compare(d.xpGained, d.previous?.xpGained, prevLabel),
-			label: "XP gained",
-			value: formatNumber(d.xpGained, locale),
-		});
-	}
-	rows.push({
-		hint:
-			d.levelsGained && d.levelsGained > 0
-				? `up ${d.levelsGained} this month`
-				: null,
-		label: "Level",
-		value: formatNumber(d.level, locale),
-	});
 	if (d.topServer) {
 		rows.push({
 			hint: formatDuration(d.topServer.seconds),
-			label: "Most played server",
+			label: "Most played",
 			value: d.topServer.name,
 		});
 	}
-	if (d.kills !== null) {
-		rows.push({ label: "Kills", value: formatNumber(d.kills, locale) });
-	}
-	rows.push({
-		hint: compare(
-			d.creditsEarnedCents,
-			d.previous?.creditsEarnedCents,
-			prevLabel
-		),
-		label: "Credits earned",
-		value: formatCents(d.creditsEarnedCents, locale),
-	});
 	const ranks = d.ranks.filter((r) => r.board !== "season");
+	const played = formatDuration(d.playSeconds);
+	const rank = d.season ? `#${formatNumber(d.season.rank, locale)}` : null;
 	const blocks: Block[] = [
-		paragraph(`Here is your ${label} on TITAN.`),
+		paragraph("Here's how your month on Titan went."),
+		stats(recapStats(d, locale, prev)),
 		statTable(rows),
 		...(ranks.length > 0
 			? [
-					heading("Where you place"),
+					label("Where you place"),
 					statTable(
 						ranks.map((r) => ({
 							label: boardName(r.board, r.label),
@@ -222,19 +259,26 @@ export const monthlyRecap: Template = (data, ctx) => {
 					),
 				]
 			: []),
-		...(d.season ? seasonBlocks(d.season, locale) : []),
+		...(d.season ? seasonSoFar(d.season, locale) : []),
 		button("See your profile", d.steamId ? `/u/${d.steamId}` : "/stats"),
-		note("Numbers cover the calendar month in UTC."),
+		note(`Numbers cover ${month} in UTC.`),
 	];
+	const preheader = joinAnd([
+		`${played} played`,
+		...(d.xpGained === null ? [] : [`${formatNumber(d.xpGained, locale)} XP`]),
+		...(d.season && rank ? [`${rank} in ${d.season.name}`] : []),
+	]);
 	return renderLayout({
 		blocks,
 		ctx,
-		optOutLabel: "monthly recap emails",
-		preheader: `${formatDuration(d.playSeconds)} played in ${label}`,
-		subject: d.season
-			? `Your ${label} on TITAN, and how ${d.season.name} ended`
-			: `Your ${label} on TITAN`,
-		title: d.season ? `${label} and ${d.season.name}` : `Your ${label}`,
+		kicker: { label: `${month} recap`, tone: "yellow" },
+		reason: REASONS.recap,
+		preheader: `${preheader}.`,
+		subject:
+			d.season && rank
+				? `Your ${month} on Titan: ${played} played, ${d.season.name} ${rank}`
+				: `Your ${month} on Titan: ${played} played`,
+		title: `Your ${month}`,
 	});
 };
 
@@ -242,40 +286,27 @@ export const monthlyRecap: Template = (data, ctx) => {
 
 export const seasonResult: Template = (data, ctx) => {
 	const d = parse("season-result", seasonBlockData, data);
+	const num = (n: number) => formatNumber(n, ctx.locale);
+	const rank = `#${num(d.rank)}`;
 	return renderLayout({
 		blocks: [
-			paragraph(`${d.name} is over. Here is where you finished.`),
-			...seasonBlocks(d, ctx.locale).slice(1),
+			rich(
+				`${d.name} is over, and you finished {b}.`,
+				`${rank} of ${num(d.players)} players`
+			),
+			rankHero(rank, `of ${num(d.players)} players`),
+			stats([
+				{ label: "Season level", value: num(d.level) },
+				{ label: "Season XP", value: num(d.xp) },
+			]),
+			...(d.badges.length > 0 ? [label("Badges earned"), list(d.badges)] : []),
 			button("See the leaderboards", "/leaderboards"),
 		],
 		ctx,
-		optOutLabel: "monthly recap emails",
-		preheader: `You finished ${d.name} at #${d.rank}`,
-		subject: `${d.name}: you finished #${d.rank}`,
+		kicker: { label: d.name, tone: "yellow" },
+		reason: REASONS.recap,
+		preheader: `You finished ${d.name} at ${rank} of ${num(d.players)} players.`,
+		subject: `${d.name}: you finished ${rank}`,
 		title: `${d.name} results`,
-	});
-};
-
-/* birthday ----------------------------------------------------------------- */
-
-export const birthdayData = z.object({
-	years: z.number().int().min(1).max(100),
-});
-
-export const birthday: Template = (data, ctx) => {
-	const d = parse("birthday", birthdayData, data);
-	const years = d.years === 1 ? "one year" : `${d.years} years`;
-	return renderLayout({
-		blocks: [
-			paragraph(
-				`You joined TITAN ${years} ago today. Thanks for playing with us.`
-			),
-			button("Jump back in", "/servers"),
-		],
-		ctx,
-		optOutLabel: "monthly recap emails",
-		preheader: `${years} on TITAN`,
-		subject: `Happy TITAN birthday: ${years}`,
-		title: "Happy TITAN birthday",
 	});
 };

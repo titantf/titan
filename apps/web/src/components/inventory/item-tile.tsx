@@ -11,20 +11,23 @@ import { HeartIcon, ShuffleIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { PopIcon } from "@/components/core/micro/pop-icon";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
-import { ColouredText } from "@/components/name-tags/coloured-text";
+import type { PreviewItem } from "@/components/items/preview/preview-data";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
-
-import { qualityColor } from "./constants";
 
 export interface TileItem {
 	description?: string;
 	/** Item function: text items draw their own text (effect-art.tsx). */
 	function?: string | null;
 	image: string;
+	/** Item definition id: the preview card reads what the tile lacks. */
+	itemId?: string | null;
+	level?: number | null;
+	levelRange?: PreviewItem["levelRange"];
 	limited?: boolean;
 	name: string;
 	quality: string;
 	type?: string | null;
+	typeExplanation?: string | null;
 }
 
 /** Item image with a placeholder when it is missing or fails to load. */
@@ -34,12 +37,15 @@ export function ItemImage({
 	className,
 	priority,
 	item,
+	preview,
 }: {
 	src: string;
 	alt: string;
 	className?: string;
 	/** First-row tile: eager, high-priority image (see ItemImg). */
 	priority?: boolean;
+	/** The item behind the picture: opens its preview card (see ItemImg). */
+	preview?: PreviewItem | false | null;
 	/** Type and function: text items draw their own text (effect-art.tsx). */
 	item?: {
 		function?: string | null;
@@ -52,12 +58,33 @@ export function ItemImage({
 			className={className}
 			effect={item ? { fn: item.function, type: item.type } : undefined}
 			image={src}
+			preview={preview}
 			priority={priority}
 		/>
 	);
 }
 
-/** Square item tile in the old site's quality frame, with favourite heart, count badge and tooltip. */
+/** The preview card's item for a tile. */
+export const tilePreview = (item: TileItem, count?: number): PreviewItem => ({
+	count: count ?? null,
+	description: item.description ?? null,
+	function: item.function ?? null,
+	image: item.image,
+	itemId: item.itemId ?? null,
+	level: item.level ?? null,
+	levelRange: item.levelRange ?? null,
+	limited: item.limited ?? null,
+	name: item.name,
+	quality: item.quality,
+	type: item.type ?? null,
+	typeExplanation: item.typeExplanation ?? null,
+});
+
+/**
+ * Square item tile in the old site's quality frame, with favourite heart and
+ * count badge. Its picture opens the item preview card; `tooltip` makes the
+ * tile a focus stop even without an action, so the card opens on focus.
+ */
 export function ItemTile({
 	item,
 	favourite,
@@ -69,6 +96,7 @@ export function ItemTile({
 	onClick,
 	disabled,
 	tooltip = true,
+	preview = true,
 	priority,
 }: {
 	item: TileItem;
@@ -81,16 +109,17 @@ export function ItemTile({
 	onClick?: () => void;
 	disabled?: boolean;
 	tooltip?: boolean;
+	/** Off where the item is already shown in full next to the tile. */
+	preview?: boolean;
 	/** First-row tile: eager, high-priority image. */
 	priority?: boolean;
 }) {
-	const color = qualityColor(item.quality);
 	// A tile without an action and without a tooltip (e.g. inside a link, or a
 	// missing card) is a picture, not a button: no no-op Tab stop, no
 	// interactive content nested in an <a>.
 	const interactive = Boolean(onClick) || tooltip;
 	const Tag = interactive ? "button" : "span";
-	const tile = (
+	return (
 		<Tag
 			aria-label={`${item.quality} ${plainText(item.name)}`}
 			className={cn(
@@ -100,7 +129,7 @@ export function ItemTile({
 				size === "lg" && "size-28",
 				missing && "border-dashed opacity-40 grayscale",
 				selected &&
-					"ring-foreground ring-offset-background ring-2 ring-offset-2",
+					"ring-2 ring-foreground ring-offset-2 ring-offset-background",
 				!onClick && "cursor-default"
 			)}
 			{...(interactive
@@ -111,11 +140,12 @@ export function ItemTile({
 			<ItemImage
 				alt={plainText(item.name)}
 				item={item}
+				preview={preview ? tilePreview(item, count) : false}
 				priority={priority}
 				src={item.image}
 			/>
 			{item.limited ? (
-				<span className="bg-foreground text-background absolute top-0.5 left-0.5 rounded px-1 font-mono text-[9px] uppercase">
+				<span className="absolute top-0.5 left-0.5 rounded bg-foreground px-1 font-mono text-[9px] text-background uppercase">
 					Ltd
 				</span>
 			) : null}
@@ -127,30 +157,12 @@ export function ItemTile({
 				{favourite ? <HeartIcon className="size-full fill-current" /> : null}
 			</PopIcon>
 			{count && count > 1 ? (
-				<span className="bg-background/90 absolute top-0.5 right-0.5 rounded px-1 font-mono text-[10px] tabular-nums">
+				<span className="absolute top-0.5 right-0.5 rounded bg-background/90 px-1 font-mono text-[10px] tabular-nums">
 					x{count}
 				</span>
 			) : null}
 			{badge}
 		</Tag>
-	);
-	if (!tooltip) {
-		return tile;
-	}
-	return (
-		<Tooltip>
-			<TooltipTrigger render={tile} />
-			<TooltipContent className="max-w-64">
-				<p className="font-medium" style={{ color }}>
-					{item.quality} <ColouredText text={item.name} />
-				</p>
-				{item.description ? (
-					<p className="text-muted-foreground mt-1 text-xs whitespace-pre-line">
-						{item.description}
-					</p>
-				) : null}
-			</TooltipContent>
-		</Tooltip>
 	);
 }
 
@@ -169,7 +181,7 @@ export function RandomTile({
 					<button
 						aria-label="Random Item"
 						className={cn(
-							"bg-muted/40 hover:bg-muted flex aspect-square items-center justify-center rounded-md border-2 border-dashed",
+							"flex aspect-square items-center justify-center rounded-md border-2 border-dashed bg-muted/40 hover:bg-muted",
 							size === "sm" ? "size-14" : "size-20"
 						)}
 						onClick={onClick}
@@ -177,11 +189,11 @@ export function RandomTile({
 					/>
 				}
 			>
-				<ShuffleIcon className="text-muted-foreground size-6" />
+				<ShuffleIcon className="size-6 text-muted-foreground" />
 			</TooltipTrigger>
 			<TooltipContent className="max-w-64">
 				<p className="font-medium">Random Item</p>
-				<p className="text-muted-foreground mt-1 text-xs">
+				<p className="mt-1 text-muted-foreground text-xs">
 					This loadout slot picks one of your favourite items that fit it right
 					away, and again every time you connect. You can favourite items from
 					your inventory.

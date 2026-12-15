@@ -1,5 +1,6 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
+import { formatNumber, formatNumberFull } from "@/lib/format";
 import { tierFor } from "./season-look";
 
 const SIZES = { xs: 18, sm: 24, md: 36, lg: 64, xl: 112 } as const;
@@ -28,10 +29,11 @@ export function LevelBadge({
 	motif?: "xmas" | null;
 }) {
 	const tier = tierFor(level);
-	const digits = String(level).length;
+	const shown = formatNumber(level);
+	const digits = shown.length;
 	return (
 		<span
-			aria-label={`Level ${level}, ${tier.name}`}
+			aria-label={`Level ${formatNumberFull(level)}, ${tier.name}`}
 			className={cn("level-badge", className)}
 			data-digits={Math.min(digits, 4)}
 			data-pop={pop ? "" : undefined}
@@ -41,7 +43,7 @@ export function LevelBadge({
 			style={{ "--s": `${SIZES[size]}px` } as CSSProperties}
 		>
 			<span className="level-badge-face">
-				<span className="level-badge-num">{level}</span>
+				<span className="level-badge-num">{shown}</span>
 			</span>
 		</span>
 	);

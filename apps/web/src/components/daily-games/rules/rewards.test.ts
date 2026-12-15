@@ -1,17 +1,16 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
-import type { GameId, Reward } from "../types";
-import { GAME_IDS } from "../types";
+
+import { GAME_IDS, type GameId, type Reward } from "../types";
 import { dealLockerMatch, LOCKER_KINDS } from "./locker-match";
 import { betterCall } from "./payload-push";
-import type { PlayRecord } from "./play";
-import { applyMove, startPlay, viewPlay } from "./play";
-import type { RewardPool } from "./rewards";
+import { applyMove, type PlayRecord, startPlay, viewPlay } from "./play";
 import {
 	addToBalances,
 	BONUS_ONE_IN,
 	describeRewards,
 	REWARD_TIERS,
+	type RewardPool,
 	rollRewards,
 	rollWeeklyBonus,
 	tierFor,

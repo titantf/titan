@@ -1,0 +1,59 @@
+/*
+ * Printing /terms, /privacy or /rules (components/core/legal-document.tsx):
+ * only the document, in the light colours, without the site around it, the
+ * contents or the document links. Internal links print their address.
+ */
+@media print {
+	body:has([data-legal-doc]) > :not(:has([data-legal-doc])),
+	body:has([data-legal-doc]) [data-slot="sidebar-wrapper"] > :not([data-shell]),
+	body:has([data-legal-doc]) [data-shell] > :not(.shell-column),
+	body:has([data-legal-doc]) .shell-column > :not(main),
+	[data-legal-doc] [data-legal-screen] {
+		display: none !important;
+	}
+
+	:root:has([data-legal-doc]),
+	.dark:has([data-legal-doc]) {
+		--background: oklch(1 0 0);
+		--foreground: oklch(0.21 0.02 245);
+		--muted: oklch(0.95 0.007 245);
+		--muted-foreground: oklch(0.47 0.02 245);
+		--brand-text: oklch(0.5 0.09 224);
+		color-scheme: light;
+		background: white !important;
+	}
+
+	body:has([data-legal-doc]),
+	body:has([data-legal-doc]) [data-shell],
+	body:has([data-legal-doc]) main {
+		padding: 0 !important;
+		background: white !important;
+	}
+
+	[data-legal-doc] > * {
+		display: block !important;
+		max-width: none !important;
+		padding: 0 !important;
+	}
+
+	[data-legal-doc] h2 {
+		break-after: avoid;
+	}
+
+	[data-legal-doc] li,
+	[data-legal-doc] tr {
+		break-inside: avoid;
+	}
+
+	[data-legal-doc] section a[href^="/"]::after {
+		color: var(--muted-foreground);
+		text-decoration: none;
+		content: " (titan.tf" attr(href) ")";
+	}
+
+	[data-legal-doc] table,
+	[data-legal-doc] thead,
+	[data-legal-doc] tr {
+		print-color-adjust: exact;
+	}
+}

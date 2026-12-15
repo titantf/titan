@@ -7,8 +7,8 @@
 
 import { findScreen, HUD_SCREENS } from "@hype/tf-hud";
 import { useRef } from "react";
-import type { BoardElement } from "@/lib/tf2/hud/frames";
-import { findPanel } from "@/lib/tf2/hud/frames";
+
+import { type BoardElement, findPanel } from "@/lib/tf2/hud/frames";
 import { screenExtent } from "@/lib/tf2/hud/geometry";
 import { setPlacement } from "@/lib/tf2/hud/layout";
 import { ratioValue, SCREEN_SHORT } from "@/lib/tf2/hud/look";
@@ -79,7 +79,7 @@ export function BoardPane({
 			>
 				{HUD_SCREENS.map((entry) => (
 					<Choice
-						className="h-9 shrink-0 px-3 text-sm font-medium"
+						className="h-9 shrink-0 px-3 font-medium text-sm"
 						key={entry.id}
 						on={entry.id === screen.id}
 						onClick={() => state.pickScreen(entry.id)}

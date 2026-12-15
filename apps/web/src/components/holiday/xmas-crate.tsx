@@ -1,8 +1,7 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
 import { useHolidayThemeOn } from "@/components/seasons/xmas-motif";
 import { crateArt } from "./crate-art";
@@ -19,7 +18,7 @@ import { crateArt } from "./crate-art";
  * knock by knock, exactly as on the plain crate.
  */
 export function XmasCrate({ className }: { className?: string }) {
-	const uid = useId().replace(/[^a-zA-Z0-9_-]/gu, "");
+	const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
 	const id = (name: string) => `xmas-crate-${name}-${uid}`;
 	const url = (name: string) => `url(#${id(name)})`;
 	return (

@@ -13,19 +13,20 @@ import {
 import { Input } from "@hype/ui/components/input";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { PackageOpenIcon } from "lucide-react";
-import type { FormEvent } from "react";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
+import { Num } from "@/components/core/num";
 import { QueryState } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
-import type { OpeningSession } from "./chest-reel/opening-dialog";
-import { OpeningDialog } from "./chest-reel/opening-dialog";
+import {
+	OpeningDialog,
+	type OpeningSession,
+} from "./chest-reel/opening-dialog";
 import { readSkipRoll, writeSkipRoll } from "./chest-reel/skip-roll";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 import { ItemGrid, ItemGridSkeleton, ItemTile } from "./item-tile";
-import type { ChestPick } from "./open-chests";
-import { openChests } from "./open-chests";
+import { type ChestPick, openChests } from "./open-chests";
 import type { ChestList, InventoryRow } from "./types";
 
 /** chests.php + load_chests.php + use_chest.php, with the rolling reel. */
@@ -119,14 +120,14 @@ export function ChestOpener() {
 				</Button>
 				{chests.data ? (
 					<Badge className="ml-auto" variant="outline">
-						{formatNumber(total)} {total === 1 ? "chest" : "chests"}
+						<Num value={total} /> {total === 1 ? "chest" : "chests"}
 					</Badge>
 				) : null}
 			</form>
 
 			<QueryState
 				empty={
-					<Empty className="bg-card rounded-xl">
+					<Empty className="rounded-xl bg-card">
 						<EmptyHeader>
 							<EmptyMedia variant="icon">
 								<PackageOpenIcon />
@@ -160,7 +161,7 @@ export function ChestOpener() {
 			{chests.hasNextPage ? (
 				<div className="flex flex-col items-center gap-2">
 					<p className="text-muted-foreground text-sm">
-						Showing {formatNumber(items.length)} of {formatNumber(total)}{" "}
+						Showing <Num value={items.length} /> of <Num value={total} />{" "}
 						chests. Unbox counts all of them.
 					</p>
 					<Button

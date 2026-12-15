@@ -11,17 +11,17 @@ export function TicketThreadView({ thread }: { thread: TicketThread }) {
 	const { ticket, replies } = thread;
 	return (
 		<div className="space-y-4">
-			<div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+			<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs">
 				<span>
 					Ticket{" "}
-					<span className="text-foreground font-mono">#{ticket.number}</span>
+					<span className="font-mono text-foreground">#{ticket.number}</span>
 				</span>
 				<span>{ticket.category}</span>
 				<span>Created {formatDateTime(ticket.createdAt)}</span>
 				<TicketStatusBadge label={ticket.statusLabel} status={ticket.status} />
 			</div>
 			{ticket.status === 0 ? (
-				<div className="text-muted-foreground flex items-start gap-2 rounded-lg border border-dashed p-3 text-sm">
+				<div className="flex items-start gap-2 rounded-lg border border-dashed p-3 text-muted-foreground text-sm">
 					<LockIcon className="mt-0.5 size-4 shrink-0" />
 					<p>
 						<strong className="text-foreground">This case is closed.</strong> If
@@ -38,7 +38,7 @@ export function TicketThreadView({ thread }: { thread: TicketThread }) {
 			/>
 			{replies.length > 0 ? (
 				<div className="space-y-3">
-					<h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+					<h2 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
 						Replies ({replies.length})
 					</h2>
 					{replies.map((r) => (
@@ -73,7 +73,7 @@ function Message({
 				<div className="flex items-start justify-between gap-3">
 					<PersonChip person={author} staff={staff} />
 					<time
-						className="text-muted-foreground shrink-0 text-xs"
+						className="shrink-0 text-muted-foreground text-xs"
 						dateTime={createdAt}
 					>
 						{formatDateTime(createdAt)}

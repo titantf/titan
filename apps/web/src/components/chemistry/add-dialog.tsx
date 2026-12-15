@@ -84,7 +84,7 @@ function AddCopiesForm({
 						Copies to add
 					</Label>
 					<Input
-						className="font-display w-24 text-center text-lg tabular-nums"
+						className="w-24 text-center font-display text-lg tabular-nums"
 						id="chem-count"
 						inputMode="numeric"
 						max={max}
@@ -126,7 +126,7 @@ function AddCopiesForm({
 							}}
 						/>
 						<Label
-							className="leading-snug font-normal"
+							className="font-normal leading-snug"
 							htmlFor="chem-protected"
 						>
 							Also add my favourited copies and the copy I have equipped

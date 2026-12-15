@@ -1,32 +1,38 @@
-// How wallet amounts are written on the exchange pages. Credits are integer
-// cents ("$12.34"); gems, lucky coins and tokens are whole numbers.
-import type { LedgerGroup, WalletCurrency } from "@hype/contracts/ledger";
-import { LEDGER_GROUPS, WALLET_CURRENCIES } from "@hype/contracts/ledger";
+// How ledger amounts are written on the exchange pages. Credits are integer
+// cents ("$12.34"); XP, gems, lucky coins and tokens are whole numbers.
+import {
+	LEDGER_CURRENCIES,
+	LEDGER_GROUPS,
+	type LedgerCurrency,
+	type LedgerGroup,
+} from "@hype/contracts/ledger";
 
 import { formatCredits, formatNumber } from "@/lib/format";
 
 export {
+	LEDGER_CURRENCIES,
 	LEDGER_GROUP_LABELS,
 	LEDGER_GROUPS,
 	WALLET_CURRENCIES,
 } from "@hype/contracts/ledger";
 
-export const CURRENCY_LABELS: Record<WalletCurrency, string> = {
+export const CURRENCY_LABELS: Record<LedgerCurrency, string> = {
 	credits: "Credits",
 	gems: "Gems",
 	luckycoins: "Lucky coins",
 	tokens: "Daily tokens",
+	xp: "XP",
 };
 
 /** "$12.34" for credits, "1,200" for the others. */
 export const formatAmount = (
-	currency: WalletCurrency,
+	currency: LedgerCurrency,
 	value: number
 ): string =>
 	currency === "credits" ? formatCredits(value) : formatNumber(value);
 
 /** "+$12.34", "−1,200" or the plain zero: the sign is always written out. */
-export function formatSigned(currency: WalletCurrency, delta: number): string {
+export function formatSigned(currency: LedgerCurrency, delta: number): string {
 	if (delta === 0) {
 		return formatAmount(currency, 0);
 	}
@@ -41,9 +47,9 @@ export const signTone = (delta: number): string => {
 	return delta < 0 ? "text-destructive" : "text-muted-foreground";
 };
 
-export const isWalletCurrency = (value: unknown): value is WalletCurrency =>
+export const isLedgerCurrency = (value: unknown): value is LedgerCurrency =>
 	typeof value === "string" &&
-	(WALLET_CURRENCIES as readonly string[]).includes(value);
+	(LEDGER_CURRENCIES as readonly string[]).includes(value);
 
 export const isLedgerGroup = (value: unknown): value is LedgerGroup =>
 	typeof value === "string" &&

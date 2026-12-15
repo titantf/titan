@@ -4,8 +4,9 @@
 import { describe, expect, test } from "bun:test";
 
 import { designerKind } from "@hype/contracts/workshop-designer";
-import type { DesignState } from "./designer-state";
+
 import {
+	type DesignState,
 	designInput,
 	designProblem,
 	functionPreview,

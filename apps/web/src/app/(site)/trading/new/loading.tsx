@@ -1,15 +1,26 @@
-import { Skeleton } from "@hype/ui/components/skeleton";
+import { OfferBuilder } from "@/components/market/offer-builder/offer-builder";
+import { SAMPLE_PARTNER } from "@/components/market/samples";
+import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { SampleSkeleton } from "@/components/site/skullet";
 
-import { PageContainer } from "@/components/site/page-header";
-
+/**
+ * A new trade offer while it loads: the real offer builder for a sample
+ * partner, drawn as skeleton bones (the sample never shows).
+ */
 export default function NewTradeLoading() {
 	return (
-		<PageContainer className="space-y-4">
-			<Skeleton className="h-8 w-64" />
-			<div className="grid gap-4 lg:grid-cols-2">
-				<Skeleton className="h-96" />
-				<Skeleton className="h-96" />
-			</div>
+		<PageContainer>
+			<SampleSkeleton id="trading-new" label="Loading the trade offer">
+				<PageHeader
+					description="Pick what each side gives. Nothing is held until your partner accepts."
+					title={`Trading with ${SAMPLE_PARTNER.name}`}
+				/>
+				<OfferBuilder
+					partner={SAMPLE_PARTNER}
+					partnerRef={SAMPLE_PARTNER.steamId}
+					secret="sample"
+				/>
+			</SampleSkeleton>
 		</PageContainer>
 	);
 }

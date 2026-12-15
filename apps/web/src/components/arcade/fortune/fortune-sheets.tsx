@@ -10,10 +10,10 @@
 import "./fortune-sheets.css";
 
 import type { FortuneHit } from "@hype/contracts/fortune";
-import type { FortuneSymbol } from "@hype/contracts/fortune-catalog";
 import {
 	FORTUNE_RULES,
 	FORTUNE_SYMBOL_NAMES,
+	type FortuneSymbol,
 	fortuneMapById,
 } from "@hype/contracts/fortune-catalog";
 import { fortuneCoins } from "@hype/contracts/fortune-rules";
@@ -27,14 +27,13 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { XIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
 import { fortuneSymbolSrc } from "./fortune-art";
 import { FortuneBoard, FortunePic, FortunePips } from "./fortune-board";
 import { FortuneFace } from "./fortune-moments";
-import { FfNum, ffCount, ffShort } from "./fortune-number";
+import { FfNum, ffCount, ffExact, ffShort } from "./fortune-number";
 import { useFortuneLeaderboard, useFortunePlayer } from "./use-fortune";
 
 export interface FortuneSheetProps {
@@ -60,7 +59,7 @@ function FortuneSheet({
 				showCloseButton={false}
 			>
 				<DialogHeader className="ff-sheet-head gap-1.5 py-4 pr-14 pl-5">
-					<DialogTitle className="font-display text-2xl leading-none font-extrabold uppercase">
+					<DialogTitle className="font-display font-extrabold text-2xl uppercase leading-none">
 						{title}
 					</DialogTitle>
 					<DialogDescription className="text-[13px] text-inherit opacity-90">
@@ -254,7 +253,7 @@ export function FortuneBoardSheet({ onOpenChange, open }: FortuneSheetProps) {
 								</span>
 								<span className="ff-sheet-soft">
 									{" "}
-									Level {row.player.level},{" "}
+									Level {ffExact(row.player.level)},{" "}
 									{fortuneMapById(row.mapId)?.name ?? "a map"}
 								</span>
 							</p>

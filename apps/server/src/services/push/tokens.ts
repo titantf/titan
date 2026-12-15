@@ -1,14 +1,15 @@
 // Device (Expo push token) registry.
 
 import { DomainError } from "@hype/contracts/errors";
-import type {
-	PushPlatform,
-	PushTokenDto,
-	RegisterPushTokenRequest,
-	RegisterPushTokenResponse,
+import {
+	MAX_PUSH_TOKENS_PER_USER,
+	type PushPlatform,
+	type PushTokenDto,
+	type RegisterPushTokenRequest,
+	type RegisterPushTokenResponse,
 } from "@hype/contracts/push";
-import { MAX_PUSH_TOKENS_PER_USER } from "@hype/contracts/push";
 import { mongoose, PushTokenModel, SessionModel } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { isObjectIdString } from "@hype/db/lib/text";
 import { logEvent } from "../../lib/request-log";
@@ -22,7 +23,7 @@ interface TokenRow {
 }
 
 export const toPushTokenDto = (row: TokenRow): PushTokenDto => ({
-	createdAt: row.createdAt.toISOString(),
+	createdAt: createdIsoOf(row),
 	deviceName: row.deviceName ?? "",
 	id: String(row._id),
 	lastUsedAt: row.lastUsedAt.toISOString(),

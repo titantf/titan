@@ -14,10 +14,10 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-
-import { AuthorAvatar, profileHref } from "./author";
+import { AuthorAvatar } from "./author";
 import { Comments } from "./comments";
 import { POST_MAX_LENGTH } from "./composer";
 import { errorToast } from "./feedback";
@@ -96,7 +96,7 @@ export function PostDetail({
 				) : null}
 				{mode === "edit" ? <EditPost post={post} /> : null}
 				{mode === "source" ? (
-					<pre className="bg-muted overflow-x-auto rounded-lg border p-3 font-mono text-xs whitespace-pre-wrap">
+					<pre className="overflow-x-auto whitespace-pre-wrap rounded-lg border bg-muted p-3 font-mono text-xs">
 						{post.message}
 					</pre>
 				) : null}
@@ -109,7 +109,7 @@ export function PostDetail({
 				) : null}
 				{mode === "view" && post.kind === "user" && post.deleted === 0 ? (
 					<Link
-						className="text-muted-foreground block px-4 text-xs hover:underline"
+						className="block px-4 text-muted-foreground text-xs hover:underline"
 						href={`/activity/${post.id}?source=1` as Route}
 					>
 						View source
@@ -141,15 +141,14 @@ export function PostDetail({
 						) : (
 							<div className="flex flex-wrap gap-1.5">
 								{participants.likers.map((u) => (
-									<Link
+									<PlayerLink
 										aria-label={u.name}
-										href={profileHref(u.steamId)}
 										key={u.id}
-										prefetch={false}
+										steamId={u.steamId}
 										title={u.name}
 									>
 										<AuthorAvatar author={u} size="sm" />
-									</Link>
+									</PlayerLink>
 								))}
 							</div>
 						)}
@@ -167,13 +166,12 @@ export function PostDetail({
 								{participants.commenters.map(({ user, count }) => (
 									<li className="flex items-center gap-2" key={user.id}>
 										<AuthorAvatar author={user} size="sm" />
-										<Link
+										<PlayerLink
 											className="truncate text-sm hover:underline"
-											href={profileHref(user.steamId)}
-											prefetch={false}
+											steamId={user.steamId}
 										>
 											{user.name}
-										</Link>
+										</PlayerLink>
 										{count > 1 ? (
 											<Badge className="ml-auto" variant="secondary">
 												{count}

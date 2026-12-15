@@ -7,14 +7,16 @@
  * farm again when one runs out.
  */
 import type { FarmState } from "@hype/contracts/farm";
-import type { FarmCropId } from "@hype/contracts/farm-catalog";
-import { FARM_RULES, farmCrop } from "@hype/contracts/farm-catalog";
+import {
+	FARM_RULES,
+	type FarmCropId,
+	farmCrop,
+} from "@hype/contracts/farm-catalog";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-
-import { useHydrated } from "@/components/servers/sparkline-chart";
 import { PAGE_FLUSH } from "@/components/site/page-header";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
 import { formatDateTime } from "@/lib/format";
 import type { FarmStage } from "./farm-art-crops";

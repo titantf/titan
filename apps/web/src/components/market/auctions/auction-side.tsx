@@ -2,9 +2,15 @@ import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { formatCredits } from "@/lib/format";
-import type { ViewerState } from "./auction-rules";
-import { AUCTION_RULES, feeOf, nextMinBid, payoutOf } from "./auction-rules";
+import {
+	AUCTION_RULES,
+	feeOf,
+	nextMinBid,
+	payoutOf,
+	type ViewerState,
+} from "./auction-rules";
 import { Panel } from "./panel";
 import type { Auction, MarketViewer } from "./types";
 
@@ -68,13 +74,13 @@ export function YourBidPanel({
 						}
 					/>
 				)}
-				<Row label="Free balance" value={formatCredits(viewer.credits)} />
+				<Row label="Free balance" value={<Credits cents={viewer.credits} />} />
 				<Row
 					label={state === "outbid" ? "To lead again" : "Next bid from"}
-					value={formatCredits(nextMinBid(auction))}
+					value={<Credits cents={nextMinBid(auction)} />}
 				/>
 			</dl>
-			<p className="bg-tint text-muted-foreground mx-3 mb-3 rounded-lg px-3 py-2 text-xs">
+			<p className="mx-3 mb-3 rounded-lg bg-tint px-3 py-2 text-muted-foreground text-xs">
 				{HELD_NOTE[state]}
 			</p>
 		</Panel>
@@ -87,18 +93,22 @@ export function PayoutPanel({ auction }: { auction: Auction }) {
 	return (
 		<Panel id="payout" title="If it ended now">
 			{bid === null ? (
-				<p className="text-muted-foreground px-4 py-3 text-sm">
+				<p className="px-4 py-3 text-muted-foreground text-sm">
 					No bids yet. If nobody bids, the item comes back to your inventory and
 					there is no fee.
 				</p>
 			) : (
 				<dl className="space-y-1.5 px-4 py-3 text-sm">
-					<Row label="Leading bid" value={formatCredits(bid)} />
+					<Row label="Leading bid" value={<Credits cents={bid} />} />
 					<Row
 						label={`Fee, ${AUCTION_RULES.feePct}%`}
 						value={`−${formatCredits(feeOf(bid))}`}
 					/>
-					<Row label="You get" strong value={formatCredits(payoutOf(bid))} />
+					<Row
+						label="You get"
+						strong
+						value={<Credits cents={payoutOf(bid)} />}
+					/>
 				</dl>
 			)}
 		</Panel>

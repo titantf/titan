@@ -4,18 +4,15 @@ import Link from "next/link";
 
 import { SnowCap } from "@/components/seasonal/snow-cap";
 import { Highlight } from "@/components/site/highlight";
+import { formatDayUtc } from "@/lib/format";
 
 import type { BlogCard, PatchCard } from "./types";
 
 /** Cards in the first grid row at the widest breakpoint (lg:grid-cols-3). */
 const FIRST_ROW = 3;
 
-export const fmtDate = (iso: string) =>
-	new Date(iso).toLocaleDateString("en-US", {
-		day: "numeric",
-		month: "short",
-		year: "numeric",
-	});
+/** "Mar 4, 2026" in UTC (same text on the server and in the browser); no date → "". */
+export const fmtDate = (iso: string | null | undefined) => formatDayUtc(iso);
 
 export const patchHref = (number: string) =>
 	`/patches/${encodeURIComponent(number)}` as Route;
@@ -38,7 +35,7 @@ function Banner({
 			// biome-ignore lint/performance/noImgElement: staff banners on arbitrary https hosts (no next/image loader)
 			<img
 				alt={label}
-				className="bg-muted aspect-[16/7] w-full rounded-t-lg object-cover"
+				className="aspect-[16/7] w-full rounded-t-lg bg-muted object-cover"
 				decoding="async"
 				fetchPriority={priority ? "high" : undefined}
 				height={350}
@@ -49,8 +46,8 @@ function Banner({
 		);
 	}
 	return (
-		<div className="from-muted to-background flex aspect-[16/7] w-full items-end rounded-t-lg bg-gradient-to-br p-3">
-			<span className="text-muted-foreground font-mono text-xs">{label}</span>
+		<div className="flex aspect-[16/7] w-full items-end rounded-t-lg bg-gradient-to-br from-muted to-background p-3">
+			<span className="font-mono text-muted-foreground text-xs">{label}</span>
 		</div>
 	);
 }
@@ -83,22 +80,22 @@ function CardShell({
 }) {
 	return (
 		<Link
-			className="group bg-card hover:bg-muted/40 relative block rounded-lg border transition-colors"
+			className="group relative block rounded-lg border bg-card transition-colors hover:bg-muted/40"
 			href={href}
 		>
 			<SnowCap />
 			<Banner label={bannerLabel} priority={priority} src={banner} />
 			<div className="space-y-1 p-3">
-				<p className="line-clamp-2 text-sm font-medium group-hover:underline">
+				<p className="line-clamp-2 font-medium text-sm group-hover:underline">
 					<Highlight text={title} words={words} />
 				</p>
 				{snippet ? (
-					<p className="text-muted-foreground line-clamp-3 text-xs">
+					<p className="line-clamp-3 text-muted-foreground text-xs">
 						<Highlight text={snippet} words={words} />
 					</p>
 				) : null}
-				<div className="text-muted-foreground flex items-center gap-1.5 text-xs">
-					<span>{fmtDate(date)}</span>
+				<div className="flex items-center gap-1.5 text-muted-foreground text-xs">
+					{fmtDate(date) ? <span>{fmtDate(date)}</span> : null}
 					{pinned ? <Badge variant="outline">Pinned</Badge> : null}
 					{draft ? <Badge variant="secondary">Draft</Badge> : null}
 				</div>

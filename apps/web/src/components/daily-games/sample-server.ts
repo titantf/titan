@@ -5,10 +5,8 @@ import { applyMove, startPlay, viewPlay } from "./rules/play";
 import { addToBalances, rollWeeklyBonus } from "./rules/rewards";
 import { streamRng } from "./rules/rng";
 import { claimCoin, dayKey, spendCoin } from "./rules/week";
-import type { SampleWorld } from "./sample-daily-games";
-import { SAMPLE_POOL } from "./sample-daily-games";
-import type { GameId, GameMove, Reward } from "./types";
-import { GAME_IDS } from "./types";
+import { SAMPLE_POOL, type SampleWorld } from "./sample-daily-games";
+import { GAME_IDS, type GameId, type GameMove, type Reward } from "./types";
 
 const SEED_BASE = 4100;
 const BONUS_STREAM = 2;

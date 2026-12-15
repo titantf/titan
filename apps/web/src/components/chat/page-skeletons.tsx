@@ -1,19 +1,83 @@
-import { Skeleton } from "@hype/ui/components/skeleton";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@hype/ui/components/table";
+import type { ReactNode } from "react";
 
-import { SkeletonList } from "@/components/site/query-state";
+import { PageHeader } from "@/components/site/page-header";
+import { SampleSkeleton, SKULLET_BLOCK } from "@/components/site/skullet";
 
-/** Header + table placeholder for the LFG, couples and emotes pages. */
-export function TablePageSkeleton({ rows = 8 }: { rows?: number }) {
+/** Cell words of different lengths, so each column measures like a real one. */
+const WORDS = [
+	"Player name",
+	"A longer player name",
+	"Name",
+	"Some words",
+	"Player",
+	"A name of middling size",
+	"Short",
+	"Player one",
+];
+
+/**
+ * The LFG, couples and emotes pages while they load: the real header,
+ * toolbar and table drawn from layout samples, every word hidden behind
+ * Skullet's bars.
+ */
+export function TablePageSkeleton({
+	id,
+	label,
+	title,
+	description,
+	toolbar,
+	columns,
+	ranked = false,
+	rows = 8,
+}: {
+	id: string;
+	label: string;
+	title: string;
+	description: string;
+	/** The page's own search, filters and sort. */
+	toolbar?: ReactNode;
+	columns: readonly string[];
+	/** The first column is a rank (a short number). */
+	ranked?: boolean;
+	rows?: number;
+}) {
+	// The column that shows a rank number instead of a word (none: -1).
+	const rankColumn = ranked ? 0 : -1;
 	return (
-		<div className="space-y-4">
-			<div className="space-y-2 pb-4">
-				<Skeleton className="h-6 w-48" />
-				<Skeleton className="h-4 w-72" />
+		<SampleSkeleton id={id} label={label}>
+			<PageHeader description={description} title={title} />
+			{toolbar ? <div className="mb-4">{toolbar}</div> : null}
+			<div className="overflow-x-auto rounded-lg border">
+				<Table>
+					<TableHeader>
+						<TableRow>
+							{columns.map((column) => (
+								<TableHead key={column}>{column}</TableHead>
+							))}
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						{WORDS.slice(0, rows).map((word, row) => (
+							<TableRow key={word}>
+								{columns.map((column, col) => (
+									<TableCell key={column}>
+										{`${col === rankColumn ? row + 1 : word}`}
+									</TableCell>
+								))}
+							</TableRow>
+						))}
+					</TableBody>
+				</Table>
 			</div>
-			<div className="space-y-2 rounded-lg border p-3">
-				<SkeletonList className="h-10 w-full" count={rows} />
-			</div>
-		</div>
+		</SampleSkeleton>
 	);
 }
 
@@ -36,18 +100,68 @@ export const CHAT_VIEW =
 export const CHAT_VIEW_OPEN =
 	"max-md:-mt-(--page-top) max-md:h-[calc(100dvh-var(--shell-chrome,0rem))]";
 
-/** The chat page's two panes (chat-app.tsx): the channel list, then the conversation. */
+const CHANNELS = [
+	["Channel name", "The last message, cut short"],
+	["A longer channel name", "A message"],
+	["Name", "The last message of the channel"],
+	["Channel", "Some words"],
+	["Another channel", "The last message, cut short"],
+	["Party", "A message from a player"],
+	["Trade talk", "Some words"],
+];
+
+const MESSAGES = [
+	"A message of a few words",
+	"A longer message that runs on for a while before it stops",
+	"Short",
+	"A message of a few words",
+	"Another message, of middling length",
+	"A reply",
+];
+
+/**
+ * The chat page's two panes (chat-app.tsx) while they load: the channel list,
+ * then the conversation, drawn by Skullet from layout samples.
+ */
 export function ChatSkeleton() {
 	return (
-		<div className={CHAT_VIEW}>
-			<div className="md:bg-card w-full shrink-0 space-y-3 px-4 md:w-[340px] md:rounded-3xl md:pt-5 lg:w-[372px]">
-				<Skeleton className="h-7 w-24" />
-				<Skeleton className="h-10 w-full rounded-full" />
-				<SkeletonList className="h-14 w-full rounded-2xl" count={7} />
+		<SampleSkeleton id="chat" label="Loading the chat">
+			<div className={CHAT_VIEW}>
+				<div className="w-full shrink-0 space-y-3 px-4 md:w-[340px] md:rounded-3xl md:bg-card md:pt-5 lg:w-[372px]">
+					<p className="font-semibold text-xl">Chat</p>
+					<div className="h-10 w-full rounded-full" {...SKULLET_BLOCK} />
+					<ul className="space-y-1">
+						{CHANNELS.map(([name, last]) => (
+							<li
+								className="flex items-center gap-3 rounded-2xl p-2"
+								key={name}
+							>
+								<span
+									className="size-10 shrink-0 rounded-full"
+									{...SKULLET_BLOCK}
+								/>
+								<span className="min-w-0 space-y-1">
+									<span className="block font-medium text-sm">{name}</span>
+									<span className="block text-muted-foreground text-xs">
+										{last}
+									</span>
+								</span>
+							</li>
+						))}
+					</ul>
+				</div>
+				<div className="hidden flex-1 flex-col gap-4 p-4 md:flex">
+					{MESSAGES.map((text, n) => (
+						<p
+							className="w-fit max-w-[66%] rounded-[20px] px-4 py-2 text-sm"
+							// biome-ignore lint/suspicious/noArrayIndexKey: a fixed list, the position is the identity
+							key={n}
+						>
+							{text}
+						</p>
+					))}
+				</div>
 			</div>
-			<div className="hidden flex-1 flex-col gap-4 p-4 md:flex">
-				<SkeletonList className="h-10 w-2/3 rounded-[20px]" count={6} />
-			</div>
-		</div>
+		</SampleSkeleton>
 	);
 }

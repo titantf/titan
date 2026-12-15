@@ -1,10 +1,10 @@
 // Super Jackpot game logic (legacy deposit_items.php, draw_jackpot.php) plus
 // the lone-participant refund (new). Read models live in jackpot-queries.ts.
-import type {
-	JackpotDepositResult,
-	JackpotDrawResult,
+import {
+	JACKPOT_MAX_DEPOSIT_ITEMS,
+	type JackpotDepositResult,
+	type JackpotDrawResult,
 } from "@hype/contracts/coinflip";
-import { JACKPOT_MAX_DEPOSIT_ITEMS } from "@hype/contracts/coinflip";
 import {
 	ActivityModel,
 	JackpotItemModel,
@@ -223,6 +223,7 @@ export async function resolveRound(
 						...base,
 						message: `${winnerName} has won ${amount} with a ${chanceText} chance of winning.`,
 						recipientId: p.userId,
+						senderId: winner.userId,
 						type: "jackpot.lost",
 					}
 		),

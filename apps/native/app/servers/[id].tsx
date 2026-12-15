@@ -38,7 +38,7 @@ function PlayerRow({ player }: { player: LivePlayer }) {
 		<View
 			accessibilityLabel={`${player.name}, ${team}${player.className ? `, ${player.className}` : ""}, level ${player.level}, ${player.sessionMinutes} minutes`}
 			accessible
-			className="border-border flex-row items-center gap-3 border-b px-4 py-2.5"
+			className="flex-row items-center gap-3 border-border border-b px-4 py-2.5"
 		>
 			<Avatar size={28} uri={player.avatar} />
 			<View className="flex-1">
@@ -52,7 +52,7 @@ function PlayerRow({ player }: { player: LivePlayer }) {
 						.join(" · ")}
 				</Text>
 			</View>
-			<Text className="text-muted font-mono text-xs tabular-nums">
+			<Text className="font-mono text-muted text-xs tabular-nums">
 				{player.sessionMinutes}m
 			</Text>
 		</View>
@@ -81,7 +81,7 @@ export default function ServerScreen() {
 	const server = detail.data?.server;
 	if (!server) {
 		return (
-			<View className="bg-background flex-1">
+			<View className="flex-1 bg-background">
 				<StateView
 					error={detail.error}
 					loading={detail.loading}
@@ -103,7 +103,7 @@ export default function ServerScreen() {
 
 	return (
 		<ScrollView
-			className="bg-background flex-1"
+			className="flex-1 bg-background"
 			contentContainerClassName="pb-10"
 			refreshControl={
 				<Refresh onRefresh={pull.refresh} refreshing={pull.refreshing} />
@@ -118,7 +118,7 @@ export default function ServerScreen() {
 					{state?.seeding ? <Pill>Seeding</Pill> : null}
 					{state?.locked ? <Pill>Password</Pill> : null}
 				</View>
-				<Text className="text-foreground text-xl font-bold">{name}</Text>
+				<Text className="font-bold text-foreground text-xl">{name}</Text>
 				<Text className="text-muted text-sm">
 					{state?.mapName || state?.map || "No map"} · {server.region}
 				</Text>
@@ -140,7 +140,7 @@ export default function ServerScreen() {
 			</View>
 
 			{userId ? (
-				<View className="border-border mt-4 border-t">
+				<View className="mt-4 border-border border-t">
 					<ToggleRow
 						description="Pinned to the top of the server list"
 						label="Favourite"

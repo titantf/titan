@@ -6,11 +6,13 @@
 // rebuilt only when the file was read anew.
 
 import type { TfClass } from "@hype/contracts/tf2-creations/common";
-import type { LoadoutSlot } from "@hype/contracts/tf2-creations/loadout-item";
-import { loadoutSlotSchema } from "@hype/contracts/tf2-creations/loadout-item";
+import {
+	type LoadoutSlot,
+	loadoutSlotSchema,
+} from "@hype/contracts/tf2-creations/loadout-item";
 import { z } from "zod";
-import type { Tf2JsonSource } from "./json-source";
-import { Tf2CatalogUnavailable } from "./json-source";
+
+import { Tf2CatalogUnavailable, type Tf2JsonSource } from "./json-source";
 
 /** One item a class can wear, as the item data lists it. */
 export interface ClassItem {

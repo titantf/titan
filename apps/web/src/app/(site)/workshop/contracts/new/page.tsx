@@ -32,7 +32,7 @@ export default async function ContractDesignerPage() {
 	);
 	return (
 		<PageContainer className="max-w-7xl">
-			<BackLink href="/workshop/contracts">Player Jobs</BackLink>
+			<BackLink href="/workshop/contracts">Player jobs</BackLink>
 			<PageHeader
 				description="Pick what players must do, pay the rewards up front, and your job goes on the board. Players take it in game and are paid from your escrow."
 				title="Contract Designer"

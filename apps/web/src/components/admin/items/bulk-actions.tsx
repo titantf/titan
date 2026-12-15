@@ -1,12 +1,12 @@
 "use client";
 
 import { staffItemSalePrice } from "@hype/contracts/staff-item-registry";
-import type {
-	StaffItemBulkAction,
-	StaffItemBulkResult,
-	StaffItemRow,
+import {
+	STAFF_ITEM_BULK_MAX,
+	type StaffItemBulkAction,
+	type StaffItemBulkResult,
+	type StaffItemRow,
 } from "@hype/contracts/staff-items";
-import { STAFF_ITEM_BULK_MAX } from "@hype/contracts/staff-items";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -31,7 +31,7 @@ import { bulkItems } from "./items-api";
 import { percentLabel, priceLabel } from "./items-format";
 
 /** Gift cards and EXP packs are sold at their base price (commerce/shop.ts). */
-const IGNORES_SALE = /gift|exppack/iu;
+const IGNORES_SALE = /gift|exppack/i;
 
 interface ActionCopy {
 	button: string;
@@ -234,8 +234,8 @@ export function BulkDialog({
 							{form.error("bulk-sale")}
 						</Field>
 					) : null}
-					<div className="bg-tint rounded-lg p-3">
-						<p className="text-sm font-medium">
+					<div className="rounded-lg bg-tint p-3">
+						<p className="font-medium text-sm">
 							{changing} of {countLabel(rows.length, "selected item")} will
 							change
 						</p>
@@ -249,7 +249,7 @@ export function BulkDialog({
 									{"change" in plan ? (
 										<span className="shrink-0 tabular-nums">{plan.change}</span>
 									) : (
-										<span className="text-muted-foreground shrink-0">
+										<span className="shrink-0 text-muted-foreground">
 											Skipped: {plan.skip}
 										</span>
 									)}
@@ -307,13 +307,13 @@ export function BulkBar({
 	return (
 		<div
 			aria-label="Actions for the selected items"
-			className="bg-tint-strong sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 rounded-xl p-3 md:bottom-3"
+			className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 rounded-xl bg-tint-strong p-3 md:bottom-3"
 			role="toolbar"
 		>
-			<span className="mr-auto text-sm font-medium tabular-nums">
+			<span className="mr-auto font-medium text-sm tabular-nums">
 				{countLabel(count, "item")} selected
 				{over ? (
-					<span className="text-muted-foreground block text-xs font-normal">
+					<span className="block font-normal text-muted-foreground text-xs">
 						One action changes at most {STAFF_ITEM_BULK_MAX} items. Select
 						fewer.
 					</span>

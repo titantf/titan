@@ -7,6 +7,7 @@ import { FortuneGame } from "@/components/arcade/fortune/fortune-game";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { ApiError, apiGet } from "@/lib/api";
+import { getFeatureFlags } from "@/lib/feature-flags";
 
 const PATH = "/arcade/fortune";
 
@@ -23,6 +24,10 @@ const fixtureAsked = async (searchParams: Search) =>
  * so the page does not exist.
  */
 async function loadGame(): Promise<FortuneState | "signed-out"> {
+	// The flag first: a visitor must not get a sign-in prompt for a hidden game.
+	if (!(await getFeatureFlags()).fortune) {
+		notFound();
+	}
 	try {
 		return await apiGet<FortuneState>("/api/fortune");
 	} catch (error) {

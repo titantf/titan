@@ -125,7 +125,7 @@ export function CreateMysteryboxDialog({
 				{empty ? (
 					<div className="rounded-md border border-dashed p-6 text-center text-sm">
 						<p className="font-medium">No items in your inventory.</p>
-						<p className="text-muted-foreground mt-1">
+						<p className="mt-1 text-muted-foreground">
 							Mystery boxes are made from items in your inventory.
 						</p>
 					</div>
@@ -207,7 +207,7 @@ export function CreateMysteryboxDialog({
 								<div className="grid grid-cols-5 gap-2 p-2">
 									{filtered.map((b) => (
 										<button
-											className="arcade-pop-in rounded-md p-0.5 transition-transform outline-none focus-visible:ring-2 active:scale-90"
+											className="arcade-pop-in rounded-md p-0.5 outline-none transition-transform focus-visible:ring-2 active:scale-90"
 											disabled={selected.length >= MAX_ITEMS || sealed}
 											key={b.id}
 											onClick={(e) => {
@@ -263,7 +263,8 @@ function toUnboxItem(entry: BoxContent, shown: boolean): UnboxItem {
 				<ItemImage item={entry.item} />
 			</ItemTooltip>
 		) : (
-			<ItemImage item={entry.item} />
+			// Not revealed yet: no preview card, it would give the item away.
+			<ItemImage item={entry.item} preview={false} />
 		),
 		key: entry.id,
 		label: [quality, name].filter(Boolean).join(" "),
@@ -317,7 +318,7 @@ export function RevealDialog({
 						Click a card to reveal it. The items are already in your inventory.
 					</DialogDescription>
 				</DialogHeader>
-				<div className="-mx-1 max-h-[60vh] overflow-x-hidden overflow-y-auto px-1 py-1">
+				<div className="-mx-1 max-h-[60vh] overflow-y-auto overflow-x-hidden px-1 py-1">
 					<div className="grid grid-cols-3 justify-items-center gap-2 sm:grid-cols-4">
 						{all.map((entry) => {
 							const delay = revealed.get(entry.position);

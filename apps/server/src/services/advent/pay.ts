@@ -1,17 +1,21 @@
 // What a claim pays and how it is paid. Called only from ./open.ts, inside
 // the transaction that inserts the claim row: credits, gems and lucky coins
 // through the wallet (one ledger row per currency, referring to the claim),
-// items through the inventory's `grantItems`, flair as a `FlairUnlock` row.
+// items through the inventory's `grantItems`, flair as a `FlairUnlock` row,
+// Titan Plus months on the profile's `plusUntil` (with a notification).
 import { ADVENT_CONSOLATION_CENTS } from "@hype/contracts/advent-rules";
-import type { mongoose } from "@hype/db";
-import { FlairUnlockModel, StoreItemModel } from "@hype/db";
-import type { Currency } from "@hype/db/lib/wallet";
-import { applyDeltas } from "@hype/db/lib/wallet";
+import {
+	FlairUnlockModel,
+	type mongoose,
+	PLUS_MONTH_MS,
+	StoreItemModel,
+} from "@hype/db";
+import { applyDeltas, type Currency } from "@hype/db/lib/wallet";
 
 import { logEvent } from "../../lib/request-log";
+import { extendPlus, notifyPlusGift } from "../commerce/plus";
 import { grantItems } from "../inventory/items";
-import type { PartLike } from "./rules";
-import { payable } from "./rules";
+import { type PartLike, payable } from "./rules";
 import type { AdventViewerRef } from "./state";
 
 type ClientSession = mongoose.ClientSession;
@@ -71,6 +75,26 @@ export async function settle(
 	return { paid: plusCredits(kept, ADVENT_CONSOLATION_CENTS), reduced };
 }
 
+/** A door's Titan Plus: extend the membership and tell the player. */
+async function payPlus(
+	userId: string,
+	months: number,
+	day: number,
+	session: ClientSession
+): Promise<void> {
+	if (months <= 0) {
+		return;
+	}
+	const until = await extendPlus(userId, months * PLUS_MONTH_MS, session);
+	const span = months === 1 ? "1 month" : `${months} months`;
+	await notifyPlusGift(
+		userId,
+		until,
+		`Door ${day} of the advent calendar gave you ${span} of Titan+.`,
+		session
+	);
+}
+
 /** Pay the parts of one claim inside its transaction. */
 export async function payParts(
 	owner: AdventViewerRef,
@@ -121,6 +145,8 @@ export async function payParts(
 				},
 				{ session, upsert: true }
 			);
+		} else if (part.kind === "plus") {
+			await payPlus(owner.userId, part.amount ?? 0, claim.day, session);
 		}
 	}
 }

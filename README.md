@@ -103,12 +103,6 @@ Read [docs/CONVENTIONS.md](docs/CONVENTIONS.md) before you change code, then
 - [Discord](https://titan.tf/discord)
 - [Issues and suggestions](https://github.com/TitanTF/Issue-Tracking)
 
-#### Three generations of Titan
-
-- **Titan 1**: the first website ([Titan1](https://github.com/TitanTF/Titan1))
-- **Titan 2**: the PHP website ([Website](https://github.com/TitanTF/Website)) and the game servers ([Server](https://github.com/TitanTF/Server))
-- **Titan 3**: this repository
-
 ## License
 
 The site, server and app code is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). The game server plugins in `game/` are licensed under the [GNU General Public License v3.0](game/LICENSE) (GPL-3.0-only), the licence SourceMod plugins use.

@@ -1,14 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Button, cn, Spinner, Switch, useThemeColor } from "heroui-native";
-import type { ComponentProps, ReactNode } from "react";
-import { useEffect } from "react";
-import type { RefreshControlProps } from "react-native";
+import { type ComponentProps, type ReactNode, useEffect } from "react";
 import {
 	AccessibilityInfo,
 	Image,
 	Platform,
 	Pressable,
 	RefreshControl,
+	type RefreshControlProps,
 	Text,
 	View,
 } from "react-native";
@@ -112,9 +111,9 @@ export function StateView({
 			className="items-center justify-center gap-2 px-6 py-16"
 		>
 			<Ionicons color={muted} name={icon} size={28} />
-			<Text className="text-foreground text-center font-semibold">{title}</Text>
+			<Text className="text-center font-semibold text-foreground">{title}</Text>
 			{description ? (
-				<Text className="text-muted text-center text-sm">{description}</Text>
+				<Text className="text-center text-muted text-sm">{description}</Text>
 			) : null}
 			{error && onRetry && !offline && !isUnauthorized(error) ? (
 				<Button
@@ -145,7 +144,7 @@ export function Avatar({
 	return (
 		<View
 			className={cn(
-				"bg-surface-tertiary overflow-hidden rounded-full",
+				"overflow-hidden rounded-full bg-surface-tertiary",
 				className
 			)}
 			style={{ height: size, width: size }}
@@ -172,7 +171,7 @@ export function SectionTitle({
 		<View className="flex-row items-center justify-between px-4 pt-5 pb-2">
 			<Text
 				accessibilityRole="header"
-				className="text-muted text-xs font-semibold tracking-wider uppercase"
+				className="font-semibold text-muted text-xs uppercase tracking-wider"
 			>
 				{children}
 			</Text>
@@ -183,22 +182,27 @@ export function SectionTitle({
 
 export function Stat({
 	className,
+	exact,
 	label,
 	value,
 }: {
 	className?: string;
+	/** The exact value read out when `value` is shortened ("12.3K"). */
+	exact?: string;
 	label: string;
 	value: string;
 }) {
 	return (
 		<View
+			accessibilityLabel={`${label}, ${exact ?? value}`}
+			accessible
 			className={cn(
-				"border-border bg-surface flex-1 rounded-lg border p-3",
+				"flex-1 rounded-lg border border-border bg-surface p-3",
 				className
 			)}
 		>
 			<Text className="text-muted text-xs">{label}</Text>
-			<Text className="text-foreground mt-1 text-lg font-semibold tabular-nums">
+			<Text className="mt-1 font-semibold text-foreground text-lg tabular-nums">
 				{value}
 			</Text>
 		</View>
@@ -230,14 +234,14 @@ export function LinkRow({
 			}
 			accessibilityLabel={badge ? `${label}, ${badge}` : label}
 			accessibilityRole={external ? "link" : "button"}
-			className="border-border flex-row items-center gap-3 border-b px-4 py-3.5 active:opacity-60"
+			className="flex-row items-center gap-3 border-border border-b px-4 py-3.5 active:opacity-60"
 			onPress={onPress}
 		>
 			<Ionicons color={foreground} name={icon} size={20} />
-			<Text className="text-foreground flex-1">{label}</Text>
+			<Text className="flex-1 text-foreground">{label}</Text>
 			{badge ? (
-				<View className="bg-foreground rounded-full px-2 py-0.5">
-					<Text className="text-background text-xs font-semibold">{badge}</Text>
+				<View className="rounded-full bg-foreground px-2 py-0.5">
+					<Text className="font-semibold text-background text-xs">{badge}</Text>
 				</View>
 			) : null}
 			<Ionicons
@@ -250,7 +254,7 @@ export function LinkRow({
 }
 
 export function Separator() {
-	return <View className="bg-border h-px" />;
+	return <View className="h-px bg-border" />;
 }
 
 /** Item image in a bordered square (inventory, market, trades). */
@@ -265,7 +269,7 @@ export function ItemThumb({
 	const inner = Math.round(size * 0.83);
 	return (
 		<View
-			className="border-border bg-surface items-center justify-center rounded-md border"
+			className="items-center justify-center rounded-md border border-border bg-surface"
 			style={{ height: size, width: size }}
 		>
 			{src ? (
@@ -293,7 +297,7 @@ export function Segmented<T extends string>({
 	return (
 		<View
 			accessibilityRole="tablist"
-			className="border-border bg-surface flex-row rounded-lg border p-1"
+			className="flex-row rounded-lg border border-border bg-surface p-1"
 		>
 			{options.map((option) => {
 				const selected = option.value === value;
@@ -315,7 +319,7 @@ export function Segmented<T extends string>({
 					>
 						<Text
 							className={cn(
-								"text-sm font-medium",
+								"font-medium text-sm",
 								selected ? "text-background" : "text-foreground"
 							)}
 						>
@@ -354,10 +358,10 @@ export function ProgressBar({
 			accessibilityLabel={label}
 			accessibilityRole="progressbar"
 			accessibilityValue={{ max: goal, min: 0, now: Math.min(progress, goal) }}
-			className="bg-surface-tertiary h-1.5 overflow-hidden rounded-full"
+			className="h-1.5 overflow-hidden rounded-full bg-surface-tertiary"
 		>
 			<View
-				className="bg-foreground h-full rounded-full"
+				className="h-full rounded-full bg-foreground"
 				style={{ width: `${Math.round(ratio * 100)}%` }}
 			/>
 		</View>
@@ -379,7 +383,7 @@ export function ToggleRow({
 	value: boolean;
 }) {
 	return (
-		<View className="border-border flex-row items-center gap-3 border-b px-4 py-3">
+		<View className="flex-row items-center gap-3 border-border border-b px-4 py-3">
 			<View className="flex-1">
 				<Text className="text-foreground">{label}</Text>
 				{description ? (
@@ -414,7 +418,7 @@ export function Pill({
 		>
 			<Text
 				className={cn(
-					"text-xs font-medium",
+					"font-medium text-xs",
 					inverted ? "text-background" : "text-muted"
 				)}
 			>
@@ -433,14 +437,14 @@ export function SignInPrompt({ message }: { message: string }) {
 	const session = useSessionStatus();
 	if (session.status === "pending") {
 		return (
-			<View className="bg-background flex-1">
+			<View className="flex-1 bg-background">
 				<StateView loading />
 			</View>
 		);
 	}
 	return (
-		<View className="bg-background flex-1 justify-center gap-4 p-6">
-			<Text className="text-muted text-center">{message}</Text>
+		<View className="flex-1 justify-center gap-4 bg-background p-6">
+			<Text className="text-center text-muted">{message}</Text>
 			<SteamSignInButton />
 		</View>
 	);
@@ -478,10 +482,10 @@ export function LoadMore({
 /** Key/value line for detail screens. */
 export function InfoRow({ label, value }: { label: string; value: ReactNode }) {
 	return (
-		<View className="border-border flex-row items-center justify-between gap-4 border-b px-4 py-3">
+		<View className="flex-row items-center justify-between gap-4 border-border border-b px-4 py-3">
 			<Text className="text-muted text-sm">{label}</Text>
 			{typeof value === "string" || typeof value === "number" ? (
-				<Text className="text-foreground flex-shrink text-right text-sm tabular-nums">
+				<Text className="flex-shrink text-right text-foreground text-sm tabular-nums">
 					{value}
 				</Text>
 			) : (

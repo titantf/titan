@@ -4,9 +4,9 @@
 import { describe, expect, test } from "bun:test";
 
 import { createDiscordApi } from "../src/discord-rest";
-import type { DiscordApi } from "../src/register-sync";
 import {
 	checkCommands,
+	type DiscordApi,
 	DiscordApiError,
 	syncCommands,
 } from "../src/register-sync";
@@ -19,8 +19,8 @@ const COMMANDS = ["leaderboard", "rank", "link", "unlink", "sharing"].map(
 	(name) => ({ description: name, name })
 );
 const NAMES = COMMANDS.map((c) => c.name);
-const GUILD_COMMANDS_PATH = /\/guilds\/(?<guildId>\d+)\/commands$/u;
-const AFTER_PARAM = /after=(?<after>\d+)/u;
+const GUILD_COMMANDS_PATH = /\/guilds\/(\d+)\/commands$/;
+const AFTER_PARAM = /after=(\d+)/;
 
 /** In-memory Discord: one global list, one list per server, servers the app may not read. */
 function fakeDiscord(state: {

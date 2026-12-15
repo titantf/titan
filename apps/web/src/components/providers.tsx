@@ -11,14 +11,13 @@ import {
 } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { FEATURE_SWITCHES_QUERY_KEY } from "@/hooks/use-feature-switches";
 import { errorMessage, isUnauthorized } from "@/lib/api-client";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
-import type { ErrorEffects } from "@/lib/query-policy";
 import {
+	type ErrorEffects,
 	mutationErrorEffects,
 	queryRetryDelay,
 	shouldRetryQuery,
@@ -27,6 +26,7 @@ import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
 import type { Me } from "@/lib/types";
 
+import { AgeGate } from "./age/age-gate";
 import { FlairViewerStyle } from "./flair/viewer-style";
 import { LiveProvider } from "./live/live-provider";
 import { ThemeProvider } from "./theme-provider";
@@ -38,6 +38,23 @@ import { ThemeProvider } from "./theme-provider";
  */
 const Toaster = dynamic(
 	() => import("@hype/ui/components/sonner").then((m) => m.Toaster),
+	{ ssr: false }
+);
+
+/*
+ * The item and profile hover cards are chunks of their own as well, mounted
+ * after hydration: neither draws anything until a hover, focus or long press
+ * opens it, and the item card (pictures, effects, chat and sound previews)
+ * with the popup positioning code was a large part of every page's first
+ * load. The triggers (ItemHover, PlayerLink) share the handles with them.
+ */
+const ItemPreviewHost = dynamic(
+	() =>
+		import("./items/preview/item-preview-host").then((m) => m.ItemPreviewHost),
+	{ ssr: false }
+);
+const ProfileHoverCard = dynamic(
+	() => import("./social/profile-hover").then((m) => m.ProfileHoverCard),
 	{ ssr: false }
 );
 
@@ -160,11 +177,16 @@ export default function Providers({
 			nonce={nonce}
 		>
 			<CSPProvider nonce={nonce}>
+				{/* Skullet's settings are in the site and admin shells (SkulletShell). */}
 				<QueryClientProvider client={queryClient}>
 					<FlairViewerStyle />
 					<LiveProvider>
-						<TooltipProvider delay={300}>{children}</TooltipProvider>
+						<TooltipProvider delay={300}>
+							<AgeGate>{children}</AgeGate>
+						</TooltipProvider>
 					</LiveProvider>
+					<ItemPreviewHost />
+					<ProfileHoverCard />
 					<Toaster />
 				</QueryClientProvider>
 			</CSPProvider>

@@ -79,7 +79,7 @@ Related: [Privacy settings](/settings/privacy) · [Formatting guide](/formatting
 	},
 	{
 		category: "account",
-		content: `Go to [Settings > Privacy & Trading](/settings/privacy) and turn on **Private profile** or **Private inventory** in the **Website** card. Changes save as soon as you flip the switch.
+		content: `Go to [Settings > Privacy](/settings/privacy) and turn on **Private profile** or **Private inventory** in the **Website** card. Changes save as soon as you flip the switch.
 
 ## Privacy switches
 
@@ -110,7 +110,7 @@ Related: [Privacy Policy](/privacy) · [Sessions](/settings/sessions) · [Invent
 		featured: false,
 		legacy: false,
 		number: 106,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "account-privacy-and-trading-settings",
 		title: "How do I make my profile or inventory private?",
 	},
@@ -143,13 +143,13 @@ Below the header, tabs show more detail:
 | Name and avatar | Change them on Steam, then click **Update from Steam** in [Settings > General](/settings/general) |
 | Status and biography | [Settings > General](/settings/general) |
 | Hats, frames, banners and other flair | Your [Loadout](/loadout) |
-| Who can see your profile | [Settings > Privacy & Trading](/settings/privacy) |
+| Who can see your profile | [Settings > Privacy](/settings/privacy) |
 
 [Titan+](/plus) members can also set a custom profile URL, a profile banner and a name colour.
 
 ## Making it private
 
-Turn on **Private profile** in [Settings > Privacy & Trading](/settings/privacy). Other players then see only a note that your profile is private. You and moderators can still see everything.
+Turn on **Private profile** in [Settings > Privacy](/settings/privacy). Other players then see only a note that your profile is private. You and moderators can still see everything.
 
 ## Find other players
 
@@ -160,7 +160,7 @@ Related: [Privacy settings](/settings/privacy) · [Formatting guide](/formatting
 		featured: false,
 		legacy: false,
 		number: 107,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "account-profile-page",
 		title: "What is on my profile page and how do I change it?",
 	},
@@ -233,7 +233,7 @@ Who we are, what we store and why, who can see it, other services that receive d
 
 ## What you can do yourself
 
-- Make your profile or inventory private in [Settings > Privacy & Trading](/settings/privacy).
+- Make your profile or inventory private in [Settings > Privacy](/settings/privacy).
 - See your signed-in devices and sign them out in [Settings > Sessions](/settings/sessions).
 - Change or clear your email and other details in [Settings > General](/settings/general).
 
@@ -250,7 +250,7 @@ Related: [Terms docs](https://titan.tf/docs/legal/terms) · [Privacy docs](https
 		featured: false,
 		legacy: false,
 		number: 109,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "account-terms-and-privacy",
 		title:
 			"Where are the Terms of Service and Privacy Policy, and how do I ask about my data?",

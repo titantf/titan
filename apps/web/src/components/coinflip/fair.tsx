@@ -5,8 +5,7 @@ import { Input } from "@hype/ui/components/input";
 import { SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 /** "Verify Hash" form — navigates to `<basePath>?hash=…` (legacy POST verify_hash redirect). */
 export function VerifyHashForm({
@@ -54,7 +53,7 @@ export function FairRow({
 	return (
 		<div className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr]">
 			<dt className="text-muted-foreground text-sm">{label}</dt>
-			<dd className="min-w-0 text-sm break-all">{children}</dd>
+			<dd className="min-w-0 break-all text-sm">{children}</dd>
 		</div>
 	);
 }

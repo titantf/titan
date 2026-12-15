@@ -1,5 +1,4 @@
-import type { Role } from "@hype/auth/role-rank";
-import { hasRole } from "@hype/auth/role-rank";
+import { hasRole, type Role } from "@hype/auth/role-rank";
 import type { Route } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";

@@ -1,6 +1,7 @@
 // Super Jackpot read models (legacy load_superjackpot*.php,
 // load_new_superjackpot_items.php, get_latest_superjackpot_itemid.php,
 // find_superjackpot_winner.php, load_superjackpot_fair.php).
+
 import type {
 	ItemView,
 	JackpotCurrent,
@@ -12,12 +13,17 @@ import type {
 } from "@hype/contracts/coinflip";
 import type { CursorPage } from "@hype/contracts/pagination";
 import { JackpotItemModel, JackpotModel, mongoose } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { formatCredits } from "@hype/db/lib/wallet";
 
 import { jackpotHash, nextDrawTime, ticketRanges, winningTicket } from "./fair";
-import type { JackpotRow } from "./jackpot";
-import { chanceOf, ensureCurrentRound, JACKPOT_MAX_ITEMS } from "./jackpot";
+import {
+	chanceOf,
+	ensureCurrentRound,
+	JACKPOT_MAX_ITEMS,
+	type JackpotRow,
+} from "./jackpot";
 import { sharedRead } from "./read-cache";
 import { cardFor, playerCards } from "./users";
 
@@ -75,7 +81,7 @@ async function roundViews(rows: JackpotRow[]): Promise<JackpotRound[]> {
 			return !max || id > max ? id : max;
 		}, null);
 		return {
-			createdAt: r.createdAt.toISOString(),
+			createdAt: createdIsoOf(r),
 			drawAt: r.drawAt ? r.drawAt.toISOString() : null,
 			ended: r.ended,
 			endedAt: r.endedAt ? r.endedAt.toISOString() : null,
@@ -158,7 +164,7 @@ export async function getRoundUpdates(
 	return {
 		items: newItems.map((i) => ({
 			...itemView(i),
-			createdAt: i.createdAt.toISOString(),
+			createdAt: createdIsoOf(i),
 			player: cardFor(cards, i.userId),
 		})),
 		round: view,
@@ -246,7 +252,7 @@ export async function verifyJackpot(
 	);
 	return {
 		computedHash,
-		createdAt: row.createdAt.toISOString(),
+		createdAt: createdIsoOf(row),
 		endedAt: row.endedAt ? row.endedAt.toISOString() : null,
 		hash: row.hash,
 		matches: computedHash === row.hash,

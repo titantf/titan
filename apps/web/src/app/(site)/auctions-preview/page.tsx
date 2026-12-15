@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { PreviewOptions } from "@/components/market/auctions/auctions-preview";
-import { AuctionsPreview } from "@/components/market/auctions/auctions-preview";
+
+import {
+	AuctionsPreview,
+	type PreviewOptions,
+} from "@/components/market/auctions/auctions-preview";
 
 export const metadata: Metadata = {
 	robots: { follow: false, index: false },

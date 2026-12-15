@@ -1,14 +1,22 @@
 "use client";
 
+import {
+	ITEM_LEDGER_GROUPS,
+	type ItemLedgerRow,
+	isItemLedgerGroup,
+} from "@hype/contracts/item-ledger";
 import { Button } from "@hype/ui/components/button";
-import { Input } from "@hype/ui/components/input";
-import { Label } from "@hype/ui/components/label";
-import { NativeSelect } from "@hype/ui/components/native-select";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "@hype/ui/components/empty";
+import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { DownloadIcon } from "lucide-react";
 import type { Route } from "next";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { LoadMore, useCursorList } from "@/components/market/use-cursor-list";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
@@ -20,77 +28,47 @@ import { toastError } from "../use-api-error";
 import { CSV_MAX_ROWS, CSV_PAGE_SIZE, csvFileName, ledgerCsv } from "./csv";
 import { sampleLedger } from "./exchange-sample";
 import {
-	CURRENCY_LABELS,
-	isLedgerGroup,
-	isWalletCurrency,
-	LEDGER_GROUP_LABELS,
-	LEDGER_GROUPS,
-	WALLET_CURRENCIES,
-} from "./ledger-format";
+	HistoryFilterForm,
+	type HistoryFilters,
+	type HistoryParams,
+	queryOf,
+	readFilters,
+} from "./history-filters";
+import { ITEM_LEDGER_SAMPLE, ItemLedgerRows } from "./item-ledger-rows";
+import { LedgerChartPanel } from "./ledger-chart";
 import { LedgerRows } from "./ledger-rows";
-import type {
-	CursorPage,
-	LedgerGroup,
-	LedgerItem,
-	WalletCurrency,
-} from "./types";
+import type { CursorPage, LedgerCurrency, LedgerItem } from "./types";
 
-export interface HistoryParams {
-	currency?: string;
-	from?: string;
-	kind?: string;
-	to?: string;
-}
+export type { HistoryParams } from "./history-filters";
 
-interface Filters {
-	currency: WalletCurrency | "";
-	/** ISO date-time, or "" for no bound. */
-	from: string;
-	kind: LedgerGroup | "";
-	to: string;
+/** Whose ledger a page shows. */
+export interface LedgerScope {
+	/** List endpoint; the chart is `${api}/chart`. */
+	api: string;
+	/** Name put in the CSV file name (staff downloads of a player). */
+	csvName?: string;
+	/** Text under the list when nothing has happened yet. */
+	empty: string;
+	/**
+	 * Text under the item rows when no item has moved yet. Absent: the scope
+	 * has no item ledger (the whole economy's), so there is no Items tab.
+	 */
+	emptyItems?: string;
+	/** The page itself: the filters are written into its URL. */
+	page: string;
 }
 
 /** A screen of history rows. */
 const SAMPLE_ROWS = sampleLedger(10);
 
-const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/u;
-
-/** A URL value to an ISO date-time: a day is that local day's start or end. */
-function toIso(value: string | undefined, edge: "start" | "end"): string {
-	if (!value) {
-		return "";
-	}
-	const date = DAY_ONLY.test(value)
-		? new Date(`${value}T${edge === "start" ? "00:00:00.000" : "23:59:59.999"}`)
-		: new Date(value);
-	return Number.isNaN(date.getTime()) ? "" : date.toISOString();
-}
-
-/** ISO date-time to the `yyyy-mm-dd` an `<input type="date">` shows (local day). */
-function toDayInput(iso: string): string {
-	if (!iso) {
-		return "";
-	}
-	const d = new Date(iso);
-	const pad = (n: number) => String(n).padStart(2, "0");
-	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-const queryOf = (f: Filters) => ({
-	currency: f.currency || undefined,
-	from: f.from || undefined,
-	kind: f.kind || undefined,
-	to: f.to || undefined,
-});
-
 /** Every filtered row, newest first, up to the cap (CSV download). */
-async function collectRows(filters: Filters) {
+async function collectRows(path: string, filters: HistoryFilters) {
 	const rows: LedgerItem[] = [];
 	let cursor: string | null = null;
 	do {
 		// biome-ignore lint/performance/noAwaitInLoops: pages follow each other through the cursor
 		const page: CursorPage<LedgerItem> = await api.get<CursorPage<LedgerItem>>(
-			"/api/commerce/ledger",
+			path,
 			{
 				...queryOf(filters),
 				cursor: cursor ?? undefined,
@@ -116,42 +94,205 @@ function download(text: string, name: string) {
 	URL.revokeObjectURL(url);
 }
 
-/** /gems/history: the player's whole wallet history with filters and CSV. */
-export function HistoryView({ initial }: { initial: HistoryParams }) {
-	const router = useRouter();
-	const [filters, setFilters] = useState<Filters>(() => ({
-		currency: isWalletCurrency(initial.currency) ? initial.currency : "",
-		from: toIso(initial.from, "start"),
-		kind: isLedgerGroup(initial.kind) ? initial.kind : "",
-		to: toIso(initial.to, "end"),
-	}));
-	const [exporting, setExporting] = useState(false);
-	// The date fields show the viewer's local day, which the server cannot
-	// know: they are filled after mount so the first render matches the HTML.
-	const [mounted, setMounted] = useState(false);
-	useEffect(() => setMounted(true), []);
+/** Which rows a ledger page shows: currencies, or items (`?view=items`). */
+type LedgerView = "wallet" | "items";
+
+function NoRows({ filtered, empty }: { filtered: boolean; empty: string }) {
+	const hint = filtered ? "Widen the dates or clear the filters." : empty;
+	return (
+		<Empty className="bg-card">
+			<EmptyHeader>
+				<EmptyTitle>
+					{filtered ? "No entries match these filters" : "No entries yet"}
+				</EmptyTitle>
+				<EmptyDescription>{hint}</EmptyDescription>
+			</EmptyHeader>
+		</Empty>
+	);
+}
+
+/** The currency rows and the balance chart. */
+function WalletRows({
+	chartCurrency,
+	filters,
+	filtered,
+	invalidRange,
+	onChartCurrency,
+	scope,
+}: {
+	chartCurrency: LedgerCurrency;
+	filters: HistoryFilters;
+	filtered: boolean;
+	invalidRange: boolean;
+	onChartCurrency: (currency: LedgerCurrency) => void;
+	scope: LedgerScope;
+}) {
 	const { loaded, pending, query } = useCursorList<LedgerItem>({
 		params: { ...queryOf(filters), limit: 50 },
-		path: "/api/commerce/ledger",
-		queryKey: ["commerce", "ledger", "history", filters],
+		path: scope.api,
+		queryKey: ["commerce", "ledger", "history", scope.api, filters],
 	});
+	return (
+		<>
+			{invalidRange ? null : (
+				<LedgerChartPanel
+					currency={chartCurrency}
+					from={filters.from || undefined}
+					onCurrencyChange={onChartCurrency}
+					path={`${scope.api}/chart`}
+					to={filters.to || undefined}
+				/>
+			)}
+			<QueryView
+				data={loaded}
+				empty={<NoRows empty={scope.empty} filtered={filtered} />}
+				error={query.error}
+				errorTitle="Couldn't load the ledger"
+				isEmpty={(rows) => rows.length === 0}
+				label="Loading the ledger"
+				loading={pending}
+				onRetry={() => query.refetch()}
+				sample={SAMPLE_ROWS}
+			>
+				{(rows) => (
+					<div className="space-y-3">
+						<LedgerRows items={rows} />
+						<LoadMore query={query} />
+					</div>
+				)}
+			</QueryView>
+		</>
+	);
+}
 
-	const update = (patch: Partial<Filters>) => {
-		const next = { ...filters, ...patch };
+/** Every item that came in, left or was listed, from the item history. */
+function ItemRows({
+	ledgerApi,
+	empty,
+	filters,
+	filtered,
+}: {
+	empty: string;
+	ledgerApi: string;
+	filters: HistoryFilters;
+	filtered: boolean;
+}) {
+	const params = {
+		from: filters.from || undefined,
+		kind: isItemLedgerGroup(filters.kind) ? filters.kind : undefined,
+		limit: 50,
+		to: filters.to || undefined,
+	};
+	const { loaded, pending, query } = useCursorList<ItemLedgerRow>({
+		params,
+		path: `${ledgerApi}/items`,
+		queryKey: ["commerce", "ledger", "items", ledgerApi, params],
+	});
+	return (
+		<QueryView
+			data={loaded}
+			empty={<NoRows empty={empty} filtered={filtered} />}
+			error={query.error}
+			errorTitle="Couldn't load the item ledger"
+			isEmpty={(rows) => rows.length === 0}
+			label="Loading the item ledger"
+			loading={pending}
+			onRetry={() => query.refetch()}
+			sample={ITEM_LEDGER_SAMPLE}
+		>
+			{(rows) => (
+				<div className="space-y-3">
+					<ItemLedgerRows items={rows} />
+					<LoadMore query={query} />
+				</div>
+			)}
+		</QueryView>
+	);
+}
+
+/**
+ * One player's ledger (XP, every wallet, and items) with filters, a balance
+ * chart and CSV: /gems/history for the player,
+ * /admin/commerce/ledger/[userId] for staff. `?view=items` shows the items.
+ */
+export function HistoryView({
+	actions,
+	className,
+	description,
+	initial,
+	notice,
+	scope,
+	title,
+}: {
+	/** Header buttons after "Download CSV". */
+	actions?: ReactNode;
+	className?: string;
+	description: ReactNode;
+	initial: HistoryParams;
+	/** Shown under the header, above the filters (staff: the balance check). */
+	notice?: ReactNode;
+	scope: LedgerScope;
+	title: ReactNode;
+}) {
+	const router = useRouter();
+	const itemsEmpty = scope.emptyItems;
+	const [view, setView] = useState<LedgerView>(() =>
+		itemsEmpty !== undefined && initial.view === "items" ? "items" : "wallet"
+	);
+	const [filters, setFilters] = useState<HistoryFilters>(() => {
+		const read = readFilters(initial);
+		return view === "items"
+			? {
+					...read,
+					currency: "" as const,
+					kind: isItemLedgerGroup(read.kind) ? read.kind : "",
+				}
+			: read;
+	});
+	const [chartCurrency, setChartCurrency] = useState<LedgerCurrency>(
+		() => filters.currency || "credits"
+	);
+	const [exporting, setExporting] = useState(false);
+
+	const show = (nextView: LedgerView, next: HistoryFilters) => {
+		setView(nextView);
 		setFilters(next);
 		const params = new URLSearchParams();
+		if (nextView === "items") {
+			params.set("view", "items");
+		}
 		for (const [key, value] of Object.entries(queryOf(next))) {
 			if (value) {
 				params.set(key, value);
 			}
 		}
 		const qs = params.toString();
-		router.replace(`/gems/history${qs ? `?${qs}` : ""}` as Route, {
+		router.replace(`${scope.page}${qs ? `?${qs}` : ""}` as Route, {
 			scroll: false,
 		});
 	};
+	const update = (patch: Partial<HistoryFilters>) => {
+		if (patch.currency) {
+			setChartCurrency(patch.currency);
+		}
+		show(view, { ...filters, ...patch });
+	};
+	const switchView = (nextView: LedgerView) => {
+		if (nextView === view) {
+			return;
+		}
+		// The dates carry over; a currency or a kind the other rows lack does not.
+		const kind =
+			nextView === "wallet" || isItemLedgerGroup(filters.kind)
+				? filters.kind
+				: "";
+		show(nextView, { ...filters, currency: "", kind });
+	};
 	const filtered = Boolean(
-		filters.currency || filters.kind || filters.from || filters.to
+		(view === "wallet" && filters.currency) ||
+			filters.kind ||
+			filters.from ||
+			filters.to
 	);
 	const invalidRange = Boolean(
 		filters.from && filters.to && filters.from > filters.to
@@ -160,12 +301,15 @@ export function HistoryView({ initial }: { initial: HistoryParams }) {
 	const exportCsv = async () => {
 		setExporting(true);
 		try {
-			const { capped, rows } = await collectRows(filters);
+			const { capped, rows } = await collectRows(scope.api, filters);
 			if (rows.length === 0) {
 				toast.info("There are no rows to download for these filters.");
 				return;
 			}
-			download(ledgerCsv(rows), csvFileName(new Date()));
+			download(
+				ledgerCsv(rows, window.location.origin),
+				csvFileName(new Date(), scope.csvName)
+			);
 			toast.success(
 				capped
 					? `Downloaded the newest ${formatNumber(rows.length)} rows. Narrow the dates to get older ones.`
@@ -179,137 +323,63 @@ export function HistoryView({ initial }: { initial: HistoryParams }) {
 	};
 
 	return (
-		<PageContainer>
+		<PageContainer className={className}>
 			<PageHeader
 				actions={
 					<>
-						<Button
-							disabled={exporting || invalidRange}
-							onClick={exportCsv}
-							variant="outline"
-						>
-							<DownloadIcon />
-							{exporting ? "Preparing file" : "Download CSV"}
-						</Button>
-						<Button
-							nativeButton={false}
-							render={<Link href="/gems" />}
-							variant="outline"
-						>
-							Exchange
-						</Button>
+						{view === "wallet" ? (
+							<Button
+								disabled={exporting || invalidRange}
+								onClick={exportCsv}
+								variant="outline"
+							>
+								<DownloadIcon />
+								{exporting ? "Preparing file" : "Download CSV"}
+							</Button>
+						) : null}
+						{actions}
 					</>
 				}
-				description="Every change to your credits, gems, lucky coins and daily tokens, newest first. Only you can see this."
-				title="Wallet history"
+				description={description}
+				title={title}
 			/>
-			<form
-				className="bg-card mb-4 grid grid-cols-2 gap-3 rounded-xl p-4 md:grid-cols-[1fr_1fr_1fr_1fr_auto] md:items-end"
-				onSubmit={(e) => e.preventDefault()}
-			>
-				<div className="space-y-1">
-					<Label htmlFor="history-currency">Currency</Label>
-					<NativeSelect
-						id="history-currency"
-						onChange={(e) =>
-							update({
-								currency: isWalletCurrency(e.target.value)
-									? e.target.value
-									: "",
-							})
-						}
-						value={filters.currency}
-					>
-						<option value="">All currencies</option>
-						{WALLET_CURRENCIES.map((c) => (
-							<option key={c} value={c}>
-								{CURRENCY_LABELS[c]}
-							</option>
-						))}
-					</NativeSelect>
-				</div>
-				<div className="space-y-1">
-					<Label htmlFor="history-kind">Kind</Label>
-					<NativeSelect
-						id="history-kind"
-						onChange={(e) =>
-							update({
-								kind: isLedgerGroup(e.target.value) ? e.target.value : "",
-							})
-						}
-						value={filters.kind}
-					>
-						<option value="">All kinds</option>
-						{LEDGER_GROUPS.map((g) => (
-							<option key={g} value={g}>
-								{LEDGER_GROUP_LABELS[g]}
-							</option>
-						))}
-					</NativeSelect>
-				</div>
-				<div className="space-y-1">
-					<Label htmlFor="history-from">From</Label>
-					<Input
-						id="history-from"
-						onChange={(e) => update({ from: toIso(e.target.value, "start") })}
-						type="date"
-						value={mounted ? toDayInput(filters.from) : ""}
-					/>
-				</div>
-				<div className="space-y-1">
-					<Label htmlFor="history-to">To</Label>
-					<Input
-						aria-describedby={invalidRange ? "history-range-error" : undefined}
-						aria-invalid={invalidRange || undefined}
-						id="history-to"
-						onChange={(e) => update({ to: toIso(e.target.value, "end") })}
-						type="date"
-						value={mounted ? toDayInput(filters.to) : ""}
-					/>
-				</div>
-				<Button
-					className="col-span-2 md:col-span-1"
-					disabled={!filtered}
-					onClick={() => update({ currency: "", from: "", kind: "", to: "" })}
-					type="button"
-					variant="ghost"
+			{notice}
+			{itemsEmpty === undefined ? null : (
+				<Tabs
+					className="mb-4"
+					onValueChange={(value) => switchView(value as LedgerView)}
+					value={view}
 				>
-					Clear filters
-				</Button>
-				{invalidRange ? (
-					<p
-						className="text-destructive col-span-full text-sm"
-						id="history-range-error"
-						role="alert"
-					>
-						The start date is after the end date.
-					</p>
-				) : null}
-			</form>
-			<QueryView
-				data={loaded}
-				empty={
-					<p className="bg-card text-muted-foreground rounded-xl px-4 py-8 text-center text-sm">
-						{filtered
-							? "Nothing matches these filters. Widen the dates or clear the filters."
-							: "Nothing has moved in your wallets yet. Rewards, purchases, market sales, trades and conversions are listed here as they happen."}
-					</p>
-				}
-				error={query.error}
-				errorTitle="Couldn't load your history"
-				isEmpty={(rows) => rows.length === 0}
-				label="Loading your history"
-				loading={pending}
-				onRetry={() => query.refetch()}
-				sample={SAMPLE_ROWS}
-			>
-				{(rows) => (
-					<div className="space-y-3">
-						<LedgerRows items={rows} />
-						<LoadMore query={query} />
-					</div>
-				)}
-			</QueryView>
+					<TabsList aria-label="Show">
+						<TabsTrigger value="wallet">Currencies</TabsTrigger>
+						<TabsTrigger value="items">Items</TabsTrigger>
+					</TabsList>
+				</Tabs>
+			)}
+			<HistoryFilterForm
+				currencies={view === "wallet"}
+				filters={filters}
+				invalidRange={invalidRange}
+				kinds={view === "items" ? ITEM_LEDGER_GROUPS : undefined}
+				onChange={update}
+			/>
+			{view === "items" && itemsEmpty !== undefined ? (
+				<ItemRows
+					empty={itemsEmpty}
+					filtered={filtered}
+					filters={filters}
+					ledgerApi={scope.api}
+				/>
+			) : (
+				<WalletRows
+					chartCurrency={chartCurrency}
+					filtered={filtered}
+					filters={filters}
+					invalidRange={invalidRange}
+					onChartCurrency={setChartCurrency}
+					scope={scope}
+				/>
+			)}
 		</PageContainer>
 	);
 }

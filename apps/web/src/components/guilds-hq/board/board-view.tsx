@@ -6,8 +6,7 @@ import {
 } from "@hype/contracts/guilds-rules";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import type { GuildLinks } from "../guilds-nav";
-import { GuildsNav } from "../guilds-nav";
+import { type GuildLinks, GuildsNav } from "../guilds-nav";
 import { guildVars } from "../parts";
 import { CountedFigures } from "../rules-drawn/figures";
 import type { BoardPeriod, GuildsBoard } from "../types";
@@ -50,7 +49,7 @@ export function FairScore({
 	line: string;
 }) {
 	return (
-		<div className="bg-tint flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-4 py-3">
+		<div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-tint px-4 py-3">
 			{figures ? (
 				<CountedFigures
 					counted={COUNTED_MEMBERS}

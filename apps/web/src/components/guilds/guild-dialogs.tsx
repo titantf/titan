@@ -1,12 +1,12 @@
 "use client";
 
 import type { GuildDetail } from "@hype/contracts/guilds";
-import type {
-	GuildColor,
-	GuildEmblem,
-	GuildJoinMode,
+import {
+	GUILD_DESCRIPTION_MAX,
+	type GuildColor,
+	type GuildEmblem,
+	type GuildJoinMode,
 } from "@hype/contracts/guilds-limits";
-import { GUILD_DESCRIPTION_MAX } from "@hype/contracts/guilds-limits";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -27,7 +27,7 @@ import { api } from "@/lib/api-client";
 import { ColorPicker, EmblemPicker, JoinModePicker } from "./pickers";
 import { useGuildAction } from "./use-guild-action";
 
-const STEAMID64_RE = /^\d{17}$/u;
+const STEAMID64_RE = /^\d{17}$/;
 
 type Detail = GuildDetail;
 

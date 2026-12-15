@@ -1,19 +1,19 @@
 // Where each account's page background is kept: the user uploads storage
-// (services/workshop/upload-storage.ts, GridFS) in a bucket of its own. One
+// (lib/upload-storage.ts, GridFS) in a bucket of its own. One
 // object per account, named from the session's user id alone, so nothing a
 // client sends ever reaches a storage key; a new picture replaces the old.
 
 import { createHash } from "node:crypto";
 
 import { PAGE_BACKGROUND_TYPE } from "@hype/contracts/page-background";
-import type { UploadStorage } from "../workshop/upload-storage";
-import { gridFsStorage } from "../workshop/upload-storage";
+
+import { gridFsStorage, type UploadStorage } from "../../lib/upload-storage";
 
 /** GridFS bucket of the page backgrounds (`page_backgrounds.files` / `.chunks`). */
 export const PAGE_BACKGROUND_BUCKET = "page_backgrounds";
 
 /** A Better Auth user id: 24 hex digits. */
-const USER_ID = /^[a-f0-9]{24}$/u;
+const USER_ID = /^[a-f0-9]{24}$/;
 
 let storage: UploadStorage = gridFsStorage(PAGE_BACKGROUND_BUCKET);
 

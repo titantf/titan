@@ -1,11 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { toast } from "@/lib/toast";
-import type { Achievement, AchievementState } from "./catalog";
-import { COIN_METALS, taskText } from "./catalog";
+import {
+	type Achievement,
+	type AchievementState,
+	COIN_METALS,
+	taskText,
+} from "./catalog";
 import { AchievementCoin } from "./coin";
 import type { Service } from "./service";
 import { ServicePatch } from "./service-patch";
@@ -20,7 +23,7 @@ function Frame({
 	line: string;
 }) {
 	return (
-		<div className="bg-popover text-popover-foreground flex w-[var(--width,356px)] items-center gap-4 rounded-2xl border p-4 shadow-lg">
+		<div className="flex w-[var(--width,356px)] items-center gap-4 rounded-2xl border bg-popover p-4 text-popover-foreground shadow-lg">
 			<span className="relative inline-flex">
 				<ConfettiBurst count={18} spread={70} />
 				{art}

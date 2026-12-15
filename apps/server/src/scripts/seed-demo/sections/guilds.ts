@@ -3,8 +3,8 @@
 // goes through the API; only the join dates are moved back afterwards, so
 // the HQ shows members who joined over the past weeks (and one new one).
 import { GuildMemberModel, GuildModel } from "@hype/db";
-import type { Seeder } from "../context";
-import { daysAgo } from "../context";
+
+import { daysAgo, type Seeder } from "../context";
 
 /** Tag of the seeded guild the e2e route manifest opens (`guilds/[tag]`). */
 export const DEMO_GUILD_TAG = "OWL";

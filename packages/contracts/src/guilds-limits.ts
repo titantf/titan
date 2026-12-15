@@ -47,7 +47,7 @@ export type GuildColor = (typeof GUILD_COLORS)[number];
 export const GUILD_TAG_MIN = 2;
 export const GUILD_TAG_MAX = 5;
 /** Upper-case letters and digits only (input is upper-cased first). */
-export const GUILD_TAG_RE = /^[A-Z0-9]{2,5}$/u;
+export const GUILD_TAG_RE = /^[A-Z0-9]{2,5}$/;
 
 export const GUILD_NAME_MIN = 3;
 export const GUILD_NAME_MAX = 32;
@@ -55,7 +55,7 @@ export const GUILD_NAME_MAX = 32;
  * Same character rule as player names (letters and digits), as words joined
  * by single spaces.
  */
-export const GUILD_NAME_RE = /^[A-Za-z0-9]+(?: [A-Za-z0-9]+)*$/u;
+export const GUILD_NAME_RE = /^[A-Za-z0-9]+(?: [A-Za-z0-9]+)*$/;
 
 export const GUILD_DESCRIPTION_MAX = 280;
 
@@ -81,6 +81,22 @@ export const GUILD_MAX_OPEN_INVITES = 50;
 /** Open join requests one player may have at once. */
 export const GUILD_MAX_OPEN_REQUESTS = 5;
 
+/* ------------------------------ invite abuse ------------------------------ */
+// Owner rule (9 Dec): invites must not become a spam channel. Counted per
+// sliding window over the invites actually sent (a repeat of an open invite
+// is not a new one and costs nothing).
+
+/** Length of the sliding window of the invite rate limits. */
+export const GUILD_INVITE_WINDOW_MINUTES = 60;
+/** New invites one officer or owner may send per window (all guilds). */
+export const GUILD_INVITES_PER_INVITER = 20;
+/** New invites one guild may send per window (all its officers together). */
+export const GUILD_INVITES_PER_GUILD = 40;
+/** Open invites one player may hold at once (from different guilds). */
+export const GUILD_MAX_INVITES_PER_PLAYER = 10;
+/** After a player declines a guild's invite, that guild waits this long to invite them again. */
+export const GUILD_INVITE_DECLINE_COOLDOWN_DAYS = 7;
+
 /* ------------------------------ permissions ------------------------------- */
 // The single rule table: the server enforces it, the web only uses it to hide
 // buttons. Staff tools (rename, disband) are separate routes with site roles.
@@ -90,6 +106,7 @@ export const GUILD_MAX_OPEN_REQUESTS = 5;
 
 /**
  * Guild actions gated by rank:
+ * - contracts: pick the week's guild contracts and pin one (officer, owner)
  * - edit: description, join mode, emblem, colour (owner)
  * - invite: send and revoke invites (officer, owner)
  * - requests: accept or decline join requests (officer, owner)
@@ -99,6 +116,7 @@ export const GUILD_MAX_OPEN_REQUESTS = 5;
  * - leave: leave the guild (officer, member; the owner transfers or disbands)
  */
 export type GuildAction =
+	| "contracts"
 	| "disband"
 	| "edit"
 	| "invite"
@@ -108,6 +126,7 @@ export type GuildAction =
 	| "transfer";
 
 const ACTION_RANKS: Record<GuildAction, readonly GuildRank[]> = {
+	contracts: ["owner", "officer"],
 	disband: ["owner"],
 	edit: ["owner"],
 	invite: ["owner", "officer"],
@@ -141,12 +160,33 @@ export const canKickRank = (
 	return false;
 };
 
-/** Upper-cased, trimmed tag as stored and used in URLs. */
-export const normalizeGuildTag = (tag: string): string =>
-	tag.trim().toUpperCase();
+/**
+ * Characters that draw nothing: zero-width spaces and joiners, bidi and
+ * other format controls, soft hyphen, variation selectors, control codes,
+ * and the blank "letters" (Hangul fillers, braille blank) that pass as one.
+ */
+export const GUILD_INVISIBLE_RE =
+	/[\p{Default_Ignorable_Code_Point}\p{Cf}\p{Cc}ᅟᅠ⠀ㅤﾠ]/gu;
 
 const SPACES_RE = /\s+/gu;
 
+/**
+ * Compatibility forms folded (full-width "ＡＢ" is "AB"), invisible characters
+ * dropped, runs of white space made one space, trimmed. Shared first step of
+ * the stored tag and name and of the look-alike keys (./guild-keys).
+ */
+export const cleanGuildText = (text: string): string =>
+	text
+		.normalize("NFKC")
+		.replace(SPACES_RE, " ")
+		.replace(GUILD_INVISIBLE_RE, "")
+		.replace(SPACES_RE, " ")
+		.trim();
+
+/** Upper-cased, trimmed tag as stored and used in URLs. */
+export const normalizeGuildTag = (tag: string): string =>
+	cleanGuildText(tag).toUpperCase();
+
 /** Name with runs of spaces collapsed, as stored. */
 export const normalizeGuildName = (name: string): string =>
-	name.trim().replace(SPACES_RE, " ");
+	cleanGuildText(name);

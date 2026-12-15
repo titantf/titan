@@ -158,7 +158,6 @@ export function TradingCards({ query }: { query: string }) {
 										key={card.itemId}
 										rel="noopener"
 										target="_blank"
-										title={`${card.quality} ${plainText(card.name)}, by 45 ▲`}
 									>
 										<ItemTile
 											count={card.count}
@@ -205,14 +204,14 @@ export function TradingCards({ query }: { query: string }) {
 							) : (
 								<button
 									aria-label={`Mystery Item ${r.slot}`}
-									className="bg-muted/40 hover:bg-muted flex size-28 items-center justify-center rounded-md border-2 border-dashed"
+									className="flex size-28 items-center justify-center rounded-md border-2 border-dashed bg-muted/40 hover:bg-muted"
 									key={r.slot}
 									onClick={() =>
 										setRevealed((prev) => new Set(prev).add(r.slot))
 									}
 									type="button"
 								>
-									<GiftIcon className="text-muted-foreground size-8" />
+									<GiftIcon className="size-8 text-muted-foreground" />
 								</button>
 							)
 						)}

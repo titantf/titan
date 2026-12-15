@@ -1,5 +1,6 @@
 // Coinflip read models (legacy load_coinflips*.php, view_coinflip.php,
 // get_coinflip_status.php, get_latest_coinflipid.php, load_coinflips_fair.php).
+
 import type {
 	CoinflipDetail,
 	CoinflipLobby,
@@ -9,8 +10,13 @@ import type {
 	ItemView,
 } from "@hype/contracts/coinflip";
 import type { CursorPage } from "@hype/contracts/pagination";
-import type { CoinflipSide, mongoose } from "@hype/db";
-import { CoinflipItemModel, CoinflipModel } from "@hype/db";
+import {
+	CoinflipItemModel,
+	CoinflipModel,
+	type CoinflipSide,
+	type mongoose,
+} from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { joinRange, SIDE_NAMES } from "./coinflips";
@@ -80,7 +86,7 @@ async function summarize(
 	return rows.map((r) => {
 		const mine = items.filter((i) => i.coinflipId.equals(r._id));
 		return {
-			createdAt: r.createdAt.toISOString(),
+			createdAt: createdIsoOf(r),
 			ended: r.ended,
 			endedAt: r.endedAt ? r.endedAt.toISOString() : null,
 			hash: r.hash,
@@ -243,7 +249,7 @@ export async function verifyCoinflip(
 	const computedHash = coinflipHash(row.serverSeed, row.win, row.publicSeed);
 	return {
 		computedHash,
-		createdAt: row.createdAt.toISOString(),
+		createdAt: createdIsoOf(row),
 		endedAt: row.endedAt ? row.endedAt.toISOString() : null,
 		hash: row.hash,
 		matches: computedHash === row.hash,

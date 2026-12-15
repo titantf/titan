@@ -9,12 +9,20 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import type { LucideIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useRef, useState } from "react";
+import { useState } from "react";
 
 import { isActivePath } from "@/config/nav";
 
 import { bellLabel } from "./bell-label";
-import { FOCUS, ICON_BOX, order, QuietCount, RowIcon } from "./nav-row";
+import {
+	FOCUS,
+	ICON_BOX,
+	order,
+	QuietCount,
+	RAIL_MENU,
+	RowIcon,
+	useRailAnchor,
+} from "./nav-row";
 
 // The list loads on first open, so the shell does not carry it.
 const NotificationsPanel = dynamic(
@@ -24,10 +32,8 @@ const NotificationsPanel = dynamic(
 
 /**
  * The rail's Notifications row: a button that opens the latest notifications
- * beside the rail, with a link to the full page. The popover lines up with
- * the edge of the open rail's labels (3rem icon + 13rem labels from the row's
- * start, see rail.css), not with the row's own width, so it never covers the
- * other labels. An open popover holds the rail open (`[data-popup-open]`).
+ * right beside the closed rail, top aligned with the row, with a link to the
+ * full page. The rail stays closed while it is open (`useRailAnchor`).
  */
 export function RailNotifications({
 	icon,
@@ -44,24 +50,7 @@ export function RailNotifications({
 }) {
 	const active = isActivePath(pathname, "/notifications");
 	const [open, setOpen] = useState(false);
-	const trigger = useRef<HTMLButtonElement>(null);
-	const anchor = useCallback(() => {
-		const el = trigger.current;
-		if (!el) {
-			return null;
-		}
-		return {
-			contextElement: el,
-			getBoundingClientRect: () => {
-				const row = el.getBoundingClientRect();
-				const rem =
-					Number.parseFloat(
-						getComputedStyle(document.documentElement).fontSize
-					) || 16;
-				return new DOMRect(row.left + 16 * rem, row.top, 0, row.height);
-			},
-		};
-	}, []);
+	const { anchor, ref } = useRailAnchor<HTMLButtonElement>();
 	return (
 		<Popover onOpenChange={setOpen} open={open}>
 			<PopoverTrigger
@@ -72,7 +61,8 @@ export function RailNotifications({
 					active && "font-bold"
 				)}
 				data-active={active || undefined}
-				ref={trigger}
+				data-rail-menu=""
+				ref={ref}
 				style={order(index)}
 				title={title}
 			>
@@ -88,12 +78,9 @@ export function RailNotifications({
 				<QuietCount count={unread} rail />
 			</PopoverTrigger>
 			<PopoverContent
-				align="start"
-				alignOffset={-8}
+				{...RAIL_MENU}
 				anchor={anchor}
-				className="w-[22rem] gap-0 overflow-hidden p-0"
-				side="right"
-				sideOffset={12}
+				className="max-h-(--available-height) w-[22rem] gap-0 overflow-hidden p-0"
 			>
 				<NotificationsPanel onNavigate={() => setOpen(false)} unread={unread} />
 			</PopoverContent>

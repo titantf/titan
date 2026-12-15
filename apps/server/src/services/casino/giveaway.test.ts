@@ -11,10 +11,10 @@ import {
 import {
 	createGiveaway,
 	drawExpiredGiveaways,
-	joinGiveaway,
 	listActiveGiveaways,
 	listEndedGiveaways,
 } from "./giveaway";
+import { joinGiveaway } from "./giveaway-join";
 import {
 	clearCollections,
 	codeOf,

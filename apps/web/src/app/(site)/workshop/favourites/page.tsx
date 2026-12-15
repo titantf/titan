@@ -34,7 +34,7 @@ export const metadata: Metadata = { title: "My workshop favourites" };
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-const PAGE_NUMBER = /^\d{1,5}$/u;
+const PAGE_NUMBER = /^\d{1,5}$/;
 
 const hrefFor = (collections: boolean, page: number): Route => {
 	const qs = new URLSearchParams();
@@ -50,9 +50,9 @@ const hrefFor = (collections: boolean, page: number): Route => {
 
 function Nothing({ collections }: { collections: boolean }) {
 	return (
-		<Empty className="bg-tint rounded-xl">
+		<Empty className="rounded-xl bg-tint">
 			<EmptyHeader>
-				<StarIcon className="text-muted-foreground mx-auto size-8" />
+				<StarIcon className="mx-auto size-8 text-muted-foreground" />
 				<EmptyTitle>
 					{collections ? "No favourite collections yet" : "No favourites yet"}
 				</EmptyTitle>
@@ -153,7 +153,7 @@ export default async function WorkshopFavouritesPage({
 					</CollectionGrid>
 				) : null}
 				{list ? (
-					<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
+					<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
 						<span className="tabular-nums">
 							{countLabel(list.total, "favourite")}
 						</span>

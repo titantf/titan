@@ -68,6 +68,15 @@ export function setBonus(
 	};
 }
 
+/** "1 month of Titan Plus", "1 year of Titan Plus", "18 months of Titan Plus". */
+export function plusMonthsLabel(months: number): string {
+	if (months > 0 && months % 12 === 0) {
+		const years = months / 12;
+		return `${years === 1 ? "1 year" : `${years} years`} of Titan+`;
+	}
+	return `${months === 1 ? "1 month" : `${months} months`} of Titan+`;
+}
+
 /** Progress percentage; 0 when the target is 0 (legacy divided by zero). */
 export const percent = (progress: number, target: number): number =>
 	target > 0 ? Math.min(100, (progress / target) * 100) : 0;
@@ -75,11 +84,22 @@ export const percent = (progress: number, target: number): number =>
 export interface SetWindow {
 	enabled: boolean;
 	expiresAt?: Date | null;
-	unlockAt: Date;
+	/** Absent or null on 65 sets of the legacy import (no unlock date). */
+	unlockAt?: Date | null;
 }
 
+/**
+ * When a set or challenge unlocks, in epoch ms. Legacy rows without an
+ * unlock date never unlock (+Infinity): the hub query (`unlockAt: { $lte }`)
+ * already skipped them, and every check agrees with it.
+ */
+export const unlockTime = (unlockAt: Date | null | undefined): number =>
+	unlockAt instanceof Date && !Number.isNaN(unlockAt.getTime())
+		? unlockAt.getTime()
+		: Number.POSITIVE_INFINITY;
+
 export const isUnlocked = (set: SetWindow, now: Date): boolean =>
-	set.enabled && set.unlockAt.getTime() <= now.getTime();
+	set.enabled && unlockTime(set.unlockAt) <= now.getTime();
 
 export const isExpired = (set: Pick<SetWindow, "expiresAt">, now: Date) =>
 	set.expiresAt !== null &&
@@ -143,4 +163,4 @@ export function nextWednesday(now: Date): Date {
 
 /** Event codes are matched without spaces, case-insensitively (MySQL *_ci). */
 export const normalizeEventCode = (code: string): string =>
-	code.replace(/\s+/gu, "").toUpperCase();
+	code.replace(/\s+/g, "").toUpperCase();

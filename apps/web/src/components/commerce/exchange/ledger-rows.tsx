@@ -2,6 +2,8 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { TicketIcon } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 
 import { CurrencyIcon } from "@/components/core/currency-icon";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -22,10 +24,28 @@ function RowIcon({ currency }: { currency: LedgerItem["currency"] }) {
 	return <CurrencyIcon className="size-4" currency={currency} />;
 }
 
+/** Whose row it is (the whole economy's ledger): a link to their ledger. */
+function RowPlayer({ player }: { player: NonNullable<LedgerItem["player"]> }) {
+	return (
+		<span className="flex min-w-0 items-center gap-1">
+			<Link
+				className="truncate font-medium text-foreground hover:underline"
+				href={`/admin/commerce/ledger/${player.id}` as Route}
+			>
+				{player.name || "No name"}
+			</Link>
+			{player.country ? (
+				<span className="truncate">{player.country}</span>
+			) : null}
+		</span>
+	);
+}
+
 /**
- * Wallet history rows: what happened in plain words, its group, when, the
- * signed amount and the balance after it. Rows are told apart by space and a
- * hover fill, not by rules.
+ * Ledger rows: what happened in plain words (a link to where it came from
+ * when that page exists), its group, when, the signed amount and the balance
+ * after it. Rows of many players (the whole economy) also name the player.
+ * Rows are told apart by space and a hover fill, not by rules.
  */
 export function LedgerRows({
 	items,
@@ -35,18 +55,28 @@ export function LedgerRows({
 	showBalance?: boolean;
 }) {
 	return (
-		<ul className="bg-card rounded-xl p-1.5">
+		<ul className="rounded-xl bg-card p-1.5">
 			{items.map((item) => (
 				<li
-					className="hover:bg-tint flex items-center gap-3 rounded-lg px-2.5 py-2"
+					className="flex items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-tint"
 					key={item.id}
 				>
 					<div className="min-w-0 flex-1">
-						<p className="truncate text-sm font-medium" title={item.text}>
-							{item.text}
+						<p className="truncate font-medium text-sm" title={item.text}>
+							{item.href ? (
+								<Link
+									className="underline decoration-muted-foreground/40 underline-offset-4 hover:decoration-current"
+									href={item.href as Route}
+								>
+									{item.text}
+								</Link>
+							) : (
+								item.text
+							)}
 						</p>
-						<p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
-							<span className="bg-tint rounded-md px-1.5 py-0.5">
+						<p className="flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs">
+							{item.player ? <RowPlayer player={item.player} /> : null}
+							<span className="rounded-md bg-tint px-1.5 py-0.5">
 								{LEDGER_GROUP_LABELS[item.group]}
 							</span>
 							<RelativeTime date={item.createdAt} withTitle />
@@ -55,7 +85,7 @@ export function LedgerRows({
 					<div className="shrink-0 text-right">
 						<p
 							className={cn(
-								"flex items-center justify-end gap-1 text-sm font-medium tabular-nums",
+								"flex items-center justify-end gap-1 font-medium text-sm tabular-nums",
 								signTone(item.delta)
 							)}
 						>

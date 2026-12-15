@@ -3,13 +3,12 @@
 // check. A kind is added here together with its routes and its screens.
 
 import { loadoutContract } from "@hype/contracts/tf2-creations/loadout";
-import type { ClassItems } from "../catalog/class-items";
-import { createClassItems } from "../catalog/class-items";
+
+import { type ClassItems, createClassItems } from "../catalog/class-items";
 import { tf2JsonSource } from "../catalog/source";
 import type { CreationKindConfig } from "./kind";
 import { checkLoadoutAgainstCatalog } from "./loadout-check";
-import type { CreationService } from "./service";
-import { createCreationService } from "./service";
+import { type CreationService, createCreationService } from "./service";
 
 export function loadoutKind(
 	catalog: ClassItems

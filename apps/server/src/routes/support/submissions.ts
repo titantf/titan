@@ -7,8 +7,8 @@ import {
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
-import { rateLimit, requireUser, validate } from "../../lib/http";
+
+import { type AppEnv, rateLimit, requireUser, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { MAX_TEXT } from "../../services/support/constants";
@@ -39,7 +39,7 @@ export const contentReportBody = z.object({
 	targetId: z
 		.string()
 		.trim()
-		.regex(/^[A-Za-z0-9_-]{1,64}$/u, "Invalid id"),
+		.regex(/^[A-Za-z0-9_-]{1,64}$/, "Invalid id"),
 	type: z.enum(CONTENT_REPORT_TYPES),
 });
 

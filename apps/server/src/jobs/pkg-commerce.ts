@@ -4,13 +4,14 @@ import {
 	countOpenBannedCharges,
 	openBannedCharges,
 } from "../services/commerce/banned-charges";
+import { takeEconomySnapshot } from "../services/commerce/economy";
 import { expireUnpaidOrders } from "../services/commerce/exchange-tf2";
+import { runLedgerCheck } from "../services/commerce/ledger-check";
 import { expireMetalOrders } from "../services/commerce/metal-orders";
 import { polarRenewalGateway } from "../services/commerce/polar-client";
 import { runRenewalStops } from "../services/commerce/renewal-stop-run";
 import { supplyDelivery } from "./supply-delivery";
-import type { Job, JobContext } from "./types";
-import { defineJob } from "./types";
+import { defineJob, type Job, type JobContext } from "./types";
 
 /**
  * Drop TF2 key/refined orders whose card checkout was abandoned (> 24 h).
@@ -98,9 +99,50 @@ export const stopBannedRenewals = defineJob({
 	schedule: "*/15 * * * *", // backstop
 });
 
+/**
+ * Every balance against its ledger (services/commerce/ledger-check.ts). The
+ * result is what /admin/commerce/ledger shows; a mismatch alerts staff.
+ */
+export const ledgerCheck = defineJob({
+	name: "commerce-ledger-check",
+	async run(ctx) {
+		const summary = await runLedgerCheck(ctx.signal);
+		ctx.log("checked balances against the ledger", { ...summary });
+		if (summary.flaggedCount > 0) {
+			await ctx.alert(
+				"ledger-mismatch",
+				`${summary.flaggedCount} balance(s) do not match their ledger: a write changed a balance without a ledger row. The players are listed on /admin/commerce/ledger.`,
+				{ ...summary }
+			);
+		}
+		return { ...summary };
+	},
+	schedule: "23 3 * * *", // nightly
+});
+
+/**
+ * What every player holds, by country (services/commerce/economy.ts): the
+ * holdings of /admin/commerce/economy. The ledger rows since bring it to now.
+ */
+export const economySnapshot = defineJob({
+	name: "commerce-economy-snapshot",
+	async run(ctx) {
+		const snapshot = await takeEconomySnapshot();
+		const result = {
+			countries: snapshot.countries.length,
+			tookMs: snapshot.tookMs,
+		};
+		ctx.log("read every player's balances", result);
+		return result;
+	},
+	schedule: "41 */6 * * *", // every six hours
+});
+
 export const commerceJobs: Job[] = [
 	expireCheckouts,
 	expireMetal,
 	supplyDelivery,
 	stopBannedRenewals,
+	ledgerCheck,
+	economySnapshot,
 ];

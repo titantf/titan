@@ -3,6 +3,8 @@
 import type { TitleCard, TitlesPage } from "@hype/contracts/titles";
 import { REGION_OWNER_XP_BOOST_PCT } from "@hype/contracts/titles-catalog";
 import { useQuery } from "@tanstack/react-query";
+import type { Route } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { docsUrl } from "@/components/core/docs-link";
@@ -40,7 +42,7 @@ function Section({
 	return (
 		<section className="space-y-3">
 			<div className="space-y-1">
-				<h2 className="font-display text-2xl leading-none font-extrabold uppercase">
+				<h2 className="font-display font-extrabold text-2xl uppercase leading-none">
 					{title}
 				</h2>
 				{intro}
@@ -87,7 +89,7 @@ function TitlesContent({
 	return (
 		<div className="space-y-8">
 			{page.viewer ? null : (
-				<div className="bg-brand/10 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+				<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand/10 px-4 py-3">
 					<p className="text-sm">
 						Sign in to see your own number and place in every race.
 					</p>
@@ -97,7 +99,7 @@ function TitlesContent({
 			<Section
 				intro={
 					<>
-						<p className="text-muted-foreground max-w-prose text-[15px]">
+						<p className="max-w-prose text-[15px] text-muted-foreground">
 							One owner per region, for a week. The owner is the player from
 							that region who earned the most XP in game the week before, and
 							earns {REGION_OWNER_XP_BOOST_PCT}% more XP in game while holding
@@ -108,7 +110,7 @@ function TitlesContent({
 							Region owners move on Monday at 00:00 UTC
 						</MovesIn>
 						{page.viewer && !page.viewer.region ? (
-							<p className="text-muted-foreground text-[13px]">
+							<p className="text-[13px] text-muted-foreground">
 								Your profile has no country, so you are in no region race. The
 								country comes from your Steam profile the first time you sign
 								in.
@@ -127,7 +129,7 @@ function TitlesContent({
 			<Section
 				intro={
 					<>
-						<p className="text-muted-foreground max-w-prose text-[15px]">
+						<p className="max-w-prose text-[15px] text-muted-foreground">
 							Top a UTC day and the title is yours for the whole of the next
 							one. Then it moves to whoever topped that day.
 						</p>
@@ -144,14 +146,14 @@ function TitlesContent({
 					staff={page.viewer?.staff ?? false}
 				/>
 			</Section>
-			<p className="text-muted-foreground text-[13px]">
+			<p className="text-[13px] text-muted-foreground">
 				Minimums, ties and what counts are in the{" "}
-				<a
-					className="text-brand-text font-medium underline-offset-2 hover:underline"
-					href={docsUrl("community/titles")}
+				<Link
+					className="font-medium text-brand-text underline-offset-2 hover:underline"
+					href={docsUrl("community/titles") as Route}
 				>
 					titles guide
-				</a>
+				</Link>
 				.
 			</p>
 		</div>

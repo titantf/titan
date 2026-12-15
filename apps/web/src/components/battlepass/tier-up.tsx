@@ -1,8 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
-import type { CSSProperties } from "react";
-import { useEffect } from "react";
+import { type CSSProperties, useEffect } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { seasonAt, seasonColor } from "@/components/seasons/season-look";
 import { playSfx } from "@/lib/sfx";
@@ -20,11 +19,14 @@ export function TierUpCard({
 	tier,
 	season,
 	reward,
+	passName,
 }: {
 	tier: number;
 	season: Pick<PassData["season"], "number" | "startsAt">;
 	/** The reward this tier paid (premium first if owned), if any. */
 	reward?: PassReward | null;
+	/** The pass's own name, for a pass that is not a numbered season. */
+	passName?: string;
 }) {
 	return (
 		<div
@@ -49,7 +51,7 @@ export function TierUpCard({
 				<p className="bp-tierup-sub">
 					{reward
 						? `You got ${plainText(reward.name)}`
-						: `Season ${season.number} pass`}
+						: (passName ?? `Season ${season.number} pass`)}
 				</p>
 			</div>
 			{reward ? (
@@ -65,11 +67,19 @@ export function TierUpCard({
 export function showTierUp(
 	tier: number,
 	season: Pick<PassData["season"], "number" | "startsAt">,
-	reward?: PassReward | null
+	reward?: PassReward | null,
+	passName?: string
 ) {
 	playSfx("revealHigh");
 	toast.custom(
-		() => <TierUpCard reward={reward} season={season} tier={tier} />,
+		() => (
+			<TierUpCard
+				passName={passName}
+				reward={reward}
+				season={season}
+				tier={tier}
+			/>
+		),
 		{
 			duration: 5000,
 		}

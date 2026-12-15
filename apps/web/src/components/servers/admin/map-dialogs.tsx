@@ -1,12 +1,10 @@
 "use client";
 
-import type {
-	StaffBulkAddResult,
-	StaffMap,
-} from "@hype/contracts/staff-maps-commands";
 import {
 	MAP_NAME_RE,
 	parseMapNames,
+	type StaffBulkAddResult,
+	type StaffMap,
 } from "@hype/contracts/staff-maps-commands";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -104,7 +102,7 @@ export function AddMapsDialog({
 					</Field>
 					{text.trim() ? (
 						<div aria-live="polite" className="space-y-2 text-sm" role="status">
-							<p className="bg-tint rounded-lg px-3 py-2">
+							<p className="rounded-lg bg-tint px-3 py-2">
 								<span className="font-semibold tabular-nums">
 									{countLabel(ready, "map name")}
 								</span>{" "}
@@ -115,8 +113,8 @@ export function AddMapsDialog({
 								.
 							</p>
 							{parsed.invalid.length > 0 ? (
-								<div className="bg-destructive/10 rounded-lg px-3 py-2">
-									<p className="text-destructive font-medium">
+								<div className="rounded-lg bg-destructive/10 px-3 py-2">
+									<p className="font-medium text-destructive">
 										{parsed.invalid.length === 1
 											? "1 line is not a map name and will be left out:"
 											: `${parsed.invalid.length} lines are not map names and will be left out:`}
@@ -212,7 +210,7 @@ export function EditMapDialog({
 					)}
 				>
 					<DialogHeader>
-						<DialogTitle className="leading-snug break-all">
+						<DialogTitle className="break-all leading-snug">
 							Edit {map.map}
 						</DialogTitle>
 						<DialogDescription>
@@ -258,7 +256,7 @@ export function EditMapDialog({
 						</FieldDescription>
 					</Field>
 					<div className="space-y-1.5">
-						<p className="text-sm font-medium">Preview</p>
+						<p className="font-medium text-sm">Preview</p>
 						<MapThumb
 							className="rounded-lg"
 							map={cleanName || map.map}

@@ -1,20 +1,19 @@
 "use client";
 
-import type {
-	ItemFunctionParts,
-	ItemKindId,
-} from "@hype/contracts/staff-item-kinds";
 import {
 	ITEM_FUNCTION_FORMATS,
 	ITEM_KIND_BY_ID,
 	ITEM_KIND_GROUP_LABEL,
 	ITEM_KIND_GROUPS,
 	ITEM_KINDS,
+	type ItemFunctionParts,
+	type ItemKindId,
 	itemSoundPath,
 } from "@hype/contracts/staff-item-kinds";
 import { STAFF_ITEM_FIELD_BY_KEY } from "@hype/contracts/staff-item-registry";
 import type { StaffItemsMeta } from "@hype/contracts/staff-items";
 import { Button } from "@hype/ui/components/button";
+import { ColorPicker } from "@hype/ui/components/color-picker";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
@@ -44,12 +43,11 @@ function ColorInput({
 		<Field>
 			<FieldLabel htmlFor={id}>{label}</FieldLabel>
 			<div className="flex items-center gap-2">
-				<input
-					aria-label={`${label}: pick a colour`}
-					className="size-9 shrink-0 cursor-pointer rounded-md bg-transparent"
-					onChange={(e) => onChange(e.target.value.slice(1).toUpperCase())}
-					type="color"
-					value={(hex ?? "#FFFFFF").toLowerCase()}
+				<ColorPicker
+					className="size-9"
+					label={label}
+					onValueChange={(next) => onChange(next.slice(1).toUpperCase())}
+					value={hex}
 				/>
 				<Input
 					aria-invalid={value && !hex ? true : undefined}
@@ -329,17 +327,17 @@ export function FunctionPicker({
 	return (
 		<>
 			<fieldset className="space-y-3 sm:col-span-2" disabled={locked}>
-				<legend className="text-sm font-medium">Kind</legend>
+				<legend className="font-medium text-sm">Kind</legend>
 				{ITEM_KIND_GROUPS.map((group) => (
 					<div className="flex flex-wrap items-center gap-1.5" key={group}>
-						<span className="text-muted-foreground w-full text-xs sm:w-28">
+						<span className="w-full text-muted-foreground text-xs sm:w-28">
 							{ITEM_KIND_GROUP_LABEL[group]}
 						</span>
 						{ITEM_KINDS.filter((kind) => kind.group === group).map((kind) => (
 							<button
 								aria-pressed={form.kind === kind.id}
 								className={cn(
-									"focus-visible:ring-ring h-8 rounded-full px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-60",
+									"h-8 rounded-full px-3 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60",
 									form.kind === kind.id
 										? "bg-foreground text-background"
 										: "bg-tint text-muted-foreground hover:bg-tint-strong hover:text-foreground"
@@ -381,15 +379,15 @@ export function FunctionPicker({
 				</Field>
 			) : null}
 			{path ? (
-				<div className="bg-tint rounded-lg p-3 text-sm sm:col-span-2">
+				<div className="rounded-lg bg-tint p-3 text-sm sm:col-span-2">
 					<p className="font-medium">The game plays this file</p>
 					<p className="mt-0.5 break-all tabular-nums">{path}</p>
-					<p className="text-muted-foreground mt-1">
+					<p className="mt-1 text-muted-foreground">
 						The file must be in the content pack. Nothing is uploaded from here.
 					</p>
 				</div>
 			) : null}
-			<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs sm:col-span-2">
+			<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs sm:col-span-2">
 				<span className="min-w-0 break-all">
 					Function:{" "}
 					<span className="text-foreground tabular-nums">

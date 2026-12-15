@@ -1,14 +1,15 @@
 // Explicit wire DTOs for the servers package (`id`, never `__v`, no lean
 // documents spread into JSON). `_id` is sent as a deprecated alias of `id`
 // until 2027-01-31 (90-day window for store-distributed clients).
+
 import type {
 	StaffCommand,
 	StaffMap,
 	StaffMapRequest,
 } from "@hype/contracts/staff-maps-commands";
 import type { mongoose } from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
 
-import { isoOrNull as iso } from "./format";
 import { serverLabel } from "./live";
 
 type Id = mongoose.Types.ObjectId | string;
@@ -30,9 +31,9 @@ export interface ServerNewsDoc {
 export const toServerNewsDto = (n: ServerNewsDoc) => ({
 	...ids(n),
 	body: n.body ?? "",
-	endsAt: iso(n.endsAt),
+	endsAt: isoOrNull(n.endsAt),
 	link: n.link ?? "",
-	startsAt: iso(n.startsAt),
+	startsAt: isoOrNull(n.startsAt),
 	title: n.title,
 });
 
@@ -61,7 +62,7 @@ export interface NewMapDoc {
 
 export const toNewMapDto = (m: NewMapDoc) => ({
 	...ids(m),
-	addedAt: iso(m.addedAt),
+	addedAt: isoOrNull(m.addedAt),
 	map: m.map,
 	thumbnailUrl: m.thumbnailUrl ?? "",
 });
@@ -92,7 +93,7 @@ export const toStaffCommandDto = (c: ServerCommandDoc): StaffCommand => ({
 });
 
 export const toStaffMapDto = (m: NewMapDoc): StaffMap => ({
-	addedAt: iso(m.addedAt),
+	addedAt: isoOrNull(m.addedAt),
 	id: String(m._id),
 	map: m.map,
 	thumbnailUrl: m.thumbnailUrl ?? "",
@@ -108,13 +109,13 @@ export const toStaffMapRequestDto = (
 	r: MapRequestDoc,
 	{ requester, reviewer }: StaffMapRequestPeople
 ): StaffMapRequest => ({
-	createdAt: iso(r.createdAt),
+	createdAt: isoOrNull(r.createdAt),
 	id: String(r._id),
 	link: r.link ?? "",
 	mapName: r.mapName,
 	reason: r.reason,
 	requester,
-	reviewedAt: iso(r.reviewedAt),
+	reviewedAt: isoOrNull(r.reviewedAt),
 	reviewer,
 	reviewNote: r.reviewNote ?? "",
 	status: r.status as StaffMapRequest["status"],
@@ -137,7 +138,7 @@ export const toOwnMapRequestDto = (
 	>
 ) => ({
 	...ids(r),
-	createdAt: iso(r.createdAt),
+	createdAt: isoOrNull(r.createdAt),
 	link: r.link ?? "",
 	mapName: r.mapName,
 	reason: r.reason,
@@ -158,7 +159,7 @@ export interface ServerConnectDoc {
 
 export const toServerConnectDto = (c: ServerConnectDoc) => ({
 	...ids(c),
-	createdAt: iso(c.createdAt),
+	createdAt: isoOrNull(c.createdAt),
 	ip: c.ip ?? "",
 	map: c.map ?? "",
 	server: c.server ?? "",
@@ -199,22 +200,22 @@ export const toGameServerDto = (s: GameServerDoc) => ({
 	alchemyId: s.alchemyId ?? null,
 	alias: s.alias ?? "",
 	countryId: s.countryId ?? "",
-	createdAt: iso(s.createdAt),
+	createdAt: isoOrNull(s.createdAt),
 	enabled: s.enabled !== false,
 	featured: Boolean(s.featured),
 	flagId: s.flagId ?? "",
 	hasToken: Boolean(s.apiKeyHash),
 	host: s.host ?? "",
 	label: serverLabel(s),
-	lastHeartbeatAt: iso(s.lastHeartbeatAt),
+	lastHeartbeatAt: isoOrNull(s.lastHeartbeatAt),
 	legacyId: s.legacyId ?? null,
 	locked: Boolean(s.locked),
 	nodeId: s.nodeId ?? "",
 	pingUrl: s.pingUrl ?? "",
 	region: s.region ?? "",
-	suspendedAt: iso(s.suspendedAt),
+	suspendedAt: isoOrNull(s.suspendedAt),
 	suspendReason: s.suspendReason ?? "",
 	tags: s.tags ?? [],
 	trust: s.trust ?? "community",
-	updatedAt: iso(s.updatedAt),
+	updatedAt: isoOrNull(s.updatedAt),
 });

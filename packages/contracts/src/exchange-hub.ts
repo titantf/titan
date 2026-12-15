@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { isoDateTimeSchema } from "./dates";
 
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 export const hubIdSchema = z.string().regex(OBJECT_ID_RE, "Invalid id");
 
 /* ------------------------------ metal orders ------------------------------ */
@@ -51,8 +51,8 @@ export interface MetalDesk {
 	maxRefined: number;
 	/** The caller's waiting order, if any (at most one). */
 	order: MetalOrder | null;
-	/** Steam trade URL the metal is sent to. */
-	tradeUrl: string;
+	/** Steam trade URL the metal is sent to; null when metal orders are off. */
+	tradeUrl: string | null;
 	ttlHours: number;
 }
 

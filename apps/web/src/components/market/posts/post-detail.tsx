@@ -21,8 +21,12 @@ import {
 	StaffClose,
 } from "./post-actions";
 import { PostCard, PostHalves, PostState } from "./post-card";
-import type { TradePost, TradePostDetail, TradePostOffer } from "./types";
-import { POSTS_KEY } from "./types";
+import {
+	POSTS_KEY,
+	type TradePost,
+	type TradePostDetail,
+	type TradePostOffer,
+} from "./types";
 
 const OFFER_STATUS: Record<TradeStatus, string> = {
 	accepted: "Accepted",
@@ -86,7 +90,7 @@ function OffersReceived({ offers }: { offers: TradePostOffer[] }) {
 	return (
 		<section
 			aria-labelledby="post-offers"
-			className="bg-card space-y-3 rounded-xl p-4"
+			className="space-y-3 rounded-xl bg-card p-4"
 		>
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
 				<h2 className="font-semibold" id="post-offers">
@@ -107,14 +111,14 @@ function OffersReceived({ offers }: { offers: TradePostOffer[] }) {
 				<ul className="space-y-1">
 					{offers.map((offer) => (
 						<li
-							className="bg-tint flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-sm"
+							className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-tint px-3 py-2 text-sm"
 							key={offer.id}
 						>
 							<UserChip user={offer.sender} />
 							<span
 								className={
 									offer.status === "pending"
-										? "text-brand-text font-medium"
+										? "font-medium text-brand-text"
 										: "text-muted-foreground"
 								}
 							>
@@ -146,7 +150,7 @@ function OffersReceived({ offers }: { offers: TradePostOffer[] }) {
 
 function OpenChip() {
 	return (
-		<span className="bg-success/15 text-success inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium">
+		<span className="inline-flex h-6 items-center rounded-full bg-success/15 px-2.5 font-medium text-success text-xs">
 			Open
 		</span>
 	);
@@ -191,15 +195,15 @@ export function PostDetail({
 					<AlertDescription>Reason: {data.staffReason}</AlertDescription>
 				</Alert>
 			) : null}
-			<div className="bg-card space-y-4 rounded-xl p-3 sm:p-4">
+			<div className="space-y-4 rounded-xl bg-card p-3 sm:p-4">
 				<PostHalves all post={post} size="lg" />
 				<ItemNames post={post} />
 				{post.notes ? (
-					<p className="text-[15px] break-words whitespace-pre-line">
+					<p className="whitespace-pre-line break-words text-[15px]">
 						{post.notes}
 					</p>
 				) : null}
-				<div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+				<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs">
 					<PlayerChip className="text-foreground" user={post.user} />
 					<RelativeTime date={post.createdAt} prefix="Posted" withTitle />
 					<RelativeTime date={post.bumpedAt} prefix="Bumped" withTitle />
@@ -209,7 +213,7 @@ export function PostDetail({
 			<div className="grid gap-4 md:grid-cols-2">
 				<section
 					aria-label="Actions"
-					className="bg-card space-y-3 rounded-xl p-4"
+					className="space-y-3 rounded-xl bg-card p-4"
 				>
 					{post.isOwner ? (
 						<OwnerActions post={post} />

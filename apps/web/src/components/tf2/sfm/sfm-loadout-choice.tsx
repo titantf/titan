@@ -54,11 +54,11 @@ export function LoadoutChoice({
 			on={on}
 			onClick={() => onWear(link)}
 		>
-			<span className="font-display grid h-9 w-[4.75rem] shrink-0 place-items-center rounded-md bg-current/10 text-xs leading-none font-extrabold uppercase">
+			<span className="grid h-9 w-[4.75rem] shrink-0 place-items-center rounded-md bg-current/10 font-display font-extrabold text-xs uppercase leading-none">
 				{classTitle(link.cls)}
 			</span>
 			<span className="min-w-0">
-				<span className="block truncate text-sm font-medium">
+				<span className="block truncate font-medium text-sm">
 					{loadoutTitle(link, link.cls)}
 				</span>
 				<span className="block truncate text-xs opacity-75">

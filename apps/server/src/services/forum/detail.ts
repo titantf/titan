@@ -13,11 +13,16 @@ import { authorOf, loadAuthors, loadPostCounts } from "./authors";
 import { findEmotesByIds } from "./emotes";
 import { threadNotFound } from "./errors";
 import { buildRenderContext, renderForumMarkdown } from "./format";
-import type { ObjectId } from "./mongo";
-import { Types } from "./mongo";
+import { type ObjectId, Types } from "./mongo";
 import { getPollView } from "./polls";
-import type { ThreadDoc, Viewer } from "./shared";
-import { findThread, isAdmin, isMod, toListItems } from "./shared";
+import {
+	findThread,
+	isAdmin,
+	isMod,
+	type ThreadDoc,
+	toListItems,
+	type Viewer,
+} from "./shared";
 
 export type { ReactionGroup, ThreadDetail } from "@hype/contracts/forum";
 
@@ -113,16 +118,25 @@ function viewerFlags(
 	};
 }
 
+/** Imported from the old site (its text uses the old markup). */
+const isLegacyThread = (thread: ThreadDoc) =>
+	thread.legacyId !== undefined && thread.legacyId !== null;
+
 async function visibleExtras(thread: ThreadDoc, viewer: Viewer | null) {
 	const [ctx, poll, reactions, commenters] = await Promise.all([
-		buildRenderContext([thread.message]),
+		buildRenderContext(
+			[thread.message],
+			isLegacyThread(thread) ? [thread.message] : []
+		),
 		thread.pollId ? getPollView(thread.pollId, viewer?.id) : null,
 		reactionGroups(thread._id, viewer?.id),
 		commenterStats(thread),
 	]);
 	return {
 		commenters,
-		html: renderForumMarkdown(thread.message, ctx),
+		html: renderForumMarkdown(thread.message, ctx, {
+			legacy: isLegacyThread(thread),
+		}),
 		poll,
 		reactions,
 	};

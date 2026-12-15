@@ -21,8 +21,7 @@ import { z } from "zod";
 
 import { ENV } from "../env.server";
 import { unauthorized } from "../lib/errors";
-import type { AppEnv } from "../lib/http";
-import { rateLimit, validate } from "../lib/http";
+import { type AppEnv, rateLimit, validate } from "../lib/http";
 import { logEvent } from "../lib/request-log";
 import { describe, documentAuth } from "../lib/route-meta";
 import {

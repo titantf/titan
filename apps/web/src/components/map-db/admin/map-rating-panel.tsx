@@ -5,7 +5,8 @@ import type { MapRating } from "@hype/contracts/maps";
 import { StarIcon } from "lucide-react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { countLabel, formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
+import { countLabel } from "@/lib/format";
 
 import { Panel } from "./admin-bits";
 import { ratingAverageText, ratingRows } from "./map-admin-status";
@@ -29,10 +30,10 @@ export function MapRatingPanel({
 		<Panel id="map-db-rating" title="Rating">
 			{rated ? (
 				<div className="flex items-end gap-3">
-					<p className="font-display text-4xl leading-none font-extrabold uppercase tabular-nums">
+					<p className="font-display font-extrabold text-4xl uppercase tabular-nums leading-none">
 						{ratingAverageText(rating)}
 					</p>
-					<p className="text-muted-foreground pb-0.5 text-sm">
+					<p className="pb-0.5 text-muted-foreground text-sm">
 						from {countLabel(rating.count, "player")}
 					</p>
 				</div>
@@ -51,7 +52,7 @@ export function MapRatingPanel({
 							{r.stars}
 							<StarIcon
 								aria-hidden
-								className="text-muted-foreground size-3 fill-current"
+								className="size-3 fill-current text-muted-foreground"
 							/>
 							<span className="sr-only">
 								{r.stars === 1 ? "star" : "stars"}
@@ -59,15 +60,15 @@ export function MapRatingPanel({
 						</span>
 						<span
 							aria-hidden
-							className="bg-tint-strong h-2 overflow-hidden rounded-full"
+							className="h-2 overflow-hidden rounded-full bg-tint-strong"
 						>
 							<span
-								className="bg-brand block h-full rounded-full"
+								className="block h-full rounded-full bg-brand"
 								style={{ width: `${r.share}%` }}
 							/>
 						</span>
-						<span className="text-muted-foreground text-right tabular-nums">
-							{formatNumber(r.count)}
+						<span className="text-right text-muted-foreground tabular-nums">
+							<Num value={r.count} />
 						</span>
 					</li>
 				))}

@@ -1,0 +1,199 @@
+/*
+ * Return of the Legends, chapter I: the wall of seven tilted posters
+ * (legends-seven.tsx). Loaded before legends-seven.css, which holds the
+ * section, the 3D stage and the card, and the phone sizes.
+ */
+@layer components {
+	/* ------------------------------- the wall -------------------------------- */
+	.rotl-wall {
+		display: flex;
+		gap: 1.25rem;
+		/* Room above for the mercs that lean out of their posters. */
+		padding: 3.5rem 1rem 2rem;
+		margin: 1.5rem -1rem 0;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scroll-padding-inline: 1rem;
+		scrollbar-width: none;
+	}
+	.rotl-wall > li {
+		flex: 0 0 min(68vw, 17rem);
+		scroll-snap-align: center;
+	}
+
+	.rotl-poster {
+		--team: var(--tf2-red);
+		position: relative;
+		display: block;
+		width: 100%;
+		aspect-ratio: 5 / 7;
+		padding: 0;
+		container-type: inline-size;
+		color: var(--tf2-tan);
+		text-align: left;
+		cursor: pointer;
+		isolation: isolate;
+		transform: rotate(var(--tilt, 0deg));
+		transition: transform 320ms cubic-bezier(0.2, 1.3, 0.4, 1);
+	}
+	.rotl-poster[data-team="blu"] {
+		--team: var(--tf2-blu);
+	}
+	/* The paper: team colour, sun rays behind the merc, a soft light. */
+	.rotl-poster::before {
+		position: absolute;
+		inset: 0;
+		z-index: -2;
+		content: "";
+		background:
+			radial-gradient(
+				55% 42% at 50% 40%,
+				rgb(255 236 200 / 0.32),
+				transparent 72%
+			),
+			repeating-conic-gradient(
+				from 0deg at 50% 40%,
+				rgb(255 246 225 / 0.09) 0deg 7deg,
+				transparent 7deg 15deg
+			),
+			linear-gradient(
+				180deg,
+				color-mix(in oklab, var(--team) 88%, #f6e6c4),
+				color-mix(in oklab, var(--team) 62%, #120e0c)
+			);
+		border-radius: 0.4rem;
+		box-shadow:
+			0 1.5rem 2.5rem -1.25rem rgb(0 0 0 / 0.85),
+			0 0.2rem 0 rgb(0 0 0 / 0.35);
+	}
+	/* Print grain over the whole poster, merc included. */
+	.rotl-poster::after {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		pointer-events: none;
+		content: "";
+		background-image: var(--rotl-noise);
+		background-size: 180px;
+		border-radius: 0.4rem;
+		mix-blend-mode: overlay;
+		opacity: 0.22;
+	}
+	.rotl-poster-numeral {
+		position: absolute;
+		top: 4cqi;
+		left: 6cqi;
+		z-index: -1;
+		font-family: var(--font-display);
+		font-size: 34cqi;
+		line-height: 0.9;
+		color: rgb(255 246 225 / 0.16);
+	}
+	.rotl-poster-merc {
+		position: absolute;
+		bottom: 16%;
+		left: 50%;
+		width: auto;
+		max-width: 112%;
+		height: 96%;
+		object-fit: contain;
+		object-position: bottom;
+		filter: drop-shadow(0 0.6rem 0.8rem rgb(0 0 0 / 0.45));
+		transform-origin: 50% 100%;
+		translate: -50% 0;
+		transition: scale 320ms cubic-bezier(0.2, 1.3, 0.4, 1);
+	}
+	.rotl-poster-copy {
+		position: absolute;
+		inset: auto 0 0;
+		z-index: 2;
+		display: grid;
+		gap: 3cqi;
+		padding: 18cqi 6cqi 6cqi;
+		background: linear-gradient(
+			to top,
+			color-mix(in oklab, var(--team) 30%, #120e0c) 35%,
+			transparent
+		);
+		border-radius: 0 0 0.4rem 0.4rem;
+	}
+	.rotl-poster-name {
+		font-family: var(--font-display);
+		/* Long names shrink to fit one line; short ones stay huge. */
+		font-size: min(19cqi, calc(132cqi / var(--len, 6)));
+		line-height: 0.88;
+		color: var(--tf2-tan);
+		text-transform: uppercase;
+		white-space: nowrap;
+		text-shadow: 0 0.07em 0 rgb(0 0 0 / 0.6);
+	}
+	.rotl-poster-tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2cqi 2.5cqi;
+	}
+	.rotl-poster-tags > span {
+		padding: 0.25em 0.5em 0.15em;
+		font-family: var(--font-display);
+		font-size: max(0.68rem, 5.4cqi);
+		line-height: 1;
+		color: var(--tf2-ink);
+		text-transform: uppercase;
+		white-space: nowrap;
+		background: var(--tf2-tan);
+		border-radius: 0.15rem;
+		box-shadow: 0 0.12rem 0 rgb(0 0 0 / 0.35);
+		rotate: -2.5deg;
+	}
+	.rotl-poster-tags > span:nth-child(2) {
+		background: var(--tf2-strange);
+		rotate: 1.5deg;
+	}
+	.rotl-poster-tags > span:nth-child(3) {
+		color: var(--tf2-tan);
+		background: var(--tf2-ink);
+		rotate: -1deg;
+	}
+	/* The picked poster hangs straight with an "Up close" ribbon. */
+	.rotl-poster-ribbon {
+		position: absolute;
+		top: 5cqi;
+		right: -3cqi;
+		z-index: 3;
+		padding: 0.35em 0.7em 0.25em;
+		font-family: var(--font-display);
+		font-size: max(0.7rem, 5.6cqi);
+		line-height: 1;
+		color: var(--tf2-ink);
+		text-transform: uppercase;
+		background: var(--tf2-unique);
+		border-radius: 0.15rem;
+		box-shadow: 0 0.15rem 0 rgb(0 0 0 / 0.4);
+		opacity: 0;
+		rotate: 6deg;
+		scale: 0.6;
+		transition:
+			opacity 200ms ease-out,
+			scale 320ms cubic-bezier(0.2, 1.6, 0.4, 1);
+	}
+	.rotl-poster[aria-pressed="true"] {
+		transform: rotate(0deg) translateY(-0.6rem);
+	}
+	.rotl-poster[aria-pressed="true"] .rotl-poster-ribbon {
+		opacity: 1;
+		scale: 1;
+	}
+	.rotl-poster:focus-visible {
+		outline: 3px solid var(--tf2-tan);
+		outline-offset: 5px;
+	}
+	@media (hover: hover) {
+		.rotl-poster:hover {
+			transform: rotate(0deg) translateY(-0.6rem);
+		}
+		.rotl-poster:hover .rotl-poster-merc {
+			scale: 1.04;
+		}
+	}
+}

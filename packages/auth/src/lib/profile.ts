@@ -1,4 +1,5 @@
 import { mongoose, ProfileModel } from "@hype/db";
+import { mirrorSteamBan } from "@hype/db/lib/bans";
 
 import type { SteamSignInEvent } from "../plugins/steam";
 
@@ -35,4 +36,16 @@ export async function ensureProfile({
 		{ $set: set, $setOnInsert: setOnInsert },
 		{ upsert: true }
 	);
+}
+
+/**
+ * Every Steam sign-in, before the session is created: make sure the profile
+ * exists, then copy an active ban of this SteamID64 onto the user. A ban can
+ * be older than the account (an in-game ban of a player who never signed in,
+ * an imported legacy ban); without the copy the Better Auth ban check would
+ * not see it and the first sign-in would go through.
+ */
+export async function onSteamSignIn(event: SteamSignInEvent): Promise<void> {
+	await ensureProfile(event);
+	await mirrorSteamBan(event.user.id, event.steamId);
 }

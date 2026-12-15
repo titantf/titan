@@ -38,6 +38,11 @@ lists the converters read, one game path per line:
 - each class's stock weapons and the picks in `lists/starter-items.txt`, in
   `models-starter.txt` and `icons-starter.txt`; `starter-items.json` names their definition indexes
 
+A held weapon whose `anim_slot` in the schema is not its slot carries it as
+`a` (the Demoman's Grenade Launcher stands in `secondary`, Bonk! in `item1`),
+and one TF2 never holds (anim slot `FORCE_NOT_USED`, such as shields, boots
+and cloak watches) is marked worn; the stage stands the merc in that slot's pose (`stances.py`).
+
 It is light (a few seconds, no Blender). Run it first, and again after every
 TF2 item update. It is a port of Renown's `tools/tf-items.ts` and writes the
 same files byte for byte.
@@ -85,6 +90,20 @@ that pose. Writes `anims/<class>.glb` (the clips) and `anims/<class>.json`
 what failed and what a class does not have. A class already written for the
 same picks is skipped.
 
+## Stand poses
+
+```sh
+python -I tools/tf-assets/stances.py --out E:\party-tf\assets [--classes demoman] [--check]
+```
+
+Writes `stances/<class>.json`, holding for every anim slot (primary, secondary,
+melee, melee_allclass, item1, item2, item4, pda, building, primary2,
+secondary2) the class has a stand activity for, frame 0 of the sequence the
+engine picks (the heaviest of `ACT_MP_STAND_<SLOT>`), as each bone's local
+rotation and position. It reads the MDL's own animation data (`mdl_anim.py`),
+with no Blender, in seconds. `--check` writes nothing and exits 1 when a file
+differs from what the game gives. Rerun it after a TF2 update.
+
 ## Team skins and maps
 
 ```sh
@@ -98,7 +117,8 @@ maps in `lists/maps.txt` (its format at its top) into `maps/<id>.glb` and
 `maps/index.json`. Their options are at the top of each file.
 
 Shared by the tools: `vpk.py` (reading the VPKs), `vdf.py` (Valve's KeyValues text), `mdl.py` (an MDL's
-materials, included models and sequences), `toolkit.py` (options, Blender,
+materials, included models and sequences), `mdl_anim.py` (an MDL's bones and
+one frame of an animation), `toolkit.py` (options, Blender,
 gltf-transform) and, inside Blender, `blender_sourceio.py`.
 
 ## Trade goods

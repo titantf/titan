@@ -33,7 +33,7 @@ export interface EmptyCopy {
 /** A dashboard section whose source has recorded nothing yet. */
 export function EmptyPanel({ title, description }: EmptyCopy) {
 	return (
-		<Empty className="bg-tint border">
+		<Empty className="border bg-tint">
 			<EmptyHeader>
 				<EmptyTitle>{title}</EmptyTitle>
 				<EmptyDescription>{description}</EmptyDescription>
@@ -80,7 +80,7 @@ export function RangePanels({
 					const title = `${RANGE_LABELS[range]}, ${BUCKET_TITLES[bucket] ?? bucket}`;
 					return (
 						<div className="rounded-lg border p-3" key={bucket}>
-							<div className="mb-2 text-xs font-medium">{title}</div>
+							<div className="mb-2 font-medium text-xs">{title}</div>
 							<BarChart
 								data={points}
 								series={seriesKeys(points).map((k, i) => ({

@@ -62,7 +62,7 @@ export function KeyPaymentFlow({
 	if (!me) {
 		return (
 			<KeyCard
-				description="Sign in with Steam to pay for Titan Plus with Mann Co. Supply Crate Keys."
+				description="Sign in with Steam to pay for Titan+ with Mann Co. Supply Crate Keys."
 				footer={
 					<Button
 						nativeButton={false}

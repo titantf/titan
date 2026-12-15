@@ -7,9 +7,9 @@ import type { ComponentProps } from "react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { formatCredits } from "@/lib/format";
-
 import type { MarketViewer } from "./types";
 
 type Size = ComponentProps<typeof ConfirmButton>["size"];
@@ -43,7 +43,7 @@ export function BuyButton({
 	const price = (
 		<span className="inline-flex items-center">
 			(<CreditsIcon className={cn("mr-0.5 scale-100", coin)} />
-			{formatCredits(listing.price)})
+			<Credits cents={listing.price} />)
 		</span>
 	);
 	if (!viewer) {

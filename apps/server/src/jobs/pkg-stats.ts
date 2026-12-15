@@ -1,8 +1,10 @@
 // Work package: stats — extra scheduled jobs owned by this package (append here).
+import { ENV } from "../env.server";
+import { parseRetentionMode } from "../services/retention/switch";
+import { runSampleCompression } from "../services/stats/sample-rollup";
 import { saveServerStats } from "../services/stats/server-stat";
 import { refreshStatisticsSnapshot } from "../services/stats/statistics";
-import type { Job } from "./types";
-import { defineJob } from "./types";
+import { defineJob, type Job } from "./types";
 
 /**
  * Regenerates the statistics page every night at 00:10 UTC, after the UTC
@@ -40,4 +42,24 @@ const saveServerStat = defineJob({
 	timeoutMs: 2 * 60_000,
 });
 
-export const statsJobs: Job[] = [statsSnapshot, saveServerStat];
+/**
+ * Downsampling of the player-count samples: rolls every completed UTC hour
+ * of server_stats into server_stat_hours (kept for good), then deletes raw
+ * samples older than RAW_SAMPLE_DAYS once their day is rolled up and checked.
+ * RETENTION_MODE gates the delete ("off": roll up only). Joins, leaves, chat
+ * and notifications are never compressed.
+ */
+const statsRollup = defineJob({
+	name: "stats-rollup",
+	async run(ctx) {
+		return await runSampleCompression({
+			log: ctx.log,
+			mode: parseRetentionMode(ENV.RETENTION_MODE),
+			signal: ctx.signal,
+		});
+	},
+	schedule: "7 * * * *",
+	timeoutMs: 20 * 60_000,
+});
+
+export const statsJobs: Job[] = [statsSnapshot, saveServerStat, statsRollup];

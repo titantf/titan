@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 
 import { GiftShopView } from "@/components/commerce/gift-shop-view";
 import type { GiftShop } from "@/components/commerce/types";
+import { BRAND_CARD_STILLS } from "@/components/items/brand-cards/spec";
 import { apiGetOrNull } from "@/lib/api";
 
 export const metadata: Metadata = {
 	description: "Send Titan+ passes and gift cards to friends.",
+	openGraph: { images: [BRAND_CARD_STILLS.gift] },
 	title: "Gift Shop",
 };
 
-const STEAMID64_RE = /^\d{17}$/u;
+const STEAMID64_RE = /^\d{17}$/;
 
 export default async function GiftsPage({
 	searchParams,

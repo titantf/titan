@@ -7,9 +7,10 @@ import Link from "next/link";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { formatCredits } from "@/lib/format";
-import type { ViewerState } from "./auction-rules";
-import { holdForBid, nextMinBid } from "./auction-rules";
+
+import { holdForBid, nextMinBid, type ViewerState } from "./auction-rules";
 import type { Auction, MarketViewer } from "./types";
 
 const BID_LABEL: Partial<Record<ViewerState, string>> = {
@@ -59,7 +60,7 @@ export function AuctionActions({
 				<span className="inline-flex items-center">
 					Login to bid (from
 					<CreditsIcon className="mr-0.5 ml-1 size-4 scale-100" />
-					{formatCredits(min)})
+					<Credits cents={min} />)
 				</span>
 			</Link>
 		);
@@ -78,7 +79,7 @@ export function AuctionActions({
 				Cancel auction
 			</ConfirmButton>
 		) : (
-			<p className="text-muted-foreground max-w-64 text-xs">
+			<p className="max-w-64 text-muted-foreground text-xs">
 				You cannot bid on your own auction, and an auction with bids cannot be
 				cancelled.
 			</p>
@@ -148,7 +149,7 @@ function BidderActions({
 					<span className="inline-flex items-center">
 						{bidLabel} (from
 						<CreditsIcon className="mr-0.5 ml-1 size-4 scale-100" />
-						{formatCredits(min)})
+						<Credits cents={min} />)
 					</span>
 				</Button>
 			)}
@@ -170,20 +171,20 @@ function BidderActions({
 					<span className="inline-flex items-center">
 						Buy now (
 						<CreditsIcon className="mx-0.5 size-4 scale-100" />
-						{formatCredits(buyout)})
+						<Credits cents={buyout} />)
 					</span>
 				</ConfirmButton>
 			)}
 			{short > 0 ? (
-				<p className="text-muted-foreground basis-full text-xs">
-					You have {formatCredits(viewer.credits)}. You need{" "}
-					{formatCredits(short)} more for the next bid.
+				<p className="basis-full text-muted-foreground text-xs">
+					You have <Credits cents={viewer.credits} />. You need{" "}
+					<Credits cents={short} /> more for the next bid.
 				</p>
 			) : null}
 			{short <= 0 && buyoutCost > viewer.credits ? (
-				<p className="text-muted-foreground basis-full text-xs">
-					Buying now takes {formatCredits(buyoutCost)}. You have{" "}
-					{formatCredits(viewer.credits)}.
+				<p className="basis-full text-muted-foreground text-xs">
+					Buying now takes <Credits cents={buyoutCost} />. You have{" "}
+					<Credits cents={viewer.credits} />.
 				</p>
 			) : null}
 		</>

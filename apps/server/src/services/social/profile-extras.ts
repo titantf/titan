@@ -1,6 +1,7 @@
 // Cross-package profile sections (read-only): forum threads tab
 // (load_user_threads.php), forum activity counts, casino statistics, chat log.
 // Also forum threads interleaved into the activity feed (load_posts.php).
+
 import {
 	ChatMessageModel,
 	CoinflipModel,
@@ -15,14 +16,14 @@ import {
 	mongoose,
 	SafeModel,
 } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 
 import { toPlainText } from "../../lib/sanitize";
-import type { AuthorSummary } from "./authors";
-import { loadAuthors, unknownAuthor } from "./authors";
+import { type AuthorSummary, loadAuthors, unknownAuthor } from "./authors";
 
 type ObjectIdT = mongoose.Types.ObjectId;
 
-const HASH_RE = /#/gu;
+const HASH_RE = /#/g;
 
 /** Legacy: profile tab excerpt 130 chars; home feed 200 chars. */
 export const PROFILE_THREAD_EXCERPT = 130;
@@ -90,7 +91,7 @@ async function toThreadCards(
 		author:
 			authors.get(String(t.authorId)) ?? unknownAuthor(String(t.authorId)),
 		commentCount: t.commentCount ?? 0,
-		createdAt: t.createdAt.toISOString(),
+		createdAt: createdIsoOf(t),
 		// Legacy: strip tags/newlines/'#' before truncating.
 		excerpt: cut(
 			toPlainText(t.message ?? "")

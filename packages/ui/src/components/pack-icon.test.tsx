@@ -15,6 +15,21 @@ describe("pack icons", () => {
 		expect(packTeam("mvm")).toBe("red");
 	});
 
+	test("Machine Attacks and split MvM packs map to their TF2 item art", () => {
+		const ma = renderToStaticMarkup(
+			<PackIcon name="Machine Attacks Maps" pack="maps-ma" />
+		);
+		expect(ma).toContain("/packs/mvm-hud.webp");
+		expect(ma).not.toContain(">M</text>");
+		expect(packTeam("maps-ma")).toBe("red");
+
+		const mvmMaps = renderToStaticMarkup(
+			<PackIcon name="Mann vs Machine Maps" pack="maps-mvm" />
+		);
+		expect(mvmMaps).toContain("/packs/mvm.webp");
+		expect(packTeam("maps-mvm")).toBe("red");
+	});
+
 	test("a new pack gets a lettered crate in a steady team colour", () => {
 		const html = renderToStaticMarkup(
 			<PackIcon name="Titan Halloween" pack="halloween" />

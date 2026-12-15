@@ -2,18 +2,13 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon, UsersIcon } from "lucide-react";
-import type { CSSProperties } from "react";
-import { useId } from "react";
+import { type CSSProperties, useId } from "react";
 
+import { Num } from "@/components/core/num";
 import { timeLeft } from "@/components/seasons/season-look";
 
 import { GoalMeter } from "./goal-meter";
-import {
-	formatCompact,
-	formatWhole,
-	percentOf,
-	weeklyQualifyText,
-} from "./logic";
+import { percentOf, weeklyQualifyText } from "./logic";
 import { useMilestoneToast } from "./milestone-toast";
 import { TopContributors } from "./top-contributors";
 import type { WeeklyGoalData } from "./types";
@@ -26,8 +21,8 @@ function YourPart({ goal }: { goal: WeeklyGoalData }) {
 	if (!you) {
 		return (
 			<section className="cg-you" data-state="out">
-				<h3 className="text-base font-bold">Your part</h3>
-				<p className="text-muted-foreground mt-2 text-sm">{text}</p>
+				<h3 className="font-bold text-base">Your part</h3>
+				<p className="mt-2 text-muted-foreground text-sm">{text}</p>
 			</section>
 		);
 	}
@@ -36,9 +31,9 @@ function YourPart({ goal }: { goal: WeeklyGoalData }) {
 		<section className="cg-you" data-state={you.qualifies ? "in" : "short"}>
 			<div className="flex items-start justify-between gap-3">
 				<div className="min-w-0">
-					<h3 className="text-base font-bold">Your part</h3>
+					<h3 className="font-bold text-base">Your part</h3>
 					<p className="cg-you-amount">
-						{formatWhole(you.amount)}
+						<Num value={Math.floor(you.amount)} />
 						<span className="cg-you-unit"> {goal.unit}</span>
 					</p>
 				</div>
@@ -57,7 +52,7 @@ function YourPart({ goal }: { goal: WeeklyGoalData }) {
 					}
 				/>
 			)}
-			<p className="mt-2 text-sm font-medium">{text}</p>
+			<p className="mt-2 font-medium text-sm">{text}</p>
 		</section>
 	);
 }
@@ -90,7 +85,7 @@ export function WeeklyGoal({
 					<h2 className="cg-title" id={titleId}>
 						{goal.title}
 					</h2>
-					<p className="text-muted-foreground font-medium">{goal.objective}</p>
+					<p className="font-medium text-muted-foreground">{goal.objective}</p>
 				</div>
 				<p className="cg-pill" suppressHydrationWarning>
 					<ClockIcon aria-hidden="true" className="size-4" />
@@ -101,10 +96,12 @@ export function WeeklyGoal({
 			<GoalMeter
 				caption={
 					<p className="cg-total">
-						<b>{formatCompact(goal.current)}</b>
+						<b>
+							<Num value={goal.current} />
+						</b>
 						<span className="text-muted-foreground">
 							{" "}
-							/ {formatCompact(goal.goal)} {goal.unit}
+							/ <Num value={goal.goal} /> {goal.unit}
 						</span>
 					</p>
 				}
@@ -114,12 +111,12 @@ export function WeeklyGoal({
 				percent={percent}
 			/>
 
-			<p className="mt-4 inline-flex items-center gap-2 text-sm font-semibold">
+			<p className="mt-4 inline-flex items-center gap-2 font-semibold text-sm">
 				<UsersIcon
 					aria-hidden="true"
-					className="text-muted-foreground size-4"
+					className="size-4 text-muted-foreground"
 				/>
-				{formatWhole(goal.players)}{" "}
+				<Num value={goal.players} />{" "}
 				{goal.players === 1 ? "player helped" : "players helped"}
 			</p>
 

@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits, Num } from "@/components/core/num";
 import { BlockError } from "@/components/market/item-market/block-state";
 import type {
 	BuyOrder,
@@ -28,8 +29,8 @@ import {
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
-import type { OrdersView } from "./views";
-import { ORDER_VIEWS } from "./views";
+
+import { ORDER_VIEWS, type OrdersView } from "./views";
 
 const KEY = [...MARKET_KEY, "my-orders"] as const;
 
@@ -59,16 +60,16 @@ function HeldBand() {
 	return (
 		<section
 			aria-label="Credits held by your buy orders"
-			className="bg-brand/15 rounded-2xl px-4 py-4 sm:px-6"
+			className="rounded-2xl bg-brand/15 px-4 py-4 sm:px-6"
 		>
 			<p className="text-muted-foreground text-xs">Held by open buy orders</p>
 			{data ? (
 				<>
-					<p className="font-display flex items-center gap-2 text-4xl leading-none font-extrabold tabular-nums sm:text-5xl">
+					<p className="flex items-center gap-2 font-display font-extrabold text-4xl tabular-nums leading-none sm:text-5xl">
 						<Coin3D size={40} />
-						{formatCredits(data.held)}
+						<Credits cents={data.held} />
 					</p>
-					<p className="text-muted-foreground mt-1.5 text-sm">
+					<p className="mt-1.5 text-muted-foreground text-sm">
 						{data.open === 0
 							? "Nothing is held. Place a buy order on an item page to wait for your price."
 							: `${countLabel(data.open, "open order")} of ${formatNumber(data.limit)} allowed. These credits are out of your balance until an order fills, you cancel it or it expires.`}
@@ -97,14 +98,14 @@ function ItemCell({
 			<div className="min-w-0">
 				{item ? (
 					<Link
-						className="block truncate text-sm font-medium hover:underline"
+						className="block truncate font-medium text-sm hover:underline"
 						href={`/market/${item.id}` as Route}
 						prefetch={false}
 					>
 						{name}
 					</Link>
 				) : (
-					<p className="truncate text-sm font-medium">{name}</p>
+					<p className="truncate font-medium text-sm">{name}</p>
 				)}
 				<p className="text-muted-foreground text-xs">{note}</p>
 			</div>
@@ -155,14 +156,14 @@ function Rows({
 	}
 	if (isEmpty) {
 		return (
-			<p className="text-muted-foreground px-4 py-10 text-center text-sm">
+			<p className="px-4 py-10 text-center text-muted-foreground text-sm">
 				{empty}
 			</p>
 		);
 	}
 	return (
 		<>
-			<ul className="[&>li:nth-child(even)]:bg-muted/60 space-y-1 p-2">
+			<ul className="space-y-1 p-2 [&>li:nth-child(even)]:bg-muted/60">
 				{children}
 			</ul>
 			<div className="px-2 pb-2 empty:hidden">
@@ -191,7 +192,7 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 		<Rows
 			empty={
 				box === "open"
-					? "No open buy orders. Open an item on the Marketplace and place one to buy at your price."
+					? "No open buy orders. Open an item on the Market and place one to buy at your price."
 					: "No closed buy orders yet. Filled, cancelled and expired orders are kept here."
 			}
 			isEmpty={items.length === 0}
@@ -225,13 +226,13 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 							<dt className="text-muted-foreground text-xs">Price each</dt>
 							<dd className="inline-flex items-center gap-1 font-semibold">
 								<CreditsIcon className="size-3.5" />
-								{formatCredits(order.price)}
+								<Credits cents={order.price} />
 							</dd>
 						</div>
 						<div>
 							<dt className="text-muted-foreground text-xs">Bought</dt>
 							<dd>
-								{formatNumber(order.filled)} of {formatNumber(order.quantity)}
+								<Num value={order.filled} /> of <Num value={order.quantity} />
 							</dd>
 						</div>
 						<div>
@@ -240,9 +241,9 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 							</dt>
 							<dd className="inline-flex items-center gap-1 font-semibold">
 								<CreditsIcon className="size-3.5" />
-								{formatCredits(
-									order.status === "open" ? order.held : order.refunded
-								)}
+								<Credits
+									cents={order.status === "open" ? order.held : order.refunded}
+								/>
 							</dd>
 						</div>
 					</dl>
@@ -274,8 +275,8 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 		<Rows
 			empty={
 				side === "bought"
-					? "You have not bought anything on the Marketplace yet."
-					: "You have not sold anything on the Marketplace yet. List an item from your inventory to start."
+					? "You have not bought anything on the Market yet."
+					: "You have not sold anything on the Market yet. List an item from your inventory to start."
 			}
 			isEmpty={items.length === 0}
 			query={query}
@@ -299,7 +300,7 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 							}
 						/>
 						<p className="text-right text-sm tabular-nums">
-							<span className="text-muted-foreground block text-xs">
+							<span className="block text-muted-foreground text-xs">
 								{side === "bought" ? "You paid" : "You got"}
 							</span>
 							<span className="font-semibold">
@@ -308,9 +309,11 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 								) : (
 									<span className="inline-flex items-center gap-1">
 										<CreditsIcon className="size-3.5" />
-										{formatCredits(
-											side === "sold" ? sale.price - sale.fee : sale.price
-										)}
+										<Credits
+											cents={
+												side === "sold" ? sale.price - sale.fee : sale.price
+											}
+										/>
 									</span>
 								)}
 							</span>
@@ -347,7 +350,7 @@ export function MyMarketOrders({ view }: { view: OrdersView }) {
 			</nav>
 			<section
 				aria-label={ORDER_VIEWS.find((v) => v.value === view)?.label}
-				className="bg-card overflow-hidden rounded-2xl"
+				className="overflow-hidden rounded-2xl bg-card"
 			>
 				{view === "open" || view === "closed" ? (
 					<OrderRows box={view} key={view} />

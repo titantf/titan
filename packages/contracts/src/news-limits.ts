@@ -60,7 +60,7 @@ export const FEED_ACTIONS = [
  */
 export const NEWS_OWN_DOMAIN = "titan.tf";
 
-const TRAILING_DOT = /\.$/u;
+const TRAILING_DOT = /\.$/;
 
 /** True for the site's own host names ("titan.tf", "www.titan.tf", ...). */
 export function isOwnHost(host: string): boolean {

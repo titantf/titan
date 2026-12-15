@@ -2,12 +2,11 @@
 
 import type { MapMode, MapShot } from "@hype/contracts/maps";
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { ModeChip } from "./mode-chip";
 
-const HEX_COLOUR = /^#[0-9a-f]{6}$/iu;
+const HEX_COLOUR = /^#[0-9a-f]{6}$/i;
 
 /** The shot's average colour when it is a valid `#rrggbb`, else null. */
 export function safeTint(tint: string | null | undefined): string | null {
@@ -47,7 +46,7 @@ export function MapCover({
 	const tint = safeTint(picture?.tint);
 	return (
 		<div
-			className={cn("bg-muted relative overflow-hidden", className)}
+			className={cn("relative overflow-hidden bg-muted", className)}
 			style={tint ? { backgroundColor: tint } : undefined}
 		>
 			{picture ? (
@@ -77,7 +76,7 @@ export function MapCover({
 			) : null}
 			{!picture && fallbackTitle ? (
 				<div className="absolute inset-0 flex items-center justify-center p-4">
-					<span className="font-display text-foreground/55 line-clamp-2 text-center text-xl leading-none font-extrabold text-balance uppercase sm:text-2xl">
+					<span className="line-clamp-2 text-balance text-center font-display font-extrabold text-foreground/55 text-xl uppercase leading-none sm:text-2xl">
 						{title}
 					</span>
 				</div>

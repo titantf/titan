@@ -5,10 +5,10 @@
 // (admin), creating needs POST /items and the submission draft (root).
 // item-pages.test.ts holds the pages, the nav entry and the routes to this.
 import type { Role } from "@hype/auth/role-rank";
-import type { StaffItemFieldKey } from "@hype/contracts/staff-item-registry";
 import {
 	canEditStaffItemField,
 	STAFF_ITEM_FIELDS,
+	type StaffItemFieldKey,
 } from "@hype/contracts/staff-item-registry";
 import type { Route } from "next";
 
@@ -23,7 +23,7 @@ export type ItemPage = keyof typeof ITEM_PAGE_ROLES;
 export const ITEMS_HREF = "/admin/items" as Route;
 export const NEW_ITEM_HREF = "/admin/items/new" as Route;
 
-const OBJECT_ID = /^[a-f0-9]{24}$/iu;
+const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
 /** An item or submission id as the API takes it (24 hex digits). */
 export const isObjectId = (value: unknown): value is string =>

@@ -4,7 +4,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { MessageCircleIcon } from "lucide-react";
 import type { ReactNode } from "react";
-
+import { Num } from "@/components/core/num";
 import { LikeButton } from "./like-button";
 import type { FeedPost } from "./types";
 
@@ -40,7 +40,7 @@ export function PostActions({
 }) {
 	return (
 		<div
-			className={cn("text-muted-foreground flex items-center gap-1", className)}
+			className={cn("flex items-center gap-1 text-muted-foreground", className)}
 			data-post-actions=""
 		>
 			<LikeButton
@@ -55,10 +55,13 @@ export function PostActions({
 				size="xs"
 				variant="ghost"
 			>
-				<MessageCircleIcon />
+				{/* Drawn to match the heart: same height and 1.5px line. */}
+				<MessageCircleIcon className="size-3.5" strokeWidth={2.5} />
 				<span data-quiet-word="">reply</span>
 				{commentCount > 0 ? (
-					<span className="tabular-nums">{commentCount}</span>
+					<span className="tabular-nums">
+						<Num value={commentCount} />
+					</span>
 				) : null}
 			</Button>
 			{children}

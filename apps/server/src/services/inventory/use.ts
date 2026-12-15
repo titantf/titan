@@ -1,32 +1,38 @@
-// use_item.php: backpack expanders, refunds, the mystery bundle, gift cards,
+// use_item.php: Shelf Expanders (once backpack expanders), refunds, the mystery bundle, gift cards,
 // the Titan+ gift and EXP packs. Each handler consumes the row in the caller's
 // transaction; the definition is unequipped when the last copy is used.
 import type { FoundSurface } from "@hype/contracts/found";
 import type { UseResult } from "@hype/contracts/inventory";
+import {
+	SHELF_EXPANDER_FUNCTION,
+	SHELF_RULES,
+	shelvesFromSlots,
+} from "@hype/contracts/market-limits";
 import { ProfileModel, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 import { isCheatCodeFunction } from "@hype/game-contract";
 
 import { recordXpDay } from "../core/xp-day";
+import { recordXpEntry } from "../core/xp-ledger";
 import { addSeasonXp } from "../progression/seasons/xp";
-import {
-	BACKPACK_EXPANDER_SLOTS,
-	BACKPACK_MAX_SLOTS,
-	MYSTERY_BUNDLE,
-	PLUS_GIFT_MS,
-	REFUND_CREDITS,
-} from "./catalog";
+import { MYSTERY_BUNDLE, PLUS_GIFT_MS, REFUND_CREDITS } from "./catalog";
 import { InventoryError } from "./errors";
-import type { FoundRef } from "./found";
-import { itemRefs, recordUnboxed } from "./found";
+import { type FoundRef, itemRefs, recordUnboxed } from "./found";
 import type { CauseServer, ItemEnd } from "./item-history";
-import type { ClientSession, Id, Owner, StoreItemDoc } from "./items";
-import { consume, grantItems, loadOwned } from "./items";
+import {
+	type ClientSession,
+	consume,
+	grantItems,
+	type Id,
+	loadOwned,
+	type Owner,
+	type StoreItemDoc,
+} from "./items";
 import { pruneLoadout } from "./loadout";
 
-const GIFT_RE = /^Item_Gift(?<amount>\d+)$/u;
-const EXP_RE = /Item_EXPPack(?<amount>\d+)/u;
+const GIFT_RE = /^Item_Gift(\d+)$/u;
+const EXP_RE = /Item_EXPPack(\d+)/u;
 
 const notUsable = () =>
 	new InventoryError(400, "NOT_USABLE", "This item cannot be used.");
@@ -52,33 +58,44 @@ interface UseContext {
 /** A used item ends: written to the item history by `consume`. */
 const APPLIED: ItemEnd = { event: "used", via: "applied" };
 
-/** Item_BackpackExpander: Epic +100 / Legendary +200 slots, capped at 30,000 (not consumed when over). */
-async function applyBackpackExpander({
+/**
+ * Item_BackpackExpander, the Shelf Expander: Epic +1 / Legendary +2 market
+ * shelves, kept as +100 / +200 `Profile.maxSlots` (see `shelvesFromSlots`).
+ * Refused, and not consumed, when it would take the stall past the cap.
+ */
+async function applyShelfExpander({
 	inventoryId,
 	item,
 	owner,
 	session,
 }: UseContext): Promise<UseResult> {
-	const add = BACKPACK_EXPANDER_SLOTS[item.quality ?? ""];
+	const add = SHELF_RULES.perExpander[item.quality ?? ""];
 	if (!add) {
 		throw notUsable();
 	}
+	const { base, cap, slotsPerShelf } = SHELF_RULES;
+	// shelvesFromSlots(maxSlots) + add <= cap, as one conditional write.
+	const below = (cap - base - add + 1) * slotsPerShelf;
 	const profile = await ProfileModel.findOneAndUpdate(
-		{ maxSlots: { $lte: BACKPACK_MAX_SLOTS - add }, userId: owner.userId },
-		{ $inc: { maxSlots: add } },
+		{
+			$or: [{ maxSlots: { $lt: below } }, { maxSlots: null }],
+			userId: owner.userId,
+		},
+		{ $inc: { maxSlots: add * slotsPerShelf } },
 		{ projection: { maxSlots: 1 }, returnDocument: "after", session }
 	).lean();
 	if (!profile) {
 		throw new InventoryError(
 			400,
-			"BACKPACK_LIMIT",
-			"You cannot use this item as it will exceed the maximum backpack slot limit of 30,000 upon using. The item was not consumed."
+			"SHELF_LIMIT",
+			`Your market stall cannot go past ${cap} shelves. The Shelf Expander was not used and is still in your inventory.`
 		);
 	}
 	await consume(owner, inventoryId, session, APPLIED);
+	const total = shelvesFromSlots(profile.maxSlots);
 	return {
 		consumed: true,
-		message: `Your backpack now has ${profile.maxSlots.toLocaleString("en-US")} slots.`,
+		message: `Your market stall now has ${total} shelves.`,
 	};
 }
 
@@ -163,8 +180,8 @@ async function applyPlusGift({
 		consumed: true,
 		message:
 			current > now
-				? "Your Titan Plus subscription was successfully extended by 1 month."
-				: "Welcome to Titan Plus!",
+				? "Your Titan+ subscription was successfully extended by 1 month."
+				: "Welcome to Titan+!",
 	};
 }
 
@@ -192,12 +209,25 @@ async function applyExpPack(ctx: UseContext): Promise<UseResult> {
 	if (!(Number.isSafeInteger(exp) && exp > 0)) {
 		throw notUsable();
 	}
-	await consume(ctx.owner, ctx.inventoryId, ctx.session, APPLIED);
-	await ProfileModel.updateOne(
+	const used = await consume(ctx.owner, ctx.inventoryId, ctx.session, APPLIED);
+	const after = await ProfileModel.findOneAndUpdate(
 		{ userId: ctx.owner.userId },
 		{ $inc: { score: exp } },
-		{ session: ctx.session }
-	);
+		{ projection: { score: 1 }, returnDocument: "after", session: ctx.session }
+	).lean<{ score: number }>();
+	if (after) {
+		await recordXpEntry(
+			ctx.owner.userId,
+			exp,
+			after.score,
+			{
+				meta: { itemId: String(ctx.item._id), serial: used.serial ?? null },
+				reason: "inventory.use.exppack",
+				ref: { id: String(ctx.inventoryId), type: "InventoryItem" },
+			},
+			ctx.session
+		);
+	}
 	await recordXpDay(ctx.owner.steamId, exp, ctx.session);
 	await addSeasonXp({
 		now: new Date(),
@@ -215,8 +245,8 @@ async function applyExpPack(ctx: UseContext): Promise<UseResult> {
 function applyHandler(
 	fn: string
 ): ((ctx: UseContext) => Promise<UseResult>) | null {
-	if (fn === "Item_BackpackExpander") {
-		return applyBackpackExpander;
+	if (fn === SHELF_EXPANDER_FUNCTION) {
+		return applyShelfExpander;
 	}
 	if (fn === "Item_Refund") {
 		return applyRefund;
@@ -234,7 +264,7 @@ function applyHandler(
 }
 
 /**
- * use_item.php: expanders, refunds, mystery bundle, gift cards, Titan+ gift,
+ * use_item.php: Shelf Expanders, refunds, mystery bundle, gift cards, Titan+ gift,
  * EXP packs. Cheat codes switch on an in-game effect, so the website refuses
  * them without consuming the unit (the game uses them through `store.use`).
  */

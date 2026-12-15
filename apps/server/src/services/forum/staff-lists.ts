@@ -1,6 +1,7 @@
 // Staff console lists of the forum: threads and replies of all players,
 // removed ones too, and one thread with its text for review. Every row says
 // what the viewer (`actor`) may do with it.
+
 import type {
 	StaffPersonRef,
 	StaffReplyPage,
@@ -12,32 +13,32 @@ import type {
 	StaffThreadSort,
 	StaffThreadStateFilter,
 } from "@hype/contracts/staff-content";
-import type { ForumComment } from "@hype/db";
 import {
 	FORUM_DELETED,
 	ForumCategoryModel,
+	type ForumComment,
 	ForumCommentModel,
 	ForumThreadModel,
 } from "@hype/db";
+import { isoOrNull } from "@hype/db/lib/created-at";
 import { pageResult } from "@hype/db/lib/pagination";
 import { escapeRegex } from "@hype/db/lib/text";
-import type { StaffModerator, StateFilter } from "../staff-content/shared";
+
 import {
 	deletedFilter,
-	iso,
 	loadPeople,
 	messageSearch,
 	removalFields,
 	resolveAuthorFilter,
 	STAFF_QUERY_MAX_MS,
+	type StaffModerator,
+	type StateFilter,
 	toAuthor,
 } from "../staff-content/shared";
 import { commentNotFound, threadNotFound } from "./errors";
-import type { ObjectId } from "./mongo";
-import { Types } from "./mongo";
+import { type ObjectId, Types } from "./mongo";
 import { threadHref } from "./notify";
-import type { CategoryDoc, ThreadDoc } from "./shared";
-import { findThread } from "./shared";
+import { type CategoryDoc, findThread, type ThreadDoc } from "./shared";
 
 type Filter = Record<string, unknown>;
 export type ReplyDoc = ForumComment & { _id: ObjectId };
@@ -212,7 +213,7 @@ export async function getStaffThread(
 	}
 	return {
 		...row,
-		editedAt: iso(thread.editedAt),
+		editedAt: isoOrNull(thread.editedAt),
 		hasPoll: Boolean(thread.pollId),
 		message: thread.message ?? "",
 		reactionCount: thread.reactionCount ?? 0,

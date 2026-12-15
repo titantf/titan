@@ -8,7 +8,15 @@ import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { GemsIcon } from "@/components/core/currency-icon";
+import { Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
+import { AuthorAvatar } from "@/components/social/author";
+import { StreakChip, StreakFire } from "@/components/streaks/streak-fire";
+import {
+	streakIntensity,
+	streakLabel,
+} from "@/components/streaks/streak-tiers";
+import type { StreakAuthor } from "@/components/streaks/streak-tiers-dialog";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -93,7 +101,7 @@ function TaskRow({
 				)}
 			</span>
 			<div className="min-w-0 flex-1">
-				<p className="text-sm font-medium">{title}</p>
+				<p className="font-medium text-sm">{title}</p>
 				<p className="text-muted-foreground text-xs">{status}</p>
 			</div>
 			{task.gems === null ? (
@@ -101,7 +109,7 @@ function TaskRow({
 			) : (
 				<Badge className="font-mono" variant="outline">
 					<GemsIcon aria-hidden="true" />
-					{task.gems}
+					<Num value={task.gems} />
 					<span className="sr-only">gems</span>
 				</Badge>
 			)}
@@ -133,8 +141,56 @@ function TaskRow({
 	);
 }
 
+/** The viewer's play streak (from game hours), loaded with the page. */
+export interface PlayStreak {
+	author: StreakAuthor;
+	days: number;
+	steamId: string;
+}
+
+/**
+ * Days played in a row on titan.tf servers: the avatar with its fire, the
+ * count, and the chip that opens the streak tiers (also at 0 days).
+ */
+function PlayStreakRow({ streak }: { streak: PlayStreak }) {
+	return (
+		<div
+			className={cn(
+				"flex items-center gap-3 px-3 py-3",
+				// Room above the avatar for its fire.
+				streakIntensity(streak.days) !== "none" && "pt-8"
+			)}
+		>
+			<StreakFire days={streak.days}>
+				<AuthorAvatar author={streak.author} className="size-10" />
+			</StreakFire>
+			<div className="min-w-0 flex-1">
+				<p className="font-medium text-sm">
+					{streak.days > 0 ? streakLabel(streak.days) : "No streak yet"}
+				</p>
+				<p className="text-muted-foreground text-xs">
+					<Link
+						className="underline-offset-2 hover:underline"
+						href={`/u/${streak.steamId}` as Route}
+					>
+						See your year of play
+					</Link>
+				</p>
+			</div>
+			<StreakChip author={streak.author} days={streak.days} />
+		</div>
+	);
+}
+
 /** Daily tasks of the signed-in user (the page gates sign-in on the server). */
-export function Dailies({ initial }: { initial: DailiesState }) {
+export function Dailies({
+	initial,
+	playStreak,
+}: {
+	initial: DailiesState;
+	/** Null when the year of play could not be loaded: the card is left out. */
+	playStreak?: PlayStreak | null;
+}) {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const { data } = useQuery({
@@ -192,9 +248,17 @@ export function Dailies({ initial }: { initial: DailiesState }) {
 				</Section>
 			</div>
 			<div className="space-y-4">
+				{playStreak ? (
+					<Section
+						description="Play on titan.tf servers on days in a row and the fire behind your avatar grows. Tap the flame for the tiers."
+						title="Play streak"
+					>
+						<PlayStreakRow streak={playStreak} />
+					</Section>
+				) : null}
 				<Section
 					description={`Post once a day to climb the ${data.streak.maxDay}-day streak (Day N pays N×10 gems).`}
-					title="Activity streak"
+					title="Posting streak"
 				>
 					<StreakPearls state={data} />
 				</Section>

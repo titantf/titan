@@ -1,17 +1,20 @@
 import { DOCS_URL } from "@/components/core/docs-link";
 
 /**
- * Pages that are not a product area: account, help, titan itself and legal.
- * They have no row in the rail. Signed in they are submenus of the account
- * menu (sections of the account sheet on a phone), signed out the same
- * submenus open from "Help and more" at the foot of the rail and the drawer
+ * Every page without a row of its own in the rail (config/nav.ts keeps Chat,
+ * Forum, Events, Leaderboards, Maps, Shop, Inventory, Arcade, Workshop, Trade,
+ * Titan+, Contracts, Battle Passes and Studio there, each with its pages
+ * under it): account, the rest of the community, stats, the market, help,
+ * titan itself and legal. Signed in they are submenus of the account menu
+ * (sections of the account sheet on a phone), signed out the same submenus
+ * open from "Explore" at the foot of the rail and the drawer
  * (account-links.tsx, which resolves them through site-links.ts). Each list
  * is catalog hrefs of `navGroups`, so titles and visibility rules stay in one
  * place and the command palette still finds them.
  */
 export const ACCOUNT_MENU_HREFS: {
 	hrefs: readonly string[];
-	id: "account" | "help" | "titan" | "legal";
+	id: "account" | "community" | "compete" | "shop" | "help" | "titan" | "legal";
 	title: string;
 }[] = [
 	{
@@ -32,6 +35,28 @@ export const ACCOUNT_MENU_HREFS: {
 	},
 	{
 		hrefs: [
+			"/activity",
+			"/updates",
+			"/return-of-the-legends",
+			"/profiles",
+			"/servers/parties",
+			"/emotes",
+		],
+		id: "community",
+		title: "Community",
+	},
+	{
+		hrefs: ["/challenges", "/challenges/law-modules", "/stats", "/worldmap"],
+		id: "compete",
+		title: "Stats and world map",
+	},
+	{
+		hrefs: ["/market", "/drops"],
+		id: "shop",
+		title: "Market",
+	},
+	{
+		hrefs: [
 			"/help",
 			"/commands",
 			DOCS_URL,
@@ -45,9 +70,16 @@ export const ACCOUNT_MENU_HREFS: {
 	{
 		// We are Titan and History (the gallery) join this list once their
 		// production route lands; no link before then.
-		hrefs: ["/downloads", "/startups", "/sponsorship", "/apply", "/brand"],
+		hrefs: [
+			"/downloads",
+			"/hud",
+			"/startups",
+			"/sponsorship",
+			"/apply",
+			"/brand",
+		],
 		id: "titan",
-		title: "More from titan",
+		title: "More from Titan",
 	},
 	{
 		hrefs: ["/rules", "/terms", "/privacy", "/formatting"],

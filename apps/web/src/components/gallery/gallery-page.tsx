@@ -2,7 +2,7 @@
 
 import type { Route } from "next";
 
-import { formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
 
 import type { GalleryTab } from "./gallery-hero";
 import { GalleryView } from "./gallery-view";
@@ -59,14 +59,14 @@ export function GalleryPage({
 				set.id === "weare" ? (
 					<>
 						<p>
-							{formatNumber(set.total)} screenshots and artwork from our
+							<Num value={set.total} /> screenshots and artwork from our
 							community{span ? `, ${span}` : ""}. This is why we are Titan.
 						</p>
 						{submitHref ? (
 							<p>
 								Want yours on the wall?{" "}
 								<a
-									className="text-brand-text font-medium underline-offset-4 hover:underline"
+									className="font-medium text-brand-text underline-offset-4 hover:underline"
 									href={submitHref}
 									rel="noopener"
 									target="_blank"
@@ -78,7 +78,7 @@ export function GalleryPage({
 					</>
 				) : (
 					<p>
-						{formatNumber(set.total)} screenshots from the making of Titan: old
+						<Num value={set.total} /> screenshots from the making of Titan: old
 						versions of the site, the shop, the servers. The dates are when each
 						picture was added, not when it was taken.
 					</p>

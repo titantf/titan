@@ -8,12 +8,14 @@ import {
 } from "@hype/db";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { z } from "zod";
-import type { AppContext } from "../../lib/http";
-import { currentUser, objectId } from "../../lib/http";
+
+import { type AppContext, currentUser, objectId } from "../../lib/http";
 import { cleanText } from "../../lib/sanitize";
 import type { Actor } from "../../services/workshop/common";
-import type { WorkshopSort } from "../../services/workshop/submission-rules";
-import { SORTS } from "../../services/workshop/submission-rules";
+import {
+	SORTS,
+	type WorkshopSort,
+} from "../../services/workshop/submission-rules";
 import { designerBody } from "./designer-schemas";
 
 /* --------------------------------- actors --------------------------------- */
@@ -38,9 +40,9 @@ export const text = (max: number) =>
 		.max(max * 2)
 		.transform((s) => cleanText(s, max));
 
-const HEX_COLOR = /^#?[0-9a-f]{6}$/iu;
-const LEADING_HASH = /^#/u;
-const HTTP_PROTOCOL = /^https?$/u;
+const HEX_COLOR = /^#?[0-9a-f]{6}$/i;
+const LEADING_HASH = /^#/;
+const HTTP_PROTOCOL = /^https?$/;
 
 /** '' or an http(s) URL (blocks javascript:/data: links — legacy stored XSS). */
 const httpUrl = z.union([

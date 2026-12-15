@@ -7,8 +7,7 @@
 import { ENV } from "../env.server";
 import { runRetention } from "../services/retention/sweep";
 import { parseRetentionMode } from "../services/retention/switch";
-import type { Job } from "./types";
-import { defineJob } from "./types";
+import { defineJob, type Job } from "./types";
 
 export const retentionSweep = defineJob({
 	name: "retention-sweep",
@@ -19,7 +18,7 @@ export const retentionSweep = defineJob({
 			signal: ctx.signal,
 		}),
 	schedule: "41 3 * * *",
-	// Eight rules at up to 100 batches each, with a pause between batches.
+	// Four rules at up to 100 batches each, with a pause between batches.
 	timeoutMs: 60 * 60_000,
 });
 

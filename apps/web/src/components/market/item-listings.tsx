@@ -1,7 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 
 import { useMe } from "@/hooks/use-me";
 import { useRefocusOnChange } from "@/hooks/use-refocus";
@@ -9,6 +8,7 @@ import { api } from "@/lib/api-client";
 
 import { MarketItemView } from "./item-market/market-item-view";
 import type {
+	Block,
 	ItemMarketInitial,
 	TradeForListingResult,
 } from "./item-market/types";
@@ -18,6 +18,7 @@ import type {
 	CursorPage,
 	ItemListings as ItemListingsPage,
 	Listing,
+	MarketItem,
 } from "./types";
 import { LoadMore, useCursorList } from "./use-cursor-list";
 import { MARKET_KEY, useMarketAction } from "./use-market-action";
@@ -25,21 +26,29 @@ import { MARKET_KEY, useMarketAction } from "./use-market-action";
 /**
  * market.php?id=: one item of the Marketplace. This is the data side
  * (listings, sales history, buy orders, the viewer's own state and every
- * action); `MarketItemView` draws it.
+ * action); `MarketItemView` draws it. Like every other block, the listings
+ * can fail alone: without `initial` they are read here, and a failed read
+ * shows in the For sale panel with Retry.
  */
 export function ItemListings({
+	item,
 	initial,
 	market: initialMarket = {},
 	extra,
 }: {
-	initial: ItemListingsPage;
+	item: MarketItem;
+	/** The first page of listings as the server page read it (absent: failed). */
+	initial?: ItemListingsPage;
 	/** Summary, chart, sales and buy orders as the server page loaded them. */
 	market?: ItemMarketInitial;
 	extra?: ReactNode;
 }) {
-	const { item } = initial;
 	const { data: me } = useMe();
-	const { items: listings, query } = useCursorList<Listing, ItemListingsPage>({
+	const {
+		first,
+		items: listings,
+		query,
+	} = useCursorList<Listing, ItemListingsPage>({
 		initial,
 		path: `/api/market/listings/item/${item.id}`,
 		queryKey: [...MARKET_KEY, "item", item.id],
@@ -74,6 +83,13 @@ export function ItemListings({
 		},
 		{ success: (d) => `Traded. ${d.label} is in your inventory.` }
 	);
+	const listingsBlock: Block<Listing[]> = {
+		data: first === undefined ? undefined : listings,
+		error: query.error,
+		retry: () => {
+			query.refetch();
+		},
+	};
 	// The bought listing (and its Buy button) leaves the list: focus the next
 	// listing's Buy button, or the list, instead of <body>.
 	const listRef = useRef<HTMLUListElement>(null);
@@ -85,11 +101,15 @@ export function ItemListings({
 	return (
 		<MarketItemView
 			buyPending={buy.isPending}
-			count={`${listings.length}${query.hasNextPage ? "+" : ""}`}
+			count={
+				first === undefined
+					? null
+					: `${listings.length}${query.hasNextPage ? "+" : ""}`
+			}
 			extra={extra}
 			item={item}
 			listFooter={<LoadMore query={query} />}
-			listings={listings}
+			listings={listingsBlock}
 			listRef={listRef}
 			market={{
 				book: market.book,

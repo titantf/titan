@@ -45,9 +45,10 @@ export function BanAppealForm({
 	if (sent && sent.statusLabel !== "Closed") {
 		return (
 			<p className="rounded-md border px-3 py-2 text-sm" role="status">
-				Appeal #{sent.number} is {sent.statusLabel.toLowerCase()}. Staff will
-				review it; once the ban is lifted you can read their reply under
-				Tickets.
+				Appeal #{sent.number} is {sent.statusLabel.toLowerCase()}. Staff vote on
+				it, and the staff member who banned you can't vote. The result is posted
+				on your ticket and emailed to you; once the ban is lifted you can read
+				it under Tickets.
 			</p>
 		);
 	}
@@ -80,6 +81,10 @@ export function BanAppealForm({
 				{...form.invalid("ban-appeal")}
 			/>
 			{form.error("ban-appeal")}
+			<p className="text-muted-foreground text-xs">
+				A staff vote decides every appeal. The staff member who banned you can't
+				vote on it.
+			</p>
 			<Button disabled={mutation.isPending} size="sm" type="submit">
 				{mutation.isPending ? "Sending…" : "Send appeal"}
 			</Button>

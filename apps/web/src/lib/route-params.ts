@@ -1,4 +1,4 @@
-const POSITIVE_INT_RE = /^[1-9]\d{0,9}$/u;
+const POSITIVE_INT_RE = /^[1-9]\d{0,9}$/;
 
 /**
  * A `[number]` route segment as a positive integer, or null. Strict, unlike

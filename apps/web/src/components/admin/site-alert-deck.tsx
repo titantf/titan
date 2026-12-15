@@ -4,23 +4,32 @@ import type { SiteAlert } from "@hype/contracts/admin";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { MegaphoneIcon, XIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { StepPlayer } from "@/components/core/step-player/step-player";
-import type { Carousel } from "@/components/core/step-player/use-carousel";
+import {
+	type Carousel,
+	useCarousel,
+} from "@/components/core/step-player/use-carousel";
+import { focusMainContent } from "@/lib/a11y";
 import { RenownPromoCard } from "./renown-promo-card";
 import {
 	SITE_ALERT_COLOR_CLASSES,
 	SITE_ALERT_INK_CLASSES,
 } from "./site-alert-colors";
-import type { Announcement } from "./site-announcements";
-import { announcementKey, announcementTitle } from "./site-announcements";
+import {
+	type Announcement,
+	announcementKey,
+	announcementTitle,
+	dismissAnnouncement,
+	GLOBAL_KEYS,
+	HOME_KEYS,
+	useSiteAlerts,
+} from "./site-announcements";
 
 /*
  * The announcement cards and their carousel: the right column's rail
- * (site-alert-rail.tsx) and the corner card of site-alert-float.tsx load it
- * when they have something to show; the admin editor's live preview
- * (SiteAlertCard) imports it.
+ * (SiteAlertRail), the corner card of site-alert-float.tsx (loaded when it opens)
+ * and the admin editor's live preview (SiteAlertCard).
  */
 
 const hasVideo = (alert: SiteAlert) =>
@@ -68,7 +77,7 @@ function VideoEmbed({
 	);
 }
 
-const LINK_ONLY_PARAGRAPH = /<p>(?<link>\s*<a\s[^>]*>[^<]+<\/a>\s*)<\/p>/gu;
+const LINK_ONLY_PARAGRAPH = /<p>(\s*<a\s[^>]*>[^<]+<\/a>\s*)<\/p>/g;
 
 /**
  * A link on a line of its own in the message becomes the card's button: the
@@ -140,11 +149,11 @@ export function SiteAlertCard({
 				className="p-4"
 				data-slot={resting ? undefined : "site-alert-content"}
 			>
-				<p className="flex items-center gap-1.5 pr-8 text-[11px] font-bold tracking-[0.14em] uppercase">
+				<p className="flex items-center gap-1.5 pr-8 font-bold text-[11px] uppercase tracking-[0.14em]">
 					<MegaphoneIcon aria-hidden="true" className="size-3.5 shrink-0" />
 					Announcement
 				</p>
-				<h2 className="font-display mt-2.5 text-[22px] leading-none font-extrabold [overflow-wrap:anywhere] uppercase">
+				<h2 className="mt-2.5 font-display font-extrabold text-[22px] uppercase leading-none [overflow-wrap:anywhere]">
 					{alert.title}
 				</h2>
 				<div
@@ -260,6 +269,42 @@ export function AnnouncementDeck({
 					steps={alerts.length}
 				/>
 			) : null}
+		</div>
+	);
+}
+
+/**
+ * Announcements at the top of a page's right column: one card, a carousel when
+ * more than one is up (site-wide, home, the Renown card). While the column is on
+ * screen (from `xl`) the floating corner card stays away: the shell hides it
+ * on `data-announcement-rail`.
+ */
+export function SiteAlertRail({
+	home = false,
+	className,
+}: {
+	/** Also show the home page's own announcement. */
+	home?: boolean;
+	className?: string;
+}) {
+	const alerts = useSiteAlerts(home ? HOME_KEYS : GLOBAL_KEYS);
+	const deck = useCarousel(alerts.length);
+	if (alerts.length === 0) {
+		return null;
+	}
+	return (
+		<div className={className} data-announcement-rail>
+			<AnnouncementDeck
+				alerts={alerts}
+				deck={deck}
+				onDismiss={(item) => {
+					dismissAnnouncement(item);
+					deck.setStep(0);
+					// The Dismiss button unmounts with the card: hand focus to the
+					// page content instead of letting it fall back to <body>.
+					focusMainContent();
+				}}
+			/>
 		</div>
 	);
 }

@@ -1,3 +1,5 @@
+import type { z } from "zod";
+
 import type { RenderedEmail } from "../types";
 import type { EmailContext } from "./layout";
 
@@ -23,4 +25,17 @@ export class EmailDataError extends Error {
 		this.issues = issues;
 		this.kind = kind;
 	}
+}
+
+/** Data in the shape `schema` wants, or EmailDataError naming the kind. */
+export function parseData<T extends z.ZodType>(
+	kind: string,
+	schema: T,
+	data: unknown
+): z.infer<T> {
+	const result = schema.safeParse(data);
+	if (!result.success) {
+		throw new EmailDataError(kind, result.error.issues);
+	}
+	return result.data;
 }

@@ -9,9 +9,9 @@ import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { Num } from "@/components/core/num";
 import { SkeletonOf } from "@/components/site/skullet";
 import { api, errorMessage } from "@/lib/api-client";
-import { formatNumber } from "@/lib/format";
 
 import {
 	DetailSheet,
@@ -25,9 +25,14 @@ import { Person } from "../kit/person";
 import { StaffTime } from "../kit/staff-time";
 import { RolePill } from "../kit/status-pill";
 import { FORUM_KEY, FORUM_STAFF_API, noActionReason } from "./forum-shared";
-import type { ThreadAction } from "./thread-action";
-import { ACTION_LABEL, ThreadActionIcon, threadActions } from "./thread-action";
-import { CategoryChips, ThreadPills } from "./thread-row";
+import {
+	ACTION_LABEL,
+	CategoryChips,
+	type ThreadAction,
+	ThreadActionIcon,
+	ThreadPills,
+	threadActions,
+} from "./thread-row";
 
 /** Layout only, never shown: a thread's text of a few lines. */
 const SAMPLE_MESSAGE = {
@@ -58,7 +63,7 @@ function Message({
 		);
 	}
 	return (
-		<div className="bg-tint space-y-2 rounded-lg p-3">
+		<div className="space-y-2 rounded-lg bg-tint p-3">
 			<p className="font-medium">Could not load the text</p>
 			<p className="text-muted-foreground">
 				{errorMessage(error, "Check your connection and try again.")}
@@ -116,15 +121,19 @@ function Facts({
 				</Fact>
 			) : null}
 			<Fact label="Replies">
-				<span className="tabular-nums">{formatNumber(row.commentCount)}</span>
+				<span className="tabular-nums">
+					<Num value={row.commentCount} />
+				</span>
 			</Fact>
 			<Fact label="Views">
-				<span className="tabular-nums">{formatNumber(row.viewCount)}</span>
+				<span className="tabular-nums">
+					<Num value={row.viewCount} />
+				</span>
 			</Fact>
 			{detail ? (
 				<Fact label="Reactions">
 					<span className="tabular-nums">
-						{formatNumber(detail.reactionCount)}
+						<Num value={detail.reactionCount} />
 					</span>
 				</Fact>
 			) : null}
@@ -194,10 +203,10 @@ export function ThreadSheet({
 				<>
 					<ThreadPills row={shown} withReason={false} />
 					{removal ? (
-						<div className="bg-tint rounded-lg p-3">
+						<div className="rounded-lg bg-tint p-3">
 							<p className="font-medium tabular-nums">{removal}</p>
 							{shown.state === "removedByStaff" ? (
-								<p className="text-muted-foreground mt-1 break-words whitespace-pre-wrap">
+								<p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">
 									Reason: {shown.removalReason ?? "None given"}
 								</p>
 							) : null}
@@ -213,7 +222,7 @@ export function ThreadSheet({
 					<div className="flex flex-wrap gap-x-5 gap-y-2">
 						<SiteLink href={shown.href} />
 						<Link
-							className="text-brand-text font-medium underline-offset-4 hover:underline"
+							className="font-medium text-brand-text underline-offset-4 hover:underline"
 							href={
 								`/admin/forum?view=replies&state=all&thread=${shown.id}` as Route
 							}

@@ -509,7 +509,7 @@ native void TitanAPI_FlushCounters(int client = 0, bool urgent = false);     // 
 // ---- generic reads (GET relative to base_url, auth added; optional SQLite cache) ----
 // query values are percent-encoded by titan-api (HTTPRequest.AppendQueryParam); never build "?a=b" yourself.
 native void TitanAPI_Get(const char[] path, StringMap query, TitanHttpCallback callback, any data = 0,
-                         int cacheSeconds = 0, int waitSeconds = 0, int freshSeconds = 0); // wait > 0: long-poll (timeout wait + 10 s); fresh > 0: a cached 200 that young answers locally
+                         int cacheSeconds = 0, int waitSeconds = 0);           // waitSeconds > 0: long-poll, timeout = wait + 10 s
 // ---- remote text ----------------------------------------------------------------
 // Strips {color} tags and control bytes from text that came from the website (chat, news,
 // welcome, sponsor). Print it only as an argument ("%s"), never as a format string.
@@ -1079,11 +1079,11 @@ down. On a first boot with an empty `kv` and the API down, `titan-api` loads
 
 ### 7.4 Other reads
 
-Domain `GET` endpoints cover leaderboards, inventory pages, catalogs, offers and so on (see §13). They are called with `TitanAPI_Get(path, query, cb, data, cacheSeconds, waitSeconds, freshSeconds)`.
-Query values are percent-encoded by `titan-api` (player-typed `?q=` search text included). When `cacheSeconds > 0` the body is stored in `kv` under `get:<path>?<sorted query>` and
-served while degraded; `get:*` rows are purged after 24 h or beyond 2 000 rows. A key that would not fit 512 bytes is never cached. When `freshSeconds > 0` a stored 200 younger
-than that answers without a request (local first: the API is a ~0.4-1 s round trip from Asia); only server-wide reads use it. The callback never runs inside the call: local and
-offline answers arrive on the next frame, so a caller that pages from its callback cannot recurse.
+Domain `GET` endpoints cover leaderboards, inventory pages, catalogs, offers and so on (see
+§13). They are called with `TitanAPI_Get(path, query, cb, data, cacheSeconds, waitSeconds)`.
+Query values are percent-encoded by `titan-api` (player-typed `?q=` search text included).
+When `cacheSeconds > 0` the body is stored in `kv` under `get:<path>?<sorted query>` and
+served while degraded; `get:*` rows are purged after 24 h or beyond 2 000 rows.
 
 ### 7.5 Degraded mode
 
@@ -1140,7 +1140,7 @@ match literally; this was verified. The slash aliases exist for clients that per
 
 - Per-server Bearer token, sha256-stored, rotated from the admin registry. The middleware
   in `routes/game/auth.ts` reuses `serverFromToken`, so a disabled server is rejected.
-  A server with `suspendedAt` set (§9.2) gets 403 `SUSPENDED`.
+  A server with `suspendedAt` set (§9.2) gets 403 `SUSPENDED`, except ban-only snapshot lookups (`GET /players/:steamId64/snapshot?sections=bans`) from servers allowed private reads (`official`, `dev`).
 - **Rotation grace.** `rotateServerToken` (servers package, additive foundation change) moves
   the current hash to `previousApiKeyHash` with `previousKeyExpiresAt = now + 15 min`
   (configurable); `serverFromToken` accepts either until then. In-flight batches and the
@@ -1195,12 +1195,11 @@ is on that server. The server therefore bounds what each token can do.
   | `sso` | `POST /players/:id/motd-token`, `items.tradeLink` | ✓ | – | – |
   | `debug` | `debug.echo` | – | – | ✓ |
 
-  A type outside the server's capabilities is `rejected FORBIDDEN_TYPE`; an endpoint outside
-  them returns 403.
+  A type outside the server's capabilities is `rejected FORBIDDEN_TYPE`, an endpoint 403.
 - **`dev` servers** additionally accept only SteamIDs listed in `GameServer.devSteamIds`, so a
   dev box cannot touch real players' economies; other players get `DEV_SERVER_RESTRICTED`
   private-section stubs (even without a profile) and each refused `session.start` counts into
-  a `devServerPublic` alert (staff game API page), resolved by setting the trust off `dev`. Because a dev server refuses everyone else, `dev` is only allowed on a private address (10/8, 172.16/12, 192.168/16, 100.64/10, 127/8, 169.254/16, `localhost`) or on a server marked `locked` (join password): the GameServer model (create/save), the trust route and the registry edit refuse anything else with `DEV_TRUST_PUBLIC` (`devTrustProblem` in @hype/db), and a public, unlocked dev row written straight into the database runs as `community` (`effectiveTrust`), so it never refuses players.
+  a `devServerPublic` alert (staff game API page), resolved by setting the trust off `dev`.
 - **Value-flow budgets** — `GameServer.budgets` (defaults per tier), counted per server and
   hour in `GameServerBudget { serverId, hour, creditsOutCents, gemsOut, itemsOut,
   p2pTransfersCents, newUsers, levelUps, luckycoinsOut, tokensOut, xpOut, battlepassXpOut,
@@ -1214,7 +1213,7 @@ is on that server. The server therefore bounds what each token can do.
   official: 2 000 000 cents out/h, 250 000 000 cents spent/h, 500 000 cents player-to-player/h, 60 new users/h;
   community: 200 000 / 0 / 10. Before applying a value-moving event, the current hour is
   read; breaching a value budget **suspends the token** (`GameServer.suspendedAt`,
-  `suspendReason`), every later request gets 403 `SUSPENDED`, and admins are alerted
+  `suspendReason`), every later request gets 403 `SUSPENDED` (except ban-only snapshot lookups for servers allowed private reads), and admins are alerted
   (Discord + notification). Unsuspending is a manual admin action. One event that is larger than a whole hourly limit by itself (a priced item above the cap) is rejected `BUDGET_EXCEEDED` and alerted, without suspending. `newUsers` is not a value
   flow: a breach rejects that `session.start` with `BUDGET_EXCEEDED` and raises one
   `budgetExceeded` alert per hour, without suspending (a busy community server keeps running
@@ -1368,7 +1367,7 @@ implements the UI):
 | `titan-casino` | casino | `titan/casino/*` (map-end refunds from `core.sp:1196,1205` / `titan-core.sp:1163,1172` become `casino.mapEnd`) |
 | `titan-bounty` | casino | `titan/bounty/*` |
 | `titan-minigames` | casino | `titan/target/*`, `titan/champion/minigame/*` (trivia, bread) |
-| `titan-server` | server-admin | `titan/heartbeat.sp`, `titan/rcon.sp`, `titan/update.sp`, `titan/seed.sp`, `titan/news.sp`, `titan/welcome.sp`, `titan/command/*` **except `plus.sp`**, `titan/precache.sp`, `titan/download.sp`, `titan/sponsored/*`, `titan/restart.sp`, `titan/fix/*`, `titan/global.sp`, cvar enforcement from `core.sp`/`titan-core.sp`, the `core.sp` team auto-assign + class panel, the join welcome window and empty-server map change (`join.sp`, `pure.sp`; cvars `titan_join_autoteam`, `titan_join_welcome`, `titan_empty_reload`), stock broadcast suppression and the buyback/canteen/autobalance/disconnect lines of `titan/function/block.sp` + `broadcast.sp` (`gameevents.sp`; cvar `titan_custom_broadcasts`) |
+| `titan-server` | server-admin | `titan/heartbeat.sp`, `titan/rcon.sp`, `titan/update.sp`, `titan/seed.sp`, `titan/news.sp`, `titan/welcome.sp`, `titan/command/*` **except `plus.sp`**, `titan/precache.sp`, `titan/download.sp`, `titan/sponsored/*`, `titan/restart.sp`, `titan/fix/*`, `titan/global.sp`, cvar enforcement from `core.sp`/`titan-core.sp`, the `core.sp` team auto-assign + class panel and empty-server map change (`join.sp`; cvars `titan_join_autoteam`, `titan_empty_reload`), stock broadcast suppression and the buyback/canteen/autobalance/disconnect lines of `titan/function/block.sp` + `broadcast.sp` (`gameevents.sp`; cvar `titan_custom_broadcasts`) |
 | `titan-admin` | server-admin | `role.sp`, `titan/admin/*`, `titan/event.sp` (`OnLogAction`, ban message, `SBPP_OnBanPlayer` mirror during transition), `OnClientPreAdminCheck` role gating, Plus expiry reminders |
 | `titan-hud` | presentation-gamemodes | `titan/hud.sp`, `titan/panel.sp` (the supply faucet / April Fools bomb lines come from titan-supply, the reanimator lines from titan-consumables, through `TitanHud_SetPanelLine`) |
 | `titan-plus` | presentation-gamemodes | `titan/plus/**` (**recursive**, incl. `titan/plus/trail/*`), `titan/command/plus.sp` (sole owner) |
@@ -1820,7 +1819,7 @@ is in brackets where it is not obvious.
     `seasonal.boss.defeated {boss, participants[]}` [value] (boss XP computed server-side
     through the kernel instead of `Client_AddXP(…, 300.0, sBoss)`)
   - counters used: `xp:pageCollected`, `xp:escaped`, `xp:tribute` (SF2/event glue)
-  - endpoints: `GET /dodgeball/records`, `GET /dodgeball/leaderboard`
+  - endpoints: `GET /dodgeball/records`, `GET /dodgeball/leaderboard`, `GET /legends` ([LEGENDS.md](./LEGENDS.md))
 - **farm** (Titan Farm, `titan-farm`)
   - events: `farm.plant`, `farm.water`, `farm.harvest` (all imm) [value]: the same rules as
     `/api/farm`; the crop leaves the plot in one conditional update, so it pays once
@@ -2556,7 +2555,7 @@ void TitanAPI_AddCounter(int client, const char[] key, int delta);
 int  TitanAPI_GetPendingCounter(int client, const char[] key);
 void TitanAPI_FlushCounters(int client = 0, bool urgent = false);
 // reads + text
-void TitanAPI_Get(const char[] path, StringMap query, TitanHttpCallback cb, any data = 0, int cacheSeconds = 0, int waitSeconds = 0, int freshSeconds = 0);
+void TitanAPI_Get(const char[] path, StringMap query, TitanHttpCallback cb, any data = 0, int cacheSeconds = 0, int waitSeconds = 0);
 void TitanAPI_SanitizeRemoteText(char[] text, int maxlen);
 // forwards
 TitanAPI_OnReady(); TitanAPI_OnStateChanged(old, new); TitanAPI_OnBootstrap();

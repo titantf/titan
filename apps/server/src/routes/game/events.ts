@@ -5,8 +5,7 @@ import {
 	EventEnvelopeSchema,
 	LIMITS,
 } from "@hype/game-contract";
-import type { Context } from "hono";
-import { Hono } from "hono";
+import { type Context, Hono } from "hono";
 
 // Batch-level refusals (INVALID_BATCH 400, RATE_LIMITED 429 + Retry-After,
 // INSTALL_BOUND/BOOT_SUPERSEDED/INSTALL_LIMIT 409) are DomainErrors thrown by
@@ -15,8 +14,7 @@ import { HttpError } from "../../lib/http";
 import { incCounter } from "../../lib/metrics";
 import { describe } from "../../lib/route-meta";
 import { processBatch, tallyResults } from "../../services/game/core/batch";
-import type { GameEnv } from "./auth";
-import { gameServer, perServerLimit, readJsonBody } from "./auth";
+import { type GameEnv, gameServer, perServerLimit, readJsonBody } from "./auth";
 
 async function handleBatch(c: Context<GameEnv>) {
 	const body = await readJsonBody(c);

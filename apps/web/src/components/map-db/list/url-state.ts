@@ -1,9 +1,10 @@
-import type { MapMode, MapSort } from "@hype/contracts/maps-limits";
 import {
 	isMapMode,
 	MAP_DEFAULT_SORT,
 	MAP_SEARCH_MAX,
 	MAP_SORTS,
+	type MapMode,
+	type MapSort,
 } from "@hype/contracts/maps-limits";
 
 /** What the map list shows, kept in the URL as `?sort=&mode=&q=`. */
@@ -32,7 +33,7 @@ export const SORT_OPTIONS: readonly MapSort[] = [
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-const SPACES = /\s+/gu;
+const SPACES = /\s+/g;
 
 const first = (value: string | string[] | undefined): string =>
 	(Array.isArray(value) ? value[0] : value) ?? "";

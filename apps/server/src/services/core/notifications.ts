@@ -1,6 +1,14 @@
-import type { mongoose, NotificationCategory } from "@hype/db";
-import { NOTIFICATION_CATEGORIES, NotificationModel } from "@hype/db";
+import type { NotificationActor } from "@hype/contracts/core";
+import type { mongoose } from "@hype/db";
+import {
+	NOTIFICATION_CATEGORIES,
+	type NotificationCategory,
+	NotificationModel,
+} from "@hype/db";
 
+import type { ProfileCard } from "./user-cards";
+
+type ActorCard = Pick<ProfileCard, "avatar" | "name" | "steamId">;
 type ClientSession = mongoose.ClientSession;
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -160,6 +168,29 @@ const LINK_RULES: LinkRule[] = [
 	],
 	[titleHas("Moderation Activity"), () => "/admin"],
 ];
+
+/**
+ * The player behind a notification, from a batch of profile cards keyed by
+ * user id. No sender (system, bot): null. A sender with no profile left
+ * (deleted account): an actor with no Steam id, shown without a link.
+ */
+export function notificationActor(
+	senderId: unknown,
+	cards: ReadonlyMap<string, ActorCard>
+): NotificationActor | null {
+	if (!senderId) {
+		return null;
+	}
+	const card = cards.get(String(senderId));
+	if (!card) {
+		return { avatar: null, name: null, steamId: null };
+	}
+	return {
+		avatar: card.avatar || null,
+		name: card.name || null,
+		steamId: card.steamId || null,
+	};
+}
 
 /**
  * Deep link of a notification. New notifications set `payload.href`

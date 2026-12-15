@@ -19,7 +19,7 @@ import { parseArgs } from "node:util";
 import { buildManifest } from "./routes";
 
 /** A rendered error boundary (`<div data-error-boundary="…">`). */
-const ERROR_BOUNDARY_ATTR = /\sdata-error-boundary="/u;
+const ERROR_BOUNDARY_ATTR = /\sdata-error-boundary="/;
 
 export interface SmokeTarget {
 	kind: "page" | "probe";

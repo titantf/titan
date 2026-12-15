@@ -9,8 +9,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import type { Server } from "node:http";
-import { createServer } from "node:http";
+import { createServer, type Server } from "node:http";
 import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
 import { dirname } from "node:path";
@@ -32,7 +31,7 @@ const appticketEntry = fromSteamUser.resolve("steam-appticket");
 const fromAppticket = createRequire(appticketEntry);
 
 const major = (version: string) => Number(version.split(".")[0]);
-const ADM_ZIP_FIXED = /^0\.(?:6\.[1-9]|[7-9])/u;
+const ADM_ZIP_FIXED = /^0\.(6\.[1-9]|[7-9])/;
 
 /** The first require of request / steam-user is cold and slow under a parallel `turbo run test`. */
 const COLD_REQUIRE_TIMEOUT_MS = 30_000;

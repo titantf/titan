@@ -10,8 +10,8 @@ import type { Route } from "next";
 import Link from "next/link";
 import { CursorList, useCursorList } from "@/components/casino/cursor-list";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatCredits } from "@/lib/format";
 
 import { ItemTile, Mono, PlayerChip } from "./bits";
 import type { CursorPage, JackpotRound } from "./types";
@@ -47,16 +47,16 @@ export function JackpotHistory({
 										/>
 									}
 								>
-									<ChevronDownIcon className="text-muted-foreground size-4" />
-									<CheckIcon className="text-success size-4" />
+									<ChevronDownIcon className="size-4 text-muted-foreground" />
+									<CheckIcon className="size-4 text-success" />
 									<span className="font-medium">Super Jackpot #{r.round}</span>
 								</CollapsibleTrigger>
 								<span className="inline-flex items-center gap-1 font-mono tabular-nums sm:w-28">
 									<CreditsIcon className="size-4" />
-									{formatCredits(r.sum)}
+									<Credits cents={r.sum} />
 								</span>
 								<Link
-									className="text-muted-foreground min-w-0 flex-1 truncate hover:underline"
+									className="min-w-0 flex-1 truncate text-muted-foreground hover:underline"
 									href={`/arcade/jackpot/fair?hash=${r.hash}` as Route}
 								>
 									{r.hash ? <Mono>{r.hash}</Mono> : "Error fetching hash"}
@@ -64,7 +64,7 @@ export function JackpotHistory({
 								<div className="flex items-center gap-2 sm:w-64 sm:justify-end">
 									<PlayerChip player={r.winner} />
 									{r.winnerChance === null ? null : (
-										<span className="text-muted-foreground font-mono text-xs">
+										<span className="font-mono text-muted-foreground text-xs">
 											{r.winnerChance.toFixed(2)}%
 										</span>
 									)}
@@ -74,7 +74,7 @@ export function JackpotHistory({
 								</div>
 							</div>
 							<CollapsibleContent>
-								<ul className="bg-muted/20 divide-y border-t">
+								<ul className="divide-y border-t bg-muted/20">
 									{r.participants.map((p) => (
 										<li
 											className="flex flex-col gap-2 px-6 py-2 sm:flex-row sm:items-center"
@@ -89,7 +89,7 @@ export function JackpotHistory({
 												))}
 											</div>
 											<span className="font-mono text-xs tabular-nums">
-												{formatCredits(p.deposit)} · {p.chance.toFixed(2)}%
+												<Credits cents={p.deposit} /> · {p.chance.toFixed(2)}%
 											</span>
 										</li>
 									))}

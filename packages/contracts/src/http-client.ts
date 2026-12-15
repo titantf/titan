@@ -1,4 +1,3 @@
-// biome-ignore-all lint/style/noExcessiveClassesPerFile: the HTTP client's two error classes live beside the client that throws them
 /**
  * The client half of the API's error contract, shared by web, native and the
  * extension (each keeps only its own fetch, cookie and bearer wiring).
@@ -52,7 +51,7 @@ export const MUTATION_TIMEOUT_MS = 20_000;
 /** Reads. */
 export const QUERY_TIMEOUT_MS = 15_000;
 
-const RETRY_AFTER_SECONDS = /^\d+$/u;
+const RETRY_AFTER_SECONDS = /^\d+$/;
 /** Longest Retry-After a client honours (a bogus value must not park it for hours). */
 export const MAX_RETRY_AFTER_MS = 5 * 60_000;
 

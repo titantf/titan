@@ -2,8 +2,10 @@
 
 // The builder side of the Contract Designer: name and description, the tasks
 // as sentences, then money and timing as one more sentence.
-import type { PlayerContractLawCode } from "@hype/contracts/player-contract-rules";
-import { PLAYER_CONTRACT_LIMITS as L } from "@hype/contracts/player-contract-rules";
+import {
+	PLAYER_CONTRACT_LIMITS as L,
+	type PlayerContractLawCode,
+} from "@hype/contracts/player-contract-rules";
 import type { PlayerContractOptions } from "@hype/contracts/player-contracts";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -12,8 +14,7 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { PlusIcon } from "lucide-react";
 
 import { dollars, runLimitLabel } from "../format";
-import type { Draft } from "./draft";
-import { newTask } from "./draft";
+import { type Draft, newTask } from "./draft";
 import { TaskLine } from "./task-line";
 
 const RUN_LIMITS = [1, 2, 3, 4, 6, 8, 12, 24, 48, 72];
@@ -33,8 +34,8 @@ function Block({
 	title: string;
 }) {
 	return (
-		<section className="bg-card space-y-3 rounded-xl p-4">
-			<h2 className="text-sm font-semibold">{title}</h2>
+		<section className="space-y-3 rounded-xl bg-card p-4">
+			<h2 className="font-semibold text-sm">{title}</h2>
 			{children}
 		</section>
 	);
@@ -109,7 +110,7 @@ export function DesignerFields({
 					/>
 				))}
 				{options.modules.length === 0 ? (
-					<p className="bg-warning/10 text-warning rounded-md px-3 py-2 text-sm">
+					<p className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning">
 						No objectives are open for jobs right now, so a job cannot be
 						posted. Try again later.
 					</p>
@@ -144,9 +145,7 @@ export function DesignerFields({
 						aria-label="Reward per completion in dollars"
 						className={`${PICKER} w-20 text-right`}
 						inputMode="numeric"
-						onChange={(e) =>
-							set({ reward: e.target.value.replace(/\D/gu, "") })
-						}
+						onChange={(e) => set({ reward: e.target.value.replace(/\D/g, "") })}
 						value={draft.reward}
 					/>
 					<span className="text-muted-foreground">to each of</span>
@@ -154,7 +153,7 @@ export function DesignerFields({
 						aria-label="Completions"
 						className={`${PICKER} w-14 text-right`}
 						inputMode="numeric"
-						onChange={(e) => set({ slots: e.target.value.replace(/\D/gu, "") })}
+						onChange={(e) => set({ slots: e.target.value.replace(/\D/g, "") })}
 						value={draft.slots}
 					/>
 					<span className="text-muted-foreground">players. Keep it up for</span>

@@ -1,7 +1,11 @@
 "use client";
 
-import type { FocusEvent, PointerEvent } from "react";
-import { useState, useSyncExternalStore } from "react";
+import {
+	type FocusEvent,
+	type PointerEvent,
+	useState,
+	useSyncExternalStore,
+} from "react";
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 

@@ -8,21 +8,29 @@
 // The counter moves without touching `updatedAt`, which orders the owner's
 // own list by last edit.
 
-import type {
-	CreationKind,
-	SaveState,
+import {
+	type CreationKind,
+	MAX_SAVES_PER_KIND,
+	type SaveState,
 } from "@hype/contracts/tf2-creations/common";
-import { MAX_SAVES_PER_KIND } from "@hype/contracts/tf2-creations/common";
-import type { Tf2CreationRecord } from "@hype/db";
-import { Tf2CreationModel, Tf2CreationSaveModel } from "@hype/db";
+import {
+	Tf2CreationModel,
+	type Tf2CreationRecord,
+	Tf2CreationSaveModel,
+} from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import type { ClientSession } from "mongoose";
 
 import { retryOnDuplicate, SOCIAL_TX_RETRIES } from "../../workshop/social-tx";
 import { assertReadable, ownsCreation } from "./access";
 import { creationNotFound, Tf2CreationError } from "./errors";
-import type { ListQuery } from "./queries";
-import { afterCursor, orderSort, pageOf, SAVED_ORDER } from "./queries";
+import {
+	afterCursor,
+	type ListQuery,
+	orderSort,
+	pageOf,
+	SAVED_ORDER,
+} from "./queries";
 
 type CreationId = Tf2CreationRecord["_id"];
 

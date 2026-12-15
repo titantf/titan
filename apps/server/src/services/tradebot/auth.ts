@@ -50,9 +50,9 @@ export interface BotAuthOptions {
 	secrets: () => BotAuthSecrets;
 }
 
-const TIMESTAMP = /^\d{10,16}$/u;
-const NONCE = /^[a-f0-9]{32,128}$/u;
-const SIGNATURE = /^[a-f0-9]{64}$/u;
+const TIMESTAMP = /^\d{10,16}$/;
+const NONCE = /^[a-f0-9]{32,128}$/;
+const SIGNATURE = /^[a-f0-9]{64}$/;
 
 export const BOT_HEADERS = {
 	nonce: "x-bot-nonce",

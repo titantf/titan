@@ -6,15 +6,16 @@ import type {
 	SetLeaderboard,
 	SetLeaderboardRow,
 } from "@hype/contracts/challenges";
-import type { mongoose, UserChallengeStatus } from "@hype/db";
 import {
 	ChallengeModel,
 	ChallengeSetModel,
+	type mongoose,
 	UserChallengeModel,
+	type UserChallengeStatus,
 } from "@hype/db";
 
 import { ChallengeError } from "./errors";
-import { isUnlocked, percent, unescapeNewlines } from "./rules";
+import { isUnlocked, percent, unescapeNewlines, unlockTime } from "./rules";
 import { userViews } from "./views";
 
 type Id = mongoose.Types.ObjectId;
@@ -65,7 +66,7 @@ export async function challengeLeaderboard(
 	// Hidden ("???") challenges and disabled/unreleased sets stay hidden.
 	if (
 		!(challenge && set && isUnlocked(set, now)) ||
-		challenge.unlockAt.getTime() >= now.getTime()
+		unlockTime(challenge.unlockAt) >= now.getTime()
 	) {
 		throw new ChallengeError("NOT_FOUND", { message: "Challenge not found" });
 	}

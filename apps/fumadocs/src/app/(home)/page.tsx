@@ -1,16 +1,17 @@
-import type { LucideIcon } from "lucide-react";
 import {
 	BookOpen,
 	Coins,
 	Dices,
 	Gavel,
 	LifeBuoy,
+	type LucideIcon,
 	Terminal,
 	Trophy,
 	Users,
 } from "lucide-react";
 import Link from "next/link";
 
+import { SiteFooter } from "@/components/site-footer";
 import { siteHref } from "@/lib/shared";
 
 interface Section {
@@ -68,56 +69,67 @@ const sections: Section[] = [
 		description: "FAQ, reports, tickets, applications and downloads.",
 		href: "/docs/help",
 		icon: LifeBuoy,
-		title: "Help center",
+		title: "Help Center",
 	},
 ];
 
 export default function HomePage() {
 	return (
-		<main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-12 px-4 py-16 md:py-24">
-			<header className="flex flex-col gap-4">
-				<p className="text-fd-muted-foreground font-mono text-xs tracking-widest uppercase">
-					titan.tf Docs
-				</p>
-				<h1 className="max-w-2xl text-4xl font-semibold tracking-tight md:text-5xl">
-					Hang out, and have fun.
+		<main className="flex w-full min-w-0 flex-col gap-10 px-4 pt-8 pb-16 [grid-area:main] md:px-8 md:pt-12 xl:px-12">
+			<header className="flex flex-col gap-3">
+				<h1 className="text-balance font-display font-extrabold text-[clamp(1.75rem,8.6vw,2.5rem)] uppercase leading-[0.95]">
+					Titan Docs
 				</h1>
-				<p className="text-fd-muted-foreground max-w-2xl text-lg">
-					titan.tf has run Team Fortress 2 community servers since 2015. Here is
+				<p className="max-w-prose text-[15px] text-fd-muted-foreground">
+					Titan has run Team Fortress 2 community servers since 2015. Here is
 					everything you need to know: the servers, the rules, the economy and
 					how to get help.
 				</p>
 				<div className="flex flex-wrap gap-2 pt-2">
 					<Link
-						className="bg-fd-primary text-fd-primary-foreground inline-flex h-9 items-center rounded-md px-4 text-sm font-medium transition-opacity hover:opacity-90"
+						className="inline-flex h-10 items-center rounded-full bg-fd-foreground px-5 font-semibold text-fd-background text-sm transition-opacity hover:opacity-90"
 						href="/docs"
 					>
-						Read the docs
+						Start here
 					</Link>
 					<a
-						className="hover:bg-fd-accent inline-flex h-9 items-center rounded-md border px-4 text-sm font-medium transition-colors"
+						className="inline-flex h-10 items-center rounded-full bg-fd-secondary px-5 font-semibold text-fd-secondary-foreground text-sm transition-colors hover:bg-fd-accent"
 						href={siteHref("/")}
 					>
-						Back to titan.tf
+						Back to Titan
 					</a>
 				</div>
 			</header>
 
-			<section className="bg-fd-border grid gap-px overflow-hidden rounded-lg border sm:grid-cols-2 lg:grid-cols-4">
-				{sections.map(({ description, href, icon: Icon, title }) => (
-					<Link
-						className="group bg-fd-background hover:bg-fd-accent flex flex-col gap-2 p-5 transition-colors"
-						href={href}
-						key={href}
-					>
-						<Icon className="text-fd-muted-foreground group-hover:text-fd-foreground size-4 transition-colors" />
-						<span className="text-sm font-medium">{title}</span>
-						<span className="text-fd-muted-foreground text-sm">
-							{description}
-						</span>
-					</Link>
-				))}
+			<section aria-labelledby="docs-topics" className="flex flex-col gap-4">
+				<h2
+					className="font-display font-extrabold text-2xl uppercase leading-none"
+					id="docs-topics"
+				>
+					Topics
+				</h2>
+				<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+					{sections.map(({ description, href, icon: Icon, title }) => (
+						<Link
+							className="group flex gap-3 rounded-xl bg-fd-card p-4 transition-colors hover:bg-fd-accent"
+							href={href}
+							key={href}
+						>
+							<span className="grid size-10 shrink-0 place-items-center rounded-full bg-fd-brand/15 text-fd-brand-text">
+								<Icon aria-hidden="true" className="size-5" />
+							</span>
+							<span className="flex min-w-0 flex-col gap-1">
+								<span className="font-semibold text-[15px]">{title}</span>
+								<span className="text-fd-muted-foreground text-sm">
+									{description}
+								</span>
+							</span>
+						</Link>
+					))}
+				</div>
 			</section>
+
+			<SiteFooter className="mt-4" />
 		</main>
 	);
 }

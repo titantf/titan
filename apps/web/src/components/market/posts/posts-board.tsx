@@ -17,11 +17,15 @@ import { useMe } from "@/hooks/use-me";
 
 import { LoadMore, useCursorList } from "../use-cursor-list";
 import { BoardFilterBar } from "./board-filters";
-import type { BoardFilters } from "./board-query";
-import { boardParams, boardUrl, hasFilters, NO_FILTERS } from "./board-query";
+import {
+	type BoardFilters,
+	boardParams,
+	boardUrl,
+	hasFilters,
+	NO_FILTERS,
+} from "./board-query";
 import { PostCard } from "./post-card";
-import type { TradePost, TradePostPage } from "./types";
-import { POSTS_KEY } from "./types";
+import { POSTS_KEY, type TradePost, type TradePostPage } from "./types";
 
 function EmptyBoard({
 	filtered,
@@ -45,7 +49,7 @@ function EmptyBoard({
 		text = "Try another item name or remove a filter.";
 	}
 	return (
-		<Empty className="bg-card rounded-xl">
+		<Empty className="rounded-xl bg-card">
 			<EmptyHeader>
 				<EmptyTitle>{title}</EmptyTitle>
 				<EmptyDescription>{text}</EmptyDescription>

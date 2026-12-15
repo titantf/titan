@@ -5,8 +5,10 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import { clearTestDatabase, resetTestDatabase } from "../../testing/db";
-import type { SessionUser } from "../../testing/session-users";
-import { sessionUserFactory } from "../../testing/session-users";
+import {
+	type SessionUser,
+	sessionUserFactory,
+} from "../../testing/session-users";
 import { loadTestApp } from "../../testing/test-app";
 
 const { app, authEnv } = await loadTestApp();
@@ -26,7 +28,7 @@ const makeUser = sessionUserFactory(authEnv, {
 
 const oid = (id: string) => new mongoose.Types.ObjectId(id);
 const FILE_NAME =
-	/^attachment; filename="titan-tf-data-\d{4}-\d{2}-\d{2}\.json"$/u;
+	/^attachment; filename="titan-tf-data-\d{4}-\d{2}-\d{2}\.json"$/;
 
 function call(
 	user: SessionUser,

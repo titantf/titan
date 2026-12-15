@@ -5,7 +5,6 @@
 	--border: #e5e5e5;
 	--surface: #fafafa;
 	font-family:
-		/* biome-ignore lint/suspicious/useBaseline: the font stack falls back to the next family where unsupported */
 		"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 	font-size: 13px;
 	-webkit-font-smoothing: antialiased;
@@ -77,11 +76,6 @@ button {
 	border-radius: 6px;
 }
 
-footer button {
-	padding: 6px 0;
-	font-size: 12px;
-}
-
 button:hover {
 	background: var(--surface);
 }
@@ -125,7 +119,6 @@ button:hover {
 }
 
 .mono {
-	/* biome-ignore lint/suspicious/useBaseline: the font stack falls back to the next family where unsupported */
 	font-family: "Geist Mono", ui-monospace, monospace;
 	font-variant-numeric: tabular-nums;
 }
@@ -189,6 +182,11 @@ footer {
 	grid-template-columns: repeat(4, 1fr);
 	gap: 6px;
 	border-bottom: 0;
+}
+
+footer button {
+	padding: 6px 0;
+	font-size: 12px;
 }
 
 .notice {

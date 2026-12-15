@@ -4,8 +4,12 @@
 // The stage (and three.js with it) loads once this is on screen; the screen
 // gets it through `onStage` and drives the clock and the exports.
 
-import type { SfmStage, SfmStageOptions } from "@hype/tf-stage";
-import { createSfmStage, hasWebGL } from "@hype/tf-stage";
+import {
+	createSfmStage,
+	hasWebGL,
+	type SfmStage,
+	type SfmStageOptions,
+} from "@hype/tf-stage";
 import { useEffect, useRef } from "react";
 
 import { reportModelFailure } from "@/lib/model-failure";

@@ -1,6 +1,5 @@
 // Reaching and reading a screen of the app, and the runtime errors it raised.
-import type { Locator, Page } from "@playwright/test";
-import { expect } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { API } from "./session";
 
@@ -34,8 +33,8 @@ export function watch(page: Page) {
  * falls back to black for the press highlight; web only, cosmetic).
  */
 const IGNORED_CONSOLE = [
-	/Failed to load resource/u,
-	/^\[colorKit\.RGB\] An error occurred while attempting to convert/u,
+	/Failed to load resource/,
+	/^\[colorKit\.RGB\] An error occurred while attempting to convert/,
 ];
 
 export function expectClean(problems: Problems, screen: string) {
@@ -73,7 +72,7 @@ export async function expectRenders(
 /** Opens the seeded "Weekly Community MvM" event from the events list. */
 export async function openEvent(page: Page) {
 	await visit(page, "/events");
-	await seen(page, /Weekly Community MvM/u).click();
+	await seen(page, /Weekly Community MvM/).click();
 }
 
 /** Opens a server's detail screen and returns its visible Favourite switch. */

@@ -2,12 +2,10 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import type { FlairSeasonProgress } from "@hype/contracts/flair";
-import type {
-	FlairItem,
-	FlairKind,
-	FlairLoadout,
-} from "@hype/contracts/flair-catalog";
 import {
+	type FlairItem,
+	type FlairKind,
+	type FlairLoadout,
 	flairOfKind,
 	flairSourceShort,
 	flairSourceText,
@@ -124,7 +122,7 @@ export function FlairPreview({
 	return (
 		<div
 			aria-label="Preview of your profile card"
-			className="bg-background overflow-hidden rounded-2xl border"
+			className="overflow-hidden rounded-2xl border bg-background"
 			role="img"
 		>
 			<ProfileBanner
@@ -134,9 +132,9 @@ export function FlairPreview({
 			/>
 			<div className="relative -mt-6 flex items-end gap-3 px-4 pb-3">
 				<PlayerAvatar context="profile" flair={loadout} steamId={self.steamId}>
-					<SelfAvatar className="ring-background size-16 ring-4" self={self} />
+					<SelfAvatar className="size-16 ring-4 ring-background" self={self} />
 				</PlayerAvatar>
-				<p className="min-w-0 truncate pb-1 text-lg font-semibold tracking-tight">
+				<p className="min-w-0 truncate pb-1 font-semibold text-lg tracking-tight">
 					<PlayerName
 						context="profile"
 						flair={loadout}
@@ -148,7 +146,7 @@ export function FlairPreview({
 				</p>
 			</div>
 			<div className="flex items-center gap-3 border-t px-4 py-3 text-sm">
-				<span className="text-muted-foreground w-5 text-right font-mono text-xs tabular-nums">
+				<span className="w-5 text-right font-mono text-muted-foreground text-xs tabular-nums">
 					1
 				</span>
 				<PlayerAvatar flair={loadout} steamId={self.steamId}>
@@ -162,7 +160,7 @@ export function FlairPreview({
 				>
 					{self.name}
 				</PlayerName>
-				<span className="text-muted-foreground ml-auto font-mono text-xs tabular-nums">
+				<span className="ml-auto font-mono text-muted-foreground text-xs tabular-nums">
 					1,204
 				</span>
 			</div>
@@ -190,7 +188,7 @@ export function Swatch({
 			return (
 				<span className="grid h-12 place-items-end justify-center pb-1">
 					<PlayerAvatar flair={loadout} steamId={owner}>
-						<span className="bg-muted ring-foreground/10 block size-8 rounded-full ring-1" />
+						<span className="block size-8 rounded-full bg-muted ring-1 ring-foreground/10" />
 					</PlayerAvatar>
 				</span>
 			);
@@ -199,11 +197,11 @@ export function Swatch({
 			// behind it. With no item the tile's own grey circle shows.
 			return (
 				<span className="grid h-12 place-items-center">
-					<span className="bg-muted rounded-full">
+					<span className="rounded-full bg-muted">
 						<PlayerAvatar flair={loadout} steamId={owner}>
 							<span
 								className={cn(
-									"ring-foreground/10 relative block size-9 overflow-hidden rounded-full ring-1",
+									"relative block size-9 overflow-hidden rounded-full ring-1 ring-foreground/10",
 									item ? "text-white" : "text-muted-foreground"
 								)}
 							>
@@ -223,7 +221,7 @@ export function Swatch({
 			return (
 				<span className="grid h-12 place-items-center">
 					<PlayerName
-						className="text-xs font-medium"
+						className="font-medium text-xs"
 						flair={loadout}
 						steamId={owner}
 					>
@@ -235,7 +233,7 @@ export function Swatch({
 			return (
 				<span className="grid h-12 place-items-center">
 					<PlayerName
-						className="text-base font-semibold"
+						className="font-semibold text-base"
 						flair={loadout}
 						steamId={owner}
 					>
@@ -247,7 +245,7 @@ export function Swatch({
 		case "effect":
 			return (
 				<span
-					className="from-muted to-background relative block h-12 overflow-hidden rounded-md bg-gradient-to-br"
+					className="relative block h-12 overflow-hidden rounded-md bg-gradient-to-br from-muted to-background"
 					data-flair-owner={ownerAttr(owner)}
 				>
 					{item && kind === "banner" ? <BannerArt id={item.id} /> : null}

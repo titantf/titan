@@ -31,6 +31,7 @@ export const siteNavGroups: NavGroup[] = [
 				href: "/sfm",
 				icon: ClapperboardIcon,
 				keywords: [
+					"easy sfm",
 					"sfm",
 					"source filmmaker",
 					"film",
@@ -39,7 +40,17 @@ export const siteNavGroups: NavGroup[] = [
 					"taunt",
 					"tf2",
 				],
-				title: "Easy SFM",
+				newBadge: "studio",
+				title: "Studio",
+			},
+			{
+				// Hidden while the `hudBuilder` flag is off (the server has no
+				// copy of TF2's HUD files); /hud is then not found.
+				flag: "hudBuilder",
+				href: "/hud",
+				icon: PaletteIcon,
+				keywords: ["hud", "hud editor", "tf2 hud"],
+				title: "HUD builder",
 			},
 		],
 		title: "TF2 tools",
@@ -48,12 +59,16 @@ export const siteNavGroups: NavGroup[] = [
 		items: [
 			{
 				children: [
-					{ href: "/servers/random", title: "Random server" },
-					{ href: "/servers/disconnects", title: "Disconnects" },
+					{
+						href: "/servers/parties",
+						keywords: ["lfg", "looking for group", "party", "group"],
+						title: "Parties",
+					},
 				],
 				href: "/servers",
 				icon: ServerIcon,
-				title: "Servers",
+				keywords: ["servers", "random server", "join", "quick join"],
+				title: "Play",
 			},
 			{ href: "/commands", icon: TerminalIcon, title: "Commands" },
 			{ href: "/maps", icon: MapIcon, title: "Maps" },
@@ -115,7 +130,6 @@ export const siteNavGroups: NavGroup[] = [
 				title: "Rules",
 			},
 			{
-				external: true,
 				href: DOCS_URL,
 				icon: BookOpenIcon,
 				keywords: ["documentation", "guides", "api"],

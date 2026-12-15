@@ -3,7 +3,8 @@
 import { cn } from "@hype/ui/lib/utils";
 import { useId } from "react";
 
-import { MARK_VIEW_BOX, MarkShapes } from "@/components/site/logo";
+import { MarkShapes } from "@/components/site/logo";
+import { MARK_VIEW_BOX } from "@/lib/brand-mark";
 
 /*
  * Legacy medals: for players who were on Titan before this site (Titan 3).
@@ -125,17 +126,17 @@ export function LegacyPlaque({
 	return (
 		<div
 			className={cn(
-				"bg-tint-strong flex h-10 items-center gap-2 rounded-xl pr-3.5 pl-2",
+				"flex h-10 items-center gap-2 rounded-xl bg-tint-strong pr-3.5 pl-2",
 				className
 			)}
 		>
 			{/* 40px tall, so in the profile header it ends at the banner's edge. */}
 			<LegacyMedal at={at} generation={generation} size={36} />
 			<div className="min-w-0 leading-tight">
-				<p className="font-display text-[13px] font-extrabold tracking-wide uppercase">
+				<p className="font-display font-extrabold text-[13px] uppercase tracking-wide">
 					Titan {generation} Legacy
 				</p>
-				<p className="text-muted-foreground text-[11px]">{line}</p>
+				<p className="text-[11px] text-muted-foreground">{line}</p>
 			</div>
 		</div>
 	);
@@ -174,7 +175,7 @@ export function LegacyMedal({
 	size?: number;
 	className?: string;
 }) {
-	const id = `lm${useId().replace(/[^a-zA-Z0-9]/gu, "")}`;
+	const id = `lm${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 	const look = LOOK[generation];
 	const { metal, ribbon } = look;
 	const year = at ? new Date(at).getUTCFullYear() : null;

@@ -12,11 +12,10 @@ import type { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { SimpleSelect } from "@/components/admin/simple-select";
-import type { Column } from "@/components/stats/data-table";
-import { DataTable } from "@/components/stats/data-table";
+import { LevelNum, Num } from "@/components/core/num";
+import { type Column, DataTable } from "@/components/stats/data-table";
 import { flagEmoji } from "@/components/stats/format";
 import { PlayerCell } from "@/components/stats/player-cell";
-import { formatNumber } from "@/lib/format";
 
 /** Change the `?season=` / `?country=` query of the page (server-rendered board). */
 function useQueryNav() {
@@ -136,14 +135,14 @@ export function SeasonLevelCard({
 					<p className="text-muted-foreground text-xs">
 						{frozen ? "Your final season level" : "Your season level"}
 					</p>
-					<p className="text-3xl font-semibold tracking-tight tabular-nums">
-						{level}
+					<p className="font-semibold text-3xl tabular-nums tracking-tight">
+						<LevelNum value={level} />
 					</p>
 				</div>
 				<div className="text-right">
 					<p className="text-muted-foreground text-xs">Season XP</p>
 					<p className="font-mono text-lg tabular-nums">
-						{formatNumber(standing?.xp ?? 0)}
+						<Num value={standing?.xp ?? 0} />
 					</p>
 				</div>
 			</div>
@@ -151,18 +150,18 @@ export function SeasonLevelCard({
 				aria-label={`Progress to level ${level + 1}`}
 				value={Math.min(100, (into / need) * 100)}
 			/>
-			<div className="text-muted-foreground flex flex-wrap justify-between gap-2 text-xs">
+			<div className="flex flex-wrap justify-between gap-2 text-muted-foreground text-xs">
 				<span className="tabular-nums">
-					{formatNumber(into)} / {formatNumber(need)} XP to level {level + 1}
+					<Num value={into} /> / <Num value={need} /> XP to level {level + 1}
 				</span>
 				<span className="tabular-nums">
 					{standing ? (
 						<>
-							Rank #{formatNumber(standing.rank)}
+							Rank #<Num value={standing.rank} />
 							{standing.country && standing.countryRank ? (
 								<>
 									{" "}
-									· #{formatNumber(standing.countryRank)} in{" "}
+									· #<Num value={standing.countryRank} /> in{" "}
 									{standing.country.name}
 								</>
 							) : null}
@@ -191,7 +190,7 @@ export function SeasonTable({
 		{
 			align: "right",
 			cell: (r) => (
-				<span className="text-muted-foreground font-mono tabular-nums">
+				<span className="font-mono text-muted-foreground tabular-nums">
 					{r.rank}
 				</span>
 			),
@@ -227,7 +226,11 @@ export function SeasonTable({
 				]),
 		{
 			align: "right",
-			cell: (r) => <span className="tabular-nums">{r.level}</span>,
+			cell: (r) => (
+				<span className="tabular-nums">
+					<LevelNum value={r.level} />
+				</span>
+			),
 			header: "Level",
 			id: "level",
 			sort: (r) => r.level,
@@ -235,7 +238,9 @@ export function SeasonTable({
 		{
 			align: "right",
 			cell: (r) => (
-				<span className="font-mono tabular-nums">{formatNumber(r.xp)}</span>
+				<span className="font-mono tabular-nums">
+					<Num value={r.xp} />
+				</span>
 			),
 			header: "Season XP",
 			id: "xp",

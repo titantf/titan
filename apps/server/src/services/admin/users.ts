@@ -1,12 +1,12 @@
 // User lookup for the admin console (legacy list_users.php search + the
 // player pickers of edit.php / manage.php).
-import { STAFF_ROLE_PATTERN } from "@hype/auth";
-import type { Role } from "@hype/auth/lib/roles";
-import { hasRole, highestRole } from "@hype/auth/lib/roles";
+
+import { staffRoleQuery } from "@hype/auth";
+import { hasRole, highestRole, type Role } from "@hype/auth/lib/roles";
 import type { AdminUserSort } from "@hype/contracts/staff-people";
-import type { mongoose } from "@hype/db";
 import {
 	LedgerEntryModel,
+	type mongoose,
 	ProfileModel,
 	RoleGrantModel,
 	ServerLogModel,
@@ -20,8 +20,12 @@ import { isPlusActive } from "../core/badges";
 import { banHistory } from "./bans";
 import { toServerLogDto } from "./logs";
 import { formatFlags, staffGrantsBySteamId } from "./staff";
-import type { UserFilters } from "./user-filters";
-import { NAME_SORT_COLLATION, userFilter, userSort } from "./user-filters";
+import {
+	NAME_SORT_COLLATION,
+	type UserFilters,
+	userFilter,
+	userSort,
+} from "./user-filters";
 import { loadSessions, profileQuery } from "./user-query";
 
 export const USER_SEARCH_LIMIT = 50;
@@ -86,6 +90,20 @@ interface UserLite {
 	steamId?: string;
 }
 
+/** Before any titan.tf account: no real join or sign-up date is this old. */
+const FIRST_ACCOUNT_DATE = Date.UTC(2000, 0, 1);
+
+/**
+ * A join or sign-up date worth showing, else null (the console then says
+ * "Unknown"). Players imported with legacy `joined` 0 have no profile
+ * `joinedAt` and a User `createdAt` of 1 Jan 1970, the import's stand-in.
+ */
+function knownDate(date: Date | null | undefined): Date | null {
+	return date instanceof Date && date.getTime() >= FIRST_ACCOUNT_DATE
+		? date
+		: null;
+}
+
 function toRow(
 	p: ProfileLite,
 	u: UserLite | undefined,
@@ -95,9 +113,9 @@ function toRow(
 		avatar: p.avatar || u?.image || "",
 		banExpires: u?.banExpires ?? null,
 		banned: Boolean(u?.banned),
-		createdAt: u?.createdAt ?? null,
+		createdAt: knownDate(u?.createdAt),
 		id: String(p.userId),
-		joinedAt: p.joinedAt ?? u?.createdAt ?? null,
+		joinedAt: knownDate(p.joinedAt) ?? knownDate(u?.createdAt),
 		lastSeenWebAt: p.lastSeenWebAt ?? null,
 		name: p.name || u?.name || "",
 		plusLifetime: isLifetime(p.plusUntil),
@@ -264,7 +282,7 @@ export async function getUserDetail(
 			? {
 					avatar: profile.avatar,
 					country: profile.country,
-					joinedAt: profile.joinedAt,
+					joinedAt: knownDate(profile.joinedAt),
 					lastPlayedAt: profile.lastPlayedAt ?? null,
 					lastSeenWebAt: profile.lastSeenWebAt ?? null,
 					name: profile.name,
@@ -291,7 +309,7 @@ export async function getUserDetail(
 			banExpires: user.banExpires ?? null,
 			banned: Boolean(user.banned),
 			banReason: user.banReason ?? null,
-			createdAt: user.createdAt ?? null,
+			createdAt: knownDate(user.createdAt),
 			id: String(user._id),
 			image: user.image ?? null,
 			name: user.name,
@@ -304,7 +322,7 @@ export async function getUserDetail(
 /** Staff list (manage.php member list): every user with a role above "user". */
 export async function listStaff() {
 	const users = await UserModel.find(
-		{ role: { $regex: STAFF_ROLE_PATTERN } },
+		{ role: staffRoleQuery() },
 		{ image: 1, name: 1, role: 1, steamId: 1 }
 	)
 		.sort({ name: 1 })

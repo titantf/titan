@@ -9,6 +9,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { ItemImg, itemFrame, QualityTag } from "@/components/items/item-image";
+import { fromMarketItem } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { countLabel, formatCredits } from "@/lib/format";
 
@@ -33,7 +34,7 @@ export function TradeTag({ className }: { className?: string }) {
 	return (
 		<span
 			className={cn(
-				"bg-background/85 text-foreground inline-flex h-5 items-center gap-1 rounded-full px-1.5 text-[11px] font-medium",
+				"inline-flex h-5 items-center gap-1 rounded-full bg-background/85 px-1.5 font-medium text-[11px] text-foreground",
 				className
 			)}
 		>
@@ -60,7 +61,7 @@ export function MarketCard({
 	const quiet = secondLine(group);
 	return (
 		<Link
-			className="item-frame group bg-card focus-visible:ring-ring flex h-full flex-col p-2.5 outline-none focus-visible:ring-2"
+			className="item-frame group flex h-full flex-col bg-card p-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			href={itemHref(item.id)}
 			prefetch={false}
 			{...itemFrame(item.quality)}
@@ -70,6 +71,7 @@ export function MarketCard({
 					alt={plainText(item.name)}
 					className="p-2"
 					image={item.image}
+					preview={fromMarketItem(item)}
 					priority={priority}
 					quality={item.quality}
 					size={160}
@@ -80,7 +82,7 @@ export function MarketCard({
 			</div>
 			<div className="min-w-0 space-y-0.5 pt-1">
 				<p
-					className="truncate text-sm font-medium"
+					className="truncate font-medium text-sm"
 					title={plainText(item.name)}
 				>
 					<ColouredText text={item.name} />
@@ -89,7 +91,7 @@ export function MarketCard({
 			</div>
 			<div className="mt-auto flex items-end justify-between gap-2 pt-3">
 				<div className="min-w-0">
-					<p className="font-display flex items-center gap-1.5 text-2xl leading-none font-extrabold uppercase tabular-nums">
+					<p className="flex items-center gap-1.5 font-display font-extrabold text-2xl uppercase tabular-nums leading-none">
 						{group.minPrice === null ? null : (
 							<CreditsIcon className="size-6 scale-100" />
 						)}
@@ -99,14 +101,14 @@ export function MarketCard({
 								: formatCredits(group.minPrice)}
 						</span>
 					</p>
-					<p className="text-muted-foreground pt-1 text-xs">
+					<p className="pt-1 text-muted-foreground text-xs">
 						{countLabel(group.count, "for sale", "for sale")}
 					</p>
 				</div>
 				<Sparkline days={BROWSE_SPARK_DAYS} values={group.spark} />
 			</div>
 			{quiet ? (
-				<p className="text-muted-foreground truncate pt-1.5 text-xs tabular-nums">
+				<p className="truncate pt-1.5 text-muted-foreground text-xs tabular-nums">
 					{quiet}
 				</p>
 			) : null}

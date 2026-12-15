@@ -1,13 +1,16 @@
 "use client";
 
 import type { WardrobeItemDto } from "@hype/contracts/wardrobe";
-import type { WardrobeKind } from "@hype/contracts/wardrobe-catalog";
-import { formatPlay, KIND_LABEL } from "@hype/contracts/wardrobe-catalog";
+import {
+	formatPlay,
+	KIND_LABEL,
+	type WardrobeKind,
+} from "@hype/contracts/wardrobe-catalog";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
-import { formatCredits } from "@/lib/format";
+import { Credits } from "@/components/core/num";
 
 import { progressOf } from "./state";
 
@@ -17,7 +20,7 @@ export function KindChip({ kind }: { kind: WardrobeKind }) {
 	return (
 		<span
 			className={cn(
-				"rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase",
+				"rounded-full px-2 py-0.5 font-bold text-[11px] uppercase tracking-wide",
 				kind === "unusual"
 					? "wardrobe-unusual-chip text-black"
 					: "bg-black/45 text-white backdrop-blur-sm"
@@ -40,18 +43,18 @@ export function Price({
 		<div>
 			<p
 				className={cn(
-					"font-display flex items-baseline gap-1 leading-none font-extrabold",
+					"flex items-baseline gap-1 font-display font-extrabold leading-none",
 					large ? "text-4xl" : "text-2xl"
 				)}
 			>
-				{item.hours} h
-				<span className="text-muted-foreground font-sans text-sm font-medium">
+				{formatPlay(item.hours)}
+				<span className="font-medium font-sans text-muted-foreground text-sm">
 					of play
 				</span>
 			</p>
-			<p className="text-muted-foreground mt-1 inline-flex items-center gap-1 text-xs tabular-nums">
+			<p className="mt-1 inline-flex items-center gap-1 text-muted-foreground text-xs tabular-nums">
 				<CreditsIcon aria-hidden="true" className="size-3.5" />
-				{formatCredits(item.priceCents, { unit: true })}
+				<Credits cents={item.priceCents} unit />
 			</p>
 		</div>
 	);
@@ -70,7 +73,7 @@ export function Progress({
 }) {
 	if (owned) {
 		return (
-			<p className="text-success inline-flex items-center gap-1 text-xs font-semibold">
+			<p className="inline-flex items-center gap-1 font-semibold text-success text-xs">
 				<CheckIcon aria-hidden="true" className="size-3.5" />
 				Owned
 			</p>
@@ -85,7 +88,7 @@ export function Progress({
 			<div
 				aria-hidden="true"
 				// A track that shows on cards and dialogs alike, light and dark.
-				className="bg-foreground/10 h-1.5 overflow-hidden rounded-full"
+				className="h-1.5 overflow-hidden rounded-full bg-foreground/10"
 			>
 				<div
 					className={cn(
@@ -98,7 +101,7 @@ export function Progress({
 			<p
 				className={cn(
 					"text-xs",
-					p.ready ? "text-success font-semibold" : "text-muted-foreground"
+					p.ready ? "font-semibold text-success" : "text-muted-foreground"
 				)}
 			>
 				{p.ready ? "Ready to unlock" : `${formatPlay(p.hoursLeft)} to go`}

@@ -11,8 +11,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useId } from "react";
 
 import { ColorField } from "./color-field";
-import type { DesignState } from "./designer-state";
-import { lineOf } from "./designer-state";
+import { type DesignState, lineOf } from "./designer-state";
 import { PaletteField } from "./palette-field";
 
 type Update = (patch: Partial<DesignState>) => void;

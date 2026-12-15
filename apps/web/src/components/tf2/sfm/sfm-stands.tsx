@@ -11,8 +11,7 @@ import { SkeletonOf } from "@/components/site/skullet";
 
 import { Choice } from "../choice";
 import { SAMPLE_MAPS } from "./sfm-sample-maps";
-import type { Stand } from "./sfm-sets";
-import { mapStands, STUDIO } from "./sfm-sets";
+import { mapStands, STUDIO, type Stand } from "./sfm-sets";
 
 /** The CSS background of a stand's tile: its drawn frame, else its swatch. */
 export function standTile(
@@ -50,7 +49,7 @@ function Tiles({
 						className="block aspect-video rounded-md"
 						style={{ background: standTile(stand, frames) }}
 					/>
-					<span className="mt-1.5 block truncate px-0.5 text-sm font-medium">
+					<span className="mt-1.5 block truncate px-0.5 font-medium text-sm">
 						{stand.place}
 					</span>
 				</Choice>
@@ -75,7 +74,7 @@ function Spots({
 		<fieldset aria-label={label} className="flex flex-wrap gap-1.5">
 			{stands.map((stand) => (
 				<Choice
-					className="h-9 px-3 text-sm font-medium"
+					className="h-9 px-3 font-medium text-sm"
 					key={stand.id}
 					on={stand.id === at.id}
 					onClick={() => onStand(stand.id)}
@@ -89,7 +88,7 @@ function Spots({
 
 function Heading({ children }: { children: string }) {
 	return (
-		<h3 className="font-display text-muted-foreground text-sm leading-none font-extrabold tracking-wide uppercase">
+		<h3 className="font-display font-extrabold text-muted-foreground text-sm uppercase leading-none tracking-wide">
 			{children}
 		</h3>
 	);

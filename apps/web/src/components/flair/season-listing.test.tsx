@@ -5,12 +5,11 @@
 // season item is not listed and no festive word shows; while one is enabled
 // the item is back with the player's progress; an owned one is listed in both
 // states. Surfaces: the Loadout's item picker (FlairChoices), the Flair
-// settings view, the season reward cards and the legends dressing room.
+// settings view and the season reward cards.
 import { describe, expect, test } from "bun:test";
 import type { FlairSeasonProgress } from "@hype/contracts/flair";
-import { FLAIR, findFlairItem } from "@hype/contracts/flair-catalog";
+import { findFlairItem } from "@hype/contracts/flair-catalog";
 
-import { surprisePool } from "@/components/legends/scenes/loadout-scene";
 import { SeasonRewardsView } from "@/components/progression/season-reward";
 import { renderWithSwitches } from "@/lib/testing/render-with-switches";
 
@@ -20,10 +19,9 @@ import { FlairChoices } from "./look-picker";
 
 const SANTA = "hat-santa-2026";
 const SANTA_NAME = "Santa Hat 2026";
-const FESTIVE = /festive|santa hat/iu;
-const STALE_CLOSED_LINE = /not on offer/iu;
+const FESTIVE = /festive|santa hat/i;
+const STALE_CLOSED_LINE = /not on offer/i;
 const OWNER = "76561198000000001";
-const HOUR = 60 * 60 * 1000;
 const SOME_OWNED = new Set(["hat-party"]);
 const noop = () => undefined;
 
@@ -179,22 +177,5 @@ describe("the season reward cards", () => {
 			const html = rewards(progress, [SANTA]);
 			expect(html).toContain("Earned. It is yours to keep.");
 		}
-	});
-});
-
-describe("the legends dressing room", () => {
-	test("Surprise me never picks a season item or a birthday hat still to come", () => {
-		// The birthday year turns first in UTC+14 (flairListed).
-		const latestYear = new Date(Date.now() + 14 * HOUR).getUTCFullYear();
-		for (const kind of ["hat", "frame", "backdrop"] as const) {
-			const pool = surprisePool(kind, undefined);
-			expect(pool.length).toBeGreaterThan(0);
-			expect(pool.some((i) => i.season !== undefined)).toBe(false);
-			expect(pool.some((i) => (i.birthday ?? 0) > latestYear)).toBe(false);
-		}
-		expect(surprisePool("hat", undefined).map((i) => i.id)).not.toContain(
-			SANTA
-		);
-		expect(FLAIR.some((i) => i.id === SANTA)).toBe(true);
 	});
 });

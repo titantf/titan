@@ -9,14 +9,7 @@ import type {
 	CampaignSummary,
 } from "@hype/contracts/progression";
 import type { mongoose } from "@hype/db";
-
-import {
-	BattlepassProgressModel,
-	BattlepassRewardModel,
-	CampaignModel,
-	MAX_SWORDS,
-	ProfileModel,
-} from "@hype/db";
+import { dateOrNull, isoOrNull } from "@hype/db/lib/created-at";
 
 export type {
 	BattlepassDetail,
@@ -26,16 +19,25 @@ export type {
 	RewardItem,
 } from "@hype/contracts/progression";
 
+import {
+	BattlepassProgressModel,
+	BattlepassRewardModel,
+	CampaignModel,
+	MAX_SWORDS,
+	ProfileModel,
+} from "@hype/db";
+
 interface CampaignLean {
 	_id: mongoose.Types.ObjectId;
 	banner?: string | null;
-	endsAt: Date;
+	/** Absent on the legacy campaign imported without dates. */
+	endsAt?: Date | null;
 	name: string;
 	slug: string;
-	startsAt: Date;
+	startsAt?: Date | null;
 }
 
-const ESCAPED_NEWLINE = /\\[rn]/gu;
+const ESCAPED_NEWLINE = /\\[rn]/g;
 
 /** Legacy display cleanup: strip `#RRGGBB` colour codes, un-double quotes. */
 export const cleanItemText = (text: string | null | undefined): string =>
@@ -64,12 +66,13 @@ export const toCampaignSummary = (
 	now = new Date()
 ): CampaignSummary => ({
 	banner: safeUrl(c.banner),
-	ended: c.endsAt.getTime() < now.getTime(),
-	endsAt: c.endsAt.toISOString(),
+	// No end date: never running, so it lists as ended. "" is the wire value for no date.
+	ended: (dateOrNull(c.endsAt)?.getTime() ?? 0) < now.getTime(),
+	endsAt: isoOrNull(c.endsAt) ?? "",
 	id: String(c._id),
 	name: c.name,
 	slug: c.slug,
-	startsAt: c.startsAt.toISOString(),
+	startsAt: isoOrNull(c.startsAt) ?? "",
 });
 
 /** Enabled campaigns, newest first (legacy: WHERE enabled != 0 ORDER BY start DESC). */

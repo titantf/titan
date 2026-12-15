@@ -1,21 +1,19 @@
 // The found-items inbox on the website (TF2's "You have found a new item!"):
 // the unseen list and "seen here". The game claims through the
 // `items.found.claim` event instead (routes/game, services/game/items).
-import type {
-	FoundItem,
-	FoundList,
-	FoundSeenRequest,
-	FoundSeenResponse,
-} from "@hype/contracts/found";
 import {
 	FOUND_LIST_LIMIT,
 	FOUND_METHODS,
 	FOUND_SEEN_MAX_IDS,
+	type FoundItem,
+	type FoundList,
+	type FoundSeenRequest,
+	type FoundSeenResponse,
 } from "@hype/contracts/found";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { AppEnv } from "../../lib/http";
-import { rateLimit, requireUser, validate } from "../../lib/http";
+
+import { type AppEnv, rateLimit, requireUser, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { listFound, markFoundSeen } from "../../services/inventory/found";
@@ -39,10 +37,7 @@ const foundListSchema: z.ZodType<FoundList> = z.object({
 /** An entry id, or the virtual id of a derived award not recorded yet. */
 const foundIdSchema = z
 	.string()
-	.regex(
-		/^(?:[A-Fa-f\d]{24}|derived:(?:item|flair):[\w:-]{1,64})$/u,
-		"Invalid id"
-	);
+	.regex(/^([a-f\d]{24}|derived:(item|flair):[\w:-]{1,64})$/i, "Invalid id");
 
 const foundSeenSchema: z.ZodType<FoundSeenRequest> = z.object({
 	ids: z.array(foundIdSchema).min(1).max(FOUND_SEEN_MAX_IDS),

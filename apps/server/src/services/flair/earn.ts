@@ -8,14 +8,18 @@
 // equips the item, and kept for good, like season items. The unique index on
 // (steamId, itemId) makes two requests at once end with one row.
 import type { FlairProgress } from "@hype/contracts/flair";
-import type { FlairItem, FlairSource } from "@hype/contracts/flair-catalog";
-import { FLAIR, isEarnedFlairSource } from "@hype/contracts/flair-catalog";
-import type { mongoose } from "@hype/db";
+import {
+	FLAIR,
+	type FlairItem,
+	type FlairSource,
+	isEarnedFlairSource,
+} from "@hype/contracts/flair-catalog";
 import {
 	BattlepassProgressModel,
 	CampaignModel,
 	ContractRunModel,
 	FlairUnlockModel,
+	type mongoose,
 	ProfileModel,
 	ServerPlaytimeModel,
 } from "@hype/db";
@@ -60,7 +64,7 @@ export interface ProfileNumbers {
 }
 
 /** Best level in a battle pass that is running at `now` (0 when none runs). */
-async function runningPassLevel(
+export async function runningPassLevel(
 	userId: mongoose.Types.ObjectId,
 	now: Date
 ): Promise<number> {

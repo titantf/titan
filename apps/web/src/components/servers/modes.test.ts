@@ -67,8 +67,17 @@ describe("covers", () => {
 		);
 	});
 
-	test("no thumbnail, or an empty one: the mode's cover", () => {
+	test("no thumbnail, or an empty one: the site's picture of the map", () => {
 		expect(coverOf(server(1, { map: "pl_upward" }), thumbs)).toBe(
+			"/servers/menu/upward-1280.webp"
+		);
+		expect(coverOf(server(1, { map: "ctf_2fort" }))).toBe(
+			"/servers/menu/2fort-1280.webp"
+		);
+	});
+
+	test("no picture of the map either: the mode's cover", () => {
+		expect(coverOf(server(1, { map: "pl_badwater_pro_v12" }), thumbs)).toBe(
 			"/servers/covers/payload.webp"
 		);
 		expect(coverOf(server(1, { offline: true }), thumbs)).toBe(

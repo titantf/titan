@@ -16,7 +16,7 @@ export interface RingEntry<E> {
 	seq: number;
 }
 
-const CURSOR_RE = /^(?<boot>[0-9a-f]{8})\.(?<seq>\d{1,15})$/u;
+const CURSOR_RE = /^([0-9a-f]{8})\.(\d{1,15})$/;
 
 export class EventRing<E, T extends RingEntry<E> = RingEntry<E>> {
 	readonly boot = randomBytes(4).toString("hex");
@@ -30,7 +30,6 @@ export class EventRing<E, T extends RingEntry<E> = RingEntry<E>> {
 	}
 
 	/** The stored form of an event (subclasses add per-event state). */
-	// biome-ignore lint/style/useThisInClassMethods: a hook that subclasses override
 	protected entryOf(event: E, seq: number): T {
 		return { event, seq } as T;
 	}

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import { useId, useState, useSyncExternalStore } from "react";
+import { useId, useState } from "react";
 
 import { chartGeometry, peakLabel, pluralUnit } from "./sparkline-geometry";
 
@@ -13,17 +13,6 @@ export interface ChartPoint {
 const W = 600;
 const PAD_X = 4;
 const PAD_Y = 8;
-
-const subscribeNothing = () => () => undefined;
-
-/** false during SSR and hydration, true once mounted in the browser. */
-export function useHydrated(): boolean {
-	return useSyncExternalStore(
-		subscribeNothing,
-		() => true,
-		() => false
-	);
-}
 
 /** Dependency-free responsive line chart (monochrome, hover readout). */
 export function LineChart({
@@ -43,7 +32,7 @@ export function LineChart({
 		return (
 			<div
 				className={cn(
-					"bg-tint text-muted-foreground flex items-center justify-center rounded-md text-xs",
+					"flex items-center justify-center rounded-md bg-tint text-muted-foreground text-xs",
 					className
 				)}
 				style={{ height }}
@@ -66,7 +55,7 @@ export function LineChart({
 			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: hover only drives a decorative readout; the values are also summarised as text below */}
 			<svg
 				aria-label={`Chart of ${unit}`}
-				className="text-foreground w-full"
+				className="w-full text-foreground"
 				onMouseLeave={() => setHover(null)}
 				onMouseMove={(event) => {
 					const rect = event.currentTarget.getBoundingClientRect();
@@ -106,7 +95,7 @@ export function LineChart({
 					/>
 				) : null}
 			</svg>
-			<div className="text-muted-foreground mt-1 flex items-center justify-between text-[11px] tabular-nums">
+			<div className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
 				<span>{points[0]?.label}</span>
 				<span className="text-foreground">
 					{active

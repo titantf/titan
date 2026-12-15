@@ -1,17 +1,22 @@
 "use client";
 
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactNode } from "react";
-import { useId } from "react";
-import type { CareerRank, CollectorKind, SeasonRim } from "./level-badge-model";
+import { type ReactNode, useId } from "react";
+import { LevelNum } from "@/components/core/num";
+
 import {
+	type CareerRank,
+	type CollectorKind,
 	careerLabel,
 	careerRank,
 	collectorLabel,
+	type SeasonRim,
 	seasonLabel,
 	seasonRank,
 	tierNumeral,
 } from "./level-badge-model";
+import { LevelNumber } from "./level-badge-number";
+import { PassTicket, passLabel } from "./level-badge-pass";
 
 /*
  * Our own level badges (level-badges.css for colours that follow the season
@@ -137,43 +142,6 @@ function Stars({
 			).join("")}
 			fill={fill}
 		/>
-	);
-}
-
-const numberSize = (level: number) => {
-	const digits = String(level).length;
-	if (digits <= 2) {
-		return 17;
-	}
-	return digits === 3 ? 14 : 11.5;
-};
-
-function LevelNumber({
-	level,
-	y,
-	outline,
-}: {
-	level: number;
-	y: number;
-	outline: string;
-}) {
-	return (
-		<text
-			fill="white"
-			fontFamily="var(--font-display), system-ui, sans-serif"
-			fontSize={numberSize(level)}
-			fontWeight={800}
-			letterSpacing={-0.3}
-			paintOrder="stroke"
-			stroke={outline}
-			strokeLinejoin="round"
-			strokeWidth={2.4}
-			textAnchor="middle"
-			x={24}
-			y={y}
-		>
-			{level}
-		</text>
 	);
 }
 
@@ -548,14 +516,21 @@ function CollectorCards({
 const collectorRankIndex = (level: number) =>
 	Math.min(5, Math.floor(level / 5));
 
-export type LevelKind = "career" | "season" | CollectorKind;
+export type LevelKind = "career" | "season" | "pass" | CollectorKind;
 
-function badgeLabel(kind: LevelKind, n: number, complete: boolean): string {
+export function badgeLabel(
+	kind: LevelKind,
+	n: number,
+	complete: boolean
+): string {
 	if (kind === "career") {
 		return careerLabel(n);
 	}
 	if (kind === "season") {
 		return seasonLabel(n);
+	}
+	if (kind === "pass") {
+		return passLabel(n);
 	}
 	return `${collectorLabel(kind, n)}${complete ? ", Completionist" : ""}`;
 }
@@ -578,12 +553,14 @@ export function LevelBadge({
 	complete?: boolean;
 	className?: string;
 }) {
-	const id = `lb${useId().replace(/[^a-zA-Z0-9]/gu, "")}`;
+	const id = `lb${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 	const n = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
 	const label = badgeLabel(kind, n, complete);
 	let art: ReactNode;
 	if (kind === "season") {
 		art = <SeasonCard id={id} level={n} showNumber={showNumber} />;
+	} else if (kind === "pass") {
+		art = <PassTicket id={id} level={n} showNumber={showNumber} />;
 	} else if (kind === "items") {
 		art = (
 			<CollectorGem
@@ -645,7 +622,7 @@ export function LevelChip({
 	return (
 		<span
 			className={cn(
-				"text-muted-foreground inline-flex items-center gap-1 text-xs leading-none font-semibold tabular-nums",
+				"inline-flex items-center gap-1 font-semibold text-muted-foreground text-xs tabular-nums leading-none",
 				className
 			)}
 		>
@@ -656,7 +633,9 @@ export function LevelChip({
 				showNumber={false}
 				size={16}
 			/>
-			<span aria-hidden>{Math.max(1, Math.floor(level) || 1)}</span>
+			<span aria-hidden>
+				<LevelNum value={Math.max(1, Math.floor(level) || 1)} />
+			</span>
 		</span>
 	);
 }

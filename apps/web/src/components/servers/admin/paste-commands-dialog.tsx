@@ -1,7 +1,9 @@
 "use client";
 
-import type { StaffBulkAddResult } from "@hype/contracts/staff-maps-commands";
-import { parseCommandLines } from "@hype/contracts/staff-maps-commands";
+import {
+	parseCommandLines,
+	type StaffBulkAddResult,
+} from "@hype/contracts/staff-maps-commands";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -128,7 +130,7 @@ export function PasteCommandsDialog({
 					</Field>
 					{text.trim() ? (
 						<div aria-live="polite" className="space-y-2 text-sm" role="status">
-							<p className="bg-tint rounded-lg px-3 py-2">
+							<p className="rounded-lg bg-tint px-3 py-2">
 								<span className="font-semibold tabular-nums">
 									{countLabel(fresh, "command")}
 								</span>{" "}
@@ -140,8 +142,8 @@ export function PasteCommandsDialog({
 								.
 							</p>
 							{parsed.unreadable.length > 0 ? (
-								<div className="bg-destructive/10 rounded-lg px-3 py-2">
-									<p className="text-destructive font-medium">
+								<div className="rounded-lg bg-destructive/10 px-3 py-2">
+									<p className="font-medium text-destructive">
 										{parsed.unreadable.length === 1
 											? "1 line cannot be read and will be left out:"
 											: `${parsed.unreadable.length} lines cannot be read and will be left out:`}
@@ -164,7 +166,7 @@ export function PasteCommandsDialog({
 						</div>
 					) : null}
 					{rows.length > 0 ? (
-						<div className="bg-card max-h-64 overflow-y-auto rounded-lg">
+						<div className="max-h-64 overflow-y-auto rounded-lg bg-card">
 							<Table aria-label="Preview of the pasted commands">
 								<TableHeader>
 									<TableRow className="hover:bg-transparent">
@@ -189,7 +191,7 @@ export function PasteCommandsDialog({
 											<TableCell className="max-w-40 truncate pl-3 font-semibold tabular-nums">
 												{row.command}
 											</TableCell>
-											<TableCell className="text-muted-foreground hidden max-w-36 truncate tabular-nums md:table-cell">
+											<TableCell className="hidden max-w-36 truncate text-muted-foreground tabular-nums md:table-cell">
 												{row.alias}
 											</TableCell>
 											<TableCell className="hidden max-w-48 truncate md:table-cell">
@@ -208,7 +210,7 @@ export function PasteCommandsDialog({
 								</TableBody>
 							</Table>
 							{rows.length > SHOWN_ROWS ? (
-								<p className="text-muted-foreground px-3 py-2 text-xs tabular-nums">
+								<p className="px-3 py-2 text-muted-foreground text-xs tabular-nums">
 									and {rows.length - SHOWN_ROWS} more lines
 								</p>
 							) : null}

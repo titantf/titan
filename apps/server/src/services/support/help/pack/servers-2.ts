@@ -12,7 +12,7 @@ The game description in the Steam server browser no longer shows a version numbe
 
 | Reply | Meaning |
 | --- | --- |
-| **Server is running on build ...** | The Titan version this server runs right now, and the commit it was built from when the build has a separate number. |
+| **Server is running on build ...** | The Titan version this server runs right now. |
 | **Server is running the latest build on the network.** | Nothing to worry about: the server is up to date. |
 | **A newer build was found on the network ...** | An update is out and the server installs it by itself. See [This server is running an older Titan version](/help/article/4). |
 | **Server is running a build newer than the network's ...** | The server is testing a build that is not out yet. There is nothing to install. |
@@ -53,22 +53,22 @@ When a server checks for updates, it compares the numbers one part at a time, st
 
 A version with a word after the numbers, such as \`-dev\`, is a development build used for testing. A server running one tells you so when you type \`!version\`, and it goes back to the stable build at the next map change.
 
-Related: [How do I check which version a server runs?](/help/article/3) and the [patch notes](/patches).
+Related: [How do I check which version a server runs?](/help/article/3) and the [patch notes](/updates?type=patch).
 `,
 		featured: false,
 		legacy: true,
 		number: 2,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "servers-version-numbers",
 		title: "What do the numbers in a Titan version mean?",
 	},
 	{
 		category: "servers",
-		content: `Every patch note is on the [Patch Notes](/patches) page. It lists each change to the servers and the site, newest first.
+		content: `Every patch note is on the [Patch notes](/updates?type=patch) page. It lists each change to the servers and the site, newest first.
 
 ## Finding a patch
 
-1. Open [Patch Notes](/patches).
+1. Open [Patch notes](/updates?type=patch).
 2. Pick a patch card. Each card shows the patch number and, when it has one, its name.
 3. Read the full notes on the patch's own page. Use the links at the bottom to step to the previous or next patch.
 
@@ -87,7 +87,7 @@ Related: [What do the numbers in a Titan version mean?](/help/article/2)
 		featured: false,
 		legacy: true,
 		number: 5,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "servers-where-are-patch-notes",
 		title: "Where can I find the patch notes?",
 	},

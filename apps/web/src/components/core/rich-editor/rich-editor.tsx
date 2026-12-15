@@ -32,19 +32,24 @@ import { LinkPlugin } from "@platejs/link/react";
 import { BulletedListRules, OrderedListRules, toggleList } from "@platejs/list";
 import { ListPlugin } from "@platejs/list/react";
 import { MarkdownPlugin } from "@platejs/markdown";
-import type { Value } from "platejs";
-import { KEYS, TrailingBlockPlugin } from "platejs";
-import type { PlateEditor } from "platejs/react";
+import { KEYS, TrailingBlockPlugin, type Value } from "platejs";
 import {
 	createPlatePlugin,
 	Plate,
 	PlateContent,
+	type PlateEditor,
 	usePlateEditor,
 } from "platejs/react";
-import type { KeyboardEvent } from "react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+	type KeyboardEvent,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 
-import { proseClassName } from "@/components/site/prose-class";
+import { proseClassName } from "@/components/site/prose";
 
 import {
 	ImageElement,
@@ -119,7 +124,7 @@ const plugins = [
  */
 export const POST_TYPOGRAPHY = cn(
 	proseClassName("sm"),
-	"[&_.slate-p]:my-[1.143em] [&_.slate-p:has(>ul,>ol)]:my-[0.286em]"
+	"[&_.slate-p:has(>ul,>ol)]:my-[0.286em] [&_.slate-p]:my-[1.143em]"
 );
 
 const HEADINGS = [KEYS.h1, KEYS.h2, KEYS.h3, KEYS.h4, KEYS.h5, KEYS.h6];

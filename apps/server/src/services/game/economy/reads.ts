@@ -11,13 +11,14 @@ import {
 	ProfileModel,
 } from "@hype/db";
 import { pickWeighted } from "@hype/db/lib/fair";
-import type {
-	EconomySummary,
-	FaucetRoll,
-	NetWorth,
-	OdditiesResponse,
+import {
+	type EconomySummary,
+	FAUCET_SPECIAL_TIER,
+	FAUCET_TIERS,
+	type FaucetRoll,
+	type NetWorth,
+	type OdditiesResponse,
 } from "@hype/game-contract";
-import { FAUCET_SPECIAL_TIER, FAUCET_TIERS } from "@hype/game-contract";
 
 import type { GameServerCtx } from "../core/types";
 

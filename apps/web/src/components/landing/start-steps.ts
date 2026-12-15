@@ -13,7 +13,7 @@ export const START_STEPS = [
 		title: "Find a server",
 	},
 	{
-		text: "Custom items, sounds and maps are opt-in. Nothing downloads on its own when you connect. Install the content pack if you want to see and hear them.",
-		title: "Add the content pack, if you like",
+		text: "Custom items, sounds and maps download while you connect, once your game allows custom downloads. Titan Desktop can install them ahead of time.",
+		title: "Get the custom content",
 	},
 ] as const;

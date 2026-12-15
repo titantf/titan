@@ -94,7 +94,7 @@ function send(
 	);
 }
 
-const APPROVED_LOG = /approved player contract/u;
+const APPROVED_LOG = /approved player contract/;
 const COLLECTION_SLASH = /^\/(?=\?|$)/u;
 
 const codeOf = async (res: Response) =>

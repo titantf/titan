@@ -1,26 +1,33 @@
 import { timeAgo } from "@/lib/format";
+import { safeDateFormat } from "@/lib/utc";
 
 import type { EventItem, RsvpResponse } from "./types";
 
 const DAY_MS = 86_400_000;
 
-const dateFmt = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	month: "short",
-	year: "numeric",
-});
-const timeFmt = new Intl.DateTimeFormat("en-US", {
-	hour: "numeric",
-	minute: "2-digit",
-});
-const dateTimeFmt = new Intl.DateTimeFormat("en-GB", {
-	day: "2-digit",
-	hour: "numeric",
-	hour12: true,
-	minute: "2-digit",
-	month: "short",
-	year: "2-digit",
-});
+const dateFmt = safeDateFormat(
+	new Intl.DateTimeFormat("en-GB", {
+		day: "numeric",
+		month: "short",
+		year: "numeric",
+	})
+);
+const timeFmt = safeDateFormat(
+	new Intl.DateTimeFormat("en-US", {
+		hour: "numeric",
+		minute: "2-digit",
+	})
+);
+const dateTimeFmt = safeDateFormat(
+	new Intl.DateTimeFormat("en-GB", {
+		day: "2-digit",
+		hour: "numeric",
+		hour12: true,
+		minute: "2-digit",
+		month: "short",
+		year: "2-digit",
+	})
+);
 
 export const formatDate = (d: Date | string) => dateFmt.format(new Date(d));
 export const formatTime = (d: Date | string) => timeFmt.format(new Date(d));

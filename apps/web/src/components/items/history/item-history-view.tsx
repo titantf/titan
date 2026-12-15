@@ -8,6 +8,7 @@ import { PageContainer } from "@/components/site/page-header";
 import { ITEMS_KEY } from "../query-keys";
 import { HistoryTimeline } from "./history-timeline";
 import { ItemPapers } from "./item-papers";
+import { PastOwners } from "./past-owners";
 import { RecentMoves } from "./recent-moves";
 import { SerialLookup } from "./serial-lookup";
 
@@ -28,7 +29,7 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 			<BackLink href="/drops">Recent drops</BackLink>
 			<ItemPapers history={initial} />
 			{initial.item.description ? (
-				<p className="text-muted-foreground max-w-prose px-1 text-sm whitespace-pre-line">
+				<p className="max-w-prose whitespace-pre-line px-1 text-muted-foreground text-sm">
 					{initial.item.description.replaceAll("\n", "\n")}
 				</p>
 			) : null}
@@ -40,8 +41,9 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 					total={initial.stats.events}
 				/>
 				<div className="space-y-4">
+					<PastOwners history={initial} />
 					<RecentMoves item={initial.item} serial={initial.serial} />
-					<section className="bg-card rounded-3xl p-4 sm:p-6">
+					<section className="rounded-3xl bg-card p-4 sm:p-6">
 						<SerialLookup example={initial.serial} />
 					</section>
 				</div>

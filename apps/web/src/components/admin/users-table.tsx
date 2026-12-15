@@ -1,8 +1,10 @@
 "use client";
 
 import type { AdminUserPage } from "@hype/contracts/admin";
-import type { AdminUserSort } from "@hype/contracts/staff-people";
-import { ADMIN_USER_SORTS } from "@hype/contracts/staff-people";
+import {
+	ADMIN_USER_SORTS,
+	type AdminUserSort,
+} from "@hype/contracts/staff-people";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { UsersIcon } from "lucide-react";
 import type { Route } from "next";
@@ -10,10 +12,11 @@ import { useEffect, useState } from "react";
 
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
-import type { FilterOption } from "./kit/controls";
+
 import {
 	FilterBar,
 	FilterChips,
+	type FilterOption,
 	Pager,
 	SearchField,
 	SortSelect,
@@ -76,8 +79,8 @@ const EMPTY: Record<Chip, { hint: string; title: string }> = {
 		title: "No banned players",
 	},
 	plus: {
-		hint: "Nobody matching this search has Titan Plus right now. Staff who only have it with their role are not counted.",
-		title: "No Titan Plus players",
+		hint: "Nobody matching this search has Titan+ right now. Staff who only have it with their role are not counted.",
+		title: "No Titan+ players",
 	},
 	staff: {
 		hint: "Nobody matching this search has that staff role.",
@@ -118,7 +121,7 @@ function LegacyFilterNote({
 			{noStaff && notBanned ? " and" : ""}
 			{notBanned ? " to players who are not banned" : ""}.{" "}
 			<button
-				className="text-foreground font-medium underline underline-offset-4"
+				className="font-medium text-foreground underline underline-offset-4"
 				onClick={onClear}
 				type="button"
 			>
@@ -180,7 +183,7 @@ export function UsersTable() {
 		{ count: counts?.all, label: "All", value: "all" },
 		{ count: counts?.banned, label: "Banned", value: "banned" },
 		{ count: counts?.staff, label: "Staff", value: "staff" },
-		{ count: counts?.plus, label: "Titan Plus", value: "plus" },
+		{ count: counts?.plus, label: "Titan+", value: "plus" },
 	];
 
 	return (

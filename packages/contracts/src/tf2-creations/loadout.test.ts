@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { creationNameSchema } from "./common";
-import type { Loadout } from "./loadout";
-import { loadoutContract } from "./loadout";
+import { type Loadout, loadoutContract } from "./loadout";
 import { findLoadoutItemProblems } from "./loadout-item";
 
 /** Stock Scout weapons: a loadout every rule here accepts. */

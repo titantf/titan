@@ -89,7 +89,7 @@ export function VersionPanel() {
 				<CardTitle className="text-sm">
 					Versioning{" "}
 					{data ? (
-						<span className="text-muted-foreground font-mono text-xs font-normal">
+						<span className="font-mono font-normal text-muted-foreground text-xs">
 							current {data.version}
 							{data.updatedAt ? (
 								<RelativeTime date={data.updatedAt} prefix=" · updated" />
@@ -119,7 +119,7 @@ export function VersionPanel() {
 									onChange={(e) =>
 										setForm((f) => ({
 											...f,
-											[key]: e.target.value.replace(/\D/gu, ""),
+											[key]: e.target.value.replace(/\D/g, ""),
 										}))
 									}
 									value={form[key]}

@@ -2,15 +2,17 @@
 // public; the lists follow the profile's privacy (a private profile's lists
 // are for its owner and staff only). Each row says whether that player
 // follows the viewer ("Follows you") and whether the viewer follows them.
+
 import type {
 	FollowCounts,
 	FollowListKind,
 	FollowListPage,
 } from "@hype/contracts/follows";
 import { FollowModel, mongoose } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
-import type { AuthorSummary } from "./authors";
-import { loadAuthors } from "./authors";
+
+import { type AuthorSummary, loadAuthors } from "./authors";
 import { socialForbidden } from "./errors";
 import { followeeIds, userBySteamId } from "./follows";
 import { canViewProfile, loadProfileDoc } from "./profiles";
@@ -103,7 +105,7 @@ export async function listFollows(
 						followsYou: links.followsYou.has(id),
 						following: links.following.has(id),
 						player,
-						since: row.createdAt.toISOString(),
+						since: createdIsoOf(row),
 					},
 				]
 			: [];

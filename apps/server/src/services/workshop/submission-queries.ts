@@ -1,28 +1,32 @@
 // Read side of workshop submissions: the filtered list and the detail page.
 
-import type { ReviewResult, WorkshopSubmission, WorkshopType } from "@hype/db";
 import {
 	mongoose,
+	type ReviewResult,
 	WorkshopChangelogModel,
 	WorkshopCommentModel,
 	WorkshopImageModel,
 	WorkshopRatingModel,
 	WorkshopStatModel,
+	type WorkshopSubmission,
 	WorkshopSubmissionModel,
+	type WorkshopType,
 } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 import { renderContentMarkdown } from "../core/format";
 import { phraseSearch, SEARCH_MAX_TIME_MS } from "../core/text-search";
 
 import { collectionsOfSubmission } from "./collection-queries";
-import type { Actor, AuthorView, ObjectId } from "./common";
 import {
+	type Actor,
+	type AuthorView,
 	authorOf,
 	deletedFilter,
 	inSearchSlot,
 	isModerator,
 	loadAuthors,
 	notFoundError,
+	type ObjectId,
 	toObjectId,
 } from "./common";
 import { loadDesignView } from "./design-view";
@@ -32,8 +36,12 @@ import {
 	socialOf,
 	submissionCards,
 } from "./submission-cards";
-import type { WorkshopSort } from "./submission-rules";
-import { ratingSummary, SORTS, WORKSHOP_PAGE_SIZE } from "./submission-rules";
+import {
+	ratingSummary,
+	SORTS,
+	WORKSHOP_PAGE_SIZE,
+	type WorkshopSort,
+} from "./submission-rules";
 
 /* ---------------------------------- list ---------------------------------- */
 

@@ -6,6 +6,7 @@ import {
 	dayCount,
 	daysUntil,
 	inDaysIso,
+	joinDate,
 	plusState,
 	roleEnd,
 } from "./people-format";
@@ -87,5 +88,19 @@ describe("inDaysIso", () => {
 	test("whole minutes, in UTC", () => {
 		expect(inDaysIso(30, NOW + 42_123)).toBe("2026-12-31T12:00:00.000Z");
 		expect(inDaysIso(365, NOW)).toBe("2027-12-01T12:00:00.000Z");
+	});
+});
+
+describe("joinDate", () => {
+	test("a 0 or 1970 join falls back to the account date, then to none", () => {
+		const epoch = new Date(0).toISOString();
+		expect(joinDate(epoch, "2021-11-26T10:00:00.000Z")).toBe(
+			"2021-11-26T10:00:00.000Z"
+		);
+		expect(joinDate("2020-04-29T00:00:00.000Z", "2024-01-01")).toBe(
+			"2020-04-29T00:00:00.000Z"
+		);
+		expect(joinDate(epoch, epoch)).toBeNull();
+		expect(joinDate(null, undefined, 0)).toBeNull();
 	});
 });

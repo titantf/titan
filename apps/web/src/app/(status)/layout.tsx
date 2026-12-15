@@ -1,19 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-/** Minimal layout for full-page status screens (banned, maintenance, onboarding). */
+import { Logo } from "@/components/site/logo";
+
+/**
+ * Minimal layout for full-page status screens (banned, maintenance,
+ * onboarding): the Titan lockup linking home, as in the site's sidebar.
+ */
 export default function StatusLayout({ children }: { children: ReactNode }) {
 	return (
 		<div className="min-h-svh">
 			<header className="flex h-12 items-center px-4">
-				<Link
-					className="flex items-center gap-2 font-semibold tracking-tight"
-					href="/"
-				>
-					<span className="bg-foreground text-background flex size-6 items-center justify-center rounded-sm font-mono text-xs">
-						H
-					</span>
-					hype
+				<Link aria-label="Titan home" className="rounded-sm" href="/">
+					<Logo className="text-[2rem]" />
 				</Link>
 			</header>
 			<main>{children}</main>

@@ -1,8 +1,11 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { SampleState } from "@/components/name-tags/sample-name-tags";
-import { SAMPLE_STATES } from "@/components/name-tags/sample-name-tags";
+
+import {
+	SAMPLE_STATES,
+	type SampleState,
+} from "@/components/name-tags/sample-name-tags";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 
@@ -63,7 +66,7 @@ export default async function NameTagSlotPreviewPage({
 				{SAMPLE_STATES.map((s) => (
 					<Link
 						aria-current={s === picked ? "page" : undefined}
-						className="text-muted-foreground aria-[current]:text-foreground underline-offset-4 hover:underline aria-[current]:font-medium"
+						className="text-muted-foreground underline-offset-4 hover:underline aria-[current]:font-medium aria-[current]:text-foreground"
 						href={`/name-tag-slot-preview?state=${s}` as Route}
 						key={s}
 						prefetch={false}

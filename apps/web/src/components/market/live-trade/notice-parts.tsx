@@ -2,8 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
-import type { LucideIcon } from "lucide-react";
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { ItemImage } from "@/components/market/item-tile";
@@ -92,7 +91,7 @@ export function SwapRow({
 				<ItemImage className="size-9" item={now?.item ?? null} />
 				<span className="font-medium">{fullName(now)}</span>
 			</span>
-			<span className="text-muted-foreground basis-full text-xs">
+			<span className="basis-full text-muted-foreground text-xs">
 				{SWAP_TEXT[swap.reason]}
 				{swap.drop === null
 					? " The new one has no market price."

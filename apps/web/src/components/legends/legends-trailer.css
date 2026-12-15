@@ -1,0 +1,43 @@
+/*
+ * The trailer band under the opening (legends-trailer.tsx). Warm charcoal
+ * like the prologue, a faint BLU wash for Titan 3, the film on black with
+ * the TF2 panel's small rounding. No border, no glow.
+ */
+@layer components {
+	.rotl-trailer {
+		padding: 5rem 1rem 1rem;
+		background:
+			radial-gradient(60% 55% at 50% 60%, rgb(88 133 162 / 0.16), transparent),
+			var(--rotl-night);
+	}
+	.rotl-trailer-head {
+		display: grid;
+		justify-items: center;
+		max-width: 72rem;
+		margin: 0 auto 2rem;
+		text-align: center;
+	}
+	.rotl-trailer-frame {
+		max-width: 72rem;
+		margin-inline: auto;
+		overflow: hidden;
+		background: #000;
+		border-radius: 0.375rem;
+		box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.45);
+	}
+	.rotl-trailer-video {
+		display: block;
+		width: 100%;
+		height: auto;
+		aspect-ratio: 16 / 9;
+		background: #000;
+	}
+	@media (max-width: 760px) {
+		.rotl-trailer {
+			padding: 3.5rem 0.75rem 0.5rem;
+		}
+		.rotl-trailer-head {
+			margin-bottom: 1.25rem;
+		}
+	}
+}

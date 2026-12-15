@@ -412,7 +412,7 @@ export function ContentPage() {
 			<section className="ln-hero rounded-3xl px-7 pt-6 pb-7">
 				<TitanMark className="ln-hero-mark" />
 				<h1 className="text-xs font-semibold tracking-[0.14em] uppercase">
-					Content
+					Downloads
 				</h1>
 				<p className="font-display mt-3 text-[2.75rem] leading-[0.95] font-extrabold tracking-tight uppercase">
 					{headline}

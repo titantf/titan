@@ -18,7 +18,7 @@ import { ensureDefaultCalendar } from "./calendar";
 import { openDoor } from "./open";
 import { sendLastDoorReminder } from "./reminder";
 import type { PartLike } from "./rules";
-import type { AdventViewerRef } from "./state";
+import { type AdventViewerRef, getAdventState } from "./state";
 import { holdings, makeCalendar, makePlayer, setPlayed } from "./testing";
 
 setupTestDb("advent-snow");
@@ -292,9 +292,66 @@ describe("the default 2026 calendar", () => {
 		expect(cal?.closesAt.toISOString()).toBe("2027-01-16T00:00:00.000Z");
 		expect(String(cal?.doors[11]?.reward[0]?.itemId)).toBe(String(rare?._id));
 		const last = cal?.doors[24]?.reward ?? [];
-		expect(last.map((p) => p.kind).sort()).toEqual(["credits", "gems", "item"]);
+		expect(last.map((p) => p.kind).sort()).toEqual([
+			"credits",
+			"gems",
+			"item",
+			"plus",
+		]);
 		expect(String(last.find((p) => p.kind === "item")?.itemId)).toBe(
 			String(legendary?._id)
+		);
+	});
+
+	test("a calendar stored before the Titan Plus month gets it on the last door, once", async () => {
+		await makeCalendar({
+			firstDate: "2026-12-01",
+			liveAt: at("2026-12-04T14:20:00Z"),
+			rewards: {
+				25: [
+					{ amount: 10_000, kind: "credits" },
+					{ amount: 50, kind: "gems" },
+				],
+			},
+		});
+		await AdventCalendarModel.updateOne(
+			{ year: 2026 },
+			{ $unset: { plusBonusAt: 1 } }
+		);
+		const now = at("2026-12-12T10:00:00Z");
+		expect(await ensureDefaultCalendar(now)).toEqual({
+			created: false,
+			plusAdded: true,
+			reason: "exists",
+			year: 2026,
+		});
+		const cal = await AdventCalendarModel.findOne({ year: 2026 }).lean();
+		expect(cal?.plusBonusAt?.toISOString()).toBe(now.toISOString());
+		expect(cal?.doors[24]?.reward.map((p) => p.kind)).toEqual([
+			"credits",
+			"gems",
+			"plus",
+		]);
+		expect(cal?.doors[24]?.reward[2]?.amount).toBe(1);
+		expect(cal?.doors[23]?.reward.map((p) => p.kind)).toEqual(["credits"]);
+		// The page says so before the door opens (its reward stays hidden).
+		const view = await getAdventState(null, now);
+		expect(view.calendar?.lastDoorPlusMonths).toBe(1);
+		expect(view.calendar?.doors.at(-1)?.reward).toBeNull();
+		// Staff take it out again: the next run leaves the door alone.
+		await AdventCalendarModel.updateOne(
+			{ year: 2026 },
+			{ $pull: { "doors.24.reward": { kind: "plus" } } }
+		);
+		expect(await ensureDefaultCalendar(now)).toEqual({
+			created: false,
+			reason: "exists",
+			year: 2026,
+		});
+		const again = await AdventCalendarModel.findOne({ year: 2026 }).lean();
+		expect(again?.doors[24]?.reward).toHaveLength(2);
+		expect((await getAdventState(null, now)).calendar?.lastDoorPlusMonths).toBe(
+			0
 		);
 	});
 

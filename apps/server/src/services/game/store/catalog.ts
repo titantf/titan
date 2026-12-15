@@ -12,10 +12,11 @@ import type {
 	CatalogPage,
 	CatalogSection,
 } from "@hype/game-contract";
-import type { StoreItemLean } from "../../commerce/items";
+
 import {
 	cleanItemDescription,
 	isShopItem,
+	type StoreItemLean,
 	shopCatalogFilter,
 } from "../../commerce/items";
 import { itemRefFilter, itemRefOf } from "./items";

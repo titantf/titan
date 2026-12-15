@@ -9,8 +9,7 @@
 // records each paid target elimination (unique per server and roundKey).
 //
 // Money is integer cents. Players are `userId` (User) + `steamId` (SteamID64).
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
@@ -262,10 +261,42 @@ export const GameTargetRoundModel = defineModel(
 );
 export type GameTargetRound = InferSchemaType<typeof gameTargetRoundSchema>;
 
+/**
+ * Whether a legacy `bounty.claimed` value means the bounty was collected:
+ * legacy wrote '0' while open and the killer's Steam3 id once claimed.
+ */
+export const legacyBountyClaimed = (claimed: unknown): boolean => {
+	const text = String(claimed ?? "").trim();
+	return text !== "" && text !== "0";
+};
+
+/** Status of an imported legacy bounty, from the raw `claimed` column. */
+function legacyBountyTransform(
+	doc: Record<string, unknown>,
+	ctx: { raw: Record<string, unknown> }
+): Record<string, unknown> {
+	if (legacyBountyClaimed(ctx.raw.claimed)) {
+		return { ...doc, status: "claimed" };
+	}
+	const { claimedAt: _at, claimedBySteamId: _by, ...open } = doc;
+	return { ...open, status: "open" };
+}
+
 /** Legacy MySQL `titan` tables imported into this file's models. */
 export const gameCasinoLegacyTableMap = {
 	bounty: {
 		collection: "game_bounties",
+		// Without these the first import (9 Dec 2026) kept seconds as
+		// milliseconds, Steam3 ids and every bounty open; fixed in place by
+		// packages/migrate `repair:bounties`.
+		convert: {
+			claimed: "steamid",
+			claimed_date: "unixtime",
+			date: "unixtime",
+			reward: "money",
+			steamid: "steamid",
+			target_steamid: "steamid",
+		},
 		fields: {
 			claimed: "claimedBySteamId", // '0' → status open; Steam3 → claimedBySteamId + claimedByUserId, status claimed
 			claimed_date: "claimedAt", // unix seconds
@@ -277,5 +308,6 @@ export const gameCasinoLegacyTableMap = {
 		},
 		model: "GameBounty",
 		refs: { claimed: "User", steamid: "User", target_steamid: "User" },
+		transform: legacyBountyTransform,
 	},
 } as const;

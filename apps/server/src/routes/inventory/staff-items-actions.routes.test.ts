@@ -10,8 +10,8 @@ import type {
 
 import { listCatalog } from "../../services/commerce/catalog";
 import { pickRandomItem } from "../../services/inventory";
-import type { Cast } from "../../testing/staff-items-harness";
 import {
+	type Cast,
 	call,
 	changesFor,
 	db,
@@ -27,7 +27,7 @@ import {
 	tearDown,
 } from "../../testing/staff-items-harness";
 
-const BULK_LIMIT_KEY_RE = /^inventory\.staff-items\.bulk:/u;
+const BULK_LIMIT_KEY_RE = /^inventory\.staff-items\.bulk:/;
 
 let cast: Cast;
 

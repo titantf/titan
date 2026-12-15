@@ -96,3 +96,8 @@ regexes = [
   # Cache keys of the TF2 HUD and trading routes, e.g. key: "tf2.hud.compile".
   '''key: "tf2\.[a-z.]+"''',
 ]
+
+[[allowlists]]
+description = "Git diff index blob SHAs in bun package patches (false positive for sourcegraph-access-token)"
+paths = ['''^patches/.*\.patch$''']
+regexes = ['''^index [0-9a-f]{40}\.\.[0-9a-f]{40} 100644$''']

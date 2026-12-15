@@ -18,7 +18,7 @@ import {
 	unmetRequirements,
 } from "./eligibility";
 import { ChallengeError } from "./errors";
-import { isExpired, normalizeEventCode } from "./rules";
+import { isExpired, normalizeEventCode, unlockTime } from "./rules";
 
 /**
  * Redeem an event code (challenges.php ?code= / submit_event_code): unlocks a
@@ -68,7 +68,7 @@ export async function redeemEventCode(
 			if (owned) {
 				throw new ChallengeError("ALREADY_UNLOCKED");
 			}
-			if (now.getTime() <= set.unlockAt.getTime()) {
+			if (now.getTime() <= unlockTime(set.unlockAt)) {
 				throw new ChallengeError("CODE_NOT_UNLOCKED");
 			}
 			if (isExpired(set, now)) {

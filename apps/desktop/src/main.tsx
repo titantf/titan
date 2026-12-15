@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "./app";
 import { ErrorBoundary, reportClientError } from "./components/error-boundary";
+import { TitleTooltips } from "./components/title-tooltips";
 import { initTheme, useTheme } from "./lib/theme";
 import "./index.css";
 
@@ -35,6 +36,7 @@ if (root) {
 					<TooltipProvider>
 						<App />
 						<ThemedToaster />
+						<TitleTooltips />
 					</TooltipProvider>
 				</QueryClientProvider>
 			</ErrorBoundary>

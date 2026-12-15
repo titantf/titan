@@ -57,8 +57,7 @@ export const SITE_FOOTER_COLUMNS: {
 		// We are Titan and History (the gallery) join this column once their
 		// production route lands; no link before then.
 		hrefs: [
-			"/blog",
-			"/patches",
+			"/updates",
 			"/return-of-the-legends",
 			"/events",
 			"/startups",
@@ -72,10 +71,15 @@ export const SITE_FOOTER_COLUMNS: {
 	},
 ];
 
-/** In the menus "Privacy" sits under both settings and legal: name them apart. */
+/** Names that need their menu to make sense ("Privacy" sits under both settings and legal, "Arcade" under the arcade and the leaderboards): name them apart. */
 const MENU_TITLES: Record<string, string> = {
 	"/apply": "Join the staff",
 	"/help": "Help centre",
+	"/leaderboards/activity": "Activity ranks",
+	"/leaderboards/arcade": "Arcade ranks",
+	"/leaderboards/countries": "Country ranks",
+	"/leaderboards/dodgeball": "Dodgeball ranks",
+	"/leaderboards/seasons": "Season ranks",
 	"/privacy": "Privacy policy",
 	"/settings/plus": "Titan+",
 	"/startups": "Startups hosting",

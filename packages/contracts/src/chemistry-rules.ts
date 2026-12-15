@@ -4,8 +4,9 @@
 // see (the page, the docs, the shop) comes from here, and the docs are pinned
 // to it by apps/server/src/docs-parity-chemistry.test.ts. Zod free: client
 // bundles import it.
-import type { CraftedQuality } from "./items";
-import { CRAFTED_QUALITIES } from "./items";
+
+import { CRAFTED_QUALITIES, type CraftedQuality } from "./items";
+import { compactNumber } from "./number-format";
 
 /** The item type of every Chemistry Set definition. */
 export const CHEMISTRY_SET_TYPE = "Chemistry Set";
@@ -68,7 +69,7 @@ export function oneIn(perMillion: number): string {
 	if (perMillion <= 0) {
 		return "never";
 	}
-	return `1 in ${Math.round(1_000_000 / perMillion).toLocaleString("en-US")}`;
+	return `1 in ${compactNumber(Math.round(1_000_000 / perMillion))}`;
 }
 
 /** "0.5%" for a per-million chance (docs and the page). */

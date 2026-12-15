@@ -4,8 +4,12 @@
 // his head aimed by hand. Aiming makes a drag on him turn his head; the
 // arrows nudge it a step. A head only turns as far as a neck goes.
 
-import type { EditTool, SceneGaze } from "@hype/tf-stage";
-import { GAZE_PITCH, GAZE_YAW } from "@hype/tf-stage";
+import {
+	type EditTool,
+	GAZE_PITCH,
+	GAZE_YAW,
+	type SceneGaze,
+} from "@hype/tf-stage";
 import { Button } from "@hype/ui/components/button";
 import {
 	ChevronDownIcon,
@@ -94,13 +98,13 @@ export function SfmGaze({
 		<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 			<fieldset
 				aria-label="Where he looks"
-				className="bg-card flex max-w-full gap-1 rounded-lg p-0.5"
+				className="flex max-w-full gap-1 rounded-lg bg-card p-0.5"
 			>
 				{LOOKS.map((entry) => (
 					<Choice
 						// On a narrow phone a name takes two lines: the choice grows
 						// with it and is never cut.
-						className="h-auto min-h-8 flex-1 bg-transparent px-2.5 py-1 text-sm leading-tight font-medium sm:flex-none"
+						className="h-auto min-h-8 flex-1 bg-transparent px-2.5 py-1 font-medium text-sm leading-tight sm:flex-none"
 						disabled={disabled}
 						key={entry.id}
 						on={look === entry.id}

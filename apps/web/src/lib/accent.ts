@@ -1,5 +1,5 @@
 /**
- * The player's look: accent colour, dark depth, boxed layout and the
+ * The player's look: accent colour, dark depth, full width and the
  * navigation bar colour (lib/navbar.ts).
  *
  * Accents are the twelve themes of the old titan.tf site (same names, so the
@@ -13,8 +13,7 @@
  * also saved to their account and follows them to every device
  * (components/site/look-sync.tsx).
  */
-import type { NavbarChoice } from "./navbar";
-import { navbarValue, parseNavbarValue } from "./navbar";
+import { type NavbarChoice, navbarValue, parseNavbarValue } from "./navbar";
 
 export const ACCENTS = [
 	{ id: "titan", name: "Titan blue", team: "BLU", swatch: "bg-accent-titan" },
@@ -38,12 +37,19 @@ export const TEAM_ACCENTS = ACCENTS.filter((accent) => accent.team !== null);
 
 export const DEFAULT_ACCENT: Accent = "titan";
 
-/** "dim": the graphite dark page; "black": the full-black one (default). */
-export type Depth = "black" | "dim";
+/**
+ * "dim": the graphite dark page; "black": the full-black one (default);
+ * "classic": Classic Titan, the blue slate of the old titan.tf site.
+ */
+export type Depth = "black" | "dim" | "classic";
+
+/** A depth from the cookie or `<html data-depth>`; anything else is black. */
+export function parseDepth(value: string | null | undefined): Depth {
+	return value === "dim" || value === "classic" ? value : "black";
+}
 
 export interface Look {
 	accent: Accent;
-	boxed: boolean;
 	depth: Depth;
 	/**
 	 * "Show other players' flair" (Settings, Profile flair). Off: other
@@ -52,6 +58,12 @@ export interface Look {
 	 * your own still shows to you. Kept in this browser, like the quiet look.
 	 */
 	flairOthers: boolean;
+	/**
+	 * "Full width" in Settings: every page uses the whole window instead of
+	 * the centred column (`[data-full-width]` in src/site-looks.css). Saved on
+	 * the account like the accent.
+	 */
+	fullWidth: boolean;
 	/** The navigation bar colour; null is the default nav (lib/navbar.ts). */
 	navbar: NavbarChoice | null;
 	/**
@@ -64,9 +76,9 @@ export interface Look {
 
 export const DEFAULT_LOOK: Look = {
 	accent: DEFAULT_ACCENT,
-	boxed: false,
 	depth: "black",
 	flairOthers: true,
+	fullWidth: false,
 	navbar: null,
 	quiet: false,
 };
@@ -97,13 +109,19 @@ export function accentToAccount(accent: Accent): string {
 	return accent === DEFAULT_ACCENT ? "grey" : accent;
 }
 
-/** The account's `customization.dark` (0 system, 1 dark, 2 light, 3 lights out). */
+/**
+ * The account's `customization.dark` (0 system, 1 dark, 2 light, 3 lights
+ * out, 4 Classic Titan).
+ */
 export function depthFromAccount(dark: number): Depth | null {
 	if (dark === 1) {
 		return "dim";
 	}
 	if (dark === 3) {
 		return "black";
+	}
+	if (dark === 4) {
+		return "classic";
 	}
 	return null;
 }
@@ -121,9 +139,9 @@ export function parseLook(
 	const params = new URLSearchParams(value);
 	return {
 		accent: parseAccent(params.get("accent")),
-		boxed: params.get("boxed") === "1",
-		depth: params.get("depth") === "dim" ? "dim" : "black",
+		depth: parseDepth(params.get("depth")),
 		flairOthers: params.get("noflair") !== "1",
+		fullWidth: params.get("full") === "1",
 		navbar: parseNavbarValue(params.get("nav"), params.get("navinv") === "1"),
 		quiet: params.get("quiet") === "1",
 	};
@@ -131,11 +149,11 @@ export function parseLook(
 
 export function serializeLook(look: Look): string {
 	const params = new URLSearchParams({ accent: look.accent });
-	if (look.depth === "dim") {
-		params.set("depth", "dim");
+	if (look.depth !== "black") {
+		params.set("depth", look.depth);
 	}
-	if (look.boxed) {
-		params.set("boxed", "1");
+	if (look.fullWidth) {
+		params.set("full", "1");
 	}
 	if (look.quiet) {
 		params.set("quiet", "1");
@@ -159,9 +177,9 @@ export function serializeLook(look: Look): string {
 export function lookAttributes(look: Look) {
 	return {
 		"data-accent": look.accent === DEFAULT_ACCENT ? undefined : look.accent,
-		"data-boxed": look.boxed ? "" : undefined,
-		"data-depth": look.depth === "dim" ? "dim" : undefined,
+		"data-depth": look.depth === "black" ? undefined : look.depth,
 		"data-flair-others": look.flairOthers ? undefined : "off",
+		"data-full-width": look.fullWidth ? "" : undefined,
 		"data-navbar": look.navbar ? navbarValue(look.navbar) : undefined,
 		"data-navbar-inverse": look.navbar?.inverse ? "" : undefined,
 		"data-quiet": look.quiet ? "" : undefined,

@@ -5,8 +5,7 @@
 // in-game shop, sell-back). This file records which items carry a daily sale,
 // so the next rotation takes exactly those discounts off again, and the
 // settings staff edit in the admin panel.
-import type { InferSchemaType } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 

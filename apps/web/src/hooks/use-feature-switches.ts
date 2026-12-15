@@ -1,7 +1,7 @@
 "use client";
 
-import type { FeatureSwitches } from "@hype/contracts/feature-switches";
 import {
+	type FeatureSwitches,
 	isHeldOffHref,
 	SWITCHES_OFF,
 	switchesFrom,
@@ -39,4 +39,15 @@ export function useFeatureSwitches(): FeatureSwitches {
  */
 export function useSectionOpen(href: string): boolean {
 	return !isHeldOffHref(href, useFeatureSwitches());
+}
+
+/**
+ * `href` while it leads to an open page, else null. For links that come
+ * with the data (a notification's deep link): one written while guilds were
+ * on still points at /guilds/<tag>, so it renders without a link once the
+ * switch is off instead of leading to a 404.
+ */
+export function useOpenHref(href: string | null | undefined): string | null {
+	const switches = useFeatureSwitches();
+	return href && !isHeldOffHref(href, switches) ? href : null;
 }

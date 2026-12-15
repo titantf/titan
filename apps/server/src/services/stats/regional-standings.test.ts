@@ -16,8 +16,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
-import type { ProfileView } from "../social/profiles";
-import { getProfileView } from "../social/profiles";
+import { getProfileView, type ProfileView } from "../social/profiles";
 import { clearCache } from "./cache";
 import { countryLeaderboard } from "./leaderboards";
 import { playerStanding, standingRanks } from "./player-standing";

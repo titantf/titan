@@ -2,16 +2,21 @@
 import { ProfileModel } from "@hype/db";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 import { z } from "zod";
-import type { AppContext, ProfileDoc } from "../../lib/http";
+
 import {
+	type AppContext,
 	currentProfile,
 	HttpError,
 	notFound,
 	objectId,
+	type ProfileDoc,
 	rateLimit,
 } from "../../lib/http";
-import type { Owner } from "../../services/inventory";
-import { LOADOUT_PRESETS, LOADOUT_SLOTS } from "../../services/inventory";
+import {
+	LOADOUT_PRESETS,
+	LOADOUT_SLOTS,
+	type Owner,
+} from "../../services/inventory";
 
 export const ownerOf = (profile: ProfileDoc): Owner => ({
 	steamId: profile.steamId,
@@ -21,7 +26,7 @@ export const ownerOf = (profile: ProfileDoc): Owner => ({
 /** The signed-in user as an inventory owner. */
 export const me = (c: AppContext): Owner => ownerOf(currentProfile(c));
 
-const LEGACY_USER_ID_RE = /^\d{1,9}$/u;
+const LEGACY_USER_ID_RE = /^\d{1,9}$/;
 
 /** Resolve "me", any SteamID format, a legacy numeric user id or a username / custom URL. */
 export async function findProfile(

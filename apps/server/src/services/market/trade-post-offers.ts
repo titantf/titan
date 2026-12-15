@@ -12,31 +12,36 @@
 //
 // `./trades.ts` calls two functions from here: `resolveOfferPartner` (who the
 // offer goes to) and `markPostTraded` (inside the accept transaction).
-import type {
-	TradePostOffer,
-	TradePostOfferContext,
-	TradePostOfferState,
+
+import {
+	TRADE_POST_MAX_PENDING_OFFERS,
+	type TradePostOffer,
+	type TradePostOfferContext,
+	type TradePostOfferState,
 } from "@hype/contracts/trade-posts";
-import { TRADE_POST_MAX_PENDING_OFFERS } from "@hype/contracts/trade-posts";
 import {
 	InventoryItemModel,
 	ProfileModel,
 	TradeOfferModel,
 	TradePostModel,
 } from "@hype/db";
-import type { Actor, Id, ObjectId, Session } from "./common";
+import { createdIsoOf } from "@hype/db/lib/created-at";
+
 import {
+	type Actor,
+	type Id,
 	loadItemViews,
 	loadUserSummaries,
 	MarketError,
+	type ObjectId,
+	type Session,
 	toObjectId,
 	toUserSummary,
 	unknownUser,
 } from "./common";
 import { requireOfferPartner } from "./gift-partner";
 import type { PostLean } from "./trade-post-views";
-import type { OfferLean } from "./trade-views";
-import { tradeRef } from "./trade-views";
+import { type OfferLean, tradeRef } from "./trade-views";
 
 /** The part of a send-offer input that decides the partner. */
 interface OfferPartnerInput {
@@ -254,7 +259,7 @@ export async function offersOfPost(
 		>();
 	const users = await loadUserSummaries(offers.map((o) => o.senderId));
 	return offers.map((o) => ({
-		createdAt: o.createdAt.toISOString(),
+		createdAt: createdIsoOf(o),
 		id: String(o._id),
 		ref: tradeRef(o),
 		sender: users.get(String(o.senderId)) ?? unknownUser(o.senderId),

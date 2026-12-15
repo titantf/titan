@@ -6,13 +6,11 @@
 // page that posts one. The board keeps the posts; every trade itself
 // happens in Steam.
 
-import type { ListingSide } from "@hype/contracts/tf2-trading";
-import { LISTING_SIDES } from "@hype/contracts/tf2-trading";
+import { LISTING_SIDES, type ListingSide } from "@hype/contracts/tf2-trading";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { ArrowLeftIcon, PlusIcon, SearchIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { QueryError } from "@/components/site/query-state";
 import { SkeletonOf } from "@/components/site/skullet";
@@ -21,14 +19,18 @@ import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import { Choice } from "../choice";
 import { BookmarksList } from "./bookmarks-list";
-import type { GoTo, OutpostAddress, OutpostShow } from "./outpost-address";
-import { MAX_ITEM_SEARCH, useOutpostAddress } from "./outpost-address";
+import {
+	type GoTo,
+	MAX_ITEM_SEARCH,
+	type OutpostAddress,
+	type OutpostShow,
+	useOutpostAddress,
+} from "./outpost-address";
 import { SAMPLE_TRADE } from "./outpost-sample";
 import { PostTrade } from "./post-trade";
 import { TradeList } from "./trade-list";
 import { TradeRow } from "./trade-row";
-import type { Bookmarks } from "./use-bookmarks";
-import { useBookmarks } from "./use-bookmarks";
+import { type Bookmarks, useBookmarks } from "./use-bookmarks";
 import { useMyTrades, useOpenTrades, useTrade } from "./use-trades";
 
 const SIDE_NAMES: Readonly<Record<ListingSide, string>> = {
@@ -52,8 +54,8 @@ function Nothing({
 	children: string;
 }) {
 	return (
-		<div className="bg-card flex flex-col items-center gap-3 rounded-xl p-8 text-center">
-			<p className="font-display text-xl leading-none font-extrabold uppercase">
+		<div className="flex flex-col items-center gap-3 rounded-xl bg-card p-8 text-center">
+			<p className="font-display font-extrabold text-xl uppercase leading-none">
 				{children}
 			</p>
 			{action}
@@ -103,7 +105,7 @@ function OpenTrades({
 				<div className="relative min-w-0 flex-1 basis-56">
 					<SearchIcon
 						aria-hidden
-						className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
+						className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
 					/>
 					<Input
 						aria-label="Search trades by item"
@@ -227,7 +229,7 @@ function OneTrade({
 				error={
 					trade.error ? (
 						<QueryError
-							className="bg-card rounded-xl"
+							className="rounded-xl bg-card"
 							error={trade.error}
 							onRetry={() => trade.refetch()}
 							title="Couldn't load this trade"
@@ -292,7 +294,7 @@ export function Outpost() {
 	return (
 		<section aria-label="The Outpost" className="space-y-4">
 			<div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-				<h2 className="font-display mr-2 text-2xl leading-none font-extrabold uppercase">
+				<h2 className="mr-2 font-display font-extrabold text-2xl uppercase leading-none">
 					The Outpost
 				</h2>
 				<nav aria-label="Outpost lists" className="flex flex-wrap gap-1.5">

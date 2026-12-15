@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import type { TradingView } from "@/components/market/trading-views";
+
 import {
 	OffersList,
 	TradeFaq,
 	TradeUrlCard,
 	TradingNav,
+	type TradingView,
 } from "@/components/market/trading-views";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
@@ -12,7 +13,7 @@ import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
 	description: "Trade items, credits and gems with other players.",
-	title: "Trade Offers",
+	title: "Trade",
 };
 
 const VIEWS = new Set<TradingView>([
@@ -38,21 +39,17 @@ export default async function TradingPage({
 		<PageContainer>
 			<PageHeader
 				description="Send and receive offers of items, credits and gems. Offers expire after 2 weeks."
-				title="Trade Offers"
+				title="Trade"
 			/>
 			{me ? (
-				<div className="grid grid-cols-1 gap-4 md:grid-cols-[12rem_minmax(0,1fr)]">
-					<aside className="min-w-0">
-						<TradingNav view={view} />
-					</aside>
-					<div className="min-w-0">
-						{view === "url" ? <TradeUrlCard /> : null}
-						{view === "faq" ? <TradeFaq /> : null}
-						{view === "received" || view === "sent" || view === "history" ? (
-							<OffersList box={view} />
-						) : null}
-					</div>
-				</div>
+				<>
+					<TradingNav view={view} />
+					{view === "url" ? <TradeUrlCard /> : null}
+					{view === "faq" ? <TradeFaq /> : null}
+					{view === "received" || view === "sent" || view === "history" ? (
+						<OffersList box={view} />
+					) : null}
+				</>
 			) : (
 				<SignInRequired
 					callbackURL={`/trading?view=${view}`}

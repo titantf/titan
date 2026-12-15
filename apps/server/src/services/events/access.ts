@@ -1,8 +1,12 @@
 // Event types, errors, permissions and loaders shared by every events module.
 import { hasRole, outranks } from "@hype/auth/lib/roles";
 import { DomainError } from "@hype/contracts/errors";
-import type { EventRepeatInterval } from "@hype/db";
-import { EventModel, mongoose, UserModel } from "@hype/db";
+import {
+	EventModel,
+	type EventRepeatInterval,
+	mongoose,
+	UserModel,
+} from "@hype/db";
 import { loadProfileCards } from "../core/user-cards";
 import type { ObjectIdT, Session } from "./types";
 

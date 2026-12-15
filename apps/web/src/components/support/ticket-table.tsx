@@ -28,7 +28,7 @@ export function TicketTable({
 	words?: readonly string[];
 }) {
 	return (
-		<div className="bg-card overflow-hidden rounded-2xl">
+		<div className="overflow-hidden rounded-2xl bg-card">
 			<Table>
 				<TableHeader>
 					<TableRow>
@@ -69,7 +69,7 @@ export function TicketTable({
 									</div>
 								</TableCell>
 							) : null}
-							<TableCell className="text-muted-foreground hidden text-xs sm:table-cell">
+							<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
 								<RelativeTime date={t.createdAt} />
 							</TableCell>
 							<TableCell className="text-right">

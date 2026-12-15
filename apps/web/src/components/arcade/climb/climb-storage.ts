@@ -4,8 +4,11 @@
  * the bests. Private mode or a full disk just means nothing sticks.
  */
 
-import type { ClimbLook } from "@hype/contracts/climb";
-import { climbClassSchema, climbTeamSchema } from "@hype/contracts/climb";
+import {
+	type ClimbLook,
+	climbClassSchema,
+	climbTeamSchema,
+} from "@hype/contracts/climb";
 
 const KEY = "titan-arcade:climb";
 

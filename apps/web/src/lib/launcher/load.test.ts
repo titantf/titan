@@ -6,6 +6,7 @@ import {
 	LAUNCHER_FEED_REVALIDATE_SECONDS,
 	LOG_DETAIL_MAX_CHARS,
 } from "./downloads-fetch";
+// biome-ignore lint/performance/noNamespaceImport: spyOn needs the module object to make parseLauncherFeed throw
 import * as feedModule from "./feed";
 import { LAUNCHER_FEED_MAX_BUILDS } from "./feed";
 import {
@@ -23,9 +24,10 @@ import {
 	WINDOWS,
 	withoutSha256,
 } from "./feed-fixtures";
-import type { LauncherLoad, LauncherProblem } from "./load";
 import {
 	LAUNCHER_FEED_MAX_BYTES,
+	type LauncherLoad,
+	type LauncherProblem,
 	launcherReleaseReader,
 	loadLauncherRelease,
 } from "./load";
@@ -230,7 +232,7 @@ describe("loadLauncherRelease: the feed", () => {
 	test("a sidecar problem's detail is cut too", async () => {
 		const { fetcher } = fakeFetch((url) =>
 			url === FEED_URL
-				? json(feed({ "linux-x86_64": withoutSha256(APPIMAGE) }))
+				? json(feed({ "windows-x86_64": withoutSha256(WINDOWS) }))
 				: Promise.reject(
 						Object.assign(new TypeError("refused"), {
 							code: `E${"X".repeat(500)}`,
@@ -268,7 +270,7 @@ describe("loadLauncherRelease: the feed", () => {
 	test("every sidecar failed: no promo, the feed says empty", async () => {
 		const { fetcher } = fakeFetch((url) =>
 			url === FEED_URL
-				? json(feed({ "linux-x86_64": withoutSha256(APPIMAGE) }))
+				? json(feed({ "windows-x86_64": withoutSha256(WINDOWS) }))
 				: text("Not Found", 404)
 		);
 		const load = await loadLauncherRelease(ORIGIN, fetcher);

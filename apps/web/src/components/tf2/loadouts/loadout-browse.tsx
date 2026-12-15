@@ -5,8 +5,7 @@
 // in the address, so a filtered wall can be shared.
 
 import type { BrowseSort } from "@hype/contracts/tf2-creations/index";
-import type { TfClass } from "@hype/tf-stage";
-import { isTfClass } from "@hype/tf-stage";
+import { isTfClass, type TfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import { useSearchParams } from "next/navigation";
 
@@ -45,7 +44,7 @@ function Filters({ cls, sort }: { cls: TfClass | null; sort: BrowseSort }) {
 			<fieldset aria-label="Order" className="flex min-w-0 gap-1.5">
 				{SORTS.map((entry) => (
 					<Choice
-						className="h-9 px-3.5 text-sm font-medium"
+						className="h-9 px-3.5 font-medium text-sm"
 						key={entry.id}
 						on={entry.id === sort}
 						onClick={() =>

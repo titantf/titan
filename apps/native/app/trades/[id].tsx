@@ -25,11 +25,11 @@ import {
 	htmlToText,
 } from "@/lib/format";
 import { paths } from "@/lib/query-keys";
-import type { TradeAction } from "@/lib/trades";
 import {
 	describeSide,
 	STATUS_LABEL,
 	sidesOf,
+	type TradeAction,
 	tradeActions,
 } from "@/lib/trades";
 
@@ -44,7 +44,7 @@ function SideList({ side, title }: { side: OfferSide; title: string }) {
 				{side.items.map(({ inventoryItemId, item }) => (
 					<View
 						accessible
-						className="border-border flex-row items-center gap-3 border-b px-4 py-2.5"
+						className="flex-row items-center gap-3 border-border border-b px-4 py-2.5"
 						key={inventoryItemId}
 					>
 						<ItemThumb size={40} uri={item?.image} />
@@ -67,7 +67,7 @@ function SideList({ side, title }: { side: OfferSide; title: string }) {
 					<InfoRow label="Gems" value={formatNumber(side.gems)} />
 				) : null}
 				{side.items.length === 0 && side.credits === 0 && side.gems === 0 ? (
-					<Text className="text-muted px-4 py-3 text-sm">Nothing</Text>
+					<Text className="px-4 py-3 text-muted text-sm">Nothing</Text>
 				) : null}
 			</View>
 		</View>
@@ -92,7 +92,7 @@ export default function TradeScreen() {
 	const { data } = offer;
 	if (!data) {
 		return (
-			<View className="bg-background flex-1">
+			<View className="flex-1 bg-background">
 				<StateView
 					error={offer.error}
 					loading={offer.loading}
@@ -122,7 +122,7 @@ export default function TradeScreen() {
 
 	return (
 		<ScrollView
-			className="bg-background flex-1"
+			className="flex-1 bg-background"
 			contentContainerClassName="pb-10"
 			refreshControl={
 				<Refresh onRefresh={offer.refresh} refreshing={offer.refreshing} />
@@ -133,7 +133,7 @@ export default function TradeScreen() {
 				<Avatar size={44} uri={theirs.user.avatar} />
 				<View className="flex-1">
 					<Text
-						className="text-foreground text-lg font-semibold"
+						className="font-semibold text-foreground text-lg"
 						numberOfLines={1}
 					>
 						{theirs.user.name}
@@ -148,12 +148,12 @@ export default function TradeScreen() {
 				</Pill>
 			</View>
 			{data.status === "pending" ? (
-				<Text className="text-muted px-4 pt-2 text-xs">
+				<Text className="px-4 pt-2 text-muted text-xs">
 					Expires in {formatCountdown(data.expiresAt)}
 				</Text>
 			) : null}
 			{data.message ? (
-				<View className="border-border bg-surface mx-4 mt-4 rounded-lg border p-3">
+				<View className="mx-4 mt-4 rounded-lg border border-border bg-surface p-3">
 					<Text className="text-foreground text-sm">
 						{htmlToText(data.message)}
 					</Text>

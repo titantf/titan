@@ -37,8 +37,8 @@ export const metadata: Metadata = {
 type SearchParams = Record<string, string | string[] | undefined>;
 
 const SORTS = ["top", "new", "favourites"];
-const STEAM_ID64 = /^\d{17}$/u;
-const PAGE_NUMBER = /^\d{1,5}$/u;
+const STEAM_ID64 = /^\d{17}$/;
+const PAGE_NUMBER = /^\d{1,5}$/;
 
 /** Only values the API accepts go into the query (a bad link is not an error page). */
 function readQuery(params: SearchParams) {
@@ -175,9 +175,9 @@ export default async function CollectionsPage({
 					<FeaturedCollectionsRow collections={featured.items} />
 				) : null}
 				{list.items.length === 0 ? (
-					<Empty className="bg-tint rounded-xl">
+					<Empty className="rounded-xl bg-tint">
 						<EmptyHeader>
-							<LibraryIcon className="text-muted-foreground mx-auto size-8" />
+							<LibraryIcon className="mx-auto size-8 text-muted-foreground" />
 							<EmptyTitle>{empty.title}</EmptyTitle>
 							<EmptyDescription>{empty.description}</EmptyDescription>
 						</EmptyHeader>
@@ -203,7 +203,7 @@ export default async function CollectionsPage({
 						))}
 					</CollectionGrid>
 				)}
-				<div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
+				<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-xs">
 					<span className="tabular-nums">
 						{countLabel(list.total, "collection")}
 					</span>

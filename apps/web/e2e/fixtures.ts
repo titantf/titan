@@ -2,8 +2,13 @@
 // records console errors, hydration warnings and failed requests.
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
-import type { Page, Request, Response } from "@playwright/test";
-import { test as base } from "@playwright/test";
+
+import {
+	test as base,
+	type Page,
+	type Request,
+	type Response,
+} from "@playwright/test";
 
 import { HYDRATION_RE, SERVER_RENDER_RE } from "./checks";
 import { DEMO_CDN, WEB_DIR } from "./env";
@@ -122,7 +127,7 @@ export function monitorPage(page: Page): PageMonitor {
 	page.on("requestfailed", (request: Request) => {
 		const failure = request.failure()?.errorText ?? "failed";
 		// Navigations/prefetches the page itself cancelled are not failures.
-		if (/ERR_ABORTED|NS_BINDING_ABORTED/u.test(failure)) {
+		if (/ERR_ABORTED|NS_BINDING_ABORTED/.test(failure)) {
 			return;
 		}
 		monitor.requests.push({

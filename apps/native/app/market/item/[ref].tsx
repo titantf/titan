@@ -20,7 +20,12 @@ import { useApi } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useMe } from "@/hooks/use-me";
 import { showAlert } from "@/lib/dialog";
-import { formatCredits, htmlToText, timeAgo } from "@/lib/format";
+import {
+	formatCredits,
+	formatCreditsFull,
+	htmlToText,
+	timeAgo,
+} from "@/lib/format";
 import { keys, paths } from "@/lib/query-keys";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -77,16 +82,16 @@ export default function ItemListingsScreen() {
 		if (balance !== undefined && balance < listing.price) {
 			showAlert(
 				"Not enough credits",
-				`${name} costs ${formatCredits(listing.price)}; you have ${formatCredits(balance)}.`
+				`${name} costs ${formatCreditsFull(listing.price)}; you have ${formatCreditsFull(balance)}.`
 			);
 			return;
 		}
 		showAlert(
 			"Buy item",
-			`Buy ${name} from ${listing.seller.name} for ${formatCredits(listing.price)}?${
+			`Buy ${name} from ${listing.seller.name} for ${formatCreditsFull(listing.price)}?${
 				balance === undefined
 					? ""
-					: `\n\nBalance after: ${formatCredits(balance - listing.price)}`
+					: `\n\nBalance after: ${formatCreditsFull(balance - listing.price)}`
 			}`,
 			[
 				{ style: "cancel", text: "Cancel" },
@@ -98,7 +103,7 @@ export default function ItemListingsScreen() {
 	const item = page.data?.item;
 	return (
 		<FlatList
-			className="bg-background flex-1"
+			className="flex-1 bg-background"
 			data={page.data?.listings ?? []}
 			keyExtractor={(listing) => listing.id}
 			ListEmptyComponent={
@@ -116,7 +121,7 @@ export default function ItemListingsScreen() {
 						<View className="flex-row gap-4 px-4 pt-5">
 							<ItemThumb size={72} uri={item.image} />
 							<View className="flex-1 gap-1">
-								<Text className="text-foreground text-lg font-semibold">
+								<Text className="font-semibold text-foreground text-lg">
 									{item.name}
 								</Text>
 								<Text className="text-muted text-xs">
@@ -130,7 +135,7 @@ export default function ItemListingsScreen() {
 							</View>
 						</View>
 						{item.description ? (
-							<Text className="text-muted px-4 pt-3 text-sm">
+							<Text className="px-4 pt-3 text-muted text-sm">
 								{htmlToText(item.description)}
 							</Text>
 						) : null}
@@ -144,7 +149,7 @@ export default function ItemListingsScreen() {
 			renderItem={({ item: listing }) => {
 				const own = listing.seller.userId === me.data?.user.id;
 				return (
-					<View className="border-border flex-row items-center gap-3 border-b px-4 py-3">
+					<View className="flex-row items-center gap-3 border-border border-b px-4 py-3">
 						<Avatar size={32} uri={listing.seller.avatar} />
 						<View className="flex-1">
 							<Text className="text-foreground text-sm" numberOfLines={1}>
@@ -155,7 +160,7 @@ export default function ItemListingsScreen() {
 								Listed {timeAgo(listing.createdAt)}
 							</Text>
 						</View>
-						<Text className="text-foreground font-mono text-sm tabular-nums">
+						<Text className="font-mono text-foreground text-sm tabular-nums">
 							{formatCredits(listing.price)}
 						</Text>
 						{me.signedIn && !own ? (

@@ -6,26 +6,29 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
+import type { Route } from "next";
 import type { ReactNode } from "react";
 import {
-	GemsIcon,
-	LuckyCoinsIcon,
 	SpinningCreditsIcon,
+	SpinningGemsIcon,
+	SpinningLuckyCoinsIcon,
 } from "@/components/core/currency-icon";
-import { formatCompact, formatCredits, formatNumber } from "@/lib/format";
+import {
+	formatCredits,
+	formatCreditsFull,
+	formatNumber,
+	formatNumberFull,
+} from "@/lib/format";
 import type { Balances as BalancesType } from "@/lib/types";
+import { IntentLink } from "./intent-link";
 
-/** "$412.50", "$4,032", then "$124.5K": short enough for a third of the menu. */
-function creditsTile(cents: number): string {
-	if (cents < 100_000) {
-		return formatCredits(cents);
-	}
-	if (cents < 10_000_000) {
-		return `$${formatNumber(Math.round(cents / 100))}`;
-	}
-	return `$${formatCompact(cents / 100)}`;
-}
-
+/**
+ * Every balance follows the site-wide rule (`@hype/contracts/number-format`):
+ * exact below 10,000 ("9,999", "$4,031.70"), short from there ("130.3K",
+ * "$976.4K", "4.2M"), so the chip and the tiles never grow past nine
+ * characters. The exact figure is in the tooltip/title and the screen-reader
+ * label.
+ */
 const ITEMS: {
 	key: keyof BalancesType;
 	label: string;
@@ -35,37 +38,33 @@ const ITEMS: {
 	}) => ReactNode;
 	format: (n: number) => string;
 	full: (n: number) => string;
-	/** The account menu's tiles are narrow: short figures, the full one in the title. */
-	tile: (n: number) => string;
 }[] = [
 	{
 		format: formatCredits,
-		full: formatCredits,
-		tile: creditsTile,
+		full: formatCreditsFull,
 		icon: SpinningCreditsIcon,
 		key: "credits",
 		label: "Credits",
 	},
 	{
-		format: formatCompact,
-		full: formatNumber,
-		icon: GemsIcon,
-		tile: formatCompact,
+		format: formatNumber,
+		full: formatNumberFull,
+		icon: SpinningGemsIcon,
 		key: "gems",
 		label: "Gems",
 	},
 	{
-		format: formatCompact,
-		full: formatNumber,
-		icon: LuckyCoinsIcon,
-		tile: formatCompact,
+		format: formatNumber,
+		full: formatNumberFull,
+		icon: SpinningLuckyCoinsIcon,
 		key: "luckycoins",
 		label: "Lucky coins",
 	},
 ];
 
 /**
- * Top-bar wallet (sm and up). Each amount is a focusable button whose name
+ * Top-bar wallet (sm and up). Each amount links to that currency's ledger
+ * (/gems/history?currency=…); its name
  * carries the label ("Gems: 27,332"), so keyboard, touch and screen-reader
  * users get what the tooltip shows on hover. The account menu and the phone
  * account sheet show `BalanceTiles` instead.
@@ -81,7 +80,7 @@ export function Balances({
 	return (
 		<div
 			className={cn(
-				"bg-muted items-center rounded-full",
+				"items-center rounded-full bg-muted",
 				className ?? "hidden sm:flex"
 			)}
 			data-testid="balances"
@@ -90,9 +89,9 @@ export function Balances({
 				<Tooltip key={item.key}>
 					<TooltipTrigger
 						render={
-							<button
-								className="hover:bg-foreground/[0.07] focus-visible:ring-ring flex h-8 min-w-0 items-center justify-center gap-1.5 px-2.5 font-mono text-xs font-semibold tabular-nums outline-none first:rounded-l-full last:rounded-r-full focus-visible:ring-2"
-								type="button"
+							<IntentLink
+								className="flex h-8 min-w-0 items-center justify-center gap-1.5 px-2.5 font-mono font-semibold text-xs tabular-nums outline-none first:rounded-l-full last:rounded-r-full hover:bg-foreground/[0.07] focus-visible:ring-2 focus-visible:ring-ring"
+								href={`/gems/history?currency=${item.key}` as Route}
 							/>
 						}
 					>
@@ -114,9 +113,10 @@ export function Balances({
 }
 
 /**
- * The wallet as three tiles (art, amount, name) for the head of the account
- * menu and the account sheet. Plain text: the amounts are read with their
- * names, and the full figure sits in the tile's title.
+ * The wallet as three equal tiles for the head of the account menu and the
+ * account sheet: art and name on top, the amount below at the tile's full
+ * width, so a compact figure always fits whole. Screen readers get the name
+ * with the exact figure; the tile's title shows it on hover.
  */
 export function BalanceTiles({
 	balances,
@@ -126,27 +126,36 @@ export function BalanceTiles({
 	className?: string;
 }) {
 	return (
-		<div
+		<ul
+			aria-label="Balances"
 			className={cn("grid grid-cols-3 gap-1", className)}
 			data-testid="balance-tiles"
 		>
-			{ITEMS.map((item) => (
-				<div
-					className="bg-background/70 dark:bg-background/45 flex min-w-0 flex-col gap-0.5 rounded-lg px-2 py-1.5"
-					key={item.key}
-					title={`${item.label}: ${item.full(balances[item.key])}`}
-				>
-					<span className="flex min-w-0 items-center gap-1.5">
-						<item.icon aria-hidden="true" className="size-4 shrink-0" />
-						<span className="text-foreground truncate font-mono text-sm font-semibold tabular-nums">
-							{item.tile(balances[item.key])}
+			{ITEMS.map((item) => {
+				const full = `${item.label}: ${item.full(balances[item.key])}`;
+				return (
+					<li
+						className="flex min-w-0 flex-col gap-1 rounded-lg bg-background/70 px-2 py-1.5 dark:bg-background/45"
+						key={item.key}
+						title={full}
+					>
+						<span
+							aria-hidden="true"
+							className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground leading-4"
+						>
+							<item.icon aria-hidden="true" className="size-4 shrink-0" />
+							<span className="truncate">{item.label}</span>
 						</span>
-					</span>
-					<span className="text-muted-foreground truncate text-[11px] leading-4">
-						{item.label}
-					</span>
-				</div>
-			))}
-		</div>
+						<span className="sr-only">{full}</span>
+						<span
+							aria-hidden="true"
+							className="whitespace-nowrap font-mono font-semibold text-foreground text-sm tabular-nums leading-5"
+						>
+							{item.format(balances[item.key])}
+						</span>
+					</li>
+				);
+			})}
+		</ul>
 	);
 }

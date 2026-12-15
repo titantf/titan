@@ -15,11 +15,11 @@ import {
 	MarketListingModel,
 	MarketSaleModel,
 } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 
 import { cached } from "../stats/cache";
 import { browseIndex } from "./browse-index";
-import type { ItemView, ObjectId } from "./common";
-import { loadItemViews } from "./common";
+import { type ItemView, loadItemViews, type ObjectId } from "./common";
 import { DAY_MS, median } from "./price-math";
 
 /** Starts with "market:overview": listing and order writes clear that prefix. */
@@ -38,11 +38,23 @@ interface SaleRow {
 
 interface ListedRow {
 	_id: ObjectId;
-	createdAt: Date;
+	/** Absent on rows of the legacy import (see createdAtOf). */
+	createdAt?: Date | null;
 	forItems?: boolean | null;
 	itemId: ObjectId;
 	price: number;
 }
+
+/**
+ * The listings the "just listed" shelf may show. Five listings of the old
+ * site have no price (packages/db models/market.ts): nobody can buy them and
+ * the shelf's price is a number, so they stay off it. They still count as
+ * for sale, since their seller can take them back.
+ */
+const ON_THE_SHELF = {
+	$or: [{ forItems: true }, { price: { $gte: 1 } }],
+	status: "active" as const,
+};
 
 interface WantedRow {
 	_id: ObjectId;
@@ -136,10 +148,12 @@ function readOrders(now: number) {
 function readListings() {
 	return Promise.all([
 		MarketListingModel.countDocuments({ status: "active" }),
-		MarketListingModel.find(
-			{ status: "active" },
-			{ createdAt: 1, forItems: 1, itemId: 1, price: 1 }
-		)
+		MarketListingModel.find(ON_THE_SHELF, {
+			createdAt: 1,
+			forItems: 1,
+			itemId: 1,
+			price: 1,
+		})
 			.sort({ createdAt: -1, _id: -1 })
 			.limit(PULSE_SHELF_LIMIT)
 			.lean<ListedRow[]>(),
@@ -195,7 +209,7 @@ async function readPulse(): Promise<MarketPulse> {
 			listed,
 			(l) => String(l.itemId),
 			(l, item) => ({
-				createdAt: l.createdAt.toISOString(),
+				createdAt: createdIsoOf(l),
 				forItems: l.forItems === true,
 				id: String(l._id),
 				item,

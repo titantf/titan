@@ -236,14 +236,14 @@ Type \`!quests\` (or \`!q\`, \`!quest\`) in game to see your quests, their progr
 ## On the website
 
 - Your current quests are on the [Contracts](/contracts) page, where you can also pin them.
-- The [Quest pool](/quests) page lists every quest in the game, the disabled ones, and the most reported ones.
+- The [Quest pool](/contracts?view=pool) page lists every quest in the game, the disabled ones, and the most reported ones.
 
 Related: [Quests docs](https://titan.tf/docs/progression/quests), [Battle pass](/battlepass). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 125,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-12T15:30:00.000Z",
 		slug: "progression-how-do-quests-work",
 		title: "How do quests work?",
 	},

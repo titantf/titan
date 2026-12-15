@@ -9,8 +9,9 @@ import type {
 	EndSubscriptionResult,
 	SubscriberPage,
 } from "@hype/contracts/staff-people";
-import type { Cast, TestUser } from "../../testing/staff-people-harness";
+
 import {
+	type Cast,
 	call,
 	db,
 	errorCode,
@@ -21,11 +22,12 @@ import {
 	setPlus,
 	setUpCast,
 	subscriber,
+	type TestUser,
 	tearDown,
 } from "../../testing/staff-people-harness";
 
 const LIST = "/api/commerce/admin/subscribers";
-const ENDED_AUDIT_RE = /ended Titan Plus of/u;
+const ENDED_AUDIT_RE = /ended Titan Plus of/;
 const { PLUS_LIFETIME, PlusSubscriptionModel, RoleGrantModel, ServerLogModel } =
 	db;
 

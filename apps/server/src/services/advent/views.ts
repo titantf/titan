@@ -87,6 +87,9 @@ export async function rewardViewer(
 		if (part.kind === "item") {
 			return itemView(part, catalog?.get(String(part.itemId)));
 		}
+		if (part.kind === "plus") {
+			return { amount: part.amount ?? 0, kind: "plus" };
+		}
 		return part.kind === "flair" ? flairView(part) : null;
 	};
 	return (parts) =>
@@ -118,6 +121,8 @@ export function describeReward(views: readonly AdventRewardView[]): string {
 					return `${v.amount} lucky coins`;
 				case "item":
 					return `${v.quantity}x ${v.name} (${v.itemId})`;
+				case "plus":
+					return `${v.amount} month(s) of Titan Plus`;
 				default:
 					return `flair ${v.name} (${v.flairId})`;
 			}

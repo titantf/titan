@@ -3,12 +3,12 @@ import { isoDateTimeSchema } from "@hype/contracts/dates";
 import { EVENT_REPEAT_INTERVALS, EVENT_RSVP_RESPONSES } from "@hype/db";
 import { z } from "zod";
 
-const objectIdRe = /^[a-f0-9]{24}$/iu;
+const objectIdRe = /^[a-f0-9]{24}$/i;
 /** host:port or host — IPv4 / hostname, optional port. */
 const SERVER_ADDRESS_RE =
-	/^(?:(?:\d{1,3}\.){3}\d{1,3}|[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+)(?::\d{1,5})?$/u;
+	/^(?:(?:\d{1,3}\.){3}\d{1,3}|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+)(?::\d{1,5})?$/i;
 /** Legacy font-awesome / css class names, e.g. "fas fa-star", "bg-purple". */
-const CSS_CLASSES_RE = /^[A-Za-z0-9 _-]{0,64}$/u;
+const CSS_CLASSES_RE = /^[a-z0-9 _-]{0,64}$/i;
 const TAG_RE = /^[\p{L}\p{N} _.#&+-]{1,24}$/u;
 
 const httpUrl = (protocols: string[]) =>

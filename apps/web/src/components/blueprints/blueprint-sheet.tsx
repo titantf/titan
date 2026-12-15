@@ -13,10 +13,14 @@ import {
 	outputQuality,
 	sheetNumber,
 } from "./labels";
-import type { SheetPhase } from "./output-drawing";
-import { OutputDrawing } from "./output-drawing";
-import type { Picks, Slot, SlotIssue } from "./rules";
-import { resultTradable, slotsOf } from "./rules";
+import { OutputDrawing, type SheetPhase } from "./output-drawing";
+import {
+	type Picks,
+	resultTradable,
+	type Slot,
+	type SlotIssue,
+	slotsOf,
+} from "./rules";
 import { Dimension, SheetArrow, SlotButton } from "./sheet-parts";
 import type { Blueprint, CraftRecord, GoneReason } from "./types";
 
@@ -24,7 +28,7 @@ function Cell({ label, children }: { label: string; children: ReactNode }) {
 	return (
 		<div>
 			<p className="bp-label">{label}</p>
-			<div className="mt-0.5 text-sm font-medium">{children}</div>
+			<div className="mt-0.5 font-medium text-sm">{children}</div>
 		</div>
 	);
 }
@@ -84,12 +88,12 @@ export function BlueprintSheet({
 					{sheetNumber(blueprint.number)} · {CATEGORY_LABEL[blueprint.category]}
 				</p>
 				<h1
-					className="font-display mt-1 text-[clamp(1.75rem,7vw,2.5rem)] leading-[0.95] font-extrabold text-balance uppercase"
+					className="mt-1 text-balance font-display font-extrabold text-[clamp(1.75rem,7vw,2.5rem)] uppercase leading-[0.95]"
 					id="bp-sheet-title"
 				>
 					{blueprint.name}
 				</h1>
-				<p className="text-muted-foreground mt-2 max-w-prose text-sm">
+				<p className="mt-2 max-w-prose text-muted-foreground text-sm">
 					{blueprint.description}
 				</p>
 			</header>
@@ -130,13 +134,13 @@ export function BlueprintSheet({
 						total={slots.length}
 					/>
 					<div className="text-center">
-						<p className="text-sm font-semibold">
+						<p className="font-semibold text-sm">
 							{result
 								? `${result.quantity > 1 ? `${result.quantity} × ` : ""}${result.result.name}`
 								: outputPhrase(blueprint.output)}
 						</p>
 						<QualityTag
-							className="text-foreground font-medium"
+							className="font-medium text-foreground"
 							quality={quality}
 						/>
 					</div>
@@ -151,7 +155,7 @@ export function BlueprintSheet({
 				<Cell label="Result">
 					{tradable ? "Tradable" : "Untradable"}
 					{tradable || !bound ? null : (
-						<span className="text-muted-foreground block text-xs font-normal">
+						<span className="block font-normal text-muted-foreground text-xs">
 							{bound.name} is untradable
 						</span>
 					)}
@@ -168,12 +172,12 @@ export function BlueprintSheet({
 							{status}
 						</span>
 						{status === "draft" ? (
-							<span className="text-muted-foreground text-xs font-normal tabular-nums">
+							<span className="font-normal text-muted-foreground text-xs tabular-nums">
 								{placed} of {slots.length} placed
 							</span>
 						) : null}
 						{status === "built" && viewerName ? (
-							<span className="text-muted-foreground text-xs font-normal">
+							<span className="font-normal text-muted-foreground text-xs">
 								by {viewerName}
 							</span>
 						) : null}

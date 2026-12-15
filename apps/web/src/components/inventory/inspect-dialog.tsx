@@ -40,6 +40,16 @@ import { ChemistryInventoryLink } from "@/components/chemistry/inventory-link";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { HoldButton } from "@/components/core/micro/hold-button";
+import { Credits } from "@/components/core/num";
+import {
+	type RevealOptions,
+	useBrandReveal,
+} from "@/components/items/brand-cards/brand-card-reveal";
+import {
+	brandCardOf,
+	giftValue,
+	valueLabel,
+} from "@/components/items/brand-cards/spec";
 import { itemFrame } from "@/components/items/item-image";
 import {
 	itemKindLabel,
@@ -120,28 +130,56 @@ export function InspectDialog({
 	});
 	const { data } = query;
 	const close = () => onOpenChange(false);
+	// Lives here, not in the dialog body, so it outlasts the dialog closing.
+	const brandReveal = useBrandReveal();
 
 	return (
-		<Dialog onOpenChange={(open) => (open ? null : close())} open={Boolean(id)}>
-			<DialogContent className="sm:max-w-lg">
-				{data ? (
-					<InspectBody
-						actions={data.actions}
-						item={data.item}
-						onChestOpened={onChestOpened}
-						onDone={close}
-					/>
-				) : (
-					<div className="space-y-3">
-						<DialogTitle className="sr-only">Loading item</DialogTitle>
-						<Skeleton className="h-6 w-2/3" />
-						<Skeleton className="mx-auto size-40" />
-						<Skeleton className="h-4 w-full" />
-					</div>
-				)}
-			</DialogContent>
-		</Dialog>
+		<>
+			{brandReveal.layer}
+			<Dialog
+				onOpenChange={(open) => (open ? null : close())}
+				open={Boolean(id)}
+			>
+				<DialogContent className="sm:max-w-lg">
+					{data ? (
+						<InspectBody
+							actions={data.actions}
+							item={data.item}
+							onChestOpened={onChestOpened}
+							onDone={close}
+							onRedeemed={brandReveal.reveal}
+						/>
+					) : (
+						<div className="space-y-3">
+							<DialogTitle className="sr-only">Loading item</DialogTitle>
+							<Skeleton className="h-6 w-2/3" />
+							<Skeleton className="mx-auto size-40" />
+							<Skeleton className="h-4 w-full" />
+						</div>
+					)}
+				</DialogContent>
+			</Dialog>
+		</>
 	);
+}
+
+/** What the reveal says when one of our own cards is used from the inventory. */
+function redeemReveal(
+	item: InventoryRow,
+	message: string
+): RevealOptions | null {
+	const spec = brandCardOf(item.image, item.name, item.function);
+	if (!spec) {
+		return null;
+	}
+	const value =
+		spec.kind === "gift" ? giftValue(item.name, item.function) : null;
+	let title = "Titan+ unlocked";
+	if (spec.kind === "gift") {
+		title =
+			value === null ? "Gift card redeemed" : `${valueLabel(value)} added`;
+	}
+	return { line: message, quality: item.quality, spec, title };
 }
 
 function InspectBody({
@@ -149,11 +187,13 @@ function InspectBody({
 	actions,
 	onDone,
 	onChestOpened,
+	onRedeemed,
 }: {
 	item: InventoryRow;
 	actions: InspectResult["actions"];
 	onDone: () => void;
 	onChestOpened?: (result: ChestResult) => void;
+	onRedeemed?: (reveal: RevealOptions) => void;
 }) {
 	const [equipping, setEquipping] = useState(false);
 	return (
@@ -172,10 +212,16 @@ function InspectBody({
 				className="item-frame mx-auto flex size-40 items-center justify-center p-3"
 				{...itemFrame(item.quality)}
 			>
-				<ItemImage alt={plainText(item.name)} item={item} src={item.image} />
+				<ItemImage
+					alt={plainText(item.name)}
+					item={item}
+					// The dialog already shows this item in full: no preview card.
+					preview={null}
+					src={item.image}
+				/>
 			</div>
 			{item.description ? (
-				<p className="text-muted-foreground text-sm whitespace-pre-line">
+				<p className="whitespace-pre-line text-muted-foreground text-sm">
 					{item.description}
 				</p>
 			) : null}
@@ -196,6 +242,7 @@ function InspectBody({
 					item={item}
 					onChestOpened={onChestOpened}
 					onDone={onDone}
+					onRedeemed={onRedeemed}
 					onToggleEquip={() => setEquipping((v) => !v)}
 				/>
 			) : null}
@@ -245,6 +292,7 @@ function ActionBar({
 	onToggleEquip,
 	onDone,
 	onChestOpened,
+	onRedeemed,
 }: {
 	item: InventoryRow;
 	actions: Actions;
@@ -252,14 +300,23 @@ function ActionBar({
 	onToggleEquip: () => void;
 	onDone: () => void;
 	onChestOpened?: (result: ChestResult) => void;
+	onRedeemed?: (reveal: RevealOptions) => void;
 }) {
 	const invalidate = useInvalidateInventory();
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const action = useMutation({
 		mutationFn: (kind: ActionKind) => runAction(kind, item),
 		onError: toastError,
-		onSuccess: async ({ chest, credits, message }) => {
-			toast.success(message, credits ? { icon: creditsToastIcon } : undefined);
+		onSuccess: async ({ chest, credits, message }, kind) => {
+			const reveal = kind === "use" ? redeemReveal(item, message) : null;
+			if (reveal && onRedeemed) {
+				onRedeemed(reveal);
+			} else {
+				toast.success(
+					message,
+					credits ? { icon: creditsToastIcon } : undefined
+				);
+			}
 			if (chest) {
 				onChestOpened?.(chest);
 			}
@@ -282,7 +339,7 @@ function ActionBar({
 							variant="outline"
 						>
 							Hold to sell for <CreditsIcon className="size-3.5 scale-100" />
-							{formatCredits(actions.sellPrice)} (60%)
+							<Credits cents={actions.sellPrice} /> (60%)
 						</HoldButton>
 					) : (
 						<Button disabled size="sm" variant="outline">
@@ -295,7 +352,7 @@ function ActionBar({
 						variant="outline"
 					>
 						<StoreIcon />
-						List on Marketplace
+						List on Market
 					</Button>
 				</>
 			)}

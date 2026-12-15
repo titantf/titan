@@ -7,15 +7,16 @@
 // editor toolbar, sortable tables, headings, reflow at 320 px, nested
 // controls, alert roles and the chat log.
 import AxeBuilder from "@axe-core/playwright";
-import type {
-	Browser,
-	BrowserContextOptions,
-	Locator,
-	Page,
+import {
+	type Browser,
+	type BrowserContextOptions,
+	expect,
+	type Locator,
+	type Page,
+	test,
 } from "@playwright/test";
-import { expect, test } from "@playwright/test";
-import type { SessionRole } from "../env";
-import { BASE_URL, storageStateFor } from "../env";
+
+import { BASE_URL, type SessionRole, storageStateFor } from "../env";
 import { forceTheme, routeDemoCdn } from "../fixtures";
 import { loadSeedIds } from "../routes";
 
@@ -238,7 +239,7 @@ test("sell dialog: tiles expose their state, tooltips open from the keyboard, em
 	await page.goto("/market");
 	await settle(page);
 	await page.getByRole("button", { name: "Sell an item" }).click();
-	const dialog = page.getByRole("dialog", { name: /Sell on the Marketplace/u });
+	const dialog = page.getByRole("dialog", { name: /Sell on the Market/u });
 	await expect(
 		dialog.getByRole("textbox", { name: "Search your inventory" })
 	).toBeVisible();

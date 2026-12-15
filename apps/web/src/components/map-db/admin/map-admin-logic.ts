@@ -1,15 +1,13 @@
 import type { MapMode } from "@hype/contracts/maps";
-import type {
-	MapAdminDetail,
-	MapAdminPatchBody,
-	MapAdminShot,
-} from "@hype/contracts/maps-admin";
 import {
 	MAP_CREATOR_NAME_MAX,
 	MAP_DESCRIPTION_MAX,
 	MAP_SHOT_UPLOAD_MAX_BYTES,
 	MAP_SHOT_UPLOAD_TYPES,
 	MAP_TITLE_MAX,
+	type MapAdminDetail,
+	type MapAdminPatchBody,
+	type MapAdminShot,
 	STEAM_ID64_RE,
 	WORKSHOP_ID_RE,
 } from "@hype/contracts/maps-admin";
@@ -34,10 +32,10 @@ type Parsed =
 	| { error: string; value?: undefined }
 	| { error?: undefined; value: string | null };
 
-const PROFILES_URL = /steamcommunity\.com\/profiles\/(?<steamId>\d+)/iu;
-const VANITY_URL = /steamcommunity\.com\/id\//iu;
-const WORKSHOP_URL = /[?&]id=(?<id>\d+)/u;
-const CAMERA_SEPARATORS = /[_-]+/gu;
+const PROFILES_URL = /steamcommunity\.com\/profiles\/(\d+)/i;
+const VANITY_URL = /steamcommunity\.com\/id\//i;
+const WORKSHOP_URL = /[?&]id=(\d+)/;
+const CAMERA_SEPARATORS = /[_-]+/g;
 
 /** A SteamID64, or a steamcommunity.com/profiles/ link; empty is none. */
 export function parseSteamId(input: string): Parsed {

@@ -13,8 +13,7 @@ import { EllipsisIcon, HammerIcon, LibraryIcon, Link2Icon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useMe } from "@/hooks/use-me";
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
@@ -110,8 +109,8 @@ export function SubmissionCard({
 	const { data: me } = useMe();
 	const own = me?.user.id === item.author.id;
 	return (
-		<article className="group bg-card hover:bg-tint-strong relative flex flex-col overflow-hidden rounded-xl transition-colors">
-			<div className="bg-muted relative aspect-square">
+		<article className="group relative flex flex-col overflow-hidden rounded-xl bg-card transition-colors hover:bg-tint-strong">
+			<div className="relative aspect-square bg-muted">
 				{item.thumbnail ? (
 					// biome-ignore lint/performance/noImgElement: arbitrary user-provided image hosts
 					<img
@@ -124,7 +123,7 @@ export function SubmissionCard({
 						width={200}
 					/>
 				) : (
-					<HammerIcon className="text-muted-foreground absolute inset-0 m-auto size-8" />
+					<HammerIcon className="absolute inset-0 m-auto size-8 text-muted-foreground" />
 				)}
 				<div className="absolute top-2 left-2 flex flex-wrap gap-1">
 					{item.result === "pending" ? null : (
@@ -139,19 +138,19 @@ export function SubmissionCard({
 				</div>
 			</div>
 			<div className="min-w-0 flex-1 space-y-1 px-3 pt-3">
-				<h2 className="truncate text-sm font-medium">
+				<h2 className="truncate font-medium text-sm">
 					<Link
-						className="focus-visible:after:ring-ring outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-inset"
+						className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring focus-visible:after:ring-inset"
 						href={`/workshop/${item.id}` as Route}
 					>
 						{item.title}
 					</Link>
 				</h2>
-				<p className="text-muted-foreground truncate text-xs">
+				<p className="truncate text-muted-foreground text-xs">
 					{item.type}
 					{item.subtitle ? `, ${item.subtitle}` : ""}
 				</p>
-				<p className="text-muted-foreground truncate text-xs">
+				<p className="truncate text-muted-foreground text-xs">
 					by {item.author.name}
 				</p>
 			</div>

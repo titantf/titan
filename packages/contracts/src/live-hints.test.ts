@@ -2,8 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { LIVE_TOPICS } from "./live";
 import { createFakeTimers } from "./live-fake-timers";
-import type { LiveTopicTable } from "./live-hints";
-import { createHintDispatcher } from "./live-hints";
+import { createHintDispatcher, type LiveTopicTable } from "./live-hints";
 
 const nothing = Object.fromEntries(
 	LIVE_TOPICS.map((t) => [t, null])

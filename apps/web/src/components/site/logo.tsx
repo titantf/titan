@@ -1,27 +1,19 @@
 import { cn } from "@hype/ui/lib/utils";
 
-/**
- * The Titan logo: a sword whose cross guard is a T. The geometry is the
- * visible layer of the brand file, copied to `public/brand/logo.svg` (source:
- * `Titan 3/logo.svg`, 1080 x 1080 artboard); nothing is redrawn. It is one
+import {
+	BLADE_PATHS,
+	GRIP_PATH,
+	GUARD_INNER_PATH,
+	GUARD_PATHS,
+	MARK_VIEW_BOX,
+} from "@/lib/brand-mark";
+
+/*
+ * The Titan logo: a sword whose cross guard is a T (geometry and its viewBox
+ * in lib/brand-mark.ts, shared with the proxy's status page). It is one
  * colour, so it takes the current text colour: white on Titan blue or on a
  * dark page, ink on a light page.
  */
-const BLADE_PATHS = [
-	"M532.2 1024.5 451.2 910.8 484 355.8l48.3-11.7z",
-	"M484 355.8 368.7 331.4l21.5-64.8c.7-2 2.5-3.4 4.6-3.4l142-4.7z",
-	"M542.2 1024.5V344.1l48.3 11.7 32.8 555z",
-	"m590.5 355.7-53.7-97.2 142.9 4.7c2.1.1 3.9 1.4 4.6 3.4l21.5 64.8z",
-] as const;
-const GRIP_PATH = "M493.3 258.5v-144M581.3 258.5v-144";
-const GUARD_PATHS = [
-	"m613.3 912.6 129.3-23.7c1-.2 1.8-1.2 1.6-2.2l-51.4-420.4c-.1-1 .5-2 1.5-2.2l188-43.2c.9-.2 1.6-1 1.6-1.9V297.2c0-1.3-1.2-2.2-2.4-2l-175.7 36.1-115.3 24.4",
-	"m456.7 910.8-119.3-21.9c-1-.2-1.8-1.2-1.6-2.2l51.4-420.4c.1-1-.5-2-1.5-2.2l-188-43.2c-.9-.2-1.6-1-1.6-1.9V297.2c0-1.3 1.2-2.2 2.4-2l175.7 36.1L484 355.8",
-] as const;
-const GUARD_INNER_PATH = "m743.9 884.1-36.7-419.7M336.1 884.1l36.7-419.7";
-
-/** The mark's box in the brand file's coordinates (for an `<svg viewBox>`). */
-export const MARK_VIEW_BOX = "170 28 740 1008";
 
 /**
  * The mark's shapes, in the brand file's own coordinates. `small` is the cut
@@ -139,7 +131,7 @@ export function LogoMark({
 	return (
 		<span
 			aria-hidden="true"
-			className={cn("text-foreground block size-9 shrink-0", className)}
+			className={cn("block size-9 shrink-0 text-foreground", className)}
 		>
 			<svg
 				aria-hidden="true"
@@ -166,8 +158,8 @@ export function Logo({ className }: { className?: string }) {
 			)}
 		>
 			<LogoMark className="size-[1em]" small />
-			<span className="font-display text-foreground text-[0.5em] leading-none font-extrabold uppercase">
-				titan
+			<span className="font-display font-extrabold text-[0.5em] text-foreground uppercase leading-none">
+				Titan
 			</span>
 		</span>
 	);

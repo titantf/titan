@@ -9,6 +9,7 @@ import {
 import { PenLineIcon, UserIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { Num } from "@/components/core/num";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SectionTitle } from "@/components/site/section-title";
 import { FaqAccordion } from "@/components/support/faq-accordion";
@@ -57,7 +58,7 @@ export default async function HelpPage() {
 			</div>
 			{me ? (
 				<Link className="group mb-6 block" href={"/help/topics/my" as Route}>
-					<Card className="group-hover:bg-muted/40 transition-colors" size="sm">
+					<Card className="transition-colors group-hover:bg-muted/40" size="sm">
 						<CardHeader>
 							<CardTitle className="flex items-center gap-2">
 								<UserIcon className="size-4" /> My articles
@@ -73,7 +74,7 @@ export default async function HelpPage() {
 			<section aria-labelledby="help-topics" className="mb-10 space-y-4">
 				<SectionTitle id="help-topics">Topics</SectionTitle>
 				{topics.length === 0 ? (
-					<p className="bg-card text-muted-foreground rounded-2xl p-5 text-sm">
+					<p className="rounded-2xl bg-card p-5 text-muted-foreground text-sm">
 						No articles are published yet. Search above, or open a ticket and
 						staff will answer you.
 					</p>
@@ -86,7 +87,7 @@ export default async function HelpPage() {
 								key={c.id}
 							>
 								<Card
-									className="group-hover:bg-muted/40 h-full transition-colors"
+									className="h-full transition-colors group-hover:bg-muted/40"
 									size="sm"
 								>
 									<CardHeader>
@@ -95,7 +96,8 @@ export default async function HelpPage() {
 											{c.description}
 										</CardDescription>
 										<p className="text-muted-foreground text-xs">
-											{c.articleCount} {c.articleCount === 1 ? "page" : "pages"}
+											<Num value={c.articleCount} />{" "}
+											{c.articleCount === 1 ? "page" : "pages"}
 										</p>
 									</CardHeader>
 								</Card>

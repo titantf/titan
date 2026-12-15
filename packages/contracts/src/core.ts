@@ -1,6 +1,7 @@
 // Response shapes of the core API (apps/server/src/routes/core*.ts), shared
 // by web, native and the extension. The server builds these with explicit DTO
 // mappers (`services/core/dto.ts`): ids are strings, never `_id` / `__v`.
+import type { AgeStatus } from "./age";
 import type { FlairLoadout } from "./flair-catalog";
 import type { NameTags } from "./name-tags";
 import type { HomeTitleHolder } from "./titles";
@@ -39,12 +40,36 @@ export interface MeProfile {
 	username: string | null;
 }
 
+/** A "New" badge id (`arcade`, `titan-farm`): lower case letters, digits and dashes, 1 to 40 characters. */
+export const SEEN_BADGE_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,39}$/;
+/** Ids one `PUT /api/core/seen-badges` call may carry. */
+export const SEEN_BADGE_IDS_PER_CALL = 20;
+/** Ids kept per account; ids sent past it are not stored. */
+export const SEEN_BADGES_MAX = 200;
+
+/** `PUT /api/core/seen-badges` body. */
+export interface SeenBadgesInput {
+	ids: string[];
+}
+
+/** `PUT /api/core/seen-badges` answer: the account's full list after the write. */
+export interface SeenBadgesResponse {
+	seenBadges: string[];
+}
+
 /** `GET /api/core/me` (401 when signed out). */
 export interface Me {
+	/**
+	 * The player's age answers (contracts/age.ts). Absent from an older
+	 * server: clients treat that as not confirmed.
+	 */
+	age?: AgeStatus;
 	balances: Balances;
 	level: number;
 	plus: boolean;
 	profile: MeProfile | null;
+	/** "New" badge ids this account has opened, oldest first (`[]` when none). */
+	seenBadges: string[];
 	unreadNotifications: number;
 	unviewedNotifications: number;
 	user: MeUser;
@@ -69,7 +94,19 @@ export interface UserHit {
 	username: string | null;
 }
 
+/**
+ * The player who caused a notification (liked, commented, followed...).
+ * `steamId` null: the account is gone or unknown, so no link and no card.
+ */
+export interface NotificationActor {
+	avatar: string | null;
+	name: string | null;
+	steamId: string | null;
+}
+
 export interface CoreNotification {
+	/** Who acted; null for system notifications with no sender. */
+	actor?: NotificationActor | null;
 	category: string;
 	createdAt: string;
 	href: string | null;
@@ -107,9 +144,10 @@ export interface SettingsResponse {
 		month: number | null;
 	};
 	customization: {
-		boxed: boolean;
 		dark: number;
 		darkSidebar: boolean;
+		/** "Full width" in Settings: every page uses the whole window. */
+		fullWidth: boolean;
 		intensity: number;
 		inverseNavbar: boolean;
 		navbar: string;

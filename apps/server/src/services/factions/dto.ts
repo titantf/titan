@@ -6,13 +6,14 @@ import type {
 	FactionSummary,
 	FactionTagRef,
 } from "@hype/contracts/factions";
-import type {
-	FactionJoinMode,
-	FactionPendingKind,
-	FactionRank,
+import {
+	FACTION_MEMBER_CAP,
+	type FactionJoinMode,
+	type FactionPendingKind,
+	type FactionRank,
 } from "@hype/contracts/factions-limits";
-import { FACTION_MEMBER_CAP } from "@hype/contracts/factions-limits";
 import type { mongoose } from "@hype/db";
+import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -57,7 +58,7 @@ export interface PendingLean {
 export const hours = (seconds: number): number =>
 	Math.round((seconds / 3600) * 10) / 10;
 
-const HEX_COLOR = /^#?[0-9a-f]{3,8}$/iu;
+const HEX_COLOR = /^#?[0-9a-f]{3,8}$/i;
 
 /** A plain hex colour with its `#`, or "" (name colours are user data). */
 export const safeColor = (value: string | null | undefined): string => {
@@ -67,8 +68,8 @@ export const safeColor = (value: string | null | undefined): string => {
 	return value.startsWith("#") ? value : `#${value}`;
 };
 
-const iso = (d: Date | null | undefined): string =>
-	(d ?? new Date(0)).toISOString();
+/** A pending request without a stored expiry counts as already expired. */
+const EXPIRED = new Date(0).toISOString();
 
 export function toSummary(
 	f: FactionLean,
@@ -76,7 +77,7 @@ export function toSummary(
 ): FactionSummary {
 	return {
 		color: f.color,
-		createdAt: iso(f.createdAt),
+		createdAt: createdIsoOf(f),
 		emblem: f.emblem,
 		id: String(f._id),
 		joinMode: f.joinMode,
@@ -98,8 +99,8 @@ export function toPendingDto(
 	player: FactionPlayer
 ): FactionPendingDto {
 	return {
-		createdAt: iso(p.createdAt),
-		expiresAt: iso(p.expiresAt),
+		createdAt: createdIsoOf(p),
+		expiresAt: isoOrNull(p.expiresAt) ?? EXPIRED,
 		id: String(p._id),
 		kind: p.kind,
 		player,

@@ -9,12 +9,19 @@ import {
 	NotificationModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
-import type { StaffActor } from "../admin/logs";
-import { logStaffAction } from "../admin/logs";
+
+import { logStaffAction, type StaffActor } from "../admin/logs";
 import { clearCache } from "../stats/cache";
 import type { GuildLean } from "./dto";
 import { guildNotFound } from "./errors";
-import { mapDuplicate, nameTaken, tagTaken } from "./guards";
+import {
+	guildKeys,
+	mapDuplicate,
+	nameClash,
+	nameTaken,
+	tagClash,
+	tagTaken,
+} from "./guards";
 import { deleteGuild } from "./ranks";
 import { GUILD_LIST_CACHE } from "./stats";
 
@@ -44,27 +51,31 @@ export async function staffRenameGuild(
 			const guild = await loadById(id, session);
 			const set: Record<string, string> = {};
 			if (input.tag !== undefined && input.tag !== guild.tag) {
+				const { tagLookKey = "" } = guildKeys({ tag: input.tag });
 				if (
-					await GuildModel.exists({
-						_id: { $ne: guild._id },
-						tag: input.tag,
-					}).session(session)
+					await GuildModel.exists(
+						tagClash(input.tag, tagLookKey, guild._id)
+					).session(session)
 				) {
 					throw tagTaken();
 				}
 				set.tag = input.tag;
+				set.tagLookKey = tagLookKey;
 			}
 			if (input.name !== undefined && input.name !== guild.name) {
-				const nameKey = input.name.toLowerCase();
+				const { nameKey = "", nameLookKey = "" } = guildKeys({
+					name: input.name,
+				});
 				if (
-					await GuildModel.exists({ _id: { $ne: guild._id }, nameKey }).session(
-						session
-					)
+					await GuildModel.exists(
+						nameClash(nameKey, nameLookKey, guild._id)
+					).session(session)
 				) {
 					throw nameTaken();
 				}
 				set.name = input.name;
 				set.nameKey = nameKey;
+				set.nameLookKey = nameLookKey;
 			}
 			if (Object.keys(set).length === 0) {
 				return guild;

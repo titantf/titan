@@ -6,8 +6,11 @@
 // are still held off (404 FEATURE_OFF) and nothing in the feed links there
 // unless the items switch is on.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { DropsPage, DropsSummary } from "@hype/contracts/item-history";
-import { PRIVATE_PLAYER_NAME } from "@hype/contracts/item-history";
+import {
+	type DropsPage,
+	type DropsSummary,
+	PRIVATE_PLAYER_NAME,
+} from "@hype/contracts/item-history";
 
 import {
 	clearTestDatabase,

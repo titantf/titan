@@ -1,11 +1,11 @@
-import type {
-	TitleIcon,
-	TitleRef,
-	TitleTone,
+import {
+	type TitleIcon,
+	type TitleRef,
+	type TitleTone,
+	titleDef,
+	titleTooltip,
 } from "@hype/contracts/titles-catalog";
-import { titleDef, titleTooltip } from "@hype/contracts/titles-catalog";
 import { cn } from "@hype/ui/lib/utils";
-import type { LucideIcon } from "lucide-react";
 import {
 	ClockIcon,
 	CoinsIcon,
@@ -14,6 +14,7 @@ import {
 	HeartIcon,
 	LifeBuoyIcon,
 	ListChecksIcon,
+	type LucideIcon,
 	ScrollTextIcon,
 	StoreIcon,
 	ZapIcon,

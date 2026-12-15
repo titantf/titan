@@ -3,15 +3,17 @@
 // new_mysterybox.php, buy_mysterybox.php). A box holds its items (see
 // ../inventory/holds.ts): they leave the seller's inventory when the box is
 // made and go to the buyer's inventory, or back to the seller's on withdraw.
-import type {
-	BoxContent,
-	MysteryboxDetail,
-	Mysterybox as MysteryboxView,
-	StakeItem,
+
+import {
+	type BoxContent,
+	MYSTERYBOX_MAX_ITEMS,
+	type MysteryboxDetail,
+	type Mysterybox as MysteryboxView,
+	type StakeItem,
 } from "@hype/contracts/market";
-import { MYSTERYBOX_MAX_ITEMS } from "@hype/contracts/market";
 import type { SearchedPage } from "@hype/contracts/pagination";
 import { ActivityModel, MysteryboxItemModel, MysteryboxModel } from "@hype/db";
+import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorPage } from "@hype/db/lib/pagination";
 import { transfer } from "@hype/db/lib/wallet";
 import { Effect } from "effect";
@@ -34,10 +36,12 @@ import {
 	releaseHeldItems,
 	stakeableRows,
 } from "../inventory";
-import type { Actor, Id, ObjectId, Session } from "./common";
+
 import {
+	type Actor,
 	cursorFilterEffect,
 	dollars,
+	type Id,
 	isInsufficientFunds,
 	loadItemViewsEffect,
 	loadUserSummariesEffect,
@@ -45,13 +49,19 @@ import {
 	marketFail,
 	matchesSearch,
 	notifyEffect,
+	type ObjectId,
+	type Session,
 	toObjectId,
 	unknownUser,
 } from "./common";
+import { transferAllowedEffect } from "./transfer-guard";
 
-const boxRef = (boxId: ObjectId) => ({ refId: boxId, refType: "Mysterybox" });
+export const boxRef = (boxId: ObjectId) => ({
+	refId: boxId,
+	refType: "Mysterybox",
+});
 
-interface BoxLean {
+export interface BoxLean {
 	_id: ObjectId;
 	buyerId?: ObjectId | null;
 	createdAt: Date;
@@ -59,6 +69,7 @@ interface BoxLean {
 	name: string;
 	price: number;
 	sellerId: ObjectId;
+	sellerSteamId?: string | null;
 	status: string;
 }
 
@@ -79,7 +90,7 @@ const toBoxViews = Effect.fnUntraced(function* (docs: BoxLean[]) {
 	const countById = new Map(counts.map((c) => [String(c._id), c.n]));
 	return docs.map(
 		(d): MysteryboxView => ({
-			createdAt: d.createdAt.toISOString(),
+			createdAt: createdIsoOf(d),
 			id: String(d._id),
 			itemCount: countById.get(String(d._id)) ?? 0,
 			message: d.message ?? "",
@@ -227,6 +238,7 @@ export const createMysteryboxEffect = Effect.fn("market.createMysterybox")(
 		}
 		return yield* transaction((session) =>
 			Effect.gen(function* () {
+				yield* transferAllowedEffect({ actor, kind: "market", session });
 				const [box] = yield* fromPromise(() =>
 					MysteryboxModel.create(
 						[
@@ -373,6 +385,13 @@ export const buyMysteryboxEffect = Effect.fn("market.buyMysterybox")(function* (
 					"You cannot buy your own mystery box."
 				);
 			}
+			yield* transferAllowedEffect({
+				actor,
+				givers: [{ steamId: box.sellerSteamId, userId: box.sellerId }],
+				kind: "market",
+				now: at,
+				session,
+			});
 			yield* tryFromPromise(
 				() =>
 					transfer(actor.userId, box.sellerId, "credits", box.price, {

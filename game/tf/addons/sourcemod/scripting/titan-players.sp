@@ -5,8 +5,9 @@
 // (one-time links), website notification reminders, the Discord invite, the
 // weekly playtime rewards display, the `playtime:*` counters (AFK aware), the
 // name-change sync, the MOTD ads of the old base plugin and the join messages
-// of core.sp ("is joining." / "joined from", setting `connectNotifications`)
-// and the found-items inbox on join (`items.found.claim`, found.sp).
+// of core.sp ("is joining." / "joined from", setting `connectNotifications`),
+// the found-items inbox on join (`items.found.claim`, found.sp) and the Titan+
+// join line / once-per-map chat tip (plus.sp).
 //
 // Persistence only through titan-api natives (settings, events, counters,
 // snapshot reads, GET reads). Remote text goes through
@@ -52,6 +53,7 @@
 #include "titan-players/today.sp"
 #include "titan-players/help.sp"
 #include "titan-players/ads.sp"
+#include "titan-players/plus.sp"
 #include "titan-players/connect.sp"
 #include "titan-players/found.sp"
 
@@ -81,6 +83,7 @@ public void OnPluginStart()
 	Help_Init();
 	Ads_Init();
 	Connect_Init();
+	Plus_Init();
 }
 
 public void OnAllPluginsLoaded()
@@ -128,6 +131,7 @@ public void OnMapStart()
 	PrecacheSound("ui/quest_alert.wav");
 	Playtime_OnMapStart();
 	Notifications_OnMapStart();
+	Plus_OnMapStart();
 }
 
 public void OnClientPutInServer(int client)

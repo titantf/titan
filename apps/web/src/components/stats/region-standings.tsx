@@ -3,7 +3,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
-import { formatNumber } from "@/lib/format";
+import { Num } from "@/components/core/num";
 
 import { boardHref } from "./board-scope";
 import { PlayerCell } from "./player-cell";
@@ -24,13 +24,13 @@ export function RegionStandingsStrip({
 	return (
 		<section aria-labelledby="region-standings" className="mb-6">
 			<h2
-				className="font-display mb-2 text-xl font-extrabold uppercase"
+				className="mb-2 font-display font-extrabold text-xl uppercase"
 				id="region-standings"
 			>
 				Regions
 			</h2>
 			{ranked.length === 0 ? (
-				<p className="bg-tint text-muted-foreground rounded-lg px-4 py-6 text-center text-sm">
+				<p className="rounded-lg bg-tint px-4 py-6 text-center text-muted-foreground text-sm">
 					No region has players yet. A player joins a region through the country
 					on their profile.
 				</p>
@@ -46,29 +46,29 @@ export function RegionStandingsStrip({
 						>
 							<div className="flex items-center justify-between gap-2">
 								<Link
-									className="focus-visible:after:ring-ring min-w-0 truncate font-semibold outline-none after:absolute after:inset-0 after:rounded-lg hover:underline focus-visible:after:ring-2"
+									className="min-w-0 truncate font-semibold outline-none after:absolute after:inset-0 after:rounded-lg hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring"
 									href={
 										boardHref("/leaderboards", { region: region.id }) as Route
 									}
 								>
 									{region.name}
 								</Link>
-								<span className="font-display text-muted-foreground shrink-0 font-extrabold tabular-nums">
+								<span className="shrink-0 font-display font-extrabold text-muted-foreground tabular-nums">
 									<span className="sr-only">Rank </span>#{region.rank}
 								</span>
 							</div>
-							<p className="font-display mt-1.5 text-2xl leading-none font-extrabold tabular-nums">
-								{formatNumber(region.score)}{" "}
-								<span className="text-muted-foreground font-sans text-xs font-medium">
+							<p className="mt-1.5 font-display font-extrabold text-2xl tabular-nums leading-none">
+								<Num value={region.score} />{" "}
+								<span className="font-medium font-sans text-muted-foreground text-xs">
 									XP
 								</span>
 							</p>
 							<div
 								aria-hidden
-								className="bg-tint-strong mt-2 h-1.5 overflow-hidden rounded-full"
+								className="mt-2 h-1.5 overflow-hidden rounded-full bg-tint-strong"
 							>
 								<div
-									className="bg-brand h-full rounded-full"
+									className="h-full rounded-full bg-brand"
 									style={{
 										width: `${Math.max(2, Math.round((region.score / lead) * 100))}%`,
 									}}
@@ -78,19 +78,19 @@ export function RegionStandingsStrip({
 								<div>
 									<dt className="text-muted-foreground text-xs">Players</dt>
 									<dd className="font-medium">
-										{formatNumber(region.players)}
+										<Num value={region.players} />
 									</dd>
 								</div>
 								<div>
 									<dt className="text-muted-foreground text-xs">Average XP</dt>
 									<dd className="font-medium">
-										{formatNumber(region.averageScore)}
+										<Num value={region.averageScore} />
 									</dd>
 								</div>
 							</dl>
 							{region.topPlayer ? (
 								<div className="relative z-10 mt-2 flex min-w-0 items-center gap-2 text-[13px]">
-									<span className="text-muted-foreground shrink-0 text-xs">
+									<span className="shrink-0 text-muted-foreground text-xs">
 										Top player
 									</span>
 									<PlayerCell player={region.topPlayer.player} />

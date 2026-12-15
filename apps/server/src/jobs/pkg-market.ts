@@ -2,8 +2,7 @@
 import { expireOffers } from "../services/market/trades";
 import { expireBuyOrdersJob, marketDailyBucketsJob } from "./market-exchange";
 import { tradePostsSweepJob } from "./trade-posts-sweep";
-import type { Job } from "./types";
-import { defineJob } from "./types";
+import { defineJob, type Job } from "./types";
 
 /**
  * Legacy check_offers.php: expire pending trade offers 14 days after creation.

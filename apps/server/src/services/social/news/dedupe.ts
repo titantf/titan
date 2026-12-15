@@ -3,15 +3,14 @@
 // of the two (a new guid scheme, tracking parameters) does not post twice.
 // Keys are hashed: fixed length, no feed text in an index.
 import { createHash } from "node:crypto";
-import type { mongoose } from "@hype/db";
-import { NewsSeenModel } from "@hype/db";
+
+import { type mongoose, NewsSeenModel } from "@hype/db";
 
 import type { ParsedItem } from "./parse-feed";
 
-const TRAILING_SLASHES_RE = /\/+$/u;
+const TRAILING_SLASHES_RE = /\/+$/;
 
-const TRACKING =
-	/^(?:[Uu][Tt][Mm]_[A-Za-z]+|[Ff][Bb][Cc][Ll][Ii][Dd]|[Gg][Cc][Ll][Ii][Dd]|[Mm][Cc]_[Cc][Ii][Dd]|[Mm][Cc]_[Ee][Ii][Dd]|[Rr][Ee][Ff]|[Rr][Ee][Ff]_[Ss][Rr][Cc])$/u;
+const TRACKING = /^(utm_[a-z]+|fbclid|gclid|mc_cid|mc_eid|ref|ref_src)$/i;
 
 /**
  * One spelling per address: lower-case scheme and host, no default port, no

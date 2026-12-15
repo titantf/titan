@@ -9,9 +9,9 @@ import type { ItemQuality } from "./items";
 // on the site, handed out when the copy is first seen by the history and
 // never reused. A burned number (its transaction rolled back) is a gap.
 
-const SERIAL_INPUT_RE = /^#?\d{1,3}(?:[,\s]?\d{3})*$|^#?\d{1,15}$/u;
-const SERIAL_NOISE_RE = /[#,\s]/gu;
-const THOUSANDS_RE = /\B(?=(?:\d{3})+(?!\d))/gu;
+const SERIAL_INPUT_RE = /^#?\d{1,3}(?:[,\s]?\d{3})*$|^#?\d{1,15}$/;
+const SERIAL_NOISE_RE = /[#,\s]/g;
+const THOUSANDS_RE = /\B(?=(\d{3})+(?!\d))/g;
 
 /** Highest serial a client may ask for (keeps route params safe integers). */
 export const SERIAL_MAX = 999_999_999_999;
@@ -40,6 +40,8 @@ export const HISTORY_PAGE_SIZE = 20;
 export const HISTORY_PAGE_MAX = 50;
 /** Rows of the "Recent movements" section. */
 export const RECENT_MOVES_LIMIT = 8;
+/** Owners in the "Owners" list of one copy's page, newest first. */
+export const OWNERS_LIMIT = 50;
 
 /* ---------------------------------- drops --------------------------------- */
 

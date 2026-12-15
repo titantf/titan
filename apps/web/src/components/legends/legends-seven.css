@@ -1,0 +1,318 @@
+/*
+ * Return of the Legends update page, chapter I: the seven legends
+ * (legends-seven.tsx). A wall of seven tilted posters, each a legend's
+ * real player model on their team colour with sun rays, their name lettered
+ * big over it and three stamps (class, power, one number). Under the wall
+ * the picked legend stands up close on the 3D stage next to a paper card.
+ */
+@layer components {
+	.rotl-seven {
+		padding: 5rem 1rem 6rem;
+		/* A merc leans out of the last poster of a row: cut at the page edge,
+		   so the page never scrolls sideways. */
+		overflow-x: clip;
+		scroll-margin-top: 3.25rem;
+		background:
+			radial-gradient(50% 40% at 22% 30%, rgb(184 56 59 / 0.2), transparent 70%),
+			radial-gradient(
+				50% 40% at 80% 38%,
+				rgb(88 133 162 / 0.2),
+				transparent 70%
+			),
+			linear-gradient(180deg, #211a17, var(--rotl-night) 70%);
+	}
+	.rotl-seven-inner {
+		max-width: 84rem;
+		margin-inline: auto;
+	}
+	.rotl-seven-head {
+		display: grid;
+		justify-items: center;
+		max-width: 52rem;
+		margin-inline: auto;
+		text-align: center;
+	}
+	.rotl-seven-head .rotl-band-title {
+		max-width: none;
+	}
+	.rotl-seven-lede {
+		max-width: 38rem;
+		margin-top: 1.25rem;
+		font-size: clamp(1.05rem, 1.4vw, 1.2rem);
+		line-height: 1.55;
+		color: var(--rotl-muted);
+		text-wrap: pretty;
+	}
+
+	/* ------------------------------- up close -------------------------------- */
+	.rotl-seven-body {
+		display: grid;
+		gap: 1.25rem;
+		margin-top: 2rem;
+		scroll-margin-top: 4.5rem;
+	}
+
+	/* The stage */
+	.rotl-seven-stage {
+		position: relative;
+		width: 100%;
+		max-height: min(70svh, 44rem);
+		aspect-ratio: 4 / 5;
+		overflow: hidden;
+		color: var(--tf2-tan);
+		background-color: var(--brand);
+		border-radius: 0.5rem;
+		box-shadow: 0 2.5rem 4rem -2rem rgb(0 0 0 / 0.9);
+		isolation: isolate;
+		transition: background-color 250ms ease-out;
+	}
+	.rotl-seven-stage::before {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		content: "";
+		background: repeating-conic-gradient(
+			from 0deg at 50% 42%,
+			rgb(255 246 225 / 0.06) 0deg 6deg,
+			transparent 6deg 14deg
+		);
+	}
+	.rotl-seven-stage-numeral {
+		position: absolute;
+		top: 0.6rem;
+		left: 1rem;
+		z-index: -1;
+		font-family: var(--font-display);
+		font-size: clamp(5rem, 16vw, 10rem);
+		line-height: 1;
+		color: rgb(235 226 202 / 0.16);
+		pointer-events: none;
+	}
+	.rotl-seven-canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		touch-action: pan-y;
+		cursor: grab;
+	}
+	.rotl-seven-canvas:active {
+		cursor: grabbing;
+	}
+	.rotl-seven-cover {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+	.rotl-seven-hint {
+		position: absolute;
+		right: 1rem;
+		bottom: 0.9rem;
+		padding: 0.3rem 0.6rem 0.2rem;
+		font-family: var(--font-display);
+		font-size: 0.85rem;
+		color: var(--tf2-ink);
+		text-transform: uppercase;
+		pointer-events: none;
+		background: rgb(235 226 202 / 0.85);
+		border-radius: 0.15rem;
+		rotate: -2deg;
+	}
+	.rotl-seven-failed {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+		align-items: center;
+		justify-content: center;
+		padding: 1.5rem;
+		font-weight: 500;
+		text-align: center;
+	}
+	.rotl-seven-failed-icon {
+		width: 45%;
+		height: auto;
+		opacity: 0.85;
+	}
+
+	/* The card: a sheet of tan paper pinned next to the stage. */
+	.rotl-seven-card {
+		position: relative;
+		padding: 1.5rem 1.5rem 1.75rem;
+		color: var(--tf2-ink);
+		background: var(--tf2-tan);
+		border-radius: 0.4rem;
+		box-shadow: 0 2rem 3rem -1.75rem rgb(0 0 0 / 0.9);
+		isolation: isolate;
+	}
+	.rotl-seven-card::after {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		content: "";
+		background-image: var(--rotl-noise);
+		background-size: 180px;
+		border-radius: inherit;
+		mix-blend-mode: multiply;
+		opacity: 0.35;
+	}
+	.rotl-seven-card-numeral {
+		font-family: var(--font-display);
+		font-size: 1rem;
+		color: var(--tf2-red-dark);
+		text-transform: uppercase;
+	}
+	.rotl-seven-card-name {
+		margin-top: 0.2rem;
+		font-family: var(--font-display);
+		font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+		line-height: 0.92;
+		color: var(--tf2-ink);
+		text-transform: uppercase;
+		overflow-wrap: anywhere;
+	}
+	.rotl .rotl-seven-card-name {
+		text-shadow: none;
+	}
+	.rotl-seven-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin-top: 0.8rem;
+	}
+	.rotl-seven-chip {
+		padding: 0.3rem 0.6rem 0.2rem;
+		font-family: var(--font-display);
+		font-size: 0.9rem;
+		line-height: 1;
+		color: var(--tf2-tan);
+		text-transform: uppercase;
+		background: var(--tf2-ink);
+		border-radius: 0.15rem;
+	}
+	.rotl-seven-chip[data-team="red"] {
+		background: var(--tf2-red);
+	}
+	.rotl-seven-chip[data-team="blu"] {
+		background: var(--tf2-blu);
+	}
+	.rotl-seven-stat {
+		margin-top: 1rem;
+		font-size: 1.1rem;
+		font-weight: 600;
+		line-height: 1.45;
+		text-wrap: pretty;
+	}
+	.rotl-seven-power {
+		padding: 0.95rem 1.1rem 1rem;
+		margin-top: 1.1rem;
+		color: var(--tf2-tan);
+		background: var(--tf2-ink);
+		border-radius: 0.3rem;
+		rotate: -0.6deg;
+	}
+	.rotl-seven-power-label {
+		display: inline-block;
+		padding: 0.25rem 0.5rem 0.15rem;
+		font-family: var(--font-display);
+		font-size: 0.85rem;
+		line-height: 1;
+		color: var(--tf2-ink);
+		text-transform: uppercase;
+		background: var(--tf2-strange);
+		border-radius: 0.15rem;
+		rotate: -2deg;
+	}
+	.rotl-seven-power-name {
+		margin-top: 0.45rem;
+		font-family: var(--font-display);
+		font-size: 1.5rem;
+		line-height: 1;
+		text-transform: uppercase;
+	}
+	.rotl-seven-power-text {
+		margin-top: 0.4rem;
+		font-size: 0.98rem;
+		line-height: 1.5;
+		color: rgb(235 226 202 / 0.88);
+		text-wrap: pretty;
+	}
+	.rotl-seven-kit {
+		display: grid;
+		gap: 0.7rem;
+		margin-top: 1.2rem;
+	}
+	.rotl-seven-kit dt {
+		font-family: var(--font-display);
+		font-size: 0.9rem;
+		color: var(--tf2-red-dark);
+		text-transform: uppercase;
+	}
+	.rotl-seven-kit dd {
+		margin-top: 0.15rem;
+		font-size: 0.98rem;
+		line-height: 1.45;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.rotl-seven-stage,
+		.rotl-poster,
+		.rotl-poster-merc,
+		.rotl-poster-ribbon {
+			transition: none;
+		}
+	}
+	/* Tablets: three posters a row. */
+	@media (min-width: 640px) {
+		.rotl-wall {
+			display: grid;
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+			row-gap: 4.5rem;
+			padding-inline: 0;
+			margin-inline: 0;
+			overflow: visible;
+		}
+		.rotl-wall > li {
+			grid-column: span 2;
+		}
+		.rotl-wall > li:nth-child(7) {
+			grid-column: 3 / span 2;
+		}
+	}
+	@media (min-width: 900px) {
+		.rotl-seven {
+			padding-block: 7.5rem 8rem;
+		}
+		.rotl-seven-body {
+			grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+			gap: 2.5rem;
+			align-items: center;
+			margin-top: 3rem;
+		}
+		.rotl-seven-stage {
+			max-height: min(78svh, 42rem);
+			rotate: -1deg;
+		}
+		.rotl-seven-card {
+			rotate: 1.2deg;
+		}
+	}
+	/* Desktops: four, then three in the gaps between them. */
+	@media (min-width: 1100px) {
+		.rotl-wall {
+			grid-template-columns: repeat(8, minmax(0, 1fr));
+			column-gap: 1.75rem;
+			padding-top: 4.5rem;
+		}
+		.rotl-wall > li:nth-child(5) {
+			grid-column: 2 / span 2;
+		}
+		.rotl-wall > li:nth-child(7) {
+			grid-column: auto / span 2;
+		}
+		.rotl-wall > li:nth-child(even) {
+			margin-top: 2.5rem;
+		}
+	}
+}

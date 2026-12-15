@@ -15,18 +15,16 @@ import { Clock, Duration, Effect, Exit, Layer } from "effect";
 import { ENV } from "../../env.server";
 import { AsyncScope, captureAsyncScope } from "./context";
 import { thrownBy } from "./runtime";
-import type {
-	AppServices,
-	DatabaseShape,
-	RequestLogShape,
-	ServerEnvShape,
-} from "./services";
 import {
+	type AppServices,
 	Database,
+	type DatabaseShape,
 	databaseLayer,
 	RequestLog,
+	type RequestLogShape,
 	requestLogLayer,
 	ServerEnv,
+	type ServerEnvShape,
 } from "./services";
 
 /** A clock that always reads `at` (sleep still waits in real time). */

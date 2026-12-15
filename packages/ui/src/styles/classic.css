@@ -1,0 +1,79 @@
+/*
+ * Classic Titan: the old titan.tf site's default dark look (its dark.css).
+ * `data-depth="classic"` on <html>, with the dark theme. Blue slate page and
+ * cards, near-black recessed fields, the old sky blue as the default accent.
+ * Only colours change. Checked in globals.contrast.test.ts.
+ *
+ * Its own file so globals.css stays under the file-length limit. It is
+ * imported at the top of globals.css; every selector here outranks the
+ * `.dark` and `.dark[data-accent]` blocks it overrides (one or two more
+ * attributes), so its place in the cascade does not matter.
+ */
+.dark[data-depth="classic"] {
+	--background: oklch(0.238 0.015 261.6); /* #1b1f26 */
+	--foreground: oklch(0.985 0 0); /* #fafafa */
+	--card: oklch(0.267 0.015 256.8); /* #21262d */
+	--card-foreground: oklch(0.985 0 0);
+	--popover: oklch(0.309 0.021 265.9); /* #2b303b */
+	--popover-foreground: oklch(0.985 0 0);
+	--primary: oklch(0.985 0 0);
+	--primary-foreground: oklch(0.199 0.007 258.4); /* #141619 */
+	--secondary: oklch(0.329 0.021 265.9); /* #303540, one step above #2b303b */
+	--secondary-foreground: oklch(0.985 0 0);
+	--muted: oklch(0.309 0.021 265.9); /* #2b303b */
+	/* #b0bdc5: the old #a3afb7, one step lighter for AA on hovered fills */
+	--muted-foreground: oklch(0.79 0.018 236.8);
+	--accent: oklch(0.349 0.021 265.9); /* #353a46, hover inside menus */
+	--accent-foreground: oklch(0.985 0 0);
+	/* #ffa49f: the old #ff4c52 lifted to AA as text, also on its /20 tint in a popover */
+	--destructive: oklch(0.82 0.12 23.4);
+	--success: oklch(0.716 0.178 153.9); /* #11c26d */
+	--warning: oklch(0.877 0.161 90.4); /* #ffd140 */
+	--input: oklch(0.199 0.007 258.4); /* #141619, the old recessed field */
+	--chart-5: oklch(0.79 0.018 236.8);
+	--sidebar: oklch(0.267 0.015 256.8); /* #21262d */
+	--sidebar-foreground: oklch(0.985 0 0);
+	--sidebar-primary: oklch(0.985 0 0);
+	--sidebar-primary-foreground: oklch(0.199 0.007 258.4);
+	--sidebar-accent: oklch(0.309 0.021 265.9); /* #2b303b */
+	--sidebar-accent-foreground: oklch(0.985 0 0);
+	/* The "Titan blue" swatch shows what picking it gives here, with any accent on. */
+	--accent-titan: oklch(0.731 0.137 236.2); /* #3db4f2 */
+}
+
+/* Default accent in Classic Titan: the old link blue, not today's Titan blue. */
+.dark[data-depth="classic"]:not([data-accent]) {
+	--brand: oklch(0.731 0.137 236.2); /* #3db4f2 */
+	--brand-foreground: oklch(0.199 0.007 258.4); /* #141619 ink, 7.8:1 */
+	--brand-text: oklch(0.731 0.137 236.2);
+	--ring: oklch(0.731 0.137 236.2);
+	--sidebar-ring: oklch(0.731 0.137 236.2);
+	--chart-1: oklch(0.731 0.137 236.2);
+}
+
+/* Classic surfaces are lighter than dim ones: five accent texts need a lift for AA. */
+.dark[data-depth="classic"][data-accent="blue"] {
+	--brand-text: oklch(0.68 0.161 256);
+	--ring: oklch(0.68 0.161 256);
+	--sidebar-ring: oklch(0.68 0.161 256);
+}
+.dark[data-depth="classic"][data-accent="brown"] {
+	--brand-text: oklch(0.684 0.082 58);
+	--ring: oklch(0.684 0.082 58);
+	--sidebar-ring: oklch(0.684 0.082 58);
+}
+.dark[data-depth="classic"][data-accent="indigo"] {
+	--brand-text: oklch(0.696 0.183 277);
+	--ring: oklch(0.696 0.183 277);
+	--sidebar-ring: oklch(0.696 0.183 277);
+}
+.dark[data-depth="classic"][data-accent="purple"] {
+	--brand-text: oklch(0.7 0.19 305);
+	--ring: oklch(0.7 0.19 305);
+	--sidebar-ring: oklch(0.7 0.19 305);
+}
+.dark[data-depth="classic"][data-accent="pink"] {
+	--brand-text: oklch(0.704 0.185 357);
+	--ring: oklch(0.704 0.185 357);
+	--sidebar-ring: oklch(0.704 0.185 357);
+}

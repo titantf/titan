@@ -1,6 +1,5 @@
 // Command-line options of the check command and the steps they select.
-import type { Profile, Step } from "./step";
-import { PROFILES } from "./step";
+import { PROFILES, type Profile, type Step } from "./step";
 
 export interface Options {
 	bail: boolean;

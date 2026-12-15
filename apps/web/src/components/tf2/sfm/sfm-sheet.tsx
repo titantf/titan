@@ -4,10 +4,16 @@
 // are all a film needs; the stage fills in the rest. The set and the cast's
 // wardrobe come in as parts of their own.
 
-import type { ClipCategory, ClipInfo, LookId, TfClass } from "@hype/tf-stage";
-import { CLIP_CATEGORIES, LOOK_IDS, LOOKS } from "@hype/tf-stage";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import {
+	CLIP_CATEGORIES,
+	type ClipCategory,
+	type ClipInfo,
+	LOOK_IDS,
+	LOOKS,
+	type LookId,
+	type TfClass,
+} from "@hype/tf-stage";
+import { type ReactNode, useState } from "react";
 
 import { SkeletonOf } from "@/components/site/skullet";
 
@@ -108,7 +114,7 @@ function MomentChoices({
 				<fieldset aria-label="Kind of clip" className="flex flex-wrap gap-1.5">
 					{categories.map((id) => (
 						<Choice
-							className="h-8 rounded-full px-3 text-sm font-medium"
+							className="h-8 rounded-full px-3 font-medium text-sm"
 							key={id}
 							on={id === open}
 							onClick={() => setPicked(id)}
@@ -190,7 +196,7 @@ export function SfmSheet({
 							on={id === look}
 							onClick={() => onLook(id)}
 						>
-							<span className="font-display block text-base leading-tight font-extrabold uppercase">
+							<span className="block font-display font-extrabold text-base uppercase leading-tight">
 								{LOOKS[id].name}
 							</span>
 							<span className="block text-xs opacity-80">{LOOKS[id].note}</span>

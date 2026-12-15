@@ -1,12 +1,13 @@
 "use client";
 
 import type { FlairSeasonProgress } from "@hype/contracts/flair";
-import type {
-	FlairItem,
-	FlairKind,
-	FlairLoadout,
+import {
+	FLAIR_KIND_PLURAL,
+	FLAIR_KINDS,
+	type FlairItem,
+	type FlairKind,
+	type FlairLoadout,
 } from "@hype/contracts/flair-catalog";
-import { FLAIR_KIND_PLURAL, FLAIR_KINDS } from "@hype/contracts/flair-catalog";
 import { qualityColor } from "@hype/contracts/items";
 import { Button } from "@hype/ui/components/button";
 import { Switch } from "@hype/ui/components/switch";
@@ -19,9 +20,9 @@ import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 import { useLook } from "@/hooks/use-look";
 
 import { tryOn } from "./flair-model";
-import type { FlairSelf } from "./flair-preview";
 import {
 	FlairPreview,
+	type FlairSelf,
 	listedFlairOfKind,
 	lockedLabel,
 	lockedReason,
@@ -72,10 +73,10 @@ function Tile({
 						style={{ background: qualityColor(item.quality) }}
 					/>
 				) : null}
-				<span className="truncate text-xs font-medium">{label}</span>
+				<span className="truncate font-medium text-xs">{label}</span>
 			</span>
 			{owned ? null : (
-				<span className="text-muted-foreground flex items-center gap-1 px-0.5 text-[11px]">
+				<span className="flex items-center gap-1 px-0.5 text-[11px] text-muted-foreground">
 					<LockIcon aria-hidden className="size-3 shrink-0" />
 					<span className="truncate">
 						{item ? lockedLabel(item, progress) : null}
@@ -85,8 +86,8 @@ function Tile({
 		</>
 	);
 	const className = cn(
-		"flair-tile ring-foreground/10 hover:bg-muted focus-visible:ring-ring flex min-w-0 flex-col gap-1.5 rounded-xl p-1.5 text-left ring-1 transition-colors outline-none focus-visible:ring-2",
-		selected && "bg-muted ring-foreground ring-2"
+		"flair-tile flex min-w-0 flex-col gap-1.5 rounded-xl p-1.5 text-left outline-none ring-1 ring-foreground/10 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring",
+		selected && "bg-muted ring-2 ring-foreground"
 	);
 	const tryProps = {
 		onBlur: () => onTry(false),
@@ -192,11 +193,11 @@ export function FlairSettingsView({
 			</div>
 			{FLAIR_KINDS.map((kind) => (
 				<fieldset className="space-y-2 py-4" key={kind}>
-					<legend className="float-left mb-2 w-full text-sm font-medium">
+					<legend className="float-left mb-2 w-full font-medium text-sm">
 						{FLAIR_KIND_PLURAL[kind]}
 					</legend>
 					{KIND_NOTE[kind] ? (
-						<p className="text-muted-foreground clear-both text-xs">
+						<p className="clear-both text-muted-foreground text-xs">
 							{KIND_NOTE[kind]}
 						</p>
 					) : null}

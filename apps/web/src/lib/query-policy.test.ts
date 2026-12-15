@@ -34,6 +34,16 @@ describe("query retries", () => {
 		expect(shouldRetryQuery(0, api(503, "SEARCH_BUSY", 30_000))).toBe(false);
 	});
 
+	test("a proxy's 502/504 (a deploy) retries five times, about 31 s", () => {
+		expect(shouldRetryQuery(2, api(502, "HTTP_502"))).toBe(true);
+		expect(shouldRetryQuery(4, api(504, "HTTP_504"))).toBe(true);
+		expect(shouldRetryQuery(5, api(502, "HTTP_502"))).toBe(false);
+		const waited = [0, 1, 2, 3, 4]
+			.map((n) => queryRetryDelay(n, api(502, "HTTP_502")))
+			.reduce((a, b) => a + b, 0);
+		expect(waited).toBe(31_000);
+	});
+
 	test("the retry delay honours Retry-After", () => {
 		expect(queryRetryDelay(0, new TypeError("x"))).toBe(1000);
 		expect(queryRetryDelay(0, api(503, "OUTCOME_UNKNOWN", 2000))).toBe(2000);

@@ -5,8 +5,7 @@
 import { mongoose, ProfileModel } from "@hype/db";
 
 import type { ChangeEvent } from "../../../lib/change-stream";
-import type { RevWatch } from "./registry";
-import { registeredRevWatches } from "./registry";
+import { type RevWatch, registeredRevWatches } from "./registry";
 import { bulkBumpRevs, revFromTimestamp } from "./revs";
 
 // Shared change-stream types (lib/change-stream.ts), re-exported for the rev modules and tests.

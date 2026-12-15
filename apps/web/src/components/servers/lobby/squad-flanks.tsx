@@ -2,11 +2,8 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { UserPlusIcon } from "lucide-react";
-import Link from "next/link";
-
-import { profileHref } from "@/components/core/user-chip";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { isTfClass } from "@/lib/class-avatar";
-
 import { ClassIcon, PlayerFace } from "../player-faces";
 import type { LivePlayer } from "../types";
 import { titleCase } from "../utils";
@@ -21,12 +18,11 @@ const mateLabel = (p: LivePlayer) =>
 
 function Mate({ player }: { player: LivePlayer }) {
 	return (
-		<Link
+		<PlayerLink
 			aria-label={mateLabel(player)}
 			className="lobby-mate"
 			data-team={player.team}
-			href={profileHref(player.steamId)}
-			prefetch={false}
+			steamId={player.steamId}
 		>
 			<span aria-hidden="true" className="lobby-mate-figure">
 				{isTfClass(player.className) ? (
@@ -40,7 +36,7 @@ function Mate({ player }: { player: LivePlayer }) {
 			<span aria-hidden="true" className="lobby-mate-name">
 				{player.name}
 			</span>
-		</Link>
+		</PlayerLink>
 	);
 }
 
@@ -103,14 +99,13 @@ export function SquadFaces({
 			{slots.map((player, index) =>
 				player ? (
 					<li key={player.steamId}>
-						<Link
+						<PlayerLink
 							aria-label={mateLabel(player)}
 							className="block rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white"
-							href={profileHref(player.steamId)}
-							prefetch={false}
+							steamId={player.steamId}
 						>
 							<PlayerFace player={player} size="lg" />
-						</Link>
+						</PlayerLink>
 					</li>
 				) : (
 					// biome-ignore lint/suspicious/noArrayIndexKey: open slots are places, not people

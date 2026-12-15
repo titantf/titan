@@ -3,20 +3,18 @@
 // the thread and reply lists (filters, search, counts), the category list
 // with thread counts, the saved order and the staff log rows of category edits.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type {
-	ReplyPage,
-	ThreadPage,
-	ThreadRow,
-} from "../../testing/staff-content-fixtures";
+
 import {
 	act,
 	FORUM_STAFF as BASE,
 	makeReply,
 	makeThread,
 	patchThread as patch,
+	type ReplyPage,
+	type ThreadPage,
+	type ThreadRow,
 	threadOf,
 } from "../../testing/staff-content-fixtures";
-import type { TestUser } from "../../testing/staff-content-harness";
 import {
 	call,
 	codeOf,
@@ -26,11 +24,12 @@ import {
 	makeUser,
 	newId,
 	setUpCast,
+	type TestUser,
 	tearDown,
 } from "../../testing/staff-content-harness";
 
-const CATEGORIES_PATH_RE = /\/api\/forum\/categories/u;
-const REORDER_LOG_RE = /reordered forum categories \(.* -> .*Counted.*\)/u;
+const CATEGORIES_PATH_RE = /\/api\/forum\/categories/;
+const REORDER_LOG_RE = /reordered forum categories \(.* -> .*Counted.*\)/;
 
 const {
 	ForumCategoryModel,
@@ -79,8 +78,7 @@ describe("PATCH /threads/:id: lock, pin and categories by a moderator", () => {
 		expect(doc?.pinned).toBe(true);
 		expect(String(doc?.moderatedById)).toBe(mod.id);
 		const changedLog = new RegExp(
-			`updated forum thread ${threadId} .*pinned: false -> true, locked: false -> true`,
-			"u"
+			`updated forum thread ${threadId} .*pinned: false -> true, locked: false -> true`
 		);
 		expect(await logged(mod, changedLog)).toBe(1);
 
@@ -106,8 +104,7 @@ describe("PATCH /threads/:id: lock, pin and categories by a moderator", () => {
 		// Sending the same values again changes nothing and says so in the log.
 		expect((await patch(mod, threadId, { locked: false })).status).toBe(200);
 		const sameLog = new RegExp(
-			`updated forum thread ${threadId} .*\\(no change\\)`,
-			"u"
+			`updated forum thread ${threadId} .*\\(no change\\)`
 		);
 		expect(await logged(mod, sameLog)).toBe(1);
 	});
@@ -136,8 +133,7 @@ describe("PATCH /threads/:id: lock, pin and categories by a moderator", () => {
 		const cached = (await threadOf(threadId))?.tagIds?.map(String).sort();
 		expect(cached).toEqual([...wanted].sort());
 		const log = new RegExp(
-			`updated forum thread ${threadId} .*categories: Help -> Trading, Off topic`,
-			"u"
+			`updated forum thread ${threadId} .*categories: Help -> Trading, Off topic`
 		);
 		expect(await logged(mod, log)).toBe(1);
 
@@ -350,8 +346,7 @@ describe("categories", () => {
 		expect(created.status).toBe(201);
 		const { id } = (await created.json()) as { id: string };
 		const createdLog = new RegExp(
-			`created forum category "Events" \\(${id}\\)`,
-			"u"
+			`created forum category "Events" \\(${id}\\)`
 		);
 		expect(await logged(admin, createdLog)).toBe(1);
 
@@ -362,16 +357,14 @@ describe("categories", () => {
 		});
 		expect(edited.status).toBe(200);
 		const editedLog = new RegExp(
-			`edited forum category "Events" \\(${id}\\) \\(name: "Events" -> "Community events"\\)`,
-			"u"
+			`edited forum category "Events" \\(${id}\\) \\(name: "Events" -> "Community events"\\)`
 		);
 		expect(await logged(admin, editedLog)).toBe(1);
 
 		const deleted = await call("DELETE", path, admin);
 		expect(deleted.status).toBe(200);
 		const deletedLog = new RegExp(
-			`deleted forum category "Community events" \\(${id}\\), taken off 1 threads`,
-			"u"
+			`deleted forum category "Community events" \\(${id}\\), taken off 1 threads`
 		);
 		expect(await logged(admin, deletedLog)).toBe(1);
 		expect((await threadOf(threadId))?.tagIds).toEqual([]);

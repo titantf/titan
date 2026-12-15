@@ -28,13 +28,13 @@ import {
 	SkullIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { Num } from "@/components/core/num";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { challengeBoardKey } from "@/lib/live/query-keys";
 import { LIVE_PAUSED_META } from "@/lib/live/topics";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
-
 import type {
 	ChallengeLeaderboardRow,
 	Leaderboard,
@@ -61,14 +61,14 @@ function StatusIcon({ status }: { status: ChallengeLeaderboardRow["status"] }) {
 		return (
 			<SkullIcon
 				aria-label="Disabled"
-				className="text-muted-foreground size-4"
+				className="size-4 text-muted-foreground"
 			/>
 		);
 	}
 	return (
 		<ClockIcon
 			aria-label="In progress"
-			className="text-muted-foreground size-4"
+			className="size-4 text-muted-foreground"
 		/>
 	);
 }
@@ -94,7 +94,7 @@ function ChallengeRows({ rows }: { rows: ChallengeLeaderboardRow[] }) {
 							<UserChip user={r.user} />
 						</TableCell>
 						<TableCell className="font-mono text-xs tabular-nums">
-							<span className="text-sm font-medium">
+							<span className="font-medium text-sm">
 								{r.percent.toFixed(2)}%
 							</span>
 							<br />
@@ -152,7 +152,7 @@ function SetRows({ rows }: { rows: SetLeaderboardRow[] }) {
 							<UserChip user={r.user} />
 						</TableCell>
 						<TableCell className="font-mono text-xs tabular-nums">
-							<span className="text-sm font-medium">
+							<span className="font-medium text-sm">
 								{r.percent.toFixed(2)}%
 							</span>
 							<br />
@@ -180,7 +180,8 @@ function LeaderboardRows({ board }: { board: Leaderboard }) {
 		<>
 			{board.participants > board.rows.length ? (
 				<p className="text-muted-foreground text-xs">
-					Showing the top {board.rows.length} of {board.participants} players.
+					Showing the top <Num value={board.rows.length} /> of{" "}
+					<Num value={board.participants} /> players.
 				</p>
 			) : null}
 			{board.type === "challenge" ? (

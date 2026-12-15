@@ -3,11 +3,16 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, LockIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 import { CurrencyIcon } from "@/components/core/currency-icon";
+import { brandCardStill } from "@/components/items/brand-cards/spec";
+import { ItemHover } from "@/components/items/preview/item-hover";
+import { fromBasic } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { SeasonBadgeArt } from "@/components/seasons/season-badge-art";
 import type { SeasonLook } from "@/components/seasons/season-look";
 import type { RewardState } from "./pass-look";
 import type { PassReward, PassRewardKind } from "./types";
+
+const ITEM_KINDS = new Set<PassRewardKind>(["crate", "flair", "wardrobe"]);
 
 /**
  * One reward on the pass: a ticket stub with the reward's art above a
@@ -94,14 +99,14 @@ export function RewardArt({
 	season,
 	size = "md",
 }: {
-	reward: Pick<PassReward, "kind" | "image" | "name">;
+	reward: Pick<PassReward, "kind" | "image" | "name" | "quality">;
 	season?: Pick<SeasonLook, "number" | "startsAt">;
 	size?: "sm" | "md" | "lg";
 }) {
 	// The currency art carries utility sizes, so its size goes in as utilities.
 	const currencySize = { lg: "size-16", md: "size-12", sm: "size-10" }[size];
 	if (reward.image) {
-		return (
+		const img = (
 			// biome-ignore lint/performance/noImgElement: reward pictures come from the item CDN at arbitrary sizes.
 			<img
 				alt=""
@@ -110,10 +115,15 @@ export function RewardArt({
 				draggable={false}
 				height={52}
 				loading="lazy"
-				src={reward.image}
+				src={brandCardStill(reward.image, reward.name) ?? reward.image}
 				width={52}
 			/>
 		);
+		// Item rewards carry no item id, so the card shows what the pass knows.
+		if (ITEM_KINDS.has(reward.kind)) {
+			return <ItemHover item={fromBasic(reward)} render={img} />;
+		}
+		return img;
 	}
 	if (reward.kind === "badge" && season) {
 		return (

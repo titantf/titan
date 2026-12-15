@@ -1,13 +1,11 @@
 "use client";
 
-import type {
-	EndSubscriptionResult,
-	SubscriberCounts,
-	SubscriberRow,
-} from "@hype/contracts/staff-people";
 import {
+	type EndSubscriptionResult,
 	SUBSCRIBER_ENDED_DAYS,
 	SUBSCRIBER_ENDING_DAYS,
+	type SubscriberCounts,
+	type SubscriberRow,
 } from "@hype/contracts/staff-people";
 import { Button } from "@hype/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
@@ -16,9 +14,10 @@ import {
 	CopyCheckIcon,
 	useCopied,
 } from "@/components/core/micro/copy-check-icon";
+import { Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { api, errorMessage } from "@/lib/api-client";
-import { countLabel, formatNumber } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 /** Copies the SteamID64s of the rows on screen, one per line. */
@@ -63,19 +62,17 @@ export function EndDialog({
 			),
 		onError: (e) => toast.error(errorMessage(e)),
 		onSuccess: (_, input) => {
-			toast.success(`Titan Plus of ${input.target.name} ended`);
+			toast.success(`Titan+ of ${input.target.name} ended`);
 			onDone();
 		},
 	});
 	return (
 		<ReasonDialog
-			confirmLabel={
-				row?.lifetime ? "End lifetime Titan Plus" : "End Titan Plus"
-			}
+			confirmLabel={row?.lifetime ? "End lifetime Titan+" : "End Titan+"}
 			description={
 				row?.lifetime
-					? "This player has Titan Plus for life. It ends now and can only come back with a new grant. Nothing is refunded and the player is not told."
-					: "Titan Plus ends now. The time left is gone, nothing is refunded and the player is not told."
+					? "This player has Titan+ for life. It ends now and can only come back with a new grant. Nothing is refunded and the player is not told."
+					: "Titan+ ends now. The time left is gone, nothing is refunded and the player is not told."
 			}
 			destructive
 			onConfirm={(reason) => {
@@ -91,8 +88,8 @@ export function EndDialog({
 			open={open && row !== null}
 			title={
 				row?.lifetime
-					? `End the lifetime Titan Plus of ${row.name}?`
-					: `End the Titan Plus of ${row?.name ?? "this player"}?`
+					? `End the lifetime Titan+ of ${row.name}?`
+					: `End the Titan+ of ${row?.name ?? "this player"}?`
 			}
 		/>
 	);
@@ -105,27 +102,25 @@ export function SubscriberTiles({ counts }: { counts: SubscriberCounts }) {
 			<StatTile
 				hint="Lifetime included"
 				label="Active now"
-				value={formatNumber(counts.active)}
+				value={<Num value={counts.active} />}
 			/>
 			<StatTile
 				hint={
-					counts.ending > 0
-						? "Their Titan Plus ends this week"
-						: "Nobody this week"
+					counts.ending > 0 ? "Their Titan+ ends this week" : "Nobody this week"
 				}
 				label={`Ending within ${SUBSCRIBER_ENDING_DAYS} days`}
 				tone={counts.ending > 0 ? "attention" : "plain"}
-				value={formatNumber(counts.ending)}
+				value={<Num value={counts.ending} />}
 			/>
 			<StatTile
 				hint="Never ends"
 				label="Lifetime"
-				value={formatNumber(counts.lifetime)}
+				value={<Num value={counts.lifetime} />}
 			/>
 			<StatTile
 				hint="Not renewed since"
 				label={`Ended in the last ${SUBSCRIBER_ENDED_DAYS} days`}
-				value={formatNumber(counts.ended)}
+				value={<Num value={counts.ended} />}
 			/>
 		</div>
 	);

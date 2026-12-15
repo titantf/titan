@@ -37,8 +37,8 @@ export const STAFF_ACTIONS: StaffAction[] = [
 				placeholder: "2.29",
 			},
 		],
-		submit: "Grant Titan Plus",
-		title: "New Titan Plus subscriber",
+		submit: "Grant Titan+",
+		title: "New Titan+ subscriber",
 	},
 	{
 		description: "Creates a delivered 'Buy Gems' order and credits the gems.",

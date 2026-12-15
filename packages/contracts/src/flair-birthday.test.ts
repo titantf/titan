@@ -10,7 +10,7 @@ import {
 } from "./flair-birthday";
 import { findFlairItem, flairPriceCents } from "./flair-catalog";
 
-const YEAR_SUFFIX_RE = / \(\d+\)$/u;
+const YEAR_SUFFIX_RE = / \(\d+\)$/;
 
 describe("birthday hats", () => {
 	test("one hat a year, every year from 2026 with no gaps", () => {

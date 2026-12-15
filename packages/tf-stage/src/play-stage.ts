@@ -4,9 +4,10 @@
 // The game owns the clock and the camera; the stage loads and draws.
 //
 // A map change never holds a frame up: the next map is stood up hidden
-// behind the one on show (`prepareMap`), its shaders compiled and its
-// textures sent to the GPU a slice at a time, so `showMap` only flips which
-// one is drawn, and the map before is freed in idle slices.
+// behind the one on show (`prepareMap`), its textures decoded off the main
+// thread as it loads, its shaders compiled and its textures sent to the GPU
+// one an idle slice, so `showMap` only flips which one is drawn, and the
+// map before is freed in idle slices.
 
 import type * as Three from "three";
 
@@ -14,13 +15,10 @@ import { itemModelUrl } from "./assets";
 import { promiseCache } from "./cache";
 import { createClipLibrary } from "./clips";
 import { runInSlices } from "./idle";
-import type { MapSet } from "./map-set";
-import { createMapSet } from "./map-set";
-import type { MapInfo } from "./maps";
-import { fetchMaps, mapUrl } from "./maps";
+import { createMapSet, type MapSet } from "./map-set";
+import { fetchMaps, type MapInfo, mapUrl } from "./maps";
 import { paintItem, tameMetal } from "./materials";
-import type { PlayMerc, PlayMercSpec } from "./play-merc";
-import { createPlayMerc } from "./play-merc";
+import { createPlayMerc, type PlayMerc, type PlayMercSpec } from "./play-merc";
 import { shadowTexture } from "./room";
 import { createStageCore } from "./stage-core";
 import {
@@ -49,7 +47,8 @@ const OWN_SPOT = "play";
 const FLAT = 0.02;
 const WATER = /^water_/iu;
 /** Textures decoded at once before their uploads, so a map's decoded
- * pixels never all wait in memory together. */
+ * pixels never all wait in memory together (for textures that came as
+ * <img>; stage-core.ts decodes a map's as it loads where it can). */
 const DECODE_BATCH = 8;
 
 export interface PlayStage {
@@ -120,8 +119,8 @@ export async function createPlayStage(
 	const library = createClipLibrary(base, core.load, core.classModel);
 	// Two sets: the map on show and the one being stood up behind it.
 	const mapSets = [
-		createMapSet(kit, scene, core.load, base),
-		createMapSet(kit, scene, core.load, base),
+		createMapSet(kit, scene, core.loadMap, base),
+		createMapSet(kit, scene, core.loadMap, base),
 	] as const;
 	let live: 0 | 1 = 0;
 	/** The place the hidden set holds, once it is ready to show. */
@@ -215,9 +214,10 @@ export async function createPlayStage(
 		core.lighting.setMap(mapSets[live].lightAt(feet, sunReaches));
 	}
 
-	/** Decodes a texture's <img> into a bitmap off the main thread. A GLB's
-	 * textures load as <img> (stage-core.ts), and an <img> decodes inside
-	 * the frame that first sends it to the GPU: 50 to 100 ms a texture. */
+	/** Decodes a texture's <img> into a bitmap ahead of its upload. A map's
+	 * textures load as bitmaps where the browser can (stage-core.ts); one
+	 * that came as an <img> would decode inside the frame that first sends
+	 * it to the GPU: 50 to 100 ms a texture. */
 	async function predecode(texture: Three.Texture) {
 		const image: unknown = texture.image;
 		if (
@@ -241,9 +241,14 @@ export async function createPlayStage(
 	}
 
 	/** Compiles a hidden map's shaders (in parallel where the browser can)
-	 * and sends its textures and sky to the GPU a slice at a time, each
-	 * batch decoded off the main thread first. */
+	 * and sends its textures and sky to the GPU a slice at a time. Behind a
+	 * map on show it is one an idle slice: much of an upload's time is not
+	 * in the call (the GPU takes the pixels in after it), so a slice's
+	 * budget cannot tell how many fit, and one a slice keeps each frame to
+	 * one texture. With no map on show (behind the loading bar) a slice
+	 * takes as many as its budget allows. */
 	async function warmUp(set: MapSet) {
+		const most = mapSets[live].group ? 1 : Number.POSITIVE_INFINITY;
 		const { group } = set;
 		if (!group) {
 			return;
@@ -258,7 +263,8 @@ export async function createPlayStage(
 			// biome-ignore lint/performance/noAwaitInLoops: one batch at a time is the point, so no frame decodes or uploads more than a batch
 			await Promise.all(batch.map(predecode));
 			await runInSlices(
-				batch.map((texture) => () => renderer.initTexture(texture))
+				batch.map((texture) => () => renderer.initTexture(texture)),
+				most
 			);
 		}
 	}

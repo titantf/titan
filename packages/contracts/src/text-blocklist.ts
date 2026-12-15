@@ -73,10 +73,10 @@ const LOOK_ALIKES: Record<string, string> = {
 export function foldText(text: string): string {
 	return text
 		.normalize("NFKD")
-		.replace(/[̀-ͯ]/gu, "")
+		.replace(/[̀-ͯ]/g, "")
 		.toLowerCase()
-		.replace(/[0-9@$!|]/gu, (ch) => LOOK_ALIKES[ch] ?? ch)
-		.replace(/[^a-z]+/gu, " ")
+		.replace(/[0-9@$!|]/g, (ch) => LOOK_ALIKES[ch] ?? ch)
+		.replace(/[^a-z]+/g, " ")
 		.trim();
 }
 

@@ -5,14 +5,13 @@
 // return the round's item views.
 import { ProfileModel } from "@hype/db";
 import { InventoryError } from "../inventory/errors";
-import type { HeldAwardFound } from "../inventory/holds";
 import {
 	awardHeldItems,
+	type HeldAwardFound,
 	holdItems as holdInventoryItems,
 	reholdItems as reholdInventoryItems,
 } from "../inventory/holds";
-import type { ItemView } from "./common";
-import { heldItemViews } from "./common";
+import { heldItemViews, type ItemView } from "./common";
 import { CasinoError } from "./errors";
 import type { ObjectId, Session } from "./types";
 

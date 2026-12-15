@@ -6,8 +6,13 @@ import {
 	LIVE_PUBLIC_TOPICS,
 	LIVE_TOPICS,
 } from "@hype/contracts/live";
-import type { LiveTarget } from "./live-topics";
-import { liveTargetKey, liveTopics, matchesLiveTarget } from "./live-topics";
+
+import {
+	type LiveTarget,
+	liveTargetKey,
+	liveTopics,
+	matchesLiveTarget,
+} from "./live-topics";
 import { apiKey, infiniteKey, keys, paths } from "./query-keys";
 
 /** Topics whose hints refresh `queryKey` (with and without a record id). */

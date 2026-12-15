@@ -7,11 +7,8 @@
 // stage builds a scene, a shimmer runs over it with how far the map is.
 
 import type { CSSProperties } from "react";
-import {
-	LoadingBox,
-	LoadingPart,
-	SKULLET_BLOCK,
-} from "@/components/site/skullet";
+import { Skeleton, SkeletonBox } from "skullet/react";
+import { SKULLET_BLOCK } from "@/components/site/skullet";
 
 const STEPS = ["Set", "Cast", "Moment", "Look"];
 
@@ -25,7 +22,7 @@ const TILES: Readonly<Record<string, number>> = {
 
 export function SfmWaiting() {
 	return (
-		<LoadingPart label="Setting the stage" loading>
+		<Skeleton label="Setting the stage" loading>
 			<div className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
 				<div className="min-w-0 space-y-3">
 					<div className="aspect-video rounded-2xl" {...SKULLET_BLOCK} />
@@ -33,8 +30,8 @@ export function SfmWaiting() {
 				</div>
 				<div className="min-w-0 space-y-3">
 					{STEPS.map((step, index) => (
-						<section className="bg-muted/50 rounded-2xl p-3 sm:p-4" key={step}>
-							<h2 className="font-display flex items-center gap-2.5 text-lg leading-none font-extrabold uppercase">
+						<section className="rounded-2xl bg-muted/50 p-3 sm:p-4" key={step}>
+							<h2 className="flex items-center gap-2.5 font-display font-extrabold text-lg uppercase leading-none">
 								<span className="size-7 rounded-full" {...SKULLET_BLOCK} />
 								{`${index + 1} ${step}`}
 							</h2>
@@ -52,7 +49,7 @@ export function SfmWaiting() {
 					))}
 				</div>
 			</div>
-		</LoadingPart>
+		</Skeleton>
 	);
 }
 
@@ -66,7 +63,7 @@ const SHIMMER = {
 export function SfmStageWait({ line }: { line: string }) {
 	return (
 		<>
-			<LoadingBox
+			<SkeletonBox
 				className="pointer-events-none absolute inset-0"
 				height="100%"
 				radius={0}
@@ -74,7 +71,7 @@ export function SfmStageWait({ line }: { line: string }) {
 				width="100%"
 			/>
 			<span
-				className="absolute bottom-3 left-3 rounded-lg bg-black/55 px-2.5 py-1.5 text-sm font-medium text-white tabular-nums"
+				className="absolute bottom-3 left-3 rounded-lg bg-black/55 px-2.5 py-1.5 font-medium text-sm text-white tabular-nums"
 				role="status"
 			>
 				{line}

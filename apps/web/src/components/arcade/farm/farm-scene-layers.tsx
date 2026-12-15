@@ -9,14 +9,12 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { CreditsIcon } from "@/components/core/currency-icon";
-import { formatNumber } from "@/lib/format";
-import type { FarmStage } from "./farm-art-crops";
-import { CropArt, FARM_STAGE_NAMES } from "./farm-art-crops";
+import { Num } from "@/components/core/num";
+import { CropArt, FARM_STAGE_NAMES, type FarmStage } from "./farm-art-crops";
 import { BucketArt, FruitArt } from "./farm-art-items";
 import { PlotArt } from "./farm-art-land";
 import { FarmProps } from "./farm-art-tf2";
-import type { CropFx } from "./farm-scene-hooks";
-import { cssVars, useGain } from "./farm-scene-hooks";
+import { type CropFx, cssVars, useGain } from "./farm-scene-hooks";
 
 /** The stake sign by the bed: the crop, its stage and its water so far. */
 function StakeSign({
@@ -68,7 +66,7 @@ function StakeSign({
 				))}
 			</div>
 			<p className="tf-stake-line tf-hud-soft tabular-nums">
-				{formatNumber(had)} of {formatNumber(water)} drips
+				<Num value={had} /> of <Num value={water} /> drips
 			</p>
 			{gained.runs > 0 ? (
 				<span
@@ -76,7 +74,7 @@ function StakeSign({
 					className="tf-float tf-float-grow font-display font-extrabold tabular-nums"
 					key={gained.runs}
 				>
-					+{formatNumber(gained.gain)}
+					+<Num value={gained.gain} />
 				</span>
 			) : null}
 		</div>

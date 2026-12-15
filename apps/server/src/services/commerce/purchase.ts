@@ -18,16 +18,14 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 import { ambientSession, withTransaction } from "@hype/db/lib/tx";
-import type { Currency } from "@hype/db/lib/wallet";
-import { debit } from "@hype/db/lib/wallet";
+import { type Currency, debit } from "@hype/db/lib/wallet";
 import { logEvent } from "../../lib/request-log";
-import type { ItemCause } from "../inventory";
-import { grantItems } from "../inventory";
-import type { FoundNotice } from "../inventory/found";
-import { recordFound } from "../inventory/found";
+import { emailGift } from "../email/triggers";
+import { grantItems, type ItemCause } from "../inventory";
+import { type FoundNotice, recordFound } from "../inventory/found";
+import { assertTransferAllowed } from "../market/transfer-guard";
 import { CommerceError, isDuplicateKey } from "./errors";
-import type { StoreItemLean } from "./items";
-import { cleanItemName } from "./items";
+import { cleanItemName, type StoreItemLean } from "./items";
 import type { ClientSession, ObjectId } from "./types";
 import type { CommerceProfile } from "./users";
 
@@ -341,6 +339,15 @@ async function deliverPurchase(
 	// Item history: a purchase for somebody else is a gift from the buyer.
 	const gift =
 		spec.recipient && String(spec.recipient.userId) !== String(buyer.userId);
+	if (spec.recipient && gift) {
+		// Paying for somebody else is a gift between two accounts.
+		await assertTransferAllowed({
+			actor: buyer,
+			kind: "gift",
+			receivers: [spec.recipient],
+			session,
+		});
+	}
 	const delivered = spec.deferDelivery
 		? []
 		: await deliverItems(owner, spec.lines, spec.currency, session, {
@@ -420,6 +427,7 @@ export async function executePurchase(
 	);
 	if (!nested) {
 		await bumpSoldAfterCommit(spec.lines);
+		emailGift(buyer.userId, result);
 	} else if (spec.afterCommit) {
 		spec.afterCommit(() => bumpSoldAfterCommit(spec.lines));
 	}

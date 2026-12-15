@@ -3,8 +3,9 @@
 // Registers (called once by ../index.ts, after the foundation):
 // - events `cosmetics.set`, `plus.set`, `plus.lostTrails.copy` (class
 //   settings, per-key last-write-wins), `dodgeball.kill`, `dodgeball.speed`,
-//   `mvm.wave`, `mvm.mission.complete` (class progress) and
-//   `seasonal.boss.defeated` (class value, reward kernel);
+//   `mvm.wave`, `mvm.mission.complete`, `legend.wave.lost`, `legend.killed`
+//   (class progress) and `seasonal.boss.defeated` (class value, reward kernel);
+// - the `legend:<legendId>` counter prefix (Defeat the 7 Legends, ./legends.ts);
 // - the public snapshot sections `cosmetics`, `plus`, `dodgeball`;
 // - the server sections `dodgeball` (world record) and `seasonal` (holidays);
 // - rev watches so website edits of cosmetics / Titan+ fields / dodgeball
@@ -19,6 +20,8 @@ import {
 	DodgeballServerSectionSchema,
 	dodgeballKill,
 	dodgeballSpeed,
+	legendKilled,
+	legendWaveLost,
 	mvmMissionComplete,
 	mvmWave,
 	PlusSectionSchema,
@@ -29,6 +32,7 @@ import {
 } from "@hype/game-contract";
 
 import {
+	registerCounterPrefix,
 	registerEvent,
 	registerRevWatch,
 	registerServerSection,
@@ -41,6 +45,11 @@ import {
 	dodgeballBody,
 	dodgeballRecords,
 } from "./dodgeball";
+import {
+	applyLegendCounters,
+	applyLegendKilled,
+	applyLegendWaveLost,
+} from "./legends";
 import { applyMvmMissionComplete, applyMvmWave } from "./mvm";
 import { applyLostTrailsCopy, applyPlusSet, loadPlus } from "./plus";
 import { applyBossDefeated, seasonalSection } from "./seasonal";
@@ -69,6 +78,9 @@ export function register(): void {
 		applyMvmMissionComplete(ctx, p)
 	);
 	registerEvent(seasonalBossDefeated, (ctx, p) => applyBossDefeated(ctx, p));
+	registerEvent(legendWaveLost, (ctx, p) => applyLegendWaveLost(ctx, p));
+	registerEvent(legendKilled, (ctx, p) => applyLegendKilled(ctx, p));
+	registerCounterPrefix("legend", applyLegendCounters);
 
 	registerSnapshotSection("cosmetics", {
 		load: ({ steamId }) => loadCosmetics(steamId),

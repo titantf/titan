@@ -8,7 +8,7 @@ import { formatCredits } from "@/lib/format";
 
 import type { SideDraft } from "./offer-draft";
 
-const NON_DIGITS = /\D/gu;
+const NON_DIGITS = /\D/g;
 
 /** Credits and gems of the side whose inventory tab is open. */
 export function OfferCurrencyInputs({
@@ -73,7 +73,7 @@ export function OfferCurrencyInputs({
 				)}
 			</LabeledField>
 			{locked ? (
-				<p className="text-muted-foreground w-full text-xs">
+				<p className="w-full text-muted-foreground text-xs">
 					{CREDITS_FOR_GEMS_MESSAGE}
 				</p>
 			) : null}

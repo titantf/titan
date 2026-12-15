@@ -24,8 +24,11 @@ import { toast } from "@/lib/toast";
 import { filmHref, MAX_LOADOUT_NAME } from "../loadout-link";
 import { LoadoutFace } from "./loadout-face";
 import { openHref, payloadLoadout } from "./loadout-payload";
-import type { LoadoutSummary } from "./loadout-queries";
-import { useChangeLoadout, useDeleteLoadout } from "./loadout-queries";
+import {
+	type LoadoutSummary,
+	useChangeLoadout,
+	useDeleteLoadout,
+} from "./loadout-queries";
 import { SaveCount } from "./save-toggle";
 import { VisibilitySelect } from "./visibility-select";
 
@@ -117,7 +120,7 @@ export function MyLoadoutCard({ row }: { row: LoadoutSummary }) {
 	const { name } = row;
 
 	return (
-		<article className="bg-card flex h-full min-w-0 flex-col gap-2 rounded-2xl p-2">
+		<article className="flex h-full min-w-0 flex-col gap-2 rounded-2xl bg-card p-2">
 			<LoadoutFace
 				name={name}
 				payload={row.payload}
@@ -138,7 +141,7 @@ export function MyLoadoutCard({ row }: { row: LoadoutSummary }) {
 				/>
 			) : (
 				<div className="flex min-w-0 items-center gap-1 pl-1">
-					<b className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+					<b className="min-w-0 flex-1 truncate font-semibold text-[15px]">
 						{name}
 					</b>
 					<Button
@@ -169,7 +172,7 @@ export function MyLoadoutCard({ row }: { row: LoadoutSummary }) {
 					<LinkIcon aria-hidden />
 				</Button>
 				<Button
-					aria-label={`Film ${name} in Easy SFM`}
+					aria-label={`Film ${name} in Studio`}
 					nativeButton={false}
 					render={
 						<Link

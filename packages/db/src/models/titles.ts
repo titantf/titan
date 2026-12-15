@@ -2,8 +2,7 @@
 //
 // A title is held by one player for a period, then moves on. Daily titles are
 // held for one UTC day, the region owner titles for one UTC week.
-import type { InferSchemaType, Model } from "mongoose";
-import { Schema } from "mongoose";
+import { type InferSchemaType, type Model, Schema } from "mongoose";
 
 import { defineModel } from "../lib/model";
 import { UserChallengeModel } from "./challenges";

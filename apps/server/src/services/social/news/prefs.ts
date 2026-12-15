@@ -1,14 +1,16 @@
 // A player's news choices: hide every news post, or mute bots one by one.
 // Both win over every feed scope. The feed reads them through
 // `newsFeedFilter`, so a muted bot's posts never leave the server.
-import type { FeedScope, NewsPrefs } from "@hype/contracts/news";
-import { NEWS_MUTE_MAX } from "@hype/contracts/news";
+import {
+	type FeedScope,
+	NEWS_MUTE_MAX,
+	type NewsPrefs,
+} from "@hype/contracts/news";
 import { mongoose, NewsBotModel, NewsPrefsModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { SocialError, socialNotFound } from "../errors";
-import type { BotLean } from "./serialize";
-import { BOT_SUMMARY_FIELDS, toBotSummary } from "./serialize";
+import { BOT_SUMMARY_FIELDS, type BotLean, toBotSummary } from "./serialize";
 
 const { ObjectId } = mongoose.Types;
 type ObjectIdT = mongoose.Types.ObjectId;

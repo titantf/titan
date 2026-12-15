@@ -22,8 +22,13 @@ import {
 	UserModel,
 } from "@hype/db";
 import type { Types } from "mongoose";
-import type { HelpPackArticle, HelpPackCategory } from "./pack";
-import { HELP_PACK_ARTICLES, HELP_PACK_CATEGORIES } from "./pack";
+
+import {
+	HELP_PACK_ARTICLES,
+	HELP_PACK_CATEGORIES,
+	type HelpPackArticle,
+	type HelpPackCategory,
+} from "./pack";
 
 export interface HelpSyncResult {
 	categoriesCreated: number;

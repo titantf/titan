@@ -6,9 +6,10 @@ import { describe, expect, test } from "bun:test";
 import type { AdminCoupon } from "@hype/contracts/exchange-hub";
 import type { PageResult } from "@hype/contracts/pagination";
 import { CouponModel, ServerLogModel } from "@hype/db";
-import type { Oid } from "../../services/commerce/test-helpers";
+
 import {
 	makeUser,
+	type Oid,
 	profileOf,
 	setupTestDb,
 	testDbUrl,

@@ -9,8 +9,13 @@
  */
 
 import { DomainError } from "@hype/contracts/errors";
-import type { CursorPage, PageResult } from "@hype/contracts/pagination";
-import { DEFAULT_LIMIT, MAX_LIMIT, MAX_PAGE } from "@hype/contracts/pagination";
+import {
+	type CursorPage,
+	DEFAULT_LIMIT,
+	MAX_LIMIT,
+	MAX_PAGE,
+	type PageResult,
+} from "@hype/contracts/pagination";
 import { Types } from "mongoose";
 import { z } from "zod";
 
@@ -82,7 +87,7 @@ export const cursorQuerySchema = z.object({
 });
 export type CursorQuery = z.infer<typeof cursorQuerySchema>;
 
-const OBJECT_ID_RE = /^[a-f0-9]{24}$/iu;
+const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 
 type CursorValue = string | number | Date;
 interface CursorPayload {

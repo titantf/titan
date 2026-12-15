@@ -11,25 +11,25 @@
 //   reconcile(): accepted/held-but-unfulfilled orders are re-checked on startup and periodically.
 //   verifyPayments(): fulfilled trades are re-checked daily for 30 days (Steam rollbacks).
 import type { Logger } from "pino";
-import type {
-	Backend,
-	DeclinePayload,
-	DeclineResult,
-	MatchResult,
+
+import {
+	type Backend,
+	BackendError,
+	type DeclinePayload,
+	type DeclineResult,
+	isRetryable,
+	type MatchResult,
 } from "./backend";
-import { BackendError, isRetryable } from "./backend";
 import { backoffDelay, sleep as realSleep, retry } from "./backoff";
 import { audit } from "./logger";
-import type {
-	Decision,
-	EscrowPolicy,
-	OfferItem,
-	OfferSnapshot,
-} from "./validator";
 import {
 	checkEscrow,
 	checkOrder,
+	type Decision,
+	type EscrowPolicy,
 	isKeyItem,
+	type OfferItem,
+	type OfferSnapshot,
 	OfferState,
 	precheckOffer,
 	TRADE_IN_PROGRESS,
@@ -107,25 +107,6 @@ const tradeStatusName = nameOf(TradeStatus);
 
 const describeItem = (i: OfferItem): string =>
 	`${i.appid}/${i.contextid} ${i.market_hash_name ?? "?"}`;
-
-function offerPayload(
-	offer: OfferSnapshot,
-	reason: string,
-	orderId: string | undefined,
-	code: string | undefined,
-	state: "declined" | "held"
-): DeclinePayload {
-	return {
-		itemsToGive: offer.itemsToGive.length,
-		itemsToReceive: offer.itemsToReceive.length,
-		partner: offer.partner,
-		reason,
-		state,
-		tradeOfferId: offer.id,
-		...(orderId ? { orderId } : {}),
-		...(code && !orderId ? { code } : {}),
-	};
-}
 
 export class OfferProcessor {
 	private readonly backend: Backend;
@@ -425,7 +406,7 @@ export class OfferProcessor {
 			result = await retry(
 				() =>
 					this.backend.declined(
-						offerPayload(offer, decision.reason, orderId, code, "held")
+						this.payload(offer, decision.reason, orderId, code, "held")
 					),
 				{
 					attempts: 3,
@@ -458,6 +439,25 @@ export class OfferProcessor {
 		return "held";
 	}
 
+	private payload(
+		offer: OfferSnapshot,
+		reason: string,
+		orderId: string | undefined,
+		code: string | undefined,
+		state: "declined" | "held"
+	): DeclinePayload {
+		return {
+			itemsToGive: offer.itemsToGive.length,
+			itemsToReceive: offer.itemsToReceive.length,
+			partner: offer.partner,
+			reason,
+			state,
+			tradeOfferId: offer.id,
+			...(orderId ? { orderId } : {}),
+			...(code && !orderId ? { code } : {}),
+		};
+	}
+
 	private async report(
 		offer: OfferSnapshot,
 		reason: string,
@@ -468,7 +468,7 @@ export class OfferProcessor {
 			await retry(
 				() =>
 					this.backend.declined(
-						offerPayload(offer, reason, orderId, code, "declined")
+						this.payload(offer, reason, orderId, code, "declined")
 					),
 				{
 					attempts: 3,

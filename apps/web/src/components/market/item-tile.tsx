@@ -2,16 +2,14 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
-import type { ReactElement, ReactNode } from "react";
+import { cloneElement, type ReactElement, type ReactNode } from "react";
 
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { ItemImg, itemFrame } from "@/components/items/item-image";
+import { ItemHover } from "@/components/items/preview/item-hover";
+import { fromMarketItem } from "@/components/items/preview/preview-from";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { smallAvatar } from "@/lib/avatar";
 import type { MarketItem, MarketUser } from "./types";
 
@@ -19,11 +17,17 @@ export function ItemImage({
 	item,
 	className,
 	priority,
+	preview = true,
 }: {
 	item: MarketItem | null;
 	className?: string;
 	/** First-row tile: eager, high-priority image (see ItemImg). */
 	priority?: boolean;
+	/**
+	 * Open the item preview card from the picture (off inside an ItemTooltip
+	 * on its own, which opens the card itself).
+	 */
+	preview?: boolean;
 }) {
 	return (
 		<div
@@ -38,6 +42,7 @@ export function ItemImage({
 				className="p-1"
 				effect={item ? { fn: item.effect, type: item.type } : undefined}
 				image={item?.image}
+				preview={preview && item ? fromMarketItem(item) : false}
 				priority={priority}
 				quality={item?.quality}
 			/>
@@ -46,10 +51,10 @@ export function ItemImage({
 }
 
 /**
- * Item thumbnail with a hover card (name, quality, description). Pass the
- * interactive element as `trigger` (e.g. a picker `<button>`) so the card also
- * opens on keyboard focus — a `<div>` trigger nested in a button never gets
- * focus.
+ * Item thumbnail with the item preview card (TF2 style: name, quality, type,
+ * description, sound or chat preview; components/items/preview). Pass the
+ * interactive element as `trigger` (e.g. a picker `<button>`) so the card
+ * also opens on keyboard focus. `extra` goes under the item's own lines.
  */
 export function ItemTooltip({
 	item,
@@ -62,23 +67,16 @@ export function ItemTooltip({
 	extra?: ReactNode;
 	trigger?: ReactElement;
 }) {
+	const element = trigger ? (
+		cloneElement(trigger, undefined, children)
+	) : (
+		<div>{children}</div>
+	);
+	if (!item) {
+		return element;
+	}
 	return (
-		<Tooltip>
-			<TooltipTrigger render={trigger ?? <div />}>{children}</TooltipTrigger>
-			<TooltipContent className="max-w-64">
-				<div className="space-y-1">
-					<p className="font-medium">
-						{item ? `${item.quality} ${plainText(item.name)}` : "Unknown item"}
-					</p>
-					{item?.description ? (
-						<p className="text-xs whitespace-pre-line opacity-80">
-							{item.description.replaceAll("\\n", "\n")}
-						</p>
-					) : null}
-					{extra}
-				</div>
-			</TooltipContent>
-		</Tooltip>
+		<ItemHover item={{ ...fromMarketItem(item), extra }} render={element} />
 	);
 }
 
@@ -114,13 +112,21 @@ export function UserChip({
 	size?: "sm" | "default";
 	className?: string;
 }) {
-	return (
-		<span className={cn("inline-flex min-w-0 items-center gap-1.5", className)}>
+	const chip = cn("inline-flex min-w-0 items-center gap-1.5", className);
+	const face = (
+		<>
 			<Avatar className={size === "sm" ? "size-5" : "size-8"}>
 				<AvatarImage alt="" src={smallAvatar(avatarSrc(user.avatar))} />
 				<ClassAvatarFallback seed={user.name} />
 			</Avatar>
 			<span className="truncate">{user.name}</span>
-		</span>
+		</>
+	);
+	return user.steamId ? (
+		<PlayerLink className={cn(chip, "hover:underline")} steamId={user.steamId}>
+			{face}
+		</PlayerLink>
+	) : (
+		<span className={chip}>{face}</span>
 	);
 }

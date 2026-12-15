@@ -1,19 +1,26 @@
 "use client";
 
-import type {
-	SantaMessage,
-	SantaThreadRef,
-	SantaThreadView,
+import {
+	SANTA_CHAT_MAX,
+	SANTA_REPORT_MAX,
+	type SantaMessage,
+	type SantaThreadRef,
+	type SantaThreadView,
 } from "@hype/contracts/secret-santa";
-import { SANTA_CHAT_MAX, SANTA_REPORT_MAX } from "@hype/contracts/secret-santa";
 import { Button } from "@hype/ui/components/button";
 import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FlagIcon, SendIcon } from "lucide-react";
-import type { FormEvent, KeyboardEvent } from "react";
-import { useEffect, useId, useRef, useState } from "react";
+import {
+	type FormEvent,
+	type KeyboardEvent,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
@@ -44,7 +51,7 @@ function Bubble({ message, other }: { message: SantaMessage; other: string }) {
 			</span>
 			<span
 				className={cn(
-					"rounded-2xl px-3.5 py-2 text-[15px] break-words whitespace-pre-wrap",
+					"whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[15px]",
 					message.mine ? "bg-brand/20" : "bg-tint-strong"
 				)}
 			>
@@ -77,14 +84,14 @@ function MessageList({
 	return (
 		<ol
 			aria-label={`Messages with ${other}`}
-			className="focus-visible:ring-ring my-3 flex max-h-72 min-h-24 flex-col gap-2.5 overflow-y-auto rounded-lg pr-1 outline-none focus-visible:ring-2"
+			className="my-3 flex max-h-72 min-h-24 flex-col gap-2.5 overflow-y-auto rounded-lg pr-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			ref={listRef}
 			role="log"
 			// biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be reachable by keyboard
 			tabIndex={0}
 		>
 			{items.length === 0 ? (
-				<li className="text-muted-foreground m-auto text-center text-sm">
+				<li className="m-auto text-center text-muted-foreground text-sm">
 					{empty}
 				</li>
 			) : null}
@@ -193,7 +200,7 @@ function ReportForm({
 	};
 	return (
 		<form
-			className="bg-tint space-y-2 rounded-xl p-3"
+			className="space-y-2 rounded-xl bg-tint p-3"
 			noValidate
 			onSubmit={submit}
 		>
@@ -255,7 +262,7 @@ export function ChatThread({ thread }: { thread: SantaThreadRef }) {
 	return (
 		<section
 			aria-labelledby={`${id}-title`}
-			className="bg-card flex flex-col rounded-2xl p-4"
+			className="flex flex-col rounded-2xl bg-card p-4"
 		>
 			<div className="mb-1 flex items-start justify-between gap-3">
 				<div className="min-w-0">
@@ -291,7 +298,7 @@ export function ChatThread({ thread }: { thread: SantaThreadRef }) {
 				/>
 			)}
 			{view.closed ? (
-				<p className="bg-tint text-muted-foreground rounded-xl px-3 py-2 text-sm">
+				<p className="rounded-xl bg-tint px-3 py-2 text-muted-foreground text-sm">
 					This chat is closed. You can still read it.
 				</p>
 			) : (

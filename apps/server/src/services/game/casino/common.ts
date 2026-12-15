@@ -3,8 +3,7 @@
 // the provably-fair primitives.
 import { mongoose, ProfileModel } from "@hype/db";
 import { generateServerSeed, hashSeed } from "@hype/db/lib/fair";
-import type { WalletRef } from "@hype/db/lib/wallet";
-import { applyDeltas } from "@hype/db/lib/wallet";
+import { applyDeltas, type WalletRef } from "@hype/db/lib/wallet";
 
 import { loadProfileCards } from "../../core/user-cards";
 import { bumpWindowCount, DAY_MS, windowStart } from "../core/rate-windows";

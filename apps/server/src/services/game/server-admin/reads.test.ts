@@ -2,12 +2,13 @@
 // and the bootstrap server sections (server, version, sponsor, welcome,
 // commands, content).
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import type { mongoose } from "@hype/db";
+
 import {
 	GameContentFileModel,
 	GameServerModel,
 	GameVersionModel,
 	GameWelcomeModel,
+	type mongoose,
 	ProfileModel,
 	ServerCommandModel,
 	StartupOrderModel,

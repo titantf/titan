@@ -15,15 +15,14 @@ import {
 	lawModules,
 	missionPool,
 } from "../../../services/game/quests-law/catalog";
-import type { GameEnv } from "../auth";
-import { perServerLimit } from "../auth";
+import { type GameEnv, perServerLimit } from "../auth";
 
 const CampaignParam = z.object({
 	campaign: z
 		.string()
 		.min(1)
 		.max(64)
-		.regex(/^[A-Za-z0-9_-]+$/u, "Invalid campaign"),
+		.regex(/^[A-Za-z0-9_-]+$/, "Invalid campaign"),
 });
 
 export const questsLawGameRoutes = new Hono<GameEnv>()

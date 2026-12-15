@@ -2,8 +2,6 @@
 
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
-import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
 
 import {
 	SettingRow,
@@ -18,26 +16,10 @@ import { NavbarPicker } from "@/components/site/navbar-picker";
 import { TeamPicker } from "@/components/site/team-picker";
 import { PageBackgroundRow } from "@/components/tf2/backdrop/page-background-row";
 import { useLook } from "@/hooks/use-look";
-import type { Depth } from "@/lib/accent";
-import { ACCENTS } from "@/lib/accent";
+import { useMode } from "@/hooks/use-mode";
+import { ACCENTS, DEFAULT_ACCENT } from "@/lib/accent";
+import { MODES, type Mode } from "@/lib/mode";
 import { playSfx, useSfxMuted } from "@/lib/sfx";
-
-/**
- * The four appearances, in the account's `customization.dark` numbers
- * (0 system, 1 dark, 2 light, 3 lights out). Dark is the dim graphite page,
- * Lights out the full-black one; the system's dark mode is full black too.
- */
-const MODES = [
-	{ dark: 0, label: "System", theme: "system", depth: "black" },
-	{ dark: 2, label: "Light", theme: "light", depth: "black" },
-	{ dark: 1, label: "Dark", theme: "dark", depth: "dim" },
-	{ dark: 3, label: "Lights out", theme: "dark", depth: "black" },
-] as const satisfies readonly {
-	dark: number;
-	label: string;
-	theme: string;
-	depth: Depth;
-}[];
 
 /** The page and card colours each tile shows, fixed, whatever the theme is. */
 const TILE: Record<number, { page: string; card: string; line: string }> = {
@@ -57,24 +39,29 @@ const TILE: Record<number, { page: string; card: string; line: string }> = {
 		line: "bg-white/25",
 		page: "bg-black",
 	},
+	4: { card: "bg-[#21262d]", line: "bg-white/25", page: "bg-[#1b1f26]" },
 };
 
 function MiniPage({ dark }: { dark: number }) {
 	const tile = TILE[dark] ?? TILE[2];
+	const { look } = useLook();
+	// Classic Titan's default accent is the old site's sky blue, not today's.
+	const brand =
+		dark === 4 && look.accent === DEFAULT_ACCENT ? "bg-[#3db4f2]" : "bg-brand";
 	return (
 		<span
 			aria-hidden="true"
 			className={cn("flex h-full w-full gap-1.5 p-2", tile?.page)}
 		>
 			<span className="flex w-3 flex-col items-center gap-1 pt-0.5">
-				<span className="bg-brand size-2 rounded-full" />
+				<span className={cn("size-2 rounded-full", brand)} />
 				<span className={cn("h-1 w-2 rounded-full", tile?.line)} />
 				<span className={cn("h-1 w-2 rounded-full", tile?.line)} />
 			</span>
 			<span className="flex flex-1 flex-col gap-1">
 				<span className={cn("h-1.5 w-2/3 rounded-full", tile?.line)} />
 				<span className={cn("flex-1 rounded-md p-1", tile?.card)}>
-					<span className="bg-brand block h-1.5 w-1/2 rounded-full" />
+					<span className={cn("block h-1.5 w-1/2 rounded-full", brand)} />
 				</span>
 			</span>
 		</span>
@@ -87,7 +74,7 @@ function ModeTile({
 	onPick,
 	disabled,
 }: {
-	mode: (typeof MODES)[number];
+	mode: Mode;
 	active: boolean;
 	onPick: () => void;
 	disabled?: boolean;
@@ -95,15 +82,15 @@ function ModeTile({
 	return (
 		<button
 			aria-pressed={active}
-			className="group/mode hover:bg-muted focus-visible:ring-ring aria-pressed:bg-muted flex flex-col gap-2 rounded-2xl p-1.5 text-left transition-colors outline-none focus-visible:ring-2"
+			className="group/mode flex flex-col gap-2 rounded-2xl p-1.5 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-muted"
 			disabled={disabled}
 			onClick={onPick}
 			type="button"
 		>
 			<span
 				className={cn(
-					"ring-foreground/10 relative block aspect-[4/3] overflow-hidden rounded-xl ring-1 transition-shadow",
-					active && "ring-foreground ring-2"
+					"relative block aspect-[4/3] overflow-hidden rounded-xl ring-1 ring-foreground/10 transition-shadow",
+					active && "ring-2 ring-foreground"
 				)}
 			>
 				{mode.dark === 0 ? (
@@ -125,7 +112,7 @@ function ModeTile({
 					</span>
 				)}
 			</span>
-			<span className="px-1 pb-0.5 text-sm font-semibold">{mode.label}</span>
+			<span className="px-1 pb-0.5 font-semibold text-sm">{mode.label}</span>
 		</button>
 	);
 }
@@ -137,41 +124,41 @@ function Preview() {
 	return (
 		<div
 			aria-label="Preview"
-			className="bg-background flex gap-3 overflow-hidden rounded-2xl p-3 sm:p-4"
+			className="flex gap-3 overflow-hidden rounded-2xl bg-background p-3 sm:p-4"
 			role="img"
 		>
 			<div className="flex w-10 shrink-0 flex-col items-center gap-2.5 pt-0.5">
 				<LogoMark className="size-8" small />
-				<span className="bg-muted grid size-10 place-items-center rounded-full">
-					<span className="bg-foreground h-2.5 w-4 rounded-sm" />
+				<span className="grid size-10 place-items-center rounded-full bg-muted">
+					<span className="h-2.5 w-4 rounded-sm bg-foreground" />
 				</span>
-				<span className="bg-foreground/30 h-2.5 w-4 rounded-sm" />
-				<span className="bg-foreground/30 h-2.5 w-4 rounded-sm" />
+				<span className="h-2.5 w-4 rounded-sm bg-foreground/30" />
+				<span className="h-2.5 w-4 rounded-sm bg-foreground/30" />
 			</div>
 			<div className="min-w-0 flex-1 space-y-3">
 				<div className="flex flex-wrap items-baseline justify-between gap-x-3">
-					<p className="font-display text-2xl leading-tight font-extrabold uppercase">
+					<p className="font-display font-extrabold text-2xl uppercase leading-tight">
 						Payload race
 					</p>
-					<span className="text-brand-text text-sm font-semibold">
+					<span className="font-semibold text-brand-text text-sm">
 						{accent?.name}
 					</span>
 				</div>
-				<div className="bg-card rounded-xl p-3">
+				<div className="rounded-xl bg-card p-3">
 					<div className="flex items-center justify-between gap-3 text-sm">
 						<span className="font-semibold">Badwater Basin</span>
-						<span className="bg-brand text-brand-foreground rounded-full px-2 py-0.5 text-[11px] font-bold">
+						<span className="rounded-full bg-brand px-2 py-0.5 font-bold text-[11px] text-brand-foreground">
 							2X XP
 						</span>
 					</div>
-					<div className="bg-tint mt-2.5 h-1.5 overflow-hidden rounded-full">
-						<div className="bg-brand h-full w-2/3 rounded-full" />
+					<div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-tint">
+						<div className="h-full w-2/3 rounded-full bg-brand" />
 					</div>
 					<div className="mt-3 flex items-center gap-3">
-						<span className="bg-brand text-brand-foreground inline-flex h-8 items-center rounded-full px-3.5 text-xs font-bold">
+						<span className="inline-flex h-8 items-center rounded-full bg-brand px-3.5 font-bold text-brand-foreground text-xs">
 							Join server
 						</span>
-						<span className="text-brand-text text-xs font-semibold underline underline-offset-4">
+						<span className="font-semibold text-brand-text text-xs underline underline-offset-4">
 							View players
 						</span>
 					</div>
@@ -183,25 +170,12 @@ function Preview() {
 
 export function CustomizationSettings() {
 	const { data, isPending } = useSettings();
-	const { theme, setTheme } = useTheme();
 	const { look, setLook } = useLook();
+	const { current, pick } = useMode();
 	const [sfxMuted, setSfxMuted] = useSfxMuted();
 	const save = useSaveSettings("customization", { silent: true });
-	// next-themes only knows the theme after mount.
-	const [mounted, setMounted] = useState(false);
-	useEffect(() => setMounted(true), []);
 	if (isPending || !data) {
 		return <SettingsSkeleton rows={4} />;
-	}
-	let currentMode: number | null = null;
-	if (mounted) {
-		if (theme === "light") {
-			currentMode = 2;
-		} else if (theme === "dark") {
-			currentMode = look.depth === "dim" ? 1 : 3;
-		} else {
-			currentMode = 0;
-		}
 	}
 	return (
 		<>
@@ -214,7 +188,7 @@ export function CustomizationSettings() {
 				</div>
 				<div className="space-y-3 py-4">
 					<div className="space-y-0.5">
-						<p className="text-sm font-medium">Accent colour</p>
+						<p className="font-medium text-sm">Accent colour</p>
 						<p className="text-muted-foreground text-xs">
 							Buttons, links, badges and highlights. The first four are the TF2
 							team colours.
@@ -224,38 +198,34 @@ export function CustomizationSettings() {
 				</div>
 				<div className="space-y-3 py-4">
 					<div className="space-y-0.5">
-						<p className="text-sm font-medium">Appearance</p>
+						<p className="font-medium text-sm">Appearance</p>
 						<p className="text-muted-foreground text-xs">
 							Dark is a soft graphite. Lights out is pure black, best on OLED
-							screens.
+							screens. Classic Titan is the blue slate of the old site.
 						</p>
 					</div>
-					<div className="-mx-1.5 grid grid-cols-2 gap-1 sm:grid-cols-4">
+					<div className="-mx-1.5 grid grid-cols-3 gap-1 sm:grid-cols-5">
 						{MODES.map((mode) => (
 							<ModeTile
-								active={currentMode === mode.dark}
-								key={mode.dark}
+								active={current === mode.id}
+								key={mode.id}
 								mode={mode}
-								onPick={() => {
-									setTheme(mode.theme);
-									setLook({ depth: mode.depth });
-									save.mutate({ dark: mode.dark });
-								}}
+								onPick={() => pick(mode.id)}
 							/>
 						))}
 					</div>
 				</div>
 				<NavbarPicker />
 				<SettingRow
-					description="A narrower column for easier reading on wide screens."
-					label="Boxed layout"
+					description="Pages use the whole width of the window instead of a centred column."
+					label="Full width"
 				>
 					<Switch
-						aria-label="Boxed layout"
-						checked={look.boxed}
-						onCheckedChange={(boxed) => {
-							setLook({ boxed });
-							save.mutate({ boxed });
+						aria-label="Full width"
+						checked={look.fullWidth}
+						onCheckedChange={(fullWidth) => {
+							setLook({ fullWidth });
+							save.mutate({ fullWidth });
 						}}
 					/>
 				</SettingRow>

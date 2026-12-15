@@ -1,19 +1,18 @@
 // Shared wording of the Player Jobs pages: task sentences, statuses, run
 // limits and the ConTracker text block as titan-contracts prints it.
-import type {
-	PlayerContractStatus,
-	PlayerContractTaskShape,
-} from "@hype/contracts/player-contract-rules";
+import { compactNumber } from "@hype/contracts/number-format";
 import {
+	type PlayerContractStatus,
+	type PlayerContractTaskShape,
 	playerContractLawLabel,
 	playerContractTaskName,
 } from "@hype/contracts/player-contract-rules";
 
 import { formatNumber } from "@/lib/format";
 
-/** Whole-dollar rewards: "$20", "$1,000". */
+/** Whole-dollar rewards: "$20", "$1,000", "$12.5K". */
 export const dollars = (cents: number): string =>
-	`$${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+	`$${compactNumber(Math.round(cents) / 100)}`;
 
 export const STATUS_LABEL: Record<PlayerContractStatus, string> = {
 	cancelled: "Cancelled",

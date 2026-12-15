@@ -6,8 +6,12 @@ import type { DailyTitleId } from "@hype/contracts/titles-catalog";
 import { cached, clearCache } from "../stats/cache";
 
 import { utcDayKey, weekStartKey } from "./periods";
-import type { RegionScored, Scored } from "./scores";
-import { dailyScores, regionScores } from "./scores";
+import {
+	dailyScores,
+	type RegionScored,
+	regionScores,
+	type Scored,
+} from "./scores";
 
 export const RACE_TTL_MS = 60_000;
 

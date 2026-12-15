@@ -5,10 +5,8 @@
  * dispatcher applies hints, at most once per `minGapMs` for chatty topics
  * (a burst of server heartbeats becomes one refetch). Platform-free.
  */
-import type { LiveHint, LiveTopic } from "./live";
-import { LIVE_TOPICS } from "./live";
-import type { LiveTimers } from "./live-connection";
-import { systemTimers } from "./live-connection";
+import { LIVE_TOPICS, type LiveHint, type LiveTopic } from "./live";
+import { type LiveTimers, systemTimers } from "./live-connection";
 
 export interface LiveTopicEntry<T> {
 	/**

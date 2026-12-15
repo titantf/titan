@@ -5,8 +5,7 @@ import type { Listing, Want } from "@hype/contracts/tf2-trading/listing";
 import type { Tf2ListingDoc } from "@hype/db";
 
 import { presentItem, presentOwnedItem } from "../items/present-item";
-import type { PostContext } from "../posts/present";
-import { presentPost } from "../posts/present";
+import { type PostContext, presentPost } from "../posts/present";
 
 /** The stored want sub-document: one shape for the three kinds. */
 interface StoredWant {

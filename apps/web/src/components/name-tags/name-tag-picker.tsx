@@ -15,8 +15,7 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { CircleAlertIcon, CircleSlashIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { ChoiceTile } from "@/components/flair/look-tiles";
 import { PRESETS } from "@/components/inventory/constants";
@@ -33,16 +32,16 @@ import {
 	tagsOfSlots,
 } from "./name-fit";
 import { NamePreview } from "./name-preview";
-import type {
-	ChatPrefix,
-	NameDyes,
-	NameSelf,
-	NameSlot,
-	NameSlots,
-	SlotValue,
-	TagItem,
+import {
+	type ChatPrefix,
+	type NameDyes,
+	type NameSelf,
+	type NameSlot,
+	type NameSlots,
+	type SlotValue,
+	slotLabel,
+	type TagItem,
 } from "./types";
-import { slotLabel } from "./types";
 
 const WORN_NOTE: Record<NameSlot, string> = {
 	back: "Worn after",
@@ -126,7 +125,7 @@ function PickerBody({
 			/>
 			<div className="flex max-h-[30vh] flex-wrap gap-2 overflow-y-auto p-1 sm:max-h-[36vh]">
 				<ChoiceTile name="Empty slot" {...option(null)}>
-					<CircleSlashIcon className="text-muted-foreground size-6" />
+					<CircleSlashIcon className="size-6 text-muted-foreground" />
 				</ChoiceTile>
 				<ChoiceTile name="Random" note="A favourite tag" {...option("random")}>
 					<TagPicture value="random" />
@@ -162,10 +161,10 @@ function PickerBody({
 			</div>
 			{loadError}
 			{owned?.length === 0 ? (
-				<div className="bg-tint flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2.5">
+				<div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tint px-3 py-2.5">
 					<p className="text-sm">
 						You do not own a name tag yet.
-						<span className="text-muted-foreground block text-xs">
+						<span className="block text-muted-foreground text-xs">
 							Buy one in the Shop, or from another player on the Market.
 						</span>
 					</p>

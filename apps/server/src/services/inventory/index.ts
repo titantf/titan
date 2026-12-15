@@ -20,6 +20,11 @@ export { chestDropFilter, craftSet, openChest } from "./chests";
 export { slotIntoCollection } from "./collection";
 export * from "./collection-book";
 export * from "./collection-data";
+export {
+	COLLECTION_SECTIONS,
+	type CollectionSectionDef,
+	collectionSetCounts,
+} from "./collection-sections";
 export { InventoryError } from "./errors";
 // Holds: how a game takes inventory items and hands them out again.
 export {

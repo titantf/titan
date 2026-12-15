@@ -13,8 +13,8 @@ export const API_CFG_PATH = "tf/addons/sourcemod/configs/titan/api.cfg";
 
 const API_CFG_HEADER =
 	"// Written by hype for this server only. It holds the server's own token: never copy or commit it.";
-const UNSAFE_CFG_VALUE = /["\r\n]/u;
-const LOOPBACK_HTTP = /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/u;
+const UNSAFE_CFG_VALUE = /["\r\n]/;
+const LOOPBACK_HTTP = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
 /**
  * `configs/titan/api.cfg` in the format of `api.example.cfg`: the game API
@@ -60,6 +60,7 @@ const SV_REGION: Record<string, string> = {
 	AU: "5",
 	BR: "2",
 	EU: "3",
+	HK: "4",
 	RU: "3",
 	SEA: "4",
 	UK: "3",

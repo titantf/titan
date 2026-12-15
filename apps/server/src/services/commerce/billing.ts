@@ -6,8 +6,8 @@ import {
 	ExchangeOrderModel,
 	PaymentOrderModel,
 } from "@hype/db";
-import type { ExchangeOrderLean } from "./exchange";
-import { serializeOrder } from "./exchange";
+import { createdIsoOf } from "@hype/db/lib/created-at";
+import { type ExchangeOrderLean, serializeOrder } from "./exchange";
 import { sortBy } from "./sort";
 import type { ObjectId } from "./types";
 
@@ -50,7 +50,7 @@ export async function billingHistory(userId: Id) {
 				{
 					_id: ObjectId;
 					code: string;
-					createdAt: Date;
+					createdAt?: Date | null;
 					rewardAmount: number;
 					usesRemaining: number;
 				}[]
@@ -68,14 +68,14 @@ export async function billingHistory(userId: Id) {
 		gems: gems.map(serializeOrder),
 		giftcards: giftcards.map((g) => ({
 			code: g.code,
-			createdAt: g.createdAt.toISOString(),
+			createdAt: createdIsoOf(g),
 			creditsCents: g.rewardAmount,
 			id: String(g._id),
 			redeemed: g.usesRemaining <= 0,
 		})),
 		payments: payments.map((p) => ({
 			amountCents: p.amountCents,
-			createdAt: p.createdAt.toISOString(),
+			createdAt: createdIsoOf(p),
 			currency: p.currency,
 			id: String(p._id),
 			productName: p.productName,

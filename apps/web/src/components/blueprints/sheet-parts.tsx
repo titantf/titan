@@ -4,6 +4,7 @@ import { PlusIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { ItemImg } from "@/components/items/item-image";
+import { fromBasic } from "@/components/items/preview/preview-from";
 import { qualityColor } from "@/lib/items";
 
 import { slotLabel } from "./labels";
@@ -51,6 +52,7 @@ function SlotArt({ slot, picked }: { slot: Slot; picked?: OwnedItem }) {
 			alt=""
 			className={picked ? undefined : "bp-slot-ghost"}
 			image={shown.image}
+			preview={fromBasic(shown)}
 			quality={shown.quality}
 			size={72}
 		/>
@@ -106,7 +108,7 @@ export function SlotButton({
 			</span>
 			<SlotArt picked={picked} slot={slot} />
 			{state["data-issue"] === "" ? (
-				<span className="bg-destructive text-background absolute inset-x-0 -bottom-2 mx-auto w-fit max-w-full truncate rounded px-1 text-[10px] leading-4 font-medium">
+				<span className="absolute inset-x-0 -bottom-2 mx-auto w-fit max-w-full truncate rounded bg-destructive px-1 font-medium text-[10px] text-background leading-4">
 					{issue}
 				</span>
 			) : null}

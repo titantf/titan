@@ -8,8 +8,15 @@ import type { CameraMove, CameraPreset, SfmStage, Shot } from "@hype/tf-stage";
 import { useCallback, useRef, useState } from "react";
 
 import type { Mark } from "./sfm-mark";
-import type { LensId, ReelShot } from "./sfm-shots";
-import { clampZoom, freshShot, keptShot, nextShot } from "./sfm-shots";
+import {
+	clampZoom,
+	freshShot,
+	keptShot,
+	type LensId,
+	lensFov,
+	nextShot,
+	type ReelShot,
+} from "./sfm-shots";
 
 export interface Reel {
 	add: () => void;
@@ -64,8 +71,10 @@ export function useReel(
 		[at, change, mark, stage, standId]
 	);
 
-	const move = useCallback(
-		(cameraMove: CameraMove) => {
+	/** Moves the shot's camera on the stage and keeps it as this shot;
+	 * `lens` names the lens the move put on. */
+	const moveBy = useCallback(
+		(cameraMove: CameraMove, lens?: LensId) => {
 			if (!stage?.scene) {
 				return;
 			}
@@ -74,13 +83,31 @@ export function useReel(
 				stage.moveCamera(cameraMove);
 				const kept = stage.keepShot(at);
 				if (kept) {
-					change((entry) => keptShot(entry, kept, standId, mark));
+					change((entry) => keptShot(entry, kept, standId, mark, lens));
 				}
 			} finally {
 				moving.current = false;
 			}
 		},
 		[at, change, mark, stage, standId]
+	);
+	const move = useCallback(
+		(cameraMove: CameraMove) => moveBy(cameraMove),
+		[moveBy]
+	);
+
+	/** Every lens goes on through the stage's camera (moveCamera), which
+	 * steps in or back so he stays as big. Before the stage has a scene,
+	 * the shot only notes it; its camera key puts it on by the same rule. */
+	const setLens = useCallback(
+		(lens: LensId) => {
+			if (stage?.scene) {
+				moveBy({ lens: lensFov(shot, lens) }, lens);
+				return;
+			}
+			change((entry) => ({ ...entry, lens }));
+		},
+		[change, moveBy, shot, stage]
 	);
 
 	return {
@@ -96,7 +123,7 @@ export function useReel(
 		},
 		reset: () => change((entry) => freshShot(entry.angle)),
 		setAngle: (angle) => change(() => freshShot(angle)),
-		setLens: (lens) => change((entry) => ({ ...entry, lens })),
+		setLens,
 		setZoom: (zoom) => change((entry) => ({ ...entry, zoom: clampZoom(zoom) })),
 		shot,
 	};

@@ -110,10 +110,10 @@ export function CommandsTable({
 									<TableCell className="font-mono text-xs">
 										<Highlight text={c.command} words={words} />
 									</TableCell>
-									<TableCell className="text-muted-foreground font-mono text-xs">
+									<TableCell className="font-mono text-muted-foreground text-xs">
 										{c.alias ? <Highlight text={c.alias} words={words} /> : "-"}
 									</TableCell>
-									<TableCell className="pr-4 text-sm whitespace-normal">
+									<TableCell className="whitespace-normal pr-4 text-sm">
 										<Highlight text={c.description} words={words} />
 									</TableCell>
 								</TableRow>

@@ -2,37 +2,34 @@
 
 import { Button } from "@hype/ui/components/button";
 import {
-	Tabs,
-	TabsContent,
-	TabsList,
-	TabsTrigger,
-} from "@hype/ui/components/tabs";
+	Dialog,
+	DialogClose,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+} from "@hype/ui/components/dialog";
 import { Textarea } from "@hype/ui/components/textarea";
 import {
 	useInfiniteQuery,
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
-import dynamic from "next/dynamic";
-import { useState } from "react";
-import type { TriggerElement } from "@/components/core/lazy-dialog";
-import {
-	preloadChunk,
-	useLazyDialogState,
-	useLazyDialogTrigger,
-} from "@/components/core/lazy-dialog";
+import { type ReactElement, useState } from "react";
+import { Num } from "@/components/core/num";
 import { Prose } from "@/components/site/prose";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { CommentBox, CommentBoxActions } from "@/components/social/comment-box";
 import { MarkdownEditor as CommentEditor } from "@/components/social/markdown-editor";
-import { PreviewProse } from "@/components/support/markdown-editor";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
+import { formatNumberFull } from "@/lib/format";
 import { isTagEnd } from "@/lib/keys";
 import { toast } from "@/lib/toast";
-import type { ReasonDialogText } from "./reason-dialog-view";
 import { AuthorChip } from "./shared";
 import type { CommentItem, CommentPage } from "./types";
 
@@ -67,60 +64,6 @@ export function errorMessage(error: unknown): string {
 		return error.message;
 	}
 	return "Something went wrong";
-}
-
-/** Markdown textarea with a server-rendered (sanitized) live preview tab. */
-export function MarkdownEditor({
-	value,
-	onChange,
-	placeholder,
-	rows = 6,
-	id,
-}: {
-	value: string;
-	onChange: (value: string) => void;
-	placeholder?: string;
-	rows?: number;
-	id?: string;
-}) {
-	const [preview, setPreview] = useState<string | null>(null);
-	const render = useMutation({
-		mutationFn: (markdown: string) =>
-			api.post<{ html: string }>("/api/workshop/preview", { markdown }),
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: (data) => setPreview(data.html),
-	});
-	return (
-		<Tabs
-			defaultValue="write"
-			onValueChange={(tab) => {
-				if (tab === "preview") {
-					render.mutate(value);
-				}
-			}}
-		>
-			<TabsList>
-				<TabsTrigger value="write">Write</TabsTrigger>
-				<TabsTrigger value="preview">Preview</TabsTrigger>
-			</TabsList>
-			<TabsContent value="write">
-				<Textarea
-					// Named by an external Label (htmlFor = id), else by its prompt.
-					aria-label={id ? undefined : (placeholder ?? "Description")}
-					id={id}
-					onChange={(e) => onChange(e.target.value)}
-					placeholder={placeholder ?? "Markdown supported"}
-					rows={rows}
-					value={value}
-				/>
-			</TabsContent>
-			<TabsContent value="preview">
-				<div className="min-h-24 rounded-lg border p-3">
-					<PreviewProse html={render.isPending ? null : (preview ?? "")} />
-				</div>
-			</TabsContent>
-		</Tabs>
-	);
 }
 
 function CommentComposer({
@@ -197,8 +140,11 @@ export function CommentsSection({
 	const comments = query.data?.pages.flatMap((page) => page.items);
 	return (
 		<section className="space-y-4">
-			<h2 className="text-sm font-medium">
-				Discussion <span className="text-muted-foreground">({count})</span>
+			<h2 className="font-medium text-sm">
+				Discussion{" "}
+				<span className="text-muted-foreground">
+					(<Num value={count} />)
+				</span>
 			</h2>
 			<QueryView
 				data={comments}
@@ -222,10 +168,10 @@ export function CommentsSection({
 								<div className="flex items-center justify-between gap-2">
 									<AuthorChip
 										author={c.author}
-										subtitle={`Level ${c.author.level}`}
+										subtitle={`Level ${formatNumberFull(c.author.level)}`}
 									/>
 									<time
-										className="text-muted-foreground shrink-0 text-xs"
+										className="shrink-0 text-muted-foreground text-xs"
 										dateTime={c.createdAt}
 										suppressHydrationWarning
 									>
@@ -263,43 +209,63 @@ export function CommentsSection({
 	);
 }
 
-const loadReasonView = () => import("./reason-dialog-view");
-
-/* The dialog's code loads on first open (components/core/lazy-dialog.tsx). */
-const ReasonDialogView = dynamic(
-	() => loadReasonView().then((m) => m.ReasonDialogView),
-	{ ssr: false }
-);
-
 /** Confirmation dialog that asks for a reason (close / delete). */
 export function ReasonDialog({
 	trigger,
+	title,
+	description,
+	confirmLabel,
+	pending,
 	onConfirm,
-	...text
-}: ReasonDialogText & {
-	trigger: TriggerElement;
+	extraAction,
+}: {
+	trigger: ReactElement;
+	title: string;
+	description?: string;
+	confirmLabel: string;
+	pending?: boolean;
 	onConfirm: (reason: string) => void;
+	extraAction?: { label: string; onConfirm: (reason: string) => void };
 }) {
-	const { isOpen, mounted, setOpen } = useLazyDialogState();
-	const opener = useLazyDialogTrigger({
-		isOpen,
-		onOpen: () => setOpen(true),
-		preload: preloadChunk(loadReasonView),
-		trigger,
-	});
+	const [reason, setReason] = useState("");
 	return (
-		<>
-			{opener.node}
-			{mounted ? (
-				<ReasonDialogView
-					{...text}
-					finalFocus={opener.ref}
-					onConfirm={onConfirm}
-					open={isOpen}
-					setOpen={setOpen}
+		<Dialog>
+			<DialogTrigger render={trigger} />
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>{title}</DialogTitle>
+					{description ? (
+						<DialogDescription>{description}</DialogDescription>
+					) : null}
+				</DialogHeader>
+				<Textarea
+					aria-label="Reason"
+					onChange={(e) => setReason(e.target.value)}
+					placeholder="Reason"
+					rows={3}
+					value={reason}
 				/>
-			) : null}
-		</>
+				<DialogFooter>
+					<DialogClose render={<Button variant="ghost">Cancel</Button>} />
+					{extraAction ? (
+						<Button
+							disabled={pending}
+							onClick={() => extraAction.onConfirm(reason)}
+							variant="destructive"
+						>
+							{extraAction.label}
+						</Button>
+					) : null}
+					<Button
+						disabled={pending}
+						onClick={() => onConfirm(reason)}
+						variant="destructive"
+					>
+						{confirmLabel}
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
 	);
 }
 
@@ -326,7 +292,7 @@ export function StringListInput({
 				<div className="flex gap-2" key={index}>
 					<input
 						aria-label={placeholder?.(index) || `Option ${index + 1}`}
-						className="bg-input focus-visible:border-ring focus-visible:ring-ring dark:bg-input/30 h-8 w-full rounded-lg border border-transparent px-2.5 text-sm outline-none focus-visible:ring-3 disabled:opacity-50"
+						className="h-8 w-full rounded-lg border border-transparent bg-input px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-50 dark:bg-input/30"
 						disabled={disabled}
 						onChange={(e) =>
 							onChange(values.map((v, i) => (i === index ? e.target.value : v)))
@@ -379,10 +345,10 @@ export function TagsInput({
 		setDraft("");
 	};
 	return (
-		<div className="bg-input flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-transparent px-1.5 py-1">
+		<div className="flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-transparent bg-input px-1.5 py-1">
 			{value.map((tag) => (
 				<button
-					className="bg-secondary rounded-md px-1.5 py-0.5 text-xs hover:line-through"
+					className="rounded-md bg-secondary px-1.5 py-0.5 text-xs hover:line-through"
 					key={tag}
 					onClick={() => onChange(value.filter((t) => t !== tag))}
 					type="button"

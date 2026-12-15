@@ -2,6 +2,7 @@
 
 import { hasRole, outranks } from "@hype/auth/role-rank";
 import type { AdminUserDetail } from "@hype/contracts/admin";
+import type { UnbanResponse } from "@hype/contracts/ban-reviews";
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -30,6 +31,7 @@ import {
 	SessionsPanel,
 	StaffActivityPanel,
 } from "./people/user-detail-sections";
+import { UserTicketsPanel } from "./people/user-tickets-panel";
 import { StaffRoleDialog } from "./staff-role-dialog";
 import { BalanceDialog, BanDialog } from "./user-actions";
 
@@ -39,10 +41,10 @@ type Detail = AdminUserDetail;
 function PlusPill({ profile }: { profile: Detail["profile"] }) {
 	const plus = profile ? plusState(profile) : null;
 	if (plus?.kind === "lifetime") {
-		return <StatusPill tone="accent">Titan Plus for life</StatusPill>;
+		return <StatusPill tone="accent">Titan+ for life</StatusPill>;
 	}
 	if (plus?.kind === "active") {
-		return <StatusPill tone="accent">Titan Plus</StatusPill>;
+		return <StatusPill tone="accent">Titan+</StatusPill>;
 	}
 	return null;
 }
@@ -57,7 +59,7 @@ function Identity({ data }: { data: Detail }) {
 				<ClassAvatarFallback seed={name} />
 			</Avatar>
 			<div className="min-w-0 space-y-1.5">
-				<h1 className="font-display text-2xl leading-tight font-extrabold break-words md:text-3xl">
+				<h1 className="break-words font-display font-extrabold text-2xl leading-tight md:text-3xl">
 					{name}
 				</h1>
 				<div className="flex flex-wrap items-center gap-1.5">
@@ -70,7 +72,7 @@ function Identity({ data }: { data: Detail }) {
 					<PlusPill profile={profile} />
 				</div>
 				{user.steamId ? (
-					<div className="text-muted-foreground flex items-center gap-1 text-sm">
+					<div className="flex items-center gap-1 text-muted-foreground text-sm">
 						<span className="tabular-nums">SteamID {user.steamId}</span>
 						<CopyButton label="Copy SteamID" value={user.steamId} />
 					</div>
@@ -112,10 +114,17 @@ function ActionsBar({
 	const setDialog = onDialog;
 	const unban = useMutation({
 		mutationFn: (reason: string) =>
-			api.post(`/api/admin/users/${id}/unban`, { reason }),
+			api.post<UnbanResponse>(`/api/admin/users/${id}/unban`, { reason }),
 		onError: (e) => toast.error(errorMessage(e)),
-		onSuccess: () => {
-			toast.success("Player unbanned");
+		onSuccess: (res) => {
+			if (res.pending) {
+				toast.success("Sent to a staff vote", {
+					description:
+						"The ban stays until enough staff vote to lift it. Follow it under Ban reviews.",
+				});
+			} else {
+				toast.success("Player unbanned");
+			}
 			onDone();
 		},
 	});
@@ -148,7 +157,11 @@ function ActionsBar({
 			{canModerate && user.banned ? (
 				<ReasonDialog
 					confirmLabel="Unban"
-					description="Lifts every active ban of this player, website and in-game (whoever issued it). Game servers re-check the player."
+					description={
+						isRoot
+							? "Lifts every active ban of this player, website and in-game, now. An open staff vote ends as your decision, and all staff are told."
+							: "Lifts the bans you issued now. A ban someone else issued goes to a staff vote instead: enough staff must agree to lift it."
+					}
 					onConfirm={(reason) => unban.mutate(reason)}
 					title={`Unban ${user.name}?`}
 					trigger={
@@ -197,8 +210,8 @@ function BanNotice({ user }: { user: Detail["user"] }) {
 		return null;
 	}
 	return (
-		<div className="bg-destructive/12 rounded-xl p-4 text-sm" role="status">
-			<p className="text-destructive font-semibold">
+		<div className="rounded-xl bg-destructive/12 p-4 text-sm" role="status">
+			<p className="font-semibold text-destructive">
 				{user.banExpires
 					? `Banned until ${formatUtcDateTime(user.banExpires)}`
 					: "Banned for good"}
@@ -268,7 +281,17 @@ export function UserDetail({
 				canEdit={canEditCreator(data, viewerRole, viewerId)}
 				userId={id}
 			/>
-			<LedgerPanel data={data} />
+			<LedgerPanel
+				data={data}
+				fullLedger={
+					hasRole(viewerRole, "admin")
+						? `/admin/commerce/ledger/${id}`
+						: undefined
+				}
+			/>
+			{hasRole(viewerRole, "admin") ? (
+				<UserTicketsPanel name={profile?.name || user.name} userId={id} />
+			) : null}
 			<BanHistoryPanel data={data} />
 			<SessionsPanel data={data} />
 			<StaffActivityPanel data={data} />

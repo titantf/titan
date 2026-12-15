@@ -8,7 +8,8 @@ export type GlyphKind =
 	| "luckycoins"
 	| "chest"
 	| "item"
-	| "flair";
+	| "flair"
+	| "plus";
 
 /** Hand-painted numerals: single strokes in a 10 by 14 box. */
 const DIGITS: Record<string, string> = {
@@ -113,6 +114,22 @@ export function Glyph({ kind }: { kind: GlyphKind }) {
 					<path d="M-9.5 -1.5 Q-9.5 -9 0 -9 Q9.5 -9 9.5 -1.5 Z" fill={ink} />
 					<rect fill={ink} height="9.5" rx="1.2" width="19" x="-9.5" y="-0.3" />
 					<rect fill={light} height="5" rx="0.8" width="3.6" x="-1.8" y="-3" />
+				</>
+			);
+		case "plus":
+			return (
+				<>
+					<path
+						d="M0 -9.5 L8.5 -6.2 L8.5 0.8 Q8.5 6.8 0 10 Q-8.5 6.8 -8.5 0.8 L-8.5 -6.2 Z"
+						fill={ink}
+					/>
+					<path
+						d="M0 -4.6 V4.6 M-4.6 0 H4.6"
+						fill="none"
+						stroke={light}
+						strokeLinecap="round"
+						strokeWidth="2.2"
+					/>
 				</>
 			);
 		case "flair":

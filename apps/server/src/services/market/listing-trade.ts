@@ -7,10 +7,12 @@ import { MarketListingModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { debit } from "@hype/db/lib/wallet";
 
+import { emailListingSold } from "../email/triggers";
 import { moveFromMarket, pruneLoadout } from "../inventory";
-import type { Actor, Id } from "./common";
 import {
+	type Actor,
 	dollars,
+	type Id,
 	itemLabel,
 	loadItemViews,
 	MarketError,
@@ -22,13 +24,14 @@ import type { ListingLean } from "./listing-views";
 import { afterWrite, ownRecentPurchase } from "./listings";
 import { paySeller, recordSale } from "./settlement";
 import { assertItemMarketable } from "./tradable";
+import { assertTransferAllowed } from "./transfer-guard";
 
-export function tradeForListing(
+export async function tradeForListing(
 	actor: Actor,
 	listingId: Id,
 	give?: string[]
 ): Promise<TradeForListingResult> {
-	return afterWrite(
+	const result = await afterWrite(
 		withTransaction(async (session) => {
 			const now = new Date();
 			// Only one buyer wins this flip; everything below commits with it.
@@ -41,12 +44,13 @@ export function tradeForListing(
 				const own = await ownRecentPurchase(listingId, actor, session);
 				if (own) {
 					// A retry of the caller's own trade: the result, nothing moves again.
-					return {
+					const replay = {
 						credits: own.price,
 						gave: 0,
 						item: own.item,
 						label: own.label,
 					};
+					return { sale: null, view: replay };
 				}
 				throw new MarketError(
 					409,
@@ -69,6 +73,13 @@ export function tradeForListing(
 					"This listing does not ask for items."
 				);
 			}
+			await assertTransferAllowed({
+				actor,
+				givers: [{ steamId: listing.sellerSteamId, userId: listing.sellerId }],
+				kind: "market",
+				now,
+				session,
+			});
 			// Checked again at the moment of the swap, not only when it was
 			// listed: the listed item and every wanted item must be tradable.
 			await assertItemMarketable(listing.itemId, session);
@@ -138,13 +149,30 @@ export function tradeForListing(
 							listingId: String(listing._id),
 						},
 						recipientId: listing.sellerId,
+						senderId: actor.userId,
 						title: "Item Traded on Marketplace",
 						type: "market.listing.sold",
 					},
 				],
 				session
 			);
-			return { credits: listing.price, gave: given.length, item, label };
+			const sale = {
+				feeCents: fee,
+				item,
+				itemLabel: label,
+				listingId: listing._id,
+				netCents: listing.price - fee,
+				priceCents: listing.price,
+				sellerId: listing.sellerId,
+				soldAt: now,
+			};
+			const view = { credits: listing.price, gave: given.length, item, label };
+			return { sale, view };
 		})
 	);
+	// Committed, and taken by this request (not a retry of an earlier trade).
+	if (result.sale) {
+		emailListingSold(result.sale);
+	}
+	return result.view;
 }

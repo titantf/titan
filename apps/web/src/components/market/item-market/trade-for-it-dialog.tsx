@@ -14,12 +14,13 @@ import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
+import { Credits } from "@/components/core/num";
 import { ItemImage } from "@/components/market/item-tile";
 import type { Listing } from "@/components/market/types";
 import { MARKET_KEY } from "@/components/market/use-market-action";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { api } from "@/lib/api-client";
-import { countLabel, formatCredits } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 
 import { BlockBody } from "./block-state";
 import type { TradeOptions } from "./types";
@@ -66,7 +67,7 @@ function CopyPicker({
 							aria-label={`Copy ${index + 1}${note ? `, ${note}` : ""}`}
 							aria-pressed={on}
 							className={cn(
-								"focus-visible:ring-ring flex flex-col items-center gap-0.5 rounded-lg p-1 text-[11px] outline-none focus-visible:ring-2",
+								"flex flex-col items-center gap-0.5 rounded-lg p-1 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
 								on ? "bg-brand/20" : "bg-tint hover:bg-tint-strong"
 							)}
 							onClick={() => toggle(copy.inventoryItemId)}
@@ -150,8 +151,8 @@ export function TradeForItDialog({
 						);
 						return (
 							<div className="space-y-3">
-								<section className="bg-muted space-y-2 rounded-xl px-3 py-2.5">
-									<h3 className="text-sm font-semibold">You give</h3>
+								<section className="space-y-2 rounded-xl bg-muted px-3 py-2.5">
+									<h3 className="font-semibold text-sm">You give</h3>
 									{data.wants.map((want) => {
 										const given = givenFor(want, picks);
 										return (
@@ -191,13 +192,13 @@ export function TradeForItDialog({
 										<p className="text-sm">
 											<span className="inline-flex items-center gap-1 align-bottom font-semibold tabular-nums">
 												<CreditsIcon className="size-3.5" />
-												{formatCredits(data.credits, { unit: true })}
+												<Credits cents={data.credits} unit />
 											</span>{" "}
 											from your balance
 										</p>
 									) : null}
 								</section>
-								<section className="bg-brand/15 flex items-center gap-3 rounded-xl px-3 py-2.5">
+								<section className="flex items-center gap-3 rounded-xl bg-brand/15 px-3 py-2.5">
 									<ItemImage
 										className="size-12 shrink-0"
 										item={listing?.item ?? null}

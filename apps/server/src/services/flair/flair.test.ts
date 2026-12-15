@@ -119,9 +119,11 @@ describe("mine", () => {
 		expect(mine.equipped).toEqual({ hat: "hat-halo" });
 		// The whole catalogue, whatever its size (Designer keeps adding items),
 		// minus birthday hats of years still to come and season items while no
-		// contract of their season is enabled (none is in this database).
+		// contract of their season is enabled (none is in this database), and
+		// event items, listed to their owners only (this player owns none).
 		expect(mine.items).toHaveLength(
-			FLAIR.filter((i) => flairListed(i, Date.now()) && !i.season).length
+			FLAIR.filter((i) => flairListed(i, Date.now()) && !(i.season || i.event))
+				.length
 		);
 		expect(mine.items.some((i) => (i.birthday ?? 0) > 2030)).toBe(false);
 		expect(mine.items.find((i) => i.id === "effect-aurora")).toMatchObject({

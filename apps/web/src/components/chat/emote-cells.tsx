@@ -2,10 +2,10 @@ import type { EmoteItem } from "@hype/contracts/chat";
 import { cn } from "@hype/ui/lib/utils";
 import { StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
-
+import { Num } from "@/components/core/num";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
-import { formatDateTime, formatNumber } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 
 import { AuthorAvatar, AuthorName } from "./author";
 import { EmoteImage } from "./emote-text";
@@ -13,7 +13,7 @@ import { EmoteImage } from "./emote-text";
 export function When({ iso }: { iso: string }) {
 	return (
 		<span
-			className="text-muted-foreground whitespace-nowrap"
+			className="whitespace-nowrap text-muted-foreground"
 			suppressHydrationWarning
 			title={formatDateTime(iso)}
 		>
@@ -34,10 +34,10 @@ export function EmoteCell({
 		<div className="flex items-start gap-2.5">
 			<EmoteImage className="size-8" name={emote.name} src={emote.image} />
 			<div className="min-w-0">
-				<p className="font-mono text-sm font-medium">
+				<p className="font-medium font-mono text-sm">
 					:<Highlight text={emote.name} words={words} />:
 				</p>
-				<p className="text-muted-foreground line-clamp-2 text-xs whitespace-pre-wrap">
+				<p className="line-clamp-2 whitespace-pre-wrap text-muted-foreground text-xs">
 					{emote.description ? (
 						<Highlight text={emote.description} words={words} />
 					) : (
@@ -61,7 +61,7 @@ export function Submitter({ emote }: { emote: EmoteItem }) {
 export function Favourites({ emote }: { emote: EmoteItem }) {
 	return (
 		<span className="inline-flex items-center gap-1 font-mono tabular-nums">
-			<StarIcon className="size-3.5" /> {formatNumber(emote.favourites)}
+			<StarIcon className="size-3.5" /> <Num value={emote.favourites} />
 		</span>
 	);
 }
@@ -77,7 +77,7 @@ export function Section({
 }) {
 	return (
 		<section className="space-y-2">
-			<h2 className={cn("text-sm font-semibold", className)}>{title}</h2>
+			<h2 className={cn("font-semibold text-sm", className)}>{title}</h2>
 			<div className="overflow-x-auto rounded-lg border">{children}</div>
 		</section>
 	);

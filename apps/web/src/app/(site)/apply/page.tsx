@@ -1,8 +1,8 @@
-import type {
-	CandidateBoard,
-	StaffPosition,
+import {
+	type CandidateBoard,
+	STAFF_POSITIONS,
+	type StaffPosition,
 } from "@hype/contracts/staff-applications";
-import { STAFF_POSITIONS } from "@hype/contracts/staff-applications";
 import type { SubmissionRow } from "@hype/contracts/support";
 import { buttonVariants } from "@hype/ui/components/button";
 import { ArrowRightIcon } from "lucide-react";
@@ -125,7 +125,7 @@ export default async function ApplyPage({
 							))}
 						</div>
 					) : (
-						<p className="bg-card text-muted-foreground rounded-2xl p-5 text-sm">
+						<p className="rounded-2xl bg-card p-5 text-muted-foreground text-sm">
 							Nobody is running right now. Apply, and you'll be the first name
 							players see here.
 						</p>

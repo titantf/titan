@@ -39,9 +39,9 @@ import {
 } from "../../../services/game/players-chat/reads";
 import { refreshRank } from "../../../services/game/players-chat/section";
 import { postBroadcastOf } from "../../../services/market/trade-post-list";
-import type { GameEnv } from "../auth";
 import {
 	defaultLimit,
+	type GameEnv,
 	gameServer,
 	longPollSlots,
 	perServerLimit,
@@ -53,7 +53,7 @@ const CHAT_LONG_POLLS_PER_SERVER = 4;
 
 const playerParam = validate("param", z.object({ steamId64: SteamId64 }));
 /** Chat shows "titan.tf/market/posts/…": the host without its scheme. */
-const SCHEME = /^https?:\/\//u;
+const SCHEME = /^https?:\/\//;
 
 export const playersChatGameRoutes = new Hono<GameEnv>()
 	.get(
