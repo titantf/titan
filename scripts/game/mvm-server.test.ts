@@ -161,7 +161,12 @@ describe("TITAN_GAMEMODES=mvm (game/custom/mvm)", () => {
 		const commands = {
 			mvm_jumptowave: ["sm_wave"],
 			mvm_restart_wave: ["sm_voterestart"],
-			mvm_speedmode: ["sm_ready", "sm_votespeed", "sm_voteskip", "sm_voteready"],
+			mvm_speedmode: [
+				"sm_ready",
+				"sm_votespeed",
+				"sm_voteskip",
+				"sm_voteready",
+			],
 		};
 		for (const [plugin, names] of Object.entries(commands)) {
 			const source = read(`server/plugins/${plugin}.sp`);
