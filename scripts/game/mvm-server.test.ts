@@ -64,9 +64,7 @@ describe("setup.sh and titan-mvm", () => {
 	test("server.env TITAN_MVM_DEFENDERS (6 to 10) sets TF2's MvM limits", () => {
 		expect(setup).toContain("\nTITAN_MVM_DEFENDERS=6\n");
 		expect(setup).toContain("[[ $TITAN_MVM_DEFENDERS =~ ^([6-9]|10)$ ]]");
-		expect(setup).toContain(
-			'tf2_write "$TF/cfg/titan-mvm.cfg" 644 <<CFG\n'
-		);
+		expect(setup).toContain('tf2_write "$TF/cfg/titan-mvm.cfg" 644 <<CFG\n');
 		expect(setup).toContain(
 			"\nsm_cvar tf_mvm_defenders_team_size $TITAN_MVM_DEFENDERS\n"
 		);
