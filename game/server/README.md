@@ -24,6 +24,7 @@ itself up on first boot (log: `/var/log/titan-setup.log`, then `/srv/titan/setup
 | `server.cfg`, `mapcycle.txt` | `tf/cfg` | written from `/etc/titan/server.env` and `/etc/titan/mapcycle.txt`: cheats off, uploads and server downloads off, FastDL `https://zeus.titan.tf/tf/`. RCON listens on TCP on the game port and is protected by its generated password and the cloud firewall (no TCP rule for the game port); `sv_rcon_whitelist_address 127.0.0.1` only spares local scripts from failed-login bans. titan-server blanks `rcon_password` a minute after each map start (website RCON goes through the Game API), so rcon works only in that first minute; the scripts count players with `players.py` (the public server query, sent to the VM's own address because TF2 ignores it on 127.0.0.1) instead |
 | Secrets | `/srv/titan/secrets` (root, 600) | `rcon` (generated once), `join` (empty: no join password), optional `api-token` |
 | Admins | `/srv/titan/admins/titan-admins.list` | one SteamID64 per line, kept only on the VM; written as group `titan-admins` (all flags except root `z` and rcon `m`, immunity 90), the same as the Renown servers |
+| MvM missions | `tf/scripts/population` | the Machine Attacks popfiles from `game/custom/mvm/population` ([MvM x1000 server](#mvm-x1000-server)) |
 | Map helper | `/srv/titan/bin/mapfetch.py`, `titan-mapfetch.service` | maps on demand, below |
 | systemd | `titan-tf2`, `titan-mapfetch`, `titan-tf2-update.timer` | plus a daily log and map clean-up (`/etc/cron.d/titan-tf2-clean`) |
 
@@ -63,6 +64,7 @@ run `setup.sh` again.
 | `TITAN_MODE` | empty | `x1000`: the TF2x1000 game mode (weapon stats x1000, `plugins/tf2x1000.sp`, stats from `configs/x1000.default.txt`) with tf2attributes 1.7.5.1 (release build, sha256 pinned in `setup.sh`). tf2attributes has no 64-bit build, so this mode runs the 32-bit server (`srcds_run`). It also sets up RTD (`!rtd`): perks, phrases and `cfg/sourcemod/plugin.rtd.cfg` from this repo; with `TITAN_GAMEMODES=0` it loads `plugins/disabled/rtd.smx` itself, with `1` the game mode config does |
 | `TITAN_GAMEMODES` | `0` | `1`: the old Hub's game modes, see [Game modes](#game-modes-old-hub) |
 | `TITAN_HUB_PLUGINS` | empty | the old Hub's always-on plugins to load, by name from `plugins/disabled/hub/`, see [Hub plugins](#hub-plugins) |
+| `TITAN_MVM_DEFENDERS` | `6` | most human defenders (RED) on MvM maps, `6` to `10`; written to `server.cfg` as `titan_mvm_defenders` (titan-mvm). Above 6 titan-mvm holds `sv_visiblemaxplayers` at this value and lets humans join RED up to it; leave room for the robots in `TITAN_MAXPLAYERS` (10 + 22 = 32) |
 
 ### Lock-down
 
@@ -117,6 +119,32 @@ journalctl -u titan-mapfetch                                   # what it fetched
 ```
 
 The FastDL's firewall lets the game's own user agent through, which the helper uses.
+
+## MvM x1000 server
+
+Mann vs. Machine with TF2x1000, up to 10 defenders, and the Machine Attacks campaign (redmyclan's
+MvM missions that titan hosted for years, `game/custom/mvm/README.md`) in the rotation.
+`/etc/titan/server.env`:
+
+```bash
+TITAN_MODE=x1000
+TITAN_MAXPLAYERS=32        # 10 humans + 22 robots
+TITAN_MVM_DEFENDERS=10
+TITAN_MAP=mvm_decoy
+```
+
+Keep `titan-mvm` in `TITAN_PLUGINS` (it is in the default set). Then copy the ready rotation, the
+stock MvM maps and the 21 Machine Attacks maps (fetched from FastDL at setup), and run setup:
+
+```bash
+sudo cp /srv/titan/src/game/server/rotations/mvm.txt /etc/titan/mapcycle.txt
+sudo /srv/titan/src/game/server/setup.sh --restart
+```
+
+Setup installs the Machine Attacks popfiles into `tf/scripts/population` on every server; titan-mvm
+picks a random mission of the current map from them and the stock ones. Above 6 defenders a player
+who picks RED while it already has six humans joins spectator first (TF2 sets their mission money
+there) and is moved to RED a frame later, as FlaminSarge's 10vM plugin did on the old servers.
 
 ## Game modes (old Hub)
 

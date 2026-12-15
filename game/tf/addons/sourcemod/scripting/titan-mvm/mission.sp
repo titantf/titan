@@ -1,9 +1,9 @@
 // titan-mvm: a random mission on every MvM map (legacy mvm_helper.sp +
 // MvM_LoadRandomMission in titan/gamemode/mvm.sp). The map list ("MvM" map
-// list, mvm_* maps) is matched with the popfiles of scripts/population/ (or
-// the stock popfiles when the folder does not exist); each popfile belongs to
-// the map with the longest name it contains. On map start one popfile of the
-// current map is chosen with `tf_mvm_popfile`.
+// list, mvm_* maps) is matched with the stock popfiles plus those of
+// scripts/population/ (setup.sh installs the Machine Attacks popfiles there);
+// each popfile belongs to the map with the longest name it contains. On map
+// start one popfile of the current map is chosen with `tf_mvm_popfile`.
 
 #define POPULATION_PATH "scripts/population/"
 
@@ -49,12 +49,12 @@ void Mission_GenerateMapData()
 	}
 	delete mapList;
 
+	for (int i = 0; i < sizeof(g_sStockPopfiles); i++)
+	{
+		Mission_AddPopfile(g_sStockPopfiles[i]);
+	}
 	if (!DirExists(POPULATION_PATH, true))
 	{
-		for (int i = 0; i < sizeof(g_sStockPopfiles); i++)
-		{
-			Mission_AddPopfile(g_sStockPopfiles[i]);
-		}
 		delete mvm;
 		return;
 	}
@@ -100,7 +100,7 @@ void Mission_AddPopfile(const char[] popfile)
 	}
 	g_hMvmMaps.GetString(best, map, sizeof(map));
 	ArrayList list;
-	if (g_hPopfiles.GetValue(map, list))
+	if (g_hPopfiles.GetValue(map, list) && list.FindString(popfile) == -1)
 	{
 		list.PushString(popfile);
 	}

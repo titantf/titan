@@ -1,0 +1,465 @@
+// tank health starts at 35000 due to longer tank path
+
+#base robot_giant.pop 
+#base robot_standard.pop
+
+WaveSchedule
+{
+
+	StartingCurrency		4000
+	RespawnWaveTime 		10
+	CanBotsAttackWhileInSpawnRoom no
+                     FixedRespawnWaveTime Yes
+                     Advanced	     1
+                    EventPopfile Halloween
+
+
+//WAVE 1 //Currency 600 ///////////////////////////////////////////////////////////////////////////////////////////////////////
+Wave
+{
+	StartWaveOutput
+		{
+			Target rl_start_hard
+			Action trigger
+		}
+	DoneOutput					
+		{
+			Target wave_finished_relay
+			Action trigger
+		}
+	WaitWhenDone 65
+	Checkpoint Yes
+	
+	WaveSpawn  
+	{
+			Where rb_1  Where rb_2  Where rb_3  Where rb_4  Where rb_5
+			TotalCount 40000
+			MaxActive 15
+			SpawnCount 2
+			WaitBetweenSpawns 0
+			WaitBeforeStarting 3
+			TotalCurrency 200000		
+			RandomChoice
+			{
+					TFBot
+					{
+						ClassIcon	scout
+						Health	75
+						Name	"Light Zombie"
+						Class	Scout
+						Skill	Easy
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	tf_weapon_bat
+							"damage penalty"	0.6
+							"crit mod disabled"	0
+						}
+						CharacterAttributes
+						{
+							"move speed bonus"	1.1
+						}
+					}
+					TFBot
+					{
+						ClassIcon	heavyweapons
+						Health	250
+						Name	"Heavy Zombie"
+						Class	HeavyWeapons
+						Skill	Easy
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	"warrior's spirit"
+							"damage penalty"	0.6
+							"crit mod disabled"	0
+						}
+						Item	"warrior's spirit"
+					}
+					TFBot
+					{
+						ClassIcon	demoman
+						Health	70
+						Name	"Suicide Zombie"
+						Class	Demoman
+						Skill	Easy
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	"the ullapool caber"
+							"damage penalty"	0.7
+							"crit mod disabled"	0
+						}
+						CharacterAttributes
+						{
+							"move speed bonus"	1.15
+						}
+						Item	"the ullapool caber"
+						Item	"a whiff of the old brimstone"
+					}
+					TFBot
+					{
+						ClassIcon	demoknight
+						Health	80
+						Name	"Swordman Zombie"
+						Class	Demoman
+						Skill	Easy
+						ItemAttributes
+						{
+							ItemName	"the eyelander"
+							"damage penalty"	0.7
+							"crit mod disabled"	0
+						}
+						Item	"ali baba's wee booties"
+						Item	"the chargin' targe"
+						Item	"the eyelander"
+					}
+					TFBot
+					{
+						ClassIcon	medic
+						Health	85
+						Name	"Medical Zombie"
+						Class	Medic
+						Skill	Easy
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	"the ubersaw"
+							"heal on hit for slowfire"	50
+							"damage penalty"	0.6
+							"fire rate bonus"	0.8
+							"crit mod disabled"	0
+						}
+						CharacterAttributes
+						{
+							"health regen"	2
+						}
+						Item	"the ubersaw"
+					}
+					TFBot
+					{
+						ClassIcon	sniper
+						Health	90
+						Name	"Adaptive Zombie"
+						Class	Sniper
+						Skill	Easy
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	"the shahanshah"
+							"damage penalty"	0.65
+							"crit mod disabled"	0
+						}
+						Item	"the shahanshah"
+						Item	"your worst nightmare"
+						Item	"dec2014 hunter_vest"
+					}
+					TFBot
+					{
+						ClassIcon	heavy_steelfist
+						Health	400
+						Name	"Armored Zombie"
+						Class	HeavyWeapons
+						Skill	Easy
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	"fists of steel"
+							"damage penalty"	0.7
+							"crit mod disabled"	0
+						}
+						CharacterAttributes
+						{
+							"move speed penalty"	0.9
+						}
+						Item	"fists of steel"
+						Item	"die regime-panzerung"
+						Item	"war head"
+					}
+					TFBot
+					{
+						ClassIcon	pyro
+						Health	80
+						Name	"Concussive Zombie"
+						Class	Pyro
+						Skill	Easy
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	"the homewrecker"
+							"fire rate penalty"	1.4
+							"slow enemy on hit major"	1
+							"damage penalty"	0.55
+							"crit mod disabled"	0
+						}
+						Item	"the homewrecker"
+					}
+					TFBot
+					{
+						ClassIcon	soldier
+						Health	50
+						Name	"Glass Cannon Zombie"
+						Class	Soldier
+						Skill	Easy
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	"the pain train"
+							"damage bonus"	1.5
+							"crit mod disabled"	0
+						}
+						CharacterAttributes
+						{
+							"move speed bonus"	1.1
+						}
+						Item	"the pain train"
+						Item	"stainless pot"
+					}
+					TFBot
+					{
+						ClassIcon	scout_giant_fast
+						Health	85
+						Name	"Stinky Zombie"
+						Class	Scout
+						Skill	Easy
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	"the holy mackerel"
+							"mark for death"	1
+							"damage penalty"	0.3
+							"crit mod disabled"	0
+						}
+						Item	"the holy mackerel"
+						Item	"the cockfighter"
+					}
+					TFBot
+					{
+						ClassIcon	scout_bat
+						Health	80
+						Name	"Baseball Zombie"
+						Class	Scout
+						Skill	Easy
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	"the sandman"
+							"damage penalty"	0.5
+							"effect bar recharge rate increased"	3
+							"crit mod disabled"	0
+						}
+						Item	"the sandman"
+						Item	"the front runner"
+					}
+					TFBot
+					{
+						ClassIcon	sniper
+						Health	100
+						Name	"Bleeder Zombie"
+						Class	Sniper
+						Skill	Easy
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	"the tribalman's shiv"
+							"damage penalty"	0.8
+							"crit mod disabled"	0
+						}
+						Item	"the tribalman's shiv"
+						Item	"ol' snaggletooth"
+					}
+			}
+	}
+
+                   WaveSpawn  
+	{
+			Where rb_7
+			TotalCount 10000
+			MaxActive 15
+			SpawnCount 2
+			WaitBetweenSpawns 1
+			WaitBeforeStarting 0
+			TotalCurrency 50000		
+			RandomChoice
+			{
+					TFBot
+					{
+						ClassIcon	demoknight_samurai
+						Health	100
+						Name	Headtaker
+						Class	Demoman
+						Skill	Normal
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	"the horseless headless horseman's headtaker"
+							"crit mod disabled"	0
+						}
+						Item	"the horseless headless horseman's headtaker"
+						Item	"horseless headless horseman's head"
+					}
+					TFBot
+					{
+						ClassIcon	heavyweapons
+						Health	100
+						Name	"Blazing Zombie"
+						Class	HeavyWeapons
+						Skill	Normal
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	"gloves of running urgently"
+							"Set DamageType Ignite"	1
+							"crit mod disabled"	0
+							"damage penalty"	0.8
+						}
+						Item	"gloves of running urgently"
+						Item	"spine-chilling skull 2011 style 3"
+					}
+					TFBot
+					{
+						ClassIcon	pyro
+						Health	100
+						Name	"Axtinguisher Executor"
+						Class	Pyro
+						Skill	Normal
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	"the axtinguisher"
+							"damage penalty"	0.85
+						}
+						Item	"the axtinguisher"
+						Item	"the hollowhead"
+					}
+					TFBot
+					{
+						ClassIcon	pyro
+						Health	125
+						Name	"Infernal Guardian"
+						Class	Pyro
+						Skill	Normal
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	"sharpened volcano fragment"
+							"damage penalty"	0.8
+							"crit mod disabled"	0
+						}
+						Item	"sharpened volcano fragment"
+						Item	"the gothic guise"
+						Item	"the cauterizer's caudal appendage"
+					}
+					TFBot
+					{
+						ClassIcon	scout_bat
+						Health	80
+						Name	"Burning Knight"
+						Class	Scout
+						Skill	Normal
+						WeaponRestrictions	MeleeOnly
+						ItemAttributes
+						{
+							ItemName	sun-on-a-stick
+							"damage penalty"	0.7
+						}
+						Item	"sun-on-a-stick"
+						Item	"forgotten king's restless head"
+						Item	"forgotten king's pauldrons"
+					}
+					TFBot
+					{
+						ClassIcon	sniper_bow
+						Health	175
+						Name	"Not-So Arsonic Archer"
+						Class	Sniper
+						Skill	Normal
+						ItemAttributes
+						{
+							ItemName	"the huntsman"
+							"damage penalty"	0.35
+							"Set DamageType Ignite"	1
+							"crit mod disabled"	0
+						}
+						Item	"the huntsman"
+						Item	"conspiratorial cut"
+					}
+			}
+	}
+
+ WaveSpawn  
+	{
+			Where rb_6
+			TotalCount 1
+			MaxActive 1
+			SpawnCount 1
+			WaitBetweenSpawns 0
+			WaitBeforeStarting 3
+			TotalCurrency 1000		
+			
+
+                               TFBot
+		{
+			Class Pyro
+			Skill Expert
+                                                              Health 10000
+                                                              Name "Keeper"
+                              Attributes MiniBoss
+                             Scale 2.5
+                              Item "Sharpened Volcano Fragment"
+                             Item  "Blazing Bull"
+                               Item  "Fallen Angel"
+                                Item  "Tail From the Crypt"
+			Attributes UseBossHealthBar
+                            
+                        WeaponRestrictions MeleeOnly
+                                CharacterAttributes
+			{
+				"move speed bonus"	0.5
+                                                                                    "Set DamageType Ignite"    1
+                                                                                     "damage bonus"           1.15
+                                                                                  "weapon burn dmg increased"    2.0
+                                                                                   "melee range multiplier"      1.4
+                                                                                   "melee bounds multiplier"    1.2
+                                                                                    "damage bonus vs burning" 1.15
+							"fire rate bonus"	0.85
+			}
+		}
+	}
+
+
+WaveSpawn //WAVE 01a: 48 total, 6 active, scout 
+	{
+			Where rb_0
+			TotalCount 1
+			MaxActive 1
+			SpawnCount 1
+			WaitBetweenSpawns 0
+			WaitBeforeStarting 0
+			TotalCurrency 0		
+			
+		
+                                                         
+
+                                         TFBot
+				{
+					Class Scout
+					Skill Easy
+                                                                                                           Health 1000000
+					WeaponRestrictions PrimaryOnly
+									
+				}
+
+
+
+
+                                
+                                                  
+                       }
+
+
+
+
+
+}
+}

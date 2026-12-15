@@ -147,6 +147,9 @@ TITAN_GAMEMODES=0
 # (server archive, not this repo), loaded with their configs from game/custom/hub/cfg. umc-core
 # (Ultimate Mapchooser, game mode nominate) replaces mapchooser, nominations and rockthevote.
 TITAN_HUB_PLUGINS=
+# MvM: most human defenders (RED) on MvM maps, 6 to 10 (titan-mvm, titan_mvm_defenders). Above 6
+# TITAN_MAXPLAYERS must leave room for the robots: 10 defenders + 22 robots = 32.
+TITAN_MVM_DEFENDERS=6
 EOF
 }
 if [[ ! -f $ENV ]]; then
@@ -166,6 +169,8 @@ TITAN_GAMEMODES=${TITAN_GAMEMODES:-0}
 [[ $TITAN_GAMEMODES == [01] ]] || { say "bad TITAN_GAMEMODES in $ENV (0 or 1)"; exit 2; }
 TITAN_HUB_PLUGINS=${TITAN_HUB_PLUGINS:-}
 [[ $TITAN_HUB_PLUGINS =~ ^[A-Za-z0-9_.\ -]*$ ]] || { say "bad TITAN_HUB_PLUGINS in $ENV"; exit 2; }
+TITAN_MVM_DEFENDERS=${TITAN_MVM_DEFENDERS:-6}
+[[ $TITAN_MVM_DEFENDERS =~ ^([6-9]|10)$ ]] || { say "bad TITAN_MVM_DEFENDERS in $ENV (6 to 10)"; exit 2; }
 
 # ------------------------------------------------------------------ 1. packages, user, TF2
 export DEBIAN_FRONTEND=noninteractive
@@ -321,6 +326,10 @@ if [[ -n $TITAN_HUB_PLUGINS ]]; then
 	tf2_install "$G"/custom/hub/cfg/*.cfg "$TF/cfg/sourcemod/"
 	tf2_install "$G/custom/hub/umc_mapcycle.txt" "$TF/"
 fi
+# Machine Attacks (redmyclan's MvM campaign, game/custom/mvm/README.md): its popfiles, from which titan-mvm
+# picks each MvM map's mission. Its maps come from FastDL like any other.
+as_tf2 mkdir -p "$TF/scripts/population"
+tf2_install "$G"/custom/mvm/population/*.pop "$TF/scripts/population/"
 
 # ------------------------------------------------------------------ 5. config, secrets, admins
 S=$R/secrets
@@ -371,6 +380,7 @@ tv_enable 0
 mp_timelimit 30
 mp_autoteambalance 1
 titan_mapfetch_port $TITAN_MAPFETCH_PORT
+titan_mvm_defenders $TITAN_MVM_DEFENDERS
 log on
 sv_logbans 1
 sv_logecho 1

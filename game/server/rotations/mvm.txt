@@ -1,0 +1,30 @@
+// titan MvM rotation (game/server/README.md "MvM x1000 server"): copy to /etc/titan/mapcycle.txt.
+// Stock Mann vs. Machine maps, then Machine Attacks (redmyclan) from FastDL.
+mvm_decoy
+mvm_coaltown
+mvm_mannworks
+mvm_bigrock
+mvm_mannhattan
+mvm_rottenburg
+mvm_ghost_town
+mvm_ma_ep1_3_1
+mvm_ma_ep2_3_1
+mvm_ma_ep3_3
+mvm_ma_ep4_3_1
+mvm_ma_ep5_3
+mvm_ma_ep6_3
+mvm_ma_ep7_3
+mvm_ma_ep8_3
+mvm_ma_ep9_3
+mvm_ma_ep10_3
+mvm_ma_ep10b_4_tera
+mvm_ma_ep11_3
+mvm_ma_ep12_3
+mvm_ma_ep12b1_3
+mvm_ma_ep12b2_3
+mvm_ma_ep12b3_3
+mvm_ma_ep13_3
+mvm_ma_ep14_3_fix3
+mvm_ma_ep15_3_fix
+mvm_ma_ep16_3
+mvm_ma_ep16b_3

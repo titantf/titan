@@ -34,6 +34,10 @@ export const EXEMPT: readonly { glob: string; why: string }[] = [
 	},
 	{ glob: "game/custom/**/*.txt", why: "map cycles and game data" },
 	{
+		glob: "game/custom/mvm/population/*.pop",
+		why: "MvM mission files (game data), Machine Attacks by redmyclan, kept as released",
+	},
+	{
 		glob: "game/server/plugins/tf2x1000.sp",
 		why: "vendored third-party code: FlaminSarge's TF2x1000 1.7.5 (GPL), ported to tf2attributes only",
 	},
