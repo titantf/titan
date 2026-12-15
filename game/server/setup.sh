@@ -147,8 +147,8 @@ TITAN_GAMEMODES=0
 # (server archive, not this repo), loaded with their configs from game/custom/hub/cfg. umc-core
 # (Ultimate Mapchooser, game mode nominate) replaces mapchooser, nominations and rockthevote.
 TITAN_HUB_PLUGINS=
-# MvM: most human defenders (RED) on MvM maps, 6 to 10 (titan-mvm, titan_mvm_defenders). Above 6
-# TITAN_MAXPLAYERS must leave room for the robots: 10 defenders + 22 robots = 32.
+# MvM: most human defenders (RED) on MvM maps, 6 to 10 (TF2's tf_mvm_defenders_team_size, in
+# cfg/titan-mvm.cfg). TITAN_MAXPLAYERS must leave room for the robots: 10 defenders + 22 robots = 32.
 TITAN_MVM_DEFENDERS=6
 EOF
 }
@@ -356,6 +356,12 @@ elif [[ -s $S/api-token ]]; then
 	say "api-token present but TITAN_API_URL is not set in $ENV: key not installed"
 fi
 hostname_q=${TITAN_HOSTNAME//\"/}
+# MvM defenders: TF2's own limits, no plugin. sm_cvar sets them even where TF2 hides them from cfgs.
+tf2_write "$TF/cfg/titan-mvm.cfg" 644 <<CFG
+// MvM defenders, written by game/server/setup.sh from TITAN_MVM_DEFENDERS in $ENV.
+sm_cvar tf_mvm_defenders_team_size $TITAN_MVM_DEFENDERS
+sm_cvar tf_mvm_max_connected_players 10
+CFG
 tf2_write "$TF/cfg/server.cfg" 644 <<CFG
 // titan TF2 server, written by game/server/setup.sh ($COMMIT) from $ENV. Edit those, not this file.
 hostname "$hostname_q"
@@ -380,7 +386,7 @@ tv_enable 0
 mp_timelimit 30
 mp_autoteambalance 1
 titan_mapfetch_port $TITAN_MAPFETCH_PORT
-titan_mvm_defenders $TITAN_MVM_DEFENDERS
+exec titan-mvm.cfg               // MvM defenders (TITAN_MVM_DEFENDERS)
 log on
 sv_logbans 1
 sv_logecho 1

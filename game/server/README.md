@@ -64,7 +64,7 @@ run `setup.sh` again.
 | `TITAN_MODE` | empty | `x1000`: the TF2x1000 game mode (weapon stats x1000, `plugins/tf2x1000.sp`, stats from `configs/x1000.default.txt`) with tf2attributes 1.7.5.1 (release build, sha256 pinned in `setup.sh`). tf2attributes has no 64-bit build, so this mode runs the 32-bit server (`srcds_run`). It also sets up RTD (`!rtd`): perks, phrases and `cfg/sourcemod/plugin.rtd.cfg` from this repo; with `TITAN_GAMEMODES=0` it loads `plugins/disabled/rtd.smx` itself, with `1` the game mode config does |
 | `TITAN_GAMEMODES` | `0` | `1`: the old Hub's game modes, see [Game modes](#game-modes-old-hub) |
 | `TITAN_HUB_PLUGINS` | empty | the old Hub's always-on plugins to load, by name from `plugins/disabled/hub/`, see [Hub plugins](#hub-plugins) |
-| `TITAN_MVM_DEFENDERS` | `6` | most human defenders (RED) on MvM maps, `6` to `10`; written to `server.cfg` as `titan_mvm_defenders` (titan-mvm). Above 6 titan-mvm holds `sv_visiblemaxplayers` at this value and lets humans join RED up to it; leave room for the robots in `TITAN_MAXPLAYERS` (10 + 22 = 32) |
+| `TITAN_MVM_DEFENDERS` | `6` | most human defenders (RED) on MvM maps, `6` to `10`; written to `cfg/titan-mvm.cfg` (run from `server.cfg`) as TF2's own `tf_mvm_defenders_team_size`, with `tf_mvm_max_connected_players 10`, through `sm_cvar`; leave room for the robots in `TITAN_MAXPLAYERS` (10 + 22 = 32) |
 
 ### Lock-down
 
@@ -142,9 +142,11 @@ sudo /srv/titan/src/game/server/setup.sh --restart
 ```
 
 Setup installs the Machine Attacks popfiles into `tf/scripts/population` on every server; titan-mvm
-picks a random mission of the current map from them and the stock ones. Above 6 defenders a player
-who picks RED while it already has six humans joins spectator first (TF2 sets their mission money
-there) and is moved to RED a frame later, as FlaminSarge's 10vM plugin did on the old servers.
+picks a random mission of the current map from them and the stock ones. The 10 defenders are TF2's
+own limits (`tf_mvm_defenders_team_size 10`, `tf_mvm_max_connected_players 10` in
+`cfg/titan-mvm.cfg`), so no plugin moves players between teams. Setup rewrites that file on every
+run; the same two set by hand in `cfg/sourcemod/sourcemod.cfg` run later and win, so remove them
+there once setup writes them.
 
 ## Game modes (old Hub)
 

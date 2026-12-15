@@ -11,8 +11,7 @@
 // MvM currency stays in game (TF2's own cash); credit/item rewards of waves
 // are economy's (`xp:waveCompleted` …) and never sent from here.
 //
-// Modules (titan-mvm/*.sp): globals, mission, wave, entities, novus,
-// defenders (up to 10 human defenders, `titan_mvm_defenders`).
+// Modules (titan-mvm/*.sp): globals, mission, wave, entities, novus.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -33,7 +32,6 @@
 #include "titan-mvm/wave.sp"
 #include "titan-mvm/entities.sp"
 #include "titan-mvm/novus.sp"
-#include "titan-mvm/defenders.sp"
 
 public Plugin myinfo =
 {
@@ -50,7 +48,6 @@ public void OnPluginStart()
 	Mission_Init();
 	Wave_Init();
 	Novus_Init();
-	Defenders_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Mvm_ResetClient(client);
@@ -63,11 +60,6 @@ public void OnPluginStart()
 	{
 		Holiday_Load();
 	}
-}
-
-public void OnPluginEnd()
-{
-	Defenders_OnPluginEnd();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -91,7 +83,6 @@ public void OnMapStart()
 {
 	Novus_OnMapStart();
 	Mission_LoadRandom();
-	Defenders_OnMapStart();
 }
 
 public void OnClientDisconnect(int client)

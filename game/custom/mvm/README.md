@@ -3,7 +3,8 @@
 `population/` holds the mission files (popfiles) of **Machine Attacks**, the Mann vs. Machine
 campaign made by **redmyclan**, which titan.tf hosted on its MvM servers for years. All credit for
 the missions and their maps goes to redmyclan and the Machine Attacks team. The files are kept as
-released (only the line endings changed to LF).
+released (only the line endings changed to LF); they are the same files as the old Hub server's
+`scripts/population`.
 
 These are the 23 popfiles of the episode maps titan runs (the `_3` releases, plus the Tera map's
 `_easy` and `_hard` missions). They `#base` only the stock `robot_standard.pop` and

@@ -1,6 +1,6 @@
 // MvM server (titantf/titan#546): the ready rotation, the Machine Attacks
 // popfiles setup.sh installs, and the defender count from server.env to
-// titan-mvm. Source pins. `bun run game:test`.
+// TF2's own MvM limits. Source pins. `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -61,10 +61,17 @@ describe("MvM rotation (game/server/rotations/mvm.txt)", () => {
 describe("setup.sh and titan-mvm", () => {
 	const setup = read("server/setup.sh");
 
-	test("server.env TITAN_MVM_DEFENDERS (6 to 10) reaches server.cfg", () => {
+	test("server.env TITAN_MVM_DEFENDERS (6 to 10) sets TF2's MvM limits", () => {
 		expect(setup).toContain("\nTITAN_MVM_DEFENDERS=6\n");
 		expect(setup).toContain("[[ $TITAN_MVM_DEFENDERS =~ ^([6-9]|10)$ ]]");
-		expect(setup).toContain("\ntitan_mvm_defenders $TITAN_MVM_DEFENDERS\n");
+		expect(setup).toContain(
+			'tf2_write "$TF/cfg/titan-mvm.cfg" 644 <<CFG\n'
+		);
+		expect(setup).toContain(
+			"\nsm_cvar tf_mvm_defenders_team_size $TITAN_MVM_DEFENDERS\n"
+		);
+		expect(setup).toContain("\nsm_cvar tf_mvm_max_connected_players 10\n");
+		expect(setup).toContain("\nexec titan-mvm.cfg ");
 	});
 
 	test("setup.sh installs the popfiles where titan-mvm reads them", () => {
@@ -74,14 +81,5 @@ describe("setup.sh and titan-mvm", () => {
 		expect(
 			read("tf/addons/sourcemod/scripting/titan-mvm/mission.sp")
 		).toContain('#define POPULATION_PATH "scripts/population/"');
-	});
-
-	test("titan_mvm_defenders defaults to 6 and stops at 10", () => {
-		expect(
-			read("tf/addons/sourcemod/scripting/titan-mvm/defenders.sp")
-		).toContain('CreateConVar("titan_mvm_defenders", "6", ');
-		expect(
-			read("tf/addons/sourcemod/scripting/titan-mvm/defenders.sp")
-		).toContain("_, true, 6.0, true, 10.0);");
 	});
 });
