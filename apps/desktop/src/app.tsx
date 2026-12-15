@@ -5,10 +5,16 @@ import { toast } from "sonner";
 
 import { LegacyDlc } from "./components/legacy-dlc";
 import type { PageId } from "./components/sidebar";
-import { PAGES, Sidebar } from "./components/sidebar";
+import { isPage, Sidebar } from "./components/sidebar";
 import { TitleBar } from "./components/title-bar";
 import { UpdatePrompt } from "./components/update-prompt";
 import { useLiveUpdates } from "./lib/live";
+import { pushPage, startHistory } from "./lib/nav-history";
+import {
+	setCustomising,
+	useCustomising,
+	useNavLayoutSync,
+} from "./lib/nav-layout-store";
 import {
 	keys,
 	useContent,
@@ -31,7 +37,7 @@ function initialPage(): PageId {
 	if (hash === "content") {
 		return "downloads";
 	}
-	return PAGES.some((p) => p.id === hash) ? (hash as PageId) : "downloads";
+	return isPage(hash) ? hash : "downloads";
 }
 
 /**
@@ -80,10 +86,15 @@ export function App() {
 	useContentProgressListener();
 	useLiveUpdates();
 	useAutoUpdate();
+	useNavLayoutSync();
+	const customising = useCustomising();
 
-	const go = useCallback((id: PageId) => {
-		setPage(id);
-		window.history.replaceState(null, "", `#${id}`);
+	// Each page change is a history entry, so Back and Forward work.
+	const go = useCallback((id: string) => {
+		if (isPage(id)) {
+			setPage(id);
+			pushPage(id);
+		}
 	}, []);
 
 	// The shell is on screen: the startup splash (index.html) fades out.
@@ -92,6 +103,7 @@ export function App() {
 	}, []);
 
 	useEffect(() => {
+		startHistory(initialPage());
 		const onHash = () => setPage(initialPage());
 		window.addEventListener("hashchange", onHash);
 		return () => window.removeEventListener("hashchange", onHash);
@@ -128,7 +140,7 @@ export function App() {
 
 	return (
 		<div
-			className="bg-background text-foreground flex h-full flex-col"
+			className="flex h-full flex-col bg-background text-foreground"
 			data-caption={caption}
 		>
 			<div className="flex min-h-0 flex-1">
@@ -145,15 +157,31 @@ export function App() {
 						// the title bar the overlay replaces.
 						<div className="h-8 shrink-0" data-tauri-drag-region />
 					) : null}
-					<main className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-						<LegacyDlc />
-						{page === "downloads" && <ContentPage />}
-						{page === "custom" && <CustomPage />}
-						{page === "servers" && <ServersPage />}
-						{page === "chat" && <ChatPage />}
-						{page === "account" && <AccountPage />}
-						{page === "settings" && <SettingsPage />}
-					</main>
+					<div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+						<main
+							className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+							inert={customising}
+						>
+							<LegacyDlc />
+							{page === "downloads" && <ContentPage />}
+							{page === "custom" && <CustomPage />}
+							{page === "servers" && <ServersPage />}
+							{page === "chat" && <ChatPage />}
+							{page === "account" && <AccountPage />}
+							{page === "settings" && <SettingsPage />}
+						</main>
+						{customising ? (
+							// The page steps back while the sidebar is being arranged;
+							// a click on it is done, like outside a menu.
+							<button
+								aria-hidden="true"
+								className="fade-in absolute inset-0 animate-in bg-background/70 duration-150"
+								onClick={() => setCustomising(false)}
+								tabIndex={-1}
+								type="button"
+							/>
+						) : null}
+					</div>
 				</div>
 			</div>
 			<UpdatePrompt />

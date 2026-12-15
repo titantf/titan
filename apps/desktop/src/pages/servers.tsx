@@ -7,10 +7,13 @@ import { LockIcon, PlayIcon, RefreshCwIcon, StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 
+import { menuKeys, useContextMenu } from "../components/context-menu";
 import { Dot, PageBody, PageHeader } from "../components/page";
 import { PlusSupport } from "../components/plus-support";
+import { serverMenuItems } from "../lib/element-menus";
 import { serversEmptyText } from "../lib/empty-states";
 import { useFavorites } from "../lib/favorites";
+import { copyText } from "../lib/menu-target";
 import { useCommand, useServers } from "../lib/queries";
 import { connectTarget, isFavoriteIn, serverName } from "../lib/servers";
 import { errorMessage } from "../lib/tauri";
@@ -37,11 +40,26 @@ function ServerRow({
 	const full = server.state
 		? server.state.players >= server.state.slots
 		: false;
+	const menuFor = useContextMenu();
+	const menuItems = () =>
+		serverMenuItems(
+			{ favorite: fav, live: server.live },
+			{
+				connect: onConnect,
+				copyAddress: () => copyText(connectTarget(server), "Address copied"),
+				toggleFavorite: onFavorite,
+			}
+		);
 	return (
-		<tr className="hover:bg-tint transition-colors" key={server.serverId}>
+		<tr
+			className="transition-colors hover:bg-tint"
+			key={server.serverId}
+			onContextMenu={menuFor(menuItems, serverName(server))}
+			onKeyDown={menuKeys(menuItems)}
+		>
 			<td className="py-3 pl-4">
 				<button
-					aria-label={fav ? "Remove favorite" : "Add favorite"}
+					aria-label={fav ? "Remove from favourites" : "Add to favourites"}
 					aria-pressed={fav}
 					className="text-muted-foreground hover:text-foreground"
 					onClick={onFavorite}
@@ -59,34 +77,34 @@ function ServerRow({
 				<div className="flex min-w-0 items-center gap-2">
 					<Dot tone={server.live ? "ok" : "off"} />
 					<span
-						className="min-w-0 truncate text-[15px] font-semibold"
+						className="min-w-0 truncate font-semibold text-[15px]"
 						data-part="server-name"
 						title={serverName(server)}
 					>
 						{serverName(server)}
 					</span>
 					{server.state?.locked ? (
-						<LockIcon className="text-muted-foreground size-3.5 shrink-0" />
+						<LockIcon className="size-3.5 shrink-0 text-muted-foreground" />
 					) : null}
 				</div>
 				<div className="flex min-w-0 items-center gap-2 pl-4">
 					<span
-						className="selectable text-muted-foreground min-w-0 truncate font-mono text-xs"
+						className="selectable min-w-0 truncate font-mono text-muted-foreground text-xs"
 						data-part="server-address"
 					>
 						{connectTarget(server)}
 					</span>
 					{server.featured ? (
-						<span className="bg-brand/15 text-brand-text shrink-0 rounded-full px-2 py-px text-[11px] font-semibold">
+						<span className="shrink-0 rounded-full bg-brand/15 px-2 py-px font-semibold text-[11px] text-brand-text">
 							Featured
 						</span>
 					) : null}
 				</div>
 			</td>
-			<td className="text-muted-foreground truncate py-3 pr-3">
+			<td className="truncate py-3 pr-3 text-muted-foreground">
 				{server.state?.mapName || server.state?.map || "-"}
 			</td>
-			<td className="text-muted-foreground hidden py-3 pr-3 min-[1100px]:table-cell">
+			<td className="hidden py-3 pr-3 text-muted-foreground min-[1100px]:table-cell">
 				<span
 					className="block truncate"
 					title={server.regionName || server.region}
@@ -99,7 +117,7 @@ function ServerRow({
 					</span>
 				) : null}
 			</td>
-			<td className="font-display py-3 pr-3 text-right font-extrabold tabular-nums">
+			<td className="py-3 pr-3 text-right font-display font-extrabold tabular-nums">
 				{playersLabel(server)}
 			</td>
 			<td className="py-3 pr-4 text-right">
@@ -144,7 +162,7 @@ function RegionTile({
 			className={cn(
 				"flex min-w-0 flex-col gap-2.5 rounded-2xl px-4 py-3 text-left transition-colors",
 				active
-					? "bg-brand/15 ring-brand ring-2"
+					? "bg-brand/15 ring-2 ring-brand"
 					: "bg-card hover:bg-tint-strong"
 			)}
 			onClick={onSelect}
@@ -152,20 +170,20 @@ function RegionTile({
 			type="button"
 		>
 			<span className="flex items-center justify-between gap-2">
-				<span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold">
+				<span className="flex min-w-0 items-center gap-1.5 font-semibold text-sm">
 					{children}
 					<span className="truncate">{label}</span>
 				</span>
-				<span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
+				<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
 					{players}/{slots}
 				</span>
 			</span>
 			<span
 				aria-hidden="true"
-				className="bg-tint-strong block h-1 overflow-hidden rounded-full"
+				className="block h-1 overflow-hidden rounded-full bg-tint-strong"
 			>
 				<span
-					className="bg-brand block h-full rounded-full"
+					className="block h-full rounded-full bg-brand"
 					style={{ width: `${Math.max(fill, 4)}%` }}
 				/>
 			</span>
@@ -285,7 +303,7 @@ export function ServersPage() {
 							(servers.data ?? []).filter((s) => isFavoriteIn(favorites, s))
 						)}
 					>
-						<StarIcon className="fill-accent-yellow text-accent-yellow size-3.5" />
+						<StarIcon className="size-3.5 fill-accent-yellow text-accent-yellow" />
 					</RegionTile>
 					{regions.map(([r, name]) => (
 						<RegionTile
@@ -307,9 +325,9 @@ export function ServersPage() {
 				) : null}
 				{servers.isPending ? <Skeleton className="h-72" /> : null}
 				{showTable ? (
-					<div className="bg-card overflow-hidden rounded-2xl">
+					<div className="overflow-hidden rounded-2xl bg-card">
 						<table className="w-full table-fixed text-sm">
-							<thead className="text-muted-foreground text-left text-[11px] font-semibold tracking-[0.08em] uppercase">
+							<thead className="text-left font-semibold text-[11px] text-muted-foreground uppercase tracking-[0.08em]">
 								<tr>
 									<th className="w-10 pt-3.5 pb-1 pl-4" />
 									<th className="pt-3.5 pr-3 pb-1 font-semibold">Server</th>
@@ -342,7 +360,7 @@ export function ServersPage() {
 								{list.length === 0 ? (
 									<tr>
 										<td
-											className="text-muted-foreground py-10 text-center"
+											className="py-10 text-center text-muted-foreground"
 											colSpan={6}
 										>
 											{serversEmptyText({

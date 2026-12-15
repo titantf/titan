@@ -5,6 +5,7 @@
 import { createAccountMock, mockBalances } from "./mock-account";
 import { createFavoritesMock } from "./mock-favorites";
 import { createLegacyMock } from "./mock-legacy";
+import { createShellMock } from "./mock-shell";
 import { createUpdaterMock } from "./mock-updates";
 import type {
 	Account,
@@ -58,7 +59,8 @@ export function mockListen<E extends keyof Events>(
  * - `caption-custom`: the UI draws the window caption (Windows 10);
  * - `no-auto-update`: auto-update content is off;
  * - `legacy-dlc`: see mock-legacy.ts;
- * - `update-downloading`, `update-ready`: see mock-updates.ts.
+ * - `update-downloading`, `update-ready`: see mock-updates.ts;
+ * - `nav-layout-404`, `nav-layout-saved`: see mock-shell.ts.
  */
 const scenarios = new Set(
 	typeof window === "undefined"
@@ -391,6 +393,7 @@ type Impl = {
 };
 
 const updater = createUpdaterMock(scenarios, emit, mockError);
+const shell = createShellMock(scenarios);
 const legacy = createLegacyMock({
 	custom: {
 		get: () => custom,
@@ -423,6 +426,7 @@ const impl: Impl = {
 	...updater.commands,
 	...legacy.commands,
 	...signedIn.commands,
+	...shell.commands,
 	app_info: () => ({
 		arch: "x86_64",
 		logDir: "~/.local/share/tf.titan.desktop/logs",
@@ -556,10 +560,6 @@ const impl: Impl = {
 			totalSize: custom.reduce((s, e) => s + e.size, 0),
 		};
 	},
-	open_custom_folder: () => null,
-	open_logs_dir: () => null,
-	quit_app: () => null,
-	report_client_error: () => null,
 	restore_custom_backup: () => ({
 		files: 500,
 		previous: "tf/titan_staging/pre-restore/1729000000",

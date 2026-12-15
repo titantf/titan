@@ -13,7 +13,7 @@ use crate::chat::is_object_id;
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 
-async fn require_session(state: &AppState) -> AppResult<()> {
+pub(crate) async fn require_session(state: &AppState) -> AppResult<()> {
     if has_session_for_site(state).await {
         Ok(())
     } else {

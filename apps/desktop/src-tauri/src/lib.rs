@@ -26,6 +26,8 @@ pub mod favorites;
 pub mod fsutil;
 pub mod launcher;
 pub mod live;
+pub mod menu;
+pub mod nav_layout;
 pub mod settings;
 pub mod state;
 pub mod steam;
@@ -192,6 +194,11 @@ pub fn run() {
             account::revoke_session,
             account::revoke_other_sessions,
             account::open_site,
+            menu::open_link,
+            menu::open_devtools,
+            nav_layout::get_nav_layout,
+            nav_layout::save_nav_layout,
+            nav_layout::reset_nav_layout,
             chat::chat_channels,
             chat::chat_open,
             chat::chat_messages,

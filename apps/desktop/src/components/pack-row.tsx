@@ -23,8 +23,10 @@ import {
 	XIcon,
 } from "lucide-react";
 import type { CSSProperties } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
+import { packMenuItems } from "../lib/element-menus";
 import { formatBytes, formatNumber, timeAgo } from "../lib/format";
 import {
 	clearContentProgress,
@@ -34,6 +36,7 @@ import {
 } from "../lib/queries";
 import { errorCode } from "../lib/tauri";
 import type { PackStatus, PackView, ProgressEvent } from "../lib/types";
+import { menuKeys, useContextMenu } from "./context-menu";
 
 const STATUS: Record<PackStatus, { className: string; label: string }> = {
 	disabled: { className: "bg-muted text-muted-foreground", label: "Disabled" },
@@ -76,7 +79,7 @@ function ProgressRow({ event, name }: { event: ProgressEvent; name: string }) {
 		event.bytesTotal > 0 ? (event.bytesDone / event.bytesTotal) * 100 : null;
 	return (
 		<div className="space-y-1.5">
-			<div className="text-muted-foreground flex justify-between font-mono text-xs tabular-nums">
+			<div className="flex justify-between font-mono text-muted-foreground text-xs tabular-nums">
 				<span>
 					{PHASE_LABEL[event.phase]}
 					{event.filesTotal > 0
@@ -103,17 +106,17 @@ function ProgressRow({ event, name }: { event: ProgressEvent; name: string }) {
 function PackMeta({ pack }: { pack: PackView }) {
 	const { local, remote } = pack;
 	return (
-		<dl className="text-muted-foreground mt-2.5 flex flex-wrap gap-x-6 gap-y-1 font-mono text-xs tabular-nums">
+		<dl className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1 font-mono text-muted-foreground text-xs tabular-nums">
 			{remote ? (
 				<div>
 					<dt className="inline">latest </dt>
-					<dd className="text-foreground inline">{remote.version}</dd>
+					<dd className="inline text-foreground">{remote.version}</dd>
 				</div>
 			) : null}
 			{local ? (
 				<div>
 					<dt className="inline">installed </dt>
-					<dd className="text-foreground inline">{local.version}</dd>
+					<dd className="inline text-foreground">{local.version}</dd>
 				</div>
 			) : null}
 			<div>
@@ -179,6 +182,11 @@ export function PackRow({
 		},
 	});
 
+	const openFolder = useCommand("open_custom_folder");
+	const menuFor = useContextMenu();
+	// Controlled so the right-click menu's Uninstall asks the same question.
+	const [confirming, setConfirming] = useState(false);
+
 	const running =
 		isPackRunning(pack, progress) || install.isPending || verify.isPending;
 	const status = STATUS[pack.status];
@@ -200,9 +208,30 @@ export function PackRow({
 			}
 		);
 
+	const menuItems = () =>
+		packMenuItems(
+			pack,
+			{
+				cancel: () => cancel.mutate({ key: pack.key }),
+				install: () => install.mutate({ key: pack.key }),
+				openFolder: () =>
+					openFolder.mutate({
+						enabled: pack.status !== "disabled",
+						name: `titan-${pack.key}`,
+					}),
+				uninstall: () => setConfirming(true),
+				verify: onVerify,
+			},
+			{ running, tf2Found }
+		);
+
 	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: only adds the right-click menu; every action is also a button in the row
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: same
 		<div
-			className="ln-pack bg-card rounded-2xl p-4"
+			className="ln-pack rounded-2xl bg-card p-4"
+			onContextMenu={menuFor(menuItems, pack.name)}
+			onKeyDown={menuKeys(menuItems)}
 			style={
 				{
 					"--ln-team-fill": packFill(pack.key),
@@ -213,17 +242,17 @@ export function PackRow({
 				<PackIcon name={pack.name} pack={pack.key} />
 				<div className="min-w-0 flex-1">
 					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-						<h3 className="font-display text-lg leading-tight font-extrabold tracking-tight uppercase">
+						<h3 className="font-display font-extrabold text-lg uppercase leading-tight tracking-tight">
 							{pack.name}
 						</h3>
 						<span
-							className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${status.className}`}
+							className={`rounded-full px-2.5 py-0.5 font-semibold text-xs ${status.className}`}
 						>
 							{status.label}
 						</span>
 					</div>
 					{pack.description ? (
-						<p className="text-muted-foreground mt-1 text-sm">
+						<p className="mt-1 text-muted-foreground text-sm">
 							{pack.description}
 						</p>
 					) : null}
@@ -264,7 +293,7 @@ export function PackRow({
 									>
 										<WrenchIcon />
 									</Button>
-									<AlertDialog>
+									<AlertDialog onOpenChange={setConfirming} open={confirming}>
 										<AlertDialogTrigger
 											render={
 												<Button
