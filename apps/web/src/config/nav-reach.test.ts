@@ -36,6 +36,7 @@ describe("site navigation", () => {
 			"Contracts",
 			"Battle Passes",
 			"Studio",
+			"Downloads",
 		]);
 		expect(primaryNav.find((item) => item.href === "/sfm")?.newBadge).toBe(
 			"studio"
@@ -123,6 +124,7 @@ describe("site navigation", () => {
 			"/shop",
 			"/inventory",
 			"/arcade",
+			"/downloads",
 		]);
 		const twice = primaryNav
 			.filter((item) => back.has(item.href))
