@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@hype/ui/components/button";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 
@@ -17,6 +18,7 @@ import { TeamPicker } from "@/components/site/team-picker";
 import { PageBackgroundRow } from "@/components/tf2/backdrop/page-background-row";
 import { useLook } from "@/hooks/use-look";
 import { useMode } from "@/hooks/use-mode";
+import { openCustomise } from "@/hooks/use-nav-layout";
 import { ACCENTS, DEFAULT_ACCENT } from "@/lib/accent";
 import { MODES, type Mode } from "@/lib/mode";
 import { playSfx, useSfxMuted } from "@/lib/sfx";
@@ -216,6 +218,19 @@ export function CustomizationSettings() {
 					</div>
 				</div>
 				<NavbarPicker />
+				<SettingRow
+					description="Put the menu in your own order and hide the pages you do not use."
+					label="Menu"
+				>
+					<Button
+						className="rounded-full"
+						onClick={(event) => openCustomise(event.currentTarget)}
+						size="sm"
+						variant="secondary"
+					>
+						Customise
+					</Button>
+				</SettingRow>
 				<SettingRow
 					description="Pages use the whole width of the window instead of a centred column."
 					label="Full width"

@@ -8,6 +8,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { ModeToggle } from "@/components/mode-toggle";
 import { useMe } from "@/hooks/use-me";
+import { useCustomising } from "@/hooks/use-nav-layout";
 import { IntentLink } from "./intent-link";
 import { Logo, LogoMark } from "./logo";
 import { NavList } from "./nav-list";
@@ -36,6 +37,15 @@ const RailAccount = dynamic(
 const HelpMenu = dynamic(
 	() => import("./account-links").then((m) => m.HelpMenu),
 	{ loading: () => <div aria-hidden="true" className="h-12" /> }
+);
+
+// Customise mode (drag, eyes, the phone's sheet) loads when it is opened.
+const CustomiseRail = dynamic(
+	() => import("./customise-sidebar").then((m) => m.CustomiseRail),
+	{ loading: () => <div className="flex-1" /> }
+);
+const CustomiseSheet = dynamic(() =>
+	import("./customise-sidebar").then((m) => m.CustomiseSheet)
 );
 
 /** The footer's labels fade in with the last rows of the menu. */
@@ -92,6 +102,7 @@ function RailFooter({ onNavigate }: { onNavigate?: () => void }) {
 export function AppSidebar() {
 	const { isMobile, setOpenMobile } = useSidebar();
 	const pathname = usePathname();
+	const customising = useCustomising();
 	const rail = useRef<HTMLDivElement>(null);
 	// The drawer closes on every page change, also one made from the account menu.
 	const drawerPath = useRef(pathname);
@@ -121,30 +132,34 @@ export function AppSidebar() {
 
 	if (isMobile) {
 		return (
-			<Sidebar collapsible="offcanvas" side="right">
-				<div className="flex h-16 shrink-0 items-center px-4 pt-[env(safe-area-inset-top)]">
-					<IntentLink
-						aria-label="Titan home"
-						href="/"
-						onClick={() => setOpenMobile(false)}
-					>
-						<Logo className="text-[2.5rem]" />
-					</IntentLink>
-				</div>
-				<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2">
-					<NavList mode="drawer" onNavigate={() => setOpenMobile(false)} />
-				</div>
-				{/* The rail's footer (wallet, Play, account or sign-in), labels shown. */}
-				<div className="shrink-0 px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] [--rail-open:1]">
-					<RailFooter onNavigate={() => setOpenMobile(false)} />
-				</div>
-			</Sidebar>
+			<>
+				<Sidebar collapsible="offcanvas" side="right">
+					<div className="flex h-16 shrink-0 items-center px-4 pt-[env(safe-area-inset-top)]">
+						<IntentLink
+							aria-label="Titan home"
+							href="/"
+							onClick={() => setOpenMobile(false)}
+						>
+							<Logo className="text-[2.5rem]" />
+						</IntentLink>
+					</div>
+					<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2">
+						<NavList mode="drawer" onNavigate={() => setOpenMobile(false)} />
+					</div>
+					{/* The rail's footer (wallet, Play, account or sign-in), labels shown. */}
+					<div className="shrink-0 px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] [--rail-open:1]">
+						<RailFooter onNavigate={() => setOpenMobile(false)} />
+					</div>
+				</Sidebar>
+				{customising ? <CustomiseSheet /> : null}
+			</>
 		);
 	}
 
 	return (
 		<div
 			className="rail fixed inset-y-0 left-0 z-30 hidden flex-col md:flex"
+			data-customise={customising || undefined}
 			// The nav colour from Settings paints this column (src/navbar.css).
 			data-navbar-surface="rail"
 			data-pinned={pinned}
@@ -168,27 +183,34 @@ export function AppSidebar() {
 					</span>
 				</IntentLink>
 			</div>
-			{/* The menu sits in the middle of the rail; `my-auto` (not justify-center)
-			    keeps its top reachable when a short window makes it scroll. The
-			    Quiet look is a plain list and stays at the top. `rail-scroll` fades
-			    the edge that has more rows past it, so a cut row reads as "scroll". */}
-			<div className="rail-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain">
-				<div className="my-auto [[data-quiet]_&]:my-0">
-					<NavList
-						mode="rail"
-						onMoreChange={(open) =>
-							setPinnedOn(
-								open && !window.matchMedia("(hover: hover)").matches
-									? pathname
-									: null
-							)
-						}
-					/>
-				</div>
-			</div>
-			<div className="shrink-0 py-3">
-				<RailFooter />
-			</div>
+			{customising ? (
+				<CustomiseRail />
+			) : (
+				<>
+					{/* The menu sits in the middle of the rail; `my-auto` (not
+					    justify-center) keeps its top reachable when a short window makes
+					    it scroll. The Quiet look is a plain list and stays at the top.
+					    `rail-scroll` fades the edge that has more rows past it, so a cut
+					    row reads as "scroll". */}
+					<div className="rail-scroll flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain">
+						<div className="my-auto [[data-quiet]_&]:my-0">
+							<NavList
+								mode="rail"
+								onMoreChange={(open) =>
+									setPinnedOn(
+										open && !window.matchMedia("(hover: hover)").matches
+											? pathname
+											: null
+									)
+								}
+							/>
+						</div>
+					</div>
+					<div className="shrink-0 py-3">
+						<RailFooter />
+					</div>
+				</>
+			)}
 		</div>
 	);
 }

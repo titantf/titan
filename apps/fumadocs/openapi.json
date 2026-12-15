@@ -102519,6 +102519,519 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/me/nav-layout": {
+			"get": {
+				"operationId": "get_api_me_nav_layout",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"launcher": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"sections": {
+															"maxItems": 16,
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"hidden": {
+																		"maxItems": 64,
+																		"type": "array",
+																		"items": {
+																			"type": "string",
+																			"minLength": 1,
+																			"maxLength": 64,
+																			"pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+																		}
+																	},
+																	"id": {
+																		"type": "string",
+																		"minLength": 1,
+																		"maxLength": 64,
+																		"pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+																	},
+																	"order": {
+																		"maxItems": 64,
+																		"type": "array",
+																		"items": {
+																			"type": "string",
+																			"minLength": 1,
+																			"maxLength": 64,
+																			"pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+																		}
+																	}
+																},
+																"required": [
+																	"hidden",
+																	"id",
+																	"order"
+																],
+																"additionalProperties": false
+															}
+														},
+														"updatedAt": {
+															"type": "string",
+															"format": "date-time",
+															"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+														},
+														"version": {
+															"type": "number",
+															"const": 1
+														}
+													},
+													"required": [
+														"sections",
+														"updatedAt",
+														"version"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"web": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"sections": {
+															"maxItems": 16,
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"hidden": {
+																		"maxItems": 64,
+																		"type": "array",
+																		"items": {
+																			"type": "string",
+																			"minLength": 1,
+																			"maxLength": 64,
+																			"pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+																		}
+																	},
+																	"id": {
+																		"type": "string",
+																		"minLength": 1,
+																		"maxLength": 64,
+																		"pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+																	},
+																	"order": {
+																		"maxItems": 64,
+																		"type": "array",
+																		"items": {
+																			"type": "string",
+																			"minLength": 1,
+																			"maxLength": 64,
+																			"pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+																		}
+																	}
+																},
+																"required": [
+																	"hidden",
+																	"id",
+																	"order"
+																],
+																"additionalProperties": false
+															}
+														},
+														"updatedAt": {
+															"type": "string",
+															"format": "date-time",
+															"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+														},
+														"version": {
+															"type": "number",
+															"const": 1
+														}
+													},
+													"required": [
+														"sections",
+														"updatedAt",
+														"version"
+													],
+													"additionalProperties": false
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"launcher",
+										"web"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"me"
+				],
+				"summary": "Your sidebar layouts",
+				"description": "Both surfaces' layouts; null for a surface the player never changed.",
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
+		"/api/me/nav-layout/{surface}": {
+			"put": {
+				"operationId": "put_api_me_nav_layout_surface",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"sections": {
+											"maxItems": 16,
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"hidden": {
+														"maxItems": 64,
+														"type": "array",
+														"items": {
+															"type": "string",
+															"minLength": 1,
+															"maxLength": 64,
+															"pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+														}
+													},
+													"id": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 64,
+														"pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+													},
+													"order": {
+														"maxItems": 64,
+														"type": "array",
+														"items": {
+															"type": "string",
+															"minLength": 1,
+															"maxLength": 64,
+															"pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+														}
+													}
+												},
+												"required": [
+													"hidden",
+													"id",
+													"order"
+												],
+												"additionalProperties": false
+											}
+										},
+										"updatedAt": {
+											"type": "string",
+											"format": "date-time",
+											"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+										},
+										"version": {
+											"type": "number",
+											"const": 1
+										}
+									},
+									"required": [
+										"sections",
+										"updatedAt",
+										"version"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`VALIDATION_ERROR`",
+						"x-error-codes": [
+							"VALIDATION_ERROR"
+						]
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`RATE_LIMITED`",
+						"x-error-codes": [
+							"RATE_LIMITED"
+						]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"me"
+				],
+				"summary": "Save your sidebar layout",
+				"description": "Replaces the layout of one surface (\"web\" or \"launcher\"). At most 16 sections and 64 ids per list, ids up to 64 characters; ids the server does not know are kept; no sections is the default sidebar. The answer carries the server's save time in updatedAt.",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "surface",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"enum": [
+								"web",
+								"launcher"
+							]
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": false,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"sections": {
+										"maxItems": 16,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"hidden": {
+													"maxItems": 64,
+													"type": "array",
+													"items": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 64,
+														"pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+													}
+												},
+												"id": {
+													"type": "string",
+													"minLength": 1,
+													"maxLength": 64,
+													"pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+												},
+												"order": {
+													"maxItems": 64,
+													"type": "array",
+													"items": {
+														"type": "string",
+														"minLength": 1,
+														"maxLength": 64,
+														"pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$"
+													}
+												}
+											},
+											"required": [
+												"hidden",
+												"id",
+												"order"
+											],
+											"additionalProperties": false
+										}
+									},
+									"updatedAt": {
+										"type": "string",
+										"format": "date-time",
+										"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+									},
+									"version": {
+										"type": "number",
+										"const": 1
+									}
+								},
+								"required": [
+									"sections",
+									"updatedAt",
+									"version"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "user"
+			}
+		},
 		"/api/openapi.json": {
 			"get": {
 				"operationId": "get_api_openapi_json",

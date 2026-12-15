@@ -2,6 +2,7 @@ import type { SiteAlerts } from "@hype/contracts/admin";
 // The provider module itself: a server component importing the sidebar
 // barrel (a "use client" module) would ship every sidebar part with the shell.
 import { SidebarProvider } from "@hype/ui/components/sidebar/provider";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { SiteAlertFloat } from "@/components/admin/site-alert";
 import { PresenceHeartbeat } from "@/components/core/presence-heartbeat";
@@ -10,12 +11,14 @@ import { SeasonalLayer } from "@/components/seasonal/seasonal-layer";
 import { AppSidebar } from "@/components/site/app-sidebar";
 import { BottomTabs } from "@/components/site/bottom-tabs";
 import { LookSync } from "@/components/site/look-sync";
+import { NavLayoutProvider } from "@/components/site/nav-layout-provider";
 import { PublicFooter } from "@/components/site/public-footer";
 import { SeenBadges } from "@/components/site/seen-badges";
 import { MAIN_CONTENT_ID, SkipLink } from "@/components/site/skip-link";
 import { SkulletShell } from "@/components/site/skullet-shell";
 import { PageBackgroundLayer } from "@/components/tf2/backdrop/page-background";
 import { apiGetPublicOrNull } from "@/lib/api";
+import { NAV_COOKIE, parseNav } from "@/lib/nav-layout";
 
 /** Public site alerts for the first HTML (no post-hydration layout shift). */
 async function loadAlerts(): Promise<SiteAlerts | null> {
@@ -56,36 +59,39 @@ export default async function SiteLayout({
 }: {
 	children: ReactNode;
 }) {
-	const alerts = await loadAlerts();
+	const [alerts, cookieStore] = await Promise.all([loadAlerts(), cookies()]);
+	const savedNav = parseNav(cookieStore.get(NAV_COOKIE)?.value);
 	return (
 		<SkulletShell>
-			<SidebarProvider className="[--page-top:1.5rem] [--rail-pad:1rem] [--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] md:[--page-top:2.5rem] md:[--shell-chrome:0rem] min-[1700px]:[--rail-pad:2.5rem]">
-				<SkipLink />
-				<PageBackgroundLayer />
-				<AppSidebar />
-				<div
-					className="group/shell relative flex min-w-0 flex-1 flex-col pt-[env(safe-area-inset-top)] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0 md:pl-[calc(var(--rail-pad)+4rem)] xl:pr-[calc(var(--rail-pad)+4rem)] has-data-shell-wide:xl:pr-0"
-					data-shell=""
-				>
-					<div className="shell-column mx-auto flex w-full max-w-6xl flex-1 flex-col has-data-shell-wide:max-w-none">
-						<SiteAlertFloat initial={alerts} />
-						<main
-							className="flex-1 pt-(--page-top) outline-none has-data-page-flush:pt-0"
-							id={MAIN_CONTENT_ID}
-							tabIndex={-1}
-						>
-							{children}
-						</main>
-						<PublicFooter />
+			<NavLayoutProvider saved={savedNav}>
+				<SidebarProvider className="[--page-top:1.5rem] [--rail-pad:1rem] [--shell-chrome:calc(5rem+env(safe-area-inset-top)+env(safe-area-inset-bottom))] md:[--page-top:2.5rem] md:[--shell-chrome:0rem] min-[1700px]:[--rail-pad:2.5rem]">
+					<SkipLink />
+					<PageBackgroundLayer />
+					<AppSidebar />
+					<div
+						className="group/shell relative flex min-w-0 flex-1 flex-col pt-[env(safe-area-inset-top)] pb-[calc(5rem+env(safe-area-inset-bottom))] md:pt-0 md:pb-0 md:pl-[calc(var(--rail-pad)+4rem)] xl:pr-[calc(var(--rail-pad)+4rem)] has-data-shell-wide:xl:pr-0"
+						data-shell=""
+					>
+						<div className="shell-column mx-auto flex w-full max-w-6xl flex-1 flex-col has-data-shell-wide:max-w-none">
+							<SiteAlertFloat initial={alerts} />
+							<main
+								className="flex-1 pt-(--page-top) outline-none has-data-page-flush:pt-0"
+								id={MAIN_CONTENT_ID}
+								tabIndex={-1}
+							>
+								{children}
+							</main>
+							<PublicFooter />
+						</div>
+						<PresenceHeartbeat />
+						<NotifyLayer />
+						<LookSync />
+						<SeenBadges />
+						<SeasonalLayer />
 					</div>
-					<PresenceHeartbeat />
-					<NotifyLayer />
-					<LookSync />
-					<SeenBadges />
-					<SeasonalLayer />
-				</div>
-				<BottomTabs />
-			</SidebarProvider>
+					<BottomTabs />
+				</SidebarProvider>
+			</NavLayoutProvider>
 		</SkulletShell>
 	);
 }

@@ -47,6 +47,7 @@ import type { Me } from "@/lib/types";
 import {
 	AccountSections,
 	AccountSubmenus,
+	CustomiseRow,
 	MENU_ROW,
 	MENU_TILE,
 } from "./account-links";
@@ -258,6 +259,7 @@ function AccountDropdown({
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator className={GAP} />
 				<DropdownMenuGroup>
+					<CustomiseRow />
 					<ThemeSubmenu rowClassName={MENU_ROW} tileClassName={MENU_TILE} />
 					<DropdownMenuSub>
 						<DropdownMenuSubTrigger className={MENU_ROW}>

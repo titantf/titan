@@ -75,6 +75,7 @@ import {
 	ShirtIcon,
 	ShoppingBagIcon,
 	ShoppingCartIcon,
+	SlidersHorizontalIcon,
 	SmileIcon,
 	SproutIcon,
 	StoreIcon,
@@ -99,6 +100,7 @@ import { DOCS_URL } from "@/components/core/docs-link";
 import { isNavVisible, type NavLink } from "@/config/nav";
 import { accountMenus } from "@/config/site-links";
 import { useFlags } from "@/hooks/use-flags";
+import { openCustomise } from "@/hooks/use-nav-layout";
 import { openNavHref } from "@/lib/open-nav-href";
 
 import { LogoMark } from "./logo";
@@ -193,6 +195,18 @@ const LINK_ICONS: Record<string, LucideIcon> = {
 	"/worldmap": GlobeIcon,
 	[DOCS_URL]: BookOpenIcon,
 };
+
+/** Desktop: the menu row that turns the rail into its Customise mode. */
+export function CustomiseRow() {
+	return (
+		<DropdownMenuItem className={MENU_ROW} onClick={() => openCustomise()}>
+			<span className={MENU_TILE}>
+				<SlidersHorizontalIcon aria-hidden="true" />
+			</span>
+			Customise sidebar
+		</DropdownMenuItem>
+	);
+}
 
 /** The menus this viewer gets, each with only the links they may open. */
 export function useAccountMenus(viewer: Viewer, only?: readonly MenuId[]) {
@@ -408,6 +422,7 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 			>
 				<AccountSubmenus viewer={null} />
 				<DropdownMenuSeparator className="mx-2 my-1 bg-transparent" />
+				<CustomiseRow />
 				<ThemeSubmenu rowClassName={MENU_ROW} tileClassName={MENU_TILE} />
 			</DropdownMenuContent>
 		</DropdownMenu>
