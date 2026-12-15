@@ -22,10 +22,9 @@ Rules:
   - A download lands in a temp file, is checked (HTTP length, MD5 against the ETag when the ETag is a
     plain MD5, the bzip2 CRCs, the BSP header and lump bounds) and only then renamed into maps/, so a
     half file never loads.
-  - Navigation mesh: a map in maps/ without <map>.nav gets the FastDL's <map>.nav.bz2 too (checked:
-    NAV magic and header), because without it MvM robots never spawn ("No Nav Mesh") and bots stand
-    still. A map whose nav is not on FastDL is asked again only after NAV_RETRY seconds. A nav this
-    tool downloaded counts toward the cap and is deleted with its map; a nav put by hand is kept.
+  - A map in maps/ without <map>.nav gets FastDL's <map>.nav.bz2 too (NAV header checked): without it
+    MvM robots never spawn ("No Nav Mesh"). A nav FastDL lacks is asked again after NAV_RETRY s. A nav
+    this tool downloaded counts toward the cap and goes with its map; a nav put by hand is kept.
   - Cap: managed maps stay under CAP_GB, and the disk keeps MIN_FREE_PCT % free after a download.
     When the room cannot be made, the fetch is refused ("no_space"), nothing is deleted for nothing.
 
@@ -33,6 +32,7 @@ Config: /etc/titan/server.env (KEY=VALUE, written by setup.sh), environment over
 Stdlib only (python3 on Ubuntu 22.04+).
 """
 import bz2
+import contextlib
 import hashlib
 import http.server
 import json
@@ -144,19 +144,20 @@ def nav_path(name):
     return os.path.join(MAPS, name + ".nav")
 
 
-def own_nav(st, name):
-    """True when <name>.nav was downloaded by this tool (so it is counted and deleted with the map)."""
-    return st["navs"].get(name, {}).get("status") == "fetched"
+def map_files(st, name):
+    """A managed map's files: its BSP plus the nav this tool downloaded for it (counted, deleted with it)."""
+    own_nav = st["navs"].get(name, {}).get("status") == "fetched"
+    return [bsp_path(name)] + ([nav_path(name)] if own_nav else [])
 
 
 def map_bytes(st, name):
-    """Disk use of a managed map: its BSP plus the nav this tool downloaded for it."""
-    total = 0
-    paths = [bsp_path(name)] + ([nav_path(name)] if own_nav(st, name) else [])
-    for p in paths:
-        if os.path.exists(p):
-            total += os.path.getsize(p)
-    return total
+    return sum(os.path.getsize(p) for p in map_files(st, name) if os.path.exists(p))
+
+
+def discard(*paths):
+    for p in filter(None, paths):
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(p)
 
 
 def managed_bytes(st):
@@ -191,18 +192,13 @@ def nav_bsp_size(path):
     """Check a Source navigation mesh header. Return (error, BSP size the nav was built for or None)."""
     with open(path, "rb") as f:
         head = f.read(16)
-    if len(head) < 8:
-        return "not a NAV file", None
-    magic, version = struct.unpack_from("<II", head, 0)
+    magic, version = struct.unpack_from("<II", head) if len(head) >= 8 else (0, 0)
     if magic != NAV_MAGIC:
         return "not a NAV file", None
     if not 1 <= version <= 32:
         return f"unknown NAV version {version}", None
-    # version >= 10 stores a sub-version, version >= 4 the size of the BSP the mesh was built on
-    at = 8 + (4 if version >= 10 else 0)
-    if version >= 4 and len(head) >= at + 4:
-        return None, struct.unpack_from("<I", head, at)[0]
-    return None, None
+    at = 12 if version >= 10 else 8  # version >= 10 adds a sub-version, >= 4 stores the BSP size
+    return None, (struct.unpack_from("<I", head, at)[0] if version >= 4 and len(head) >= at + 4 else None)
 
 
 def disk_ok_after(extra):
@@ -223,12 +219,7 @@ def protected(st):
 def remove_map(st, name):
     """Delete a managed map and the nav this tool downloaded for it. Return the bytes freed."""
     size = map_bytes(st, name)
-    paths = [bsp_path(name)] + ([nav_path(name)] if own_nav(st, name) else [])
-    for p in paths:
-        try:
-            os.remove(p)
-        except FileNotFoundError:
-            pass
+    discard(*map_files(st, name))
     st["maps"].pop(name, None)
     st["navs"].pop(name, None)
     return size
@@ -265,10 +256,8 @@ def evict():
 # ---------------------------------------------------------------- fetch
 def download(url, max_bz2, max_out, suffix):
     """GET a bzip2 file from FastDL, check it and decompress it into a temp file in maps/.
-
-    Return (status, detail, path, size, sha256). status "ok" leaves the decompressed file at path
-    for the caller to check and rename; any other status (not_found | too_big | no_space | bad_file |
-    error) leaves nothing behind."""
+    Return (status, detail, path, size, sha256). "ok" leaves the file at path for the caller to check
+    and rename; not_found | too_big | no_space | bad_file | error leave nothing behind."""
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     bz_tmp = out_tmp = None
     try:
@@ -337,12 +326,7 @@ def download(url, max_bz2, max_out, suffix):
     except (OSError, urllib.error.URLError) as e:
         return "error", str(e)[:200], None, 0, ""
     finally:
-        for p in (bz_tmp, out_tmp):
-            if p:
-                try:
-                    os.remove(p)
-                except FileNotFoundError:
-                    pass
+        discard(bz_tmp, out_tmp)
 
 
 def ensure_nav(name):
@@ -356,8 +340,7 @@ def ensure_nav(name):
         rec = load_state()["navs"].get(name, {})
     if rec.get("status") not in (None, "fetched") and time.time() - rec.get("at", 0) < NAV_RETRY:
         return "skipped"  # FastDL had none (or it was bad) a short while ago
-    url = FASTDL + urllib.parse.quote(name) + ".nav.bz2"
-    status, detail, tmp, size, _sha = download(url, MAX_NAV, MAX_NAV, ".nav")
+    status, detail, tmp, size, _sha = download(FASTDL + urllib.parse.quote(name) + ".nav.bz2", MAX_NAV, MAX_NAV, ".nav")
     try:
         if status == "ok":
             bad, built_for = nav_bsp_size(tmp)
@@ -373,18 +356,12 @@ def ensure_nav(name):
                 tmp = None
                 status = "fetched"
                 bsp = os.path.getsize(bsp_path(name)) if os.path.exists(bsp_path(name)) else 0
-                if built_for and bsp and built_for != bsp:
+                if built_for and bsp and built_for != bsp:  # the engine warns and loads it anyway
                     detail = f"built for a {built_for} byte BSP, this one has {bsp}"
-            st["navs"][name] = {"status": status, "at": int(time.time())}
-            if status == "fetched":
-                st["navs"][name]["bytes"] = size
+            st["navs"][name] = {"status": status, "at": int(time.time()), "bytes": size if status == "fetched" else 0}
             save_state(st)
     finally:
-        if tmp:
-            try:
-                os.remove(tmp)
-            except FileNotFoundError:
-                pass
+        discard(tmp)
     log(f"nav {name}: {status} {detail}".rstrip())
     return status
 
@@ -398,8 +375,8 @@ def fetch(name):
         if os.path.exists(bsp_path(name)):
             ensure_nav(name)
             return "present", ""
-        url = FASTDL + urllib.parse.quote(name) + ".bsp.bz2"
-        status, detail, bsp_tmp, size, sha = download(url, MAX_BZ2, min(MAX_BSP, CAP), ".bsp")
+        url, cap = FASTDL + urllib.parse.quote(name) + ".bsp.bz2", min(MAX_BSP, CAP)
+        status, detail, bsp_tmp, size, sha = download(url, MAX_BZ2, cap, ".bsp")
         if status != "ok":
             return status, detail
         try:
@@ -420,11 +397,7 @@ def fetch(name):
                 save_state(st)
             log(f"fetched {name}: {size} bytes, sha256 {sha[:16]}")
         finally:
-            if bsp_tmp:
-                try:
-                    os.remove(bsp_tmp)
-                except FileNotFoundError:
-                    pass
+            discard(bsp_tmp)
         ensure_nav(name)
         return "fetched", str(size)
 
