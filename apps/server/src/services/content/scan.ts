@@ -67,6 +67,10 @@ export interface ScanOptions {
 	concurrency?: number;
 	/** Sub-directories of `root` to include (e.g. `materials`, `models`). */
 	dirs: readonly string[];
+	/** Skip manifest paths matching this pattern. */
+	exclude?: RegExp;
+	/** Include only manifest paths matching this pattern. */
+	include?: RegExp;
 	root: string;
 }
 
@@ -97,6 +101,24 @@ export function parseConcurrency(raw: string | undefined): number {
 	return value;
 }
 
+/** CLI `--include` / `--exclude`: compile a regex pattern, or undefined when omitted. */
+export function parseFilterPattern(
+	raw: string | undefined,
+	flag: string
+): RegExp | undefined {
+	if (raw === undefined) {
+		return undefined;
+	}
+	try {
+		return new RegExp(raw, "iu");
+	} catch (error) {
+		const detail = error instanceof Error ? error.message : String(error);
+		throw new Error(`Invalid ${flag} pattern "${raw}": ${detail}`, {
+			cause: error,
+		});
+	}
+}
+
 /** Hashing parallelism: an integer in 1..32 (anything else → default). */
 export function normalizeConcurrency(value: number | undefined): number {
 	if (value === undefined || !Number.isInteger(value)) {
@@ -116,6 +138,12 @@ export async function scanContent(options: ScanOptions): Promise<ScanResult> {
 			const path = toManifestPath(
 				relative(options.root, entry.path).split(sep).join("/")
 			);
+			if (options.include && !options.include.test(path)) {
+				continue;
+			}
+			if (options.exclude?.test(path)) {
+				continue;
+			}
 			if (entry.kind === "symlink") {
 				symlinks.push(path);
 			} else if (isSafeContentPath(path)) {

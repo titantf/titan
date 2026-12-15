@@ -29,6 +29,7 @@ import {
 import {
 	normalizeConcurrency,
 	parseConcurrency,
+	parseFilterPattern,
 	scanContent,
 	sha256File,
 } from "./scan";
@@ -309,6 +310,41 @@ describe("scanContent", () => {
 			}
 		}
 	);
+
+	test("include and exclude filters split Machine Attacks maps cleanly", async () => {
+		const mapsRoot = await mkdtemp(join(tmpdir(), "titan-ma-split-"));
+		try {
+			await mkdir(join(mapsRoot, "maps"), { recursive: true });
+			await writeFile(join(mapsRoot, "maps/mvm_ma_ep1_3_v3.bsp"), "ep1");
+			await writeFile(join(mapsRoot, "maps/mvm_ma_ep16b_3_v4.bsp"), "ep16b");
+			await writeFile(join(mapsRoot, "maps/mvm_decoy.bsp"), "decoy");
+
+			const maOnly = await scanContent({
+				baseUrl: "https://cdn.example.com/tf",
+				dirs: ["maps"],
+				include: parseFilterPattern("^maps/mvm_ma_", "--include"),
+				root: mapsRoot,
+			});
+			expect(maOnly.files.map((f) => f.path)).toEqual([
+				"maps/mvm_ma_ep16b_3_v4.bsp",
+				"maps/mvm_ma_ep1_3_v3.bsp",
+			]);
+
+			const otherMvm = await scanContent({
+				baseUrl: "https://cdn.example.com/tf",
+				dirs: ["maps"],
+				exclude: parseFilterPattern("^maps/mvm_ma_", "--exclude"),
+				root: mapsRoot,
+			});
+			expect(otherMvm.files.map((f) => f.path)).toEqual(["maps/mvm_decoy.bsp"]);
+			expect(parseFilterPattern(undefined, "--include")).toBeUndefined();
+			expect(() => parseFilterPattern("[unclosed", "--include")).toThrow(
+				"--include"
+			);
+		} finally {
+			await rm(mapsRoot, { force: true, recursive: true });
+		}
+	});
 
 	test("concurrency is validated, never NaN", () => {
 		expect(normalizeConcurrency(Number.NaN)).toBe(8);

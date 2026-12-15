@@ -11,6 +11,8 @@
 //   --base-url <url>    CDN / FastDL base (default: $CONTENT_CDN_URL)
 //   --out <file>        also write the manifests as JSON
 //   --dry-run           don't touch the database (prints a summary)
+//   --include <regex>   only include manifest paths matching this regex
+//   --exclude <regex>   skip manifest paths matching this regex
 //   --concurrency <n>   hashing parallelism, 1-32 (default 8)
 //   --allow-empty       a pack with no files is unpublished instead of
 //                       failing the run
@@ -31,7 +33,11 @@ import {
 	isAllowedContentUrl,
 	totalSize,
 } from "../src/services/content/manifest";
-import { parseConcurrency, scanContent } from "../src/services/content/scan";
+import {
+	parseConcurrency,
+	parseFilterPattern,
+	scanContent,
+} from "../src/services/content/scan";
 import { publishPack, unpublishPack } from "../src/services/content/store";
 
 const DEFAULT_ROOT = resolve(import.meta.dir, "../../../game/tf");
@@ -43,6 +49,12 @@ const DEFAULT_PACKS = [
 const DESCRIPTIONS: Record<string, string> = {
 	core: "Materials, models and sounds used on every Titan server.",
 	maps: "Custom maps played on Titan servers.",
+	"maps-ma":
+		"Machine Attacks campaign maps (Episodes 1–16b) for Mann vs Machine.",
+	"maps-mvm":
+		"Custom Mann vs Machine maps from Titan's map library (excluding Machine Attacks).",
+	"mode-mvm":
+		"Icons, robot models, materials and sounds for Titan's custom Mann vs Machine missions.",
 };
 const PACK_SPEC_RE =
 	/^(?<key>[a-z0-9][a-z0-9-]*)(?::(?<name>[^=]+))?=(?<dirs>.+)$/u;
@@ -87,6 +99,8 @@ interface RunOptions {
 	baseUrl: string;
 	concurrency: number;
 	dryRun: boolean;
+	exclude?: RegExp;
+	include?: RegExp;
 	root: string;
 }
 
@@ -103,6 +117,8 @@ async function scanPack(spec: PackSpec, options: RunOptions) {
 		baseUrl: options.baseUrl,
 		concurrency: options.concurrency,
 		dirs: spec.dirs,
+		exclude: options.exclude,
+		include: options.include,
 		root: options.root,
 	});
 	for (const path of skipped) {
@@ -175,6 +191,8 @@ async function main() {
 			"base-url": { type: "string" },
 			concurrency: { type: "string" },
 			"dry-run": { default: false, type: "boolean" },
+			exclude: { type: "string" },
+			include: { type: "string" },
 			out: { type: "string" },
 			pack: { multiple: true, type: "string" },
 			root: { type: "string" },
@@ -197,6 +215,8 @@ async function main() {
 		baseUrl,
 		concurrency: parseConcurrency(values.concurrency),
 		dryRun: values["dry-run"],
+		exclude: parseFilterPattern(values.exclude, "--exclude"),
+		include: parseFilterPattern(values.include, "--include"),
 		root: resolve(values.root ?? DEFAULT_ROOT),
 	};
 	const specs = (values.pack?.length ? values.pack : DEFAULT_PACKS).map(
