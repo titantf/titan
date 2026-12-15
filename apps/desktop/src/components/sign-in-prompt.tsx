@@ -1,8 +1,16 @@
 import { Button } from "@hype/ui/components/button";
-import { ExternalLinkIcon, LogInIcon } from "lucide-react";
+import { cn } from "cn";
+import {
+	BellIcon,
+	CoinsIcon,
+	ExternalLinkIcon,
+	LogInIcon,
+	MessagesSquareIcon,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { TILE, tileStyle } from "../lib/notification-categories";
 import { useCommand, useEvent } from "../lib/queries";
 import { call } from "../lib/tauri";
 import { TitanMark } from "./logo";
@@ -10,10 +18,30 @@ import { TitanMark } from "./logo";
 /** Matches the app's own limit on a sign-in started in the browser. */
 const SIGN_IN_TIMEOUT_MS = 10 * 60 * 1000;
 
+/** What an account adds to the launcher, in the tile colours of the bell. */
+const ADDS = [
+	{
+		hue: 262,
+		icon: MessagesSquareIcon,
+		text: "Chat with players on every Titan server",
+	},
+	{
+		hue: 222,
+		icon: BellIcon,
+		text: "Your titan.tf notifications, as they arrive",
+	},
+	{
+		hue: 88,
+		icon: CoinsIcon,
+		text: "Your level, credits, gems and lucky coins",
+	},
+] as const;
+
 /**
- * Signed-out state, one centred card: sign in with titan in the system
- * browser (PKCE, deep link back). While the browser is open it waits, with a
- * way to reopen the page or give up.
+ * Signed-out state, one centred card under the brand block of the Content
+ * page: sign in with titan in the system browser (PKCE, deep link back).
+ * While the browser is open it waits, with a way to reopen the page or give
+ * up.
  */
 export function SignInPrompt() {
 	const [waiting, setWaiting] = useState(false);
@@ -45,18 +73,24 @@ export function SignInPrompt() {
 	useEvent("auth://changed", stopWaiting);
 
 	return (
-		<div className="bg-card w-full max-w-[400px] space-y-5 rounded-2xl p-8 text-center">
-			<TitanMark className="mx-auto h-14" small />
+		<div className="w-full max-w-[440px] overflow-hidden rounded-3xl bg-card">
+			<div className="ln-hero px-7 pt-6 pb-7">
+				<TitanMark className="ln-hero-mark" />
+				<p className="font-semibold text-xs uppercase tracking-[0.14em]">
+					{waiting ? "Waiting for titan.tf" : "Titan account"}
+				</p>
+				<h2 className="mt-3 max-w-[16rem] font-display font-extrabold text-[2.25rem] uppercase leading-[0.95] tracking-tight">
+					{waiting ? "Finish in your browser" : "Sign in to titan"}
+				</h2>
+			</div>
 			{waiting ? (
-				<>
-					<div>
-						<h2 className="text-lg font-semibold">Finish in your browser</h2>
-						<p className="text-muted-foreground mt-1 text-sm">
-							Sign in on titan.tf. This window picks it up when you're done.
-						</p>
-					</div>
-					<div className="flex justify-center gap-2">
+				<div className="space-y-5 p-7">
+					<p className="text-[15px] leading-snug">
+						Sign in on titan.tf. This window picks it up when you're done.
+					</p>
+					<div className="flex gap-2">
 						<Button
+							className="h-11 flex-1 rounded-full"
 							disabled={signIn.isPending}
 							onClick={() => signIn.mutate(undefined)}
 							variant="secondary"
@@ -64,28 +98,46 @@ export function SignInPrompt() {
 							<ExternalLinkIcon data-icon="inline-start" />
 							Open browser again
 						</Button>
-						<Button onClick={cancel} variant="ghost">
+						<Button
+							className="h-11 rounded-full px-5"
+							onClick={cancel}
+							variant="ghost"
+						>
 							Cancel
 						</Button>
 					</div>
-				</>
+				</div>
 			) : (
-				<>
-					<div>
-						<h2 className="text-lg font-semibold">Sign in to titan</h2>
-						<p className="text-muted-foreground mt-1 text-sm">
-							You finish in your browser and come straight back.
-						</p>
-					</div>
+				<div className="space-y-5 p-7">
+					<ul className="space-y-2.5">
+						{ADDS.map((add) => (
+							<li
+								className="flex items-center gap-3 font-medium text-sm"
+								key={add.text}
+							>
+								<span
+									aria-hidden="true"
+									className={cn(TILE, "size-9 rounded-xl [&_svg]:size-4")}
+									style={tileStyle(add.hue)}
+								>
+									<add.icon />
+								</span>
+								{add.text}
+							</li>
+						))}
+					</ul>
 					<Button
-						className="bg-brand text-brand-foreground hover:bg-brand/90 h-10 rounded-full px-5"
+						className="h-11 w-full rounded-full bg-brand font-semibold text-brand-foreground hover:bg-brand/90"
 						disabled={signIn.isPending}
 						onClick={start}
 					>
 						<LogInIcon data-icon="inline-start" />
 						Sign in with titan
 					</Button>
-				</>
+					<p className="text-center text-muted-foreground text-xs">
+						You finish in your browser and come straight back.
+					</p>
+				</div>
 			)}
 		</div>
 	);

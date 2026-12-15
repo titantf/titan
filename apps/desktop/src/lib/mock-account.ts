@@ -2,7 +2,7 @@
 // window_chrome}.rs), split out of mock.ts. Scenarios: `notifications-error`,
 // `chat-error`, `chat-offline`, `chat-send-fails`, `chat-empty`,
 // `chat-no-channels`, `emotes-error`, `caption-custom` (the UI draws the
-// window caption).
+// window caption), `big-balances`.
 import type { ChatAuthor, ChatMessage } from "@hype/contracts/chat";
 import type { SessionItem } from "@hype/contracts/core";
 
@@ -33,6 +33,14 @@ type AccountCommands = {
 		args: Commands[K]["args"]
 	) => Commands[K]["result"] | Promise<Commands[K]["result"]>;
 };
+
+/** `big-balances`: amounts past 10,000, which the site shows short. */
+export const mockBalances = (
+	scenarios: ReadonlySet<string>
+): Record<string, number> =>
+	scenarios.has("big-balances")
+		? { credits: 123_456_789, gems: 48_250, luckycoins: 12_904, tokens: 3 }
+		: { credits: 125_050, gems: 340, luckycoins: 12, tokens: 3 };
 
 const MINUTE = 60_000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
@@ -200,7 +208,7 @@ export function createAccountMock(
 
 	let notifications: NotificationItem[] = [
 		{
-			category: "economy",
+			category: "items",
 			createdAt: ago(10 * MINUTE),
 			href: "/wallet",
 			id: oid(901),
@@ -209,7 +217,7 @@ export function createAccountMock(
 			title: "Giveaway won",
 		},
 		{
-			category: "social",
+			category: "activity",
 			createdAt: ago(120 * MINUTE),
 			href: "/forum",
 			id: oid(902),
@@ -218,7 +226,7 @@ export function createAccountMock(
 			title: "New like",
 		},
 		{
-			category: "servers",
+			category: "system",
 			createdAt: ago(1440 * MINUTE),
 			href: null,
 			id: oid(903),

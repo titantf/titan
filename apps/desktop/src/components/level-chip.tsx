@@ -221,13 +221,18 @@ function Medal({
 	);
 }
 
-/** A small career badge with the level beside it, for chat rows. */
+/**
+ * A small career badge with the level beside it, for chat rows. `long` adds
+ * the word and the rank for the account: "Level 42 · Freelance I".
+ */
 export function LevelChip({
 	className,
 	level,
+	long = false,
 }: {
 	className?: string;
 	level: number;
+	long?: boolean;
 }) {
 	const id = `lc${useId().replace(/[^a-zA-Z0-9]/gu, "")}`;
 	const n = Number.isFinite(level) ? Math.max(1, Math.floor(level)) : 1;
@@ -236,7 +241,7 @@ export function LevelChip({
 	return (
 		<span
 			className={cn(
-				"text-muted-foreground inline-flex items-center gap-1 text-xs leading-none font-semibold tabular-nums",
+				"inline-flex items-center gap-1 font-semibold text-muted-foreground text-xs tabular-nums leading-none",
 				className
 			)}
 		>
@@ -256,7 +261,9 @@ export function LevelChip({
 					<Shield id={id} rank={rank} />
 				)}
 			</svg>
-			<span aria-hidden="true">{fullNumber(n)}</span>
+			<span aria-hidden="true">
+				{long ? `Level ${fullNumber(n)} · ${rankName(rank)}` : fullNumber(n)}
+			</span>
 		</span>
 	);
 }

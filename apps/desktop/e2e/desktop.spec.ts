@@ -297,11 +297,38 @@ test.describe("account", () => {
 		await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 	});
 
-	test("signed in: unread notifications are listed", async ({ page }) => {
+	test("signed in: the bell lists unread notifications", async ({ page }) => {
 		await open(page, "account", ["signed-in", "no-auto-update"]);
+		await page.getByRole("button", { name: "Notifications, 3 unread" }).click();
 		await expect(page.getByText("Giveaway won")).toBeVisible({
 			timeout: 15_000,
 		});
+		expect(await seriousViolations(page)).toEqual([]);
+		// Unread or All: once read, a notification is under All only.
+		await page.getByRole("button", { name: /Giveaway won/u }).click();
+		await page.getByRole("button", { name: "Notifications, 2 unread" }).click();
+		await expect(page.getByText("Giveaway won")).toHaveCount(0);
+		await page.getByRole("button", { exact: true, name: "All" }).click();
+		await expect(page.getByText("Giveaway won")).toBeVisible();
+	});
+
+	test("balances are short from 10,000 up, exact on hover", async ({
+		page,
+	}) => {
+		await open(page, "account", [
+			"signed-in",
+			"big-balances",
+			"no-auto-update",
+		]);
+		const credits = page.getByText("$1.2M", { exact: true });
+		await expect(credits).toBeVisible({ timeout: 15_000 });
+		await expect(page.getByText("48.2K", { exact: true })).toBeVisible();
+		await expect(page.getByText("12.9K", { exact: true })).toBeVisible();
+		await credits.hover();
+		await expect(
+			page.getByText("Credits: $1,234,567.89", { exact: true })
+		).toBeVisible();
+		expect(await seriousViolations(page)).toEqual([]);
 	});
 
 	test("notifications that fail to load show an error, not an empty list", async ({
@@ -312,6 +339,7 @@ test.describe("account", () => {
 			"notifications-error",
 			"no-auto-update",
 		]);
+		await page.getByRole("button", { name: /^Notifications/u }).click();
 		await expect(page.getByRole("alert")).toContainText(
 			"Couldn't load notifications",
 			{ timeout: 15_000 }

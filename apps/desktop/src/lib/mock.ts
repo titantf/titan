@@ -2,7 +2,7 @@
 // Keeps state in memory and simulates progress events so every screen can be
 // exercised and screenshotted with `vite dev`.
 
-import { createAccountMock } from "./mock-account";
+import { createAccountMock, mockBalances } from "./mock-account";
 import { createFavoritesMock } from "./mock-favorites";
 import { createLegacyMock } from "./mock-legacy";
 import { createUpdaterMock } from "./mock-updates";
@@ -239,9 +239,7 @@ let custom: CustomEntry[] = [
 ];
 let account: Account | null = null;
 const mockAccount: Account = {
-	balances: scenarios.has("big-balances")
-		? { credits: 97_668_600_000, gems: 130_375, luckycoins: 0, tokens: 0 }
-		: { credits: 125_050, gems: 340, luckycoins: 12, tokens: 3 },
+	balances: mockBalances(scenarios),
 	level: 42,
 	plus: true,
 	unreadNotifications: 3,

@@ -1,16 +1,16 @@
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
-import {
-	Avatar,
-	AvatarFallback,
-	AvatarImage,
-} from "@hype/ui/components/avatar";
-import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { LogOutIcon, RefreshCwIcon, WifiOffIcon } from "lucide-react";
+import {
+	ExternalLinkIcon,
+	LogOutIcon,
+	RefreshCwIcon,
+	WifiOffIcon,
+} from "lucide-react";
 
-import { AccountNotifications } from "../components/account-notifications";
 import { AccountSessions } from "../components/account-sessions";
+import { AuthorAvatar } from "../components/chat-author";
+import { LevelChip } from "../components/level-chip";
 import { PageBody, PageHeader, Stat } from "../components/page";
 import { SignInPrompt } from "../components/sign-in-prompt";
 import {
@@ -19,13 +19,19 @@ import {
 	formatNumber,
 	formatNumberFull,
 } from "../lib/format";
-import { shownImage } from "../lib/images";
 import { keys, useAccount, useCommand } from "../lib/queries";
 import { errorMessage } from "../lib/tauri";
+
+const ROLE_LABEL: Record<string, string> = {
+	admin: "Admin",
+	mod: "Mod",
+	root: "Chief Admin",
+};
 
 export function AccountPage() {
 	const account = useAccount();
 	const signOut = useCommand("sign_out", [keys.account]);
+	const openSite = useCommand("open_site");
 	const me = account.data;
 
 	if (account.isPending) {
@@ -33,7 +39,7 @@ export function AccountPage() {
 			<>
 				<PageHeader title="Account" />
 				<PageBody>
-					<Skeleton className="h-40" />
+					<Skeleton className="h-40 rounded-3xl" />
 				</PageBody>
 			</>
 		);
@@ -54,7 +60,7 @@ export function AccountPage() {
 							<span className="block">
 								Your session is kept. Retry once Titan is reachable again.
 							</span>
-							<span className="mt-1 block font-mono text-xs">
+							<span className="mt-1 block text-xs">
 								{errorMessage(account.error)}
 							</span>
 						</AlertDescription>
@@ -96,7 +102,9 @@ export function AccountPage() {
 	}
 
 	const { balances } = me;
-	const avatar = shownImage(me.user.image);
+	const { steamId } = me.user;
+	const role =
+		me.user.role === "user" ? null : (ROLE_LABEL[me.user.role] ?? me.user.role);
 	return (
 		<>
 			<PageHeader
@@ -108,57 +116,71 @@ export function AccountPage() {
 				}
 				title="Account"
 			/>
-			<PageBody className="space-y-6">
-				<div className="flex items-center gap-4">
-					<Avatar className="size-14">
-						{avatar ? (
-							<AvatarImage alt="" referrerPolicy="no-referrer" src={avatar} />
-						) : null}
-						<AvatarFallback>
-							{me.user.name.slice(0, 2).toUpperCase()}
-						</AvatarFallback>
-					</Avatar>
-					<div>
-						<div className="flex items-center gap-2">
-							<h2 className="text-lg font-semibold">{me.user.name}</h2>
-							<Badge variant="outline">Level {me.level}</Badge>
-							{me.plus ? <Badge>Titan+</Badge> : null}
-							{me.user.role === "user" ? null : (
-								<Badge variant="outline">{me.user.role}</Badge>
-							)}
+			<PageBody className="space-y-4">
+				<section className="flex items-center gap-4 rounded-3xl bg-card p-5">
+					<AuthorAvatar
+						author={{ avatar: me.user.image ?? "", name: me.user.name }}
+						className="size-16"
+					/>
+					<div className="min-w-0 flex-1">
+						<div className="flex min-w-0 items-center gap-2">
+							<h2 className="truncate font-display font-extrabold text-2xl leading-tight tracking-tight">
+								{me.user.name}
+							</h2>
+							{me.plus ? (
+								<span className="shrink-0 rounded-full bg-brand/15 px-2 py-0.5 font-semibold text-brand-text text-xs">
+									Titan+
+								</span>
+							) : null}
+							{role ? (
+								<span className="shrink-0 rounded-full bg-foreground px-2 py-0.5 font-semibold text-background text-xs">
+									{role}
+								</span>
+							) : null}
 						</div>
-						<p className="selectable text-muted-foreground font-mono text-xs">
-							{me.user.steamId}
-						</p>
+						<div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
+							<LevelChip level={me.level} long />
+							{steamId ? (
+								<span className="selectable tabular-nums">
+									Steam ID {steamId}
+								</span>
+							) : null}
+						</div>
 					</div>
-				</div>
+					{steamId ? (
+						<Button
+							className="shrink-0 rounded-full"
+							onClick={() => openSite.mutate({ path: `/u/${steamId}` })}
+							variant="secondary"
+						>
+							<ExternalLinkIcon data-icon="inline-start" />
+							Profile on titan.tf
+						</Button>
+					) : null}
+				</section>
 				<div className="grid grid-cols-4 gap-3">
 					<Stat
-						exact={formatCreditsFull(balances.credits ?? 0)}
+						full={formatCreditsFull(balances.credits ?? 0)}
 						label="Credits"
 						value={formatCredits(balances.credits ?? 0)}
 					/>
 					<Stat
-						exact={formatNumberFull(balances.gems ?? 0)}
+						full={formatNumberFull(balances.gems ?? 0)}
 						label="Gems"
 						value={formatNumber(balances.gems ?? 0)}
 					/>
 					<Stat
-						exact={formatNumberFull(balances.luckycoins ?? 0)}
+						full={formatNumberFull(balances.luckycoins ?? 0)}
 						label="Lucky coins"
 						value={formatNumber(balances.luckycoins ?? 0)}
 					/>
 					<Stat
-						exact={formatNumberFull(balances.tokens ?? 0)}
+						full={formatNumberFull(balances.tokens ?? 0)}
 						label="Tokens"
 						value={formatNumber(balances.tokens ?? 0)}
 					/>
 				</div>
-				{/* Side by side once the page is wide enough for both lists. */}
-				<div className="grid items-start gap-6 @6xl:grid-cols-2">
-					<AccountNotifications unread={me.unreadNotifications} />
-					<AccountSessions />
-				</div>
+				<AccountSessions />
 			</PageBody>
 		</>
 	);

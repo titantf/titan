@@ -18,11 +18,11 @@ export function PageHeader({
 	return (
 		<header className="ln-header flex items-end justify-between gap-4 px-8 pt-8 pb-5">
 			<div className="min-w-0">
-				<h1 className="font-display text-[2rem] leading-none font-extrabold tracking-tight uppercase">
+				<h1 className="font-display font-extrabold text-[2rem] uppercase leading-none tracking-tight">
 					{title}
 				</h1>
 				{description ? (
-					<p className="text-muted-foreground mt-2 truncate text-sm">
+					<p className="mt-2 truncate text-muted-foreground text-sm">
 						{description}
 					</p>
 				) : null}
@@ -59,43 +59,63 @@ export function PageBody({
 	);
 }
 
-/** A big figure over a small capital label, as on the website's front page. */
+const STAT_FIGURE =
+	"ln-figure truncate whitespace-nowrap font-display font-extrabold text-[1.625rem] max-lg:text-[1.375rem]";
+const STAT_LABEL =
+	"mt-1.5 font-semibold text-[11px] text-muted-foreground uppercase tracking-[0.08em]";
+
+/**
+ * A big figure over a small capital label, as on the website's front page.
+ * `full` is the exact value of a figure shown short ("$1.2M"): it is what a
+ * screen reader hears, and it shows on hover or focus.
+ */
 export function Stat({
 	className,
-	exact,
+	full,
 	label,
 	value,
 }: {
 	className?: string;
-	/** The exact amount, shown on hover when `value` is shortened ("976.6M"). */
-	exact?: string;
+	full?: string;
 	label: string;
 	value: ReactNode;
 }) {
-	const figure =
-		"ln-figure truncate whitespace-nowrap font-display font-extrabold text-[1.625rem] max-lg:text-[1.375rem]";
-	return (
-		<div
-			className={cn(
-				"bg-card min-w-0 rounded-2xl px-5 py-4 max-lg:px-4",
-				className
-			)}
-		>
-			{exact && exact !== value ? (
-				<Tooltip>
-					<TooltipTrigger render={<div className={figure} />}>
-						<span aria-hidden="true">{value}</span>
-						<span className="sr-only">{exact}</span>
-					</TooltipTrigger>
-					<TooltipContent>{exact}</TooltipContent>
-				</Tooltip>
-			) : (
-				<div className={figure}>{value}</div>
-			)}
-			<div className="text-muted-foreground mt-1.5 text-[11px] font-semibold tracking-[0.08em] uppercase">
-				{label}
+	const card = cn(
+		"min-w-0 rounded-2xl bg-card px-5 py-4 max-lg:px-4",
+		className
+	);
+	if (full === undefined || full === value) {
+		return (
+			<div className={card}>
+				<div className={STAT_FIGURE}>{value}</div>
+				<div className={STAT_LABEL}>{label}</div>
 			</div>
-		</div>
+		);
+	}
+	return (
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<div
+						className={cn(
+							card,
+							"outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						)}
+						// biome-ignore lint/a11y/noNoninteractiveTabindex: the exact value shows on focus, as on hover.
+						tabIndex={0}
+					/>
+				}
+			>
+				<div className={STAT_FIGURE}>
+					<span aria-hidden="true">{value}</span>
+					<span className="sr-only">{full}</span>
+				</div>
+				<div className={STAT_LABEL}>{label}</div>
+			</TooltipTrigger>
+			<TooltipContent>
+				{label}: {full}
+			</TooltipContent>
+		</Tooltip>
 	);
 }
 

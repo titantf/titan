@@ -1,7 +1,9 @@
 // Signed-in launcher features against the browser mock (src/lib/mock-account.ts):
-// chat, account notifications and devices, and the drawn window caption.
+// chat, the bell, the account menu and devices, and the drawn window caption.
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+
+import { seriousViolations } from "./helpers";
 
 async function open(page: Page, hash: string, mocks: string[]) {
 	await page.goto(`/?mock=${[...mocks, "no-auto-update"].join(",")}#${hash}`);
@@ -330,9 +332,12 @@ test.describe("chat", () => {
 test.describe("account", () => {
 	test("Mark all read clears the unread count", async ({ page }) => {
 		await open(page, "account", ["signed-in"]);
-		await expect(page.getByText("3 unread")).toBeVisible({ timeout: 15_000 });
+		await page.getByRole("button", { name: "Notifications, 3 unread" }).click();
 		await page.getByRole("button", { name: "Mark all read" }).click();
-		await expect(page.getByText(/\d+ unread$/u)).toHaveCount(0);
+		await expect(
+			page.getByRole("button", { exact: true, name: "Notifications" })
+		).toBeVisible();
+		await expect(page.getByText("You're all caught up")).toBeVisible();
 		await expect(
 			page.getByRole("button", { name: "Mark all read" })
 		).toHaveCount(0);
@@ -378,6 +383,10 @@ test.describe("sidebar account", () => {
 		await expect(
 			page.getByRole("menuitem", { name: "Profile on titan.tf" })
 		).toBeVisible();
+		// The head of the menu: level and balances, as on the website.
+		await expect(page.getByText("Level 42 · Freelance I")).toBeVisible();
+		await expect(page.getByTitle("Credits: $1,250.50")).toBeVisible();
+		expect(await seriousViolations(page)).toEqual([]);
 		await page.getByRole("menuitem", { name: "Settings" }).click();
 		await expect(
 			page.getByRole("heading", { level: 1, name: "Settings" })

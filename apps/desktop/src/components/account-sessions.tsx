@@ -47,8 +47,7 @@ export function AccountSessions() {
 	return (
 		<section className="space-y-2">
 			<div className="flex items-center justify-between gap-2">
-				<h2 className="flex items-center gap-2 text-sm font-medium">
-					<MonitorIcon className="size-4" />
+				<h2 className="px-1 font-semibold text-muted-foreground text-xs uppercase tracking-[0.14em]">
 					Signed-in devices
 				</h2>
 				{others > 0 ? (
@@ -56,6 +55,7 @@ export function AccountSessions() {
 						<AlertDialogTrigger
 							render={
 								<Button
+									className="rounded-full"
 									disabled={revokeOthers.isPending}
 									size="sm"
 									variant="ghost"
@@ -87,17 +87,22 @@ export function AccountSessions() {
 					</AlertDialog>
 				) : null}
 			</div>
-			<ul className="divide-y rounded-lg border">
+			<ul className="space-y-1.5">
 				{items.map((s) => {
 					const Icon = s.mobile ? SmartphoneIcon : MonitorIcon;
 					return (
-						<li className="flex items-center gap-3 px-4 py-3" key={s.id}>
-							<Icon
-								aria-hidden
-								className="text-muted-foreground size-4 shrink-0"
-							/>
+						<li
+							className="flex items-center gap-3 rounded-2xl bg-card px-4 py-3"
+							key={s.id}
+						>
+							<span
+								aria-hidden="true"
+								className="grid size-9 shrink-0 place-items-center rounded-xl bg-foreground/[0.06] text-foreground/80"
+							>
+								<Icon className="size-4" />
+							</span>
 							<div className="min-w-0 flex-1">
-								<div className="flex items-center gap-2 text-sm font-medium">
+								<div className="flex items-center gap-2 font-medium text-sm">
 									<span className="truncate">
 										{s.name || `${s.browser} on ${s.os}`}
 									</span>
@@ -105,17 +110,18 @@ export function AccountSessions() {
 										<Badge variant="secondary">This device</Badge>
 									) : null}
 								</div>
-								<div className="text-muted-foreground truncate text-xs">
+								<div className="truncate text-muted-foreground text-xs">
 									{sessionDetails(s)}
 								</div>
 							</div>
 							{s.current ? null : (
 								<Button
 									aria-label={`Sign out ${s.name || s.browser}`}
+									className="rounded-full"
 									disabled={revoke.isPending}
 									onClick={() => revoke.mutate({ id: s.id })}
 									size="sm"
-									variant="outline"
+									variant="secondary"
 								>
 									Sign out
 								</Button>
@@ -125,16 +131,17 @@ export function AccountSessions() {
 				})}
 				{sessions.isError ? (
 					<li
-						className="flex items-center justify-between gap-4 px-4 py-3 text-sm"
+						className="flex items-center justify-between gap-4 rounded-2xl bg-card px-4 py-3 text-sm"
 						role="alert"
 					>
 						<span className="text-destructive">
 							Couldn't load devices: {errorMessage(sessions.error)}
 						</span>
 						<Button
+							className="rounded-full"
 							onClick={() => sessions.refetch()}
 							size="sm"
-							variant="outline"
+							variant="secondary"
 						>
 							<RefreshCwIcon />
 							Try again
@@ -142,7 +149,7 @@ export function AccountSessions() {
 					</li>
 				) : null}
 				{sessions.isPending ? (
-					<li className="text-muted-foreground px-4 py-6 text-center text-sm">
+					<li className="rounded-2xl bg-card px-4 py-6 text-center text-muted-foreground text-sm">
 						Loading…
 					</li>
 				) : null}
