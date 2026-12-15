@@ -9,6 +9,7 @@
 //! target, delete `.old`; an interrupted swap is recovered at the next job).
 
 pub mod download;
+mod lanes;
 pub mod manifest;
 
 use std::collections::HashSet;
@@ -41,14 +42,6 @@ const TICK: Duration = Duration::from_millis(200);
 const SPEED_WINDOW: usize = 15;
 /// Parallel hashing of reused files while staging.
 const STAGE_CONCURRENCY: usize = 4;
-/// Files below this size go on the small-file lane: their time is round
-/// trips and per-file disk work, not bandwidth (Titan Core: 6,351 of its
-/// 7,275 files are under 100 KB). See titan#581.
-const SMALL_FILE: u64 = 256 * 1024;
-/// Parallel requests on the small-file lane. It runs at the same time as the
-/// big files (which use the user's concurrency setting), so the speed no
-/// longer swings between a burst of big files and a crawl of tiny ones.
-const SMALL_CONCURRENCY: usize = 24;
 
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -636,10 +629,11 @@ async fn run_install(
     };
     let concurrency = usize::from(state.settings.read().await.concurrency.max(1));
     let client = state.download_http.clone();
-    let (small, large) = split_by_size(&pending);
+    let (small, large) = lanes::split_by_size(&pending);
+    let staging = &paths.staging;
     let result = tokio::try_join!(
-        fetch_files(&client, large, concurrency, &paths.staging, &counters, cancel),
-        fetch_files(&client, small, SMALL_CONCURRENCY.max(concurrency), &paths.staging, &counters, cancel),
+        lanes::fetch_files(&client, large, concurrency, staging, &counters, cancel),
+        lanes::fetch_files(&client, small, lanes::SMALL_CONCURRENCY.max(concurrency), staging, &counters, cancel),
     )
     .map(|_| ());
     ticker_stop.cancel();
@@ -685,28 +679,6 @@ async fn run_install(
         removed_files: plan.remove.len() as u64,
         up_to_date: false,
     })
-}
-
-/// Splits files into (small, large) by `SMALL_FILE`, keeping their order.
-fn split_by_size(files: &[manifest::ManifestFile]) -> (Vec<&manifest::ManifestFile>, Vec<&manifest::ManifestFile>) {
-    files.iter().partition(|f| f.size < SMALL_FILE)
-}
-
-/// Downloads `files` into `staging`, `limit` at a time.
-async fn fetch_files(
-    client: &reqwest::Client,
-    files: Vec<&manifest::ManifestFile>,
-    limit: usize,
-    staging: &Path,
-    counters: &Counters,
-    cancel: &CancellationToken,
-) -> AppResult<()> {
-    stream::iter(files.into_iter().map(Ok::<_, AppError>))
-        .try_for_each_concurrent(limit.max(1), |file| async move {
-            let dest = join_safe(staging, &file.path)?;
-            download::download_file(client, file, &dest, counters, cancel).await
-        })
-        .await
 }
 
 /// True when `dst` already holds exactly `file` (size + sha256).
@@ -961,26 +933,6 @@ pub async fn uninstall_content_pack(state: State<'_, AppState>, key: String) -> 
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn splits_small_and_large_files_in_order() {
-        let file = |path: &str, size: u64| super::manifest::ManifestFile {
-            path: path.into(),
-            size,
-            sha256: String::new(),
-            url: String::new(),
-        };
-        let files = vec![
-            file("a.vmt", 400),
-            file("b.mdl", super::SMALL_FILE),
-            file("c.vtf", super::SMALL_FILE - 1),
-            file("d.vpk", 50 * 1024 * 1024),
-        ];
-        let (small, large) = super::split_by_size(&files);
-        let names = |v: Vec<&super::manifest::ManifestFile>| v.into_iter().map(|f| f.path.clone()).collect::<Vec<_>>();
-        assert_eq!(names(small), ["a.vmt", "c.vtf"]);
-        assert_eq!(names(large), ["b.mdl", "d.vpk"]);
-    }
-
     use super::*;
 
     #[tokio::test]

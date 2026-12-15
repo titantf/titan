@@ -24,11 +24,6 @@ pub const MAX_CHECKSUM_ATTEMPTS: u32 = 2;
 const BASE_BACKOFF_MS: u64 = 500;
 const MAX_BACKOFF_MS: u64 = 15_000;
 const HASH_BUFFER: usize = 1 << 20;
-/// Files from this size up are fsynced before the rename. Smaller ones skip it:
-/// on Windows each fsync is a disk round trip (plus an antivirus scan), which
-/// slowed packs of thousands of tiny files (titan#581). A file cut short by a
-/// power loss fails its sha256 on the next install or update and is fetched again.
-const SYNC_MIN_SIZE: u64 = 1 << 20;
 
 /// Shared counters read by the progress ticker.
 #[derive(Default)]
@@ -259,9 +254,7 @@ async fn try_download(
                 counted += chunk.len() as u64;
             }
             out.flush().await?;
-            if file.size >= SYNC_MIN_SIZE {
-                out.sync_all().await?;
-            }
+            super::lanes::sync_if_large(&out, file.size).await?;
         }
         let digest = hex::encode(hasher.finalize());
         let size = tokio::fs::metadata(&part).await.map(|m| m.len()).unwrap_or(0);
