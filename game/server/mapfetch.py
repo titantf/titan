@@ -22,6 +22,10 @@ Rules:
   - A download lands in a temp file, is checked (HTTP length, MD5 against the ETag when the ETag is a
     plain MD5, the bzip2 CRCs, the BSP header and lump bounds) and only then renamed into maps/, so a
     half file never loads.
+  - Navigation mesh: a map in maps/ without <map>.nav gets the FastDL's <map>.nav.bz2 too (checked:
+    NAV magic and header), because without it MvM robots never spawn ("No Nav Mesh") and bots stand
+    still. A map whose nav is not on FastDL is asked again only after NAV_RETRY seconds. A nav this
+    tool downloaded counts toward the cap and is deleted with its map; a nav put by hand is kept.
   - Cap: managed maps stay under CAP_GB, and the disk keeps MIN_FREE_PCT % free after a download.
     When the room cannot be made, the fetch is refused ("no_space"), nothing is deleted for nothing.
 
@@ -76,10 +80,13 @@ CAP = int(float(CFG.get("TITAN_MAP_CAP_GB", "15")) * 1024**3)
 MIN_FREE_PCT = float(CFG.get("TITAN_MIN_FREE_PCT", "20"))
 MAX_BZ2 = int(float(CFG.get("TITAN_MAP_MAX_MB", "600")) * 1024**2)  # one map, compressed
 MAX_BSP = int(float(CFG.get("TITAN_MAP_MAX_BSP_MB", "2048")) * 1024**2)  # one map, decompressed
+MAX_NAV = int(float(CFG.get("TITAN_NAV_MAX_MB", "128")) * 1024**2)  # one nav, compressed or not
+NAV_RETRY = int(CFG.get("TITAN_NAV_RETRY_S", "86400"))  # ask again for a nav FastDL did not have
 PORT = int(CFG.get("TITAN_MAPFETCH_PORT", "27080"))
 # The zeus WAF lets game clients through by user agent; we fetch what a client would fetch.
 UA = "Half-Life 2"
 NAME_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,62}$")
+NAV_MAGIC = 0xFEEDFACE
 
 LOCK = threading.Lock()  # one download / eviction at a time
 STATE_LOCK = threading.Lock()
@@ -102,6 +109,7 @@ def load_state():
     except (FileNotFoundError, ValueError):
         st = {}
     st.setdefault("maps", {})
+    st.setdefault("navs", {})
     st.setdefault("current", "")
     st.setdefault("next", "")
     return st
@@ -132,12 +140,30 @@ def bsp_path(name):
     return os.path.join(MAPS, name + ".bsp")
 
 
+def nav_path(name):
+    return os.path.join(MAPS, name + ".nav")
+
+
+def own_nav(st, name):
+    """True when <name>.nav was downloaded by this tool (so it is counted and deleted with the map)."""
+    return st["navs"].get(name, {}).get("status") == "fetched"
+
+
+def map_bytes(st, name):
+    """Disk use of a managed map: its BSP plus the nav this tool downloaded for it."""
+    total = 0
+    paths = [bsp_path(name)] + ([nav_path(name)] if own_nav(st, name) else [])
+    for p in paths:
+        if os.path.exists(p):
+            total += os.path.getsize(p)
+    return total
+
+
 def managed_bytes(st):
     total = 0
     for name in list(st["maps"]):
-        p = bsp_path(name)
-        if os.path.exists(p):
-            total += os.path.getsize(p)
+        if os.path.exists(bsp_path(name)):
+            total += map_bytes(st, name)
         else:
             del st["maps"][name]  # gone (removed by hand): forget it
     return total
@@ -161,6 +187,24 @@ def check_bsp(path):
     return None
 
 
+def nav_bsp_size(path):
+    """Check a Source navigation mesh header. Return (error, BSP size the nav was built for or None)."""
+    with open(path, "rb") as f:
+        head = f.read(16)
+    if len(head) < 8:
+        return "not a NAV file", None
+    magic, version = struct.unpack_from("<II", head, 0)
+    if magic != NAV_MAGIC:
+        return "not a NAV file", None
+    if not 1 <= version <= 32:
+        return f"unknown NAV version {version}", None
+    # version >= 10 stores a sub-version, version >= 4 the size of the BSP the mesh was built on
+    at = 8 + (4 if version >= 10 else 0)
+    if version >= 4 and len(head) >= at + 4:
+        return None, struct.unpack_from("<I", head, at)[0]
+    return None, None
+
+
 def disk_ok_after(extra):
     du = shutil.disk_usage(MAPS)
     free_after = du.free - extra
@@ -176,6 +220,20 @@ def protected(st):
     return keep
 
 
+def remove_map(st, name):
+    """Delete a managed map and the nav this tool downloaded for it. Return the bytes freed."""
+    size = map_bytes(st, name)
+    paths = [bsp_path(name)] + ([nav_path(name)] if own_nav(st, name) else [])
+    for p in paths:
+        try:
+            os.remove(p)
+        except FileNotFoundError:
+            pass
+    st["maps"].pop(name, None)
+    st["navs"].pop(name, None)
+    return size
+
+
 def make_room(st, need):
     """Evict least recently played managed maps until `need` more bytes fit. True when it fits."""
     keep = protected(st)
@@ -185,20 +243,13 @@ def make_room(st, need):
         return True
     order = sorted((m for m in st["maps"] if m not in keep), key=lambda m: st["maps"][m].get("played", 0))
     # Would it fit even with every evictable map gone? If not, delete nothing.
-    sizes = {m: (os.path.getsize(bsp_path(m)) if os.path.exists(bsp_path(m)) else 0) for m in order}
-    freeable = sum(sizes.values())
+    freeable = sum(map_bytes(st, m) for m in order)
     if managed_bytes(st) - freeable + need > CAP or not disk_ok_after(need - freeable):
         return False
     for name in order:
         if fits():
             break
-        p = bsp_path(name)
-        size = os.path.getsize(p) if os.path.exists(p) else 0
-        try:
-            os.remove(p)
-        except FileNotFoundError:
-            pass
-        st["maps"].pop(name, None)
+        size = remove_map(st, name)
         log(f"evicted {name} ({size} bytes, least recently played)")
     return fits()
 
@@ -212,80 +263,146 @@ def evict():
 
 
 # ---------------------------------------------------------------- fetch
+def download(url, max_bz2, max_out, suffix):
+    """GET a bzip2 file from FastDL, check it and decompress it into a temp file in maps/.
+
+    Return (status, detail, path, size, sha256). status "ok" leaves the decompressed file at path
+    for the caller to check and rename; any other status (not_found | too_big | no_space | bad_file |
+    error) leaves nothing behind."""
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    bz_tmp = out_tmp = None
+    try:
+        try:
+            resp = urllib.request.urlopen(req, timeout=30)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return "not_found", "not on FastDL", None, 0, ""
+            return "error", f"FastDL answered {e.code}", None, 0, ""
+        with resp:
+            length = int(resp.headers.get("Content-Length") or 0)
+            etag = (resp.headers.get("ETag") or "").strip('"').replace('W/', '').strip('"')
+            if length > max_bz2:
+                return "too_big", f"{length} bytes compressed", None, 0, ""
+            fd, bz_tmp = tempfile.mkstemp(dir=MAPS, prefix=".fetch-", suffix=".bz2")
+            md5 = hashlib.md5()
+            got = 0
+            with os.fdopen(fd, "wb") as out:
+                while True:
+                    chunk = resp.read(1 << 20)
+                    if not chunk:
+                        break
+                    got += len(chunk)
+                    if got > max_bz2:
+                        return "too_big", "more than the per-file limit", None, 0, ""
+                    md5.update(chunk)
+                    out.write(chunk)
+        if length and got != length:
+            return "bad_file", f"download cut short ({got} of {length} bytes)", None, 0, ""
+        if re.fullmatch(r"[0-9a-f]{32}", etag) and md5.hexdigest() != etag:
+            return "bad_file", "MD5 does not match the FastDL ETag", None, 0, ""
+        # decompress: bz2 checks the CRC of every block and of the stream; a cut file raises.
+        # At most 1 MB comes out per call and the output is capped, so a small file that
+        # expands to many GB (a bzip2 bomb) is stopped before it fills memory or the disk.
+        du = shutil.disk_usage(MAPS)
+        floor = du.total * MIN_FREE_PCT / 200.0  # never go below half the free-space floor
+        fd, out_tmp = tempfile.mkstemp(dir=MAPS, prefix=".fetch-", suffix=suffix)
+        sha = hashlib.sha256()
+        size = 0
+        checked = 0
+        dec = bz2.BZ2Decompressor()
+        with open(bz_tmp, "rb") as src, os.fdopen(fd, "wb") as out:
+            while not dec.eof:
+                if dec.needs_input:
+                    chunk = src.read(1 << 20)
+                    if not chunk:
+                        break
+                else:
+                    chunk = b""
+                data = dec.decompress(chunk, max_length=1 << 20)
+                size += len(data)
+                if size > max_out:
+                    return "too_big", f"more than {max_out} bytes decompressed", None, 0, ""
+                if size - checked >= 64 << 20:
+                    checked = size
+                    if shutil.disk_usage(MAPS).free < floor:
+                        return "no_space", "the disk would fill while decompressing", None, 0, ""
+                sha.update(data)
+                out.write(data)
+        if not dec.eof:
+            return "bad_file", "bzip2 stream ended early", None, 0, ""
+        path, out_tmp = out_tmp, None
+        return "ok", "", path, size, sha.hexdigest()
+    except (EOFError, ValueError) as e:  # corrupt bzip2 data
+        return "bad_file", str(e)[:200], None, 0, ""
+    except (OSError, urllib.error.URLError) as e:
+        return "error", str(e)[:200], None, 0, ""
+    finally:
+        for p in (bz_tmp, out_tmp):
+            if p:
+                try:
+                    os.remove(p)
+                except FileNotFoundError:
+                    pass
+
+
+def ensure_nav(name):
+    """Put <name>.nav next to a map that has none. Return present | fetched | skipped | a failure.
+
+    Called with LOCK held. A failure never blocks the map itself: the map still loads, only
+    bots and MvM robots need the mesh."""
+    if os.path.exists(nav_path(name)):
+        return "present"
+    with STATE_LOCK:
+        rec = load_state()["navs"].get(name, {})
+    if rec.get("status") not in (None, "fetched") and time.time() - rec.get("at", 0) < NAV_RETRY:
+        return "skipped"  # FastDL had none (or it was bad) a short while ago
+    url = FASTDL + urllib.parse.quote(name) + ".nav.bz2"
+    status, detail, tmp, size, _sha = download(url, MAX_NAV, MAX_NAV, ".nav")
+    try:
+        if status == "ok":
+            bad, built_for = nav_bsp_size(tmp)
+            if bad:
+                status, detail = "bad_file", bad
+            elif not disk_ok_after(size):
+                status, detail = "no_space", f"{size} bytes would take the disk under the floor"
+        with STATE_LOCK:
+            st = load_state()
+            if status == "ok":
+                os.chmod(tmp, 0o644)
+                os.replace(tmp, nav_path(name))
+                tmp = None
+                status = "fetched"
+                bsp = os.path.getsize(bsp_path(name)) if os.path.exists(bsp_path(name)) else 0
+                if built_for and bsp and built_for != bsp:
+                    detail = f"built for a {built_for} byte BSP, this one has {bsp}"
+            st["navs"][name] = {"status": status, "at": int(time.time())}
+            if status == "fetched":
+                st["navs"][name]["bytes"] = size
+            save_state(st)
+    finally:
+        if tmp:
+            try:
+                os.remove(tmp)
+            except FileNotFoundError:
+                pass
+    log(f"nav {name}: {status} {detail}".rstrip())
+    return status
+
+
 def fetch(name):
     """Return (status, detail). status: present | fetched | not_found | bad_name | too_big |
-    no_space | bad_file | error."""
+    no_space | bad_file | error. A map on disk or just fetched also gets its nav (ensure_nav)."""
     if not valid_name(name):
         return "bad_name", "map names are letters, digits, _ . -"
     with LOCK:
         if os.path.exists(bsp_path(name)):
+            ensure_nav(name)
             return "present", ""
         url = FASTDL + urllib.parse.quote(name) + ".bsp.bz2"
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
-        tmpdir = MAPS
-        bz_tmp = bsp_tmp = None
+        status, detail, bsp_tmp, size, sha = download(url, MAX_BZ2, min(MAX_BSP, CAP), ".bsp")
+        if status != "ok":
+            return status, detail
         try:
-            try:
-                resp = urllib.request.urlopen(req, timeout=30)
-            except urllib.error.HTTPError as e:
-                if e.code == 404:
-                    return "not_found", "not on FastDL"
-                return "error", f"FastDL answered {e.code}"
-            with resp:
-                length = int(resp.headers.get("Content-Length") or 0)
-                etag = (resp.headers.get("ETag") or "").strip('"').replace('W/', '').strip('"')
-                if length > MAX_BZ2:
-                    return "too_big", f"{length} bytes compressed"
-                fd, bz_tmp = tempfile.mkstemp(dir=tmpdir, prefix=".fetch-", suffix=".bz2")
-                md5 = hashlib.md5()
-                got = 0
-                with os.fdopen(fd, "wb") as out:
-                    while True:
-                        chunk = resp.read(1 << 20)
-                        if not chunk:
-                            break
-                        got += len(chunk)
-                        if got > MAX_BZ2:
-                            return "too_big", "more than the per-map limit"
-                        md5.update(chunk)
-                        out.write(chunk)
-            if length and got != length:
-                return "bad_file", f"download cut short ({got} of {length} bytes)"
-            if re.fullmatch(r"[0-9a-f]{32}", etag) and md5.hexdigest() != etag:
-                return "bad_file", "MD5 does not match the FastDL ETag"
-            # decompress: bz2 checks the CRC of every block and of the stream; a cut file raises.
-            # At most 1 MB comes out per call and the output is capped, so a small file that
-            # expands to many GB (a bzip2 bomb) is stopped before it fills memory or the disk.
-            limit = min(MAX_BSP, CAP)
-            du = shutil.disk_usage(MAPS)
-            floor = du.total * MIN_FREE_PCT / 200.0  # never go below half the free-space floor
-            fd, bsp_tmp = tempfile.mkstemp(dir=tmpdir, prefix=".fetch-", suffix=".bsp")
-            sha = hashlib.sha256()
-            size = 0
-            checked = 0
-            dec = bz2.BZ2Decompressor()
-            with open(bz_tmp, "rb") as src, os.fdopen(fd, "wb") as out:
-                while not dec.eof:
-                    if dec.needs_input:
-                        chunk = src.read(1 << 20)
-                        if not chunk:
-                            break
-                    else:
-                        chunk = b""
-                    data = dec.decompress(chunk, max_length=1 << 20)
-                    size += len(data)
-                    if size > limit:
-                        return "too_big", f"more than {limit} bytes decompressed"
-                    if size - checked >= 64 << 20:
-                        checked = size
-                        if shutil.disk_usage(MAPS).free < floor:
-                            return "no_space", "the disk would fill while decompressing"
-                    sha.update(data)
-                    out.write(data)
-            if not dec.eof:
-                return "bad_file", "bzip2 stream ended early"
-            os.remove(bz_tmp)
-            bz_tmp = None
             bad = check_bsp(bsp_tmp)
             if bad:
                 return "bad_file", bad
@@ -298,21 +415,18 @@ def fetch(name):
                 os.replace(bsp_tmp, bsp_path(name))
                 bsp_tmp = None
                 now = int(time.time())
-                st["maps"][name] = {"bytes": size, "sha256": sha.hexdigest(), "fetched": now, "played": now}
+                st["maps"][name] = {"bytes": size, "sha256": sha, "fetched": now, "played": now}
+                st["navs"].pop(name, None)  # a new map: ask for its nav again
                 save_state(st)
-            log(f"fetched {name}: {size} bytes, sha256 {sha.hexdigest()[:16]}")
-            return "fetched", str(size)
-        except (EOFError, ValueError) as e:  # corrupt bzip2 data
-            return "bad_file", str(e)[:200]
-        except (OSError, urllib.error.URLError) as e:
-            return "error", str(e)[:200]
+            log(f"fetched {name}: {size} bytes, sha256 {sha[:16]}")
         finally:
-            for p in (bz_tmp, bsp_tmp):
-                if p:
-                    try:
-                        os.remove(p)
-                    except FileNotFoundError:
-                        pass
+            if bsp_tmp:
+                try:
+                    os.remove(bsp_tmp)
+                except FileNotFoundError:
+                    pass
+        ensure_nav(name)
+        return "fetched", str(size)
 
 
 def played(name, nxt=""):
@@ -338,6 +452,7 @@ def status():
         "disk_free_pct": round(du.free * 100.0 / du.total, 1),
         "current": st["current"], "next": st["next"], "rotation": rotation(),
         "managed": {k: {"bytes": v["bytes"], "played": v.get("played", 0)} for k, v in sorted(st["maps"].items())},
+        "navs": {k: v.get("status", "") for k, v in sorted(st["navs"].items())},
     }
 
 

@@ -90,7 +90,8 @@ server keeps only:
 
 When `changelevel` (console or rcon), `sm_map`, `sm_setnextmap`, `sm_votemap` (admins) or
 `sm_nominate` names a map that is not on disk, the `titan-mapfetch` plugin holds the command, the helper
-downloads `<map>.bsp.bz2` from FastDL, and the command runs again once the map is there. A map that
+downloads `<map>.bsp.bz2` (and its navigation mesh `<map>.nav.bz2`) from FastDL, and the command
+runs again once the map is there. A map that
 is not on FastDL, too big, or does not fit is refused with a chat message and nothing changes. When
 the next map is set to a missing map, it is fetched in the background. Admins can prefetch with
 `sm_fetchmap <map>`.
@@ -104,9 +105,12 @@ The helper (`mapfetch.py`, listening on 127.0.0.1 only):
 
 - downloads to a temp file and checks the length, the MD5 against the FastDL ETag (when it is a plain
   MD5), the bzip2 CRCs and the BSP header and lump bounds, and only then renames it into `maps/`,
-  so a half file never loads; decompression stops past `TITAN_MAP_MAX_BSP_MB` or when the disk
+  so a half file never loads; the same goes for the map's `.nav`, which MvM robots and bots need
+  (without it the wave never starts: "No Nav Mesh" in the log). A map already on disk without a nav
+  gets it on the next `ensure` or `rotation`; a nav FastDL does not have is asked again after a day
+  (`TITAN_NAV_RETRY_S`). Decompression stops past `TITAN_MAP_MAX_BSP_MB` or when the disk
   would drop under half the free-space floor, so a small file that expands to many GB cannot fill the disk;
-- keeps downloaded maps under `TITAN_MAP_CAP_GB` and the disk at least `TITAN_MIN_FREE_PCT` % free,
+- keeps downloaded maps (with the navs it downloaded) under `TITAN_MAP_CAP_GB` and the disk at least `TITAN_MIN_FREE_PCT` % free,
   dropping the least recently played downloaded maps first;
 - never deletes stock maps or anything it did not download, nor a map in the rotation, the current
   map or the next map. When room cannot be made it deletes nothing and refuses.
