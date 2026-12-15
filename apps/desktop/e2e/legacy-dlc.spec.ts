@@ -27,7 +27,7 @@ test.describe("old Titan 2 DLC", () => {
 			0
 		);
 
-		await page.getByRole("button", { exact: true, name: "Content" }).click();
+		await page.getByRole("button", { exact: true, name: "Downloads" }).click();
 		await page.getByRole("button", { name: "Undo" }).click();
 		await expect(
 			page.getByText("Moved the old Titan 2 DLC back to tf/custom")
@@ -63,7 +63,7 @@ test.describe("old Titan 2 DLC", () => {
 		expect(await seriousViolations(page)).toEqual([]);
 
 		// Every pack, the one that was current included, came down again.
-		await page.getByRole("button", { exact: true, name: "Content" }).click();
+		await page.getByRole("button", { exact: true, name: "Downloads" }).click();
 		await expect(page.getByText("Up to date", { exact: true })).toHaveCount(3);
 		expect(problems).toEqual([]);
 	});

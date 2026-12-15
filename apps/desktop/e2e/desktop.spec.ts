@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 import { open, seriousViolations, watch } from "./helpers";
 
 const PAGES = [
-	"content",
+	"downloads",
 	"custom",
 	"servers",
 	"chat",
@@ -45,7 +45,25 @@ test.describe("every page", () => {
 	});
 });
 
-test.describe("content", () => {
+test.describe("downloads", () => {
+	test("sidebar uses Downloads and legacy #content hash still opens it", async ({
+		page,
+	}) => {
+		await open(page, "content", ["no-auto-update"]);
+		const navButton = page.getByRole("button", {
+			exact: true,
+			name: "Downloads",
+		});
+		await expect(navButton).toBeVisible();
+		await expect(navButton).toHaveAttribute("aria-current", "page");
+		await expect(
+			page.getByRole("button", { exact: true, name: "Content" })
+		).toHaveCount(0);
+		await expect(
+			page.getByRole("heading", { level: 1, name: "Downloads" })
+		).toBeVisible();
+	});
+
 	test("Install all is disabled while auto-update runs and never toasts BUSY", async ({
 		page,
 	}) => {
@@ -346,7 +364,7 @@ test.describe("settings", () => {
 		await input.press("Enter");
 		await expect(page.getByText("Settings saved")).toHaveCount(1);
 		// Saved in the backend: still 12 after leaving the page.
-		await page.getByRole("button", { name: "Content", exact: true }).click();
+		await page.getByRole("button", { name: "Downloads", exact: true }).click();
 		await page.getByRole("button", { name: "Settings" }).click();
 		await expect(input).toHaveValue("12");
 

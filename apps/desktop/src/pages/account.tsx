@@ -85,7 +85,7 @@ export function AccountPage() {
 		return (
 			<>
 				<PageHeader
-					description="Optional. Content and servers work without an account."
+					description="Optional. Downloads and servers work without an account."
 					title="Account"
 				/>
 				<PageBody className="flex items-center justify-center">
