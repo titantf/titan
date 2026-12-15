@@ -79,7 +79,7 @@ export function serversEmptyText({
 	total: number;
 }) {
 	if (region === "favorites") {
-		return "Star a server to add it to favorites and the tray menu.";
+		return "Star a server to add it to favourites and the tray menu.";
 	}
 	return total === 0
 		? "No servers are online right now."

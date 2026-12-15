@@ -297,7 +297,7 @@ export function ServersPage() {
 					/>
 					<RegionTile
 						active={region === "favorites"}
-						label="Favorites"
+						label="Favourites"
 						onSelect={() => setRegion("favorites")}
 						{...sumPlayers(
 							(servers.data ?? []).filter((s) => isFavoriteIn(favorites, s))

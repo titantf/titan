@@ -257,7 +257,7 @@ export function SidebarCustomise({
 				{drag && drag.line !== null ? (
 					<li
 						aria-hidden="true"
-						className="pointer-events-none absolute inset-x-2 h-0.5 -translate-y-1/2 rounded-full bg-brand"
+						className="pointer-events-none absolute inset-x-2 z-20 h-0.5 -translate-y-1/2 rounded-full bg-brand"
 						data-part="landing"
 						style={{ top: drag.line }}
 					/>

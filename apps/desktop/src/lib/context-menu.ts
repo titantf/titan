@@ -41,8 +41,9 @@ export interface MenuSeparator {
 
 export type MenuEntry = MenuAction | MenuSeparator;
 
-export const separator = (id: string): MenuSeparator => ({
-	id,
+/** `name` sets one gap apart from another; a row may have the same name. */
+export const separator = (name: string): MenuSeparator => ({
+	id: `gap-${name}`,
 	kind: "separator",
 });
 
