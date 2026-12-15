@@ -178,7 +178,10 @@ test.describe("resizable sidebar", () => {
 				throw new Error("no sidebar");
 			}
 			const items = [
-				...(await sidebar(page).getByRole("navigation").getByRole("button").all()),
+				...(await sidebar(page)
+					.getByRole("navigation")
+					.getByRole("button")
+					.all()),
 				sidebar(page).getByRole("button", { name: /Launch TF2/u }),
 				sidebar(page).getByRole("button", { name: "Toggle theme" }),
 				sidebar(page).getByRole("button", { name: /^Account menu for /u }),
@@ -283,12 +286,18 @@ test.describe("sidebar account row", () => {
 			await page.mouse.click(box.x + box.width - 8, box.y + box.height / 2);
 			expect(box.width).toBeGreaterThan(aside.width - 40);
 		}
-		await expect(page.getByRole("menuitem", { name: "Settings" })).toBeVisible();
+		await expect(
+			page.getByRole("menuitem", { name: "Settings" })
+		).toBeVisible();
 		await page.keyboard.press("Escape");
-		await expect(page.getByRole("menuitem", { name: "Settings" })).toHaveCount(0);
+		await expect(page.getByRole("menuitem", { name: "Settings" })).toHaveCount(
+			0
+		);
 		await row.focus();
 		await page.keyboard.press("Enter");
-		await expect(page.getByRole("menuitem", { name: "Settings" })).toBeVisible();
+		await expect(
+			page.getByRole("menuitem", { name: "Settings" })
+		).toBeVisible();
 	});
 });
 
@@ -306,7 +315,8 @@ test.describe("startup splash", () => {
 			const splash = page.locator("#splash");
 			await expect(splash).toBeVisible();
 			await expect(splash.locator("svg")).toBeVisible();
-			const background = theme === "dark" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)";
+			const background =
+				theme === "dark" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)";
 			await expect(splash).toHaveCSS("background-color", background);
 			await expect(page.locator("html")).toHaveCSS(
 				"background-color",

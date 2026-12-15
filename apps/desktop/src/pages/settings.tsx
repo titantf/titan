@@ -63,7 +63,7 @@ function Row({
 					{label}
 				</Label>
 				{description ? (
-					<p className="text-muted-foreground mt-1 text-xs">{description}</p>
+					<p className="mt-1 text-muted-foreground text-xs">{description}</p>
 				) : null}
 			</div>
 			<div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -85,7 +85,7 @@ function SectionTitle({
 	return (
 		<h2
 			className={cn(
-				"text-muted-foreground text-xs font-medium tracking-wider uppercase",
+				"font-medium text-muted-foreground text-xs uppercase tracking-wider",
 				className
 			)}
 			id={id}
@@ -149,13 +149,15 @@ export function SettingsPage() {
 	return (
 		<>
 			<PageHeader title="Settings" />
-			<PageBody className="grid content-start gap-x-12 @5xl:grid-cols-2">
+			<PageBody className="grid @5xl:grid-cols-2 content-start gap-x-12">
 				<section aria-labelledby="settings-game">
 					<SectionTitle id="settings-game">Game</SectionTitle>
 					<Row
 						description={
 							g?.install ? (
-								<span className="selectable font-mono">{g.install.gameDir}</span>
+								<span className="selectable font-mono">
+									{g.install.gameDir}
+								</span>
 							) : (
 								(g?.error ?? "Detecting…")
 							)
@@ -186,7 +188,7 @@ export function SettingsPage() {
 						</Button>
 					</Row>
 					{g && g.steamRoots.length > 0 ? (
-						<p className="text-muted-foreground -mt-2 pb-2 text-xs">
+						<p className="-mt-2 pb-2 text-muted-foreground text-xs">
 							Steam: {g.steamRoots.join(", ")} · {g.libraries.length} libraries
 						</p>
 					) : null}
@@ -259,7 +261,7 @@ export function SettingsPage() {
 					<Separator />
 				</section>
 				<section aria-labelledby="settings-app">
-					<SectionTitle className="mt-6 @5xl:mt-0" id="settings-app">
+					<SectionTitle className="@5xl:mt-0 mt-6" id="settings-app">
 						App
 					</SectionTitle>
 					<Row
@@ -311,7 +313,10 @@ export function SettingsPage() {
 						}
 						label="Logs"
 					>
-						<Button onClick={() => openLogs.mutate(undefined)} variant="outline">
+						<Button
+							onClick={() => openLogs.mutate(undefined)}
+							variant="outline"
+						>
 							<ScrollTextIcon data-icon="inline-start" />
 							Open logs
 						</Button>
