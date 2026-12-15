@@ -2581,8 +2581,7 @@ Frozen domain interfaces:
 - `include/titan/law.inc`: `Titan_OnLaw`, `Law_Progress`, `LAW_*` codes and the
   compiled-filter stocks `Law_CompileFilter`, `Law_CompiledMatches`, `Law_FilterMatches`
   and `Law_CurrentWave`;
-- `hud.inc`: `TitanHud_SetPanelLine`, `TitanHud_ClearPanel`, `TitanHud_AddLevelXp`,
-  `TitanHud_OnPanelRefresh`;
+- `hud.inc`: `TitanHud_SetPanelLine`, `TitanHud_ClearPanel`, `TitanHud_AddLevelXp`, `TitanHud_OnPanelRefresh`;
 - `economy.inc`: `TitanEconomy_AwardXP`, `TitanEconomy_GetLevel`,
   `TitanEconomy_GetMultiplier`, `TitanEconomy_OnLevelUp`;
 - `chat.inc`: `TitanChat_CaptureInput`, `TitanChat_CancelCapture`.
