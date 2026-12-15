@@ -2,10 +2,10 @@ import { Button } from "@hype/ui/components/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import {
+	DownloadIcon,
 	FolderOpenIcon,
 	MessagesSquareIcon,
 	MoonIcon,
-	PackageIcon,
 	PlayIcon,
 	ServerIcon,
 	SettingsIcon,
@@ -43,7 +43,7 @@ import { ServersPage } from "./pages/servers";
 import { SettingsPage } from "./pages/settings";
 
 const PAGES = [
-	{ icon: PackageIcon, id: "content", label: "Content" },
+	{ icon: DownloadIcon, id: "downloads", label: "Downloads" },
 	{ icon: FolderOpenIcon, id: "custom", label: "Custom folder" },
 	{ icon: ServerIcon, id: "servers", label: "Servers" },
 	{ icon: MessagesSquareIcon, id: "chat", label: "Chat" },
@@ -54,13 +54,16 @@ type PageId = (typeof PAGES)[number]["id"];
 
 function initialPage(): PageId {
 	const hash = window.location.hash.slice(1);
-	return PAGES.some((p) => p.id === hash) ? (hash as PageId) : "content";
+	if (hash === "content") {
+		return "downloads";
+	}
+	return PAGES.some((p) => p.id === hash) ? (hash as PageId) : "downloads";
 }
 
 /**
  * Updates outdated packs once per session when enabled in settings — as soon
  * as the server is reachable (an offline start retries on the next refetch).
- * Failures are toasted; they don't depend on the Content page being open.
+ * Failures are toasted; they don't depend on the Downloads page being open.
  */
 function useAutoUpdate() {
 	const settings = useSettings();
@@ -283,7 +286,7 @@ export function App() {
 					) : null}
 					<main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 						<LegacyDlc />
-						{page === "content" && <ContentPage />}
+						{page === "downloads" && <ContentPage />}
 						{page === "custom" && <CustomPage />}
 						{page === "servers" && <ServersPage />}
 						{page === "chat" && <ChatPage />}

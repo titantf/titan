@@ -152,11 +152,11 @@ function EntryRow({ entry }: { entry: CustomEntry }) {
 						<FolderOpenIcon />
 					</Button>
 					{entry.contentType === "titan_pack" ? (
-						// Titan packs are removed from the Content page
+						// Titan packs are removed from the Downloads page
 						// (uninstall), so installs and updates stay consistent.
 						<span
 							className="text-muted-foreground flex size-7 items-center justify-center"
-							title="Uninstall from the Content page"
+							title="Uninstall from the Downloads page"
 						>
 							<PackageIcon className="size-4" />
 						</span>
