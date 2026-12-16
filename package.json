@@ -111,7 +111,7 @@
     "husky": "9.1.7",
     "turbo": "^2.11.13",
     "typescript": "^7.0.2",
-    "ultracite": "8.0.0",
+    "ultracite": "8.0.2",
     "varlock": "catalog:"
   },
   "packageManager": "bun@1.4.5",
