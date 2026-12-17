@@ -4,10 +4,9 @@
 // follow from them, so a new command needs no drawing code.
 import { cleanName, countryCode } from "../text";
 import { type CardAssets, flagImage, header, label, page } from "./frame";
-import { type CardNode, h } from "./h";
+import { type CardNode, h, type Style } from "./h";
 import {
 	bar,
-	column,
 	NAME_LINE,
 	oneLine,
 	picture,
@@ -114,6 +113,22 @@ const MUTED = {
 	fontWeight: 500,
 } as const;
 
+/**
+ * A number on the right of a row. It is never cut: it takes the width it
+ * needs (at least VALUE_WIDTH, so short values line up) and the row's name
+ * gets narrower and ends in "..." instead.
+ */
+const valueCell = (value: string, style: Style) =>
+	h(
+		{
+			flexShrink: 0,
+			justifyContent: "flex-end",
+			minWidth: VALUE_WIDTH,
+			paddingLeft: 12,
+		},
+		h({ whiteSpace: "nowrap", ...style }, value)
+	);
+
 function row(r: PanelRow, index: number, assets: CardAssets): CardNode {
 	const last = (r.values?.length ?? 0) - 1;
 	return h(
@@ -155,14 +170,11 @@ function row(r: PanelRow, index: number, assets: CardAssets): CardNode {
 				)
 			),
 			...(r.values ?? []).map((value, i) =>
-				column(
-					VALUE_WIDTH,
-					oneLine(
-						value,
-						i === last
-							? { color: COLORS.foreground, fontWeight: 700 }
-							: { color: COLORS.mutedForeground, fontWeight: 500 }
-					)
+				valueCell(
+					value,
+					i === last
+						? { color: COLORS.foreground, fontWeight: 700 }
+						: { color: COLORS.mutedForeground, fontWeight: 500 }
 				)
 			)
 		),
