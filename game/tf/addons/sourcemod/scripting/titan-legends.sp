@@ -20,7 +20,7 @@
 // health and giant attributes), tf_econ_data (weapons; without it the robot
 // keeps its own), titan-law (law progress).
 //
-// Modules (titan-legends/*.sp): pure, globals, poll, spawn, fight, powers.
+// Modules (titan-legends/*.sp): pure, globals, poll, spawn, fight, powers, admin.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -52,6 +52,7 @@
 #include "titan-legends/spawn.sp"
 #include "titan-legends/fight.sp"
 #include "titan-legends/powers.sp"
+#include "titan-legends/admin.sp"
 
 public Plugin myinfo =
 {
@@ -72,6 +73,7 @@ public void OnPluginStart()
 {
 	g_hHud = CreateHudSynchronizer();
 	Legends_LoadGameData();
+	Admin_Register();
 
 	HookEvent("player_spawn", Spawn_OnPlayerSpawn);
 	HookEvent("player_death", Fight_OnPlayerDeath);

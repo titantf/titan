@@ -37,7 +37,7 @@ public Action Fight_OnTakeDamage(int victim, int &attacker, int &inflictor, floa
 	}
 	float capped = Legends_CapHit(damage);
 	int credited = Legends_Credit(capped, health);
-	if (credited > 0 && g_bApi && !IsFakeClient(attacker))
+	if (credited > 0 && g_bApi && !IsFakeClient(attacker) && !Legends_IsTestBoss())
 	{
 		char key[48];
 		Format(key, sizeof(key), "%s:%s", TITAN_COUNTER_LEGEND, g_Boss.id);
@@ -90,6 +90,7 @@ public void Fight_OnPlayerDeath(Event event, const char[] name, bool dontBroadca
 static void Fight_Killed(int attacker)
 {
 	int victim = g_iBoss;
+	bool test = Legends_IsTestBoss();
 	int remaining = Legends_Remaining(g_iBossFatalRemaining, g_iBossLastHealth, g_iBossRobotHealth);
 	char legendId[32], title[128], color[8];
 	strcopy(legendId, sizeof(legendId), g_Boss.id);
@@ -97,7 +98,7 @@ static void Fight_Killed(int attacker)
 	Legends_TeamColor(g_Boss, color, sizeof(color));
 	Spawn_Clear();
 	bool byPlayer = attacker != victim && Legends_IsHuman(attacker);
-	if (g_bApi)
+	if (g_bApi && !test)
 	{
 		TitanAPI_FlushCounters(0, true);
 		JSONObject payload = new JSONObject();
@@ -190,7 +191,7 @@ static void Fight_WaveLost()
 		return;
 	}
 	g_bWaveLostSent = true;
-	if (g_bApi)
+	if (g_bApi && !Legends_IsTestBoss())
 	{
 		JSONObject payload = new JSONObject();
 		payload.SetString("legendId", g_Boss.id);
