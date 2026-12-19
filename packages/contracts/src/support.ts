@@ -101,11 +101,27 @@ export interface TicketThread {
 		number: number;
 		owner: Person;
 		ref: { id: string | null; type: string } | null;
+		/** Staff view of a bug ticket only (#972): its public GitHub issue. */
+		github?: TicketGithub | null;
 		source: TicketSource;
 		status: number;
 		statusLabel: string;
 		subject: string;
 	};
+}
+
+/** The public GitHub issue of a bug ticket (#972), for staff. */
+export interface TicketGithub {
+	/** Same bug as this earlier ticket: added as a comment to its issue. */
+	duplicateOf: number | null;
+	/** The server files issues (it has a GitHub token). */
+	enabled: boolean;
+	/** Last failure; the server retries. */
+	error: string | null;
+	issue: number | null;
+	/** Not filed on purpose: "staff" (Don't file), "staff-test", "not-a-bug". */
+	skip: string | null;
+	url: string | null;
 }
 
 export interface TicketCategoryGroup {

@@ -21,6 +21,7 @@ import { emailTicketReply } from "../email/triggers";
 import { renderTicketMarkdown } from "./content";
 import { alertStaff, DISCORD_COLORS } from "./discord";
 import { supportConflict, supportForbidden, supportNotFound } from "./errors";
+import { queueTicketIssue, ticketIssueView } from "./github-issues";
 import type { ClientSession, ObjectIdType } from "./mongo";
 import { notifyUser } from "./notify";
 import {
@@ -130,6 +131,7 @@ export async function createUserTicket(
 ) {
 	const ticket = await openTicket({ actor, ...body, ...from });
 	alertNewTicket(ticket.number, body, from.source);
+	queueTicketIssue(ticket.number, body.category);
 	return { number: ticket.number };
 }
 
@@ -217,6 +219,7 @@ export async function getTicketThread(
 			),
 			category: ticket.category,
 			createdAt: ticket.createdAt,
+			...(asStaff ? { github: ticketIssueView(ticket) } : {}),
 			html: renderTicketMarkdown(ticket.message),
 			id: String(ticket._id),
 			number: ticket.number,

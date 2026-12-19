@@ -17,6 +17,7 @@ import {
 } from "../../chat/couples";
 import { SITE_URL } from "../../support/constants";
 import { alertStaff, DISCORD_COLORS } from "../../support/discord";
+import { queueTicketIssue } from "../../support/github-issues";
 import { openTicket, ticketHref } from "../../support/tickets";
 import { registerEvent } from "../core/registry";
 import type { ObjectId } from "../core/types";
@@ -69,14 +70,15 @@ export function registerSocial(): void {
 			],
 			{ session }
 		);
-		ctx.afterCommit(() =>
+		ctx.afterCommit(() => {
 			alertStaff({
 				color: DISCORD_COLORS.created,
 				description: payload.message,
 				ticketNumber: ticket.number,
 				title: `New Ticket #${ticket.number}: ${payload.category} (in-game report)`,
-			})
-		);
+			});
+			queueTicketIssue(ticket.number, payload.category);
+		});
 		return {
 			ticket: ticket.number,
 			url: `${SITE_URL}${ticketHref(ticket.number)}`,

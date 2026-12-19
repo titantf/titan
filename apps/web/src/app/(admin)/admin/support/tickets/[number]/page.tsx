@@ -9,6 +9,7 @@ import { ReportReviewPanel } from "@/components/support/report-review";
 import { load } from "@/components/support/server-api";
 import { SponsorshipReviewPanel } from "@/components/support/sponsorship-review";
 import { StaffDenied } from "@/components/support/staff-denied";
+import { TicketGithubPanel } from "@/components/support/ticket-github";
 import { TicketReplyBox } from "@/components/support/ticket-reply-box";
 import { TicketThreadView } from "@/components/support/ticket-thread";
 
@@ -59,6 +60,12 @@ export default async function AdminTicketPage({
 							owner={res.data.ticket.owner.name}
 						/>
 					)}
+					{res.data.ticket.github ? (
+						<TicketGithubPanel
+							github={res.data.ticket.github}
+							number={res.data.ticket.number}
+						/>
+					) : null}
 					<TicketThreadView thread={res.data} />
 					<div className="mt-6">
 						<TicketReplyBox

@@ -2,6 +2,7 @@
 // external/accounts/src/html/_cron_invoice.php, _cron_cancellation.php and
 // _cron_invoice_notification.php, which were hit by an external cron with a
 // hardcoded key). All three are idempotent.
+import { filePendingIssues } from "../services/support/github-issues";
 import { syncHelpCenter } from "../services/support/help";
 import {
 	expireOverdueInvoices,
@@ -64,5 +65,19 @@ export const supportJobs: Job[] = [
 			return { removed };
 		},
 		schedule: "50 4 * * *",
+	}),
+	/**
+	 * GitHub issues of bug tickets (services/support/github-issues): retries
+	 * the ones filing right after the ticket missed, and files the open bug
+	 * tickets made before (the backfill). No-op without GITHUB_ISSUES_TOKEN.
+	 */
+	defineJob({
+		name: "support-github-issues",
+		run: async (ctx) => {
+			const result = await filePendingIssues({ signal: ctx.signal });
+			ctx.log("github issues", result);
+			return result;
+		},
+		schedule: "* * * * *",
 	}),
 ];

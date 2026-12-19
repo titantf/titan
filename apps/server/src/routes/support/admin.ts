@@ -38,6 +38,7 @@ import { listSearchQ } from "../../lib/list-search-query";
 import { describe, documentAuth } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
 import { MAX_TEXT, SITE_URL } from "../../services/support/constants";
+import { setTicketIssueFiling } from "../../services/support/github-issues";
 import {
 	createCategory,
 	deleteCategory,
@@ -103,6 +104,16 @@ function toPaidAt(value: string | null | undefined): Date | null | undefined {
 }
 
 const BEARER = /^Bearer (.+)$/;
+
+/** A bug ticket's public GitHub issue, as the staff ticket page shows it (#972). */
+const ticketGithubSchema = z.object({
+	duplicateOf: z.number().int().nullable(),
+	enabled: z.boolean(),
+	error: z.string().nullable(),
+	issue: z.number().int().nullable(),
+	skip: z.string().nullable(),
+	url: z.string().nullable(),
+});
 
 const toInvoiceInput = (b: Partial<z.infer<typeof invoiceBody>>) => ({
 	description: b.description,
@@ -211,6 +222,29 @@ export const supportAdminRoutes = new Hono<AppEnv>()
 				await closeTicket(c.req.valid("param").number, actorOf(c), {
 					asStaff: true,
 				})
+			)
+	)
+	/**
+	 * POST /admin/tickets/:number/github { file }: "File on GitHub" (true) or
+	 * "Don't file" (false) for a bug ticket's public issue (#972).
+	 */
+	.post(
+		"/tickets/:number/github",
+		describe({
+			response: ticketGithubSchema,
+			summary: "File a bug ticket on GitHub, or not",
+		}),
+		requireRole("mod"),
+		rateLimit({ key: "support.staff.github", max: 30, windowMs: 10 * 60_000 }),
+		idempotent(),
+		validate("param", numberParam),
+		validate("json", z.object({ file: z.boolean() })),
+		async (c) =>
+			c.json(
+				await setTicketIssueFiling(
+					c.req.valid("param").number,
+					c.req.valid("json").file
+				)
 			)
 	)
 	/** GET /admin/tickets/:number/sponsorship: the request behind a "Sponsorship Request" ticket. */
