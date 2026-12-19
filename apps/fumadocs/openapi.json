@@ -174685,6 +174685,160 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/support/admin/tickets/{number}/github": {
+			"post": {
+				"operationId": "post_api_support_admin_tickets_number_github",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"duplicateOf": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"enabled": {
+											"type": "boolean"
+										},
+										"error": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"issue": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"skip": {
+											"type": [
+												"string",
+												"null"
+											]
+										},
+										"url": {
+											"type": [
+												"string",
+												"null"
+											]
+										}
+									},
+									"required": [
+										"duplicateOf",
+										"enabled",
+										"error",
+										"issue",
+										"skip",
+										"url"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {
+												"code": {
+													"type": "string"
+												},
+												"details": {},
+												"message": {
+													"type": "string"
+												}
+											},
+											"required": [
+												"code",
+												"message"
+											],
+											"type": "object"
+										}
+									},
+									"required": [
+										"error"
+									],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": [
+					"support"
+				],
+				"summary": "File a bug ticket on GitHub, or not",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "number",
+						"required": true,
+						"schema": {
+							"type": "integer",
+							"exclusiveMinimum": 0,
+							"maximum": 2147483647
+						}
+					},
+					{
+						"description": "UUID identifying one logical attempt; replays return the stored response.",
+						"in": "header",
+						"name": "Idempotency-Key",
+						"required": true,
+						"schema": {
+							"format": "uuid",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"file": {
+										"type": "boolean"
+									}
+								},
+								"required": [
+									"file"
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [
+					{
+						"session": []
+					}
+				],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/support/admin/tickets/{number}/replies": {
 			"post": {
 				"operationId": "post_api_support_admin_tickets_number_replies",

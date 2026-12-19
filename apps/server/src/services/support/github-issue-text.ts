@@ -89,13 +89,18 @@ const neutralize = (text: string): string =>
 export const publicText = (text: string): string =>
 	neutralize(scrubPersonalData(text));
 
+const PLACE = /\(([^()@]+?)(?: Wave (\d+))? @ ([^)]*)\)\s*$/;
+const DETAILS = /\*\*Details\*\*\s*([\s\S]*)$/;
+const NOT_WORD = /[^a-z0-9]+/;
+const TEST_WORD = /\btest(s|ed|ing)?\b/i;
+
 /** Map, wave and server address of an in-game subject ("Map Bug (map Wave 3 @ ip:port)"). */
 export function subjectPlace(subject: string): {
 	address: string | null;
 	map: string | null;
 	wave: number | null;
 } {
-	const where = /\(([^()@]+?)(?: Wave (\d+))? @ ([^)]*)\)\s*$/.exec(subject);
+	const where = PLACE.exec(subject);
 	return {
 		address: where?.[3]?.trim() || null,
 		map: parseTicketMap(subject),
@@ -105,7 +110,7 @@ export function subjectPlace(subject: string): {
 
 /** The player's own words: the "Details" part of a bug report form, else all of it. */
 function reportText(message: string): string {
-	const details = /\*\*Details\*\*\s*([\s\S]*)$/.exec(message)?.[1]?.trim();
+	const details = DETAILS.exec(message)?.[1]?.trim();
 	return details || message.trim();
 }
 
@@ -215,7 +220,7 @@ const words = (text: string): Set<string> =>
 	new Set(
 		scrubPersonalData(reportText(text))
 			.toLowerCase()
-			.split(/[^a-z0-9]+/)
+			.split(NOT_WORD)
 			.filter((w) => w.length > 1)
 	);
 
@@ -252,4 +257,4 @@ export function sameBug(
 
 /** Staff testing the flow (tickets #860, #861): staff author and "test" in the text. */
 export const looksLikeTest = (t: Pick<IssueTicket, "message" | "subject">) =>
-	/\btest(s|ed|ing)?\b/i.test(`${t.subject}\n${t.message}`);
+	TEST_WORD.test(`${t.subject}\n${t.message}`);
