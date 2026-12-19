@@ -154,7 +154,10 @@ async function earlierSameBug(ticket: TicketDoc, now: Date) {
 	return candidates.find((c) => sameBug(c, ticket)) ?? null;
 }
 
-/** Public server label: the server browser's "#id" and region (never its address). */
+/**
+ * Public server label: the server browser's id and region (never its address).
+ * No "#" before the id: GitHub would link "#12" to issue 12.
+ */
 async function serverName(subject: string): Promise<string | null> {
 	const { address } = subjectPlace(subject);
 	if (!address) {
@@ -167,10 +170,11 @@ async function serverName(subject: string): Promise<string | null> {
 		return null;
 	}
 	const region = server.region || null;
-	if (server.legacyId == null || server.legacyId === "") {
+	const id = String(server.legacyId ?? "");
+	if (id === "") {
 		return region;
 	}
-	return region ? `#${server.legacyId} (${region})` : `#${server.legacyId}`;
+	return region ? `${id} (${region})` : id;
 }
 
 function issueTicket(ticket: TicketDoc): IssueTicket {
@@ -210,7 +214,12 @@ async function post(
 			issue: first.github.issue,
 			url,
 		});
-		return { issue: first.github.issue, of: first.number, state: "duplicate", url };
+		return {
+			issue: first.github.issue,
+			of: first.number,
+			state: "duplicate",
+			url,
+		};
 	}
 	const issue = await github<{ html_url: string; number: number }>(
 		deps,
@@ -344,10 +353,7 @@ async function issueViewOf(number: number): Promise<TicketGithub> {
 	}
 	const view = ticketIssueView(ticket);
 	if (!view) {
-		throw supportConflict(
-			"NOT_A_BUG",
-			"Only bug tickets get a GitHub issue."
-		);
+		throw supportConflict("NOT_A_BUG", "Only bug tickets get a GitHub issue.");
 	}
 	return view;
 }

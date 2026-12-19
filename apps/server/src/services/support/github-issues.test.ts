@@ -11,15 +11,20 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import { mongoose, SupportTicketModel, TICKET_STATUS, UserModel } from "@hype/db";
+import {
+	mongoose,
+	SupportTicketModel,
+	TICKET_STATUS,
+	UserModel,
+} from "@hype/db";
 import {
 	clearTestDatabase,
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
 import {
-	fileTicketIssue,
 	filePendingIssues,
+	fileTicketIssue,
 	type IssueDeps,
 	MAX_ATTEMPTS,
 	setTicketIssueFiling,
@@ -48,7 +53,7 @@ interface Call {
 function fakeGithub(fail = false) {
 	const calls: Call[] = [];
 	let next = 100;
-	const doFetch = (async (url: string, init: RequestInit) => {
+	const answer = (url: string, init: RequestInit): Response => {
 		calls.push({
 			body: JSON.parse(String(init.body)),
 			headers: init.headers as Record<string, string>,
@@ -65,7 +70,9 @@ function fakeGithub(fail = false) {
 			{ html_url: `https://github.com/o/r/issues/${next}`, number: next },
 			{ status: 201 }
 		);
-	}) as unknown as typeof fetch;
+	};
+	const doFetch = ((url: string, init: RequestInit) =>
+		Promise.resolve(answer(url, init))) as unknown as typeof fetch;
 	const deps: IssueDeps = { fetch: doFetch, repo: "o/r", token: "gh-test" };
 	return { calls, deps };
 }
@@ -173,7 +180,11 @@ describe("GitHub issues of bug tickets", () => {
 			state: "skipped",
 		});
 		// A player's words "test" are no staff test.
-		const playerTest = await gameBug(player(), "mvm_decoy", "I tested it twice");
+		const playerTest = await gameBug(
+			player(),
+			"mvm_decoy",
+			"I tested it twice"
+		);
 		expect(await fileTicketIssue(playerTest.number, gh.deps)).toMatchObject({
 			state: "filed",
 		});
@@ -217,7 +228,9 @@ describe("GitHub issues of bug tickets", () => {
 
 		// Staff "File on GitHub" resets the tries and files it now.
 		const gh = fakeGithub();
-		expect(await setTicketIssueFiling(open.number, true, gh.deps)).toMatchObject({
+		expect(
+			await setTicketIssueFiling(open.number, true, gh.deps)
+		).toMatchObject({
 			error: null,
 			issue: 101,
 		});

@@ -61,14 +61,15 @@ describe("personal data", () => {
 	});
 
 	test("ordinary numbers and links stay", () => {
-		const text = "Wave 7 crashed at 12:30, item 1234567, see https://youtu.be/abc";
+		const text =
+			"Wave 7 crashed at 12:30, item 1234567, see https://youtu.be/abc";
 		expect(scrubPersonalData(text)).toBe(text);
 	});
 
 	test("player text can not ping, cross-link or inject HTML", () => {
 		const out = publicText("@octocat look at #12 <img src=x>");
-		expect(out).not.toMatch(/@octocat/);
-		expect(out).not.toMatch(/#12/);
+		expect(out).not.toContain("@octocat");
+		expect(out).not.toContain("#12");
 		expect(out).not.toContain("<img");
 	});
 });
@@ -96,10 +97,10 @@ describe("issue text", () => {
 			true
 		);
 		expect(title.length).toBeLessThanOrEqual(100);
-		const body = issueBody(t, { ...ctx, serverName: "#12 (EU)" });
+		const body = issueBody(t, { ...ctx, serverName: "12 (EU)" });
 		expect(body).toContain("**Category:** Item/Loot Bug");
 		expect(body).toContain("**Map:** mvm_coaltown (wave 2)");
-		expect(body).toContain("**Server:** #12 (EU)");
+		expect(body).toContain("**Server:** 12 (EU)");
 		expect(body).toContain(ctx.staffUrl);
 		expect(body).toContain("in-game report");
 		expect(body).toContain("> The crate gave nothing");
@@ -120,7 +121,9 @@ describe("issue text", () => {
 			subject: "Bug Report",
 		});
 		expect(issueTitle(t)).toBe("Bug Report: Shop page shows 0 gems");
-		expect(duplicateComment(t, ctx)).toContain("Reported again in support ticket");
+		expect(duplicateComment(t, ctx)).toContain(
+			"Reported again in support ticket"
+		);
 	});
 
 	test("labels: bug + needs-repro, game server or web when known", () => {
@@ -165,9 +168,9 @@ describe("same bug again", () => {
 
 	test("needs the same category and map", () => {
 		const a = inGame();
-		expect(sameBug(a, inGame({ message: a.message.replace(STEAM_ID, "") }))).toBe(
-			true
-		);
+		expect(
+			sameBug(a, inGame({ message: a.message.replace(STEAM_ID, "") }))
+		).toBe(true);
 		expect(
 			sameBug(a, inGame({ subject: "Item/Loot Bug (mvm_decoy @ 1.2.3.4:1)" }))
 		).toBe(false);
@@ -176,13 +179,16 @@ describe("same bug again", () => {
 
 	test("staff tests are recognised by their text", () => {
 		expect(
-			looksLikeTest({ message: "ignore", subject: "Staff test of Discord /ticket" })
+			looksLikeTest({
+				message: "ignore",
+				subject: "Staff test of Discord /ticket",
+			})
 		).toBe(true);
-		expect(looksLikeTest({ message: "testing the bug form", subject: "x" })).toBe(
-			true
-		);
-		expect(looksLikeTest({ message: "the latest update broke it", subject: "x" })).toBe(
-			false
-		);
+		expect(
+			looksLikeTest({ message: "testing the bug form", subject: "x" })
+		).toBe(true);
+		expect(
+			looksLikeTest({ message: "the latest update broke it", subject: "x" })
+		).toBe(false);
 	});
 });

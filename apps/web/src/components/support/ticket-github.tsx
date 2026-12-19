@@ -72,7 +72,9 @@ export function TicketGithubPanel({
 							#{state.issue}
 						</a>
 					) : (
-						<Badge variant="secondary">{state.skip ? "Not filed" : "None"}</Badge>
+						<Badge variant="secondary">
+							{state.skip ? "Not filed" : "None"}
+						</Badge>
 					)}
 				</div>
 				<p className="text-muted-foreground">{statusText(state)}</p>
