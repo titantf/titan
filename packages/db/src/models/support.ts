@@ -120,6 +120,30 @@ const ticketAttachmentSchema = new Schema(
 	{ _id: true }
 );
 
+/**
+ * The public GitHub issue of a bug ticket (new, #972; the server's
+ * services/support/github-issues). Absent until the filer looks at it.
+ */
+const ticketGithubSchema = new Schema(
+	{
+		/** Tries so far; the job stops after a few, staff can still file by hand. */
+		attempts: { type: Number },
+		/** A filer is working on it since (one at a time across replicas). */
+		claimAt: { type: Date },
+		/** Same bug as this earlier ticket: added as a comment to its issue. */
+		duplicateOf: { type: Number },
+		/** Last failure; retried by the job. */
+		error: { type: String },
+		filedAt: { type: Date },
+		/** Issue number in the code repo. */
+		issue: { type: Number },
+		/** Not filed on purpose: "staff" (Don't file), "staff-test", "not-a-bug". */
+		skip: { type: String },
+		url: { type: String },
+	},
+	{ _id: false }
+);
+
 const supportTicketSchema = new Schema(
 	{
 		...legacyField, // id
@@ -127,6 +151,7 @@ const supportTicketSchema = new Schema(
 		assigneeId: { ref: "User", type: ObjectId },
 		attachments: { default: undefined, type: [ticketAttachmentSchema] },
 		category: { required: true, trim: true, type: String }, // category
+		github: { default: undefined, type: ticketGithubSchema },
 		lastReplyAt: { type: Date }, // derived (support_reply max(date))
 		message: { default: "", type: String }, // message (markdown)
 		number: { required: true, type: Number }, // id (display "Ticket #")

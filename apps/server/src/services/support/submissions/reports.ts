@@ -22,6 +22,7 @@ import { type GuildPostScope, guildPostAccess } from "../../guilds/post-access";
 import { SITE_URL } from "../constants";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { supportConflict, supportNotFound } from "../errors";
+import { queueTicketIssue } from "../github-issues";
 import { isValidObjectId } from "../mongo";
 import {
 	type Actor,
@@ -114,6 +115,7 @@ export async function submitBugReport(
 		ticketNumber: ticket.number,
 		title: `New Bug Report #${ticket.number}${viaSource(from.source)}`,
 	});
+	queueTicketIssue(ticket.number, ticket.category);
 	return { number: ticket.number };
 }
 
