@@ -115,7 +115,7 @@
     "@hype/config": "workspace:*",
     "@types/bun": "catalog:",
     "husky": "9.1.7",
-    "turbo": "^2.11.13",
+    "turbo": "^2.11.14",
     "typescript": "^7.0.2",
     "ultracite": "8.0.2",
     "varlock": "catalog:"

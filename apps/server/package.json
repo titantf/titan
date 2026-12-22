@@ -70,7 +70,7 @@
     "@hype/config": "workspace:*",
     "@types/bun": "catalog:",
     "@types/sanitize-html": "^2.16.2",
-    "tsdown": "^0.23.7",
+    "tsdown": "^0.23.8",
     "typescript": "^7.0.2"
   }
 }
