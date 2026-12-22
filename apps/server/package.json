@@ -61,7 +61,7 @@
     "effect": "4.1.7",
     "evlog": "catalog:",
     "expo-server-sdk": "^8.0.0",
-    "hono": "4.13.23",
+    "hono": "4.13.26",
     "marked": "^18.4.0",
     "mongodb": "7.9.1",
     "mongoose": "9.13.1",
