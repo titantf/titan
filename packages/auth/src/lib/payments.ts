@@ -1,4 +1,9 @@
-import { createPolar, type Polar } from "@polar-sh/sdk/2026-10";
+import {
+	createPolar,
+	createPolarCore,
+	type Polar,
+	type PolarCore,
+} from "@polar-sh/sdk/2026-10";
 
 /**
  * The Polar API version every request is pinned to (#733): the SDK entry
@@ -16,19 +21,33 @@ export interface PolarConfig {
 	POLAR_SERVER?: string | undefined;
 }
 
+function clientOptions(config: PolarConfig, baseUrl?: string) {
+	return {
+		...(baseUrl ? { baseUrl } : {}),
+		accessToken: config.POLAR_ACCESS_TOKEN ?? "",
+		environment:
+			config.POLAR_SERVER === "production"
+				? ("production" as const)
+				: ("sandbox" as const),
+		timeout: TIMEOUT_SECONDS,
+	};
+}
+
 /**
- * The only place a Polar SDK client is made; a test keeps it that way.
+ * The only file that makes Polar SDK clients; a test keeps it that way.
  * `baseUrl` is for tests with a local server.
  */
 export function createPolarClient(
 	config: PolarConfig,
 	baseUrl?: string
 ): Polar {
-	return createPolar({
-		...(baseUrl ? { baseUrl } : {}),
-		accessToken: config.POLAR_ACCESS_TOKEN ?? "",
-		environment:
-			config.POLAR_SERVER === "production" ? "production" : "sandbox",
-		timeout: TIMEOUT_SECONDS,
-	});
+	return createPolar(clientOptions(config, baseUrl));
+}
+
+/** The bare client the Better Auth plugin takes: it brings its own calls. */
+export function createPolarCoreClient(
+	config: PolarConfig,
+	baseUrl?: string
+): PolarCore {
+	return createPolarCore(clientOptions(config, baseUrl));
 }

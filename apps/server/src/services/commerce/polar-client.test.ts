@@ -33,13 +33,11 @@ function fakeApi(options: {
 	const callOptions: unknown[] = [];
 	const api: PolarSubscriptionsApi = {
 		// The SDK's iterator: every subscription, page after page.
-		iterList: async function* (query, callOption) {
+		async *iterList(query, callOption) {
 			listed.push(query);
 			callOptions.push(callOption);
-			for (const items of options.pages ?? []) {
-				await Promise.resolve();
-				yield* items;
-			}
+			await Promise.resolve();
+			yield* (options.pages ?? []).flat();
 		},
 		update: (id, body, callOption) => {
 			updated.push([id, body]);

@@ -8,7 +8,7 @@ import { createHmac } from "node:crypto";
 import { polar, webhooks } from "@polar-sh/better-auth";
 import { betterAuth } from "better-auth";
 
-import { createPolarClient } from "./payments";
+import { createPolarCoreClient } from "./payments";
 import { onOrderPaid, registerPolarFulfilment } from "./polar-hooks";
 import { orderPayloadOf } from "./polar-testing";
 
@@ -20,7 +20,7 @@ const auth = betterAuth({
 	baseURL: BASE,
 	plugins: [
 		polar({
-			client: createPolarClient({}),
+			client: createPolarCoreClient({}),
 			createCustomerOnSignUp: false,
 			use: [webhooks({ onOrderPaid, secret: SECRET })],
 		}),
