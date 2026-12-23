@@ -20,6 +20,7 @@ import {
 import { useState } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
+import { NewHere } from "@/components/site/section-visit";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
@@ -112,6 +113,7 @@ export function TradeRow({
 		>
 			<header className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-tint px-3 py-2 sm:px-4">
 				<KindBadge kind="tf2" />
+				<NewHere id={listing.id} />
 				<TraderChip trader={listing.owner} />
 				<RelativeTime
 					className="text-muted-foreground text-xs"

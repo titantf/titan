@@ -36,6 +36,7 @@ import {
 	noticesHere,
 } from "../lib/notice-settings";
 import { useNoticeSettings } from "../lib/notices";
+import { setOthersFlair, useOthersFlair } from "../lib/others-flair";
 import {
 	keys,
 	useAccount,
@@ -71,6 +72,7 @@ export function SettingsPage() {
 	const quit = useCommand("quit_app");
 	const updates = useUpdateStatus();
 	const effects = useSeasonalEffects();
+	const othersFlair = useOthersFlair();
 	const [launchOptions, setLaunchOptions] = useState("");
 	const s = settings.data;
 	const g = game.data;
@@ -281,6 +283,15 @@ export function SettingsPage() {
 							<PanelLeftIcon data-icon="inline-start" />
 							Customise sidebar
 						</Button>
+					</Row>
+					<Separator />
+					<Row id="others-flair" setting="others-flair">
+						<Switch
+							aria-labelledby={rowIds("others-flair").label}
+							checked={othersFlair}
+							id="others-flair"
+							onCheckedChange={setOthersFlair}
+						/>
 					</Row>
 					<Separator />
 					<Row

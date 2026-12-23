@@ -94,12 +94,29 @@ export async function countLinkedReceived(
 	spec: LinkSpec,
 	userIds: ObjectId[]
 ): Promise<Map<string, number>> {
+	// From the authors' own rows (indexed), never from every like on the site:
+	// that read 28,000 likes for each board and took up to 20 s (#1467).
 	return toCounts(
-		await spec.child.aggregate<{ _id: unknown; n: number }>([
-			...joinVisibleParent(spec),
-			{ $match: { "_parent.authorId": { $in: userIds } } },
-			{ $match: { $expr: { $ne: ["$userId", "$_parent.authorId"] } } },
-			{ $group: { _id: "$_parent.authorId", n: { $sum: 1 } } },
+		await spec.parent.aggregate<{ _id: unknown; n: number }>([
+			{
+				$match: {
+					...NOT_DELETED,
+					...spec.parentMatch,
+					authorId: { $in: userIds },
+				},
+			},
+			{ $project: { authorId: 1 } },
+			{
+				$lookup: {
+					as: "_child",
+					foreignField: spec.link,
+					from: spec.child.collection.collectionName,
+					localField: "_id",
+				},
+			},
+			{ $unwind: "$_child" },
+			{ $match: { $expr: { $ne: ["$_child.userId", "$authorId"] } } },
+			{ $group: { _id: "$authorId", n: { $sum: 1 } } },
 		])
 	);
 }

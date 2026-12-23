@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { ITEM_IMAGE_UNKNOWN, itemImageUrl } from "@hype/contracts/items";
 
-import { paintedArt } from "./generated-art";
+import { bareName, paintedArt } from "./generated-art";
 
 describe("paintedArt", () => {
 	test("an item with no picture gets its painted art by name", () => {
@@ -35,5 +35,17 @@ describe("paintedArt", () => {
 		expect(paintedArt("/assets/images/items/gems.png", "Gems")).toBe(
 			"/art/currency/gems.webp"
 		);
+	});
+});
+
+describe("bareName", () => {
+	test("only the words of a tag are printed on it (#1496)", () => {
+		expect(bareName("Name Tag: Esquire")).toBe("Esquire");
+		expect(bareName("Legendary Limited Name Tag: Frosty")).toBe("Frosty");
+		expect(bareName("Mythic Limited Name Tag: GG: EZ")).toBe("GG: EZ");
+	});
+
+	test("a song keeps its artist and title", () => {
+		expect(bareName("REM: a-ha - Take On Me")).toBe("a-ha - Take On Me");
 	});
 });

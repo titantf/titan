@@ -18,7 +18,8 @@ import { Row } from "./settings-rows";
 export function IdleModeRow() {
 	const play = usePlay();
 	const idle = useIdleMode(play);
-	const { busy, joinable, note, runningOn } = idle;
+	const { busy, doubt, joinable, note, runningOn } = idle;
+	const where = runningOn ? `Running on ${runningOn}` : "Running";
 
 	return (
 		<Row
@@ -31,11 +32,11 @@ export function IdleModeRow() {
 			id="idle-mode"
 			setting="idle-mode"
 		>
-			{play.idle === "running" ? (
+			{doubt || play.idle === "running" ? (
 				<>
 					<Badge variant="secondary">
-						<Dot tone="ok" />
-						{runningOn ? `Running on ${runningOn}` : "Running"}
+						<Dot tone={doubt ? "warn" : "ok"} />
+						{doubt ?? where}
 					</Badge>
 					{play.canStop ? (
 						<Button

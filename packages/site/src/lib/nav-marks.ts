@@ -26,12 +26,15 @@ export function marksByHref(
 	news: News | undefined,
 	newItems: number
 ): ReadonlyMap<string, Mark> {
-	const marks = new Map<string, Mark>(
-		(news?.sections ?? []).map(({ claim, count, id }) => [
-			NEWS_HREF[id],
-			{ claim, count },
-		])
-	);
+	const marks = new Map<string, Mark>();
+	// Several sections can live on one page (offers, answers and sales).
+	for (const { claim, count, id } of news?.sections ?? []) {
+		const before = marks.get(NEWS_HREF[id]) ?? NO_MARK;
+		marks.set(NEWS_HREF[id], {
+			claim: before.claim || claim,
+			count: before.count + count,
+		});
+	}
 	if (newItems > 0) {
 		marks.set("/inventory", { claim: false, count: newItems });
 	}

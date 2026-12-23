@@ -18,7 +18,7 @@ import { useInvalidateMe } from "@/hooks/use-me";
 import { useSectionVisit } from "@/hooks/use-news";
 import { api, errorMessage } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
-import { CONTRACTS_HUB_KEY } from "@/lib/live/query-keys";
+import { CONTRACTS_HUB_KEY, NEWS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
@@ -195,6 +195,7 @@ export function ContractsHubPage({
 				(id) => api.post<HubClaimResult>(`${HUB}/contracts/${id}/claim`),
 				(results) => {
 					invalidateMe();
+					queryClient.invalidateQueries({ queryKey: NEWS_KEY });
 					const rewards = results.flatMap((r) => r.rewards);
 					toast.success(
 						results.length === 1

@@ -26,6 +26,7 @@ import type {
 import { seasonAt, seasonColor } from "@/components/seasons/season-look";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { NewHere, SectionVisit } from "@/components/site/section-visit";
 import { apiGet, apiGetOrNull } from "@/lib/api";
 import { artSources, artSrc } from "@/lib/art-src";
 import { pageMetadata } from "@/lib/seo";
@@ -77,13 +78,19 @@ export default async function BattlePassPage() {
 					</EmptyHeader>
 				</Empty>
 			) : (
-				<ul className="bpc-posters">
-					{items.map((c, i) => (
-						<li key={c.id}>
-							<PassPoster campaign={c} detail={details[i] ?? null} now={now} />
-						</li>
-					))}
-				</ul>
+				<SectionVisit section="battlepass">
+					<ul className="bpc-posters">
+						{items.map((c, i) => (
+							<li key={c.id}>
+								<PassPoster
+									campaign={c}
+									detail={details[i] ?? null}
+									now={now}
+								/>
+							</li>
+						))}
+					</ul>
+				</SectionVisit>
 			)}
 		</PageContainer>
 	);
@@ -133,6 +140,7 @@ function PassPoster({
 					<span className="bp-title-paint bpc-paint">{campaign.name}</span>
 				</span>
 				<span className="bpc-poster-chips">
+					<NewHere id={campaign.id} />
 					<span className="bp-chip">{passWhen(campaign, now)}</span>
 					{detail ? (
 						<span className="bp-chip">

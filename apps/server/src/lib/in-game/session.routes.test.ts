@@ -10,7 +10,9 @@ import { loadTestApp } from "../../testing/test-app";
 const { app, authEnv } = await loadTestApp({
 	CLIENT_IP_HEADER: "x-real-ip",
 });
-const { mongoose, ProfileModel, SessionModel } = await import("@hype/db");
+const { mongoose, ProfileModel, SessionModel, UserModel } = await import(
+	"@hype/db"
+);
 const { makeUser, mintSession, newKey } = await import("../../authz/personas");
 const { sessionCookie } = await import("../../testing/session-users");
 const { IN_GAME_DECISIONS } = await import("./decision");
@@ -174,6 +176,57 @@ describe("one field that needs Steam", () => {
 			tradeUrl: "",
 		});
 		expect(privacy.status).toBe(200);
+	});
+
+	test("a saved email and trade link are blank in game and outlive the form", async () => {
+		await ProfileModel.updateOne(
+			{ userId: player.id },
+			{ $set: { contactEmail: "mine@example.com", tradeUrl: TRADE_URL } }
+		);
+		const { json } = await call(inGame, "GET", "/api/core/settings");
+		expect((json.general as { contactEmail: string }).contactEmail).toBe("");
+		expect((json.privacy as { tradeUrl: string }).tradeUrl).toBe("");
+		const general = await call(inGame, "PATCH", "/api/core/settings/general", {
+			contactEmail: "",
+			statusText: "still from the game",
+		});
+		expect(general.status).toBe(200);
+		const privacy = await call(inGame, "PATCH", "/api/core/settings/privacy", {
+			privateInventory: false,
+			tradeUrl: "",
+		});
+		expect(privacy.status).toBe(200);
+		const kept = await profileOf();
+		expect(kept?.contactEmail).toBe("mine@example.com");
+		expect(kept?.tradeUrl).toBe(TRADE_URL);
+		const own = await call(onWeb, "GET", "/api/core/settings");
+		expect((own.json.privacy as { tradeUrl: string }).tradeUrl).toBe(TRADE_URL);
+	});
+
+	test("the application checklist leaves the account's email out", async () => {
+		await UserModel.updateOne(
+			{ _id: player.id },
+			{ $set: { email: "mine@example.com" } }
+		);
+		const path = "/api/support/applications/moderator/eligibility";
+		const email = async (cookie: string) => {
+			const { json } = await call(cookie, "GET", path);
+			return (json.known as { email: string | null }).email;
+		};
+		expect(await email(inGame)).toBeNull();
+		expect(await email(onWeb)).toBe("mine@example.com");
+	});
+
+	test("get-session keeps the token, address, browser and email to itself", async () => {
+		const res = await call(inGame, "GET", "/api/auth/get-session");
+		const session = res.json.session as Record<string, unknown>;
+		const user = res.json.user as Record<string, unknown>;
+		expect(session.scope).toBe("game-motd");
+		expect(user.id).toBe(player.id);
+		for (const key of ["ipAddress", "token", "userAgent"]) {
+			expect(session).not.toHaveProperty(key);
+		}
+		expect(user).not.toHaveProperty("email");
 	});
 
 	test("a cart or supply order for another player is refused", async () => {

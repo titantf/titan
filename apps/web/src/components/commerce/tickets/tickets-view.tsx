@@ -33,6 +33,7 @@ import { SectionTitle } from "@/components/site/section-title";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { countLabel, formatDate } from "@/lib/format";
+import { NEWS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
 import { TicketEntries, ticketEntriesKey } from "./ticket-entries";
@@ -124,6 +125,7 @@ function RedeemCard({ summary }: { summary: RewardTicketSummary }) {
 			);
 			queryClient.invalidateQueries({ queryKey: SUMMARY_KEY });
 			queryClient.invalidateQueries({ queryKey: ticketEntriesKey(ENTRIES) });
+			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
 		},
 	});
 	return (

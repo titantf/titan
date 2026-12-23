@@ -337,6 +337,8 @@ const crowdPleaser: Source = {
 				// Likes inside a guild win no title: only its members can give them.
 				"target.guildOnly": { $ne: true },
 				"target.kind": "user",
+				// Nor in a guestbook, which stays out of the feeds (#1552).
+				"target.guestbookOfId": null,
 				// Posts only: a like on a reply never counted (#1416).
 				"target.postId": null,
 			}),

@@ -14,6 +14,7 @@ import { useMe } from "@/hooks/use-me";
 import { roleOf } from "@/lib/staff-role";
 import { useBlockedProfile } from "./block-queries";
 import { ActivityFeedChunk } from "./feed-chunk";
+import { useOfferGuestbook } from "./guestbook-target";
 import { ProfileBlocked } from "./profile-blocked";
 import type { ProfileTab } from "./profile-tab";
 
@@ -114,6 +115,8 @@ export function ProfileTabs({
 		<ProfileBlocked name={name} steamId={steamId} />
 	) : null;
 	const staff = hasRole(roleOf(me.data), "mod");
+	const own = me.data?.profile?.steamId === steamId;
+	useOfferGuestbook(name, steamId, !(own || blocked));
 	const pathname = usePathname();
 	const select = (next: ProfileTab) => {
 		setTab(next);
@@ -166,7 +169,7 @@ export function ProfileTabs({
 				{tab === "trades" ? <ProfileTrades steamId={steamId} /> : null}
 			</TabsContent>
 			<TabsContent value="comments">
-				<ProfileWall steamId={steamId} />
+				<ProfileWall name={name} steamId={steamId} />
 			</TabsContent>
 			{staff ? (
 				<TabsContent value="chat">

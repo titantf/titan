@@ -21,10 +21,12 @@ import { MAIN_TABS } from "@/config/main-tabs";
 import { isActivePath, isNavVisible, navGroups, PLAY_HREF } from "@/config/nav";
 import type { NavEntry, NavItem } from "@/config/nav-types";
 import { useFlags } from "@/hooks/use-flags";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
 import { useNavMarks } from "@/hooks/use-nav-marks";
 import { useNavPlaces } from "@/hooks/use-nav-places";
 import { smallAvatar } from "@/lib/avatar";
+import { FESTIVE_NAV, festiveNavAt } from "@/lib/festive-nav";
 import { navId } from "@/lib/nav-layout";
 import type { NewBadgeId } from "@/lib/new-badges/registry";
 import { viewerOf } from "@/lib/staff-role";
@@ -155,7 +157,12 @@ export function BottomTabs() {
 		isNavVisible(item, viewerOf(me), flags) && !isHidden(navId(item.href));
 	// Everything new or to claim in the menu, as one number (#1559); the "New"
 	// dot of a section only shows while there is none.
+	const hydrated = useHydrated();
+	const festive = hydrated
+		? festiveNavAt(Date.now()).map((id) => FESTIVE_NAV[id])
+		: [];
 	const { claim, count } = useNavMarks()([
+		...festive,
 		...MAIN_TABS,
 		...navGroups.flatMap((group) => group.items).filter(inMenu),
 	]);

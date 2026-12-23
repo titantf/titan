@@ -16,6 +16,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { MyPosts } from "@/components/market/posts/my-posts";
 import { PageHeader } from "@/components/site/page-header";
+import { SectionCount } from "@/components/site/section-count";
+import { SectionVisit } from "@/components/site/section-visit";
 import { useMe } from "@/hooks/use-me";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
@@ -246,18 +248,20 @@ function MyTrades({
 					Closed
 				</Choice>
 			</div>
-			<TradeList
-				bookmarks={bookmarks}
-				empty={
-					closed ? (
-						<Nothing>No closed trades</Nothing>
-					) : (
-						<Nothing action={post}>No open trades</Nothing>
-					)
-				}
-				meId={meId}
-				query={query}
-			/>
+			<SectionVisit section="outpost">
+				<TradeList
+					bookmarks={bookmarks}
+					empty={
+						closed ? (
+							<Nothing>No closed trades</Nothing>
+						) : (
+							<Nothing action={post}>No open trades</Nothing>
+						)
+					}
+					meId={meId}
+					query={query}
+				/>
+			</SectionVisit>
 		</div>
 	);
 }
@@ -319,6 +323,9 @@ export function Outpost() {
 							onClick={() => goTo({ show: list.id, trade: "" })}
 						>
 							{list.name}
+							{list.id === "mine" ? (
+								<SectionCount className="ml-1.5" sections={["outpost"]} />
+							) : null}
 						</Choice>
 					))}
 			</nav>

@@ -140,7 +140,8 @@ export function ChannelPlayersButton({ players }: { players: ChatAuthor[] }) {
 						Nobody is playing here right now.
 					</p>
 				) : (
-					<ul className="-mx-1 max-h-72 space-y-0.5 overflow-y-auto">
+					// Room at the top: the first player's hat stands above the row.
+					<ul className="-mx-1 -mt-2 max-h-72 space-y-0.5 overflow-y-auto pt-2">
 						{players.map((player) => (
 							<li
 								className="flex items-center gap-2.5 rounded-lg px-1 py-1"

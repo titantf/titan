@@ -45,6 +45,22 @@ fn platform_roots(roots: &mut Vec<PathBuf>) {
     }
 }
 
+/// The `steam.exe` this player's Steam runs from, as Steam itself notes it.
+#[cfg(target_os = "windows")]
+pub fn program() -> Option<PathBuf> {
+    use winreg::enums::HKEY_CURRENT_USER;
+    use winreg::RegKey;
+
+    let noted = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey(r"Software\Valve\Steam")
+        .and_then(|key| key.get_value::<String, _>("SteamExe"))
+        .ok()
+        .map(|path| PathBuf::from(path.replace('/', "\\")));
+    let mut roots = Vec::new();
+    platform_roots(&mut roots);
+    noted.into_iter().chain(roots.into_iter().map(|root| root.join("steam.exe"))).find(|path| path.is_file())
+}
+
 #[cfg(target_os = "linux")]
 fn platform_roots(roots: &mut Vec<PathBuf>) {
     if let Some(home) = dirs::home_dir() {

@@ -74,14 +74,13 @@ function CommentActions({
 }) {
 	// The author's own like shows on their photo at once, not after a reload.
 	const [authorLiked, setAuthorLiked] = useState(comment.likedByPostAuthor);
-	const replies = comment.commentCount ?? 0;
 	const name = plainPlayerName(comment.author.name);
 	return (
 		<div data-comment-actions="">
 			<ActionRow
-				count={replies}
-				countLabel="Reply"
-				label={
+				count={comment.commentCount ?? 0}
+				countLabel={() => "Reply"}
+				label={(replies) =>
 					replies > 0
 						? `Reply to ${name}, ${replies} ${replies === 1 ? "reply" : "replies"}`
 						: `Reply to ${name}`
@@ -95,6 +94,12 @@ function CommentActions({
 							? setAuthorLiked
 							: undefined,
 				}}
+				// A forum reply keeps the numbers it was loaded with.
+				live={
+					source === SOCIAL_COMMENTS
+						? { id: comment.id, unnamed: true }
+						: undefined
+				}
 				onComment={canReply ? () => onReply(comment) : undefined}
 			>
 				{postAuthor && authorLiked ? (

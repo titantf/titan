@@ -111,9 +111,16 @@ export function WornLook3D({
 		document.addEventListener("visibilitychange", sync);
 
 		const parsed = JSON.parse(key) as WornModels;
-		import("./engine")
-			.then(({ createViewer }) => {
+		Promise.all([import("@hype/tf-stage"), import("./engine")])
+			.then(([{ hasWebGL }, { createViewer }]) => {
 				if (gone) {
+					return null;
+				}
+				// Checked before the model downloads. Not a failure to log: this
+				// browser draws no 3D at all.
+				if (!hasWebGL()) {
+					setState("failed");
+					fail.current?.();
 					return null;
 				}
 				return createViewer({

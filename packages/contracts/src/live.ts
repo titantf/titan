@@ -34,6 +34,11 @@ export const LIVE_PUBLIC_TOPICS = [
 	"activity",
 	/** Social feed posts. */
 	"social",
+	/**
+	 * Likes and comment counts of a post everyone may read. `id`: post id.
+	 * Guild-only posts and replies: `reply-counts`.
+	 */
+	"post-counts",
 	/** Forum new threads. */
 	"forum",
 	/** Events list. `id`: event id, also for that event's comments. */
@@ -66,6 +71,12 @@ export const LIVE_OWN_TOPICS = [
 	 * so not even which guild moved is told).
 	 */
 	"guild-log",
+	/**
+	 * Likes and reply counts of a comment, or of a guild-only post. Sent to
+	 * every signed-in viewer without an id (some are for members only, so not
+	 * even which one moved is told).
+	 */
+	"reply-counts",
 ] as const;
 
 /** Topics for staff with the admin role. */

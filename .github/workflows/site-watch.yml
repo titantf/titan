@@ -6,8 +6,10 @@
 # gone itself. Opens one issue when
 #   - the API does not answer (/api/servers, which also needs the database), or
 #   - it answers, but no game server got a heartbeat through in 5 minutes.
-# Three looks 40 seconds apart must all fail, so a deploy does not count. When
-# it works again the issue gets a comment and stays open for the cause.
+# Three looks 40 seconds apart must all fail, so a deploy does not count. Then a
+# second machine must fail the same way: one with a bad connection of its own
+# opened #1610 while the API answered every request. When it works again the
+# issue gets a comment and stays open for the cause.
 name: Site watch
 
 on:
@@ -25,17 +27,22 @@ permissions:
   issues: write
 
 concurrency:
-  group: site-watch
+  # A try-out waits in its own line, or the next push would cancel it.
+  group: ${{ inputs.url && 'site-watch-try' || 'site-watch' }}
   cancel-in-progress: false
 
 jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    steps:
-      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+    outputs:
+      problem: ${{ steps.look.outputs.problem }}
+    steps: &look
+      - id: look
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           TRY_URL: ${{ inputs.url }}
+          SECOND: ${{ github.job == 'confirm' }}
         with:
           script: |
             const LIVE = "https://titan.tf/api/servers";
@@ -58,7 +65,7 @@ jobs:
                 if (!res.ok) return `The API answered with status ${res.status}.`;
                 body = await res.json();
               } catch (err) {
-                return `The API did not answer (${err.name}).`;
+                return `The API did not answer (${err.cause?.code ?? err.name}).`;
               }
               const beats = (body.servers ?? [])
                 .map((s) => Date.parse(s.lastHeartbeatAt ?? ""))
@@ -78,6 +85,11 @@ jobs:
               if (!problem) break;
               core.warning(`look ${i} of ${LOOKS}: ${problem}`);
               if (i < LOOKS) await new Promise((done) => setTimeout(done, 40_000));
+            }
+            if (problem && process.env.SECOND !== "true") {
+              core.setOutput("problem", problem);
+              core.notice("A second machine looks before this counts.");
+              return;
             }
             if (tryOut) {
               core.notice(problem ? `Would open an issue: ${problem}` : "Would do nothing: all is well.");
@@ -104,7 +116,7 @@ jobs:
                 labels: ["type:bug", "priority:critical", "area:api", "area:infra"],
                 body: [
                   MARK, "<!-- state:down -->",
-                  `**Problem.** ${problem} Seen from outside at ${now} UTC, three times in a row.`,
+                  `**Problem.** ${problem} Seen from outside at ${now} UTC, three times in a row, by two machines.`,
                   "",
                   "**Effect.** In-game actions that need titan.tf wait or fail on every server.",
                   "",
@@ -119,3 +131,10 @@ jobs:
               await say(`Working again at ${now} UTC. Write the cause here, then close this by hand.`);
               await setState("up");
             }
+
+  confirm:
+    needs: look
+    if: needs.look.outputs.problem
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *look

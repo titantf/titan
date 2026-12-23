@@ -5,14 +5,18 @@
 // - members the guild has right now read and answer it;
 // - site moderators who are not in the guild read and remove it, no more;
 // - for everyone else, the author after leaving included, it does not exist.
+// A post in a player's guestbook (#1552) follows that player's profile: on a
+// private one it is there for the owner and site moderators only.
 // Database reads only, so the social services can import it.
 import { hasRole } from "@hype/auth";
-import { GuildMemberModel, type mongoose } from "@hype/db";
+import { GuildMemberModel, type mongoose, ProfileModel } from "@hype/db";
 
 type ObjectId = mongoose.Types.ObjectId;
 
 /** The fields of a post the rule reads. */
 export interface GuildPostScope {
+	/** The player whose guestbook the post is in (#1552). */
+	guestbookOfId?: ObjectId | null;
 	guildId?: ObjectId | null;
 	guildOnly?: boolean | null;
 }
@@ -31,10 +35,44 @@ const isMember = async (
 ): Promise<boolean> =>
 	Boolean(guildId && (await GuildMemberModel.exists({ guildId, userId })));
 
+/** Of these players, the ones with a private profile. */
+async function privateAmong(userIds: readonly ObjectId[]): Promise<ObjectId[]> {
+	if (userIds.length === 0) {
+		return [];
+	}
+	const rows = await ProfileModel.find(
+		{ "settings.privateProfile": true, userId: { $in: [...userIds] } },
+		"userId"
+	).lean<{ userId: ObjectId }[]>();
+	return rows.map((row) => row.userId);
+}
+
+/**
+ * The players among `ownerIds` whose guestbook the viewer may not read: their
+ * profile is private, and the viewer is neither them nor a moderator (the
+ * rule of `canViewProfile`, services/social/profiles).
+ */
+export async function closedGuestbooks(
+	ownerIds: readonly ObjectId[],
+	viewer: Reader | null
+): Promise<ObjectId[]> {
+	if (viewer && hasRole(viewer.role, "mod")) {
+		return [];
+	}
+	const closed = await privateAmong(ownerIds);
+	return closed.filter((id) => String(id) !== viewer?.id);
+}
+
 export async function guildPostAccess(
 	post: GuildPostScope,
 	viewer: Reader | null
 ): Promise<GuildPostAccess> {
+	if (
+		post.guestbookOfId &&
+		(await closedGuestbooks([post.guestbookOfId], viewer)).length > 0
+	) {
+		return "none";
+	}
 	if (!post.guildOnly) {
 		return "write";
 	}
@@ -49,11 +87,18 @@ export async function guildPostAccess(
 
 /**
  * The players a post may be announced to: null for a post anyone can read,
- * the members the guild has right now for a guild-only one.
+ * the members the guild has right now for a guild-only one, the owner alone
+ * for one in the guestbook of a private profile.
  */
 export async function guildPostAudience(
 	post: GuildPostScope
 ): Promise<ObjectId[] | null> {
+	if (
+		post.guestbookOfId &&
+		(await privateAmong([post.guestbookOfId])).length > 0
+	) {
+		return [post.guestbookOfId];
+	}
 	if (!post.guildOnly) {
 		return null;
 	}

@@ -1,7 +1,16 @@
 // Which posts a feed scope may show one viewer: visible ones, minus the news
-// they hid, guild-only posts for the guild's members alone.
+// they hid, guild-only posts for the guild's members alone. A player's own
+// timeline has what they wrote in guestbooks too (#1552), the feeds do not.
 import type { FeedScope } from "@hype/contracts/news";
-import { DELETED, GuildMemberModel, mongoose, WITH_GUILD_ONLY } from "@hype/db";
+import {
+	DELETED,
+	GuestbookPostModel,
+	GuildMemberModel,
+	mongoose,
+	WITH_GUESTBOOK,
+	WITH_GUILD_ONLY,
+} from "@hype/db";
+import { closedGuestbooks } from "../guilds/post-access";
 import { blockedIdsOf } from "./block-checks";
 import { followingFeedAuthors } from "./follow-lists";
 import { GUILD_NEWS_KINDS } from "./moment-posts";
@@ -18,7 +27,10 @@ const NOTHING = { _id: { $exists: false } };
 
 export interface FeedFilter {
 	filter: Record<string, unknown>;
-	/** WITH_GUILD_ONLY when the filter keeps others' guild-only posts out. */
+	/**
+	 * WITH_GUILD_ONLY when the filter keeps others' guild-only posts out,
+	 * WITH_GUESTBOOK when it keeps out the guestbooks the viewer can't read.
+	 */
 	options: Record<string, unknown>;
 }
 
@@ -58,6 +70,18 @@ function guildClauses(
 	return clauses;
 }
 
+/** The private guestbooks a player wrote in that the viewer may not read. */
+async function closedGuestbooksOf(
+	authorId: ObjectIdT,
+	viewer: Viewer | null
+): Promise<ObjectIdT[]> {
+	const owners = await GuestbookPostModel.distinct("guestbookOfId", {
+		authorId,
+		deleted: DELETED.visible,
+	});
+	return closedGuestbooks(owners as ObjectIdT[], viewer);
+}
+
 /** Visible posts of the scope, minus what the viewer hid (news choices). */
 export async function feedFilter(
 	q: { authorId?: string; scope?: FeedScope },
@@ -68,7 +92,8 @@ export async function feedFilter(
 	if ((following || scope === "guild") && !viewer) {
 		return { filter: NOTHING, options: {} };
 	}
-	const [prefs, authors, guilds, blocked] = await Promise.all([
+	const author = q.authorId ? new ObjectId(q.authorId) : null;
+	const [prefs, authors, guilds, blocked, closed] = await Promise.all([
 		loadNewsPrefs(viewer?.id ?? null),
 		// A profile timeline (`authorId`) is one author whatever the scope.
 		following && viewer && !q.authorId ? followingFeedAuthors(viewer) : null,
@@ -76,6 +101,7 @@ export async function feedFilter(
 		// Also on a profile timeline: a blocked player's posts are hidden there
 		// until the viewer unblocks them (#1313).
 		blockedIdsOf(viewer?.id),
+		author ? closedGuestbooksOf(author, viewer) : [],
 	]);
 	if (scope === "guild" && guilds.length === 0) {
 		return { filter: NOTHING, options: {} };
@@ -85,6 +111,7 @@ export async function feedFilter(
 	const and = [
 		...(guilds.length > 0 ? guildClauses(scope, guilds) : []),
 		...(blocked.length > 0 ? [{ authorId: { $nin: blocked } }] : []),
+		...(closed.length > 0 ? [{ guestbookOfId: { $nin: closed } }] : []),
 	];
 	return {
 		filter: {
@@ -92,10 +119,13 @@ export async function feedFilter(
 			...displayablePostFilter(),
 			...newsFeedFilter(scope, prefs),
 			...(authors ? { authorId: { $in: authors } } : {}),
-			...(q.authorId ? { authorId: new ObjectId(q.authorId) } : {}),
+			...(author ? { authorId: author } : {}),
 			...(and.length > 0 ? { $and: and } : {}),
 		},
 		// Without guilds the model leaves every guild-only post out by itself.
-		options: guilds.length > 0 ? WITH_GUILD_ONLY : {},
+		options: {
+			...(guilds.length > 0 ? WITH_GUILD_ONLY : {}),
+			...(author ? WITH_GUESTBOOK : {}),
+		},
 	};
 }

@@ -204,8 +204,14 @@ export const keptWeaponSchema = new Schema(
 		classType: { max: 9, min: 1, required: true, type: Number },
 		/** TF2 item definition index. */
 		defindex: { max: 65_535, min: 0, required: true, type: Number },
+		/** Durability left (#1599), absent = full; only goes down (`items.weapon.wear`). Never set on a Legend's weapon. */
+		durability: { min: 0, type: Number },
 		/** Weapon entity class for `classType` ("tf_weapon_minigun"). */
 		entityClass: { required: true, type: String },
+		/** Durability when fresh; absent = its source's (@hype/contracts/weapon-wear). */
+		maxDurability: { min: 1, type: Number },
+		/** Size it is drawn at (a giant's weapon is bigger); absent = 1. */
+		scale: { max: 3, min: 1, type: Number },
 		/** Weapon slot it replaces: 0 primary, 1 secondary, 2 melee. */
 		slot: { max: 2, min: 0, required: true, type: Number },
 		source: { enum: KEPT_WEAPON_SOURCES, required: true, type: String },
@@ -446,10 +452,12 @@ export type BankItem = InferSchemaType<typeof bankItemSchema>;
 const loadoutSlotSchema = new Schema(
 	{
 		...legacyField, // id
+		/** The exact copy of a weapon pick (slots 100-126, #1349); absent on every other slot. */
+		inventoryId: { ref: "InventoryItem", type: ObjectId },
 		/** null = "random from favourites" (legacy item_id 0). */
 		itemId: { default: null, ref: "StoreItem", type: ObjectId }, // item_id
 		preset: { default: 0, max: 7, min: 0, type: Number }, // preset (A-H)
-		slot: { required: true, type: Number }, // loadoutid (1-77; 60 = name tag after the name, 77 = title)
+		slot: { required: true, type: Number }, // loadoutid (1-77; 60 = name tag after the name, 77 = title; 100-126 = weapons, @hype/contracts/weapon-loadout)
 		steamId: { type: String }, // steamid
 		userId: { ref: "User", required: true, type: ObjectId },
 	},

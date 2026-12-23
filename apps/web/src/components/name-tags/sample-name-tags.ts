@@ -22,7 +22,6 @@ export const SAMPLE_STATES = [
 	"empty",
 	"no-tags",
 	"long",
-	"save-fails",
 	"today",
 	"signed-out",
 	"live",

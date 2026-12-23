@@ -57,6 +57,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `items.unequip` | [items](./api/items.md) | `settings` | no |
 | `items.unequipAll` | [items](./api/items.md) | `settings` | no |
 | `items.weapon.keep` | [items](./api/items.md) | `value` | no |
+| `items.weapon.wear` | [items](./api/items.md) | `value` | no |
 | `legend.killed` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `legend.loot` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `value` | no |
 | `legend.wave.lost` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |

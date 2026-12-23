@@ -58,6 +58,8 @@ export const liveTopics: LiveTopicTable<LiveTarget> = {
 	me: { targets: () => [exact(paths.me), exact(paths.notifications)] },
 	news: null,
 	orders: null,
+	"post-counts": null,
+	"reply-counts": null,
 	safe: null,
 	servers: {
 		minGapMs: SERVERS_MIN_GAP_MS,

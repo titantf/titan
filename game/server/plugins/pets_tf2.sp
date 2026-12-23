@@ -21,6 +21,10 @@
 //     per map says which: "[pets] loaded v<version>, mode nextbot|fallback (cbasenpc=..., navmesh=...)".
 //   - #1444: a pet is free, Titan+ or staff (pets_tf2/access.sp). The menu has a list for each, and a Titan+ pet
 //     needs real Titan+ in the menu, at every spawn and while it is out. The saved pet is never cleared for it.
+//   - #1606: a flying pet follows a spot beside its owner on a smooth line (pets_tf2/move.sp), and every animation
+//     name in pets.cfg is checked against the pet's model on each map (pets_tf2/anim.sp). A wrong name is counted
+//     in the log and replaced by one the model has: "[pets] animations: 136 pets checked, 0 with a wrong
+//     animation name". It works with an older pets.cfg too, without the new settings.
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -59,6 +63,7 @@ public Plugin myinfo =
 #define COLOR_BLUE    "\x074BDEFF"
 #define UNNAMED       "Unnamed Fella"
 #define NAME_LEN      64
+#define EXTRA_LEN     256
 
 enum { STATE_NONE, STATE_IDLE, STATE_WALKING, STATE_JUMPING };
 enum { HEIGHT_NONE, HEIGHT_GROUND, HEIGHT_CUSTOM };
@@ -76,6 +81,15 @@ enum struct PetInfo
 	char animIdle[NAME_LEN];
 	char animWalk[NAME_LEN];
 	char animJump[NAME_LEN];
+	char animKill[NAME_LEN];  // when the owner gets a kill, "" = nothing
+	char extra[EXTRA_LEN];    // moments while it rests, with spaces between them
+	int extras;               // how many of them the model has (anim.sp)
+	int motion;               // MOTION_* (move.sp)
+	float moveRate;           // the speed at which its moving animation plays at its own speed, 0 = always
+	float heightRest;         // a flying pet rests this high above the ground, below 0 = it stays up
+	float turn;               // the direction the model's front points to, degrees from its +x axis
+	float lift;               // units up for a model whose origin is not at its feet
+	float jumpFall;           // the falling speed that starts the jump animation, 0 = any time in the air
 	int sounds;
 	int pitch;
 	int height;
@@ -116,7 +130,6 @@ StringMap g_Text; // "sound <pet> <n>" and "skin <pet> <n>", n from 1
 
 int g_PetRef[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 int g_ParticleRef[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
-bool g_Thinking[MAXPLAYERS + 1];
 int g_Type[MAXPLAYERS + 1];
 char g_Name[MAXPLAYERS + 1][32];
 int g_Dye[MAXPLAYERS + 1];
@@ -124,6 +137,7 @@ int g_Happiness[MAXPLAYERS + 1];
 int g_State[MAXPLAYERS + 1];
 int g_Skin[MAXPLAYERS + 1];
 bool g_Cooldown[MAXPLAYERS + 1];
+bool g_Walk[MAXPLAYERS + 1]; // the pet entity is a walking NPC, not the flying prop
 Handle g_SoundTimer[MAXPLAYERS + 1];
 
 Cookie g_cType, g_cName, g_cColor, g_cHappiness, g_cSkin;
@@ -185,6 +199,7 @@ public void OnMapStart()
 		ForgetPet(i);
 	Room_MapStart();
 	Npc_MapReset();
+	Move_MapReset();
 	if (g_cvReload.BoolValue)
 		LoadConfig();
 
@@ -222,6 +237,7 @@ public void OnMapStart()
 public void OnConfigsExecuted()
 {
 	Room_ConfigsExecuted();
+	Anim_CheckAll(); // before a pet can spawn, also with a new pets.cfg
 	Npc_MapReady(); // the nav mesh is loaded by now; logs the load line
 }
 
@@ -289,8 +305,12 @@ public void OnGameFrame()
 	Npc_Frame();
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (g_PetRef[i] != INVALID_ENT_REFERENCE && IsClientInGame(i) && (!IsPlayerAlive(i) || GetClientTeam(i) < 2))
+		if (g_PetRef[i] == INVALID_ENT_REFERENCE || !IsClientInGame(i))
+			continue;
+		if (!IsPlayerAlive(i) || GetClientTeam(i) < 2)
 			KillPet(i, true);
+		else if (g_Walk[i] || Move_Turn(i))
+			PetThink(i);
 	}
 }
 
@@ -332,6 +352,9 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (client > 0)
 		KillPet(client, true);
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	if (attacker > 0 && attacker != client && IsClientInGame(attacker))
+		Anim_Kill(attacker);
 }
 
 #include "pets_tf2/access.sp"
@@ -339,5 +362,7 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/room.sp"
 #include "pets_tf2/cbasenpc.sp"
 #include "pets_tf2/walk.sp"
+#include "pets_tf2/anim.sp"
+#include "pets_tf2/move.sp"
 #include "pets_tf2/pet.sp"
 #include "pets_tf2/menus.sp"

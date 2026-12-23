@@ -10,8 +10,9 @@ const rowsOf = (page: Page) => menuOf(page).getByRole("menuitem");
 const labelsOf = (page: Page) =>
 	menuOf(page).locator(".ctx-menu__label").allTextContents();
 const navOf = (page: Page) => page.getByRole("navigation", { name: "Pages" });
+/** The rows by name; the arrow at a row's end (#1545) is not a row. */
 const navLabels = (page: Page) =>
-	navOf(page).getByRole("button").allInnerTexts();
+	navOf(page).locator("button:not(.rail-chevron)").allInnerTexts();
 const customiseOf = (page: Page) =>
 	page.getByRole("region", { name: "Customise sidebar" });
 /** The rows of one menu in Customise mode, top to bottom. */

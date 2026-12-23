@@ -6,7 +6,7 @@ import { LogOutIcon, SquareUserIcon, WifiOffIcon } from "lucide-react";
 
 import { AccountSessions } from "../components/account-sessions";
 import { AnswerAge } from "../components/age-question";
-import { AuthorAvatar } from "../components/chat-author";
+import { AuthorAvatar, authorOf } from "../components/chat-author";
 import { CurrencyFigure } from "../components/currency-figure";
 import { LevelChip } from "../components/level-chip";
 import { LoadError } from "../components/load-error";
@@ -144,10 +144,7 @@ export function AccountPage() {
 					</section>
 				) : null}
 				<section className="flex items-center gap-4 rounded-3xl bg-card p-5">
-					<AuthorAvatar
-						author={{ avatar: me.user.image ?? "", name: me.user.name }}
-						className="size-16"
-					/>
+					<AuthorAvatar author={authorOf(me)} className="size-16" />
 					<div className="min-w-0 flex-1">
 						<div className="flex min-w-0 items-center gap-2">
 							<h2 className="truncate font-display font-extrabold text-2xl leading-tight tracking-tight">

@@ -8,6 +8,7 @@ import type { ItemPaintView } from "./item-paint";
 import type { ItemLevelRange } from "./item-schema";
 import type { PageResult } from "./pagination";
 import type { UnusualEffectView } from "./unusual-effects";
+import type { WeaponWear } from "./weapon-wear";
 
 export interface ItemDef {
 	description: string;
@@ -61,6 +62,11 @@ export interface InventoryRow extends ItemDef {
 	unseen?: boolean;
 	/** The effect of an Unusual title (#1449); single copies only. */
 	unusual?: UnusualEffectView | null;
+	/**
+	 * How worn a weapon kept from an MvM robot or giant is (#1599); single
+	 * copies only. Null or absent on every item that never wears.
+	 */
+	wear?: WeaponWear | null;
 	/** Set when this copy is a Gift Wrap present (#1351); single copies only. */
 	wrap?: ItemWrapView | null;
 }

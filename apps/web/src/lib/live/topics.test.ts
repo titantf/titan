@@ -50,6 +50,7 @@ const CONVERTED = [
 	"components/servers/server-browser.tsx",
 	"components/servers/server-detail.tsx",
 	"components/social/feed.tsx",
+	"components/social/use-live-counts.ts",
 	"components/tradebot/admin/orders-tab.tsx",
 	"components/tradebot/admin/trade-cases-tab.tsx",
 	"components/tradebot/panel/use-bot-order.ts",
@@ -189,6 +190,13 @@ describe("live topic table", () => {
 			queryKeys.eventCommentsKey("e1")
 		);
 		expect(keysForHint({ topic: "jackpot" })).toEqual([queryKeys.JACKPOT_KEY]);
+		// A like asks for that post's numbers, never for the feed again.
+		expect(keysForHint({ id: "p1", topic: "post-counts" })).toEqual([
+			queryKeys.postCountsKey("p1"),
+		]);
+		expect(keysForHint({ topic: "reply-counts" })).toEqual([
+			queryKeys.REPLY_COUNTS_KEY,
+		]);
 	});
 
 	test("a key belongs to its topic's scope", () => {
@@ -199,6 +207,8 @@ describe("live topic table", () => {
 		expect(liveScopesOfKey(queryKeys.adminGameSyncKey("s1"))).toEqual([
 			"admin",
 		]);
+		expect(liveScopesOfKey(queryKeys.postCountsKey("p1"))).toEqual(["public"]);
+		expect(liveScopesOfKey(queryKeys.replyCountsKey("c1"))).toEqual(["own"]);
 		expect(liveTopicsOfKey(queryKeys.safeAttemptsKey("s", "c"))).toEqual([
 			"safe",
 		]);

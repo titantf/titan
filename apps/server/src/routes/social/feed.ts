@@ -19,7 +19,7 @@ import {
 	replyThreadResponseSchema,
 	subscriptionBodySchema,
 } from "@hype/contracts/social";
-import { PostModel, WITH_GUILD_ONLY } from "@hype/db";
+import { PostModel, WITH_GUESTBOOK, WITH_GUILD_ONLY } from "@hype/db";
 import { cursorQuerySchema, MAX_LIMIT } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -168,16 +168,16 @@ export const feedRoutes = new Hono<AppEnv>()
 	.get("/posts/:id", validate("param", idParam), async (c) => {
 		const { id } = c.req.valid("param");
 		const viewer = viewerOf(c);
-		const doc = await PostModel.findById(
-			id,
-			POST_FIELDS,
-			WITH_GUILD_ONLY
-		).lean();
+		const doc = await PostModel.findById(id, POST_FIELDS, {
+			...WITH_GUILD_ONLY,
+			...WITH_GUESTBOOK,
+		}).lean();
 		// A system post whose text fields are missing would read "$0".
 		if (!(doc && isDisplayablePost(doc))) {
 			throw notFound("Post not found");
 		}
-		// A guild-only post (removed ones too) is there for its members and staff.
+		// A guild-only post (removed ones too) is there for its members and staff,
+		// one in the guestbook of a private profile for the owner and staff.
 		if ((await guildPostAccess(doc, viewer)) === "none") {
 			throw notFound("Post not found");
 		}

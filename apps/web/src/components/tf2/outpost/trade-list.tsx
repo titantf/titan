@@ -14,7 +14,9 @@ import type { ReactNode } from "react";
 
 import { LoadMore } from "@/components/market/use-cursor-list";
 import { QueryError } from "@/components/site/query-state";
+import { useNewIds } from "@/components/site/section-visit";
 import { SkeletonOf } from "@/components/site/skullet";
+import { newFirst } from "@/hooks/use-news";
 
 import { SAMPLE_TRADES } from "./outpost-sample";
 import { TradeRow } from "./trade-row";
@@ -30,9 +32,10 @@ export function TradeRows({
 	listings: readonly Listing[];
 	meId: string | null;
 }) {
+	const newIds = useNewIds();
 	return (
 		<ul className="space-y-3">
-			{listings.map((listing) => (
+			{newFirst(listings, (one) => newIds.has(one.id)).map((listing) => (
 				<li key={listing.id}>
 					<TradeRow bookmarks={bookmarks} listing={listing} meId={meId} />
 				</li>

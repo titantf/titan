@@ -14,6 +14,8 @@
 	gamedata/tf2.titan.txt. tf2attributes has no 64-bit support, so the server runs srcds_run (32-bit).
 	tf2x1000_list names a list on top of the default, configs/x1000.<list>.txt (titantf/titan#1517: "mvm" on the MvM
 	servers). Empty, as in every other mode: the default only.
+	TitanX1000_BoostWeapon (include/titan/x1000.inc, titantf/titan#1601) gives the stats to one weapon that a player got
+	after that event: one picked up from a robot, a giant or a Legend. Its maths are tf2x1000/boost-pure.sp.
 */
 
 #pragma semicolon 1
@@ -31,6 +33,8 @@
 #define REQUIRE_PLUGIN
 
 #pragma newdecls required
+
+#include "tf2x1000/boost-pure.sp"
 
 #define PLUGIN_NAME			"Multiply a Weapon's Stats by 100"
 #define PLUGIN_AUTHOR		"The TF2 x1000 group"
@@ -92,6 +96,7 @@ TopMenu globalTopMenu;
 char selectedMod[16] = "default";
 bool namedListLoaded; // selectedMod comes from tf2x1000_list
 int weaponsLoaded; // weapons in the file LoadFileIntoTrie read last
+int boostedWeapons[2049]; // by entity index: the reference of a weapon that TitanX1000_BoostWeapon did, so a reused index is a new weapon
 
 ConVar cvarEnabled;
 ConVar cvarGameDesc;
@@ -141,6 +146,9 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 	MarkNativeAsOptional("FF2_GetBossIndex");
 	MarkNativeAsOptional("FF2_GetBossTeam");
 	MarkNativeAsOptional("FF2_SetBossCharge");
+
+	CreateNative("TitanX1000_BoostWeapon", Native_BoostWeapon);
+	RegPluginLibrary("tf2x1000");
 
 	return APLRes_Success;
 }
@@ -2115,7 +2123,7 @@ void ApplyAllItemStats(int client)
 	for(int slot; slot <= 5; slot++)
 	{
 		int weapon = GetPlayerWeaponSlot(client, slot);
-		if(weapon > MaxClients && IsValidEntity(weapon))
+		if(weapon > MaxClients && IsValidEntity(weapon) && !IsBoosted(weapon))
 		{
 			ApplyItemStats(client, weapon);
 		}
@@ -2160,75 +2168,23 @@ void ApplyItemStats(int client, int entityIndex)
 	char attribName[64];
 	char attribValue[8];
 	char modToUse[16];
-	char tmpID[64];
 
-	Format(tmpID, sizeof(tmpID), "%s__%i_size", selectedMod, itemDefinitionIndex);
-	if(!itemInfoTrie.GetValue(tmpID, size))
+	if(!FindItemStats(classname, itemDefinitionIndex, modToUse, sizeof(modToUse), size))
 	{
-		Format(tmpID, sizeof(tmpID), "%s__%s_size", selectedMod, classname);
-		if(!itemInfoTrie.GetValue(tmpID, size))
-		{
-			Format(tmpID, sizeof(tmpID), "default__%i_size", itemDefinitionIndex);
-			if(!itemInfoTrie.GetValue(tmpID, size))
-			{
-				Format(tmpID, sizeof(tmpID), "default__%s_size", classname);
-				if(!itemInfoTrie.GetValue(tmpID, size))
-				{
-					return;
-				}
-				else
-				{
-					strcopy(modToUse, sizeof(modToUse), "default");
-				}
-			}
-			else
-			{
-				strcopy(modToUse, sizeof(modToUse), "default");
-			}
-		}
-		else
-		{
-			strcopy(modToUse, sizeof(modToUse), selectedMod);
-		}
-	}
-	else
-	{
-		strcopy(modToUse, sizeof(modToUse), selectedMod);
+		return;
 	}
 
 	for(int i; i < size; i++)
 	{
-		Format(tmpID, sizeof(tmpID), "%s__%i_%i_name", modToUse, itemDefinitionIndex, i);
-		if(itemInfoTrie.GetString(tmpID, attribName, sizeof(attribName)))
-		{
-			Format(tmpID, sizeof(tmpID), "%s__%i_%i_val", modToUse, itemDefinitionIndex, i);
-			itemInfoTrie.GetString(tmpID, attribValue, sizeof(attribValue));
+		GetItemStat(modToUse, classname, itemDefinitionIndex, i, attribName, sizeof(attribName), attribValue, sizeof(attribValue));
 
-			if(StrEqual(attribValue, "remove"))
-			{
-				TF2Attrib_RemoveByName(entityIndex, attribName);
-			}
-			else
-			{
-				TF2Attrib_SetByName(entityIndex, attribName, StringToFloat(attribValue));
-			}
+		if(StrEqual(attribValue, "remove"))
+		{
+			TF2Attrib_RemoveByName(entityIndex, attribName);
 		}
-		else //Use the weapon classname as the backup
+		else
 		{
-			Format(tmpID, sizeof(tmpID), "%s__%s_%i_name", modToUse, classname, i);
-			itemInfoTrie.GetString(tmpID, attribName, sizeof(attribName));
-
-			Format(tmpID, sizeof(tmpID), "%s__%s_%i_val", modToUse, classname, i);
-			itemInfoTrie.GetString(tmpID, attribValue, sizeof(attribValue));
-
-			if(StrEqual(attribValue, "remove"))
-			{
-				TF2Attrib_RemoveByName(entityIndex, attribName);
-			}
-			else
-			{
-				TF2Attrib_SetByName(entityIndex, attribName, StringToFloat(attribValue));
-			}
+			TF2Attrib_SetByName(entityIndex, attribName, StringToFloat(attribValue));
 		}
 
 		//Engineer has the Panic Attack in the primary slot
@@ -2238,6 +2194,283 @@ void ApplyItemStats(int client, int entityIndex)
 			TF2Attrib_SetByName(entityIndex, "maxammo primary increased", StringToFloat(attribValue));
 		}
 	}
+}
+
+// The list with this item, and how many stats it has there: the map's list before the default one, the item before its class.
+bool FindItemStats(const char[] classname, int itemDefinitionIndex, char[] modToUse, int maxlen, int &size)
+{
+	char tmpID[64];
+	for(int list; list < 2; list++)
+	{
+		if(list == 0)
+		{
+			strcopy(modToUse, maxlen, selectedMod);
+		}
+		else
+		{
+			strcopy(modToUse, maxlen, "default");
+		}
+
+		Format(tmpID, sizeof(tmpID), "%s__%i_size", modToUse, itemDefinitionIndex);
+		if(itemInfoTrie.GetValue(tmpID, size))
+		{
+			return true;
+		}
+
+		Format(tmpID, sizeof(tmpID), "%s__%s_size", modToUse, classname);
+		if(itemInfoTrie.GetValue(tmpID, size))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void GetItemStat(const char[] modToUse, const char[] classname, int itemDefinitionIndex, int i, char[] attribName, int nameLength, char[] attribValue, int valueLength)
+{
+	char tmpID[64];
+	Format(tmpID, sizeof(tmpID), "%s__%i_%i_name", modToUse, itemDefinitionIndex, i);
+	if(itemInfoTrie.GetString(tmpID, attribName, nameLength))
+	{
+		Format(tmpID, sizeof(tmpID), "%s__%i_%i_val", modToUse, itemDefinitionIndex, i);
+		itemInfoTrie.GetString(tmpID, attribValue, valueLength);
+	}
+	else //Use the weapon classname as the backup
+	{
+		Format(tmpID, sizeof(tmpID), "%s__%s_%i_name", modToUse, classname, i);
+		itemInfoTrie.GetString(tmpID, attribName, nameLength);
+
+		Format(tmpID, sizeof(tmpID), "%s__%s_%i_val", modToUse, classname, i);
+		itemInfoTrie.GetString(tmpID, attribValue, valueLength);
+	}
+}
+
+/******************************************************************
+
+Gameplay: A Weapon Picked Up In The Fight (titantf/titan#1601)
+
+******************************************************************/
+
+// native bool TitanX1000_BoostWeapon(int client, int weapon);
+public any Native_BoostWeapon(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	int weapon = EntRefToEntIndex(GetNativeCell(2));
+
+	// IsValidClient is false for a robot, whatever tf2x1000_includebots says
+	if(!cvarEnabled.BoolValue || !IsValidClient(client) || ShouldDisableWeapons(client)
+	|| weapon <= MaxClients || !IsValidEntity(weapon) || IsBoosted(weapon)
+	|| !HasEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex")
+	|| GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity") != client)
+	{
+		return false;
+	}
+	return BoostWeapon(client, weapon);
+}
+
+// Did a picked-up weapon get its stats already? Upgrades the player bought may be on it: nothing here touches it again.
+bool IsBoosted(int weapon)
+{
+	return weapon > MaxClients && weapon < sizeof(boostedWeapons) && boostedWeapons[weapon] == EntIndexToEntRef(weapon);
+}
+
+bool BoostWeapon(int client, int weapon)
+{
+	char classname[64];
+	GetEntityClassname(weapon, classname, sizeof(classname));
+	int itemDefinitionIndex = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
+	char modToUse[16];
+	int size;
+	if(weapon >= sizeof(boostedWeapons) || !isCompatibleItem(classname, itemDefinitionIndex)
+	|| !FindItemStats(classname, itemDefinitionIndex, modToUse, sizeof(modToUse), size))
+	{
+		return false;
+	}
+	boostedWeapons[weapon] = EntIndexToEntRef(weapon);
+
+	// What the item has without its robot
+	int ids[16];
+	float values[16];
+	int count = TF2Attrib_GetStaticAttribs(itemDefinitionIndex, ids, values);
+	if(count > sizeof(ids))
+	{
+		count = sizeof(ids);
+	}
+
+	// Damage, attack speed and clip are products of several stats: the item's, what the weapon has now, and what the list alone gives
+	float item[BoostPart_Count];
+	float own[BoostPart_Count];
+	float list[BoostPart_Count];
+	char attribName[64];
+	bool has;
+	for(int part; part < BoostPart_Count; part++)
+	{
+		Boost_PartName(part, attribName, sizeof(attribName));
+		own[part] = GetWeaponStat(weapon, attribName, 1.0, ids, values, count, item[part], has);
+		list[part] = item[part];
+	}
+
+	bool listDamage;
+	char attribValue[8];
+	for(int i; i < size; i++)
+	{
+		GetItemStat(modToUse, classname, itemDefinitionIndex, i, attribName, sizeof(attribName), attribValue, sizeof(attribValue));
+		if(StrEqual(attribValue, "remove"))
+		{
+			continue; // the weapon keeps what it has
+		}
+		float value = StringToFloat(attribValue);
+
+		int part = Boost_PartOf(attribName);
+		if(part != -1)
+		{
+			list[part] = value;
+			if(part <= BoostPart_DamageLess)
+			{
+				listDamage = true;
+				continue; // BoostDamage
+			}
+		}
+
+		//Engineer has the Panic Attack in the primary slot
+		if(itemDefinitionIndex == 1153 && TF2_GetPlayerClass(client) == TFClass_Engineer && StrEqual(attribName, "maxammo secondary increased"))
+		{
+			strcopy(attribName, sizeof(attribName), "maxammo primary increased");
+		}
+
+		BoostStat stat = Boost_StatOf(attribName);
+		float normal;
+		float now = GetWeaponStat(weapon, attribName, Boost_None(stat), ids, values, count, normal, has);
+		if(Boost_TakesList(stat, now, has, value))
+		{
+			TF2Attrib_SetByName(weapon, attribName, value);
+			if(part != -1)
+			{
+				own[part] = value;
+			}
+		}
+	}
+
+	float before = own[BoostPart_Factor] * own[BoostPart_Damage] * own[BoostPart_DamageLess];
+	float after = before;
+	int row = Boost_WeaponOf(classname);
+	if(listDamage || row != -1)
+	{
+		after = BoostDamage(weapon, row, before, item, own, list);
+	}
+
+	BoostClip(weapon, item, own);
+
+	// What UpdateVariables starts over is of the player's other weapons
+	int cabersLeft = cabers[client];
+	int dalokohsHealth = dalokohs[client];
+	UpdateVariables(client);
+	dalokohs[client] = dalokohsHealth;
+	if(hasCaber[client] && itemDefinitionIndex != 307)
+	{
+		cabers[client] = cabersLeft;
+	}
+	TF2_AddCondition(client, TFCond_SpeedBuffAlly, 0.01); //recalc speed
+
+	char map[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	LogMessage("x1000 boost: %s item %d, map %s, damage x%.2f to x%.2f", classname, itemDefinitionIndex, map, before, after);
+	return true;
+}
+
+// The value of an attribute on a weapon: what it got (`has`), else what its item always has (`item`), else `none`.
+float GetWeaponStat(int weapon, char[] attribName, float none, const int[] ids, const float[] values, int count, float &item, bool &has)
+{
+	item = none;
+	Address attribute = TF2Attrib_GetByName(weapon, attribName);
+	has = attribute != Address_Null;
+	if(!has)
+	{
+		// Only an attribute on a weapon tells its number, which the item's are listed by
+		TF2Attrib_SetByName(weapon, attribName, none);
+		attribute = TF2Attrib_GetByName(weapon, attribName);
+		if(attribute == Address_Null)
+		{
+			return none;
+		}
+	}
+
+	float value = TF2Attrib_GetValue(attribute);
+	int id = TF2Attrib_GetDefIndex(attribute);
+	for(int i; i < count; i++)
+	{
+		if(ids[i] == id)
+		{
+			item = values[i];
+		}
+	}
+	if(!has)
+	{
+		TF2Attrib_RemoveByName(weapon, attribName);
+		value = item;
+	}
+	return value;
+}
+
+// The list's damage times what the robot added, within the limits. It goes in the list's own attribute, as on the player's
+// weapons: "damage bonus" is the one the upgrade station raises, so it is free for that.
+float BoostDamage(int weapon, int row, float before, const float item[BoostPart_Count], const float own[BoostPart_Count], const float list[BoostPart_Count])
+{
+	float normal = item[BoostPart_Damage] * item[BoostPart_DamageLess];
+	float robot = own[BoostPart_Damage] * own[BoostPart_DamageLess];
+	if(normal > 0.0)
+	{
+		robot /= normal;
+	}
+	float listFactor = list[BoostPart_Factor] * list[BoostPart_Damage] * list[BoostPart_DamageLess];
+	float factor = Boost_Cap(row, Boost_Combine(listFactor, before, robot),
+		own[BoostPart_Rate] * own[BoostPart_RateHidden] * own[BoostPart_RateMore], own[BoostPart_Bullets],
+		listFactor, list[BoostPart_Rate] * list[BoostPart_RateHidden] * list[BoostPart_RateMore], list[BoostPart_Bullets]);
+
+	if(normal > 0.0)
+	{
+		TF2Attrib_RemoveByName(weapon, "damage bonus");
+		TF2Attrib_RemoveByName(weapon, "damage penalty");
+	}
+	else
+	{
+		normal = 1.0;
+		TF2Attrib_SetByName(weapon, "damage bonus", 1.0);
+		TF2Attrib_SetByName(weapon, "damage penalty", 1.0);
+	}
+	TF2Attrib_SetByName(weapon, "damage bonus HIDDEN", factor / normal);
+	return factor;
+}
+
+// The clip was filled when the weapon was made, for its item: fill it for the clip it has now.
+void BoostClip(int weapon, const float item[BoostPart_Count], const float own[BoostPart_Count])
+{
+	if(!HasEntProp(weapon, Prop_Data, "m_iClip1"))
+	{
+		return;
+	}
+	int clip = GetEntProp(weapon, Prop_Data, "m_iClip1");
+	if(clip <= 0)
+	{
+		return; // none, or one that is loaded while firing
+	}
+
+	Address attribute = TF2Attrib_GetByName(weapon, "mod max primary clip override");
+	float normal = item[BoostPart_Clip] * item[BoostPart_ClipLess] * item[BoostPart_ClipHidden];
+	float factor = own[BoostPart_Clip] * own[BoostPart_ClipLess] * own[BoostPart_ClipHidden];
+	if(TF2Attrib_GetByName(weapon, "can overload") != Address_Null)
+	{
+		clip = 0;
+	}
+	else if(attribute != Address_Null && TF2Attrib_GetValue(attribute) > 0.0)
+	{
+		clip = RoundToNearest(TF2Attrib_GetValue(attribute));
+	}
+	else if(normal > 0.0 && factor > 0.0)
+	{
+		clip = RoundToNearest(clip * factor / normal);
+	}
+	SetEntProp(weapon, Prop_Data, "m_iClip1", clip);
 }
 
 bool isCompatibleItem(char[] classname, int iItemDefinitionIndex)
@@ -2317,7 +2550,7 @@ public Action Timer_FixClips(Handle hTimer, any userid)
 	{
 		weapon = GetPlayerWeaponSlot(client, slot);
 
-		if(IsValidEntity(weapon))
+		if(IsValidEntity(weapon) && !IsBoosted(weapon)) // a boosted weapon has a full clip already
 		{
 			CheckClips(weapon);
 

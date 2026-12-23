@@ -61,12 +61,12 @@ export function MercStageView({
 		};
 		const pending = createMercStage(canvas, {
 			grounded: grounding.current,
-			onState: (next) => {
+			onState: (next, error) => {
 				if (!live) {
 					return;
 				}
 				if (next === "failed") {
-					failed("the merc's model or stances did not load");
+					failed(`the merc's model did not load (${error})`);
 				} else {
 					report.current(next);
 				}

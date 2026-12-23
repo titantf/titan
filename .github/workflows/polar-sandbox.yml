@@ -1,0 +1,119 @@
+name: Polar sandbox
+
+# Manual (#1566): Titan+ by card from the pay button to the refund, on Polar's
+# sandbox: test cards, no real money, nothing of the live account. The run makes
+# its own product and webhook in the sandbox and removes them afterwards.
+#   gh workflow run polar-sandbox.yml --ref main
+#   gh workflow run polar-sandbox.yml --ref main -f grep="refund"
+# Needs the repository secret POLAR_SANDBOX_ACCESS_TOKEN (a sandbox token only).
+on:
+  workflow_dispatch:
+    inputs:
+      grep:
+        description: Only tests whose title matches (Playwright --grep)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: polar-sandbox
+  cancel-in-progress: false
+
+env:
+  # Same non-secret values as ci.yml, for the varlock schemas.
+  NODE_ENV: test
+  BETTER_AUTH_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
+  BETTER_AUTH_URL: http://localhost:3001
+  CORS_ORIGIN: http://localhost:3001
+  DATABASE_URL: mongodb://127.0.0.1:27017/hype_ci?replicaSet=rs0
+  POLAR_SUCCESS_URL: http://localhost:3001/success
+  JOBS_ENABLED: "false"
+  SERVER_URL: http://localhost:3000
+  NEXT_PUBLIC_APP_URL: http://localhost:3001
+  NEXT_PUBLIC_DOCS_URL: http://localhost:4000
+  EXPO_PUBLIC_SERVER_URL: http://localhost:3000
+  EXPO_PUBLIC_SITE_URL: http://localhost:3001
+  TURBO_TELEMETRY_DISABLED: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  polar:
+    name: Titan+ by card (sandbox)
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    # Polar makes the order of a renewal some time after the period ends.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Start MongoDB replica set
+        run: scripts/ci/mongo-replset.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: Install Chromium for Playwright
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium
+      - name: Open a public address for the webhook
+        env:
+          CLOUDFLARED_SHA256: 758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2
+          CLOUDFLARED_URL: https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-linux-amd64
+        run: |
+          bin="$RUNNER_TEMP/cloudflared"
+          log="$RUNNER_TEMP/cloudflared.log"
+          curl -fsSL --retry 3 -o "$bin" "$CLOUDFLARED_URL"
+          echo "$CLOUDFLARED_SHA256  $bin" | sha256sum -c -
+          chmod +x "$bin"
+          nohup "$bin" tunnel --no-autoupdate --url http://localhost:3100 > "$log" 2>&1 &
+          for _ in $(seq 1 60); do
+            url="$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$log" | head -n 1 || true)"
+            if [ -n "$url" ]; then
+              echo "POLAR_E2E_ORIGIN=$url" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$log"
+          exit 1
+      - name: Make the sandbox product and webhook
+        env:
+          POLAR_ACCESS_TOKEN: ${{ secrets.POLAR_SANDBOX_ACCESS_TOKEN }}
+        run: bun scripts/ci/polar-sandbox.ts up
+      - name: Build, seed, serve, pay
+        env:
+          E2E_POLAR: "1"
+          E2E_WORKERS: "4"
+          GREP: ${{ inputs.grep }}
+          POLAR_ACCESS_TOKEN: ${{ secrets.POLAR_SANDBOX_ACCESS_TOKEN }}
+          POLAR_SERVER: sandbox
+        run: |
+          args=()
+          if [ -n "$GREP" ]; then args+=(--grep "$GREP"); fi
+          bun run test:e2e -- --project polar "${args[@]}"
+      - name: Remove the sandbox product and webhook
+        if: ${{ always() }}
+        env:
+          POLAR_ACCESS_TOKEN: ${{ secrets.POLAR_SANDBOX_ACCESS_TOKEN }}
+        run: bun scripts/ci/polar-sandbox.ts down
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        continue-on-error: true # artifact quota, as in ci.yml
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: polar-sandbox
+          # No traces or reports: they can hold sign-in links of the sandbox.
+          path: apps/web/e2e/__screenshots__/polar
+          retention-days: 5

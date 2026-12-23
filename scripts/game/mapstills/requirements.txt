@@ -1,0 +1,4 @@
+moderngl==5.13.0
+numpy==2.5.5
+pillow==13.0.0
+srctools==2.7.0

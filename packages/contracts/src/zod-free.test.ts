@@ -23,8 +23,8 @@ import { MYSTERYBOX_MAX_ITEMS, TRADE_MESSAGE_MAX } from "./market-limits";
 import { dollarsToCents, gemsToUsd } from "./money";
 import { pingTarget as serversPingTarget } from "./servers";
 import { pingTarget } from "./servers-limits";
-import { PROFILE_COMMENT_MAX_LENGTH as socialProfileComment } from "./social";
-import { PROFILE_COMMENT_MAX_LENGTH } from "./social-limits";
+import { POST_MAX_LENGTH as socialPost } from "./social";
+import { POST_MAX_LENGTH } from "./social-limits";
 
 const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
 
@@ -161,7 +161,7 @@ describe("zod-free contract entry points", () => {
 		expect(chatLfgTitle).toBe(LFG_TITLE_MAX);
 		expect(marketMax).toBe(MYSTERYBOX_MAX_ITEMS);
 		expect(marketTradeMessage).toBe(TRADE_MESSAGE_MAX);
-		expect(socialProfileComment).toBe(PROFILE_COMMENT_MAX_LENGTH);
+		expect(socialPost).toBe(POST_MAX_LENGTH);
 		expect(serversPingTarget).toBe(pingTarget);
 		expect(historyFormatSerial).toBe(formatSerial);
 		expect(mapsModeOfMap).toBe(modeOfMap);

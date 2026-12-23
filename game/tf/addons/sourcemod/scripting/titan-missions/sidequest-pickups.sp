@@ -27,7 +27,6 @@
 #define SQ_DUCK_QUACK "ambient/bumper_car_quack9.wav"
 #define SQ_CASE_MODEL "models/flag/briefcase.mdl"
 #define SQ_CASE_SOUND "misc/doomsday_pickup.wav"
-#define SQ_CASE_SCORED "ui/scored.wav"
 #define SQ_CART_MODEL "models/props_trainyard/bomb_cart.mdl"
 #define SQ_CART_FALLBACK "models/props_2fort/miningcrate001.mdl"
 
@@ -72,7 +71,6 @@ void SideQuestPickups_OnMapStart()
 	PrecacheSound(SQ_DUCK_SOUND, true);
 	PrecacheSound(SQ_DUCK_QUACK, true);
 	PrecacheSound(SQ_CASE_SOUND, true);
-	PrecacheSound(SQ_CASE_SCORED, true);
 	SideQuestHeist_OnMapStart();
 	SideQuestCart_OnMapStart();
 }

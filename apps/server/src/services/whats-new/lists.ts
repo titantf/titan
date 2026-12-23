@@ -34,6 +34,8 @@ export interface NewItem {
 export interface NewList {
 	/** When the list was read: what came later is not on it. */
 	asOf: Date;
+	/** Something waits to be claimed. */
+	claim?: boolean;
 	items: NewItem[];
 }
 
@@ -41,11 +43,13 @@ export interface NewList {
 export const oldestNews = (now: Date) =>
 	new Date(now.getTime() - NEWS_LIMITS.days * DAY_MS);
 
-const list = (name: string, read: (now: Date) => Promise<NewItem[]>) => () =>
-	cached<NewList>(`whats-new:${name}`, LIST_TTL_MS, async () => {
-		const asOf = new Date();
-		return { asOf, items: await read(asOf) };
-	});
+/** A list that is the same for everybody, read once a minute. */
+export const list =
+	(name: string, read: (now: Date) => Promise<NewItem[]>) => () =>
+		cached<NewList>(`whats-new:${name}`, LIST_TTL_MS, async () => {
+			const asOf = new Date();
+			return { asOf, items: await read(asOf) };
+		});
 
 async function playerContracts(now: Date): Promise<NewItem[]> {
 	const rows = await PlayerContractModel.find(

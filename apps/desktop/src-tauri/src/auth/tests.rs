@@ -129,6 +129,22 @@ fn the_account_carries_its_ban() {
 }
 
 #[test]
+fn the_account_carries_its_worn_flair() {
+    let me = |flair: &str| -> serde_json::Value {
+        let body = format!(r#"{{"user":{{"id":"u1","name":"Scout","image":null,"role":"user","steamId":null}}{flair}}}"#);
+        let account: Account = serde_json::from_str(&body).expect("API body parses");
+        serde_json::to_value(&account).expect("serialize")
+    };
+    let worn = me(r#","flair":{"hat":"hat-party","frame":"frame-ring"}"#);
+    assert_eq!(worn["flair"]["hat"], "hat-party");
+    assert_eq!(worn["flair"]["frame"], "frame-ring");
+
+    // The window tells "not sent" from "sent" by the field itself.
+    assert!(me(r#","flair":null"#).get("flair").is_none());
+    assert!(me("").get("flair").is_none(), "an older server");
+}
+
+#[test]
 fn staff_keep_their_role_behind_the_second_step() {
     let me = |two_step: &str| -> Account {
         let body = format!(r#"{{"user":{{"id":"u1","name":"Scout","image":null,"role":"user","steamId":null}}{two_step}}}"#);

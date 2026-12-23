@@ -190,6 +190,11 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 		"Sold back",
 		"Sold back to the shop"
 	),
+	"destroyed:worn-out": ended(
+		HammerIcon,
+		"Worn out",
+		"Worn out in Mann vs. Machine"
+	),
 	listed: quiet(TagIcon, "Listed", (e) =>
 		say("Listed on the market", price(e), by(e.from))
 	),

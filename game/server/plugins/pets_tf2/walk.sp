@@ -29,7 +29,6 @@ bool g_FactoryTried;  // the factory is made once; a native error there must not
 bool g_FactoryOk;
 CEntityFactory g_Factory;
 int g_PathBudget;
-bool g_Walk[MAXPLAYERS + 1]; // the pet entity is a walking NPC, not the flying prop
 int g_Seq[MAXPLAYERS + 1][4]; // sequence per STATE_*, -1 when the model does not have it
 PathFollower g_Path[MAXPLAYERS + 1];
 float g_NextPath[MAXPLAYERS + 1];
@@ -232,6 +231,8 @@ bool Npc_Swap(int client, int old, int type, bool walk)
 	g_State[client] = STATE_NONE;
 	g_NextSwap[client] = GetGameTime() + NPC_SWAP_COOLDOWN;
 	PetLook(client, type, pet);
+	if (!walk)
+		Move_Start(client, pet);
 	return true;
 }
 

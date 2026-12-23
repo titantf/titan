@@ -49,6 +49,12 @@ static void Stall_Reset()
 	g_bStallReported[STALL_WAVE_ZERO] = false;
 }
 
+/** The wave runs and its robots stopped coming: a server fault, not a stuck team (guide.sp). */
+bool Stall_NoRobots()
+{
+	return g_bStallReported[STALL_NO_SPAWN];
+}
+
 public void Stall_OnWaveStart(Event event, const char[] name, bool dontBroadcast)
 {
 	g_bStallWave = true;

@@ -5,6 +5,7 @@
   "description": "The website's pages that Titan Desktop draws too (#677). apps/web reaches them through @/ (its own src first), the desktop through @hype/site/.",
   "type": "module",
   "exports": {
+    "./lib/nav-marks": "./src/lib/nav-marks.ts",
     "./lib/two-step-confirm": "./src/lib/two-step-confirm.ts"
   },
   "dependencies": {

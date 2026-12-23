@@ -14,7 +14,8 @@
 //!
 //! When TF2 starts, the window goes to the tray as soon as the game takes the
 //! focus; a window the player opens during the match stays until it is
-//! hidden or minimized again.
+//! hidden or minimized again. Idle mode's TF2 shows nothing, so the window
+//! stays where it is, with the server and Stop on it (#1593).
 //!
 //! Windows only: macOS and Linux keep the window (and `rest`).
 
@@ -105,6 +106,7 @@ pub struct Seen {
 /// TF2 as the watch knows it.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Game {
+    /// TF2 runs and is played, so not Idle mode's.
     pub playing: bool,
     /// The game started and the window has not gone to the tray yet.
     hide_pending: bool,
@@ -112,9 +114,10 @@ pub struct Game {
 
 impl Game {
     /// One look at the game (`None`: Steam could not tell) and the window;
-    /// true when the window should go to the tray now.
-    pub fn tick(&mut self, running: Option<bool>, window: Option<Seen>) -> bool {
-        let Some(running) = running else { return false };
+    /// true when the window should go to the tray now. `idle`: Idle mode
+    /// started the TF2 that runs.
+    pub fn tick(&mut self, running: Option<bool>, idle: bool, window: Option<Seen>) -> bool {
+        let Some(running) = running.map(|running| running && !idle) else { return false };
         if running && !self.playing {
             self.hide_pending = true;
         }
@@ -339,7 +342,7 @@ pub fn spawn_watch(app: &AppHandle) {
             if let Some(running) = running {
                 crate::idle::observe(running);
             }
-            let hide = locked(&app.state::<Unload>().game).tick(running, seen);
+            let hide = locked(&app.state::<Unload>().game).tick(running, crate::idle::is_on(), seen);
             if let (true, Some(window)) = (hide, window) {
                 log::info!("TF2 is running: the window goes to the tray");
                 to_tray(&window);
@@ -412,24 +415,37 @@ mod tests {
     #[test]
     fn the_window_goes_once_the_game_has_the_focus() {
         let mut game = Game::default();
-        assert!(!game.tick(Some(true), Some(SHOWN)), "the player just pressed Play");
+        assert!(!game.tick(Some(true), false, Some(SHOWN)), "the player just pressed Play");
         let behind = Seen { focused: false, ..SHOWN };
-        assert!(game.tick(Some(true), Some(behind)));
-        assert!(!game.tick(Some(true), Some(behind)), "opened again during the match: it stays");
-        assert!(game.tick(Some(true), Some(Seen { minimized: true, ..SHOWN })), "minimized while playing");
-        assert!(!game.tick(Some(false), Some(behind)));
+        assert!(game.tick(Some(true), false, Some(behind)));
+        assert!(!game.tick(Some(true), false, Some(behind)), "opened again during the match: it stays");
+        assert!(game.tick(Some(true), false, Some(Seen { minimized: true, ..SHOWN })), "minimized while playing");
+        assert!(!game.tick(Some(false), false, Some(behind)));
         assert!(!game.playing);
     }
 
     #[test]
     fn the_game_watch_leaves_a_hidden_or_gone_window_and_unknown_states() {
         let mut game = Game::default();
-        assert!(!game.tick(Some(true), None));
-        assert!(!game.tick(Some(true), Some(Seen { focused: false, ..SHOWN })), "the start was seen without a window");
+        assert!(!game.tick(Some(true), false, None));
+        assert!(!game.tick(Some(true), false, Some(Seen { focused: false, ..SHOWN })), "the start was seen without a window");
         let mut game = Game::default();
-        assert!(!game.tick(None, Some(Seen { focused: false, ..SHOWN })));
+        assert!(!game.tick(None, false, Some(Seen { focused: false, ..SHOWN })));
         assert!(!game.playing);
-        assert!(!game.tick(Some(true), Some(Seen { visible: false, minimized: true, focused: false })));
+        assert!(!game.tick(Some(true), false, Some(Seen { visible: false, minimized: true, focused: false })));
+    }
+
+    #[test]
+    fn the_window_stays_open_in_idle_mode() {
+        let mut game = Game::default();
+        let behind = Seen { focused: false, ..SHOWN };
+        for window in [SHOWN, behind, Seen { minimized: true, ..behind }] {
+            assert!(!game.tick(Some(true), true, Some(window)));
+        }
+        assert!(!game.playing, "minimizing it keeps it in the taskbar");
+        // Closed, then PLAY: as always.
+        assert!(!game.tick(Some(false), false, Some(behind)));
+        assert!(game.tick(Some(true), false, Some(behind)));
     }
 
     #[test]

@@ -21,6 +21,7 @@ import {
 	PostLikeModel,
 	PostModel,
 	ReplyModel,
+	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
@@ -178,7 +179,7 @@ const earlierPosts = (authorId: ObjectIdT, before: Date, reply: boolean) =>
 				kind: "user",
 			},
 			"_id createdAt",
-			WITH_GUILD_ONLY
+			{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK }
 		)
 		.sort("-createdAt")
 		.limit(TYPICAL_POSTS)

@@ -6,6 +6,7 @@ import {
 	PostLikeModel,
 	PostModel,
 	PostSubscriptionModel,
+	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -74,11 +75,10 @@ export async function setPostLike(
 				.session(session)
 				.lean();
 			if (liked === Boolean(existing)) {
-				const current = await PostModel.findById(
-					post._id,
-					null,
-					WITH_GUILD_ONLY
-				)
+				const current = await PostModel.findById(post._id, null, {
+					...WITH_GUILD_ONLY,
+					...WITH_GUESTBOOK,
+				})
 					.session(session)
 					.select("likeCount")
 					.lean();

@@ -239,8 +239,8 @@ export function EventForm({
 				{staff && !hasContracts(campaign) ? (
 					<FieldBox
 						htmlFor="challenge"
-						label="Campaign"
-						note="If this event is tied to a campaign, pick it here."
+						label="Existing campaign"
+						note="Only to link a campaign that is already on the site. To make a new one, use Contracts below."
 						wide
 					>
 						<EventChallengeField

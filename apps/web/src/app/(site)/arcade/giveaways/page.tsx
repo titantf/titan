@@ -4,6 +4,7 @@ import { GiveawaysLobby } from "@/components/casino/giveaways-lobby";
 import type { GiveawayRow } from "@/components/casino/types";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { SectionVisit } from "@/components/site/section-visit";
 import { apiGetOrNull } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
 
@@ -30,7 +31,9 @@ export default async function GiveawaysPage() {
 				description="Host a giveaway with items from your inventory, or join someone else's."
 				title="Giveaways"
 			/>
-			<GiveawaysLobby initial={initial?.items ?? null} />
+			<SectionVisit section="giveaways">
+				<GiveawaysLobby initial={initial?.items ?? null} />
+			</SectionVisit>
 		</PageContainer>
 	);
 }

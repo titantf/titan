@@ -130,6 +130,14 @@ const env: Record<string, string> = {
 				USESEND_URL: "http://127.0.0.1:9",
 			}
 		: {}),
+	// The card walk (#1566) reads the receipt: polar.spec.ts listens there.
+	...(process.env.E2E_POLAR === "1"
+		? {
+				EMAIL_FROM: "Titan <no-reply@mail.example>",
+				USESEND_API_KEY: "e2e",
+				USESEND_URL: "http://127.0.0.1:3199",
+			}
+		: {}),
 };
 
 const children: ChildProcess[] = [];

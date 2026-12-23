@@ -7,7 +7,7 @@ import {
 	type NewsSection,
 	type SectionNews,
 } from "@hype/contracts/whats-new";
-import { mongoose, PlayerQuestModel, SectionSeenModel } from "@hype/db";
+import { PlayerQuestModel, SectionSeenModel } from "@hype/db";
 
 import {
 	loadActive,
@@ -20,26 +20,34 @@ import {
 	newCampaigns,
 	newInShop,
 	newInSupplyStore,
-	newOnContractMarket,
 	oldestNews,
 } from "./lists";
+import {
+	newBattlepasses,
+	newEvents,
+	newGiveaways,
+	newInArcade,
+} from "./more-lists";
+import {
+	adventDoor,
+	contractMarket,
+	type NewsPlayer,
+	newAnswers,
+	newBought,
+	newOffers,
+	newOnOutpost,
+	newSold,
+	ticketsToRedeem,
+	userObjectId,
+} from "./player-lists";
 
 /** Nothing from before the counters existed counts as new. */
 export const NEWS_START = new Date("2026-12-23T00:00:00.000Z");
-
-export interface NewsPlayer {
-	/** When the account was made: a new player starts at zero. */
-	createdAt?: Date | string | null;
-	id: string;
-	steamId?: string | null;
-}
 
 interface SeenRow {
 	off?: string[];
 	seen?: Record<string, Date>;
 }
-
-const userObjectId = (userId: string) => new mongoose.Types.ObjectId(userId);
 
 const isSection = (id: string): id is NewsSection =>
 	(NEWS_SECTIONS as readonly string[]).includes(id);
@@ -70,11 +78,22 @@ const LISTS: Record<
 	NewsSection,
 	(player: NewsPlayer, since: Date) => Promise<NewList>
 > = {
+	advent: adventDoor,
+	answers: newAnswers,
+	arcade: newInArcade,
+	battlepass: newBattlepasses,
+	bought: newBought,
 	campaign: newCampaigns,
-	"contract-market": newOnContractMarket,
+	"contract-market": contractMarket,
 	daily: newDailies,
+	events: newEvents,
+	giveaways: newGiveaways,
+	offers: newOffers,
+	outpost: newOnOutpost,
 	shop: newInShop,
+	sold: newSold,
 	supply: newInSupplyStore,
+	tickets: ticketsToRedeem,
 };
 
 /**
@@ -118,7 +137,7 @@ export async function readNews(
 				const ids = newSince(list, since, player.id);
 				return {
 					at: list.asOf.toISOString(),
-					claim: false,
+					claim: list.claim ?? false,
 					count: ids.length,
 					id,
 					ids: ids.slice(0, NEWS_LIMITS.ids),

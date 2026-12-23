@@ -345,6 +345,10 @@ reach a zone fast.
   progress; a beam ring on the zone and the
   extraction point (red or blue, white while contested); the line as beams. Percent in a
   marker or the side panel is spelt `percent` (TF2 reads `%` there as a key bind, #1283).
+- Point sounds (#1570, stock TF2 sounds, each listed in `sidequest-point-sound.sp`): a point plays TF2's
+  hologram sounds when capturing starts, is contested or stops. A point that is captured, held or reached
+  (escort, supply and heist too) plays TF2's capture sound instead of the usual end sound; the announcer
+  adds a line, but not within 6 seconds of an event of the map's own objective.
 - Zone looks (#1277, stock TF2 models and particles only, precached at map start, shown even
   with markers off): `capture` is a TF2 control point (`cap_point_base` and its hologram,
   neutral) with the quest team's teleporter swirl while it is being captured; `defend` the same

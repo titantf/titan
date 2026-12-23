@@ -2,13 +2,15 @@
 // presses TF2's own pickup key (H by default, `+use_action_slot_item`) at one
 // (drop.sp); walking over it does nothing. The robot or Legend weapon they
 // already had goes to the ground first, so there is one at a time. The weapon is
-// saved in the player's titan inventory once: it carries whose it is (`keptBy`),
-// so dropping it, taking it again or another player taking it makes no second
-// one. The parts titan-legends shares are in titan/found-weapon.
+// saved in the player's titan inventory once: it carries whose it is (`keptBy`)
+// and the number of its record (`copy`, copies.sp), so dropping it, taking it
+// again or another player taking it makes no second one and mends nothing
+// (#1599). The parts titan-legends shares are in titan/found-weapon.
 
 void Pickup_RegisterNatives()
 {
 	CreateNative("TitanRobotWeapons_DropHeld", Pickup_NativeDropHeld);
+	CreateNative("TitanRobotWeapons_ForgetUpgrades", Pickup_NativeForgetUpgrades);
 	MarkNativeAsOptional("TitanLegends_DropHeld");
 	TitanFound_MarkOptional();
 }
@@ -16,6 +18,10 @@ void Pickup_RegisterNatives()
 /** The pickup key: ours when a robot weapon is in reach, else TF2's (its own dropped weapons, the canteen). */
 public Action OnClientCommandKeyValues(int client, KeyValues kv)
 {
+	if (!Upgrades_Before(client, kv))
+	{
+		return Plugin_Handled;
+	}
 	if (!TitanFound_IsPickupKey(kv) || !TitanFound_CanPress(client) || Drop_Best(client) == -1)
 	{
 		return Plugin_Continue;
@@ -69,6 +75,17 @@ public any Pickup_NativeDropHeld(Handle plugin, int params)
 	return !Hold_FitsClass(client) || Hold_IsBreaking(client) || Hold_DropHeld(client);
 }
 
+/** TitanRobotWeapons_ForgetUpgrades(client): titan-mvm refunded their upgrades (autoupgrade-refund.sp). */
+public any Pickup_NativeForgetUpgrades(Handle plugin, int params)
+{
+	int client = GetNativeCell(1);
+	if (RobotWeapons_IsHuman(client))
+	{
+		Upgrades_Forget(client);
+	}
+	return 0;
+}
+
 /**
  * The weapon the player holds goes into their titan inventory, once for every
  * weapon. When the site could not be asked, the next resupply asks again. `tell`:
@@ -86,7 +103,7 @@ void Pickup_Keep(int client, RobotWeaponItem item, bool tell)
 		}
 		return;
 	}
-	if (!g_bApi || account == 0)
+	if (!g_bApi || account == 0 || item.durability <= 0)
 	{
 		return;
 	}
@@ -103,8 +120,16 @@ void Pickup_Keep(int client, RobotWeaponItem item, bool tell)
 		kept.values[i] = item.values[i];
 		kept.attrCount = i + 1;
 	}
-	if (TitanFound_Keep(client, kept))
+	kept.scale = item.scale;
+	kept.durability = item.durability;
+	kept.maxDurability = item.maxDurability;
+	// The record first: the weapon wears before the site has answered.
+	item.copy = Copies_Open(account, "", item.durability, item.maxDurability);
+	if (TitanFound_Keep(client, kept, Copies_OnKept, item.copy))
 	{
 		item.keptBy = account;
+		return;
 	}
+	Copies_Close(item.copy);
+	item.copy = 0;
 }

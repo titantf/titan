@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import type { IdlePhase, usePlay } from "./game-run";
 import {
 	idleBlocker,
+	idleDoubt,
 	idlePick,
 	idleServerName,
 	idleServers,
@@ -53,19 +54,22 @@ export function useIdleMode(play: ReturnType<typeof usePlay>) {
 	const joinable = idleServers(servers.data);
 	const pick = idlePick(joinable, picked, saved);
 	const busy = play.idle === "starting" || start.isPending;
-	const stopNote = play.canStop
+	const manual = play.canStop
 		? null
 		: "To stop it, press Stop on TF2 in your Steam library.";
+	const doubt = idleDoubt(play.idle, play.canStop);
 	return {
 		/** Start was pressed and TF2 isn't open yet. */
 		busy,
 		canStart: !(busy || play.running) && pick !== null,
 		choose,
+		/** What is wrong with the TF2 that runs, in two or three words. */
+		doubt: doubt?.label ?? null,
 		joinable,
 		loading: servers.isPending,
 		/** Why Start or Stop can't be pressed now. */
 		note: play.idle
-			? stopNote
+			? (doubt?.note ?? manual)
 			: idleBlocker(play.running, servers.isPending, joinable.length),
 		pick,
 		runningOn: idleServerName(servers.data, saved),

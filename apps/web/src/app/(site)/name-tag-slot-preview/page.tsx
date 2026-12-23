@@ -19,10 +19,9 @@ export const metadata: Metadata = {
 const NOTE: Record<SampleState, string> = {
 	both: "A tag before and a tag after the name.",
 	empty: "Tags owned, none worn.",
-	live: "The real loadout page on seeded data. No API here, so Save fails.",
+	live: "The real loadout page on seeded data. No API here, so a save goes back.",
 	long: "A long name and a long tag: the rule that leaves tags out.",
 	"no-tags": "The player owns no name tag.",
-	"save-fails": "Saving always fails.",
 	"signed-out": "A visitor.",
 	today: "Today's data: one slot. A starred tag prints after the name.",
 };

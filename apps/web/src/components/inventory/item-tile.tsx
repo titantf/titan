@@ -9,6 +9,7 @@ import {
 	type UnusualEffectView,
 	unusualLine,
 } from "@hype/contracts/unusual-effects";
+import type { WeaponWear } from "@hype/contracts/weapon-wear";
 import { cn } from "@hype/ui/lib/utils";
 import { HeartIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -20,6 +21,7 @@ import { ItemImg, itemFrame } from "@/components/items/item-image";
 import { asPresent } from "@/components/items/present";
 import type { PreviewItem } from "@/components/items/preview/preview-data";
 import { UnusualMark } from "@/components/items/unusual-mark";
+import { WearBar, wearText } from "@/components/items/weapon-wear";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 
 export interface TileItem {
@@ -48,6 +50,8 @@ export interface TileItem {
 	unseen?: boolean;
 	/** The effect of an Unusual title (#1449): draws the Unusual mark. */
 	unusual?: UnusualEffectView | null;
+	/** Durability left of a weapon kept in MvM (#1599): draws the bar. */
+	wear?: WeaponWear | null;
 	/** A Gift Wrap present (#1351): shown as the present unless you wrapped it. */
 	wrap?: ItemWrapView | null;
 }
@@ -121,6 +125,7 @@ export const tilePreview = (item: TileItem, count?: number): PreviewItem => ({
 	type: item.type ?? null,
 	typeExplanation: item.typeExplanation ?? null,
 	unusual: item.unusual ?? null,
+	wear: item.wear ?? null,
 });
 
 /** What a screen reader says for a tile. */
@@ -129,6 +134,7 @@ const tileLabel = (item: TileItem, unseen: boolean): string =>
 		`${item.quality} ${plainText(item.name)}`,
 		item.head ? headLabel(item.head) : null,
 		item.unusual ? unusualLine(item.unusual) : null,
+		item.wear ? wearText(item.wear) : null,
 		item.gift ? giftLabel(item.gift) : null,
 		unseen ? "new" : null,
 	]
@@ -252,6 +258,12 @@ export function ItemTile({
 					Wrapped
 				</span>
 			) : null}
+			{/* Over the picture, between the gift badge and the heart. */}
+			{item.wear && !copy.wrap ? (
+				<span className="absolute inset-x-5 bottom-1 rounded-full bg-background/90 p-0.5 text-foreground">
+					<WearBar wear={item.wear} />
+				</span>
+			) : null}
 			{count && count > 1 ? (
 				<span className="absolute top-0.5 right-0.5 rounded bg-background/90 px-1 font-mono text-[10px] tabular-nums">
 					x{count}
@@ -270,7 +282,10 @@ export function ItemGrid({
 	className?: string;
 }) {
 	return (
-		<div className={cn("flex flex-wrap gap-2", className)}>{children}</div>
+		// The tighter gap on a phone fits a fourth tile in a 390 px wide row.
+		<div className={cn("flex flex-wrap gap-1.5 sm:gap-2", className)}>
+			{children}
+		</div>
 	);
 }
 

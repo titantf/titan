@@ -22,6 +22,7 @@ import {
 	upcomingTime,
 } from "@/lib/api-down-copy";
 import { API_WATCH_PROBE_TIMEOUT_MS, createApiWatch } from "@/lib/api-watch";
+import { CRAWL_RETRY_SECONDS, createCrawlLimit } from "@/lib/crawl-limit";
 import { buildCsp } from "@/lib/csp";
 import { checkApiReady } from "@/lib/health";
 import { iconCacheControl } from "@/lib/icon-cache";
@@ -77,6 +78,9 @@ const apiWatch = createApiWatch(
 			.ready
 );
 
+/** Crawlers that name themselves open pages at a fixed pace (#1467). */
+const crawlLimit = createCrawlLimit((line) => console.warn(line));
+
 /** Headers every 503 status answer carries: never cached, never indexed. */
 const STATUS_HEADERS = {
 	"Cache-Control": "no-store",
@@ -130,6 +134,15 @@ function setRequestPolicy(headers: Headers, csp: string | null) {
 		headers.set("Content-Security-Policy", csp);
 	} else {
 		headers.delete("Content-Security-Policy");
+	}
+}
+
+/** For the root layout. Always overwritten: never trust a client-sent value. */
+function markIngame(headers: Headers, ingame: boolean) {
+	if (ingame) {
+		headers.set(INGAME_HEADER, "1");
+	} else {
+		headers.delete(INGAME_HEADER);
 	}
 }
 
@@ -210,6 +223,16 @@ export async function proxy(request: NextRequest) {
 		// also make every prefetched segment dynamic).
 		return NextResponse.next();
 	}
+	if (crawlLimit.refuses(request.headers.get("user-agent"))) {
+		return new NextResponse(null, {
+			headers: {
+				"Cache-Control": "no-store",
+				"Retry-After": String(CRAWL_RETRY_SECONDS),
+				[REQUEST_ID_HEADER]: requestId,
+			},
+			status: 429,
+		});
+	}
 	// The game's MOTD panel (@hype/contracts/ingame).
 	const ingameParam = request.nextUrl.searchParams.get(INGAME_PARAM);
 	const ingame = isIngame({
@@ -232,12 +255,7 @@ export async function proxy(request: NextRequest) {
 	);
 	setRequestPolicy(headers, plainHtml ? null : csp);
 	headers.set(REQUEST_ID_HEADER, requestId);
-	// For the root layout (always overwritten: never trust a client-sent value).
-	if (ingame) {
-		headers.set(INGAME_HEADER, "1");
-	} else {
-		headers.delete(INGAME_HEADER);
-	}
+	markIngame(headers, ingame);
 	if (maintenance === "page") {
 		// Names the import when the cutover's status file is set (the same
 		// file the API-down page reads), else the plain maintenance copy.
@@ -279,6 +297,6 @@ export const config = {
 		// a `missing` next-router-prefetch condition skipped the maintenance switch for
 		// any request carrying that header, which then rendered the live page
 		// (200, no CSP) during a cutover. Prefetches get no nonce (see proxy()).
-		"/((?!_next/static|_next/image|assets/|img/|manifest.webmanifest|sw.js|robots.txt|sitemap.xml|healthz|readyz).*)",
+		"/((?!_next/static|_next/image|assets/|img/|manifest.webmanifest|sw.js|ads.txt|robots.txt|sitemap.xml|healthz|readyz).*)",
 	],
 };

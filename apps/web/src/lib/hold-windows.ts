@@ -1,8 +1,9 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 // A page that is showing something in its own time (a draw that is still
-// running) holds back the windows that open by themselves, such as the one
-// for new items (components/notify/found-items.tsx). They open once it lets go.
+// running, the setup of two-step sign-in) holds back the windows that open by
+// themselves, such as the one for new items (components/notify/found-items.tsx).
+// They open once it lets go.
 
 let holds = 0;
 const listeners = new Set<() => void>();
@@ -24,6 +25,19 @@ export function holdWindows(): () => void {
 			change(-1);
 		}
 	};
+}
+
+/** Holds them back while `hold` is true, and `lingerMs` longer. */
+export function useHoldWindows(hold: boolean, lingerMs = 0) {
+	useEffect(() => {
+		if (!hold) {
+			return;
+		}
+		const letGo = holdWindows();
+		return () => {
+			window.setTimeout(letGo, lingerMs);
+		};
+	}, [hold, lingerMs]);
 }
 
 export const windowsHeld = () => holds > 0;

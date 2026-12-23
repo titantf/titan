@@ -8,7 +8,9 @@ import type { FormEvent } from "react";
 
 import type { SettingsResponse } from "@/components/core/types";
 import { useSaveSettings } from "@/components/core/use-settings";
+import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
+import { useInGame } from "@/hooks/use-in-game";
 
 /** The longest biography the server keeps (services/core/settings.ts). */
 const BIO_MAX = 5000;
@@ -35,6 +37,8 @@ export function ProfileForm({
 	onSaved?: () => void;
 }) {
 	const save = useSaveSettings("general");
+	// The email needs the normal Steam sign-in (#1561): not shown or sent.
+	const inGame = useInGame();
 	const form = draft ?? data.general;
 	const set = (part: Partial<ProfileDraft>) => onDraft({ ...form, ...part });
 	const bioTooLong = form.bio.length > BIO_MAX;
@@ -51,7 +55,7 @@ export function ProfileForm({
 				bio: form.bio,
 				statusText: form.statusText,
 				username: form.username,
-				...(email ? { contactEmail: form.contactEmail } : {}),
+				...(email && !inGame ? { contactEmail: form.contactEmail } : {}),
 			});
 			onSaved?.();
 		} catch {
@@ -76,7 +80,13 @@ export function ProfileForm({
 						Your @handle. Typing @ finds you by it or by your name.
 					</p>
 				</div>
-				{email ? (
+				{email && inGame ? (
+					<div className="space-y-1.5">
+						<p className="font-medium text-sm">Email</p>
+						<SteamSignInButton />
+					</div>
+				) : null}
+				{email && !inGame ? (
 					<div className="space-y-1.5">
 						<Label htmlFor="email">Email</Label>
 						<Input

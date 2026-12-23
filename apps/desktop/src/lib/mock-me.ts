@@ -21,6 +21,10 @@ function mockBracket(scenarios: ReadonlySet<string>) {
 export const createMockMe = (scenarios: ReadonlySet<string>): Account => ({
 	age: { bracket: mockBracket(scenarios) },
 	balances: mockBalances(scenarios),
+	// `worn-look`: dressed up (#1604); the chat's players in site/mock-api.ts.
+	flair: scenarios.has("worn-look")
+		? { backdrop: "backdrop-dusk", frame: "frame-ring", hat: "hat-party" }
+		: null,
 	level: 42,
 	levelProgress: 0.64,
 	// `playing` (mock-game.ts): in a game on the first mock server (#758).

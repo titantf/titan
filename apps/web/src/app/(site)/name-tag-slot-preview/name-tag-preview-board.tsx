@@ -47,16 +47,13 @@ const NameTagPicker = dynamic(
 
 /**
  * The name card and its picker on sample data: picking, moving a tag between
- * the slots, unequipping and saving all work, with a short fake wait.
- * `save-fails` never saves.
+ * the slots, unequipping and saving all work.
  */
 export function NameTagSampleBoard({ state }: { state: SampleState }) {
 	const sample = sampleNameTags(state);
 	const [slots, setSlots] = useState<NameSlots>(sample.slots);
 	const [picking, setPicking] = useState<NameSlot | null>(null);
 	const [owned, setOwned] = useState<InventoryRow[]>();
-	const [saving, setSaving] = useState(false);
-	const [saveError, setSaveError] = useState<string | null>(null);
 	const pickerMounted = useOpenedOnce(picking !== null);
 	const shared = {
 		hasBackSlot: sample.hasBackSlot,
@@ -70,7 +67,6 @@ export function NameTagSampleBoard({ state }: { state: SampleState }) {
 			<NameCard
 				activePreset={0}
 				onPick={(slot) => {
-					setSaveError(null);
 					setPicking(slot);
 					// The player's tags load when the picker opens.
 					setTimeout(() => setOwned(sample.owned), 300);
@@ -83,21 +79,10 @@ export function NameTagSampleBoard({ state }: { state: SampleState }) {
 				<NameTagPicker
 					onClose={() => setPicking(null)}
 					onSave={(next) => {
-						setSaving(true);
-						setSaveError(null);
-						setTimeout(() => {
-							setSaving(false);
-							if (state === "save-fails") {
-								setSaveError("The server did not answer. Try again.");
-								return;
-							}
-							setSlots(next);
-							setPicking(null);
-						}, 500);
+						setSlots(next);
+						setPicking(null);
 					}}
 					owned={owned}
-					saveError={saveError}
-					saving={saving}
 					slot={picking}
 					{...shared}
 				/>
@@ -108,7 +93,7 @@ export function NameTagSampleBoard({ state }: { state: SampleState }) {
 
 /**
  * The real `LoadoutManager` on seeded queries: how the card sits among the
- * page's other groups. There is no API here, so Save shows the failed state.
+ * page's other groups. There is no API here, so a save goes back with a message.
  */
 export function NameTagLiveBoard() {
 	const queryClient = useQueryClient();

@@ -6,6 +6,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ExternalLinkIcon } from "lucide-react";
 import { useState } from "react";
 
+import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { useInGame } from "@/hooks/use-in-game";
+
 import { useSaveSettings } from "./use-settings";
 
 const TRADE_URL_RE =
@@ -13,15 +16,25 @@ const TRADE_URL_RE =
 
 /**
  * The Steam trade URL, on Settings > Privacy and in the Bank's notice (#1525).
- * `saved` is the URL the account has, or "" without one.
+ * `saved` is the URL the account has, or "" without one. In game the URL
+ * needs the normal Steam sign-in (#1561), so there is a button instead.
  */
 export function SteamTradeUrlForm({ saved }: { saved: string }) {
 	const queryClient = useQueryClient();
+	const inGame = useInGame();
 	const [tradeUrl, setTradeUrl] = useState(saved);
 	const [reveal, setReveal] = useState(false);
 	const save = useSaveSettings("privacy");
 	const valid = tradeUrl === "" || TRADE_URL_RE.test(tradeUrl.trim());
 	const token = saved.split("token=")[1] ?? "";
+	if (inGame) {
+		return (
+			<div className="flex items-center justify-between gap-2 py-3">
+				<p className="font-medium text-sm">Steam trade URL</p>
+				<SteamSignInButton />
+			</div>
+		);
+	}
 	return (
 		<form
 			className="space-y-2 py-3"

@@ -26,7 +26,7 @@ import {
 	tearDown,
 } from "../../testing/staff-content-harness";
 
-const { DELETED, PostModel, ProfileCommentModel } = db;
+const { DELETED, GuestbookPostModel, PostModel } = db;
 
 let alice: TestUser;
 let bob: TestUser;
@@ -250,7 +250,7 @@ describe("comments and wall comments keep the counters right", () => {
 		// A comment on a moderator's own wall, removed in the console: a staff removal.
 		const onModWall = await makeWallComment(bob, mod);
 		expect((await remove(mod, "wall", onModWall)).status).toBe(200);
-		const doc = await ProfileCommentModel.findById(onModWall).lean();
+		const doc = await GuestbookPostModel.findById(onModWall).lean();
 		expect(doc?.deleted).toBe(DELETED.admin);
 		expect((await restore(mod2, "wall", onModWall)).status).toBe(200);
 	});

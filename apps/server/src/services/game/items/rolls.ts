@@ -22,7 +22,6 @@ import { LOADOUT_SLOT_KEYS } from "@hype/game-contract";
 import { logEvent } from "../../../lib/request-log";
 import {
 	collectableClauses,
-	escapeRegex,
 	type Owner,
 	oid,
 	randomizeSlot,
@@ -63,41 +62,40 @@ interface Candidate {
 }
 
 /**
- * Favourite rows of `userId` whose item type contains `category` (legacy roll
- * pool), never a collectable tier (#821; `poolFor` matches it for the website).
+ * The favourites of `userId` a random slot may show: never a collectable tier
+ * (#821; `poolFor` matches it for the website) and never a wrapped present
+ * (#1351). Read once per roll: a reroll fills up to 30 slots, and a read per
+ * kind of item kept the player waiting 3 s (#1467).
  */
-async function favouriteCandidates(
+async function rollableFavourites(
 	userId: ObjectId,
-	category: string,
 	session: ClientSession
 ): Promise<Candidate[]> {
-	const rows = await InventoryItemModel.aggregate<{
-		_id: ObjectId;
-		item: ItemDefLike;
-	}>([
-		// Never a wrapped present (#1351).
-		{ $match: { favourite: true, userId, ...NOT_WRAPPED } },
+	const rows = await InventoryItemModel.find(
+		{ favourite: true, userId, ...NOT_WRAPPED },
+		{ itemId: 1 },
+		{ session }
+	)
+		.sort({ _id: 1 })
+		.lean();
+	const items = await StoreItemModel.find(
 		{
-			$lookup: {
-				as: "item",
-				foreignField: "_id",
-				from: StoreItemModel.collection.name,
-				localField: "itemId",
-			},
+			$nor: collectableClauses(),
+			_id: { $in: [...new Set(rows.map((r) => String(r.itemId)))] },
 		},
-		{ $unwind: "$item" },
-		{
-			$match: {
-				// Collectable tiers never roll into a random slot (#821).
-				$nor: collectableClauses("item."),
-				"item.type": { $regex: escapeRegex(category) },
-			},
-		},
-		{ $sort: { _id: 1 } },
-		{ $project: { item: 1 } },
-	]).session(session);
-	return rows.map((r) => ({ inventoryId: r._id, item: r.item }));
+		{ legacyId: 1, type: 1 },
+		{ session }
+	).lean<ItemDefLike[]>();
+	const itemById = new Map(items.map((item) => [String(item._id), item]));
+	return rows.flatMap((row) => {
+		const item = itemById.get(String(row.itemId));
+		return item ? [{ inventoryId: row._id, item }] : [];
+	});
 }
+
+/** Those whose item type contains `category` (legacy roll pool). */
+const poolOf = (favourites: readonly Candidate[], category: string) =>
+	favourites.filter((c) => c.item.type?.includes(category));
 
 /**
  * Slot keys of a preset that are set to "random" (legacy item_id 0). Never
@@ -180,18 +178,17 @@ export async function rollRandomSlots(
 		const valid = await validRolls(owner.userId, preset, session);
 		keys = keys.filter((k) => !valid.has(rollSlotId(preset, k)));
 	}
-	const pools = new Map<string, Candidate[]>();
 	const rolled: Record<string, string> = {};
-	const rolledItems = new Map<string, string>();
+	if (keys.length === 0) {
+		return rolled;
+	}
+	const favourites = await rollableFavourites(owner.userId, session);
+	const rolledItems = new Map<string, string | null>();
+	const picks: { inventoryId: ObjectId | null; key: string }[] = [];
 	for (const key of keys) {
-		const category = slotSpec(key)?.category ?? "";
-		let pool = pools.get(category);
-		if (!pool) {
-			// biome-ignore lint/performance/noAwaitInLoops: at most a handful of categories, inside one transaction
-			pool = await favouriteCandidates(owner.userId, category, session);
-			pools.set(category, pool);
-		}
+		const pool = poolOf(favourites, slotSpec(key)?.category ?? "");
 		// The two name tag slots never show the same tag.
+		// biome-ignore lint/performance/noAwaitInLoops: reads for the two name tag slots only, inside one transaction
 		const partner = await partnerTagItem(
 			owner.userId,
 			preset,
@@ -205,24 +202,31 @@ export async function rollRandomSlots(
 		const pick =
 			choices.length > 0 ? choices[randomInt(0, choices.length)] : null;
 		rolled[key] = pick ? itemRefOf(pick.item) : "";
-		if (pick) {
-			rolledItems.set(key, String(pick.item._id));
-		}
-		await GameLoadoutRollModel.updateOne(
-			{ slot: rollSlotId(preset, key), userId: owner.userId },
-			{
-				$set: {
-					eventId: ctx.eventId,
-					inventoryId: pick?.inventoryId ?? null,
-					itemRef: rolled[key],
-					rolledAt: ctx.occurredAt,
-					steamId: owner.steamId,
-				},
-				$setOnInsert: { slot: rollSlotId(preset, key), userId: owner.userId },
-			},
-			{ session, upsert: true }
-		);
+		rolledItems.set(key, pick ? String(pick.item._id) : null);
+		picks.push({ inventoryId: pick?.inventoryId ?? null, key });
 	}
+	await GameLoadoutRollModel.bulkWrite(
+		picks.map(({ inventoryId, key }) => {
+			const slot = { slot: rollSlotId(preset, key), userId: owner.userId };
+			return {
+				updateOne: {
+					filter: slot,
+					update: {
+						$set: {
+							eventId: ctx.eventId,
+							inventoryId,
+							itemRef: rolled[key],
+							rolledAt: ctx.occurredAt,
+							steamId: owner.steamId,
+						},
+						$setOnInsert: slot,
+					},
+					upsert: true,
+				},
+			};
+		}),
+		{ session }
+	);
 	return rolled;
 }
 
@@ -243,7 +247,7 @@ async function partnerTagItem(
 	userId: ObjectId,
 	preset: number,
 	key: string,
-	rolledNow: Map<string, string>,
+	rolledNow: ReadonlyMap<string, string | null>,
 	session: ClientSession
 ): Promise<string | null> {
 	const partner = partnerKeyOf(key);
@@ -252,7 +256,7 @@ async function partnerTagItem(
 		return null;
 	}
 	const now = rolledNow.get(partner);
-	if (now) {
+	if (now !== undefined) {
 		return now;
 	}
 	const row = await LoadoutSlotModel.findOne(

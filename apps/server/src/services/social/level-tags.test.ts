@@ -98,6 +98,15 @@ test("the Contributor mark and the guild tag come with it (#766)", async () => {
 	});
 });
 
+test("worn flair comes with it, only items that exist (#1604)", async () => {
+	await player(10, { flair: { hat: "hat-party" }, score: 90_000 });
+	await player(11, { flair: { hat: "hat-nope" }, score: 90_000 });
+	expect((await readLevelTags([id(10), id(11)])).levels).toEqual({
+		[id(10)]: { ...LEVEL_1, flair: { hat: "hat-party" } },
+		[id(11)]: LEVEL_1,
+	});
+});
+
 test("the role badge comes with it; undercover staff have none (#1502)", async () => {
 	const plusUntil = new Date(Date.now() + 86_400_000);
 	const staff = async (n: number, fields: Record<string, unknown>) => {

@@ -7,11 +7,34 @@
 
 static const char g_sMissionFilesModelParts[][] = { ".vvd", ".dx90.vtx", ".dx80.vtx", ".sw.vtx", ".phy" };
 
+/**
+ * True when a string table (downloadables, modelprecache, soundprecache) has `entry` already, as after a
+ * plugin reload (titantf/titan#1579), or has room to spare for it. Otherwise the file counts as left out.
+ */
+bool MissionFiles_Room(const char[] table, const char[] entry)
+{
+	int index = FindStringTable(table);
+	if (index != INVALID_STRING_TABLE)
+	{
+		int used = GetStringTableNumStrings(index);
+		int found = FindStringIndex(index, entry);
+		// "Not found" is -1 or 65535, depending on the game.
+		if ((found >= 0 && found < used) || used + MISSION_FILES_HEADROOM < GetStringTableMaxStrings(index))
+		{
+			return true;
+		}
+	}
+	if (g_iMissionFilesFull++ == 0)
+	{
+		FormatEx(g_sMissionFilesFull, sizeof(g_sMissionFilesFull), "%s (%s)", entry, table);
+	}
+	return false;
+}
+
 void MissionFiles_Download(const char[] name)
 {
-	if (!MissionFiles_Room("downloadables"))
+	if (!MissionFiles_Room("downloadables", name))
 	{
-		g_iMissionFilesFull++;
 		return;
 	}
 	AddFileToDownloadsTable(name);
@@ -20,26 +43,21 @@ void MissionFiles_Download(const char[] name)
 
 void MissionFiles_Sound(const char[] name)
 {
-	if (!MissionFiles_Room("soundprecache"))
+	// The game names a sound without the leading "sound/".
+	if (!MissionFiles_Room("soundprecache", name[6]))
 	{
-		g_iMissionFilesFull++;
 		return;
 	}
-	// The game names a sound without the leading "sound/".
 	PrecacheSound(name[6], true);
 	g_iMissionFilesSounds++;
 }
 
 void MissionFiles_Model(const char[] name, const char[] disk)
 {
-	if (MissionFiles_Room("modelprecache"))
+	if (MissionFiles_Room("modelprecache", name))
 	{
 		PrecacheModel(name, true);
 		g_iMissionFilesModels++;
-	}
-	else
-	{
-		g_iMissionFilesFull++;
 	}
 	char base[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
 	strcopy(base, sizeof(base), name);

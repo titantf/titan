@@ -75,12 +75,18 @@ const NONE: ReadonlySet<string> = new Set();
  * The page of a section is open: what is new there counts as seen once the
  * page is on screen, on every device. Answers the ids that were new when it
  * opened (and any that arrive while it stays open), so the list can mark them
- * and put them first; a later visit starts with none.
+ * and put them first; a later visit starts with none. `null`: a view of the
+ * page that shows no section.
  */
-export function useSectionVisit(section: NewsSection): ReadonlySet<string> {
+export function useSectionVisit(
+	section: NewsSection | null
+): ReadonlySet<string> {
 	const client = useQueryClient();
 	const found = useNews()?.sections.find((one) => one.id === section);
-	const [visit, setVisit] = useState({ ids: NONE, section });
+	const [visit, setVisit] = useState<{
+		ids: ReadonlySet<string>;
+		section: NewsSection | null;
+	}>({ ids: NONE, section });
 	const kept = visit.section === section ? visit.ids : NONE;
 	const arrived = found?.ids.filter((id) => !kept.has(id)) ?? [];
 	const ids = arrived.length > 0 ? new Set([...kept, ...arrived]) : kept;
@@ -90,7 +96,7 @@ export function useSectionVisit(section: NewsSection): ReadonlySet<string> {
 
 	const at = found && found.count > 0 ? found.at : null;
 	useEffect(() => {
-		if (!at) {
+		if (!(at && section)) {
 			return;
 		}
 		const see = () => {

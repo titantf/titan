@@ -13,7 +13,7 @@ const QUOTED = /"([^"]*)"/g;
 const SHA_LINE =
 	/^([0-9a-f]{64}) {2}((?:models|materials|sound)\/[A-Za-z0-9_./-]+)$/;
 const MUSIC = /#define DANCE_MUSIC\s+"([^"]+)"/;
-const BUILT = /for p in [^;]*\bdefault-dance smugdance; do/;
+const BUILT = /for p in [^;]*\bdefault-dance smugdance\b[^;]*; do/;
 
 function stringArray(source: string, name: string): string[] {
 	const block = source.match(new RegExp(`${name}\\[\\]\\[\\] = \\{([^}]*)\\}`));

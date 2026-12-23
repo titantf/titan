@@ -1,7 +1,9 @@
 "use client";
 
 import type { PlayLive } from "@hype/contracts/play-live";
+import { Skeleton } from "@hype/ui/components/skeleton";
 import { ArrowUpRightIcon, ChevronDownIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -38,9 +40,20 @@ import { CostsLink } from "./costs-link";
 import { FriendsPlaying } from "./friends-playing";
 import { LauncherBanner } from "./launcher-banner";
 import { LiveNow } from "./live-now";
-import { PartiesSection } from "./parties-section";
 import { PlayHero, randomPool } from "./play-hero";
-import { ServerCostsSection } from "./server-costs";
+
+const SectionLoading = () => <Skeleton className="h-64 w-full rounded-2xl" />;
+
+// Both are far down the page and read their own data, so their code comes
+// after the first load (the page's size limit, titantf/titan#966).
+const PartiesSection = dynamic(
+	() => import("./parties-section").then((m) => m.PartiesSection),
+	{ loading: SectionLoading }
+);
+const ServerCostsSection = dynamic(
+	() => import("./server-costs").then((m) => m.ServerCostsSection),
+	{ loading: SectionLoading }
+);
 
 const RENOWN_URL = "https://renown.tf/";
 

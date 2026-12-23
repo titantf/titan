@@ -111,6 +111,13 @@ export const SETTINGS = {
 		label: "Sidebar",
 		words: "customise customize navigation menu pages",
 	},
+	"others-flair": {
+		description:
+			"Off: hats, frames, backdrops and streak fire of other players are not drawn. Yours still show to you.",
+		group: "App",
+		label: "Show other players' flair",
+		words: "avatar cosmetics hide",
+	},
 	"seasonal-effects": {
 		description:
 			"Snow at Christmas and more on other holidays, falling in the title bar.",

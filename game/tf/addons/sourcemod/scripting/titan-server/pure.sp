@@ -1,5 +1,5 @@
 // titan-server: pure decisions with no game state. Included by titan-server.sp
-// before join.sp, packwarn.sp and fixes.sp, and by tests/test-titan-server.sp, which runs these
+// before join.sp, packwarn.sp, joinhelp.sp, fixes.sp, netlimits.sp and voicelines.sp, and by tests/test-titan-server.sp, which runs these
 // functions inside SourceMod (`bun run game:test:sm`). Needs <sourcemod> first.
 
 #define JOIN_TEAM_RED  2   // TFTeam_Red
@@ -7,6 +7,20 @@
 
 #define FIX_SOLID_NONE 0   // SolidType_t SOLID_NONE
 #define FIX_EF_NODRAW  32  // EF_NODRAW
+
+// What TF2 can send at most (netlimits.sp, #1580).
+#define NETLIMIT_VELOCITY   3000.0  // m_vInitialVelocity, per axis
+#define NETLIMIT_RATE_LOW   -4.0    // m_flPlaybackRate of a viewmodel
+#define NETLIMIT_RATE_HIGH  12.0
+#define NETLIMIT_AMMO       500     // the ammo a Medic sees of a patient
+#define NETLIMIT_EYE_HEIGHT 256.0   // m_vecViewOffset[2]
+#define NETLIMIT_PITCH      90.0    // m_angEyeAngles[0], up and down
+
+/** Is this sound, named without "sound/", a voice line (vo/)? voicelines.sp holds the listed ones back (#1579). */
+bool Content_IsVoiceLine(const char[] sound)
+{
+	return strncmp(sound, "vo/", 3, false) == 0;
+}
 
 /**
  * Should the welcome window open for this client now? Only for a human (no
@@ -105,4 +119,169 @@ int Staged_WarnMark(int waited, int limit, int warned)
 		return left <= 300 ? 5 : 0;
 	}
 	return warned == 5 && left <= 60 ? 1 : 0;
+}
+
+/**
+ * Shrink a projectile's velocity until every axis fits (netlimits.sp, #1580).
+ * All axes shrink alike: the direction stays. False = it fitted already.
+ */
+bool NetLimits_FitVelocity(float velocity[3])
+{
+	float largest = 0.0;
+	for (int i = 0; i < 3; i++)
+	{
+		float size = FloatAbs(velocity[i]);
+		if (size > largest)
+		{
+			largest = size;
+		}
+	}
+	if (largest <= NETLIMIT_VELOCITY)
+	{
+		return false;
+	}
+	// One unit below the limit: rounding must not end up above it.
+	float scale = (NETLIMIT_VELOCITY - 1.0) / largest;
+	for (int i = 0; i < 3; i++)
+	{
+		velocity[i] *= scale;
+	}
+	return true;
+}
+
+/** The nearest animation speed TF2 can send. */
+float NetLimits_FitRate(float rate)
+{
+	if (rate > NETLIMIT_RATE_HIGH)
+	{
+		return NETLIMIT_RATE_HIGH;
+	}
+	return rate < NETLIMIT_RATE_LOW ? NETLIMIT_RATE_LOW : rate;
+}
+
+/** The same look up or down as -90 to 90: 359 degrees is 1 degree up. */
+float NetLimits_FitPitch(float pitch)
+{
+	if (pitch > 180.0)
+	{
+		pitch -= 360.0;
+	}
+	if (pitch > NETLIMIT_PITCH)
+	{
+		return NETLIMIT_PITCH;
+	}
+	return pitch < -NETLIMIT_PITCH ? -NETLIMIT_PITCH : pitch;
+}
+
+/** More ammo than a Medic can be shown, and still a number the game can remember (uint16)? */
+bool NetLimits_HoldsAmmo(int ammo)
+{
+	return ammo > NETLIMIT_AMMO && ammo <= 65535;
+}
+
+#define JOINHELP_LONG_WAIT    60   // seconds: the player waited for the game to load, then left
+#define JOINHELP_DOWNLOADED   40   // seconds: a try this long did download, so the next one goes on from there
+#define JOINHELP_MESSAGE      128  // the engine's text for a refused player
+
+/** Why a player was gone before they entered the game (joinhelp.sp, #1584). */
+enum JoinDrop
+{
+	JoinDrop_DownloadOff,  // no map, and their game blocks downloads
+	JoinDrop_MapMissing,   // no map
+	JoinDrop_MapDiffers,   // their file of this map is another one than ours
+	JoinDrop_TimedOut,     // their game went silent
+	JoinDrop_LongWait,     // left by themselves after a long download or load
+	JoinDrop_Left,         // left by themselves soon
+	JoinDrop_Other
+};
+
+/** `allow` and `filter` are cl_allowdownload and cl_downloadfilter, "?" when not known. */
+JoinDrop JoinHelp_Why(const char[] reason, const char[] allow, const char[] filter, int seconds)
+{
+	if (StrContains(reason, "Map is missing", false) != -1)
+	{
+		return StrEqual(allow, "0") || StrEqual(filter, "none", false) ? JoinDrop_DownloadOff : JoinDrop_MapMissing;
+	}
+	if (StrContains(reason, "map differs", false) != -1)
+	{
+		return JoinDrop_MapDiffers;
+	}
+	if (StrContains(reason, "timed out", false) != -1)
+	{
+		return JoinDrop_TimedOut;
+	}
+	if (StrContains(reason, "Disconnect by user", false) != -1)
+	{
+		return seconds >= JOINHELP_LONG_WAIT ? JoinDrop_LongWait : JoinDrop_Left;
+	}
+	return JoinDrop_Other;
+}
+
+/** The word after `why=` in the [Join] line. */
+void JoinHelp_Label(JoinDrop why, char[] buffer, int maxlen)
+{
+	switch (why)
+	{
+		case JoinDrop_DownloadOff:
+		{
+			strcopy(buffer, maxlen, "download_off");
+		}
+		case JoinDrop_MapMissing:
+		{
+			strcopy(buffer, maxlen, "map_missing");
+		}
+		case JoinDrop_MapDiffers:
+		{
+			strcopy(buffer, maxlen, "map_differs");
+		}
+		case JoinDrop_TimedOut:
+		{
+			strcopy(buffer, maxlen, "timed_out");
+		}
+		case JoinDrop_LongWait:
+		{
+			strcopy(buffer, maxlen, "long_wait");
+		}
+		case JoinDrop_Left:
+		{
+			strcopy(buffer, maxlen, "left");
+		}
+		default:
+		{
+			strcopy(buffer, maxlen, "other");
+		}
+	}
+}
+
+/**
+ * Will the same player's next try on this map fail the same way? Yes when
+ * their file is another one (TF2 never replaces it) or downloads are off. With
+ * the map missing it depends on the time: of the tries that ended within 40 s,
+ * 15 of 17 failed again (TF2 seems not to ask again for a file it gave up on);
+ * after a longer one the map was there on the next try (#1584).
+ */
+bool JoinHelp_FailsAgain(JoinDrop why, int seconds)
+{
+	return why == JoinDrop_DownloadOff || why == JoinDrop_MapDiffers
+		|| (why == JoinDrop_MapMissing && seconds < JOINHELP_DOWNLOADED);
+}
+
+/** What that player reads instead of the same failure. Fits JOINHELP_MESSAGE for a map name of up to 28 letters (our longest: 27). */
+void JoinHelp_Message(JoinDrop why, const char[] map, char[] buffer, int maxlen)
+{
+	switch (why)
+	{
+		case JoinDrop_MapDiffers:
+		{
+			FormatEx(buffer, maxlen, "Your %s.bsp differs from ours. Delete it in tf/maps and tf/download/maps. titan.tf/help/article/27", map);
+		}
+		case JoinDrop_DownloadOff:
+		{
+			strcopy(buffer, maxlen, "Your TF2 blocks map downloads. Options > Multiplayer: Allow all custom files. Then restart TF2. Help: titan.tf/help/article/27");
+		}
+		default:
+		{
+			strcopy(buffer, maxlen, "TF2 did not get this map. Options > Multiplayer: Allow all custom files. Then restart TF2. Help: titan.tf/help/article/27");
+		}
+	}
 }

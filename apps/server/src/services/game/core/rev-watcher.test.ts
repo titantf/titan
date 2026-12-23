@@ -22,6 +22,7 @@ import { type RevWatcher, startRevWatcher } from "./rev-watcher";
 const COLL = "rev_watch_test_docs";
 const BY_USER = "rev_watch_test_by_user";
 const OWNED = "rev_watch_test_owned";
+const WORN = "rev_watch_test_worn";
 
 let app: App;
 
@@ -52,6 +53,13 @@ beforeAll(async () => {
 	registerRevWatch({
 		beforeImage: true,
 		collection: OWNED,
+		keyOf: (doc) =>
+			typeof doc.steamId === "string" ? { steamId: doc.steamId } : null,
+		sections: ["inventory"],
+	});
+	registerRevWatch({
+		collection: WORN,
+		ignoreFields: ["updatedAt", "weapon.durability"],
 		keyOf: (doc) =>
 			typeof doc.steamId === "string" ? { steamId: doc.steamId } : null,
 		sections: ["inventory"],
@@ -105,6 +113,40 @@ describe("applyChanges", () => {
 		expect(byId.get("76561198000000777")).toMatchObject({
 			social: "1800000000000005",
 		});
+	});
+});
+
+describe("ignoreFields", () => {
+	test("an update of only those fields bumps nothing, any other does", async () => {
+		const { db } = mongoose.connection;
+		if (!db) {
+			throw new Error("no db");
+		}
+		const steamId = "76561198000000666";
+		const doc = await db.collection(WORN).insertOne({ steamId });
+		const update = (
+			rev: number,
+			updateDescription: ChangeEvent["updateDescription"]
+		): ChangeEvent => ({
+			_id: { rev },
+			clusterTime: ts(1_800_000_050, rev),
+			documentKey: { _id: doc.insertedId },
+			ns: { coll: WORN },
+			operationType: "update",
+			updateDescription,
+		});
+		const worn = { updatedAt: new Date(), "weapon.durability": 12 };
+		expect(await applyChanges([update(1, { updatedFields: worn })])).toBe(0);
+		expect(
+			await applyChanges([
+				update(2, { removedFields: ["wrap"], updatedFields: worn }),
+			])
+		).toBe(1);
+		expect(
+			await applyChanges([
+				update(3, { updatedFields: { ...worn, favourite: true } }),
+			])
+		).toBe(1);
 	});
 });
 

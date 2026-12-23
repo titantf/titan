@@ -166,13 +166,13 @@ function HeaderActions({
 			) : (
 				<>
 					<ProfileMoreMenu name={name} serverIp={serverIp} steamId={steamId} />
-					{/* No direct messages on Titan: a message goes on the player's wall. */}
+					{/* No direct messages on Titan: a message goes in the player's guestbook. */}
 					<Button
 						nativeButton={false}
 						render={
 							<Link
 								href={`/u/${steamId}?tab=comments#profile-tabs` as Route}
-								title={`Leave ${name} a message on their profile`}
+								title={`Write in ${name}'s guestbook`}
 							/>
 						}
 						size="sm"

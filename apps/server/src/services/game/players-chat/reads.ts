@@ -433,16 +433,28 @@ export function leaderboardPlaytime(input: {
 
 /* ---------------------------------- misc ----------------------------------- */
 
+const NAME_POOL_SIZE = 500;
+const NAME_POOL_MS = 60 * 60_000;
+
+/** Random player names for bots; a pick reads every profile, so once an hour (#1467). */
+const namePool = () =>
+	cached("game:random-names", NAME_POOL_MS, async () => {
+		const rows = await ProfileModel.aggregate<{ name: string }>([
+			{ $match: { name: { $nin: ["", null] } } },
+			{ $sample: { size: NAME_POOL_SIZE } },
+			{ $project: { _id: 0, name: 1 } },
+		]);
+		return rows
+			.map((r) => stripGameMarkup(r.name, 32))
+			.filter((n) => n.length > 0);
+	});
+
 /** `GET /players/random-names?count=` (legacy `SELECT name FROM user ORDER BY RAND()`, row 213). */
 export async function randomNames(count: number): Promise<string[]> {
-	const rows = await ProfileModel.aggregate<{ name: string }>([
-		{ $match: { name: { $nin: ["", null] } } },
-		{ $sample: { size: count } },
-		{ $project: { _id: 0, name: 1 } },
-	]);
-	return rows
-		.map((r) => stripGameMarkup(r.name, 32))
-		.filter((n) => n.length > 0);
+	const pool = await namePool();
+	// A random start in the already shuffled pool: other names on every call.
+	const start = Math.floor(Math.random() * pool.length);
+	return [...pool.slice(start), ...pool.slice(0, start)].slice(0, count);
 }
 
 /** Players with a live session anywhere (legacy titan.tf/api/playercount.html). */

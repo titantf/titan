@@ -18,6 +18,8 @@ and that map keeps its own timing after the next setup run.
   targetname, finds it), `class` (its classname), `key` (an output such as `OnTrigger`, or a
   keyvalue such as `fadein`, `holdtime`, `fadeout`) and `old` (the value the map has, the output
   fields with commas). `delay` is an output's new delay, `new` a keyvalue's new value.
+- The last edits of episodes 11 and 14 are no timing (titantf/titan#1579): they put a check in front of the
+  boss health bar call, which logged a script error once the boss was gone. `GUARDS` in `pace.py` holds them.
 - An edit applies only where the map still has the `old` value. Edits that find nothing are skipped
   and counted, so an updated map is never half changed without a trace. The server log has one line
   per map: `titan-matalk: <map> applied <n> of <total> talk timing edits (<s> skipped: map changed)`;

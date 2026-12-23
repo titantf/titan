@@ -22,6 +22,7 @@ Rules:
   the one before it, so the order inside every list stays the same.
 - Text: fade in and fade out 0.25 s, hold time the reading time (0.5 s + 1 s per 17 letters, at least 1.5 s),
   never longer than before. Counters (under 6 letters) and lasting HUD text (held over 30 s) keep theirs.
+- GUARDS: outputs whose script call failed once the boss was gone get a check in front of it (titantf/titan#1579).
 """
 import collections, json, os, sys
 
@@ -33,6 +34,13 @@ CALLS = ("trigger", "fireuser1", "fireuser2", "fireuser3", "fireuser4", "add", "
          "setvaluenofire", "test", "invalue", "compare", "setvaluecompare", "pickrandom", "pickrandomshuffle")
 SWITCH = ("enable", "disable", "toggle", "open", "close", "turnon", "turnoff", "start", "stop", "show", "hide",
           "enablecollision", "disablecollision", "lock", "unlock", "setanimation", "setdefaultanimation")
+# map: (hammer id, script entity, call, condition) of a boss's OnHealthChanged. The game clears a broken entity's
+# name before the queued call runs, so a script that looks the boss up by name found nothing on the last hit.
+GUARDS = {
+    "mvm_ma_ep11_3_v5": (("10823", "scripthealth", "healthshow1()", "caller&&caller.IsValid()"),
+                         ("10831", "scripthealth", "healthshow2()", "caller&&caller.IsValid()")),
+    "mvm_ma_ep14_3_v5": (("2426264", "script", "healthShow1()", "caller&&caller.IsValid()&&caller.GetHealth()>0"),),
+}
 GAMEPLAY = ("robots", "bosses", "damage", "objectives", "players", "other")
 STOP = ("robots", "bosses", "damage", "objectives", "players")
 
@@ -251,6 +259,15 @@ class Pace:
         return edits
 
 
+def guards(m, mapname):
+    """The GUARDS edits of this map, for the bosses it has."""
+    by_id = {e.get("hammerid", ""): e for e in m.ents}
+    return [{"id": i, "class": by_id[i].get("classname", ""), "name": by_id[i].get("targetname", ""),
+             "key": "OnHealthChanged", "old": f"{script},RunScriptCode,{call},0,-1",
+             "new": f"{script},RunScriptCode,if({check}){call},0,-1"}
+            for i, script, call, check in GUARDS.get(mapname, ()) if i in by_id]
+
+
 def first_fight(m, waves):
     """Seconds from wave 1's start until the map first sends robots or a boss (following relays), or None."""
     if not waves:
@@ -319,6 +336,7 @@ elif __name__ == "__main__":
     dump, tr, waves = json.load(open(dump_path)), kv_file(trpath), popfile(poppath)
     p = Pace(Map(dump, tr), dump.get("sounds", {}))
     edits, scenes = p.run()
+    edits += guards(p.m, mapname)
     edits = [e for e in edits if '"' not in e["old"] and "\\" not in e["old"]]
     os.makedirs(outdir, exist_ok=True)
     cfg = os.path.join(outdir, mapname + ".cfg")

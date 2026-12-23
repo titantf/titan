@@ -24,7 +24,7 @@ import {
 	tearDown,
 } from "../../testing/staff-content-harness";
 
-const { ReplyModel, DELETED, PostModel, ProfileCommentModel, ServerLogModel } =
+const { DELETED, GuestbookPostModel, PostModel, ReplyModel, ServerLogModel } =
 	db;
 
 let alice: TestUser;
@@ -73,7 +73,7 @@ describe("staff deletes on the site's own routes are logged too", () => {
 			mod2
 		);
 		expect(wall.status).toBe(200);
-		const wallDoc = await ProfileCommentModel.findById(wallId).lean();
+		const wallDoc = await GuestbookPostModel.findById(wallId).lean();
 		expect(wallDoc?.deleted).toBe(DELETED.admin);
 		const wallLog = new RegExp(`deleted profile comment ${wallId}`);
 		expect(await logged(mod2, wallLog)).toBe(1);

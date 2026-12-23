@@ -41,6 +41,7 @@ int SideQuestDuel_Tick(bool timeUp, char[] status, int maxlen, char[] why, int w
 			blu = owners[SQ_TEAM_BLU];
 			g_bSqLookCapturing = (red > 0) != (blu > 0);
 			SideQuestZone_RingFor(SideQuest_RaceHolder(red, blu), red > 0 && blu > 0);
+			SideQuestPoint_Tick(SideQuest_RaceHolder(red, blu), red > 0 && blu > 0);
 			SideQuestRace_Status(red, blu, "", status, maxlen);
 			return SideQuestDuel_Result(SideQuest_DuelFirst(g_flSqRaceScore[SQ_TEAM_RED] >= g_flSqGoal, g_flSqRaceScore[SQ_TEAM_BLU] >= g_flSqGoal,
 				g_flSqRaceScore[SQ_TEAM_RED], g_flSqRaceScore[SQ_TEAM_BLU], timeUp), "no team held the zone long enough", why, whyLen);
@@ -58,6 +59,7 @@ int SideQuestDuel_Tick(bool timeUp, char[] status, int maxlen, char[] why, int w
 			}
 			g_iSqTeam = SQ_TEAM_RED;
 			SideQuestZone_RingFor(SideQuest_RaceHolder(red, blu), red > 0 && blu > 0);
+			SideQuestPoint_Tick(SideQuest_RaceHolder(red, blu), red > 0 && blu > 0);
 			SideQuestRace_Status(red, blu, " of each team in", status, maxlen);
 			return SideQuestDuel_Result(SideQuest_DuelFirst(SideQuest_SquadExtracted(inside[SQ_TEAM_RED], alive[SQ_TEAM_RED]) && blu == 0,
 				SideQuest_SquadExtracted(inside[SQ_TEAM_BLU], alive[SQ_TEAM_BLU]) && red == 0, 0.0, 0.0, timeUp),
@@ -72,7 +74,9 @@ int SideQuestDuel_Tick(bool timeUp, char[] status, int maxlen, char[] why, int w
 				SideQuestDuel_Copy(g_flSqZone, g_flSqDuelSpot[team]);
 				SideQuestZone_CountTeams(red, blu);
 				int theirs = team == SQ_TEAM_RED ? blu : red;
-				g_flSqRaceScore[team] = SideQuest_DuelDefendStep(g_flSqRaceScore[team], team == SQ_TEAM_RED ? red : blu, theirs, SQ_DEFEND_DRAIN, SQ_TICK);
+				int own = team == SQ_TEAM_RED ? red : blu;
+				SideQuestPoint_TickAt(g_flSqZone, theirs > 0 ? SideQuest_Enemy(team) : 0, theirs > 0 && own > 0, team - SQ_TEAM_RED);
+				g_flSqRaceScore[team] = SideQuest_DuelDefendStep(g_flSqRaceScore[team], own, theirs, SQ_DEFEND_DRAIN, SQ_TICK);
 				SideQuestZone_RingFor(team, theirs > 0);
 			}
 			SideQuestDuel_Copy(g_flSqZone, keep);

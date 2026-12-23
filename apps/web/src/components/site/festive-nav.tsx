@@ -1,19 +1,23 @@
 "use client";
 
+import { NEWS_HREF } from "@hype/contracts/whats-new";
 import { cn } from "@hype/ui/lib/utils";
 import { CalendarDaysIcon, GiftIcon, type LucideIcon } from "lucide-react";
 import type { ComponentType } from "react";
 
 import {
+	countWords,
 	ICON_BOX,
 	label,
 	type Mode,
 	order,
+	RowCount,
 	RowIcon,
 	rowClass,
 } from "@/components/site/nav-row";
 import { isActivePath } from "@/config/nav";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { useNews } from "@/hooks/use-news";
 import { useSeasonDecor } from "@/hooks/use-seasonal-theme";
 import {
 	FESTIVE_NAV,
@@ -51,9 +55,22 @@ function FestiveRow({
 	const { href, title } = FESTIVE_NAV[id];
 	const active = isActivePath(pathname, href);
 	const Art = ART[id];
+	const claim =
+		useNews()?.sections.some(
+			(one) => one.claim && NEWS_HREF[one.id] === href
+		) ?? false;
 	const glyph = (
 		<span className="relative grid size-6 place-items-center">
-			{decor ? <Art /> : <RowIcon active={active} icon={ICONS[id]} />}
+			{decor ? (
+				<>
+					<Art />
+					<span aria-hidden="true" className="absolute -top-1.5 -right-2 flex">
+						<RowCount claim={claim} count={0} />
+					</span>
+				</>
+			) : (
+				<RowIcon active={active} claim={claim} icon={ICONS[id]} />
+			)}
 		</span>
 	);
 	return (
@@ -73,6 +90,9 @@ function FestiveRow({
 			>
 				<span className={rail ? ICON_BOX : "contents"}>{glyph}</span>
 				<span className={label(mode)}>{title}</span>
+				{claim ? (
+					<span className="sr-only">, {countWords(0, claim)}</span>
+				) : null}
 			</IntentLink>
 		</li>
 	);

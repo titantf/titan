@@ -36824,6 +36824,27 @@
 												{"type":"null"}
 											]
 										},
+										"flair": {
+											"description": "Worn flair ids by kind (hat, frame, backdrop); null without",
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"backdrop": {"type":"string"},
+														"badge": {"type":"string"},
+														"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
+														"banner": {"type":"string"},
+														"effect": {"type":"string"},
+														"frame": {"type":"string"},
+														"hat": {"type":"string"},
+														"nameStyle": {"type":"string"},
+														"nameplate": {"type":"string"}
+													},
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
 										"inGame": {
 											"description": "Signed in from the game: some actions need Steam (403 SCOPE)",
 											"type": "boolean"
@@ -42758,6 +42779,27 @@
 																}
 															},
 															"required": ["repos"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"flair": {
+													"description": "Worn flair ids by kind (hat, frame, backdrop); null without",
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"backdrop": {"type":"string"},
+																"badge": {"type":"string"},
+																"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
+																"banner": {"type":"string"},
+																"effect": {"type":"string"},
+																"frame": {"type":"string"},
+																"hat": {"type":"string"},
+																"nameStyle": {"type":"string"},
+																"nameplate": {"type":"string"}
+															},
 															"additionalProperties": false
 														},
 														{"type":"null"}
@@ -64361,6 +64403,98 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/players/{steamId64}/weapons": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_weapons",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"preset": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"weapons": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"attrs": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"value": {"type":"number"}
+															},
+															"required": ["id","value"],
+															"additionalProperties": false
+														}
+													},
+													"classType": {"type":"integer","minimum":1,"maximum":9},
+													"defindex": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"durability": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"entityClass": {"type":"string"},
+													"inventoryId": {"type":"string"},
+													"maxDurability": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"quality": {"type":"string"},
+													"scale": {"type":"number","minimum":1,"maximum":3},
+													"slot": {"type":"integer","minimum":0,"maximum":2},
+													"source": {"type":"string"},
+													"title": {"type":"string"}
+												},
+												"required": [
+													"attrs",
+													"classType",
+													"defindex",
+													"durability",
+													"entityClass",
+													"inventoryId",
+													"maxDurability",
+													"quality",
+													"scale",
+													"slot",
+													"source",
+													"title"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["preset","weapons"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "Custom weapons of the active loadout preset",
+				"description": "The kept MvM weapons picked in the player's active loadout preset, at most one per class slot; a slot that is not listed uses the player's own TF2 weapon. `durability` and `maxDurability` are 0 for a weapon that never wears (a Legend's). `scale` is the size to draw it at. Read it again when the `loadout` section changes. The player must be on the calling server.",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/players/random-names": {
 			"get": {
 				"operationId": "get_api_game_v1_players_random_names",
@@ -75063,6 +75197,144 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/inventory/loadout/{preset}/weapons/{classType}/{slot}": {
+			"put": {
+				"operationId": "put_api_inventory_loadout_preset_weapons_classType_slot",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"pick": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"classType": {"type":"integer","minimum":1,"maximum":9},
+														"inventoryId": {"type":"string"},
+														"slot": {"type":"integer","minimum":0,"maximum":2}
+													},
+													"required": ["classType","inventoryId","slot"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["pick"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`WRONG_SLOT`",
+						"x-error-codes": ["WRONG_SLOT"]
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ITEM_NOT_FOUND`",
+						"x-error-codes": ["ITEM_NOT_FOUND"]
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "`ITEM_WRAPPED`",
+						"x-error-codes": ["ITEM_WRAPPED"]
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["inventory"],
+				"summary": "Set the weapon of a class slot",
+				"description": "Pick one of your kept MvM weapons for a class slot of a preset, or send null to use your own TF2 weapon there again.",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "preset",
+						"required": true,
+						"schema": {"type":"integer","minimum":0,"maximum":7}
+					},
+					{"in":"path","name":"classType","required":true,"schema":{"type":"number"}},
+					{"in":"path","name":"slot","required":true,"schema":{"type":"number"}}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"inventoryId":{"anyOf":[{"type":"string","pattern":"^[a-f\\d]{24}$"},{"type":"null"}]}},
+								"required": ["inventoryId"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/inventory/loadout/active": {
 			"patch": {
 				"operationId": "patch_api_inventory_loadout_active",
@@ -75207,6 +75479,132 @@
 				},
 				"tags": ["inventory"],
 				"summary": "Your items that can be equipped, and the slots they are in",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/inventory/loadout/weapons": {
+			"get": {
+				"operationId": "get_api_inventory_loadout_weapons",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"copies": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"attrs": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"value": {"type":"number"}
+															},
+															"required": ["id","value"],
+															"additionalProperties": false
+														}
+													},
+													"classType": {"type":"integer","minimum":1,"maximum":9},
+													"defindex": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"icon": {"type":["string","null"]},
+													"inventoryId": {"type":"string"},
+													"itemId": {"type":"string"},
+													"name": {"type":"string"},
+													"quality": {"type":"string"},
+													"slot": {"type":"integer","minimum":0,"maximum":2},
+													"source": {"type":"string"},
+													"wear": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"left": {"type":"integer","minimum":0,"maximum":9007199254740991},
+																	"max": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																	"name": {"type":"string"},
+																	"percent": {"type":"integer","minimum":0,"maximum":100}
+																},
+																"required": ["left","max","name","percent"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													}
+												},
+												"required": [
+													"attrs",
+													"classType",
+													"defindex",
+													"icon",
+													"inventoryId",
+													"itemId",
+													"name",
+													"quality",
+													"slot",
+													"source",
+													"wear"
+												],
+												"additionalProperties": false
+											}
+										},
+										"presets": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"picks": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"classType": {"type":"integer","minimum":1,"maximum":9},
+																"inventoryId": {"type":"string"},
+																"slot": {"type":"integer","minimum":0,"maximum":2}
+															},
+															"required": ["classType","inventoryId","slot"],
+															"additionalProperties": false
+														}
+													},
+													"preset": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["picks","preset"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["copies","presets"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["inventory"],
+				"summary": "Your kept MvM weapons and every preset's weapon picks",
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -89569,7 +89967,27 @@
 									"properties": {
 										"off": {
 											"type": "array",
-											"items": {"type":"string","enum":["daily","campaign","contract-market","shop","supply"]}
+											"items": {
+												"type": "string",
+												"enum": [
+													"daily",
+													"campaign",
+													"contract-market",
+													"shop",
+													"supply",
+													"tickets",
+													"offers",
+													"answers",
+													"bought",
+													"sold",
+													"outpost",
+													"battlepass",
+													"arcade",
+													"giveaways",
+													"events",
+													"advent"
+												]
+											}
 										},
 										"sections": {
 											"type": "array",
@@ -89583,7 +90001,27 @@
 													},
 													"claim": {"type":"boolean"},
 													"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
-													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply"]},
+													"id": {
+														"type": "string",
+														"enum": [
+															"daily",
+															"campaign",
+															"contract-market",
+															"shop",
+															"supply",
+															"tickets",
+															"offers",
+															"answers",
+															"bought",
+															"sold",
+															"outpost",
+															"battlepass",
+															"arcade",
+															"giveaways",
+															"events",
+															"advent"
+														]
+													},
 													"ids": {"maxItems":100,"type":"array","items":{"type":"string"}}
 												},
 												"required": ["at","claim","count","id","ids"],
@@ -89655,7 +90093,27 @@
 									"properties": {
 										"off": {
 											"type": "array",
-											"items": {"type":"string","enum":["daily","campaign","contract-market","shop","supply"]}
+											"items": {
+												"type": "string",
+												"enum": [
+													"daily",
+													"campaign",
+													"contract-market",
+													"shop",
+													"supply",
+													"tickets",
+													"offers",
+													"answers",
+													"bought",
+													"sold",
+													"outpost",
+													"battlepass",
+													"arcade",
+													"giveaways",
+													"events",
+													"advent"
+												]
+											}
 										},
 										"sections": {
 											"type": "array",
@@ -89669,7 +90127,27 @@
 													},
 													"claim": {"type":"boolean"},
 													"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
-													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply"]},
+													"id": {
+														"type": "string",
+														"enum": [
+															"daily",
+															"campaign",
+															"contract-market",
+															"shop",
+															"supply",
+															"tickets",
+															"offers",
+															"answers",
+															"bought",
+															"sold",
+															"outpost",
+															"battlepass",
+															"arcade",
+															"giveaways",
+															"events",
+															"advent"
+														]
+													},
 													"ids": {"maxItems":100,"type":"array","items":{"type":"string"}}
 												},
 												"required": ["at","claim","count","id","ids"],
@@ -89764,7 +90242,27 @@
 										"format": "date-time",
 										"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
 									},
-									"section": {"type":"string","enum":["daily","campaign","contract-market","shop","supply"]}
+									"section": {
+										"type": "string",
+										"enum": [
+											"daily",
+											"campaign",
+											"contract-market",
+											"shop",
+											"supply",
+											"tickets",
+											"offers",
+											"answers",
+											"bought",
+											"sold",
+											"outpost",
+											"battlepass",
+											"arcade",
+											"giveaways",
+											"events",
+											"advent"
+										]
+									}
 								},
 								"required": ["at","section"],
 								"additionalProperties": false
@@ -89789,7 +90287,27 @@
 									"properties": {
 										"off": {
 											"type": "array",
-											"items": {"type":"string","enum":["daily","campaign","contract-market","shop","supply"]}
+											"items": {
+												"type": "string",
+												"enum": [
+													"daily",
+													"campaign",
+													"contract-market",
+													"shop",
+													"supply",
+													"tickets",
+													"offers",
+													"answers",
+													"bought",
+													"sold",
+													"outpost",
+													"battlepass",
+													"arcade",
+													"giveaways",
+													"events",
+													"advent"
+												]
+											}
 										},
 										"sections": {
 											"type": "array",
@@ -89803,7 +90321,27 @@
 													},
 													"claim": {"type":"boolean"},
 													"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
-													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply"]},
+													"id": {
+														"type": "string",
+														"enum": [
+															"daily",
+															"campaign",
+															"contract-market",
+															"shop",
+															"supply",
+															"tickets",
+															"offers",
+															"answers",
+															"bought",
+															"sold",
+															"outpost",
+															"battlepass",
+															"arcade",
+															"giveaways",
+															"events",
+															"advent"
+														]
+													},
 													"ids": {"maxItems":100,"type":"array","items":{"type":"string"}}
 												},
 												"required": ["at","claim","count","id","ids"],
@@ -89893,7 +90431,27 @@
 							"schema": {
 								"type": "object",
 								"properties": {
-									"section": {"type":"string","enum":["daily","campaign","contract-market","shop","supply"]},
+									"section": {
+										"type": "string",
+										"enum": [
+											"daily",
+											"campaign",
+											"contract-market",
+											"shop",
+											"supply",
+											"tickets",
+											"offers",
+											"answers",
+											"bought",
+											"sold",
+											"outpost",
+											"battlepass",
+											"arcade",
+											"giveaways",
+											"events",
+											"advent"
+										]
+									},
 									"shown": {"type":"boolean"}
 								},
 								"required": ["section","shown"],
@@ -116779,6 +117337,64 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/social/counts": {
+			"get": {
+				"operationId": "get_api_social_counts",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"commentCount":{"type":"number"},"id":{"type":"string"},"likeCount":{"type":"number"}},
+												"required": ["commentCount","id","likeCount"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"error": {
+											"properties": {"code":{"type":"string"},"details":{},"message":{"type":"string"}},
+											"required": ["code","message"],
+											"type": "object"
+										}
+									},
+									"required": ["error"],
+									"type": "object"
+								}
+							}
+						},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["social"],
+				"summary": "Likes and comment counts now, for up to 50 posts and comments (comma-separated ids); those the viewer may not read are left out",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "ids",
+						"required": false,
+						"schema": {"default":"","type":"string","maxLength":1250}
+					}
+				]
+			}
+		},
 		"/api/social/feed": {
 			"get": {
 				"operationId": "get_api_social_feed",
@@ -117921,6 +118537,21 @@
 														"required": ["repos"],
 														"additionalProperties": false
 													},
+													"flair": {
+														"type": "object",
+														"properties": {
+															"backdrop": {"type":"string"},
+															"badge": {"type":"string"},
+															"badgeYear": {"type":"integer","minimum":2018,"maximum":9999},
+															"banner": {"type":"string"},
+															"effect": {"type":"string"},
+															"frame": {"type":"string"},
+															"hat": {"type":"string"},
+															"nameStyle": {"type":"string"},
+															"nameplate": {"type":"string"}
+														},
+														"additionalProperties": false
+													},
 													"guild": {
 														"type": "object",
 														"properties": {
@@ -117967,7 +118598,7 @@
 					}
 				},
 				"tags": ["social"],
-				"summary": "Career level, rebirths, role badge, Contributor mark and guild tag by SteamID64, for up to 100 players (comma-separated); players without a profile are left out",
+				"summary": "Career level, rebirths, role badge, Contributor mark, guild tag and worn flair by SteamID64, for up to 100 players (comma-separated); players without a profile are left out",
 				"parameters": [
 					{
 						"in": "query",
@@ -120051,7 +120682,15 @@
 						"application/json": {
 							"schema": {
 								"type": "object",
-								"properties": {"content":{"type":"string","minLength":1,"maxLength":2000}},
+								"properties": {
+									"content": {"type":"string","minLength":1,"maxLength":5000},
+									"approveReplies": {"type":"boolean"},
+									"replyAudience": {"type":"string","enum":["anyone","followers","following","mentioned"]},
+									"linkCard": {
+										"description": "false: the author removed the link preview before posting.",
+										"type": "boolean"
+									}
+								},
 								"required": ["content"]
 							}
 						}

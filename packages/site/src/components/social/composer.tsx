@@ -36,9 +36,18 @@ const PostingRulesDialog = dynamic(
 	{ ssr: false }
 );
 
-/** The page's own composer is where "Post" links lead; a dialog's is not. */
-const anchorOf = (initialText: string, inDialog: boolean) =>
-	initialText || inDialog ? undefined : COMPOSER_ID;
+/** The player whose guestbook is written in (#1552). */
+export type GuestbookTarget = NonNullable<FeedPost["guestbook"]>;
+
+/**
+ * The page's own composer is where "Post" links lead; a dialog's and a
+ * guestbook's are not.
+ */
+const anchorOf = (initialText: string, elsewhere: boolean) =>
+	initialText || elsewhere ? undefined : COMPOSER_ID;
+
+const guestbookPath = (guestbook: GuestbookTarget) =>
+	`/api/social/profiles/${guestbook.steamId}/comments`;
 
 /**
  * Activity post composer. About once a week it shows the posting rules before
@@ -47,11 +56,13 @@ const anchorOf = (initialText: string, inDialog: boolean) =>
  * Pictures upload while the player writes and go out below the text; one
  * alone is a post too. `initialText` is what a "Share to feed" starts with
  * (#1429); nothing goes out before the player presses Post. The plus button's
- * dialog (#1552) follows the draft with `onText`.
+ * dialog (#1552) follows the draft with `onText`. With `guestbook` the post
+ * goes into that player's guestbook, for everyone to read.
  */
 export function Composer({
 	autoFocus,
 	className,
+	guestbook,
 	inDialog = false,
 	initialText = "",
 	onCancel,
@@ -60,6 +71,7 @@ export function Composer({
 }: {
 	autoFocus?: boolean;
 	className?: string;
+	guestbook?: GuestbookTarget | null;
 	/** Opened over a page, which may have its own composer. */
 	inDialog?: boolean;
 	initialText?: string;
@@ -80,13 +92,17 @@ export function Composer({
 	);
 
 	const queryClient = useQueryClient();
-	const guild = useViewerGuild();
+	const viewerGuild = useViewerGuild();
+	// A guestbook post is not a guild's: no choice of readers.
+	const guild = guestbook ? null : viewerGuild;
 	const [picked, setAudience] = useState<PostAudience>("public");
 	// Left the guild meanwhile: back to everyone.
 	const audience = guild ? picked : "public";
-	const guildPath = guild
-		? `/api/guilds/${encodeURIComponent(guild.tag)}/posts`
-		: null;
+	const publicPath = guestbook ? guestbookPath(guestbook) : "/api/social/posts";
+	const path =
+		guild && audience !== "public"
+			? `/api/guilds/${encodeURIComponent(guild.tag)}/posts`
+			: publicPath;
 	// Who can reply and quote, and approval (#788): sent only when changed.
 	const [settings, setSettings] = useState<ReplySettings>(
 		DEFAULT_REPLY_SETTINGS
@@ -122,18 +138,15 @@ export function Composer({
 	const attempt = useAttemptKey();
 	const create = useMutation({
 		mutationFn: () =>
-			api.post<{ post: FeedPost; reward: DailyReward | null }>(
-				guildPath && audience !== "public" ? guildPath : "/api/social/posts",
-				body,
-				{
-					idempotencyKey: attempt.keyFor({
-						audience,
-						content,
-						...replyOptions,
-						...linkCard.choice,
-					}),
-				}
-			),
+			api.post<{ post: FeedPost; reward: DailyReward | null }>(path, body, {
+				idempotencyKey: attempt.keyFor({
+					audience,
+					content,
+					guestbook: guestbook?.steamId,
+					...replyOptions,
+					...linkCard.choice,
+				}),
+			}),
 		onError: (error, _input, sent) => {
 			pictures.store.failed(sent ?? [], outcomeUncertain(error));
 			errorToast(error, "An error occurred while adding your new post.");
@@ -149,6 +162,11 @@ export function Composer({
 			if (guild && audience !== "public") {
 				queryClient.invalidateQueries({
 					queryKey: ["guilds", guild.tag, "posts"],
+				});
+			}
+			if (guestbook) {
+				queryClient.invalidateQueries({
+					queryKey: ["social", "wall", guestbook.steamId],
 				});
 			}
 			rewardToast(reward);
@@ -213,10 +231,13 @@ export function Composer({
 			autoFocus={autoFocus}
 			className={className}
 			draft={draft}
-			id={anchorOf(initialText, inDialog)}
+			id={anchorOf(initialText, inDialog || Boolean(guestbook))}
 			keepOpen={optionsOpen}
 			locked={create.isPending}
 			onText={onText}
+			placeholder={
+				guestbook ? `Write in ${guestbook.name}'s guestbook` : undefined
+			}
 		>
 			{rulesMounted ? (
 				<PostingRulesDialog

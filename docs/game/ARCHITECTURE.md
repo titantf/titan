@@ -1732,14 +1732,14 @@ is in brackets where it is not obvious.
     `GET /supply/oddities?map=`
 - **items**
   - events: `items.delete` [value], `items.favourite`, `items.sell` (imm) [value],
-    `items.equip`, `items.unequip`, `items.unequipAll`, `items.preset.set`,
+    `items.equip`, `items.unequip`, `items.unequipAll`, `items.preset.set`, `items.weapon.keep` [value], `items.weapon.wear` [value],
     `items.loadout.reroll` (re-rolls and persists `GameLoadoutRoll`; titan-items emits it
     once per session on the first load, cached or live, retrying until the session id
     exists), `items.tradeLink` (imm) [sso]. The website rolls a slot it sets to random at
     once and fills random slots without a usable roll after a favourite change (both raise
     the `loadout` rev); `items.favourite` does the same in game.
   - endpoints: `GET /players/:id/inventory?q&type&rarity&kind&itemId&preset&page`,
-    `GET /players/:id/inventory/:inventoryId` (private visibility), `GET /items/:itemRef` (public item definition, `/preview <id>`),
+    `GET /players/:id/inventory/:inventoryId`, `GET /players/:id/weapons` (private visibility), `GET /items/:itemRef` (public item definition, `/preview <id>`),
     `GET /outpost?kind&trader&here&width&limit&cursor` (open trade listings, newest or bumped first), `GET /outpost/:kind/:id` (one in full),
     `POST /paint` `{steamId, itemId, canId, spec?}` [value] (one Paint Can on a name tag or title)
 - **store**

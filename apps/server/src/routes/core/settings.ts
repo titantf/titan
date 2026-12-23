@@ -19,7 +19,11 @@ import {
 	validate,
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
-import { isInGame, needsSteamSignIn } from "../../lib/in-game/session";
+import {
+	isInGame,
+	needsSteamSignIn,
+	unlessBlankInGame,
+} from "../../lib/in-game/session";
 import { describe } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
 import { shownRole } from "../../lib/staff-buttons";
@@ -119,13 +123,15 @@ export const settingsRoutes = new Hono<AppEnv>()
 			);
 		}
 		const publicId = typeof p.legacyId === "number" ? p.legacyId : null;
+		// Not for a session signed in from the game (#1561): blank there.
+		const steamOnly = (value: string) => (isInGame(c) ? "" : value);
 		return c.json({
 			birthday: birthdaySettings(p.birthday as StoredBirthday | undefined),
 			customization: customizationOf(p.settings),
 			game: gameOf(p),
 			general: {
 				bio: p.bio,
-				contactEmail: p.contactEmail,
+				contactEmail: steamOnly(p.contactEmail),
 				statusText: p.statusText,
 				timezone: p.settings?.timezone ?? "",
 				timezoneAuto: p.settings?.timezoneFixed !== true,
@@ -157,9 +163,8 @@ export const settingsRoutes = new Hono<AppEnv>()
 				privateInventory: p.settings?.privateInventory ?? false,
 				privateProfile: p.settings?.privateProfile ?? false,
 				// Titan trade URL: /trading/new?partner=<steamId>&secret=<secretKey>
-				// Secret: not for a session signed in from the game (#1561).
-				tradeSecret: isInGame(c) ? "" : p.secretKey,
-				tradeUrl: p.tradeUrl,
+				tradeSecret: steamOnly(p.secretKey),
+				tradeUrl: steamOnly(p.tradeUrl),
 			},
 			role: user.role ?? "user",
 		});
@@ -176,7 +181,8 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const profile = currentProfile(c);
 			const body = c.req.valid("json");
-			needsSteamSignIn(c, changes(body.contactEmail, profile.contactEmail));
+			const contactEmail = unlessBlankInGame(c, body.contactEmail);
+			needsSteamSignIn(c, changes(contactEmail, profile.contactEmail));
 			const $set: Record<string, unknown> = {};
 			const $unset: Record<string, ""> = {};
 			if (body.username !== undefined) {
@@ -186,13 +192,13 @@ export const settingsRoutes = new Hono<AppEnv>()
 					$unset.username = "";
 				}
 			}
-			if (body.contactEmail !== undefined) {
+			if (contactEmail !== undefined) {
 				const old = normalizeAddress(profile.contactEmail ?? "");
-				if (normalizeAddress(body.contactEmail) !== old) {
+				if (normalizeAddress(contactEmail) !== old) {
 					// Staff: a first second step is confirmed by this address.
 					confirmQuiet(c);
 				}
-				$set.contactEmail = body.contactEmail;
+				$set.contactEmail = contactEmail;
 			}
 			if (body.statusText !== undefined) {
 				$set.statusText = cleanText(body.statusText, 140).replace(/\n/g, " ");
@@ -307,7 +313,8 @@ export const settingsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const profile = currentProfile(c);
 			const body = c.req.valid("json");
-			needsSteamSignIn(c, changes(body.tradeUrl, profile.tradeUrl));
+			const tradeUrl = unlessBlankInGame(c, body.tradeUrl);
+			needsSteamSignIn(c, changes(tradeUrl, profile.tradeUrl));
 			const $set: Record<string, unknown> = {};
 			if (body.privateProfile !== undefined) {
 				$set["settings.privateProfile"] = body.privateProfile;
@@ -315,8 +322,8 @@ export const settingsRoutes = new Hono<AppEnv>()
 			if (body.privateInventory !== undefined) {
 				$set["settings.privateInventory"] = body.privateInventory;
 			}
-			if (body.tradeUrl !== undefined) {
-				$set.tradeUrl = body.tradeUrl;
+			if (tradeUrl !== undefined) {
+				$set.tradeUrl = tradeUrl;
 			}
 			await ProfileModel.updateOne(
 				{ _id: profile._id },

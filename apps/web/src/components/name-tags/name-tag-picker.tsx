@@ -1,7 +1,6 @@
 "use client";
 
 import type { InventoryRow } from "@hype/contracts/inventory";
-import { Alert, AlertDescription } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -12,7 +11,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { CircleAlertIcon, CircleSlashIcon } from "lucide-react";
+import { CircleSlashIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { useItemDialog } from "@/components/commerce/use-item-dialog";
@@ -78,9 +77,6 @@ export interface PickerProps {
 	owned: InventoryRow[] | undefined;
 	prefix?: ChatPrefix | null;
 	preset: number;
-	/** Why the last save failed, or null. */
-	saveError: string | null;
-	saving: boolean;
 	self: NameSelf;
 	/** What is saved now. */
 	slots: NameSlots;
@@ -95,8 +91,6 @@ function PickerBody({
 	onSave,
 	owned,
 	prefix,
-	saveError,
-	saving,
 	self,
 	slots,
 }: PickerProps & { slot: NameSlot }) {
@@ -110,7 +104,6 @@ function PickerBody({
 	const shown = equipTag(slots, slot, trying === undefined ? choice : trying);
 	const dirty = !sameValue(choice, slots[slot]);
 	const option = (value: SlotValue) => ({
-		disabled: saving,
 		onClick: () => setPicked(value),
 		onTry: (on: boolean) => setTrying(on ? value : undefined),
 		selected: sameValue(choice, value),
@@ -176,20 +169,12 @@ function PickerBody({
 				</p>
 			)}
 			{shopItem.layer}
-			{saveError ? (
-				<Alert variant="destructive">
-					<CircleAlertIcon />
-					<AlertDescription>
-						Your name tags were not saved, nothing has changed. {saveError}
-					</AlertDescription>
-				</Alert>
-			) : null}
 			<DialogFooter>
-				<Button disabled={saving} onClick={onClose} variant="outline">
+				<Button onClick={onClose} variant="outline">
 					Cancel
 				</Button>
-				<Button disabled={!dirty || saving} onClick={() => onSave(next.slots)}>
-					{saving ? "Saving" : "Save"}
+				<Button disabled={!dirty} onClick={() => onSave(next.slots)}>
+					Save
 				</Button>
 			</DialogFooter>
 		</>
@@ -199,7 +184,7 @@ function PickerBody({
 /**
  * "Select item to equip" for one of the two name tag slots: the live name
  * preview on top, the player's tags under it. Pointing at a tag tries it on,
- * picking selects it, Save writes it. Draws only what it is given.
+ * picking selects it, Save closes the window and writes it. Draws only what it is given.
  */
 export function NameTagPicker({
 	slot,

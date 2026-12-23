@@ -1,6 +1,7 @@
 // Tests of the upgrade names and the packing of the auto-upgrade hint (titan-mvm/autoupgrade-names.sp,
 // #1327): readable names, the fallback, and pages that never cut or drop an upgrade; of the text form
-// of a player's own upgrade order (titan-mvm/autoupgrade-order-pure.sp); and that TF2 shows the whole of
+// of a player's own upgrade order (titan-mvm/autoupgrade-order-pure.sp); of whose list the station has and
+// who buys from it (titan-mvm/autoupgrade-lists.sp, #1596); and that TF2 shows the whole of
 // each chat line about it (titan-mvm/autoupgrade-text.sp, #1550). Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
@@ -10,6 +11,7 @@
 
 #include "harness.sp"
 #include "../titan-mvm/autoupgrade-text.sp"
+#include "../titan-mvm/autoupgrade-lists.sp"
 #include "../titan-mvm/autoupgrade-names.sp"
 #include "../titan-mvm/autoupgrade-order-pure.sp"
 
@@ -31,6 +33,9 @@ public void OnPluginStart()
 	Tests_Run("AutoOrder_Toggle", Test_OrderChange);
 	Tests_Run("AutoOrder_Rank", Test_OrderRank);
 	Tests_Run("AUTO_TEXT", Test_ChatLines);
+	Tests_Run("AutoLists_Of", Test_ListNames);
+	Tests_Run("AutoLists_Holds", Test_ListBuyers);
+	Tests_Run("AutoLists_Useless", Test_ListUseless);
 	Tests_End();
 }
 
@@ -50,6 +55,9 @@ void Test_ChatLines()
 		AssertTrue("fits one chat line", bytes <= CHAT_LINE_MAX);
 		AssertEq("no format character", FindCharInString(texts[i], '%'), -1);
 	}
+	char held[256];
+	FormatEx(held, sizeof(held), AUTO_TEXT_HELD, "Engineer");
+	AssertTrue("the waiting line fits", strlen(TITAN_TAG) + strlen(held) <= CHAT_LINE_MAX);
 }
 
 void Test_Names()
@@ -145,4 +153,64 @@ void Test_OrderRank()
 	AssertTrue("body before a weapon pick", AutoOrder_Rank(order, 1, 1) < AutoOrder_Rank(order, 0, 0xdd67));
 	AssertTrue("pick before other weapons", AutoOrder_Rank(order, 0, 0xdd67) < AutoOrder_Rank(order, 0, 1));
 	AssertEq("last rank", AutoOrder_Rank(order, 2, 1), AUTO_ORDER_RANKS - 1);
+}
+
+void Test_ListNames()
+{
+	char path[96];
+	for (int class = 1; class < sizeof(g_AutoClassNames); class++)
+	{
+		FormatEx(path, sizeof(path), "scripts/ma_pu/mvm_pu_%s.txt", g_AutoClassNames[class]);
+		AssertEq(path, AutoLists_Of(path), class);
+		FormatEx(path, sizeof(path), "scripts/items/mvm_pu_%s_new.txt", g_AutoClassNames[class]);
+		AssertEq(path, AutoLists_Of(path), class);
+	}
+	char shared[][] =
+	{
+		"scripts/items/mvm_upgrades.txt", "scripts/items/mvm_pu_new.txt", "scripts/ma_pu/mvm_pu.txt",
+		"scripts/items/mvm_pu_po_new.txt", "scripts/ma_pu/mvm_pu_po.txt", "scripts/items/mvm_pu_pa_new.txt",
+		"scripts/ma_pu/mvm_pu_pa.txt", "scripts/ma_pu/mvm_pu_melee.txt", "SCRIPTS\\MA_PU\\MVM_PU.TXT"
+	};
+	for (int i = 0; i < sizeof(shared); i++)
+	{
+		AssertEq(shared[i], AutoLists_Of(shared[i]), AUTO_LIST_SHARED);
+	}
+	char unknown[][] =
+	{
+		"", ".txt", "scripts/items/mvm_upgrades_stinky.txt", "scripts/ma_pu/mvm_pu_robot.txt", "scripts/ma_pu/mvm_pu_",
+		"scripts/ma_pu/mvm_pu_.txt", "scripts/ma_pu/mvm_puheavy.txt", "scripts/mvm_pu_heavy/list.txt"
+	};
+	for (int i = 0; i < sizeof(unknown); i++)
+	{
+		AssertEq(unknown[i], AutoLists_Of(unknown[i]), AUTO_LIST_UNKNOWN);
+	}
+}
+
+/** Each class with each list. */
+void Test_ListBuyers()
+{
+	for (int class = 1; class < sizeof(g_AutoClassNames); class++)
+	{
+		AssertFalse("a shared list", AutoLists_Holds(AUTO_LIST_SHARED, class));
+		AssertFalse("an unknown list, for the plan", AutoLists_Holds(AUTO_LIST_UNKNOWN, class));
+		for (int list = 1; list < sizeof(g_AutoClassNames); list++)
+		{
+			AssertTrue(g_AutoClassNames[list], AutoLists_Holds(list, class) == (list != class));
+		}
+	}
+}
+
+void Test_ListUseless()
+{
+	AssertTrue("blast on a shotgun", AutoLists_Useless("Blast radius increased", 1, "tf_weapon_shotgun_soldier", true));
+	AssertFalse("blast on a rocket launcher", AutoLists_Useless("Blast radius increased", 0, "tf_weapon_rocketlauncher", true));
+	AssertTrue("blast on the Dragon's Fury", AutoLists_Useless("blast radius increased", 0, "tf_weapon_rocketlauncher_fireball", false));
+	AssertTrue("bullets on a shovel", AutoLists_Useless("bullets per shot bonus", 2, "tf_weapon_shovel", false));
+	AssertFalse("bullets on a minigun", AutoLists_Useless("bullets per shot bonus", 0, "tf_weapon_minigun", false));
+	AssertTrue("bullets on the Rescue Ranger", AutoLists_Useless("bullets per shot bonus", 0, "tf_weapon_shotgun_building_rescue", true));
+	AssertTrue("reload on a bat", AutoLists_Useless("reload time decreased while healed", 2, "tf_weapon_bat", false));
+	AssertFalse("reload on a pistol", AutoLists_Useless("reload time decreased while healed", 1, "tf_weapon_pistol", true));
+	AssertTrue("reach on a pistol", AutoLists_Useless("melee range multiplier", 1, "tf_weapon_pistol", true));
+	AssertFalse("works on every weapon", AutoLists_Useless("minicrits become crits", 2, "tf_weapon_bat", false));
+	AssertFalse("a body upgrade", AutoLists_Useless("bullets per shot bonus", -1, "", false));
 }

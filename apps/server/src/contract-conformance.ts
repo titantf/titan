@@ -95,6 +95,10 @@ import type { DisconnectClusters } from "@hype/contracts/stats";
 import type { HelpHome, StartupMeta } from "@hype/contracts/support";
 import type { AdminTicketList } from "@hype/contracts/support-queues";
 import type {
+	SetWeaponResponse,
+	WeaponLoadout,
+} from "@hype/contracts/weapon-loadout";
+import type {
 	CreateVoteResult,
 	MyVotesPage,
 	VoteBoard,
@@ -233,6 +237,13 @@ export type ContractConformance = [
 		Check<
 			Json<"/inventory/loadout/:preset/:slot", "$delete">,
 			LoadoutSlotResponse
+		>
+	>,
+	Expect<Check<Json<"/inventory/loadout/weapons", "$get">, WeaponLoadout>>,
+	Expect<
+		Check<
+			Json<"/inventory/loadout/:preset/weapons/:classType/:slot", "$put">,
+			SetWeaponResponse
 		>
 	>,
 	// market

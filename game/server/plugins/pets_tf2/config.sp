@@ -67,6 +67,18 @@ void LoadConfig()
 		kv.GetString("anim_idle", g_Pet[i].animIdle, NAME_LEN);
 		kv.GetString("anim_walk", g_Pet[i].animWalk, NAME_LEN);
 		kv.GetString("anim_jump", g_Pet[i].animJump, NAME_LEN);
+		// How it moves (#1606); a pets.cfg without these keys gives a pet that follows smoothly and nothing more.
+		kv.GetString("anim_kill", g_Pet[i].animKill, NAME_LEN);
+		kv.GetString("idle_extra", g_Pet[i].extra, EXTRA_LEN);
+		TrimString(g_Pet[i].extra);
+		g_Pet[i].extras = 0; // counted when the names are checked (Anim_CheckAll)
+		kv.GetString("motion", value, sizeof value, "none");
+		g_Pet[i].motion = Move_Motion(value);
+		g_Pet[i].moveRate = kv.GetFloat("move_rate");
+		g_Pet[i].heightRest = kv.GetFloat("height_rest", -1.0);
+		g_Pet[i].turn = kv.GetFloat("turn");
+		g_Pet[i].lift = kv.GetFloat("lift");
+		g_Pet[i].jumpFall = kv.GetFloat("jump_fall");
 		g_Pet[i].height = kv.GetNum("height_type");
 		g_Pet[i].heightCustom = kv.GetNum("height_custom");
 		g_Pet[i].skin = kv.GetNum("skin");

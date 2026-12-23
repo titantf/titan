@@ -14,6 +14,7 @@ import {
 	unusualLine,
 	unusualName,
 } from "@hype/contracts/unusual-effects";
+import type { WeaponWear } from "@hype/contracts/weapon-wear";
 import type { ReactNode } from "react";
 
 import { headLines } from "@/components/bounty-heads/head-text";
@@ -59,6 +60,8 @@ export interface PreviewItem {
 	typeExplanation?: string | null;
 	/** The effect of an Unusual title (#1449). */
 	unusual?: UnusualEffectView | null;
+	/** Durability left of a weapon kept in MvM (#1599). */
+	wear?: WeaponWear | null;
 }
 
 export interface Tf2PreviewItem {

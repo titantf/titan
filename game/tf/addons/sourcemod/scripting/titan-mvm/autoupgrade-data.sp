@@ -26,13 +26,14 @@ enum struct AutoStep
 	bool own;     // the player picked it in !upgradeorder (autoupgrade-order.sp)
 }
 
-char g_AutoClassNames[][] = { "", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };
-
+#include "autoupgrade-lists.sp"
 #include "autoupgrade-plans.sp"
 
 ArrayList g_hAutoList;          // the station's list: AutoEntry, in TF2's order (the upgrade index)
 ArrayList g_hAutoPlans[10];     // per TFClassType: AutoStep
 int g_iAutoListGen;             // goes up whenever g_hAutoList is read again
+int g_iAutoListFor;             // whose list it is: a TFClassType, AUTO_LIST_SHARED or AUTO_LIST_UNKNOWN
+static StringMap s_hAutoUnknown;   // the unknown lists named in the log on this map
 static char s_sAutoListPath[PLATFORM_MAX_PATH];
 static char s_sAutoListEvent[PLATFORM_MAX_PATH];
 static float s_fAutoListRetry;
@@ -52,6 +53,9 @@ void AutoUpgrade_DataOnMapStart()
 	s_sAutoListPath[0] = '\0';
 	s_sAutoListEvent[0] = '\0';
 	s_fAutoListRetry = 0.0;
+	g_iAutoListFor = AUTO_LIST_SHARED;
+	delete s_hAutoUnknown;
+	s_hAutoUnknown = new StringMap();
 	g_hAutoList.Clear();
 	g_iAutoListGen++;
 	AutoUpgrade_LoadPlans();
@@ -91,6 +95,7 @@ bool AutoUpgrade_Refresh()
 	}
 	s_fAutoListRetry = GetGameTime() + AUTO_LIST_RETRY;
 	strcopy(s_sAutoListPath, sizeof(s_sAutoListPath), path);
+	g_iAutoListFor = AutoLists_Of(path);
 	g_hAutoList.Clear();
 	KeyValues kv = new KeyValues("upgrades");
 	bool parsed = kv.ImportFromFile(path);
@@ -113,7 +118,20 @@ static void AutoUpgrade_LogList(const char[] path, bool parsed)
 {
 	if (g_hAutoList.Length > 0)
 	{
-		LogMessage("autoupgrade: read %d upgrades from %s", g_hAutoList.Length, path);
+		char buyers[16] = "every class";
+		if (g_iAutoListFor != AUTO_LIST_SHARED)
+		{
+			strcopy(buyers, sizeof(buyers), "unknown");
+		}
+		if (g_iAutoListFor > AUTO_LIST_SHARED)
+		{
+			strcopy(buyers, sizeof(buyers), g_AutoClassNames[g_iAutoListFor]);
+		}
+		LogMessage("autoupgrade: read %d upgrades from %s (for: %s)", g_hAutoList.Length, path, buyers);
+		if (g_iAutoListFor == AUTO_LIST_UNKNOWN && s_hAutoUnknown.SetValue(path, true, false))
+		{
+			LogMessage("autoupgrade: %s is an unknown list: only the class plans are bought from it (autoupgrade-lists.sp has the known ones)", path);
+		}
 		return;
 	}
 	char why[96];

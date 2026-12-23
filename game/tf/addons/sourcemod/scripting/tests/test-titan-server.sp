@@ -1,6 +1,7 @@
 // Tests of titan-server's pure decisions (titan-server/pure.sp): when the
 // welcome window opens on join, and which weapons nobody holds; the server
-// name and sv_tags (titan-server/names.sp, #982). Run by
+// name and sv_tags (titan-server/names.sp, #982); why a joining player was
+// dropped and what they are told (#1584). Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -37,7 +38,92 @@ public void OnPluginStart()
 	Tests_Run("Names_CleanTags glued, repeated and sandbox tags", Test_NamesTags);
 	Tests_Run("Staged_StepAt wait, round end, now", Test_StagedStep);
 	Tests_Run("Staged_WarnMark 10, 5 and 1 min once each", Test_StagedWarn);
+	Tests_Run("NetLimits_FitVelocity 3000 per axis, same direction", Test_NetVelocity);
+	Tests_Run("NetLimits_FitRate, FitPitch and HoldsAmmo", Test_NetRateAmmo);
+	Tests_Run("JoinHelp_Why each kind of drop", Test_JoinHelpWhy);
+	Tests_Run("JoinHelp_FailsAgain only when a plain retry fails", Test_JoinHelpFailsAgain);
+	Tests_Run("JoinHelp_Message fits the engine's text", Test_JoinHelpMessage);
+	Tests_Run("Content_IsVoiceLine only the vo folder", Test_VoiceLine);
 	Tests_End();
+}
+
+void Test_VoiceLine()
+{
+	AssertTrue("a stock line", Content_IsVoiceLine("vo/medic_medic01.mp3"));
+	AssertTrue("any case", Content_IsVoiceLine("VO/Medic_medic01.mp3"));
+	AssertFalse("another folder", Content_IsVoiceLine("ui/vote_started.wav"));
+	AssertFalse("vo deeper in the path", Content_IsVoiceLine("titan2.1/vo/1.mp3"));
+	AssertFalse("a name that starts with vo", Content_IsVoiceLine("vote/yes.wav"));
+	AssertFalse("empty", Content_IsVoiceLine(""));
+}
+
+void Test_NetVelocity()
+{
+	float normal[3] = { 1200.0, -300.0, 3000.0 };
+	AssertFalse("fits: untouched", NetLimits_FitVelocity(normal));
+	AssertTrue("still the same", normal[0] == 1200.0 && normal[1] == -300.0 && normal[2] == 3000.0);
+	float pipe[3] = { -12000.0, 6000.0, 0.0 };
+	AssertTrue("a pipe of a Machine Attacks robot", NetLimits_FitVelocity(pipe));
+	AssertTrue("largest axis inside the limit", pipe[0] >= -3000.0 && pipe[0] < -2998.0);
+	AssertTrue("half of it on the other axis, as before", FloatAbs(pipe[0] + 2.0 * pipe[1]) < 0.1);
+	AssertTrue("no speed added", pipe[2] == 0.0);
+}
+
+void Test_NetRateAmmo()
+{
+	AssertTrue("instant reload", NetLimits_FitRate(80000.0) == 12.0);
+	AssertTrue("backwards", NetLimits_FitRate(-50.0) == -4.0);
+	AssertTrue("normal", NetLimits_FitRate(1.5) == 1.5);
+	AssertTrue("looks 1 degree up", NetLimits_FitPitch(359.0) == -1.0);
+	AssertTrue("looks down", NetLimits_FitPitch(45.0) == 45.0);
+	AssertTrue("too far up", NetLimits_FitPitch(-100.0) == -90.0);
+	AssertFalse("500 can be sent", NetLimits_HoldsAmmo(500));
+	AssertTrue("a clip of 5000", NetLimits_HoldsAmmo(5000));
+	AssertFalse("no uint16", NetLimits_HoldsAmmo(400000));
+}
+
+void AssertDrop(const char[] what, JoinDrop why, const char[] expected)
+{
+	char label[16];
+	JoinHelp_Label(why, label, sizeof(label));
+	AssertStrEq(what, label, expected);
+}
+
+void Test_JoinHelpWhy()
+{
+	AssertDrop("no map, downloads off", JoinHelp_Why("Map is missing", "0", "all", 6), "download_off");
+	AssertDrop("no map, filter none", JoinHelp_Why("Map is missing", "1", "none", 6), "download_off");
+	AssertDrop("no map, settings not known", JoinHelp_Why("Map is missing", "?", "?", 6), "map_missing");
+	AssertDrop("no map, downloads on", JoinHelp_Why("Map is missing", "1", "all", 40), "map_missing");
+	AssertDrop("another file", JoinHelp_Why("Client's map differs from the server's", "1", "all", 7), "map_differs");
+	AssertDrop("silent", JoinHelp_Why("timed out", "1", "all", 341), "timed_out");
+	AssertDrop("left after a minute", JoinHelp_Why("Disconnect by user.", "1", "all", 60), "long_wait");
+	AssertDrop("left sooner", JoinHelp_Why("Disconnect by user.", "0", "all", 59), "left");
+	AssertDrop("a kick", JoinHelp_Why("Kicked by Console", "1", "all", 5), "other");
+}
+
+void Test_JoinHelpFailsAgain()
+{
+	AssertTrue("missing at once", JoinHelp_FailsAgain(JoinDrop_MapMissing, 39));
+	AssertFalse("missing after a download", JoinHelp_FailsAgain(JoinDrop_MapMissing, 40));
+	AssertTrue("downloads off", JoinHelp_FailsAgain(JoinDrop_DownloadOff, 40));
+	AssertTrue("another file", JoinHelp_FailsAgain(JoinDrop_MapDiffers, 40));
+	AssertFalse("timed out", JoinHelp_FailsAgain(JoinDrop_TimedOut, 5));
+	AssertFalse("left", JoinHelp_FailsAgain(JoinDrop_Left, 5));
+	AssertFalse("left after a long wait", JoinHelp_FailsAgain(JoinDrop_LongWait, 90));
+	AssertFalse("other", JoinHelp_FailsAgain(JoinDrop_Other, 5));
+}
+
+void Test_JoinHelpMessage()
+{
+	char message[256];
+	JoinHelp_Message(JoinDrop_MapMissing, "mvm_x", message, sizeof(message));
+	AssertTrue("missing", strlen(message) < JOINHELP_MESSAGE);
+	JoinHelp_Message(JoinDrop_DownloadOff, "mvm_x", message, sizeof(message));
+	AssertTrue("downloads off", strlen(message) < JOINHELP_MESSAGE);
+	JoinHelp_Message(JoinDrop_MapDiffers, "mvm_a_map_name_of_28_letters", message, sizeof(message));
+	AssertTrue("another file, long name", strlen(message) < JOINHELP_MESSAGE);
+	AssertTrue("names the file", StrContains(message, "mvm_a_map_name_of_28_letters.bsp") != -1);
 }
 
 void Test_StagedStep()

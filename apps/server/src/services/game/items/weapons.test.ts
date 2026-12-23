@@ -120,4 +120,52 @@ describe("items.weapon.keep", () => {
 		});
 		expect(res?.result).toMatchObject({ quality: "Legendary" });
 	});
+
+	/** The weapon stored for `weapon`, kept by a player in game. */
+	async function stored(weapon: KeptWeapon): Promise<unknown> {
+		const sim = await createSimServer(app);
+		sim.connect(A);
+		await sim.flush();
+		const res = await keep(sim, weapon);
+		expect(res?.status).toBe("applied");
+		const { inventoryId } = (res?.result ?? {}) as { inventoryId: string };
+		return (await InventoryItemModel.findById(inventoryId).lean())?.weapon;
+	}
+
+	test("a copy keeps the wear and size it was picked up with", async () => {
+		const worn = {
+			...MINIGUN,
+			durability: 512,
+			maxDurability: 900,
+			scale: 1.75,
+		};
+		expect(await stored(worn)).toEqual(worn);
+	});
+
+	test("wear is held to the source's maximum, and never 0", async () => {
+		expect(
+			await stored({ ...MINIGUN, durability: 5000, maxDurability: 5000 })
+		).toMatchObject({ durability: 900, maxDurability: 900 });
+		expect(
+			await stored({ ...MINIGUN, durability: 900, source: "robot" })
+		).toMatchObject({ durability: 400 });
+		expect(
+			await stored({ ...MINIGUN, durability: 0, maxDurability: 900 })
+		).toMatchObject({ durability: 1, maxDurability: 900 });
+		// No maximum is no wear data: full.
+		expect(
+			await stored({ ...MINIGUN, durability: 0, maxDurability: 0 })
+		).toEqual(MINIGUN);
+	});
+
+	test("a Legend's weapon stores no wear", async () => {
+		const legend: KeptWeapon = {
+			...MINIGUN,
+			source: "legend",
+			title: "Legend II · The Larper's Minigun",
+		};
+		expect(
+			await stored({ ...legend, durability: 10, maxDurability: 900 })
+		).toEqual(legend);
+	});
 });

@@ -2,14 +2,13 @@
 
 import type { InventoryRow, LoadoutSlotView } from "@hype/contracts/inventory";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
-import {
-	INVENTORY_KEY,
-	useInvalidateInventory,
-} from "@/components/inventory/hooks";
+import { INVENTORY_KEY } from "@/components/inventory/hooks";
+import type { SlotChange } from "@/components/inventory/loadout-changes";
+import { useSaveSlots } from "@/components/inventory/use-loadout";
 import { dyesOfSlots, sameValue } from "@/components/name-tags/name-fit";
 import {
 	NAME_TAG_SLOT,
@@ -41,8 +40,8 @@ const slotValue = (view: LoadoutSlotView | undefined): SlotValue => {
 
 /**
  * The loadout's "Name" group with live data: the name card, and the picker
- * of its two tag slots. Same endpoints as the other slots. The slot after
- * the name appears when the server lists it (`NAME_TAG_SLOT.back`).
+ * of its two tag slots, saved like the other slots. The slot after the name
+ * appears when the server lists it (`NAME_TAG_SLOT.back`).
  */
 export function NameLoadout({
 	activePreset,
@@ -57,7 +56,6 @@ export function NameLoadout({
 	slots: LoadoutSlotView[];
 }) {
 	const { data: me } = useMe();
-	const invalidate = useInvalidateInventory();
 	const [picking, setPicking] = useState<NameSlot | null>(null);
 	const pickerMounted = useOpenedOnce(picking !== null);
 	const back = views.find((view) => view.slot === NAME_TAG_SLOT.back);
@@ -75,37 +73,40 @@ export function NameLoadout({
 		queryKey: [...INVENTORY_KEY, "loadout-options", TAG_CATEGORY],
 	});
 
-	const write = (slot: NameSlot, value: SlotValue) => {
-		const path = `/api/inventory/loadout/${preset}/${NAME_TAG_SLOT[slot]}`;
-		if (value === null) {
-			return api.delete(path);
+	const save = useSaveSlots();
+	const changeTo = (slot: NameSlot, value: SlotValue): SlotChange[] => {
+		const view = views.find((v) => v.slot === NAME_TAG_SLOT[slot]);
+		if (!view) {
+			return [];
 		}
-		return api.put(
-			path,
-			value === "random" ? { random: true } : { inventoryId: value.inventoryId }
-		);
+		if (value === null) {
+			return [{ body: null, slot: view }];
+		}
+		if (value === "random") {
+			return [{ body: { random: true }, slot: view }];
+		}
+		const row = options.data?.items.find((r) => r.id === value.inventoryId);
+		return row
+			? [
+					{
+						body: { inventoryId: row.id },
+						item: row,
+						itemId: row.itemId,
+						slot: view,
+					},
+				]
+			: [];
 	};
-	const save = useMutation({
-		mutationFn: async (next: NameSlots) => {
+	const onSave = (next: NameSlots) => {
+		const changes = (["front", "back"] as const)
+			.filter((slot) => !sameValue(next[slot], saved[slot]))
 			// The emptied slot first, so a moved tag is never in both.
-			const [first, second] = (["front", "back"] as const)
-				.filter((slot) => !sameValue(next[slot], saved[slot]))
-				.sort((a, b) => Number(next[a] !== null) - Number(next[b] !== null));
-			if (first) {
-				await write(first, next[first]);
-			}
-			if (second) {
-				await write(second, next[second]);
-			}
-		},
-		onSuccess: async () => {
-			await invalidate();
-			setPicking(null);
-		},
-	});
-	const open = (slot: NameSlot | null) => {
-		save.reset();
-		setPicking(slot);
+			.sort((a, b) => Number(next[a] !== null) - Number(next[b] !== null))
+			.flatMap((slot) => changeTo(slot, next[slot]));
+		if (changes.length > 0) {
+			save.mutate({ changes, preset });
+		}
+		setPicking(null);
 	};
 
 	const profile = me?.profile;
@@ -127,7 +128,7 @@ export function NameLoadout({
 				activePreset={activePreset}
 				dyes={dyes}
 				hasBackSlot={Boolean(back)}
-				onPick={open}
+				onPick={setPicking}
 				preset={preset}
 				self={self}
 				slots={saved}
@@ -149,16 +150,10 @@ export function NameLoadout({
 							/>
 						) : null
 					}
-					onClose={() => open(null)}
-					onSave={(next) => save.mutate(next)}
+					onClose={() => setPicking(null)}
+					onSave={onSave}
 					owned={options.data?.items}
 					preset={preset}
-					saveError={
-						save.error
-							? save.error.message || "Something went wrong. Please try again."
-							: null
-					}
-					saving={save.isPending}
 					self={self}
 					slot={picking}
 					slots={saved}

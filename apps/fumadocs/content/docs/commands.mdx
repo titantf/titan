@@ -21,29 +21,33 @@ commands: type them in the developer console.
 
 ## New players
 
-`!help` opens the help menu in game. Each of its seven entries is one short screen:
+`!help` opens the help menu in game. It has seven entries:
 
 - **Start here**: what the server you are on is, and three things to do first.
-- **This server**: rules, maps and votes.
+- **This server**: what runs here now, the rules, maps and votes.
 - **Upgrades and loadout**: your weapons, items and settings.
 - **Earn and spend**: your level, credits and gems, contracts, the shop and the bank.
-- **Play with friends**: other servers, parties, trading and gifts.
+- **Play with friends**: other servers, parties, trading, gifts and our Discord.
 - **Something's wrong**: when you are stuck or a page stays blank, reports and staff.
-- **All commands**: the commands below, with the same descriptions as the
-  [full list](#all-commands).
+- **All commands**: pages with the key commands, fun commands, server commands and Titan+
+  commands, and a link to the [full list](#all-commands). `9` is the next page, `8` goes back.
+  Pick a command to run it. Commands that the server you are on does not have are left out.
+
+The first page of **All commands** has the key commands:
 
 | Command | Description |
 | --- | --- |
-| `!today` | Open the today menu |
-| `!contract` | Open the contracts menu |
-| `!shop` | Open the item shop |
-| `!settings` | Open the settings menu |
-| `!rank` | Show your rank |
-| `!hop` | Open the server hop menu: join another Titan server |
-| `!commands` | Open the command reference, or search it: !commands \<words\> |
+| `!servers` / `!hop` | Switch server |
+| `!motd` | Show the server message |
+| `!rtv` | Vote to change the map |
+| `!nominate` | Suggest the next map |
+| `!settings` | Your settings |
+| `!report` | Report a bug |
+| `!tp` / `!fp` | Third / first person |
 
 **Start here** opens by itself once, the first time you ever play on a titan.tf server. Press
-`0` to close it. `!help` brings it back.
+`0` to close it. `!help` brings it back. A chat line reminds you of `!help` every few minutes;
+turn off **Tips** in `!settings` to hide it.
 
 ## General
 
@@ -126,7 +130,7 @@ text, for example `\#FF0000Hello` for a red "Hello". `\##` followed by 8 hex dig
 
 {/* generated:commands:start — bun run docs:gen (scripts/game/docs-gen.ts); do not edit by hand */}
 
-Every command the titan.tf server plugins register for players: 187 commands, 477 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
+Every command the titan.tf server plugins register for players: 188 commands, 479 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
 
 ### Profile, settings and stats
 
@@ -309,7 +313,7 @@ Every command the titan.tf server plugins register for players: 187 commands, 47
 | `!version` | `!v` | Show the running Titan build. |
 | `!seed` | `!seeds` | Ask for more players to join this server. |
 | `!news` | `!new`, `!newspaper`, `!change` | Show the latest news. |
-| `!welcome` | `!menu`, `!wel`, `!welc` | Open the welcome panel. |
+| `!welcome` | `!menu`, `!wel`, `!welc`, `!motd` | Open the welcome panel. |
 | `!cmd` | `!cmds`, `!command` | Open the command reference. |
 | `!commands <words>` |  | Open the command reference, or search it: !commands \<words\>. |
 | `!ds` | `!disc`, `!discord` | Join our Discord. |
@@ -397,6 +401,7 @@ Every command the titan.tf server plugins register for players: 187 commands, 47
 | `!spot` |  | Mark the nearest robots of the wave for a few seconds (MvM) |
 | `!mvmmod` |  | MvM run modifiers between waves: Glass Cannon, Low Gravity, Bloodlust, Hardcore, No Respawns (a vote, or at once for admins) |
 | `!times` |  | The times of this MvM run's waves, the best ones, and the run timer on your screen |
+| `!hint` |  | Show what to do next on a Machine Attacks map (!hint off and !hint on for the automatic hints) |
 
 ### Mann vs. Machine
 

@@ -6,9 +6,9 @@ import type {
 	StaffContentRow,
 } from "@hype/contracts/staff-content";
 import {
+	GuestbookPostModel,
 	type mongoose,
 	PostModel,
-	ProfileCommentModel,
 	ReplyModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -127,7 +127,7 @@ async function restoreRow(
 	} else if (kind === "comment") {
 		res = await ReplyModel.updateOne(filter, RESTORE, { session });
 	} else {
-		res = await ProfileCommentModel.updateOne(filter, RESTORE, { session });
+		res = await GuestbookPostModel.updateOne(filter, RESTORE, { session });
 	}
 	return res.modifiedCount === 1;
 }

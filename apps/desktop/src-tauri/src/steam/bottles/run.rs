@@ -1,6 +1,6 @@
-//! Hands a `steam://` link to the Steam inside a bottle: that bottle's Wine
-//! runs `steam.exe -- <link>`, what Windows itself does for such a link. A
-//! Steam that already runs takes the link over; else this one starts.
+//! Asks the Steam inside a bottle for something: that bottle's Wine runs
+//! `steam.exe` with the same arguments as on Windows (`launcher::Ask`). A
+//! Steam that already runs takes them over; else this one starts.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -23,12 +23,12 @@ pub struct Launch {
     pub env: Vec<(&'static str, OsString)>,
 }
 
-/// The ways to start a link in this bottle, to be tried in order.
+/// The ways to run this bottle's Steam with `args`, to be tried in order.
 ///
 /// A second program may only join a running bottle with the same thread
 /// setting (msync, esync or none) as the first. CrossOver sees to that itself;
 /// for the others each setting is tried, the usual one first.
-pub fn launches(bottle: &Bottle, link: &str) -> AppResult<Vec<Launch>> {
+pub fn launches(bottle: &Bottle, args: &[String]) -> AppResult<Vec<Launch>> {
     let missing = |what: &str| AppError::Wrapper(format!("Can't open Steam in {}: {what}", bottle.label()));
     let wine = bottle.wine.as_deref().ok_or_else(|| missing("its Wine app is not in Applications"))?;
     let steam = bottle.steam_root().ok_or_else(|| missing("Steam is no longer in it"))?;
@@ -38,7 +38,7 @@ pub fn launches(bottle: &Bottle, link: &str) -> AppResult<Vec<Launch>> {
         .find(|exe| exe.is_file())
         .ok_or_else(|| missing("steam.exe is missing"))?;
 
-    let args = vec![exe.into_os_string(), "--".into(), link.into()];
+    let args: Vec<OsString> = std::iter::once(exe.into_os_string()).chain(args.iter().map(OsString::from)).collect();
     let launch = |env| Launch { program: wine.to_path_buf(), args: args.clone(), env };
     if bottle.kind == Kind::CrossOver {
         let mut env = vec![("CX_BOTTLE", OsString::from(&bottle.name))];
@@ -66,11 +66,11 @@ pub fn launches(bottle: &Bottle, link: &str) -> AppResult<Vec<Launch>> {
         .collect())
 }
 
-/// Opens the link in the bottle's Steam. Blocking, a few seconds at most.
+/// Runs the bottle's Steam with `args`. Blocking, a few seconds at most.
 /// `log` receives what Wine prints.
-pub fn open_link(bottle: &Bottle, link: &str, log: &Path) -> AppResult<()> {
-    for launch in launches(bottle, link)? {
-        log::info!("opening {link} in {} with {}", bottle.label(), launch.program.display());
+pub fn ask_steam(bottle: &Bottle, args: &[String], log: &Path) -> AppResult<()> {
+    for launch in launches(bottle, args)? {
+        log::info!("steam.exe {} in {} with {}", args.join(" "), bottle.label(), launch.program.display());
         let mut child = spawn(&launch, log)
             .map_err(|e| AppError::Wrapper(format!("Can't open Steam in {}: {e}", bottle.label())))?;
         match settle(&mut child, SETTLE) {
@@ -90,7 +90,7 @@ pub fn open_link(bottle: &Bottle, link: &str, log: &Path) -> AppResult<()> {
         }
     }
     Err(AppError::Wrapper(format!(
-        "Steam in {} did not take the link. Close it there and try again.",
+        "Steam in {} did not answer. Close it there and try again.",
         bottle.label()
     )))
 }

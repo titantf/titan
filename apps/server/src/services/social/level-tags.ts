@@ -5,6 +5,8 @@
 // The level is the shown one (core/shown-level.ts), public for every player:
 // a private profile still shows its career level on its page, its card, its
 // posts and the boards, and so are the two marks (core/player-marks.ts).
+// The worn flair (#1604) is on every post of the player too: the picture of a
+// row whose own data has none is drawn with it.
 // The badge (#1502) is the one of the author cards: the staff role, unless they
 // went undercover (#1242), else an active Titan+.
 // Nothing else of the profile is in the answer. An id without a profile is
@@ -19,6 +21,7 @@ import {
 	SHOWN_LEVEL_FIELDS,
 	type ShownLevelSource,
 } from "../core/shown-level";
+import { FLAIR_PROFILE_FIELD, flairRefOf } from "../flair/ref";
 import { cached } from "../stats/cache";
 
 const CACHE_MS = 2 * 60_000;
@@ -34,6 +37,7 @@ export async function readLevelTags(
 		{ steamId: { $in: [...steamIds] } },
 		{
 			_id: 0,
+			[FLAIR_PROFILE_FIELD]: 1,
 			plusUntil: 1,
 			"settings.undercover": 1,
 			steamId: 1,
@@ -42,6 +46,7 @@ export async function readLevelTags(
 		}
 	).lean<
 		(ShownLevelSource & {
+			flair?: unknown;
 			plusUntil?: Date | null;
 			settings?: { undercover?: boolean | null } | null;
 			steamId: string;
@@ -65,12 +70,14 @@ export async function readLevelTags(
 						: roles.get(String(profile.userId)),
 					profile.plusUntil
 				);
+				const flair = flairRefOf(profile);
 				return [
 					profile.steamId,
 					{
 						...levelTag(profile),
 						...(badge ? { badge } : {}),
 						...(contributor ? { contributor } : {}),
+						...(flair ? { flair } : {}),
 						...(guild ? { guild } : {}),
 					},
 				];

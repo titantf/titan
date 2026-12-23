@@ -60,6 +60,28 @@ describe("titan-matalk (#715)", () => {
 		);
 	});
 
+	test("the boss health bars of episodes 11 and 14 check that the boss is there (#1579)", () => {
+		const guard = (map: string, id: string) => {
+			const root = parseKeyValues(read(`${FOLDER}/${map}.cfg`));
+			const edits = kvBlock(root, "ma_talk");
+			const sections = Object.keys(edits)
+				.map((section) => kvBlock(edits, section))
+				.filter((block) => kvString(block, "id") === id)
+				.filter((block) => kvString(block, "key") === "OnHealthChanged");
+			expect(sections).toHaveLength(1);
+			return kvString(sections[0], "new");
+		};
+		expect(guard("mvm_ma_ep11_3_v5", "10823")).toBe(
+			"scripthealth,RunScriptCode,if(caller&&caller.IsValid())healthshow1(),0,-1"
+		);
+		expect(guard("mvm_ma_ep11_3_v5", "10831")).toBe(
+			"scripthealth,RunScriptCode,if(caller&&caller.IsValid())healthshow2(),0,-1"
+		);
+		expect(guard("mvm_ma_ep14_3_v5", "2426264")).toBe(
+			"script,RunScriptCode,if(caller&&caller.IsValid()&&caller.GetHealth()>0)healthShow1(),0,-1"
+		);
+	});
+
 	test("every file is for a Machine Attacks map of the rotation, each edit complete", () => {
 		for (const file of files) {
 			const map = file.slice(0, -".cfg".length);

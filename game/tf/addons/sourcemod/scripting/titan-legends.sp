@@ -93,6 +93,7 @@
 #include <titan/law>
 #include <titan/modes>
 #include <titan/skin-copy>
+#include <titan/x1000>
 #define REQUIRE_PLUGIN
 
 #include "titan-legends/pure.sp"

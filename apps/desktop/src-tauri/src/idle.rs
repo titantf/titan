@@ -1,9 +1,13 @@
 //! Idle mode (#1211): TF2 in text mode, with no picture or sound, joins a
 //! titan server the player picks.
 //!
-//! Start goes through the same `steam://rungameid/440//<options>` link as
-//! PLAY, with Valve's own launch options only ([`IDLE_OPTIONS`] and
-//! `+connect`): nothing is injected, no game file changes, never `-insecure`.
+//! Start goes through Steam's own `-applaunch` like PLAY (`launcher::Ask`),
+//! with Valve's own launch options only ([`IDLE_OPTIONS`] and `+connect`):
+//! nothing is injected, no game file changes, never `-insecure`, and the
+//! options the player saved in Steam stay as they are. Once TF2 is up,
+//! Windows is asked which options it got ([`observe`], #1593). When text mode
+//! or the server is missing, or Windows won't tell, the launcher says which
+//! and logs it (never the player's own options).
 //! A text-mode TF2 may have no window anyone can see, so Stop
 //! ([`stop`], Windows) first posts `WM_CLOSE` to every top-level window of
 //! TF2's process (the hidden game window or its console), the same as an X,
@@ -28,7 +32,8 @@ pub const IDLE_OPTIONS: &str = "-textmode -novid -nosound -nojoy -nostartupsound
 pub const CLOSE_GRACE_MS: u32 = 10_000;
 
 /// Past this, a start Steam never turned into a running TF2 is forgotten.
-const START_WINDOW: Duration = Duration::from_secs(120);
+/// Steam has started TF2 as late as two minutes after the click.
+const START_WINDOW: Duration = Duration::from_secs(180);
 
 /// The launch options for idling on `address`, or an error when the address
 /// is not a plain `host[:port]` (so nothing else can ride along).
@@ -46,31 +51,96 @@ pub fn can_idle_on(server: &Server) -> bool {
 pub enum IdlePhase {
     /// Steam was asked to start it; TF2 isn't running yet.
     Starting,
-    /// The TF2 running now is the one Idle mode started.
+    /// The TF2 running now got text mode and the server to join.
     Running,
+    /// TF2 runs without text mode: an ordinary game.
+    Plain,
+    /// TF2 runs in text mode, but did not get the server to join.
+    NoServer,
+    /// TF2 runs; which options it got can't be read here.
+    Unknown,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Phase {
-    Starting(Instant),
-    Running,
+    /// Since when, and the server it is for.
+    Starting(Instant, String),
+    /// It runs, and what [`check`] found.
+    Open(Got),
+}
+
+/// Which of Idle mode's options the TF2 that runs really got.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Got {
+    All,
+    NoTextMode,
+    NoServer,
+    Unknown,
+}
+
+/// What Windows says about the TF2 that runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Look {
+    /// Steam says it runs, but its process isn't there yet.
+    NotYet,
+    /// Its options can't be read (another system, or no access).
+    Unknown,
+    /// The command line it was started with.
+    Line(String),
+}
+
+/// What a TF2 started with `line` got of text mode and `address`.
+fn check(line: &str, address: &str) -> Got {
+    let words: Vec<&str> = line.split_whitespace().map(|word| word.trim_matches('"')).collect();
+    if !words.iter().any(|word| word.eq_ignore_ascii_case("-textmode")) {
+        Got::NoTextMode
+    } else if words.windows(2).any(|pair| pair[0].eq_ignore_ascii_case("+connect") && pair[1] == address) {
+        Got::All
+    } else {
+        Got::NoServer
+    }
+}
+
+/// One line in the launcher's log for how a start went.
+fn note(got: Got, address: &str) {
+    match got {
+        Got::All => log::info!("idle mode: TF2 runs in text mode and got +connect {address}"),
+        Got::NoTextMode => log::warn!("idle mode: TF2 runs, but Steam started it without -textmode"),
+        Got::NoServer => log::warn!("idle mode: TF2 runs in text mode, but did not get +connect {address}"),
+        Got::Unknown => log::warn!("idle mode: TF2 runs, but its options can't be read here"),
+    }
 }
 
 static PHASE: Mutex<Option<Phase>> = Mutex::new(None);
 
-/// The next phase after a look at whether TF2 runs.
-fn next(phase: Option<Phase>, running: bool, now: Instant) -> Option<Phase> {
-    match (phase, running) {
-        (Some(_), true) => Some(Phase::Running),
-        (Some(Phase::Starting(at)), false) if now.duration_since(at) < START_WINDOW => phase,
+/// The next phase after a look at whether TF2 runs. `look` is only asked
+/// when a start turns into a running TF2.
+fn next(phase: Option<Phase>, running: bool, now: Instant, look: impl FnOnce() -> Look) -> Option<Phase> {
+    match (phase?, running) {
+        (Phase::Starting(at, address), true) => {
+            let got = match look() {
+                Look::NotYet => return Some(Phase::Starting(at, address)),
+                Look::Unknown => Got::Unknown,
+                Look::Line(line) => check(&line, &address),
+            };
+            note(got, &address);
+            Some(Phase::Open(got))
+        }
+        (phase, true) => Some(phase),
+        (Phase::Starting(at, address), false) if now.duration_since(at) < START_WINDOW => {
+            Some(Phase::Starting(at, address))
+        }
         _ => None,
     }
 }
 
-fn shown(phase: Option<Phase>) -> Option<IdlePhase> {
+fn shown(phase: Option<&Phase>) -> Option<IdlePhase> {
     phase.map(|phase| match phase {
-        Phase::Starting(_) => IdlePhase::Starting,
-        Phase::Running => IdlePhase::Running,
+        Phase::Starting(..) => IdlePhase::Starting,
+        Phase::Open(Got::All) => IdlePhase::Running,
+        Phase::Open(Got::NoTextMode) => IdlePhase::Plain,
+        Phase::Open(Got::NoServer) => IdlePhase::NoServer,
+        Phase::Open(Got::Unknown) => IdlePhase::Unknown,
     })
 }
 
@@ -82,14 +152,31 @@ fn with_phase<T>(f: impl FnOnce(&mut Option<Phase>) -> T) -> T {
 /// What Idle mode is doing, given whether TF2 runs now (`play::tf2_state`).
 pub fn observe(running: bool) -> Option<IdlePhase> {
     with_phase(|phase| {
-        *phase = next(*phase, running, Instant::now());
-        shown(*phase)
+        *phase = next(phase.take(), running, Instant::now(), look);
+        shown(phase.as_ref())
     })
 }
 
-/// Whether the TF2 running now is the one Idle mode started.
+#[cfg(target_os = "windows")]
+fn look() -> Look {
+    win::look()
+}
+
+#[cfg(not(target_os = "windows"))]
+fn look() -> Look {
+    Look::Unknown
+}
+
+/// Whether Idle mode asked for the TF2 that starts or runs now: the launcher
+/// stays open beside it (`unload`).
+pub fn is_on() -> bool {
+    with_phase(|phase| phase.is_some())
+}
+
+/// Whether the TF2 running now is, or may be, a text-mode one, which can
+/// have no window to close.
 pub fn is_running() -> bool {
-    with_phase(|phase| *phase == Some(Phase::Running))
+    with_phase(|phase| matches!(phase, Some(Phase::Open(got)) if *got != Got::NoTextMode))
 }
 
 /// PLAY started TF2 as usual: it is not an idle client.
@@ -109,7 +196,8 @@ pub async fn start_idle(app: AppHandle, state: State<'_, AppState>, server_id: S
         .iter()
         .find(|server| server.server_id == server_id && can_idle_on(server))
         .ok_or_else(|| AppError::invalid("That server is offline or locked now. Pick another one."))?;
-    let url = launcher::launch_url(&idle_options(server.connect_target())?)?;
+    let address = server.connect_target().to_owned();
+    let ask = launcher::start(&idle_options(&address)?)?;
     {
         let mut settings = state.settings.write().await;
         if settings.idle_server.as_deref() != Some(server_id.as_str()) {
@@ -117,9 +205,9 @@ pub async fn start_idle(app: AppHandle, state: State<'_, AppState>, server_id: S
             settings.save(&state.settings_path).await?;
         }
     }
-    with_phase(|phase| *phase = Some(Phase::Starting(Instant::now())));
-    log::info!("idle mode: starting TF2 in text mode for {}", server.connect_target());
-    let opened = launcher::open(&app, &state, url).await;
+    log::info!("idle mode: starting TF2 in text mode for {address}");
+    with_phase(|phase| *phase = Some(Phase::Starting(Instant::now(), address)));
+    let opened = launcher::open(&app, &state, ask).await;
     if opened.is_err() {
         forget();
     }
@@ -197,20 +285,22 @@ pub fn stop() -> AppResult<()> {
 
 #[cfg(target_os = "windows")]
 mod win {
+    use windows_sys::Wdk::System::Threading::NtQueryInformationProcess;
     use windows_sys::Win32::Foundation::{
-        CloseHandle, GetLastError, ERROR_ACCESS_DENIED, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM,
+        CloseHandle, GetLastError, ERROR_ACCESS_DENIED, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM, UNICODE_STRING,
     };
     use windows_sys::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
     };
     use windows_sys::Win32::System::Threading::{
-        OpenProcess, TerminateProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+        OpenProcess, TerminateProcess, WaitForSingleObject, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
+        PROCESS_TERMINATE,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         EnumWindows, GetWindowThreadProcessId, PostMessageW, WM_CLOSE,
     };
 
-    use super::{is_tf2_exe, AppError, AppResult, Game};
+    use super::{is_tf2_exe, AppError, AppResult, Game, Look};
 
     /// `WaitForSingleObject`: the process has exited.
     const WAIT_OBJECT_0: u32 = 0;
@@ -260,6 +350,68 @@ mod win {
             more = unsafe { Process32NextW(snapshot.0, &mut entry) } != 0;
         }
         ids
+    }
+
+    /// `ProcessCommandLineInformation`: a `UNICODE_STRING` and its text.
+    const COMMAND_LINE: i32 = 60;
+    /// The longest command line Windows allows, with its header.
+    const LINE_BYTES: usize = 65_536 + 64;
+
+    /// The options TF2 was started with, as Windows keeps them for every
+    /// process (what Task Manager shows under "Command line"). It asks for the
+    /// least access there is, which can't read the game's memory.
+    pub fn look() -> Look {
+        let ids = tf2_ids();
+        if ids.is_empty() {
+            return Look::NotYet;
+        }
+        ids.into_iter().find_map(command_line).map_or(Look::Unknown, Look::Line)
+    }
+
+    fn command_line(id: u32) -> Option<String> {
+        // SAFETY: no pointers; a null handle is checked below.
+        let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, id) };
+        if handle.is_null() {
+            return None;
+        }
+        let handle = Owned(handle);
+        // u64s, so that the header at the start is aligned.
+        let mut answer = vec![0u64; LINE_BYTES.div_ceil(8)];
+        let mut used = 0u32;
+        // SAFETY: `answer` is ours, its size in bytes is passed along, and
+        // both pointers outlive the call.
+        let status = unsafe {
+            NtQueryInformationProcess(
+                handle.0,
+                COMMAND_LINE,
+                answer.as_mut_ptr().cast(),
+                (answer.len() * 8) as u32,
+                &mut used,
+            )
+        };
+        if status < 0 {
+            return None;
+        }
+        // SAFETY: on success the buffer starts with a UNICODE_STRING whose
+        // text lies in the same buffer, `Length` bytes long; `answer` lives
+        // until the text is copied.
+        let text = unsafe {
+            let header = &*answer.as_ptr().cast::<UNICODE_STRING>();
+            if header.Buffer.is_null() {
+                return None;
+            }
+            std::slice::from_raw_parts(header.Buffer, usize::from(header.Length) / 2)
+        };
+        Some(String::from_utf16_lossy(text))
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn windows_tells_a_process_its_own_command_line() {
+        let line = command_line(std::process::id()).expect("our own command line");
+        let program = std::env::current_exe().expect("exe");
+        let name = program.file_stem().expect("name").to_string_lossy().into_owned();
+        assert!(line.contains(&name), "{line}");
     }
 
     /// The top-level windows of one process, gathered by [`each_window`].

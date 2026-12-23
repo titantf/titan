@@ -3,15 +3,8 @@
 import { cardLinkOf } from "@hype/contracts/link-cards";
 import type { PostOptionsResponse } from "@hype/contracts/social";
 import { Button } from "@hype/ui/components/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogHeader,
-	DialogTitle,
-} from "@hype/ui/components/dialog";
 import { useMutation } from "@tanstack/react-query";
-import { type RefObject, useEffect, useRef, useState } from "react";
-import { ConfirmDialog } from "@/components/core/confirm-button";
+import { useState } from "react";
 import { api, outcomeUncertain } from "@/lib/api-client";
 import { editedContent, splitPictures } from "@/lib/picture-attachments";
 import { toast } from "@/lib/toast";
@@ -22,16 +15,11 @@ import {
 	SEND_LOOK,
 	usePostDraft,
 } from "./composer-card";
+import { EditDialog, type EditDialogForm, useEditGuard } from "./edit-dialog";
 import { errorToast } from "./feedback";
 import { linkCardEdit, useApplyEdit, withPostOptions } from "./post-edits";
 import type { AudienceChoice, ReplySettings } from "./post-options-model";
 import type { FeedPost } from "./types";
-
-/** Whether the dialog may close: not while it saves, and not without asking. */
-interface Guard {
-	busy: boolean;
-	dirty: boolean;
-}
 
 const READERS = [
 	{ label: "Guild members", value: "guild" },
@@ -84,15 +72,13 @@ function EditForm({
 	onCancel,
 	onEdited,
 	onSaved,
-	post,
-}: {
-	guard: RefObject<Guard>;
-	onCancel: () => void;
+	post: shown,
+}: EditDialogForm & {
 	onEdited?: (post: FeedPost) => void;
-	onSaved: () => void;
-	/** As it was when the dialog opened. */
 	post: FeedPost;
 }) {
+	// As it was when the dialog opened.
+	const [post] = useState(shown);
 	const [start] = useState(() => {
 		const { text, urls } = splitPictures(post.message);
 		// A link without its card: the author had removed it.
@@ -151,9 +137,7 @@ function EditForm({
 	});
 
 	const busy = save.isPending;
-	useEffect(() => {
-		guard.current = { busy, dirty };
-	}, [busy, dirty, guard]);
+	useEditGuard(guard, { busy, dirty });
 
 	return (
 		<ComposerCard
@@ -209,52 +193,14 @@ export function EditPostDialog({
 	open: boolean;
 	post: FeedPost;
 }) {
-	const guard = useRef<Guard>({ busy: false, dirty: false });
-	const [asking, setAsking] = useState(false);
-	// Each time it opens it starts from the post as it is then.
-	const [round, setRound] = useState({ number: 0, open, post });
-	if (round.open !== open) {
-		setRound(
-			open ? { number: round.number + 1, open, post } : { ...round, open }
-		);
-	}
-	const close = () => {
-		if (guard.current.busy) {
-			return;
-		}
-		if (guard.current.dirty) {
-			setAsking(true);
-		} else {
-			onOpenChange(false);
-		}
-	};
 	return (
-		<Dialog
-			onOpenChange={(next) => (next ? onOpenChange(true) : close())}
+		<EditDialog
+			kept="The post"
+			onOpenChange={onOpenChange}
 			open={open}
+			title="Edit post"
 		>
-			<DialogContent className="sm:max-w-[560px]">
-				<DialogHeader>
-					<DialogTitle>Edit post</DialogTitle>
-				</DialogHeader>
-				<EditForm
-					guard={guard}
-					key={round.number}
-					onCancel={close}
-					onEdited={onEdited}
-					onSaved={() => onOpenChange(false)}
-					post={round.post}
-				/>
-				<ConfirmDialog
-					confirmLabel="Discard"
-					description="The post stays as it was before you opened it."
-					destructive
-					onConfirm={() => onOpenChange(false)}
-					onOpenChange={setAsking}
-					open={asking}
-					title="Discard your changes?"
-				/>
-			</DialogContent>
-		</Dialog>
+			{(form) => <EditForm {...form} onEdited={onEdited} post={post} />}
+		</EditDialog>
 	);
 }

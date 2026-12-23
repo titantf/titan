@@ -58,6 +58,7 @@ char g_sTips[][] =
 	"Stay on one server to supercharge your XP: +125% after 30 minutes, up to +800% after 6 hours.",
 	"{{MA}}Playing Machine Attacks? Titan Launcher installs its maps ahead of time. Type `/launcher` to get it.",
 	"{{NORM}}{{cmd:sm_spot}}Can't find the last robots? Type `/spot` during a wave to mark the nearest ones for 8 seconds. Only you see it.",
+	"{{MA}}{{map:mvm_ma_ep1_}}{{cmd:sm_hint}}Lost? Type `/hint` to see what to do next and where. Help also comes on its own when the team is stuck: `/hint off` stops that.",
 	"Type `/boosts` to see every XP boost you have right now.",
 	"{{cmd:sm_marry}}Type `/marry` to propose to a player. See your couple and its score with `/couple`, and the top couples with `/couples`.",
 	"{{MVM}}{{cmd:sm_autoupgrade}}Auto-upgrade spends your MvM cash on your class's upgrades for you. Type `/autoupgrade` to turn it on or off.",

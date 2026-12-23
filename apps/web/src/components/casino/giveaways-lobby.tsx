@@ -25,7 +25,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits, Num } from "@/components/core/num";
+import { NewHere, useNewIds } from "@/components/site/section-visit";
 import { useMe } from "@/hooks/use-me";
+import { newFirst } from "@/hooks/use-news";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { GIVEAWAYS_ACTIVE_KEY, GIVEAWAYS_KEY } from "@/lib/live/query-keys";
@@ -58,6 +60,7 @@ function GiveawayTable({
 	ended?: boolean;
 }) {
 	const router = useRouter();
+	const newIds = useNewIds();
 	return (
 		<Table>
 			<TableHeader>
@@ -73,7 +76,7 @@ function GiveawayTable({
 				</TableRow>
 			</TableHeader>
 			<TableBody>
-				{rows.map((g) => (
+				{newFirst(rows, (g) => newIds.has(g.id)).map((g) => (
 					<TableRow
 						className="cursor-pointer"
 						key={g.id}
@@ -85,6 +88,7 @@ function GiveawayTable({
 						<TableCell className="max-w-64 truncate">
 							<span className="text-muted-foreground">#{g.number}</span>{" "}
 							{g.title}
+							<NewHere className="ml-1.5" id={g.id} />
 						</TableCell>
 						<TableCell>
 							<ItemStrip items={g.items} max={6} />

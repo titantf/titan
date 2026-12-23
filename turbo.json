@@ -32,6 +32,10 @@
     }
   },
   "globalEnv": [
+    "ADS_ADSENSE_CLIENT",
+    "ADS_ADSENSE_UNIT",
+    "ADS_NITRO_SITE_ID",
+    "ADS_TXT",
     "ASSETS_DIR",
     "ASSET_ORIGIN",
     "BETTER_AUTH_SECRET",

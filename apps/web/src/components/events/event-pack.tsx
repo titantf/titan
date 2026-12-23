@@ -55,6 +55,28 @@ function StateLine({
 	);
 }
 
+/** What the reward of the pack is for: an offer only while it can be earned. */
+function FinishLine({
+	pack,
+	times,
+}: {
+	pack: EventChallenge;
+	times: CampaignTimes;
+}) {
+	const over = campaignState(pack, times, useNow(30_000)).kind === "over";
+	return (
+		<p
+			className="flex items-center gap-1.5 font-medium text-sm"
+			suppressHydrationWarning
+		>
+			<GiftIcon className="size-4 text-amber-700 dark:text-amber-300" />
+			{over
+				? `Was the reward for ${needed(pack)}`
+				: `Finish ${needed(pack)} to earn`}
+		</p>
+	);
+}
+
 /** How far the viewer is; only for who has the campaign. */
 function TaskProgress({ task }: { task: Task }) {
 	if (task.done) {
@@ -146,10 +168,7 @@ export function EventPack({
 				{pack.campaign ? <StateLine pack={pack} times={times} /> : null}
 				{pack.rewards.length > 0 ? (
 					<div className="space-y-2 bg-amber-500/10 px-4 py-3">
-						<p className="flex items-center gap-1.5 font-medium text-sm">
-							<GiftIcon className="size-4 text-amber-700 dark:text-amber-300" />
-							Finish {needed(pack)} to earn
-						</p>
+						<FinishLine pack={pack} times={times} />
 						<RewardList rewards={pack.rewards} />
 						<LeftLine rewards={pack.rewardsLeft} />
 					</div>

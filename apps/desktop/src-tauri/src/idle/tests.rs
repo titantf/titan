@@ -31,12 +31,26 @@ fn nothing_else_rides_along_with_the_address() {
 }
 
 #[test]
-fn goes_through_the_steam_link_percent_encoded() {
-    let url = launcher::launch_url(&idle_options("203.0.113.10:27015").expect("ok")).expect("url");
+fn goes_through_steams_applaunch() {
+    let ask = launcher::start(&idle_options("203.0.113.10:27015").expect("ok")).expect("start");
     assert_eq!(
-        url,
-        "steam://rungameid/440//-textmode%20-novid%20-nosound%20-nojoy%20-nostartupsound%20-nobrowser%20%2Bconnect%20203.0.113.10%3A27015"
+        ask.steam_args().join(" "),
+        "-applaunch 440 -textmode -novid -nosound -nojoy -nostartupsound -nobrowser +connect 203.0.113.10:27015"
     );
+}
+
+#[test]
+fn says_which_option_is_missing() {
+    const AT: &str = "203.0.113.10:27015";
+    let line = |options: &str| format!(r#""C:\Steam\steamapps\common\Team Fortress 2\tf_win64.exe" -steam {options}"#);
+    assert_eq!(check(&line(&format!("-windowed -w 1280 -console -textmode -novid +connect {AT}")), AT), Got::All);
+    assert_eq!(check(&line(&format!("-TextMode +connect \"{AT}\" -console")), AT), Got::All);
+    for options in ["-textmode", "-textmode +connect", "-textmode +connect 203.0.113.11:27015"] {
+        assert_eq!(check(&line(options), AT), Got::NoServer, "{options}");
+    }
+    for options in ["", "-windowed -console", "-textmodex", "+connect 203.0.113.10:27015"] {
+        assert_eq!(check(&line(options), AT), Got::NoTextMode, "{options}");
+    }
 }
 
 fn server(live: bool, locked: Option<bool>) -> Server {
@@ -59,17 +73,35 @@ fn every_live_unlocked_server_can_be_picked() {
 #[test]
 fn the_idle_client_is_known_until_it_closes() {
     let now = Instant::now();
-    let start = Some(Phase::Starting(now));
-    // Waiting for Steam, then running, then closed.
-    assert_eq!(next(start, false, now + Duration::from_secs(5)), start);
-    assert_eq!(next(start, true, now), Some(Phase::Running));
-    assert_eq!(next(Some(Phase::Running), true, now), Some(Phase::Running));
-    assert_eq!(next(Some(Phase::Running), false, now), None);
+    let start = Some(Phase::Starting(now, "203.0.113.10:27015".into()));
+    let idle = || Look::Line("tf_win64.exe -textmode +connect 203.0.113.10:27015".into());
+    let lost = || Look::Line("tf_win64.exe -textmode".into());
+    let plain = || Look::Line("tf_win64.exe -windowed -console".into());
+    let never = || panic!("looked at without a start");
+    // Waiting for Steam, then for the process, then running, then closed.
+    assert_eq!(next(start.clone(), false, now + Duration::from_secs(5), never), start);
+    assert_eq!(next(start.clone(), true, now, || Look::NotYet), start);
+    assert_eq!(next(start.clone(), true, now, idle), Some(Phase::Open(Got::All)));
+    // An option missing, or nothing to read: said so, never "running".
+    assert_eq!(next(start.clone(), true, now, plain), Some(Phase::Open(Got::NoTextMode)));
+    assert_eq!(next(start.clone(), true, now, lost), Some(Phase::Open(Got::NoServer)));
+    assert_eq!(next(start.clone(), true, now, || Look::Unknown), Some(Phase::Open(Got::Unknown)));
+    // Each stays so, without another look, until TF2 closes.
+    for (got, name) in [
+        (Got::All, "running"),
+        (Got::NoTextMode, "plain"),
+        (Got::NoServer, "noServer"),
+        (Got::Unknown, "unknown"),
+    ] {
+        let open = Some(Phase::Open(got));
+        assert_eq!(next(open.clone(), true, now, never), open);
+        assert_eq!(next(open.clone(), false, now, never), None);
+        assert_eq!(serde_json::to_value(shown(open.as_ref())).expect("json"), name);
+    }
     // A start that never ran is forgotten; a TF2 nobody started here is not idle.
-    assert_eq!(next(start, false, now + START_WINDOW), None);
-    assert_eq!(next(None, true, now), None);
-    assert_eq!(shown(start), Some(IdlePhase::Starting));
-    assert_eq!(serde_json::to_value(IdlePhase::Running).expect("json"), "running");
+    assert_eq!(next(start.clone(), false, now + START_WINDOW, never), None);
+    assert_eq!(next(None, true, now, never), None);
+    assert_eq!(shown(start.as_ref()), Some(IdlePhase::Starting));
 }
 
 #[test]

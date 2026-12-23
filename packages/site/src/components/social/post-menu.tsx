@@ -54,6 +54,30 @@ interface MenuState {
 	subscribed: boolean;
 }
 
+/** What the question before a delete says: whose post goes, and from where. */
+function deleteWords(post: FeedPost, viewerId: string | undefined) {
+	const other = Boolean(post.author) && viewerId !== post.author?.id;
+	const name = post.author?.name ?? "this player";
+	if (other && post.guestbook && !post.canModerate) {
+		return {
+			description: `${name}'s post will be removed from your guestbook for everyone.`,
+			title: "Delete this post?",
+		};
+	}
+	if (other && post.canModerate) {
+		return {
+			description: `Hides ${name}'s post from the feed. Everyone sees "deleted by an administrator" in its place. To give a reason or warn the author, use Moderation in the admin panel.`,
+			title: "Remove this post?",
+		};
+	}
+	return {
+		description: post.guestbook
+			? "Your post will be permanently wiped from the guestbook."
+			: "Your post will be permanently wiped from the feed.",
+		title: "Delete post?",
+	};
+}
+
 const when = (ok: boolean, ...actions: MenuAction[]) => (ok ? actions : []);
 
 /** The menu's rows, in order; `news` are a news post's own. */
@@ -135,12 +159,14 @@ export function PostMenu({
 	onDeleted,
 	onEdited,
 	onPinned,
+	onReported,
 }: {
 	post: FeedPost;
 	onDeleted?: (id: string) => void;
 	/** The post in its new version, after an edit or new options. */
 	onEdited?: (post: FeedPost) => void;
 	onPinned?: (pinned: boolean) => void;
+	onReported?: () => void;
 }) {
 	const [confirm, setConfirm] = useState(false);
 	const [reporting, setReporting] = useState(false);
@@ -156,6 +182,7 @@ export function PostMenu({
 		post.canModerate &&
 		Boolean(post.author) &&
 		me.data?.user.id !== post.author?.id;
+	const words = deleteWords(post, me.data?.user.id);
 	const remove = useMutation({
 		mutationFn: () => api.delete(`/api/social/posts/${post.id}`),
 		onError: (error) => errorToast(error),
@@ -221,17 +248,13 @@ export function PostMenu({
 			/>
 			<ConfirmDialog
 				confirmLabel={asStaff ? "Remove" : "Delete"}
-				description={
-					asStaff
-						? `Hides ${post.author?.name ?? "this player"}'s post from the feed. Everyone sees "deleted by an administrator" in its place. To give a reason or warn the author, use Moderation in the admin panel.`
-						: "Your post will be permanently wiped from the feed."
-				}
+				description={words.description}
 				destructive
 				hold
 				onConfirm={() => remove.mutate()}
 				onOpenChange={setConfirm}
 				open={confirm}
-				title={asStaff ? "Remove this post?" : "Delete post?"}
+				title={words.title}
 			/>
 			{options === null ? null : (
 				<PostOptionsDialog
@@ -261,9 +284,10 @@ export function PostMenu({
 			) : null}
 			<ReportContentDialog
 				onOpenChange={setReporting}
+				onReported={onReported}
 				open={reporting}
 				targetId={post.id}
-				type="post"
+				type={post.guestbook ? "profile_comment" : "post"}
 			/>
 		</>
 	);

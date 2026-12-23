@@ -56,7 +56,7 @@ const NEEDS_STEAM: readonly string[] = [
 const OLD_LINE = "Sign in with Steam for full access";
 const LINE = "This needs your normal Steam sign-in.";
 const BROKEN = /couldn.t load|could not load|something went wrong/i;
-const GIFT_BUTTON = /^(OK|Next)$/i;
+const GIFT_BUTTON = /^(Done|Next)$/i;
 const STEAM = "https://steamcommunity.com/openid/";
 
 const SIGN_IN = `
@@ -275,8 +275,8 @@ test("Titan+ shows the subscriber's own status", async () => {
 
 test("an everyday action works in game", async () => {
 	const res = await context.request.get("/api/servers");
-	const { servers } = (await res.json()) as { servers: { id: string }[] };
-	const path = `/api/servers/${servers[0]?.id}/favorite`;
+	const { servers } = (await res.json()) as { servers: { serverId: string }[] };
+	const path = `/api/servers/${servers[0]?.serverId}/favorite`;
 	expect(await send("PUT", path, { favorited: true })).toEqual({
 		code: "",
 		status: 200,

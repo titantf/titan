@@ -27,7 +27,7 @@ import { openSitePage } from "../lib/site-pages";
 import type { Account } from "../lib/types";
 import { useNavPlaces } from "../lib/use-nav-places";
 import { BalanceTiles } from "./balance-tiles";
-import { AuthorAvatar } from "./chat-author";
+import { AuthorAvatar, authorOf } from "./chat-author";
 import { LevelChip } from "./level-chip";
 import { ThemeMenuPill, ThemePill } from "./theme-choice";
 
@@ -53,11 +53,6 @@ interface MenuPage {
 	label: string;
 	open: () => void;
 }
-
-const authorOf = (me: Account) => ({
-	avatar: me.user.image ?? "",
-	name: me.user.name,
-});
 
 /** Your role's symbol beside your name, its name in the tooltip (#1502). */
 function MyMark({ me }: { me: Account }) {

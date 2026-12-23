@@ -19,5 +19,8 @@
 // At the start of a mission with it off.
 #define AUTO_TEXT_START_OFF "Auto-upgrade is off. It can spend your MvM cash on your class's upgrades for you: type " ... AUTO_TEXT_SWITCH ... " to turn it on."
 
+// A Machine Attacks map has the station on another class's list; %s is that class (#1596).
+#define AUTO_TEXT_HELD "Auto-upgrade: the station has the %s upgrades now. Your cash waits for your own class's list or one for everyone."
+
 // !upgradeorder while it is off.
 #define AUTO_TEXT_ORDER_WAITS "Auto-upgrade is off, so this order waits. Type " ... AUTO_TEXT_SWITCH ... " to turn it on."

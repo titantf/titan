@@ -7,10 +7,12 @@ import type { FlairContext } from "@/components/flair/flair-model";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { AvatarFire } from "@/components/streaks/avatar-fire";
 import { avatarFor } from "@/lib/avatar";
+import { ReadFlairAvatar } from "./read-flair-avatar";
 
 /** What a picture needs to know about its player. */
 export interface PicturePlayer {
 	avatar?: string | null;
+	/** Null: nothing worn. Left out: read by `steamId` (read-flair-avatar.tsx). */
 	flair?: FlairLoadout | null;
 	name: string;
 	/** Without it (a guest, a removed account) there is no fire. */
@@ -44,17 +46,21 @@ export function PlayerPicture({
 	fallback?: ReactNode;
 	player: PicturePlayer;
 }) {
-	return (
-		<PlayerAvatar
-			context={context}
-			flair={player.flair}
-			steamId={player.steamId}
-		>
-			<Avatar className={className} size={size} {...props}>
-				<AvatarImage alt="" src={avatarFor(player.avatar, size, className)} />
-				{fallback ?? <ClassAvatarFallback seed={player.name} />}
-				<AvatarFire steamId={player.steamId} />
-			</Avatar>
+	const { flair, steamId } = player;
+	const picture = (
+		<Avatar className={className} size={size} {...props}>
+			<AvatarImage alt="" src={avatarFor(player.avatar, size, className)} />
+			{fallback ?? <ClassAvatarFallback seed={player.name} />}
+			<AvatarFire steamId={steamId} />
+		</Avatar>
+	);
+	return flair === undefined && steamId ? (
+		<ReadFlairAvatar context={context} steamId={steamId}>
+			{picture}
+		</ReadFlairAvatar>
+	) : (
+		<PlayerAvatar context={context} flair={flair} steamId={steamId}>
+			{picture}
 		</PlayerAvatar>
 	);
 }

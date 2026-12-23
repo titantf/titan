@@ -6,6 +6,8 @@
 //                                              grouped backpack page (private visibility)
 //   GET /players/:id/inventory/:inventoryId    one owned row + item definition (private)
 //   GET /items/:itemRef                        public item definition (`/preview <id>`)
+//   GET /players/:id/weapons                   the custom weapons of the active preset
+//                                              (#1349), each with its wear (private)
 //   POST /paint                                {steamId, itemId, canId, spec?}: paint a
 //                                              name tag or title with a Paint Can (#1357)
 //
@@ -13,6 +15,10 @@
 // session on the calling server (or one that ended < 10 min ago). So does the
 // paint, which also needs the `value` capability (it uses up a can).
 import { paintLine } from "@hype/contracts/item-paint";
+import {
+	type GameWeapons,
+	gameWeaponsSchema,
+} from "@hype/contracts/weapon-loadout";
 import {
 	InventoryItemRef,
 	InventoryQuery,
@@ -34,6 +40,7 @@ import {
 	itemDefinition,
 	playerOf,
 } from "../../../services/game/items/reads";
+import { gameWeapons } from "../../../services/inventory/loadout-weapons";
 import { applyPaint } from "../../../services/inventory/paint";
 import { refreshGameTitles } from "../../../services/titles/game-tag";
 import { type GameEnv, perServerLimit, requireCapability } from "../auth";
@@ -86,6 +93,26 @@ export const itemsGameRoutes = new Hono<GameEnv>()
 				throw notFound();
 			}
 			return c.json(detail);
+		}
+	)
+	.get(
+		"/players/:steamId64/weapons",
+		describe({
+			description:
+				"The kept MvM weapons picked in the player's active loadout preset, at most one per class slot; a slot that is not listed uses the player's own TF2 weapon. `durability` and `maxDurability` are 0 for a weapon that never wears (a Legend's). `scale` is the size to draw it at. Read it again when the `loadout` section changes. The player must be on the calling server.",
+			response: gameWeaponsSchema,
+			summary: "Custom weapons of the active loadout preset",
+			tags: ["game"],
+		}),
+		perServerLimit("game.weapons", 600),
+		validate("param", z.object({ steamId64: SteamId64 })),
+		async (c) => {
+			const player = await privatePlayer(c, c.req.valid("param").steamId64);
+			const body: GameWeapons = {
+				preset: player.preset,
+				weapons: await gameWeapons(player.userId, player.preset),
+			};
+			return c.json(body);
 		}
 	)
 	.get(

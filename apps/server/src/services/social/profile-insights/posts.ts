@@ -11,6 +11,7 @@ import {
 	PostInsightModel,
 	PostModel,
 	ReplyModel,
+	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
 	WITH_REPLIES,
 } from "@hype/db";
@@ -28,7 +29,9 @@ const PAGE = 20;
 /** Characters of a post in the list (two lines). */
 const TEXT_LENGTH = 140;
 const FIELDS =
-	"authorId commentCount createdAt legacyCommentId legacyId legacyTextFixedAt likeCount message postId";
+	"authorId commentCount createdAt legacyCommentId legacyId legacyTextFixedAt legacyWallId likeCount message postId";
+/** A player's own posts, wherever they wrote them. */
+const WITH_ALL = { ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK };
 
 interface OwnPost extends LegacyTextDoc {
 	_id: ObjectIdT;
@@ -140,7 +143,7 @@ export async function insightPosts(
 		const posts = await PostModel.find(
 			{ ...own, _id: new ObjectId(query.id) },
 			FIELDS,
-			{ ...WITH_GUILD_ONLY, ...WITH_REPLIES }
+			{ ...WITH_ALL, ...WITH_REPLIES }
 		).lean<OwnPost[]>();
 		return { items: await withNumbers(authorId, posts), nextPage: null };
 	}
@@ -155,17 +158,17 @@ export async function insightPosts(
 	let rows: OwnPost[];
 	if (query.sort === "views") {
 		const all = await model
-			.find(filter, "_id createdAt", WITH_GUILD_ONLY)
+			.find(filter, "_id createdAt", WITH_ALL)
 			.lean<{ _id: ObjectIdT; createdAt: Date }[]>();
 		const ids = await mostViewed(authorId, all, skip);
 		const found = await model
-			.find({ _id: { $in: ids } }, FIELDS, WITH_GUILD_ONLY)
+			.find({ _id: { $in: ids } }, FIELDS, WITH_ALL)
 			.lean<OwnPost[]>();
 		const byId = new Map(found.map((post) => [String(post._id), post]));
 		rows = ids.flatMap((id) => byId.get(String(id)) ?? []);
 	} else {
 		rows = await model
-			.find(filter, FIELDS, WITH_GUILD_ONLY)
+			.find(filter, FIELDS, WITH_ALL)
 			.sort({ createdAt: -1, _id: -1 })
 			.skip(skip)
 			.limit(PAGE + 1)

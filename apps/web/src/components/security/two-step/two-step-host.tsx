@@ -14,6 +14,7 @@ import {
 import { useState, useSyncExternalStore } from "react";
 
 import { useInvalidateMe } from "@/hooks/use-me";
+import { useHoldWindows } from "@/lib/hold-windows";
 import {
 	type ConfirmRequest,
 	currentConfirm,
@@ -43,6 +44,7 @@ export function TwoStepHost() {
 		currentConfirm,
 		nothing
 	);
+	useHoldWindows(request !== null);
 	// The last question stays drawn while the dialog closes.
 	const [shown, setShown] = useState<ConfirmRequest | null>(null);
 	if (request && request !== shown) {

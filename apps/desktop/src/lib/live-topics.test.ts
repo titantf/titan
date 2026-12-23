@@ -22,9 +22,21 @@ describe("desktop live topic table", () => {
 		]);
 	});
 
-	test("only servers and me are shown on the desktop", () => {
+	test("a section seen on another device refreshes the counters (#1559)", () => {
+		for (const topic of ["contracts", "news", "trades"] as const) {
+			expect(liveTopics[topic]?.targets(undefined)).toEqual([keys.news]);
+		}
+	});
+
+	test("only servers, me and the counters are shown on the desktop", () => {
 		const shown = LIVE_TOPICS.filter((topic) => liveTopics[topic] !== null);
-		expect(shown).toEqual(["servers", "me"]);
+		expect(shown.toSorted()).toEqual([
+			"contracts",
+			"me",
+			"news",
+			"servers",
+			"trades",
+		]);
 	});
 
 	test("a burst of server hints refreshes the list once per gap", () => {

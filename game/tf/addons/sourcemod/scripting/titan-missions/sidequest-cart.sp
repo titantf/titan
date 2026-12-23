@@ -307,6 +307,7 @@ int SideQuestCart_Tick(bool timeUp, char[] status, int maxlen, char[] why, int w
 	int pusher = SideQuest_RaceHolder(s_iSqCartRed, s_iSqCartBlu);
 	bool contested = s_iSqCartRed > 0 && s_iSqCartBlu > 0;
 	SideQuestPickups_Ring(s_flSqCartPos, SQ_CART_REACH, pusher, contested);
+	SideQuestPoint_TickAt(s_flSqCartPos, pusher, contested); // #1570
 	SideQuestPickups_Ring(s_flSqCartLegRed[s_iSqCartCountRed - 1], SQ_ZONE_RADIUS * 0.6, SQ_TEAM_RED, false);
 	SideQuestPickups_Ring(s_flSqCartLegBlu[s_iSqCartCountBlu - 1], SQ_ZONE_RADIUS * 0.6, SQ_TEAM_BLU, false);
 	SideQuestRace_Status(s_iSqCartRed, s_iSqCartBlu, "", status, maxlen);
@@ -320,6 +321,12 @@ int SideQuestCart_Tick(bool timeUp, char[] status, int maxlen, char[] why, int w
 		return 0;
 	}
 	return SideQuestRace_Decide(SideQuest_RaceWinner(g_flSqRaceScore[SQ_TEAM_RED], g_flSqRaceScore[SQ_TEAM_BLU]), why, whyLen);
+}
+
+/** Where the cart is: at a team's goal when it won there (sidequest-point-sound.sp). */
+void SideQuestCart_Where(float at[3])
+{
+	SideQuestDuel_Copy(at, s_flSqCartPos);
 }
 
 /** The cart (followed) and both goals, refreshed every 2 s. */

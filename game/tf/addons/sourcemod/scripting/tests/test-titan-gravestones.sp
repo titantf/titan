@@ -1,5 +1,5 @@
 // Tests of the gravestones' pure parts (titan-hud/gravestones-pure.sp, #255):
-// one stone per player, the server cap, and aiming at a stone.
+// one stone per player, the server cap, and whose message a player reads.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -22,7 +22,7 @@ public void OnPluginStart()
 {
 	Tests_Begin("titan-gravestones");
 	Tests_Run("Grave_PickSlot", Test_PickSlot);
-	Tests_Run("Grave_LookDistance", Test_LookDistance);
+	Tests_Run("Grave_PickNear", Test_PickNear);
 	Tests_End();
 }
 
@@ -46,19 +46,29 @@ void Test_PickSlot()
 	AssertEq("a freed stone is used first", Grave_PickSlot(owners, until, TITAN_FX_GRAVESTONE_CAP, 200), 7);
 }
 
-void Test_LookDistance()
+/** The pick of a player at the origin among five stones, with the plugin's own numbers. */
+static int Pick(const float spots[][3], int sight, int shown)
 {
-	float eye[3], at[3];
-	float dir[3] = { 1.0, 0.0, 0.0 };
-	at[0] = 300.0;
-	AssertTrue("straight at it", Grave_LookDistance(eye, dir, at, 600.0, 24.0) == 300.0);
-	at[1] = 20.0;
-	AssertTrue("just beside its middle", Grave_LookDistance(eye, dir, at, 600.0, 24.0) == 300.0);
-	at[1] = 30.0;
-	AssertTrue("past it", Grave_LookDistance(eye, dir, at, 600.0, 24.0) == -1.0);
-	at[1] = 0.0;
-	at[0] = 601.0;
-	AssertTrue("too far", Grave_LookDistance(eye, dir, at, 600.0, 24.0) == -1.0);
-	at[0] = -50.0;
-	AssertTrue("behind", Grave_LookDistance(eye, dir, at, 600.0, 24.0) == -1.0);
+	float eye[3];
+	return Grave_PickNear(spots, 5, eye, sight, shown, 700.0, 64.0, 150.0, 3);
+}
+
+void Test_PickNear()
+{
+	float spots[5][3];
+	spots[0][0] = 600.0;
+	spots[1][0] = 100.0;
+	spots[2][1] = 300.0;
+	spots[3][0] = -400.0;
+	spots[4][1] = -720.0;
+	AssertEq("no stone in sight", Pick(spots, 0, 0), 0);
+	AssertEq("one in range, no aiming", Pick(spots, 1 << 0, 0), 1 << 0);
+	AssertEq("beyond the range", Pick(spots, 1 << 4, 0), 0);
+	AssertEq("one that shows stays a little further", Pick(spots, 1 << 4, 1 << 4), 1 << 4);
+	AssertEq("the three nearest", Pick(spots, 31, 0), (1 << 1) | (1 << 2) | (1 << 3));
+	AssertEq("one behind a wall leaves room for the next", Pick(spots, 31 & ~(1 << 2), 0), (1 << 0) | (1 << 1) | (1 << 3));
+	spots[2][0] = 150.0;
+	spots[2][1] = 0.0;
+	AssertEq("of two side by side the nearer", Pick(spots, (1 << 1) | (1 << 2), 0), 1 << 1);
+	AssertEq("the one that shows stays", Pick(spots, (1 << 1) | (1 << 2), 1 << 2), 1 << 2);
 }

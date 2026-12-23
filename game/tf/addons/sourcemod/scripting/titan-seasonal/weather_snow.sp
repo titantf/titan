@@ -18,6 +18,9 @@
 // does not flicker) and with the `snow` setting on; never more than
 // titan_weather_snow_max players at once. Death, disconnect, a map change, the
 // weather going off and unloading the plugin all stop it.
+//
+// Off by default (titantf/titan#900): on 22 Dec three groups of players dropped at once in crowded rounds with
+// this snow on, and none since it went off. The crash file stops in a particle sprite. Not proven as the cause.
 
 #define SNOW_PARTICLE             "env_snow_light_001"
 #define SNOW_STOP_EFFECT          "ParticleEffectStop"
@@ -39,8 +42,8 @@ static int s_iSnowFlip[MAXPLAYERS + 1];     // readings in a row against it; -1 
 
 void Snow_Init()
 {
-	s_cvSnow = CreateConVar("titan_weather_snow", "1",
-		"1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow.",
+	s_cvSnow = CreateConVar("titan_weather_snow", "0",
+		"1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow: full servers dropped players in groups while it was on (titantf/titan#900).",
 		_, true, 0.0, true, 1.0);
 	s_cvSnowMax = CreateConVar("titan_weather_snow_max", "32",
 		"Most players with particle snow at once (one system each, sent to that player only).",
@@ -69,7 +72,7 @@ void Snow_OnMapStart()
 /** titan_weather_snow is on. */
 bool Snow_Allowed()
 {
-	return s_cvSnow == null || s_cvSnow.BoolValue;
+	return s_cvSnow != null && s_cvSnow.BoolValue;
 }
 
 /** Particle snow is on for this map. */

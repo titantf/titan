@@ -1,6 +1,7 @@
 // pets_tf2: the pet entity, its moves, sounds and mood particle. Every entity is kept as a reference
 // (EntIndexToEntRef) and checked before use, so an index that now belongs to another entity is never touched (#123).
-// A ground pet may be a walking NextBot instead of the flying prop (walk.sp, #1378); PetThink hands it over.
+// A ground pet may be a walking NextBot instead of the flying prop (walk.sp, #1378); PetThink hands it over, and
+// the flying one is moved by move.sp and animated by anim.sp (#1606).
 // While the owner is hidden (titan/hidden.inc: cloak, Dead Ringer, invisible, disguised) the pet waits unseen and
 // silent where it was, and shows again after (#1446).
 
@@ -37,6 +38,8 @@ void SpawnPet(int client)
 	g_PetRef[client] = EntIndexToEntRef(pet);
 	g_State[client] = STATE_NONE;
 	PetLook(client, type, pet);
+	if (!g_Walk[client])
+		Move_Start(client, pet);
 
 	bool hidden = Titan_IsHidden(client);
 	if (!hidden)
@@ -71,8 +74,6 @@ void SpawnPet(int client)
 
 	g_PetHidden[client] = false; // the new entities are drawn
 	PetHide(client, pet, hidden);
-	if (!g_Thinking[client])
-		g_Thinking[client] = SDKHookEx(client, SDKHook_PreThink, PetThink);
 	delete g_SoundTimer[client];
 	g_SoundTimer[client] = CreateTimer(10.0, Timer_Sound, GetClientUserId(client));
 }
@@ -108,6 +109,7 @@ int NewPet(int type, const char[] classname, const float pos[3])
 	PrecacheModel(g_Pet[type].model);
 	SetEntityModel(pet, g_Pet[type].model);
 	DispatchKeyValue(pet, "targetname", "tf2_pet");
+	DispatchKeyValue(pet, "solid", "0"); // players and shots pass through it
 	DispatchSpawn(pet);
 	TeleportEntity(pet, pos, NULL_VECTOR, NULL_VECTOR);
 	return pet;
@@ -147,69 +149,25 @@ void ApplyDye(int client, int pet)
 	}
 }
 
-public void PetThink(int client)
+/** OnGameFrame: a walking pet every tick, a flying one when it is its turn (Move_Turn). */
+void PetThink(int client)
 {
 	int pet = PetEntity(client);
 	int type = PetType(client);
-	if (pet == -1 || type == 0)
-	{
-		SDKUnhook(client, SDKHook_PreThink, PetThink);
-		g_Thinking[client] = false;
+	if (pet == -1)
 		return;
-	}
 	bool hidden = Titan_IsHidden(client);
 	PetHide(client, pet, hidden);
-	if (hidden)
+	if (hidden || type == 0)
+	{
+		if (!g_Walk[client])
+			Move_Halt(client, pet);
 		return;
+	}
 	if (g_Walk[client])
-	{
 		Npc_Think(client, pet, type);
-		return;
-	}
-	if (Npc_TryWalk(client, pet, type))
-		return;
-
-	float pos[3], ang[3], clientPos[3];
-	GetEntPropVector(pet, Prop_Data, "m_vecOrigin", pos);
-	GetEntPropVector(pet, Prop_Data, "m_angRotation", ang);
-	GetClientAbsOrigin(client, clientPos);
-
-	float dist = GetVectorDistance(clientPos, pos);
-	float distX = clientPos[0] - pos[0];
-	float distY = clientPos[1] - pos[1];
-	float speed = (dist - 64.0) / 54.0;
-	if (FloatAbs(speed) < 0.3)
-		speed *= 0.1;
-
-	if (dist > 1024.0) // too far: next to the owner again
-	{
-		float near[3];
-		GetClientAbsOrigin(client, near);
-		OffsetLocation(near);
-		TeleportEntity(pet, near, NULL_VECTOR, NULL_VECTOR);
-		GetEntPropVector(pet, Prop_Data, "m_vecOrigin", pos);
-	}
-	if (pos[0] < clientPos[0]) pos[0] += speed;
-	if (pos[0] > clientPos[0]) pos[0] -= speed;
-	if (pos[1] < clientPos[1]) pos[1] += speed;
-	if (pos[1] > clientPos[1]) pos[1] -= speed;
-
-	switch (g_Pet[type].height)
-	{
-		case HEIGHT_GROUND: pos[2] = clientPos[2];
-		case HEIGHT_CUSTOM: pos[2] = clientPos[2] + float(g_Pet[type].heightCustom);
-	}
-
-	if (!(GetEntityFlags(client) & FL_ONGROUND))
-		SetPetState(client, pet, type, STATE_JUMPING);
-	else if (FloatAbs(speed) > 0.2)
-		SetPetState(client, pet, type, STATE_WALKING);
-	else
-		SetPetState(client, pet, type, STATE_IDLE);
-
-	ang[1] = (ArcTangent2(distY, distX) * 180.0) / 3.14;
-	TeleportEntity(pet, pos, ang, NULL_VECTOR);
-	MoveParticle(client, pos, ang);
+	else if (!Npc_TryWalk(client, pet, type))
+		Move_Think(client, pet, type);
 }
 
 /** The mood particle follows the pet. */
@@ -225,6 +183,7 @@ void MoveParticle(int client, const float pos[3], const float ang[3])
 	}
 }
 
+/** What the pet does now: a walking pet's animation (a flying one's is in anim.sp) and the jump sound. */
 void SetPetState(int client, int pet, int type, int status)
 {
 	if (g_State[client] == status)
@@ -232,16 +191,6 @@ void SetPetState(int client, int pet, int type, int status)
 	g_State[client] = status;
 	if (g_Walk[client])
 		Npc_Sequence(client, pet, status);
-	else
-	{
-		switch (status)
-		{
-			case STATE_IDLE: SetVariantString(g_Pet[type].animIdle);
-			case STATE_WALKING: SetVariantString(g_Pet[type].animWalk);
-			case STATE_JUMPING: SetVariantString(g_Pet[type].animJump);
-		}
-		AcceptEntityInput(pet, "SetAnimation");
-	}
 	if (status == STATE_JUMPING && g_Pet[type].soundJump[0] != '\0')
 	{
 		float pos[3];
@@ -340,11 +289,6 @@ void OffsetLocation(float pos[3])
 /** Removes the player's pet and particle when they still exist; never touches an entity by an old index. */
 void KillPet(int client, bool effect)
 {
-	if (g_Thinking[client])
-	{
-		SDKUnhook(client, SDKHook_PreThink, PetThink);
-		g_Thinking[client] = false;
-	}
 	int pet = PetEntity(client);
 	if (pet > MaxClients)
 	{

@@ -15,6 +15,8 @@ export const keys = {
 	info: ["info"],
 	legacy: ["legacy"],
 	liveEvents: ["live-events"],
+	/** What is new per part of titan.tf: the sidebar's counters (#1559). */
+	news: ["news"],
 	/** Refreshed with the notifications. */
 	noticeSettings: ["notifications", "settings"],
 	notifications: ["notifications"],

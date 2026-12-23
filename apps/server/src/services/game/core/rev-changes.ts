@@ -103,6 +103,19 @@ interface PendingBump {
 	skip?: Set<string>;
 }
 
+/** An update of nothing but the watch's `ignoreFields`. */
+function onlyIgnored(watch: RevWatch, change: ChangeEvent): boolean {
+	const { ignoreFields } = watch;
+	if (change.operationType !== "update" || !ignoreFields) {
+		return false;
+	}
+	const changed = [
+		...Object.keys(change.updateDescription?.updatedFields ?? {}),
+		...(change.updateDescription?.removedFields ?? []),
+	];
+	return changed.length > 0 && changed.every((f) => ignoreFields.includes(f));
+}
+
 function watchesFor(change: ChangeEvent) {
 	const coll = change.ns?.coll;
 	const updated = Object.keys(change.updateDescription?.updatedFields ?? {});
@@ -111,6 +124,7 @@ function watchesFor(change: ChangeEvent) {
 		(watch) =>
 			watch.collection === coll &&
 			(!deleted || watch.beforeImage === true) &&
+			!onlyIgnored(watch, change) &&
 			!(
 				change.operationType === "update" &&
 				watch.fields &&

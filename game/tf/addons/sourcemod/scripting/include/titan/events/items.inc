@@ -64,3 +64,8 @@
 #define TITAN_EV_ITEMS_WEAPON_KEEP "items.weapon.keep"
 #define TITAN_EV_ITEMS_WEAPON_KEEP_CLASS "value"
 #define TITAN_EV_ITEMS_WEAPON_KEEP_FLAGS TitanEmit_Default
+
+// items.weapon.wear [value], v1
+#define TITAN_EV_ITEMS_WEAPON_WEAR "items.weapon.wear"
+#define TITAN_EV_ITEMS_WEAPON_WEAR_CLASS "value"
+#define TITAN_EV_ITEMS_WEAPON_WEAR_FLAGS TitanEmit_Default

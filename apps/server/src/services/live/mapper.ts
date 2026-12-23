@@ -26,7 +26,7 @@ export interface LiveRoute {
 	 */
 	hints?: (doc: LiveDoc | null, change: ChangeEvent) => LiveHintSpec[];
 	name: string;
-	/** Id fields of the document the route reads. They must never change on a row. */
+	/** Id fields of the document the route reads (they rarely change on a row). */
 	needs?: readonly string[];
 	/**
 	 * A side effect that needs the `needs` fields and is not a hint (waking
@@ -66,7 +66,7 @@ export type LiveLookup = (
 	fields: readonly string[]
 ) => Promise<LiveDoc[]>;
 
-/** Rows whose id fields are remembered (they never change, so a hit needs no read). */
+/** Rows whose id fields are remembered until an update sets one of them. */
 export const LIVE_DOC_CACHE_SIZE = 20_000;
 
 const pick = (doc: LiveDoc, fields: readonly string[]): LiveDoc => {
@@ -78,6 +78,15 @@ const pick = (doc: LiveDoc, fields: readonly string[]): LiveDoc => {
 	}
 	return out;
 };
+
+/** Did this update set or remove one of `fields`? */
+function touches(change: ChangeEvent, fields: readonly string[]): boolean {
+	const { removedFields = [], updatedFields = {} } =
+		change.updateDescription ?? {};
+	return fields.some(
+		(field) => field in updatedFields || removedFields.includes(field)
+	);
+}
 
 /**
  * The id fields of changed documents: from the change itself (inserts carry
@@ -149,6 +158,11 @@ export class LiveDocResolver {
 			const key = `${collection}:${id}`;
 			if (change.operationType === "delete") {
 				deleted.push(key);
+			}
+			// A post made guild-only: what was remembered is wrong from here on.
+			if (touches(change, fields)) {
+				this.cache.delete(key);
+				known.delete(key);
 			}
 			const cached = this.cache.get(key);
 			if (change.fullDocument) {

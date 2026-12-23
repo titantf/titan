@@ -294,6 +294,23 @@ describe("seenBadges on /me and /viewer", () => {
 		]);
 	});
 
+	test("both return the worn flair, null without any (#1604)", async () => {
+		const user = await makeUser();
+		const worn = async () => {
+			const answers = await Promise.all(
+				VIEWER_PATHS.map((path) => call("GET", path, user))
+			);
+			const bodies = await Promise.all(answers.map((res) => res.json()));
+			return bodies.map((body) => (body as { flair: unknown }).flair);
+		};
+		expect(await worn()).toEqual([null, null]);
+		await ProfileModel.updateOne(
+			{ userId: new mongoose.Types.ObjectId(user.id) },
+			{ $set: { flair: { hat: "hat-party" } } }
+		);
+		expect(await worn()).toEqual([{ hat: "hat-party" }, { hat: "hat-party" }]);
+	});
+
 	test("signed out: /viewer is null and /me is 401", async () => {
 		const viewer = await call("GET", "/api/core/viewer");
 		expect(viewer.status).toBe(200);

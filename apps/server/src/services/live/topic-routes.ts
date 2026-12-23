@@ -4,7 +4,8 @@
 //
 // Rules of the table:
 // - a public hint carries the id of its record only when every record of
-//   the collection is public (a coinflip number, a giveaway). Game servers
+//   the collection is public (a coinflip number, a giveaway), or when the
+//   route leaves out those that are not (a post's counts). Game servers
 //   can be disabled and events pending or deleted, and whether one is
 //   cannot be told from fields that never change, so their public hints
 //   name only the topic; the admin hint of a server keeps its id;
@@ -99,6 +100,8 @@ const VIEWER_PROFILE_FIELDS = [
 	"activityStreak",
 	"avatar",
 	"daily",
+	// The account button wears it, in the launcher and other open pages (#1604).
+	"flair",
 	"name",
 	"nameColor",
 	// The launcher and other open pages follow these switches (#1532).
@@ -209,8 +212,7 @@ const publicRoutes: LiveRoute[] = [
 	{
 		collection: nameOf(PostModel),
 		fields: ["deleted", "editedAt", "message"],
-		// A guild-only post, a reply or a guestbook post (none of these fields
-		// changes on a row) tells nobody.
+		// A guild-only post, a reply or a guestbook post tells nobody.
 		hints: (doc) =>
 			idOf(doc, "guildOnly") === "true" ||
 			idOf(doc, "postId") ||
@@ -220,6 +222,24 @@ const publicRoutes: LiveRoute[] = [
 		name: "social",
 		needs: ["guestbookOfId", "guildOnly", "postId"],
 		operations: ANY_CHANGE,
+	},
+	{
+		collection: nameOf(PostModel),
+		fields: ["commentCount", "likeCount"],
+		// Only a post known to be for everyone is named. A reply may be under a
+		// guild-only post, so both only say "one of them moved", and a
+		// guestbook post tells nobody.
+		hints: (doc, change) => {
+			if (!doc || idOf(doc, "guestbookOfId")) {
+				return [];
+			}
+			return idOf(doc, "postId") || idOf(doc, "guildOnly") === "true"
+				? [{ everyone: true, topic: "reply-counts" }]
+				: [{ topic: "post-counts", ...withId(keyOf(change)) }];
+		},
+		name: "social:counts",
+		needs: ["guestbookOfId", "guildOnly", "postId"],
+		operations: ["update", "replace"],
 	},
 	{
 		collection: nameOf(ForumThreadModel),

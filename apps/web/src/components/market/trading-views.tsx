@@ -1,6 +1,7 @@
 "use client";
 
 import { searchWords } from "@hype/contracts/search-words";
+import type { NewsSection } from "@hype/contracts/whats-new";
 import {
 	Accordion,
 	AccordionContent,
@@ -31,7 +32,10 @@ import {
 	QueryState,
 	SkeletonList,
 } from "@/components/site/query-state";
+import { SectionCount } from "@/components/site/section-count";
+import { SectionVisit, useNewIds } from "@/components/site/section-visit";
 import { SubNav, SubNavCount } from "@/components/site/sub-nav";
+import { newFirst } from "@/hooks/use-news";
 import { useRefocusOnChange } from "@/hooks/use-refocus";
 import { announce } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
@@ -76,6 +80,9 @@ export function TradingNav({ view }: { view: TradingView }) {
 						<>
 							{item.label}
 							{count ? <SubNavCount value={count} /> : null}
+							{item.view === "history" ? (
+								<SectionCount className="ml-1.5" sections={["answers"]} />
+							) : null}
 						</>
 					),
 				};
@@ -104,6 +111,13 @@ const BOX_HREF: Record<OfferBox, Route> = {
 	history: "/trading?view=history" as Route,
 	received: "/trading",
 	sent: "/trading?view=sent" as Route,
+};
+
+/** The counter each box clears (#1559). */
+const BOX_SECTION: Record<OfferBox, NewsSection | null> = {
+	history: "answers",
+	received: "offers",
+	sent: null,
 };
 
 type OffersQuery = ReturnType<
@@ -172,14 +186,16 @@ export function OffersList({ box }: { box: OfferBox }) {
 					/>
 				) : null}
 			</div>
-			<OfferResults
-				box={box}
-				listRef={listRef}
-				offers={offers}
-				q={q}
-				query={query}
-				words={words}
-			/>
+			<SectionVisit section={BOX_SECTION[box]}>
+				<OfferResults
+					box={box}
+					listRef={listRef}
+					offers={offers}
+					q={q}
+					query={query}
+					words={words}
+				/>
+			</SectionVisit>
 		</div>
 	);
 }
@@ -199,6 +215,7 @@ function OfferResults({
 	query: OffersQuery;
 	words: readonly string[];
 }) {
+	const newIds = useNewIds();
 	const empty = q ? (
 		<NoMatches clearHref={BOX_HREF[box]} query={q} what="trade offers" />
 	) : (
@@ -231,7 +248,7 @@ function OfferResults({
 				ref={listRef}
 				tabIndex={-1}
 			>
-				{offers.map((offer) => (
+				{newFirst(offers, (offer) => newIds.has(offer.id)).map((offer) => (
 					<OfferCard key={offer.id} offer={offer} words={words} />
 				))}
 				<LoadMore query={query} />

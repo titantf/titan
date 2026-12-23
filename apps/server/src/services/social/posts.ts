@@ -17,6 +17,7 @@ import {
 	PostLikeModel,
 	PostModel,
 	PostSubscriptionModel,
+	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
@@ -66,6 +67,8 @@ export interface PostLean {
 	createdAt: Date;
 	deleted?: number;
 	editedAt?: Date | null;
+	/** The player whose guestbook it is written in (#1552). */
+	guestbookOfId?: ObjectIdT | null;
 	guildId?: ObjectIdT | null;
 	guildOnly?: boolean | null;
 	guildPinnedAt?: Date | null;
@@ -74,6 +77,8 @@ export interface PostLean {
 	/** Imported from the legacy site (its text may still be raw). */
 	legacyId?: unknown;
 	legacyTextFixedAt?: Date | null;
+	/** The same for a guestbook entry from before it was a post (#1552). */
+	legacyWallId?: unknown;
 	likeCount?: number;
 	/** The author removed the link preview before posting (#237). */
 	linkCardOff?: boolean | null;
@@ -98,6 +103,8 @@ export interface FeedPost {
 	deleted: number;
 	editedAt: string | null;
 	event: SystemDescription | null;
+	/** The player whose guestbook it is written in (#1552), else null. */
+	guestbook: Pick<AuthorSummary, "name" | "steamId"> | null;
 	/** The guild page it was written on (null: none, or the guild is gone). */
 	guild: PostGuild | null;
 	/** Pinned to the top of the home feed by staff (#811). */
@@ -145,8 +152,12 @@ function permissionsFor(p: PostLean, ctx: SerializeContext, visible: boolean) {
 	const isOwner = Boolean(
 		ctx.viewer && p.authorId && String(p.authorId) === ctx.viewer.id
 	);
+	// Players clean up their own guestbook (#1552).
+	const inTheirs = Boolean(
+		ctx.viewer && p.guestbookOfId && String(p.guestbookOfId) === ctx.viewer.id
+	);
 	return {
-		canDelete: visible && (isOwner || ctx.moderator),
+		canDelete: visible && (isOwner || inTheirs || ctx.moderator),
 		canEdit: visible && isOwner && p.kind === "user",
 		canModerate: ctx.moderator,
 		// Legacy: owners can't report their own posts; daily raid posts can't be
@@ -157,6 +168,15 @@ function permissionsFor(p: PostLean, ctx: SerializeContext, visible: boolean) {
 			p.kind !== "daily_raid" &&
 			p.kind !== "news",
 	};
+}
+
+function guestbookOf(p: PostLean, ctx: SerializeContext) {
+	if (!p.guestbookOfId) {
+		return null;
+	}
+	const id = String(p.guestbookOfId);
+	const { name, steamId } = ctx.authors.get(id) ?? unknownAuthor(id);
+	return { name, steamId };
 }
 
 function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
@@ -188,6 +208,7 @@ function serializePost(p: PostLean, ctx: SerializeContext): FeedPost {
 					postId: id,
 				})
 			: null,
+		guestbook: guestbookOf(p, ctx),
 		guild: postGuildOf(p, ctx.guilds),
 		homePinned: Boolean(p.homePinnedAt),
 		html,
@@ -224,7 +245,7 @@ export async function serializePosts(
 		text,
 		canReply,
 	] = await Promise.all([
-		loadAuthors(posts.map((p) => p.authorId)),
+		loadAuthors(posts.flatMap((p) => [p.authorId, p.guestbookOfId])),
 		loadPostGuilds(posts),
 		viewerId
 			? PostLikeModel.find({ postId: { $in: ids }, userId: viewerId })
@@ -263,13 +284,14 @@ export async function serializePosts(
 }
 
 export const POST_FIELDS =
-	"guildId guildOnly guildPinnedAt homePinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt approveReplies replyAudience linkCardOff";
+	"guestbookOfId guildId guildOnly guildPinnedAt homePinnedAt authorId botId kind message payload refId deleted createdAt editedAt likeCount commentCount legacyId legacyTextFixedAt legacyWallId approveReplies replyAudience linkCardOff";
 
 /* ---------------------------------- posts --------------------------------- */
 
 /**
  * Visible post or 404. A guild-only post is there for its members and staff
- * only; `need: "write"` (like, comment, follow) is for the members alone.
+ * only; `need: "write"` (like, comment, follow) is for the members alone. One
+ * in the guestbook of a private profile is there for the owner and staff.
  */
 export async function getVisiblePost(
 	postId: string,
@@ -282,7 +304,7 @@ export async function getVisiblePost(
 	const post = await PostModel.findOne(
 		{ _id: postId, deleted: DELETED.visible },
 		null,
-		WITH_GUILD_ONLY
+		{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK }
 	).lean();
 	const access = post ? await guildPostAccess(post, viewer) : "none";
 	if (!post || access === "none") {
@@ -306,20 +328,42 @@ export interface PostOnGuild {
 	only: boolean;
 }
 
+/** The guestbook a post is written in (#1552; the caller checked the profile). */
+export interface PostInGuestbook {
+	/** Whose guestbook. */
+	guestbookOfId: ObjectIdT;
+	/** The profile is private: only its owner and staff read it. */
+	only: boolean;
+}
+
+/**
+ * Who may reply and whether replies wait for approval (#788); `linkCard`
+ * false: the author removed the link preview (#237).
+ */
+export type NewPostOptions = ReplyOptions & { linkCard?: boolean };
+
+/** The fields of the row that say where it was written. */
+function placeOf(on: PostOnGuild | PostInGuestbook | undefined) {
+	if (!on) {
+		return {};
+	}
+	return "guildId" in on
+		? { guildId: on.guildId, ...(on.only ? { guildOnly: true } : {}) }
+		: { guestbookOfId: on.guestbookOfId };
+}
+
 /**
  * add_post.php: create a user post, auto-subscribe, daily post reward,
  * mentions. A guild-only post is announced nowhere, tells only members who
- * are mentioned, and pays no daily task.
+ * are mentioned, and pays no daily task; the same goes for the guestbook of a
+ * private profile. A guestbook post is never announced, its owner is told by
+ * ./wall.
  */
 export async function createPost(
 	viewer: Viewer & { steamId: string },
 	rawContent: string,
-	on?: PostOnGuild,
-	/**
-	 * Who may reply and whether replies wait for approval (#788); `linkCard`
-	 * false: the author removed the link preview (#237).
-	 */
-	options: ReplyOptions & { linkCard?: boolean } = {}
+	on?: PostOnGuild | PostInGuestbook,
+	options: NewPostOptions = {}
 ): Promise<CreatePostResult> {
 	const content = cleanText(rawContent, POST_MAX_LENGTH);
 	if (!content) {
@@ -327,13 +371,17 @@ export async function createPost(
 	}
 	await assertItemsShareable(viewer.id, content);
 	const authorId = new ObjectId(viewer.id);
+	const guestbookOfId =
+		on && "guestbookOfId" in on ? on.guestbookOfId : undefined;
 	const duplicate = await PostModel.exists({
 		authorId,
 		createdAt: { $gte: new Date(Date.now() - DUPLICATE_WINDOW_MS) },
 		deleted: DELETED.visible,
+		// The same words may go into two guestbooks, not twice into one.
+		guestbookOfId: guestbookOfId ?? null,
 		kind: "user",
 		message: content,
-	}).setOptions(WITH_GUILD_ONLY);
+	}).setOptions({ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK });
 	if (duplicate) {
 		throw new SocialError(
 			409,
@@ -349,8 +397,7 @@ export async function createPost(
 					authorSteamId: viewer.steamId,
 					kind: "user",
 					message: content,
-					...(on ? { guildId: on.guildId } : {}),
-					...(on?.only ? { guildOnly: true } : {}),
+					...placeOf(on),
 					...(options.replyAudience && options.replyAudience !== "anyone"
 						? { replyAudience: options.replyAudience }
 						: {}),
@@ -373,17 +420,15 @@ export async function createPost(
 		postId: createdId,
 		reward: on?.only ? null : await claimDaily(viewer.id, "post"),
 	};
-	if (!on?.only) {
+	if (!(on?.only || guestbookOfId)) {
 		announcePost(createdId);
 	}
 	await notifyMentions({
-		audience: await guildPostAudience({
-			guildId: on?.guildId,
-			guildOnly: on?.only,
-		}),
+		audience: await guildPostAudience(placeOf(on)),
 		authorId,
 		authorName: viewer.name,
 		context: "post",
+		except: guestbookOfId,
 		postId: result.postId,
 		text: content,
 	});

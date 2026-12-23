@@ -3,6 +3,7 @@
 
 import type { AdminBadge } from "@hype/contracts/admin-xp";
 import type { FeaturedStatsView } from "@hype/contracts/featured-stats";
+import { linkCardChoiceSchema } from "@hype/contracts/link-card-schemas";
 import {
 	type MemberCardResponse,
 	memberCardResponseSchema,
@@ -16,7 +17,8 @@ import { profileTradesSchema } from "@hype/contracts/profile-trades";
 import {
 	analysisQuerySchema,
 	contentBodySchema,
-	PROFILE_COMMENT_MAX_LENGTH,
+	POST_MAX_LENGTH,
+	replyOptionsSchema,
 } from "@hype/contracts/social";
 import { cursorQuerySchema, pageQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
@@ -222,7 +224,10 @@ export const profileRoutes = new Hono<AppEnv>()
 			);
 		}
 	)
-	/** POST /profiles/:steamId/comments { content } (post_profile_comment.php). */
+	/**
+	 * POST /profiles/:steamId/comments { content }: a post in the player's
+	 * guestbook (#1552, was post_profile_comment.php).
+	 */
 	.post(
 		"/:steamId/comments",
 		describe({ status: 201 }),
@@ -230,18 +235,23 @@ export const profileRoutes = new Hono<AppEnv>()
 		rateLimit({ key: "social.profile_comment", max: 5, windowMs: 60_000 }),
 		idempotent(),
 		validate("param", steamIdParam),
-		validate("json", contentBodySchema(PROFILE_COMMENT_MAX_LENGTH)),
-		async (c) =>
-			c.json(
-				{
-					comment: await addWallComment(
-						actorOf(c),
-						c.req.valid("param").steamId,
-						c.req.valid("json").content
-					),
-				},
-				201
-			)
+		validate(
+			"json",
+			contentBodySchema(POST_MAX_LENGTH)
+				.extend(replyOptionsSchema.shape)
+				.extend(linkCardChoiceSchema.shape)
+		),
+		async (c) => {
+			const { content, ...options } = c.req.valid("json");
+			const { post, reward } = await addWallComment(
+				actorOf(c),
+				c.req.valid("param").steamId,
+				content,
+				options
+			);
+			// `comment` is what pages opened before the guestbook moved read.
+			return c.json({ comment: post, post, reward }, 201);
+		}
 	)
 	/** GET /profiles/:steamId/replies?cursor&limit — the Replies tab (#965). */
 	.get(

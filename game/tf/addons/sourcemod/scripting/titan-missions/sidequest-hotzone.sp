@@ -30,6 +30,7 @@ int SideQuestHotzone_Tick(bool timeUp, char[] status, int maxlen, char[] why, in
 		g_flSqRaceScore[holder] += SQ_TICK;
 	}
 	SideQuestZone_RingFor(holder, red > 0 && blu > 0);
+	SideQuestPoint_Tick(holder, red > 0 && blu > 0);
 	SideQuestRace_Status(red, blu, "", status, maxlen);
 	if (!timeUp)
 	{

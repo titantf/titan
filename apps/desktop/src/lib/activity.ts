@@ -107,7 +107,13 @@ export const useActivity = (): Activity =>
 	useSyncExternalStore(subscribe, snapshot);
 
 /** Polled queries asked again when the launcher comes back in front. */
-const POLLED = [keys.gameRun, keys.servers, keys.liveEvents, keys.tf2Running];
+const POLLED = [
+	keys.gameRun,
+	keys.servers,
+	keys.liveEvents,
+	keys.news,
+	keys.tf2Running,
+];
 
 /**
  * Mount once at the app root: marks the page quiet (index.css stops every

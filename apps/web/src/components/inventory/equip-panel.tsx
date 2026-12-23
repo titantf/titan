@@ -2,10 +2,8 @@
 
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { useMutation } from "@tanstack/react-query";
 import { CopyIcon } from "lucide-react";
 import { useState } from "react";
-import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { LoadoutChoice, SlotChoice } from "./equip-target";
 import {
@@ -15,9 +13,9 @@ import {
 	loadoutName,
 	suggestSlots,
 } from "./equip-words";
-import { copyToClipboard, toastError, useInvalidateInventory } from "./hooks";
+import { copyToClipboard } from "./hooks";
 import type { LoadoutSlotDef } from "./types";
-import { useLoadout } from "./use-loadout";
+import { useLoadout, useSaveSlots } from "./use-loadout";
 
 /** How to use a chat bubble, emote or battle cry in game. */
 export function InGameHint({ use }: { use: InGameUse }) {
@@ -46,7 +44,8 @@ export function InGameHint({ use }: { use: InGameUse }) {
  * equip_item.php: put an owned item into a loadout (#1498). It asks which
  * loadout, and which slot when the item fits more than one. The inventory's
  * inspect window shows it `framed`; the shop's Equip dialog has it as its
- * whole content, with the button pinned in the phone drawer.
+ * whole content, with the button pinned in the phone drawer. The step is
+ * done on the tap: the item's Equip button shows it, and the save follows.
  */
 export function EquipPanel({
 	copyId,
@@ -62,7 +61,6 @@ export function EquipPanel({
 	onDone: () => void;
 	slots: LoadoutSlotDef[];
 }) {
-	const invalidate = useInvalidateInventory();
 	const loadout = useLoadout();
 	const active = loadout.data?.activePreset ?? 0;
 	const [pickedPreset, setPreset] = useState<number | null>(null);
@@ -77,26 +75,27 @@ export function EquipPanel({
 			({ slot }) => views?.find((v) => v.slot === slot)?.item?.itemId === itemId
 		);
 	const use = inGameUse(slots, target[0]);
-	const equip = useMutation({
-		mutationFn: async () => {
-			// Two slots go one after the other: they change the same loadout.
-			for (const slot of target) {
-				// biome-ignore lint/performance/noAwaitInLoops: one at a time on purpose.
-				await api.put(`/api/inventory/loadout/${preset}/${slot}`, {
-					inventoryId: copyId,
-				});
+	const save = useSaveSlots((_answers, vars) => {
+		const inUse = vars.preset === active;
+		toast.success(
+			equipLabel({
+				already: true,
+				picked: vars.changes.map((change) => change.slot),
+				preset: vars.preset,
+			}),
+			{
+				description: inUse ? undefined : `You use ${loadoutName(active)} now.`,
 			}
-		},
-		onError: toastError,
-		onSuccess: async () => {
-			toast.success(equipLabel({ already: true, picked, preset }), {
-				description:
-					preset === active ? undefined : `You use ${loadoutName(active)} now.`,
-			});
-			await invalidate();
-			onDone();
-		},
+		);
 	});
+	const equip = () => {
+		const body = { inventoryId: copyId };
+		save.mutate({
+			changes: picked.map((slot) => ({ body, itemId, slot })),
+			preset,
+		});
+		onDone();
+	};
 	const body = (
 		<>
 			<LoadoutChoice active={active} onPick={setPreset} preset={preset} />
@@ -117,13 +116,8 @@ export function EquipPanel({
 			>
 				<Button
 					className="h-10 w-full sm:h-9"
-					disabled={
-						loadout.isPending ||
-						picked.length === 0 ||
-						already ||
-						equip.isPending
-					}
-					onClick={() => equip.mutate()}
+					disabled={loadout.isPending || picked.length === 0 || already}
+					onClick={equip}
 				>
 					{equipLabel({ already, picked, preset })}
 				</Button>

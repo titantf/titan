@@ -4,6 +4,8 @@
 // units below size the windows and the game API's other row lifetimes.
 import { GameRateWindowModel, type mongoose } from "@hype/db";
 
+import { SHORT_LIVED_WRITE } from "../../../lib/short-lived-write";
+
 export const MINUTE_MS = 60_000;
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
@@ -51,7 +53,11 @@ export async function bumpWindowCount(
 			$inc: { count: amount },
 			$setOnInsert: { expiresAt: new Date(keepStart + keepMs) },
 		},
-		{ returnDocument: "after", ...(session ? { session } : {}), upsert: true }
+		{
+			returnDocument: "after",
+			...(session ? { session } : SHORT_LIVED_WRITE),
+			upsert: true,
+		}
 	).lean();
 	return doc?.count ?? amount;
 }

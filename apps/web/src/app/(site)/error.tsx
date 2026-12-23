@@ -24,8 +24,9 @@ import { useBoundaryRetry } from "@/lib/use-boundary-retry";
  * fetch helper's digest, a gateway 502/503/504, a network failure) is not a
  * bug: it shows the API-down screen, without a ref, and reloads when the API
  * is back. An old build's missing code file (lib/stale-build.ts) reloads
- * the page once instead, and is not reported. Nor is a page the in-game
- * sign-in may not open (lib/full-sign-in.ts): it offers the normal one.
+ * the page once instead, and is only reported when it could not. A page
+ * the in-game sign-in may not open (lib/full-sign-in.ts) is not reported: it
+ * offers the normal one.
  */
 export default function SiteError({
 	error,
@@ -50,9 +51,8 @@ export default function SiteError({
 		if (reloadForNewBuild(error)) {
 			return;
 		}
-		// The intake is behind the same API: nothing to report to. An old
-		// build is not a bug in our code.
-		if (!(apiDown || isStaleBuildError(error))) {
+		// The intake is behind the same API: nothing to report to.
+		if (!apiDown) {
 			reportClientError(error, pathname);
 		}
 	}, [apiDown, error, fullSignIn, pathname]);

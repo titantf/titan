@@ -45,7 +45,7 @@ const FULL_DOC: LiveDoc = {
 	guildOnly: "false",
 	number: 77,
 	partnerId: oid(0xb0),
-	/** Only a reply has one, and replies give no hints. */
+	/** Only a reply has one (REPLY_DOC). */
 	postId: null,
 	receiverId: oid(0xb0),
 	recipientId: oid(0xa1),
@@ -55,6 +55,8 @@ const FULL_DOC: LiveDoc = {
 	userId: oid(0xa1),
 	visibility: "public",
 };
+
+const REPLY_DOC: LiveDoc = { ...FULL_DOC, postId: oid(0xd1) };
 
 const changeOf = (route: LiveRoute, operationType: string): ChangeEvent => ({
 	_id: 1,
@@ -91,11 +93,11 @@ describe("the table", () => {
 		const fed = new Set<LiveTopic>();
 		for (const route of routes) {
 			for (const operation of route.operations) {
-				for (const spec of route.hints?.(
-					FULL_DOC,
-					changeOf(route, operation)
-				) ?? []) {
-					fed.add(spec.topic);
+				for (const doc of [FULL_DOC, REPLY_DOC]) {
+					for (const spec of route.hints?.(doc, changeOf(route, operation)) ??
+						[]) {
+						fed.add(spec.topic);
+					}
 				}
 			}
 		}
@@ -165,24 +167,49 @@ describe("the table", () => {
 });
 
 describe("activity posts", () => {
-	test("a guild-only post, a reply or a guestbook post tells nobody; every other post does", () => {
-		const post = coll(PostModel);
+	const post = coll(PostModel);
+
+	test("a new guild-only post, reply or guestbook post tells nobody; every other post does", () => {
 		expect(eventsFor(post, "insert", { postId: oid(0xd1) })).toEqual([]);
-		expect(eventsFor(post, "update", { postId: oid(0xd1) })).toEqual([]);
 		expect(eventsFor(post, "insert", { guestbookOfId: oid(0xa1) })).toEqual([]);
 		expect(eventsFor(post, "insert", { guildOnly: true })).toEqual([]);
-		expect(eventsFor(post, "update", { guildOnly: true })).toEqual([]);
 		expect(eventsFor(post, "insert", {}).map(hintOf)).toMatchObject([
 			{ topic: "social" },
 		]);
+	});
+
+	test("counts name a post for everyone, and never a reply or a guild-only post", () => {
+		const counts = routes.find((route) => route.name === "social:counts");
+		expect(counts?.fields).toEqual(["commentCount", "likeCount"]);
+		expect(eventsFor(post, "update", {}).map(hintOf)).toEqual([
+			{ audience: { kind: "public" }, id: undefined, topic: "social" },
+			{ audience: { kind: "public" }, id: oid(0xd0), topic: "post-counts" },
+		]);
+		const unnamed = {
+			audience: { kind: "signed-in" },
+			id: undefined,
+			topic: "reply-counts",
+		};
+		for (const doc of [{ postId: oid(0xd1) }, { guildOnly: true }]) {
+			expect(eventsFor(post, "update", doc).map(hintOf)).toEqual([
+				unnamed as never,
+			]);
+		}
+		expect(eventsFor(post, "update", { guestbookOfId: oid(0xa1) })).toEqual([]);
+		// A post that could not be read may be any of them.
+		expect(counts?.hints?.(null, changeOf(counts, "update"))).toEqual([]);
 	});
 });
 
 describe("own hints", () => {
 	const ownTopics = LIVE_TOPICS.filter((t) => liveScopeOf(t) === "own");
 
-	test("every own hint names users of the row, or is the shared weekly challenge or a guild log line", () => {
-		const shared = [coll(CommunityChallengeWeekModel), coll(GuildEventModel)];
+	test("every own hint names users of the row, or is the shared weekly challenge, a guild log line or a reply's counts", () => {
+		const shared = [
+			coll(CommunityChallengeWeekModel),
+			coll(GuildEventModel),
+			coll(PostModel),
+		];
 		for (const route of routes) {
 			for (const operation of route.operations) {
 				const specs: LiveHintSpec[] =

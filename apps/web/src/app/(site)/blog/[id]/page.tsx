@@ -1,6 +1,7 @@
 import { ClockIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 
+import { AdSlot } from "@/components/ads/ad-slot";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
@@ -115,6 +116,7 @@ export default async function BlogPostPage({ params }: Props) {
 				}
 				visible={blog.visible}
 			/>
+			<AdSlot />
 		</PageContainer>
 	);
 }

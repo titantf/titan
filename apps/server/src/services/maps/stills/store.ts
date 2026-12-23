@@ -203,7 +203,11 @@ export async function saveScraped(
 	};
 }
 
-async function setCover(mapName: string, scrapedId: string): Promise<boolean> {
+/** Sets the cover after a new picture; true when it changed or already shows. */
+export async function setCover(
+	mapName: string,
+	newId: string
+): Promise<boolean> {
 	const [entry, rows] = await Promise.all([
 		MapEntryModel.findOne({ name: mapName }, { coverId: 1 }).lean<{
 			coverId?: Types.ObjectId | null;
@@ -222,13 +226,13 @@ async function setCover(mapName: string, scrapedId: string): Promise<boolean> {
 		url: r.url,
 	}));
 	const coverId = entry?.coverId ? String(entry.coverId) : null;
-	const next = coverAfterScrape(coverId, shots, scrapedId);
+	const next = coverAfterScrape(coverId, shots, newId);
 	if (!next) {
 		return false;
 	}
-	// A map without a record whose newest picture is the scraped one already
+	// A map without a record whose best picture is the new one already
 	// shows it (list-sources.ts `coverOf`): no record is made for it.
-	if (!entry && next === scrapedId) {
+	if (!entry && next === newId) {
 		return true;
 	}
 	await MapEntryModel.updateOne(

@@ -55,6 +55,18 @@ describe("MvM upgrade order", () => {
 		expect(MVM_UPGRADE_NAMES as unknown).toEqual(names);
 	});
 
+	// Players could not get rid of it once it was bought (titantf/titan#1586).
+	test("auto-upgrade never buys jump height", () => {
+		const jump = "increased jump height";
+		for (const { id, label } of MVM_CLASSES) {
+			const steps = MVM_UPGRADE_PLANS[id].filter((s) => s.includes(jump));
+			expect([label, steps] as unknown).toEqual([label, []]);
+		}
+		const rest = read("autoupgrade-rest.sp");
+		expect(rest).toContain(`#define AUTO_LEFT_OUT "${jump}"`);
+		expect(rest).toContain("StrEqual(entry.attr, AUTO_LEFT_OUT, false)");
+	});
+
 	test("no two upgrades of a class have the same id or label", () => {
 		for (const { id, label } of MVM_CLASSES) {
 			const upgrades = upgradesOf(id);

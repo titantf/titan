@@ -1,7 +1,11 @@
 // titan-hud: gravestones (#255). A player with a Gravestone Message equipped
 // (snapshot `loadout.slots.gravestone`, include/titan/item-effects.inc) leaves
-// a small TF2 gravestone where they die; players who aim at it read their name
-// and message, where a teammate's Hud Title shows.
+// a small TF2 gravestone where they die. Players near it read their name and
+// message in a TF2 annotation above the stone (#1571), like the old
+// gravestones plugin: from GRAVE_RANGE, for as long as the stone stands, with
+// no aiming, no sound and no distance line.
+// - A player sees at most GRAVE_MOST annotations, the nearest stones first,
+//   none through a wall, and never two that cover each other.
 // - Stands TITAN_FX_GRAVESTONE_SECONDS; one per player, TITAN_FX_GRAVESTONE_CAP
 //   per server (the oldest makes room), none when edicts run short; all gone at
 //   a round start, a map change and a plugin unload.
@@ -18,10 +22,14 @@
 
 #define GRAVE_TICK            0.25
 #define GRAVE_LOG_TICKS       240     // 60 s of GRAVE_TICK
-#define GRAVE_REDRAW          1.0     // while the same stone is aimed at
-#define GRAVE_HOLD            1.3
-#define GRAVE_RANGE           600.0
-#define GRAVE_AIM_RADIUS      24.0
+#define GRAVE_LOG_STONES      5       // stones a map whose annotation is logged one by one
+#define GRAVE_RANGE           700.0   // as in the old plugin
+#define GRAVE_RANGE_KEEP      64.0    // more for one that shows already, so it does not flicker
+#define GRAVE_MOST            3
+#define GRAVE_APART           150.0
+#define GRAVE_HIDDEN          1.0     // seconds behind a wall before it goes
+#define GRAVE_ANNOTATION_UP   50.0    // above the floor, as in the old plugin
+#define GRAVE_ANNOTATION_BASE 0x7B00  // + stone; clear of the other plugins' annotation ids
 #define GRAVE_MIDDLE          22.0    // the stone's middle above the floor
 #define GRAVE_SCALE           0.6
 #define GRAVE_ROOM_CLEAR      64.0
@@ -44,10 +52,9 @@ static const char g_sGraveZones[][] = { "trigger_capture_area", "func_capturezon
 
 // Per player.
 static char g_sGraveText[MAXPLAYERS + 1][TITAN_FX_TEXT_LEN];
-static int g_iGraveColor[MAXPLAYERS + 1];
 static bool g_bGraveShow[MAXPLAYERS + 1];
-static int g_iGraveAimed[MAXPLAYERS + 1];       // the stone they read + 1, 0 none
-static float g_flGraveDrawn[MAXPLAYERS + 1];
+static int g_iGraveShown[MAXPLAYERS + 1];       // bit per stone whose annotation is on their screen
+static float g_flGraveSeen[MAXPLAYERS + 1][TITAN_FX_GRAVESTONE_CAP];   // game time they last had it in sight, 0 never
 
 // Per stone.
 static int g_iStoneRef[TITAN_FX_GRAVESTONE_CAP] = {INVALID_ENT_REFERENCE, ...};
@@ -56,9 +63,12 @@ static float g_flStoneUntil[TITAN_FX_GRAVESTONE_CAP];
 static float g_vStoneMiddle[TITAN_FX_GRAVESTONE_CAP][3];
 static char g_sStoneName[TITAN_FX_GRAVESTONE_CAP][MAX_NAME_LENGTH];
 static char g_sStoneText[TITAN_FX_GRAVESTONE_CAP][TITAN_FX_TEXT_LEN];
-static int g_iStoneColor[TITAN_FX_GRAVESTONE_CAP];
+static int g_iStoneNumber[TITAN_FX_GRAVESTONE_CAP];  // which stone of the map it is, from 1
+static int g_iStoneReaders[TITAN_FX_GRAVESTONE_CAP]; // times its annotation was put on a screen
 
 static int g_iGravePlaced;    // since the last log line
+static int g_iGraveSent;      // annotations put on a screen since the last log line
+static int g_iGraveNumber;    // stones this map
 static int g_iGraveLogTick;
 
 void Grave_OnMapStart()
@@ -67,22 +77,30 @@ void Grave_OnMapStart()
 	{
 		PrecacheModel(g_sGraveModels[i]);
 	}
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		g_iGraveShown[client] = 0;
+	}
 	for (int stone = 0; stone < TITAN_FX_GRAVESTONE_CAP; stone++)
 	{
-		Grave_Remove(stone);
+		g_iStoneRef[stone] = INVALID_ENT_REFERENCE;
+		g_iStoneOwner[stone] = 0;
+		g_flStoneUntil[stone] = 0.0;
 	}
 	g_iGravePlaced = 0;
+	g_iGraveSent = 0;
+	g_iGraveNumber = 0;
 	g_iGraveLogTick = 0;
 	CreateTimer(GRAVE_TICK, Timer_Gravestones, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-	LogMessage("Gravestones ready: up to %d at once, %d seconds each", TITAN_FX_GRAVESTONE_CAP, TITAN_FX_GRAVESTONE_SECONDS);
+	LogMessage("Gravestones ready: up to %d at once, %d seconds each, message in a TF2 annotation within %.0f units (#1571)",
+		TITAN_FX_GRAVESTONE_CAP, TITAN_FX_GRAVESTONE_SECONDS, GRAVE_RANGE);
 }
 
 void Grave_ResetClient(int client)
 {
 	g_sGraveText[client][0] = '\0';
-	g_iGraveColor[client] = 0xFFFFFF;
 	g_bGraveShow[client] = true;
-	g_iGraveAimed[client] = 0;
+	g_iGraveShown[client] = 0;
 }
 
 /** Read the equipped message and the Gravestones setting (snapshot loaded, or a section of it changed). */
@@ -93,12 +111,9 @@ void Grave_Load(int client)
 		return;
 	}
 	char color[TITAN_FX_COLOR_LEN];
-	if (TitanFx_Read(client, TITAN_FX_SLOT_GRAVESTONE, TITAN_FX_GRAVESTONE_MAX, false, color, sizeof(color),
+	// The item's colour is not used: TF2 draws every annotation in its own colours.
+	if (!TitanFx_Read(client, TITAN_FX_SLOT_GRAVESTONE, TITAN_FX_GRAVESTONE_MAX, false, color, sizeof(color),
 		g_sGraveText[client], TITAN_FX_TEXT_LEN))
-	{
-		g_iGraveColor[client] = StringToInt(color, 16);
-	}
-	else
 	{
 		g_sGraveText[client][0] = '\0';
 	}
@@ -106,9 +121,21 @@ void Grave_Load(int client)
 	g_bGraveShow[client] = !TitanAPI_GetSetting(client, "gravestones", value) || value != 0;
 }
 
-/** Take a stone away and free its place. */
-static void Grave_Remove(int stone)
+/** Take a stone and its annotation away and free its place. */
+static void Grave_Remove(int stone, const char[] reason)
 {
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (g_iGraveShown[client] & (1 << stone))
+		{
+			Grave_HideTo(client, stone);
+		}
+	}
+	if (g_iStoneOwner[stone] != 0 && g_iStoneReaders[stone] > 0 && g_iStoneNumber[stone] <= GRAVE_LOG_STONES)
+	{
+		LogMessage("Gravestone %d: annotation removed (%s), it was shown %d time(s)", g_iStoneNumber[stone], reason,
+			g_iStoneReaders[stone]);
+	}
 	int entity = EntRefToEntIndex(g_iStoneRef[stone]);
 	g_iStoneRef[stone] = INVALID_ENT_REFERENCE;
 	g_iStoneOwner[stone] = 0;
@@ -117,27 +144,20 @@ static void Grave_Remove(int stone)
 	{
 		RemoveEntity(entity);
 	}
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (g_iGraveAimed[client] == stone + 1)
-		{
-			Grave_LookAway(client);
-		}
-	}
 }
 
-void Grave_RemoveAll()
+void Grave_RemoveAll(const char[] reason = "plugin unload")
 {
 	for (int stone = 0; stone < TITAN_FX_GRAVESTONE_CAP; stone++)
 	{
-		Grave_Remove(stone);
+		Grave_Remove(stone, reason);
 	}
 }
 
 /** teamplay_round_start: the last round's stones go. */
 public void Event_GraveRoundStart(Event event, const char[] name, bool dontBroadcast)
 {
-	Grave_RemoveAll();
+	Grave_RemoveAll("round start");
 }
 
 /** Inside a capture zone's own volume (a point's centre can be far from its edge). */
@@ -220,7 +240,7 @@ void Grave_OnDeath(Event event)
 	}
 	int owner = GetClientUserId(client);
 	int stone = Grave_PickSlot(g_iStoneOwner, g_flStoneUntil, TITAN_FX_GRAVESTONE_CAP, owner);
-	Grave_Remove(stone);
+	Grave_Remove(stone, "newer stone");
 
 	int entity = CreateEntityByName("prop_dynamic_override");
 	if (!Titan_IsValidEnt(entity))
@@ -253,7 +273,12 @@ void Grave_OnDeath(Event event)
 	GetClientName(client, name, sizeof(name));
 	TitanFx_CopyPlain(name, g_sStoneName[stone], MAX_NAME_LENGTH);
 	strcopy(g_sStoneText[stone], TITAN_FX_TEXT_LEN, g_sGraveText[client]);
-	g_iStoneColor[stone] = g_iGraveColor[client];
+	g_iStoneNumber[stone] = ++g_iGraveNumber;
+	g_iStoneReaders[stone] = 0;
+	for (int viewer = 1; viewer <= MaxClients; viewer++)
+	{
+		g_flGraveSeen[viewer][stone] = 0.0;
+	}
 	g_iGravePlaced++;
 }
 
@@ -263,60 +288,78 @@ public Action Grave_Transmit(int entity, int viewer)
 	return viewer > 0 && viewer <= MaxClients && !g_bGraveShow[viewer] ? Plugin_Handled : Plugin_Continue;
 }
 
-/** The nearest stone `client` aims at with nothing of the map in between, or -1. */
-static int Grave_AimedAt(int client)
+/** Put a stone's annotation on `client`'s screen, for the time the stone has left. */
+static void Grave_ShowTo(int client, int stone)
 {
-	float eye[3], angles[3], dir[3];
-	GetClientEyePosition(client, eye);
-	GetClientEyeAngles(client, angles);
-	GetAngleVectors(angles, dir, NULL_VECTOR, NULL_VECTOR);
-	int best = -1;
-	float nearest = GRAVE_RANGE;
+	Event event = CreateEvent("show_annotation", true);
+	if (event == null)
+	{
+		return;
+	}
+	char text[256];
+	FormatEx(text, sizeof(text), "%s\n\"%s\"", g_sStoneName[stone], g_sStoneText[stone]);
+	Titan_HintSafe(text, sizeof(text));
+	event.SetFloat("worldPosX", g_vStoneMiddle[stone][0]);
+	event.SetFloat("worldPosY", g_vStoneMiddle[stone][1]);
+	event.SetFloat("worldPosZ", g_vStoneMiddle[stone][2] - GRAVE_MIDDLE + GRAVE_ANNOTATION_UP);
+	event.SetInt("id", GRAVE_ANNOTATION_BASE + stone);
+	event.SetFloat("lifetime", g_flStoneUntil[stone] - GetGameTime());
+	event.SetString("text", text);
+	event.SetInt("visibilityBitfield", -1);
+	event.SetBool("show_distance", false);
+	event.SetBool("show_effect", false);
+	event.SetString("play_sound", "misc/null.wav");
+	event.FireToClient(client);
+	event.Cancel();
+	g_iGraveShown[client] |= 1 << stone;
+	g_iGraveSent++;
+	if (++g_iStoneReaders[stone] == 1 && g_iStoneNumber[stone] <= GRAVE_LOG_STONES)
+	{
+		LogMessage("Gravestone %d: annotation shown", g_iStoneNumber[stone]);
+	}
+}
+
+static void Grave_HideTo(int client, int stone)
+{
+	g_iGraveShown[client] &= ~(1 << stone);
+	if (!Hud_IsHuman(client))
+	{
+		return;
+	}
+	Event event = CreateEvent("hide_annotation", true);
+	if (event == null)
+	{
+		return;
+	}
+	event.SetInt("id", GRAVE_ANNOTATION_BASE + stone);
+	event.FireToClient(client);
+	event.Cancel();
+}
+
+/** The stones near `client` with nothing of the map in between now or a moment ago, a bit each. */
+static int Grave_InSight(int client, const float eye[3], float now)
+{
+	int sight = 0;
 	for (int stone = 0; stone < TITAN_FX_GRAVESTONE_CAP; stone++)
 	{
-		if (g_iStoneOwner[stone] == 0)
+		if (g_iStoneOwner[stone] == 0 || GetVectorDistance(eye, g_vStoneMiddle[stone]) > GRAVE_RANGE + GRAVE_RANGE_KEEP)
 		{
 			continue;
 		}
-		float along = Grave_LookDistance(eye, dir, g_vStoneMiddle[stone], nearest, GRAVE_AIM_RADIUS);
-		if (along >= 0.0)
+		TR_TraceRayFilter(eye, g_vStoneMiddle[stone], MASK_SOLID_BRUSHONLY, RayType_EndPoint, TitanSpots_TraceWorld);
+		if (!TR_DidHit())
 		{
-			best = stone;
-			nearest = along;
+			g_flGraveSeen[client][stone] = now;
+		}
+		if (g_flGraveSeen[client][stone] > 0.0 && now - g_flGraveSeen[client][stone] <= GRAVE_HIDDEN)
+		{
+			sight |= 1 << stone;
 		}
 	}
-	if (best != -1)
-	{
-		TR_TraceRayFilter(eye, g_vStoneMiddle[best], MASK_SOLID_BRUSHONLY, RayType_EndPoint, TitanSpots_TraceWorld);
-		if (TR_DidHit())
-		{
-			return -1;
-		}
-	}
-	return best;
+	return sight;
 }
 
-/** Clear the message, unless a teammate's Hud Title took its place on the screen. */
-static void Grave_LookAway(int client)
-{
-	g_iGraveAimed[client] = 0;
-	if (IsClientInGame(client) && g_iTarget[client] <= 0 && g_hTitleHud[client] != null)
-	{
-		ClearSyncHud(client, g_hTitleHud[client]);
-	}
-}
-
-static void Grave_Draw(int client, int stone)
-{
-	int color = g_iStoneColor[stone];
-	SetHudTextParams(-1.0, TITLE_HUD_Y, GRAVE_HOLD, (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, 255, 0, 0.0,
-		0.0, 0.2);
-	ShowSyncHudText(client, g_hTitleHud[client], "%s\n\"%s\"", g_sStoneName[stone], g_sStoneText[stone]);
-	g_iGraveAimed[client] = stone + 1;
-	g_flGraveDrawn[client] = GetGameTime();
-}
-
-/** Stones whose time is up go; players who aim at one read it. */
+/** Stones whose time is up go; players near one read it. */
 public Action Timer_Gravestones(Handle timer)
 {
 	float now = GetGameTime();
@@ -329,7 +372,7 @@ public Action Timer_Gravestones(Handle timer)
 		}
 		if (now >= g_flStoneUntil[stone] || EntRefToEntIndex(g_iStoneRef[stone]) <= MaxClients)
 		{
-			Grave_Remove(stone);
+			Grave_Remove(stone, "time up");
 			continue;
 		}
 		standing++;
@@ -339,8 +382,10 @@ public Action Timer_Gravestones(Handle timer)
 		g_iGraveLogTick = 0;
 		if (g_iGravePlaced > 0)
 		{
-			LogMessage("Gravestones: %d placed in the last minute, %d standing", g_iGravePlaced, standing);
+			LogMessage("Gravestones: %d placed in the last minute, %d standing, annotations shown %d time(s)", g_iGravePlaced,
+				standing, g_iGraveSent);
 			g_iGravePlaced = 0;
+			g_iGraveSent = 0;
 		}
 	}
 	if (standing == 0)
@@ -349,21 +394,33 @@ public Action Timer_Gravestones(Handle timer)
 	}
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!Hud_IsHuman(client) || !g_bGraveShow[client] || g_hTitleHud[client] == null)
+		if (!Hud_IsHuman(client))
 		{
 			continue;
 		}
-		int stone = g_iTarget[client] > 0 || !Hud_NotInScore(client) ? -1 : Grave_AimedAt(client);
-		if (stone == -1)
+		int pick = 0;
+		if (g_bGraveShow[client])
 		{
-			if (g_iGraveAimed[client] != 0)
-			{
-				Grave_LookAway(client);
-			}
+			float eye[3];
+			GetClientEyePosition(client, eye);
+			pick = Grave_PickNear(g_vStoneMiddle, TITAN_FX_GRAVESTONE_CAP, eye, Grave_InSight(client, eye, now),
+				g_iGraveShown[client], GRAVE_RANGE, GRAVE_RANGE_KEEP, GRAVE_APART, GRAVE_MOST);
 		}
-		else if (g_iGraveAimed[client] != stone + 1 || now - g_flGraveDrawn[client] >= GRAVE_REDRAW)
+		int change = pick ^ g_iGraveShown[client];
+		for (int stone = 0; change != 0 && stone < TITAN_FX_GRAVESTONE_CAP; stone++)
 		{
-			Grave_Draw(client, stone);
+			if (!(change & (1 << stone)))
+			{
+				continue;
+			}
+			if (pick & (1 << stone))
+			{
+				Grave_ShowTo(client, stone);
+			}
+			else
+			{
+				Grave_HideTo(client, stone);
+			}
 		}
 	}
 	return Plugin_Continue;

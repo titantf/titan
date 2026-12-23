@@ -395,6 +395,7 @@ bool SideQuestKinds_Setup(char[] why, int maxlen)
 /** Plugin start of the medic, nest (#1184, #1181) and batch 2 kinds (#1180 to #1187): their convars and hooks. */
 void SideQuestKinds_Init()
 {
+	SideQuestPoint_Init();
 	SideQuestMedic_Init();
 	SideQuestNest_Init();
 	SideQuestDefuse_Init();
@@ -408,6 +409,7 @@ void SideQuestKinds_Init()
 /** Map start of the batch 2 kinds: precache and forget the last map's entities. */
 void SideQuestKinds_OnMapStart()
 {
+	SideQuestPoint_OnMapStart();
 	SideQuestDefuse_OnMapStart();
 	SideQuestTank_OnMapStart();
 	SideQuestSniper_OnMapStart();
@@ -421,6 +423,7 @@ void SideQuestKinds_End()
 {
 	SideQuestDuel_End();
 	SideQuestLook_End();
+	SideQuestPoint_End();
 	SideQuestRace_End();
 	SideQuestMedic_End();
 	SideQuestNest_End();

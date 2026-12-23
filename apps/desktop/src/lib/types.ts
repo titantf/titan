@@ -10,6 +10,7 @@ import type {
 	PostMessageResponse,
 } from "@hype/contracts/chat";
 import type { MeBan, SessionItem } from "@hype/contracts/core";
+import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { NavLayout } from "@hype/contracts/nav-layout";
 
 import type { ContentCollection } from "./collection-types";
@@ -251,6 +252,8 @@ export interface Account {
 	balances: Record<string, number>;
 	/** The ban that locks the account out (#835); null or absent without one. */
 	ban?: MeBan | null;
+	/** Worn hat, frame and backdrop (#1604); absent without any or from an older server. */
+	flair?: FlairLoadout | null;
 	level: number;
 	/** 0 to 1 inside the level; null from an older server. */
 	levelProgress?: number | null;

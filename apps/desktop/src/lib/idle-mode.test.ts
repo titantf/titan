@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	canIdleOn,
+	idleDoubt,
 	idleOptions,
 	idlePick,
+	idleRows,
 	idleServerName,
 	idleServers,
 } from "./idle-mode";
@@ -37,6 +39,37 @@ describe("Idle mode", () => {
 		expect(idleOptions([{ ...first, state: null }])[0]?.label).toBe(
 			"titan.tf SEA | MvM"
 		);
+	});
+
+	test("the menu's rows have the name, map and players apart", () => {
+		expect(idleRows([first])).toEqual([
+			{
+				id: "sea1",
+				map: "Coal Town",
+				name: "Titan SEA #1 — MvM",
+				players: "6/6",
+			},
+		]);
+		expect(idleRows([{ ...first, state: null }])).toEqual([
+			{ id: "sea1", map: null, name: "titan.tf SEA | MvM", players: null },
+		]);
+	});
+
+	test("says plainly what TF2 opened without", () => {
+		expect(idleDoubt("plain", true)).toEqual({
+			label: "Not in text mode",
+			note: "TF2 opened without text mode, so you are not idling. Stop it and start Idle mode again.",
+		});
+		expect(idleDoubt("noServer", false)).toEqual({
+			label: "Not on a server",
+			note: "TF2 opened in text mode but without the server to join, so you are not idling. Close it and start Idle mode again.",
+		});
+		expect(idleDoubt("unknown", false)?.note).toEndWith(
+			"If a normal game opened, close it and start Idle mode again."
+		);
+		for (const sure of ["running", "starting", null] as const) {
+			expect(idleDoubt(sure, true)).toBeNull();
+		}
 	});
 
 	test("offers the pick, else the last server, never one it can't join", () => {

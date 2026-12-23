@@ -2,7 +2,7 @@
 //! Windows Steam inside a Wine app (CrossOver, Whisky, Sikarugir and other
 //! Wineskin-style apps, or plain Wine). Each keeps a Windows drive in a folder,
 //! its "bottle". This finds those folders, reads the Steam libraries in them
-//! and hands `steam://` links to the Steam inside.
+//! and asks the Steam inside to open a link or start the game.
 //!
 //! Scanned on macOS only, but built and tested on every OS.
 
@@ -10,7 +10,7 @@ mod run;
 
 use std::path::{Component, Path, PathBuf};
 
-pub use run::open_link;
+pub use run::ask_steam;
 
 /// Steam's folder on a bottle's C: drive, the usual one first.
 const STEAM_DIRS: [&str; 2] = ["Program Files (x86)/Steam", "Program Files/Steam"];

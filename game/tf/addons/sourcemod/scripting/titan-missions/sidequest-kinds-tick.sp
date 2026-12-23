@@ -67,6 +67,7 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 			SideQuestZone_Count(owners, enemies);
 			g_flSqProgress = SideQuest_DefendStep(g_flSqProgress, owners, enemies, SQ_DEFEND_DRAIN, SQ_DEFEND_IDLE_DRAIN, SQ_TICK);
 			SideQuestZone_Ring(enemies > 0);
+			SideQuestPoint_Tick(enemies > 0 ? SideQuest_Enemy(g_iSqTeam) : 0, enemies > 0 && owners > 0);
 			FormatEx(status, maxlen, "Spot %d%%%s", RoundToCeil(g_flSqProgress), owners == 0 && enemies > 0 ? ", under attack" : "");
 			if (g_flSqProgress <= 0.0)
 			{
@@ -96,6 +97,7 @@ int SideQuestKinds_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 			int alive;
 			SideQuestExtract_Count(inside, alive);
 			SideQuestZone_Ring(false);
+			SideQuestPoint_Tick(inside > 0 ? g_iSqTeam : 0, false);
 			g_flSqProgress = float(inside);
 			g_flSqGoal = float(alive);
 			FormatEx(status, maxlen, "%d/%d at the extraction point", inside, alive);

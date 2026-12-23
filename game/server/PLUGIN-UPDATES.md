@@ -57,7 +57,8 @@ betherobot, extendmap, ...) keep the 1.0 or 2.0 they were compiled with.
 - The `titan` line also brings the goal files of the MvM challenges (#1551): `configs/mvm-challenges/*.cfg` of the
   release is replaced and new ones are added, from the same checked zip, with the same backup and rollback, only on a
   server that has that folder (`setup.sh` with `TITAN_GAMEMODES=mvm` makes it). A push that changes only
-  `game/custom/mvm/challenges/` makes a release too. A file that left the repo stays until `setup.sh` runs. A server
+  `game/custom/mvm/challenges/` or `game/custom/mvm/guide/` (the guide files of titan-mvm, #1603, same folder) makes a
+  release too. A file that left the repo stays until `setup.sh` runs. A server
   installed before this needs `plugin-pull-install.sh` once more: the service may only write to the folders it names.
 - Load at once on an empty server, one chat warning per map (#1170, `plugin_load.py`): after every run root (`--say`)
   looks for pulls made since the current map started (SourceMod's `logs/L<date>.log` line `-------- Mapchange to <map>

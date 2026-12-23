@@ -1,6 +1,6 @@
 // titan-hud: the pure parts of the gravestones (#255), tested by
 // tests/test-titan-gravestones.sp: which of the server's few stones a death
-// gets, and whether a player aims at a stone.
+// gets, and which stones' annotations a player sees.
 
 /**
  * The stone a death of `owner` (userid) gets: their own standing one (one per
@@ -32,19 +32,58 @@ int Grave_PickSlot(const int[] owners, const float[] until, int count, int owner
 }
 
 /**
- * How far along the view (`eye`, unit vector `dir`) the point `at` lies when
- * the view passes within `radius` of it, or -1.0: behind, beyond `range` or
- * not aimed at.
+ * The stones whose annotations a player at `eye` sees, a bit each (#1571): of
+ * those in `sight` within `range`, the nearest first, at most `most`, none
+ * closer than `apart` to one picked before it, so no two cover each other. A
+ * stone in `shown` (on their screen now) counts as `keep` nearer than it is:
+ * two at about the same distance do not take turns.
  */
-float Grave_LookDistance(const float eye[3], const float dir[3], const float at[3], float range, float radius)
+int Grave_PickNear(const float spots[][3], int count, const float eye[3], int sight, int shown, float range, float keep,
+	float apart, int most)
 {
-	float to[3];
-	SubtractVectors(at, eye, to);
-	float along = GetVectorDotProduct(to, dir);
-	if (along <= 0.0 || along > range)
+	int picked = 0;
+	int left = sight;
+	for (int n = 0; n < most; n++)
 	{
-		return -1.0;
+		int best = -1;
+		float nearest = range;
+		for (int i = 0; i < count; i++)
+		{
+			if (!(left & (1 << i)))
+			{
+				continue;
+			}
+			float far = Grave_Apart(spots[i], eye);
+			if (shown & (1 << i))
+			{
+				far -= keep;
+			}
+			if (far <= nearest)
+			{
+				best = i;
+				nearest = far;
+			}
+		}
+		if (best == -1)
+		{
+			break;
+		}
+		picked |= 1 << best;
+		for (int i = 0; i < count; i++)
+		{
+			if (Grave_Apart(spots[i], spots[best]) < apart)
+			{
+				left &= ~(1 << i);
+			}
+		}
 	}
-	float miss = GetVectorDotProduct(to, to) - along * along;
-	return miss <= radius * radius ? along : -1.0;
+	return picked;
+}
+
+static float Grave_Apart(const float[] a, const float[] b)
+{
+	float x = a[0] - b[0];
+	float y = a[1] - b[1];
+	float z = a[2] - b[2];
+	return SquareRoot(x * x + y * y + z * z);
 }

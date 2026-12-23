@@ -216,6 +216,7 @@ static int SideQuestDefuse_RaceTick(bool timeUp, char[] status, int maxlen, char
 	g_flSqRaceScore[SQ_TEAM_RED] = float(SideQuest_Percent(s_flSqDefuseHeld[SQ_TEAM_RED], g_flSqGoal));
 	g_flSqRaceScore[SQ_TEAM_BLU] = float(SideQuest_Percent(s_flSqDefuseHeld[SQ_TEAM_BLU], g_flSqGoal));
 	SideQuestZone_RingFor(SideQuest_RaceHolder(red, blu), red > 0 && blu > 0);
+	SideQuestPoint_Tick(SideQuest_RaceHolder(red, blu), red > 0 && blu > 0);
 	SideQuestRace_Status(red, blu, " defused", status, maxlen);
 	return SideQuestDuel_Result(SideQuest_DuelFirst(s_flSqDefuseHeld[SQ_TEAM_RED] >= g_flSqGoal, s_flSqDefuseHeld[SQ_TEAM_BLU] >= g_flSqGoal,
 		s_flSqDefuseHeld[SQ_TEAM_RED], s_flSqDefuseHeld[SQ_TEAM_BLU], timeUp), "the bomb went off", why, whyLen);
@@ -244,6 +245,7 @@ int SideQuestDefuse_Tick(bool timeUp, char[] status, int maxlen, char[] why, int
 		SideQuestZone_Count(owners, enemies);
 		g_flSqProgress = SideQuest_DefuseStep(g_flSqProgress, g_flSqGoal, owners, enemies, SQ_TICK);
 		SideQuestZone_Ring(enemies > 0);
+		SideQuestPoint_Tick(owners > 0 ? g_iSqTeam : 0, owners > 0 && enemies > 0);
 		SideQuestDefuse_Status(owners, enemies, status, maxlen);
 		result = SideQuest_DefuseResult(g_flSqProgress, g_flSqGoal, timeUp);
 	}

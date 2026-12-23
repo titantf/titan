@@ -62,8 +62,8 @@ import {
 	scopeAllowsAuth,
 	sessionMiddleware,
 	trustedOrigins,
-	withPlayerRights,
 } from "./lib/http";
+import { inGameSessionView } from "./lib/in-game/session";
 import { reportLinkFailure } from "./lib/link-failure";
 import { withLinkResume } from "./lib/link-resume";
 import { REDACT_CONFIG, requestEvents } from "./lib/logging";
@@ -337,8 +337,8 @@ export function createApp() {
 				}
 				if (c.req.path === "/api/auth/get-session") {
 					// Answered here without Better Auth's sliding refresh, and never
-					// with the staff role of the account (#1507).
-					return c.json({ ...result, user: withPlayerRights(result.user) });
+					// with the staff role of the account (#1507) or its secrets.
+					return c.json(inGameSessionView(result));
 				}
 			}
 			const refusal = await authRefusal(c.req.path, result?.user, scope);

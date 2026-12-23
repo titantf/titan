@@ -12,7 +12,6 @@ import {
 	TRADE_MESSAGE_MAX,
 } from "@hype/contracts/market-limits";
 import { PLAYER_CONTRACT_LIMITS } from "@hype/contracts/player-contract-rules";
-import { PROFILE_COMMENT_MAX_LENGTH } from "@hype/contracts/social-limits";
 
 const COMPONENTS = join(import.meta.dir, "../components");
 
@@ -27,11 +26,6 @@ const CASES: [file: string, constant: string, value: number][] = [
 		"market/mysterybox-dialogs.tsx",
 		"MYSTERYBOX_MESSAGE_MAX",
 		MYSTERYBOX_MESSAGE_MAX,
-	],
-	[
-		"social/profile-wall.tsx",
-		"PROFILE_COMMENT_MAX_LENGTH",
-		PROFILE_COMMENT_MAX_LENGTH,
 	],
 	[
 		"player-contracts/designer/fields.tsx",

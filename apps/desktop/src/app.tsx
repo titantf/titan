@@ -8,6 +8,7 @@ import { BanScreen } from "./components/ban-screen";
 import { ConnectionBanner } from "./components/connection-banner";
 import { InstallProvider } from "./components/install-provider";
 import { LegacyDlc } from "./components/legacy-dlc";
+import { OthersFlairStyle } from "./components/others-flair-style";
 import type { PageId } from "./components/sidebar";
 import { isPage, Sidebar } from "./components/sidebar";
 import { SiteConnect } from "./components/site-connect";
@@ -196,6 +197,7 @@ export function App() {
 
 	return (
 		<InstallProvider>
+			<OthersFlairStyle />
 			<div
 				className="flex h-full flex-col bg-background text-foreground"
 				data-caption={caption}

@@ -17,7 +17,9 @@ import {
 import Link from "next/link";
 import { ZoneText } from "@/components/core/zone-text";
 import { SnowCap } from "@/components/seasonal/snow-cap";
+import { NewHere, useNewIds } from "@/components/site/section-visit";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { newFirst } from "@/hooks/use-news";
 import { DateTile } from "./date-tile";
 import { LiveBadge } from "./event-banner";
 import { EventCover } from "./event-cover";
@@ -137,6 +139,7 @@ export function EventCard({
 						className="absolute top-3 left-3 bg-background text-foreground shadow-sm"
 					/>
 					<div className="absolute top-3 right-3 flex gap-1">
+						<NewHere id={event.parentId ?? event.id} />
 						{event.live ? <LiveBadge /> : null}
 						{event.recurring ? (
 							<span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 font-semibold text-[10px] text-white uppercase tracking-wider">
@@ -212,9 +215,10 @@ export function EventCard({
 }
 
 export function EventGrid({ events }: { events: EventItem[] }) {
+	const newIds = useNewIds();
 	return (
 		<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-			{events.map((e) => (
+			{newFirst(events, (e) => newIds.has(e.parentId ?? e.id)).map((e) => (
 				<EventCard event={e} key={e.id} />
 			))}
 		</div>

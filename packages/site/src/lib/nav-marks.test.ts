@@ -58,6 +58,14 @@ describe("sidebar marks", () => {
 		expect(sumMarks(twice, marks).count).toBe(5);
 	});
 
+	test("sections of one page add up on it", () => {
+		const marks = marksByHref(
+			{ off: [], sections: [section("offers", 2), section("sold", 1)] },
+			0
+		);
+		expect(sumMarks([{ href: "/market/orders" }], marks).count).toBe(3);
+	});
+
 	test("without an answer nothing is marked", () => {
 		expect(sumMarks([contracts], marksByHref(undefined, 0))).toEqual(NO_MARK);
 	});

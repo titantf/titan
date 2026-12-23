@@ -9,6 +9,7 @@
 import { safeTry, wallet } from "./web-shots-balances.mjs";
 import { equip } from "./web-shots-equip.mjs";
 import { santaHat } from "./web-shots-santa-hat.mjs";
+import { wornAvatar } from "./web-shots-worn-avatar.mjs";
 
 const TF2_ICONS = "/assets/tf/icons/backpack";
 
@@ -461,6 +462,7 @@ export const FIXTURES = {
 	"santa-opened": santa(["unusual", "strange", "card"], true),
 	"shop-buy": shopBuy,
 	wallet: wallet(TEST_VIEWER),
+	"worn-avatar": wornAvatar(TEST_VIEWER),
 };
 
 /** The named sets ("advent-token santa") as one; an unknown name throws. */

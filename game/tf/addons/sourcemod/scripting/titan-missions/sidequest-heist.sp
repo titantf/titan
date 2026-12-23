@@ -353,7 +353,6 @@ int SideQuestHeist_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		if (SideQuest_InReach(s_flSqCaseLast, s_flSqHeistGoal[s_iSqCarrierTeam], SQ_HEIST_GOAL_RADIUS, SQ_ZONE_HEIGHT)
 			|| SideQuestHeist_Room(s_flSqCaseLast) == s_iSqCarrierTeam)
 		{
-			EmitAmbientSound(SQ_CASE_SCORED, s_flSqCaseLast);
 			return SideQuestRace_Decide(s_iSqCarrierTeam, why, whyLen);
 		}
 	}
@@ -372,6 +371,12 @@ int SideQuestHeist_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 		return 0;
 	}
 	return SideQuestRace_Decide(SideQuest_RaceWinner(g_flSqRaceScore[SQ_TEAM_RED], g_flSqRaceScore[SQ_TEAM_BLU]), why, whyLen);
+}
+
+/** Where the case is: at the drop-off when a team brought it home (sidequest-point-sound.sp plays it). */
+void SideQuestHeist_Where(float at[3])
+{
+	SideQuestDuel_Copy(at, s_flSqCaseLast);
 }
 
 /** The case (or its carrier) and both drop-offs, refreshed every 2 s and on every change. */

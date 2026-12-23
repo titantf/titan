@@ -6,8 +6,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { errorMessage } from "@/components/core/use-settings";
+import { setReadFlair } from "@/components/player/player-levels";
 import { api } from "@/lib/api-client";
+import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
+import type { Me } from "@/lib/types";
 
 export const FLAIR_QUERY_KEY = ["flair", "mine"] as const;
 
@@ -34,6 +37,10 @@ export function useMyFlair() {
 			queryClient.setQueryData<FlairMine>(FLAIR_QUERY_KEY, (old) =>
 				old ? { ...old, equipped } : old
 			);
+			const me = queryClient.getQueryData<Me | null>(ME_QUERY_KEY);
+			if (me?.user.steamId) {
+				setReadFlair(me.user.steamId, equipped);
+			}
 			// Posts, chat, comments and boards on this page show it at once, and so
 			// do the parts drawn on the server.
 			queryClient.invalidateQueries();

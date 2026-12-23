@@ -38,8 +38,8 @@ export interface MercStageOptions extends StageCoreOptions {
 	grounded?: boolean;
 	/** Drag to turn, click to jump. On by default. */
 	interactive?: boolean;
-	/** Called as the stage loads a merc, shows it, or fails to. */
-	onState?: (state: "loading" | "ready" | "failed") => void;
+	/** Called as the stage loads a merc, shows it, or fails to (with why). */
+	onState?: (state: "loading" | "ready" | "failed", error?: unknown) => void;
 	/** Holds still: no breathing, no clip, no spin,
 	 * no jump. Follows the user's
 	 * prefers-reduced-motion setting by default. */
@@ -352,9 +352,9 @@ export async function createMercStage(
 			show(built, spec);
 			options.onState?.("ready");
 			return true;
-		} catch {
+		} catch (error) {
 			if (live()) {
-				options.onState?.("failed");
+				options.onState?.("failed", error);
 			}
 			return false;
 		}

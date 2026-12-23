@@ -191,6 +191,7 @@ Layout (`apps/web/e2e`):
   phone, with the code by email and a moderation button on a post, and its
   screenshots. It switches the rule on for the whole site, so it
   runs alone and is no part of a full run.
+- `polar/polar.spec.ts` (CI only, `polar-sandbox.yml`): Titan+ by card on Polar's sandbox.
 - `in-game/in-game.spec.ts` (project and `e2e-one.yml` suite `in-game`): a player
   signed in from the game opens every menu page, takes an everyday action, and
   gets "Continue with Steam" where it is needed, with screenshots. A new page

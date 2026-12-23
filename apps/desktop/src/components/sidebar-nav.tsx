@@ -19,13 +19,16 @@
  * of icons (#736) is the closed rail, its names in tooltips.
  */
 import {
+	countWords,
 	FOCUS,
 	ICON_BOX,
 	PageDot,
 	pageTone,
+	RowCount,
 	RowIcon,
 	rowClass,
 } from "@hype/site/components/site/nav-row";
+import type { Mark } from "@hype/site/lib/nav-marks";
 import { cn } from "cn";
 import { ChevronRightIcon } from "lucide-react";
 import {
@@ -45,6 +48,7 @@ import {
 import { hideItem, stepItem } from "../lib/nav-places";
 import { activeNav, type NavItem, placeOfItem } from "../lib/sidebar-items";
 import { openSitePage } from "../lib/site-pages";
+import { useNavMarks } from "../lib/use-nav-marks";
 import { useNavPlaces } from "../lib/use-nav-places";
 import { menuKeys, useContextMenu } from "./context-menu";
 import { SidebarCustomise } from "./sidebar-customise";
@@ -77,11 +81,13 @@ const GROUP = "rail-row-group @max-[14.5rem]:pr-7";
 function ChildRow({
 	item,
 	lit,
+	mark,
 	onGo,
 	rail,
 }: {
 	item: NavItem;
 	lit: boolean;
+	mark: Mark;
 	onGo: () => void;
 	rail: boolean;
 }) {
@@ -106,6 +112,8 @@ function ChildRow({
 				<span className={rail ? "sr-only" : "rail-label min-w-0 truncate"}>
 					{item.label}
 				</span>
+				{/* The rail of icons has the sum on the icon above. */}
+				{rail ? null : <RowCount {...mark} className="ml-2" />}
 			</button>
 		</li>
 	);
@@ -116,6 +124,7 @@ function NavRow({
 	child: lit,
 	current,
 	isOpen,
+	markOf,
 	nav,
 	onContextMenu,
 	onGo,
@@ -127,6 +136,8 @@ function NavRow({
 	current: string;
 	/** The row's page, or one under it, is open. */
 	isOpen: boolean;
+	/** What is new on titan.tf behind a row (#1559). */
+	markOf: (item: NavItem) => Mark;
 	nav: NavItem;
 	onContextMenu: MouseEventHandler;
 	onGo: (item: NavItem) => void;
@@ -139,6 +150,8 @@ function NavRow({
 		null
 	);
 	const arrow = Boolean(nav.children) && !rail;
+	const mark = markOf(nav);
+	const words = countWords(mark.count, mark.claim);
 	const expanded = arrow && toggled?.at === current ? toggled.open : isOpen;
 	return (
 		<li>
@@ -160,11 +173,17 @@ function NavRow({
 					type="button"
 				>
 					<span className={ICON_BOX}>
-						<RowIcon active={isOpen} icon={nav.icon} />
+						<RowIcon
+							active={isOpen}
+							badge={mark.count}
+							claim={mark.claim}
+							icon={nav.icon}
+						/>
 					</span>
 					<span className={rail ? "sr-only" : "rail-label min-w-0 truncate"}>
 						{nav.label}
 					</span>
+					{words ? <span className="sr-only">, {words}</span> : null}
 				</button>
 				{arrow ? (
 					<button
@@ -193,6 +212,7 @@ function NavRow({
 							item={child}
 							key={child.id}
 							lit={lit === child.id}
+							mark={markOf(child)}
 							onGo={() => onGo(child)}
 							rail={rail}
 						/>
@@ -218,6 +238,7 @@ export function SidebarNav({
 	const customising = useCustomising();
 	const menuFor = useContextMenu();
 	const places = useNavPlaces(current);
+	const markOf = useNavMarks();
 	if (customising) {
 		return <SidebarCustomise current={current} />;
 	}
@@ -266,6 +287,7 @@ export function SidebarNav({
 							current={current}
 							isOpen={isOpen}
 							key={nav.id}
+							markOf={markOf}
 							nav={nav}
 							onContextMenu={menuFor(menuItems, nav.label)}
 							onGo={go}

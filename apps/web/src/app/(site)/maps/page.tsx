@@ -2,6 +2,7 @@ import { buttonVariants } from "@hype/ui/components/button";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { AdSlot } from "@/components/ads/ad-slot";
 import { loadMapDatabase } from "@/components/map-db/list/load-maps";
 import { MapDatabase } from "@/components/map-db/list/map-database";
 import { MapListSkeleton } from "@/components/map-db/list/map-list-skeleton";
@@ -60,6 +61,7 @@ export default async function MapsPage({
 				<MapDatabaseSection state={state} />
 			</Suspense>
 			<RequestBand />
+			<AdSlot />
 		</PageContainer>
 	);
 }

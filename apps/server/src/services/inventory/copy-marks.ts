@@ -2,9 +2,10 @@
 // definition: its gift origin ("Gifted by <player>", ./item-gifts.ts) and,
 // for a Gift Wrap present (#1351), who wrapped it; and the serial that links
 // it to its history page (#1402); the paint of a painted name tag or title
-// (#1357); the effect of an Unusual title (#1449); and whose head a Bounty
-// Head is (#52, ../bounty-heads/view.ts). Read side only; wrapping and
-// unwrapping are in ./gift-wrap.ts, painting in ./paint.ts.
+// (#1357); the effect of an Unusual title (#1449); the wear of a kept MvM
+// weapon (#1599); and whose head a Bounty Head is (#52,
+// ../bounty-heads/view.ts). Read side only; wrapping and unwrapping are in
+// ./gift-wrap.ts, painting in ./paint.ts.
 import type { BountyHead } from "@hype/contracts/bounty-head";
 import {
 	GIFT_WRAP_FUNCTION,
@@ -14,6 +15,7 @@ import type { ItemGiftView } from "@hype/contracts/item-origin";
 import type { ItemPaintView } from "@hype/contracts/item-paint";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
+import { type WeaponWear, weaponWear } from "@hype/contracts/weapon-wear";
 import type { mongoose } from "@hype/db";
 
 import { bountyHeadViews, type StoredBountyHead } from "../bounty-heads/view";
@@ -35,6 +37,13 @@ export interface PaintRead {
 	spec: string;
 }
 
+/** The part of `InventoryItem.weapon` its wear is read from. */
+export interface WeaponRead {
+	durability?: number | null;
+	maxDurability?: number | null;
+	source: string;
+}
+
 /** The per-copy fields a mark is read from. */
 export interface MarkRead {
 	bountyHead?: StoredBountyHead | null;
@@ -43,6 +52,8 @@ export interface MarkRead {
 	serial?: number | null;
 	/** Unusual effect id (#1449). */
 	unusual?: number | null;
+	/** A kept MvM weapon (#1348). */
+	weapon?: WeaponRead | null;
 	wrap?: WrapRead | null;
 }
 
@@ -58,6 +69,8 @@ export interface CopyMarks {
 	serial?: number | null;
 	/** The effect of an Unusual title (#1449). */
 	unusual?: UnusualEffectView | null;
+	/** Wear of a kept robot or giant weapon (#1599). */
+	wear?: WeaponWear | null;
 	/** A Gift Wrap present (#1351). */
 	wrap?: ItemWrapView | null;
 }
@@ -107,9 +120,9 @@ export const paintView = (
 		: null;
 
 /**
- * Gift origin, paint, serial, Unusual effect and Gift Wrap of each copy, in
- * order, as `viewer` sees them. A present someone else wrapped has no serial: its history page names
- * the item inside.
+ * Gift origin, paint, serial, Unusual effect, weapon wear and Gift Wrap of
+ * each copy, in order, as `viewer` sees them. A present someone else wrapped
+ * has no serial: its history page names the item inside.
  */
 export async function copyMarks(
 	rows: readonly MarkRead[],
@@ -133,6 +146,7 @@ export async function copyMarks(
 			paint: hidden ? null : paintView(row.paint),
 			serial: hidden ? null : (row.serial ?? null),
 			unusual: hidden ? null : unusualView(row.unusual),
+			wear: hidden || !row.weapon ? null : weaponWear(row.weapon),
 			wrap,
 		};
 	});
@@ -145,6 +159,7 @@ export const shownMarks = (marks: CopyMarks | undefined): CopyMarks => ({
 	...(marks?.paint ? { paint: marks.paint } : {}),
 	...(marks?.serial ? { serial: marks.serial } : {}),
 	...(marks?.unusual ? { unusual: marks.unusual } : {}),
+	...(marks?.wear ? { wear: marks.wear } : {}),
 	...(marks?.wrap ? { wrap: marks.wrap } : {}),
 });
 

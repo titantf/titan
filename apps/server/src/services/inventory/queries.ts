@@ -192,6 +192,9 @@ function classCopies(
 		serial: 1,
 		unseen: 1,
 		unusual: 1,
+		"weapon.durability": 1,
+		"weapon.maxDurability": 1,
+		"weapon.source": 1,
 		wrap: 1,
 	})
 		.sort({ _id: dir })
@@ -202,7 +205,7 @@ function classCopies(
 	return query.lean<CopyRow[]>();
 }
 
-/** Level, gift origin, paint, serial, Unusual effect and Gift Wrap: copies view only. */
+/** Level, gift origin, paint, serial, Unusual effect, weapon wear and Gift Wrap: copies view only. */
 interface PageRow extends MarkRead {
 	count: number;
 	favourite: boolean;
@@ -329,6 +332,7 @@ function copyRows(copies: CopyRow[], defs: OwnedDef[]): PageRow[] {
 				serial: copy.serial ?? null,
 				unseen: copy.unseen === true,
 				unusual: copy.unusual ?? null,
+				weapon: copy.weapon ?? null,
 				wrap: copy.wrap ?? null,
 			});
 		}
@@ -442,6 +446,7 @@ export async function inspectItem(
 			paint: marks?.paint ?? null,
 			serial: marks?.serial ?? null,
 			unusual: marks?.unusual ?? null,
+			wear: marks?.wear ?? null,
 			wrap: marks?.wrap ?? null,
 			...newMark(row, row.userId, viewer),
 		} satisfies InventoryRow,

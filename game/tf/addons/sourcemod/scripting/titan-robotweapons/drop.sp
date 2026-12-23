@@ -319,6 +319,19 @@ int Drop_Best(int client)
 	return best;
 }
 
+/** The weapon with this record (copies.sp) lies on the ground. */
+bool Drop_HasCopy(int serial)
+{
+	for (int i = 0; i < ROBOTWEAPON_DROPS_MAX; i++)
+	{
+		if (serial != 0 && s_Drops[i].active && s_Drops[i].item.copy == serial)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 /** Drop `i` leaves the ground: the weapon moves into `item`, `origin` is where it lay (Drop_PutBack). */
 void Drop_TakeUp(int i, float origin[3], RobotWeaponItem item)
 {

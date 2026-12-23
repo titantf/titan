@@ -23,6 +23,7 @@ int g_iMissionFilesSounds;
 int g_iMissionFilesMissing;
 int g_iMissionFilesFull;
 char g_sMissionFilesMissing[PLATFORM_MAX_PATH];
+char g_sMissionFilesFull[PLATFORM_MAX_PATH + 32];
 
 void MissionFiles_OnMapStart()
 {
@@ -55,7 +56,7 @@ void MissionFiles_OnMapStart()
 	}
 	if (g_iMissionFilesFull > 0)
 	{
-		LogError("%d mission files were left out: the download or precache table is full", g_iMissionFilesFull);
+		LogError("%d mission files were left out: a table is full, for example %s", g_iMissionFilesFull, g_sMissionFilesFull);
 	}
 	delete g_hMissionFilesSeen;
 	delete g_hMissionFilesQueue;
@@ -191,14 +192,6 @@ void MissionFiles_Missing(const char[] path)
 	{
 		strcopy(g_sMissionFilesMissing, sizeof(g_sMissionFilesMissing), path);
 	}
-}
-
-/** True while a string table (downloadables, modelprecache, soundprecache) has room to spare. */
-bool MissionFiles_Room(const char[] table)
-{
-	int index = FindStringTable(table);
-	return index != INVALID_STRING_TABLE
-		&& GetStringTableNumStrings(index) + MISSION_FILES_HEADROOM < GetStringTableMaxStrings(index);
 }
 
 /** Queues the custom files a popfile names: models, materials, icons, sounds, particles, #base. */

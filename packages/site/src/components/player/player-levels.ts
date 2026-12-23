@@ -1,10 +1,12 @@
 /**
  * The career level of players whose row came without one, with their
- * Contributor mark and guild tag (player-level.tsx).
+ * Contributor mark and guild tag (player-level.tsx) and the flair they wear
+ * (read-flair-avatar.tsx).
  * Every level a page asks for within a moment goes in one request
  * (`GET /api/social/levels?ids=`), and each answer is kept for the next rows:
  * never a request per row, and no timer once the rows are filled.
  */
+import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { LevelTags } from "@hype/contracts/social";
 import { LEVEL_TAGS_MAX } from "@hype/contracts/social-limits";
 import { useCallback, useSyncExternalStore } from "react";
@@ -74,6 +76,18 @@ function want(steamId: string) {
 
 /** The level of a SteamID64 so far; see usePlayerLevel for the values. */
 export const levelSoFar = (steamId: string) => entries.get(steamId)?.tag;
+
+/** A player just put this on (#1604): shown at once, without a new read. */
+export function setReadFlair(steamId: string, flair: FlairLoadout) {
+	const entry = entries.get(steamId);
+	if (!entry?.tag) {
+		return;
+	}
+	entries.set(steamId, { ...entry, tag: { ...entry.tag, flair } });
+	for (const listener of listeners.get(steamId) ?? []) {
+		listener();
+	}
+}
 
 /** Asks for the level of a SteamID64 and tells when it is there. */
 export function watchLevel(steamId: string, listener: () => void) {

@@ -6,11 +6,14 @@
 //   (type KEPT_WEAPON_ITEM_TYPE, untradable, unmarketable, not giftable);
 // - the copy carries the weapon exactly as it dropped as its per-copy
 //   `weapon` (KeptWeapon), so two copies of one name keep their own stats;
+//   a robot's or giant's weapon also keeps how worn it was (#1599; wear after
+//   that is ./weapon-wear.ts), a Legend's weapon never wears;
 // - it is a game drop: item history and drops feed with origin `drop`, and
 //   one found-items entry (method `drop`) in the event transaction, seen in
 //   game when the player is here (the plugin prints the chat line from the
 //   result), otherwise waiting for the website or the next join.
 import type { ItemQuality } from "@hype/contracts/items";
+import { WEAPON_DURABILITY } from "@hype/contracts/weapon-wear";
 import { StoreItemModel } from "@hype/db";
 import {
 	itemsWeaponKeep,
@@ -140,15 +143,39 @@ export async function ensureKeptWeaponDef(
 	return { _id: doc._id, name: doc.name, quality: doc.quality };
 }
 
-/** The weapon as stored on the copy: exactly the payload's fields. */
+/**
+ * The wear a copy is stored with: what the plugin sent, held to its source's
+ * maximum. Nothing sent, or a weapon that never wears: nothing stored, which
+ * reads as full (or as no wear at all). Never 0: a worn out weapon breaks in
+ * game, it is not picked up.
+ */
+function storedWear(
+	weapon: KeptWeapon
+): Pick<KeptWeapon, "durability" | "maxDurability"> {
+	const fresh = WEAPON_DURABILITY[weapon.source];
+	if (!fresh || weapon.maxDurability === 0) {
+		return {};
+	}
+	const max = Math.min(weapon.maxDurability ?? fresh, fresh);
+	return {
+		...(weapon.durability === undefined
+			? {}
+			: { durability: Math.min(Math.max(weapon.durability, 1), max) }),
+		...(weapon.maxDurability === undefined ? {} : { maxDurability: max }),
+	};
+}
+
+/** The weapon as stored on the copy: the payload's fields, its wear held to range. */
 const storedWeapon = (weapon: KeptWeapon): KeptWeapon => ({
 	attrs: weapon.attrs.map((attr) => ({ id: attr.id, value: attr.value })),
 	classType: weapon.classType,
 	defindex: weapon.defindex,
 	entityClass: weapon.entityClass,
+	...(weapon.scale === undefined ? {} : { scale: weapon.scale }),
 	slot: weapon.slot,
 	source: weapon.source,
 	title: weapon.title,
+	...storedWear(weapon),
 });
 
 export function registerWeaponEvents(): void {

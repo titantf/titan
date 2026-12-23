@@ -11,7 +11,7 @@ import { playedServer } from "../lib/servers";
 import { openSitePage } from "../lib/site-pages";
 import type { Account } from "../lib/types";
 import { AnswerAge } from "./age-question";
-import { AuthorAvatar } from "./chat-author";
+import { AuthorAvatar, authorOf } from "./chat-author";
 import { CurrencyFigure } from "./currency-figure";
 import { Figure, HomeCard, OpenPage } from "./home-card";
 import { LevelChip } from "./level-chip";
@@ -105,10 +105,7 @@ function SignedIn({ me }: { me: Account }) {
 	return (
 		<>
 			<div className="flex min-w-0 items-center gap-4">
-				<AuthorAvatar
-					author={{ avatar: me.user.image ?? "", name: me.user.name }}
-					className="size-12"
-				/>
+				<AuthorAvatar author={authorOf(me)} className="size-12" />
 				<div className="min-w-0">
 					<p className="truncate font-semibold text-lg leading-tight">
 						{me.user.name}

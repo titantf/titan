@@ -3,15 +3,18 @@ import { PopoverTitle } from "@hype/ui/components/popover";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "cn";
 import {
+	CheckIcon,
 	type LucideIcon,
+	MapIcon,
 	MoonIcon,
 	PlayIcon,
 	ServerIcon,
 	SquareIcon,
+	UsersIcon,
 } from "lucide-react";
 
 import type { usePlay } from "../lib/game-run";
-import { idleOptions } from "../lib/idle-mode";
+import { type IdleRow, idleRows } from "../lib/idle-mode";
 import { useIdleMode } from "../lib/use-idle-mode";
 import { Dot } from "./page";
 
@@ -59,13 +62,67 @@ function MenuRow({
 
 /** What the Play row says under its name. */
 function playNote({ idle, launching, running, status }: Play): string {
-	if (idle) {
+	if (idle && idle !== "plain") {
 		return "Stop Idle mode first";
 	}
 	if (running) {
 		return "TF2 is running";
 	}
 	return launching ? "Starting TF2…" : status;
+}
+
+/**
+ * One server: its name, map and players, like the menu's rows above. The
+ * whole row is the radio button, which has no look of its own: the picked row
+ * is tinted and its icon turns into a check.
+ */
+function ServerRow({
+	checked,
+	onPick,
+	row,
+}: {
+	checked: boolean;
+	onPick: () => void;
+	row: IdleRow;
+}) {
+	return (
+		<label className="group relative flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-muted/60 has-checked:bg-brand/15 has-disabled:opacity-50">
+			<input
+				checked={checked}
+				className="absolute inset-0 cursor-pointer appearance-none rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-default"
+				name="idle-server"
+				onChange={onPick}
+				type="radio"
+				value={row.id}
+			/>
+			<span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground transition-colors group-has-checked:bg-brand group-has-checked:text-brand-foreground">
+				{checked ? (
+					<CheckIcon aria-hidden="true" className="size-4" strokeWidth={3} />
+				) : (
+					<ServerIcon aria-hidden="true" className="size-4" />
+				)}
+			</span>
+			<span className="min-w-0 flex-1">
+				<span className="block truncate font-semibold text-[13px]">
+					{row.name}
+				</span>
+				<span className="flex items-center gap-3 text-muted-foreground text-xs">
+					{row.map ? (
+						<span className="flex min-w-0 items-center gap-1">
+							<MapIcon aria-hidden="true" className="size-3 shrink-0" />
+							<span className="truncate">{row.map}</span>
+						</span>
+					) : null}
+					{row.players ? (
+						<span className="flex shrink-0 items-center gap-1 tabular-nums">
+							<UsersIcon aria-hidden="true" className="size-3" />
+							<span className="sr-only">Players</span> {row.players}
+						</span>
+					) : null}
+				</span>
+			</span>
+		</label>
+	);
 }
 
 /** The servers Idle mode can join, as one choice. */
@@ -78,9 +135,9 @@ function ServerChoice({
 }) {
 	if (idle.loading) {
 		return (
-			<div className="mt-2.5 space-y-1.5">
-				<Skeleton className="h-10 rounded-xl" />
-				<Skeleton className="h-10 rounded-xl" />
+			<div className="mt-2 space-y-0.5">
+				<Skeleton className="h-12 rounded-xl" />
+				<Skeleton className="h-12 rounded-xl" />
 			</div>
 		);
 	}
@@ -88,33 +145,16 @@ function ServerChoice({
 		return null;
 	}
 	return (
-		<fieldset className="mt-2.5 min-w-0" disabled={disabled}>
+		<fieldset className="-mx-2 mt-2 min-w-0" disabled={disabled}>
 			<legend className="sr-only">Server for Idle mode</legend>
-			<div className="relative max-h-40 space-y-0.5 overflow-y-auto rounded-xl bg-muted/50 p-1">
-				{idleOptions(idle.joinable).map((option) => (
-					<label
-						className="relative flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted has-disabled:cursor-default has-checked:bg-brand/15 has-disabled:opacity-50 has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-inset"
-						key={option.value}
-					>
-						<input
-							checked={idle.pick?.serverId === option.value}
-							className="size-4 shrink-0 accent-brand outline-none"
-							name="idle-server"
-							onChange={() => idle.choose(option.value)}
-							type="radio"
-							value={option.value}
-						/>
-						<span className="min-w-0">
-							<span className="block truncate font-medium text-[13px]">
-								{option.label}
-							</span>
-							{option.note ? (
-								<span className="block truncate text-muted-foreground text-xs">
-									{option.note}
-								</span>
-							) : null}
-						</span>
-					</label>
+			<div className="relative max-h-52 space-y-0.5 overflow-y-auto">
+				{idleRows(idle.joinable).map((row) => (
+					<ServerRow
+						checked={idle.pick?.serverId === row.id}
+						key={row.id}
+						onPick={() => idle.choose(row.id)}
+						row={row}
+					/>
 				))}
 			</div>
 		</fieldset>
@@ -124,7 +164,11 @@ function ServerChoice({
 /** Idle mode (#1211) in the menu: pick a server and Start, or where it runs and Stop. */
 function IdleSection({ onDone, play }: { onDone: () => void; play: Play }) {
 	const idle = useIdleMode(play);
-	const on = play.idle === "running";
+	const { doubt } = idle;
+	const on = doubt !== null || play.idle === "running";
+	const stopName = play.idle === "plain" ? "Stop TF2" : "Stop Idle mode";
+	const stopLabel = play.stopping ? "Stopping…" : stopName;
+	const where = idle.runningOn ? `Running on ${idle.runningOn}` : "Running";
 	return (
 		<section
 			aria-labelledby="play-menu-idle"
@@ -140,10 +184,8 @@ function IdleSection({ onDone, play }: { onDone: () => void; play: Play }) {
 			</p>
 			{on ? (
 				<p className="mt-2.5 flex items-center gap-2 rounded-xl bg-muted/50 px-3 py-2.5 font-medium text-[13px]">
-					<Dot tone="ok" />
-					<span className="min-w-0 truncate">
-						{idle.runningOn ? `Running on ${idle.runningOn}` : "Running"}
-					</span>
+					<Dot tone={doubt ? "warn" : "ok"} />
+					<span className="min-w-0 truncate">{doubt ?? where}</span>
 				</p>
 			) : (
 				<ServerChoice disabled={idle.busy || play.running} idle={idle} />
@@ -171,7 +213,7 @@ function IdleSection({ onDone, play }: { onDone: () => void; play: Play }) {
 					}}
 				>
 					<SquareIcon className="fill-current" data-icon="inline-start" />
-					{play.stopping ? "Stopping…" : "Stop Idle mode"}
+					{stopLabel}
 				</Button>
 			) : null}
 		</section>

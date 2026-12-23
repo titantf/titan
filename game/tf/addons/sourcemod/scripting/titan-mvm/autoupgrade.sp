@@ -29,11 +29,12 @@
 //
 // The last steps of each plan are extras, the rest of what suits the class: on TF2's own list they wait
 // until the steps before them are maxed. The canteen is filled when it is empty, with one kind of charge.
-// After the plan, the cash goes to every other upgrade the player's items take (autoupgrade-rest.sp).
+// After the plan, the cash goes to every other upgrade the player's items take (autoupgrade-rest.sp),
+// except jump height, which it never buys.
 //
 // The station's list is the one TF2 uses now: its stock list, or a custom list such as the Machine
 // Attacks lists (scripts/ma_pu) that episodes 7 and 8 switch to. A plan step the list does not have
-// is skipped, so the plans name the stock upgrades and, after them, the Machine Attacks class
+// is skipped, and on another class's list nothing is bought (autoupgrade-lists.sp), so the plans name the stock upgrades and, after them, the Machine Attacks class
 // upgrades. Buys go through TF2's own upgrade command, as !upgrades does (upgrade-menu.sp), so TF2
 // keeps the prices, the caps and the checkpoint of a lost wave. A class change in the class menu gives
 // nothing back in TF2; the Change Class item refunds the upgrades first (autoupgrade-refund.sp).
@@ -129,6 +130,7 @@ void AutoUpgrade_OnMapStart()
 		AutoHint_Forget(client);
 		s_fAutoSeen[client] = 0.0;
 		s_fAutoOpen[client] = 0.0;
+		AutoSay_ForgetHeld(client);
 		s_sAutoMissionHint[client][0] = '\0';
 	}
 	CreateTimer(1.0, AutoUpgrade_Tick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -297,6 +299,7 @@ static void AutoUpgrade_Own(int client)
 	AutoUpgrade_ForgetAll(client);
 	AutoHint_Forget(client);
 	AutoOrder_Forget(client);
+	AutoSay_ForgetHeld(client);
 }
 
 /** The setting when titan-api has the player and its settings have the key; false otherwise. */
@@ -440,11 +443,17 @@ Action AutoUpgrade_Tick(Handle timer)
 				AutoUpgrade_Retry();
 			}
 		}
+		int class = view_as<int>(TF2_GetPlayerClass(client));
+		if (AutoUpgrade_Released(client, class))
+		{
+			// Their own or a shared list is back: the cash that waited is spent now, also in a wave.
+			s_iAutoCash[client] = -1;
+			s_fAutoOpen[client] = GetGameTime() + AUTO_OPEN;
+		}
 		if (!between && GetGameTime() >= s_fAutoOpen[client] && !GetEntProp(client, Prop_Send, "m_bInUpgradeZone"))
 		{
 			continue;
 		}
-		int class = view_as<int>(TF2_GetPlayerClass(client));
 		int items = AutoUpgrade_Items(client);
 		if (class != s_iAutoClass[client] || items != s_iAutoItems[client])
 		{

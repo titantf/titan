@@ -1,6 +1,6 @@
 // Tests of titan-players' look report logic (titan-players/look_pure.sp): class
 // names, model paths, attribute ranges, order and fingerprint of a look; and the
-// x10 / x1000 mod credit and the key commands of !help (titan-players/help_pure.sp);
+// x10 / x1000 mod credit and the command pages of !help (titan-players/help_pure.sp);
 // the screens of !help in every mode and their size (titan-players/help_text.sp, #1562);
 // and the AFK name tag on long names (titan-players/name_pure.sp, #1451). Run by
 // `bun run game:test:sm`.
@@ -33,7 +33,7 @@ public void OnPluginStart()
 	Tests_Run("LookEntry.Attribute", Test_Attribute);
 	Tests_Run("Look_Fingerprint", Test_Fingerprint);
 	Tests_Run("Help_ModCredit", Test_ModCredit);
-	Tests_Run("Help_KeyLine", Test_KeyLine);
+	Tests_Run("Help_CommandAt", Test_HelpCommands);
 	Tests_Run("Help_Mode", Test_HelpMode);
 	Tests_Run("Start here, every mode", Test_HelpStart);
 	Tests_Run("help pages, every mode", Test_HelpPages);
@@ -146,24 +146,6 @@ void Test_ModCredit()
 	}
 }
 
-void Test_KeyLine()
-{
-	char line[128], name[HELP_KEY_LEN];
-	Help_KeyLine("sm_today", "Open the today menu", line, sizeof(line));
-	AssertStrEq("chat name and description", line, "!today: Open the today menu");
-	Help_KeyLine("sm_contract", "Open the ConTracker: take contracts for rewards.", line, sizeof(line));
-	AssertStrEq("closing period dropped", line, "!contract: Open the ConTracker: take contracts for rewards");
-	Help_KeyLine("sm_rank", "", line, sizeof(line));
-	AssertStrEq("bare name without a description", line, "!rank");
-	Help_ChatName("bc", name, sizeof(name));
-	AssertStrEq("console names stay", name, "bc");
-	AssertEq("fits one page", Help_KeyCount() >= 1 && Help_KeyCount() <= 7, true);
-	Help_KeyAt(0, name, sizeof(name));
-	AssertStrEq("today first", name, "sm_today");
-	AssertEq("index of a key, any case", Help_KeyIndex("SM_SHOP") >= 0, true);
-	AssertEq("not a key", Help_KeyIndex("sm_help"), -1);
-}
-
 /** Bytes TF2 may show of a menu, less a margin for what SourceMod adds. */
 #define HELP_SCREEN_MAX 500
 
@@ -187,6 +169,50 @@ int HelpFrame(int page)
 	char name[HELP_LABEL_LEN], note[HELP_LABEL_LEN];
 	Help_PageText(page, name, sizeof(name), note, sizeof(note));
 	return strlen("Help -> ") + strlen(name) + 1 + 2 + strlen(page == HelpPage_Start ? "All help" : "Back") + 6 + strlen("Close") + 6;
+}
+
+void Test_HelpCommands()
+{
+	char action[HELP_ACTION_LEN], label[HELP_LABEL_LEN], command[HELP_ACTION_LEN], chat[HELP_ACTION_LEN], name[32], what[96];
+	Help_SectionName(HELP_SECTION_KEY, name, sizeof(name));
+	AssertStrEq("key commands first", name, "Key");
+	Help_SectionName(HELP_SECTION_PLUS, name, sizeof(name));
+	AssertStrEq("the name of the membership", name, "Titan+");
+	Help_SectionName(HELP_SECTION_ALL, name, sizeof(name));
+	AssertStrEq("full list last", name, "Full list");
+
+	int count[HELP_SECTIONS], bytes[HELP_SECTIONS];
+	bool wellFormed = true, named = true, onCommandPage = true;
+	for (int i = 0; i < Help_CommandCount(); i++)
+	{
+		int section = Help_CommandAt(i, action, sizeof(action), label, sizeof(label));
+		onCommandPage = onCommandPage && section >= HELP_SECTION_KEY && section < HELP_SECTION_ALL;
+		wellFormed = wellFormed && (strncmp(action, "cmd:sm_", 7) == 0 || strncmp(action, "run:sm_", 7) == 0);
+		Help_ActionCommand(action, command, sizeof(command));
+		Format(chat, sizeof(chat), "!%s", command[3]);
+		named = named && (StrContains(label, chat) == 0 || (StrContains(label, " / ") != -1 && StrContains(label, chat) != -1));
+		Format(what, sizeof(what), "\"%s\" fits", label);
+		int size = HelpNumber(what, label);
+		// Seven lines to a page: the bytes of the page this line is on.
+		bytes[section] = count[section] % 7 == 0 ? size : bytes[section] + size;
+		count[section]++;
+		Help_SectionName(section, name, sizeof(name));
+		int page = strlen("Help -> All commands: ") + strlen(name) + strlen("\nPage 10 of 10\n") + 4
+			+ strlen("BackNextClose") + 3 * 6 + HELP_LINE_WIDTH + bytes[section];
+		Format(what, sizeof(what), "%s, up to %s, is %d bytes", name, chat, page);
+		AssertEq(what, page < HELP_SCREEN_MAX, true);
+	}
+	AssertEq("every entry is on a command page", onCommandPage, true);
+	AssertEq("every action runs an sm_ command", wellFormed, true);
+	AssertEq("every line names its command as typed in chat", named, true);
+	AssertEq("key commands fit one page", count[HELP_SECTION_KEY], 7);
+	Help_CommandAt(0, action, sizeof(action), label, sizeof(label));
+	AssertStrEq("server hop first", action, "cmd:sm_hop");
+	HelpText("server line fits", HELP_COMMANDS_SERVER);
+	HelpText("Titan+ line fits", HELP_COMMANDS_PLUS);
+	HelpText("Titan+ thanks fits", HELP_COMMANDS_PLUS_MINE);
+	HelpText("full list fits", HELP_COMMANDS_ALL_1);
+	HelpText("full list fits", HELP_COMMANDS_ALL_2);
 }
 
 void Test_HelpMode()
@@ -305,12 +331,17 @@ void Test_HelpPages()
 				{
 					bytes += strlen(lines[i]) + 1;
 				}
-				bytes += strlen("Map: . Players: 10 of 10.") + 48 + 1;
+				bytes += strlen("Map: . Players: 10 of 10.") + 48 + 1
+					+ HelpText("other servers", HELP_SERVER_HOP) + HelpText("website", HELP_SERVER_SITE);
 			}
 			else if (page == HelpPage_Upgrades)
 			{
 				Help_UpgradesText(mvm, first, second, sizeof(first));
 				bytes += HelpText(first, first) + HelpText(second, second);
+			}
+			else if (page == HelpPage_Friends)
+			{
+				bytes += 2 + HelpText("Discord", HELP_FRIENDS_DISCORD_1) + HelpText("Discord", HELP_FRIENDS_DISCORD_2);
 			}
 			else if (page == HelpPage_Earn)
 			{

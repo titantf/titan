@@ -3,6 +3,30 @@
 // launcher's files, and the website's are checked with the website (`@/`
 // means its own folders there). answer.test.ts holds these to the real ones.
 
+declare module "@hype/site/components/flair/flair-owner" {
+	export function othersOffRule(
+		viewerSteamId: string | null | undefined
+	): string;
+}
+
+declare module "@hype/site/components/player/player-picture" {
+	import type { FlairLoadout } from "@hype/contracts/flair-catalog";
+	import type { ComponentType, ReactNode } from "react";
+
+	export interface PicturePlayer {
+		avatar?: string | null;
+		flair?: FlairLoadout | null;
+		name: string;
+		steamId?: string | null;
+	}
+
+	export const PlayerPicture: ComponentType<{
+		className?: string;
+		fallback?: ReactNode;
+		player: PicturePlayer;
+	}>;
+}
+
 declare module "@hype/site/components/social/feed" {
 	import type { ComponentType } from "react";
 
@@ -35,6 +59,12 @@ declare module "@hype/site/components/site/nav-row" {
 	export function rowClass(mode: Mode, small?: boolean): string;
 	export function pageTone(open: boolean): string;
 	export const PageDot: ComponentType<{ nested: boolean; open: boolean }>;
+	export function countWords(count: number, claim?: boolean): string;
+	export const RowCount: ComponentType<{
+		claim?: boolean;
+		className?: string;
+		count: number;
+	}>;
 	export const RowIcon: ComponentType<{
 		active: boolean;
 		badge?: number;

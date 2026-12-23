@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { fillsWindow } from "@/components/site/full-window";
 import { useMe } from "@/hooks/use-me";
+import { useGuestbookTarget } from "./guestbook-target";
 
 /* The composer is a chunk of its own, loaded once a player reaches for it. */
 const loadDialog = () => import("./new-post-dialog");
@@ -22,22 +23,27 @@ const NewPostDialog = dynamic(() => loadDialog().then((m) => m.NewPostDialog), {
  * the post composer, a drawer from the bottom on phones. Mounted once, in the
  * site shell. Signed in only, and not on a page whose own controls fill that
  * corner (full-window.ts). Where it sits, and how the other things in the
- * corner make room for it, is site/corner.css.
+ * corner make room for it, is site/corner.css. On another player's profile it
+ * writes in their guestbook.
  */
 export function NewPostButton() {
 	const me = useMe();
 	const pathname = usePathname();
+	const guestbook = useGuestbookTarget();
 	const [open, setOpen] = useState(false);
 	const [mounted, setMounted] = useState(false);
 	if (!me.data || fillsWindow(pathname)) {
 		return null;
 	}
+	const label = guestbook
+		? `Write in ${guestbook.name}'s guestbook`
+		: "Write a post";
 	return (
 		<>
 			<button
 				aria-expanded={open}
 				aria-haspopup="dialog"
-				aria-label="Write a post"
+				aria-label={label}
 				className="corner-float fixed right-4 z-30 flex size-12 items-center justify-center rounded-full bg-[color-mix(in_oklch,var(--brand),black_40%)] text-white shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] outline-none transition-[background-color,scale] duration-200 hover:bg-[color-mix(in_oklch,var(--brand),black_48%)] focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4 active:scale-90 md:right-[max(1rem,var(--rail-pad))] print:hidden"
 				data-post-button=""
 				onClick={() => {
@@ -46,12 +52,18 @@ export function NewPostButton() {
 				}}
 				onFocus={preloadDialog}
 				onPointerEnter={preloadDialog}
-				title="Write a post"
+				title={label}
 				type="button"
 			>
 				<PlusIcon aria-hidden="true" className="size-6" />
 			</button>
-			{mounted ? <NewPostDialog onOpenChange={setOpen} open={open} /> : null}
+			{mounted ? (
+				<NewPostDialog
+					guestbook={guestbook}
+					onOpenChange={setOpen}
+					open={open}
+				/>
+			) : null}
 		</>
 	);
 }

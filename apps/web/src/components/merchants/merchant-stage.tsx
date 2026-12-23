@@ -102,9 +102,12 @@ export function MerchantStage({
 		let live = true;
 		const promise = createMercStage(canvas, {
 			interactive: false,
-			onState: (next) => {
+			onState: (next, error) => {
 				if (live && next === "failed") {
-					reportModelFailure(label, "the merchant's model did not load");
+					reportModelFailure(
+						label,
+						`the merchant's model did not load (${error})`
+					);
 				}
 			},
 		})

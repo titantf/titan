@@ -17,17 +17,27 @@
 // warnings at 25% and 10%. At zero it breaks and the player gets their own
 // weapon back. It stays the player's for the map: a death or resupply gives
 // it back (same class), a class change keeps it for when they return. Map
-// change or leaving the server ends it. TF2's drop key or !dropweapon puts it
-// back on the ground as it is, for anyone, and the player has their own weapon
-// again (#1468).
+// change or leaving the server ends it, but the copy in their titan inventory
+// stays, as worn as it is (#1599), until it breaks. TF2's drop key or
+// !dropweapon puts it back on the ground as it is, for anyone, and the player has
+// their own weapon again (#1468).
+//
+// A kept weapon can be picked for its class and slot in the titan.tf loadout
+// (#1349): then the player has it from the spawn on, on every MvM map
+// (titan_robotweapons_loadout). MvM upgrades bought for any of these weapons stay
+// on it for the mission.
 //
 // Server side only: a stock weapon entity with item attributes
 // (tf2attributes, tf_econ_data), a prop with the stock model, a tf_glow and an annotation.
 // No client file or setting is involved.
 //
-// Modules (titan-robotweapons/*.sp): pure (rules, tested), drop (the weapon
-// on the ground), hold (the weapon in a player's hands), wear (durability, the
-// side panel), pickup (the pickup key, the titan inventory), letgo (the drop key and !dropweapon).
+// Modules (titan-robotweapons/*.sp): pure and copy-rules (rules, tested), drop
+// (the weapon on the ground), hold (the robot weapon a player took), copies (the
+// wear of kept weapons, saved in the inventory), loadout (the weapons picked on
+// titan.tf), equip (a custom weapon into the hands), upgrades (MvM upgrades on
+// it), regive (all of them after a spawn or resupply), wear (durability, the side
+// panel), pickup (the pickup key, the titan inventory), letgo (the drop key and
+// !dropweapon).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -47,21 +57,29 @@
 #include <titan/chat>
 #include <titan/found-weapon>
 #include <titan/hud>
+#include <titan/x1000>
 #include <tf2attributes>
 #define REQUIRE_PLUGIN
 
 #include "titan-robotweapons/pure.sp"
+#include "titan-robotweapons/copy-rules.sp"
 
 ConVar g_cvEnabled;
 ConVar g_cvChance;
 ConVar g_cvGiantChance;
 ConVar g_cvLifetime;
+ConVar g_cvLoadout;
 bool g_bApi;
 bool g_bAttrib;
 bool g_bHud;
 
 #include "titan-robotweapons/drop.sp"
 #include "titan-robotweapons/hold.sp"
+#include "titan-robotweapons/copies.sp"
+#include "titan-robotweapons/loadout.sp"
+#include "titan-robotweapons/equip.sp"
+#include "titan-robotweapons/upgrades.sp"
+#include "titan-robotweapons/regive.sp"
 #include "titan-robotweapons/wear.sp"
 #include "titan-robotweapons/pickup.sp"
 #include "titan-robotweapons/letgo.sp"
@@ -92,11 +110,17 @@ public void OnPluginStart()
 		"Chance (0-1) that a giant robot drops its weapon when killed", _, true, 0.0, true, 1.0);
 	g_cvLifetime = CreateConVar("titan_robotweapons_lifetime", "30",
 		"Seconds a dropped robot weapon stays on the ground", _, true, 5.0, true, 300.0);
+	g_cvLoadout = CreateConVar("titan_robotweapons_loadout", "1",
+		"Custom weapons picked in the titan.tf loadout (#1349): 0 off, 1 on MvM maps, 2 on every map", _, true, 0.0, true, 2.0);
 	AutoExecConfig(true, "titan-robotweapons");
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bAttrib = LibraryExists("tf2attributes");
 	g_bHud = LibraryExists("titan-hud");
+	Copies_Start();
+	Loadout_Start();
+	Upgrades_Start();
+	Regive_Start();
 	Drop_Start();
 	Hold_Start();
 	LetGo_Start();
@@ -111,6 +135,7 @@ public void OnLibraryAdded(const char[] name)
 	else if (StrEqual(name, TITAN_API_LIBRARY))
 	{
 		g_bApi = true;
+		Loadout_LoadAll();
 	}
 	else if (StrEqual(name, "titan-hud"))
 	{
@@ -137,18 +162,29 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Hold_Precache();
+	Copies_Reset();
+	Upgrades_Reset();
+}
+
+/** Also after a load in the middle of a map: the players are here already. */
+public void OnConfigsExecuted()
+{
+	Loadout_LoadAll();
 }
 
 public void OnMapEnd()
 {
 	Drop_Reset();
 	Hold_Reset();
+	Loadout_Reset();
+	Regive_Reset();
 }
 
 public void OnPluginEnd()
 {
+	Copies_ReportAll();
 	Drop_ClearAll();
-	Hold_LoseAll();
+	RobotWeapons_LoseAll();
 }
 
 public void OnClientPutInServer(int client)
@@ -159,6 +195,8 @@ public void OnClientPutInServer(int client)
 public void OnClientDisconnect(int client)
 {
 	Hold_Forget(client);
+	Loadout_Forget(client);
+	Regive_Forget(client);
 }
 
 public void OnEntityCreated(int entity, const char[] classname)

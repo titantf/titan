@@ -83,11 +83,8 @@ static bool Content_IsModelFile(const char[] path)
 }
 
 /**
- * Precached without preload (titantf/titan#1288): the lists hold about 9,600
- * sounds (most never played on a given map) and every emote and trail sprite,
- * and with preload every client loaded all of them while loading the map. Now a
- * client loads each one the first time it is used. Textures (.vtf) and model
- * parts (.vtx, .vvd, .phy) are not models, so they no longer take model slots.
+ * Precached without preload (titantf/titan#1288): a client loads each file the first time it is used. A voice
+ * line waits until it plays (#1579, voicelines.sp). Textures and model parts (.vtx, .vvd, .phy) are not models.
  */
 static void Content_Precache(const char[] type, const char[] path)
 {
@@ -96,7 +93,10 @@ static void Content_Precache(const char[] type, const char[] path)
 		char sound[PLATFORM_MAX_PATH];
 		strcopy(sound, sizeof(sound), path);
 		ReplaceString(sound, sizeof(sound), "sound/", "", false);
-		PrecacheSound(sound, false);
+		if (!VoiceLines_Hold(sound))
+		{
+			PrecacheSound(sound, false);
+		}
 	}
 	else if (Content_IsModelFile(path))
 	{

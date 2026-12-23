@@ -18,7 +18,7 @@ const { createApp } = await import("../../app");
 const { auth } = await import("../../services");
 const { ENV } = await import("../../env.server");
 
-const { mongoose, PostModel, ProfileCommentModel, ProfileModel, ReplyModel } =
+const { GuestbookPostModel, mongoose, PostModel, ProfileModel, ReplyModel } =
 	db;
 const app = createApp();
 const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
@@ -199,7 +199,7 @@ describe("comments and wall comments", () => {
 		const b = await call("POST", path, { body, key, user: bob });
 		expect(a.status).toBe(201);
 		expect(b.headers.get("idempotent-replayed")).toBe("true");
-		expect(await ProfileCommentModel.countDocuments({})).toBe(1);
+		expect(await GuestbookPostModel.countDocuments({})).toBe(1);
 	});
 
 	test("PUT like is idempotent without a key", async () => {

@@ -655,9 +655,24 @@ Payload:
       "minimum": 0,
       "maximum": 65535
     },
+    "durability": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
     "entityClass": {
       "type": "string",
       "pattern": "^(tf_weapon_[a-z0-9_]{1,48}|saxxy)$"
+    },
+    "maxDurability": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "scale": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 3
     },
     "slot": {
       "type": "integer",
@@ -711,6 +726,64 @@ Result:
     "inventoryId",
     "name",
     "quality"
+  ]
+}
+```
+
+### `items.weapon.wear`
+
+The wear of a kept robot or giant weapon (#1599), one report per copy at wave end, drop, death, class change and leaving. The copy's durability only goes down: a repeated, late or higher report changes nothing and answers with the current number. `broken` is valid only with durability 0 and removes the copy, once; durability 0 without it is stored as 1. A copy the player no longer has is answered with durability 0, nothing changed.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | player | 1 | 60/min per player | 400 d | titan-robotweapons |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "broken": {
+      "type": "boolean"
+    },
+    "durability": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "inventoryId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    }
+  },
+  "required": [
+    "broken",
+    "durability",
+    "inventoryId"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "destroyed": {
+      "type": "boolean"
+    },
+    "durability": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "destroyed",
+    "durability"
   ]
 }
 ```

@@ -425,6 +425,14 @@
 			"plugin": "titan-players"
 		},
 		{
+			"default": "180",
+			"description": "Seconds between the chat lines that point everyone to !help (0 = off)",
+			"max": null,
+			"min": "0",
+			"name": "titan_help_ad_interval",
+			"plugin": "titan-players"
+		},
+		{
 			"default": "",
 			"description": "Ad page shown between rounds in a visible window, never to Titan+ or under 18s (\"\" = off)",
 			"max": null,
@@ -2145,6 +2153,78 @@
 			"plugin": "titan-mvm"
 		},
 		{
+			"default": "1",
+			"description": "Guide on Machine Attacks maps: help when the team is stuck, and !hint (0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_guide",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "45",
+			"description": "Seconds without progress until a chat line says what to do",
+			"max": "900",
+			"min": "5",
+			"name": "titan_mvm_guide_chat",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "90",
+			"description": "Seconds without progress until a marker shows the goal",
+			"max": "900",
+			"min": "5",
+			"name": "titan_mvm_guide_mark",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "180",
+			"description": "Seconds without progress until both come again with more detail",
+			"max": "1800",
+			"min": "5",
+			"name": "titan_mvm_guide_more",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "120",
+			"description": "Seconds between two hints after that",
+			"max": "1800",
+			"min": "30",
+			"name": "titan_mvm_guide_repeat",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "120",
+			"description": "Robots killed count as progress until this many seconds without anything done for the goal",
+			"max": "1800",
+			"min": "0",
+			"name": "titan_mvm_guide_fight",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "0.6",
+			"description": "New players get help after this share of the time",
+			"max": "1",
+			"min": "0.1",
+			"name": "titan_mvm_guide_new",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "20",
+			"description": "A player is new until this many steps were done with them",
+			"max": "1000",
+			"min": "0",
+			"name": "titan_mvm_guide_new_steps",
+			"plugin": "titan-mvm"
+		},
+		{
+			"default": "30",
+			"description": "Seconds the marker stays without progress",
+			"max": "120",
+			"min": "3",
+			"name": "titan_mvm_guide_seconds",
+			"plugin": "titan-mvm"
+		},
+		{
 			"default": "0",
 			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
 			"max": "1",
@@ -2169,8 +2249,8 @@
 			"plugin": "titan-seasonal"
 		},
 		{
-			"default": "1",
-			"description": "1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow.",
+			"default": "0",
+			"description": "1 = snow falls as a particle system on each player's own view (titantf/titan#1326). 0 = no snow: full servers dropped players in groups while it was on (titantf/titan#900).",
 			"max": "1",
 			"min": "0",
 			"name": "titan_weather_snow",
@@ -2462,6 +2542,14 @@
 			"max": "300",
 			"min": "5",
 			"name": "titan_robotweapons_lifetime",
+			"plugin": "titan-robotweapons"
+		},
+		{
+			"default": "1",
+			"description": "Custom weapons picked in the titan.tf loadout (#1349): 0 off, 1 on MvM maps, 2 on every map",
+			"max": "2",
+			"min": "0",
+			"name": "titan_robotweapons_loadout",
 			"plugin": "titan-robotweapons"
 		},
 		{

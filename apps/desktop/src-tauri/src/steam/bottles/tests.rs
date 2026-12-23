@@ -9,6 +9,11 @@ use crate::steam::scan_bottles;
 
 const LINK: &str = "steam://connect/1.2.3.4:27015";
 
+/// What `launcher::Ask` passes for a link.
+fn link() -> Vec<String> {
+    vec!["--".into(), LINK.into()]
+}
+
 fn write(path: &Path, text: &str) {
     std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
     std::fs::write(path, text).expect("write");
@@ -178,7 +183,7 @@ fn crossover_starts_the_link_in_its_bottle() {
     let prefix = crossover(&places, "Steam");
     steam_with_tf2(&prefix);
     let bottle = Bottle::at(&prefix, &places).expect("bottle");
-    let ways = launches(&bottle, LINK).expect("launches");
+    let ways = launches(&bottle, &link()).expect("launches");
     assert_eq!(ways.len(), 1);
     assert!(ways[0].program.ends_with("CrossOver.app/Contents/SharedSupport/CrossOver/bin/wine"));
     let exe = prefix.join("drive_c/Program Files (x86)/Steam").join("steam.exe");
@@ -205,11 +210,11 @@ fn whisky_wine_apps_and_plain_wine_start_their_own_wine() {
         steam_with_tf2(prefix);
         // Without its app there is nothing to start, and the player hears why.
         let bottle = Bottle::at(prefix, &places).expect("bottle");
-        assert!(launches(&bottle, LINK).expect_err("no app").to_string().contains("not in Applications"));
+        assert!(launches(&bottle, &link()).expect_err("no app").to_string().contains("not in Applications"));
 
         write(wine, "");
         let bottle = Bottle::at(prefix, &places).expect("bottle");
-        let ways = launches(&bottle, LINK).expect("launches");
+        let ways = launches(&bottle, &link()).expect("launches");
         assert_eq!(ways.len(), 3);
         for way in &ways {
             assert_eq!(&way.program, wine);
@@ -247,6 +252,6 @@ fn a_link_is_handed_over_with_the_setting_the_bottle_runs_with() {
     );
     std::fs::set_permissions(&wine, std::fs::Permissions::from_mode(0o755)).expect("chmod");
     let bottle = Bottle::at(&prefix, &places).expect("bottle");
-    super::open_link(&bottle, LINK, &dir.path().join("logs/steam.log")).expect("open");
+    super::ask_steam(&bottle, &link(), &dir.path().join("logs/steam.log")).expect("open");
     assert_eq!(std::fs::read_to_string(prefix.join("took")).expect("took"), format!("1|--|{LINK}"));
 }

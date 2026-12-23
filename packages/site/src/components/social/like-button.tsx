@@ -15,9 +15,9 @@ import { errorToast, rewardToast } from "./feedback";
 import { LikeHeart } from "./like-heart";
 import type { DailyReward } from "./types";
 
-/** A small like shows no count at zero. */
-const compactOrNothing = (n: number) => (n > 0 ? formatCompact(n) : "");
-const fullOrNothing = (n: number) => (n > 0 ? formatNumberFull(n) : "");
+/** A small count shows nothing at zero. */
+export const compactOrNothing = (n: number) => (n > 0 ? formatCompact(n) : "");
+export const fullOrNothing = (n: number) => (n > 0 ? formatNumberFull(n) : "");
 
 /** Likes from outside the button (a double tap on the post). */
 export interface LikeControl {
@@ -93,6 +93,27 @@ export function RowLike({
 	);
 }
 
+interface Likes {
+	count: number;
+	liked: boolean;
+}
+
+function sameLikes(a: Likes, b: Likes): boolean {
+	return a.count === b.count && a.liked === b.liked;
+}
+
+/**
+ * The list was read again and the server says something else now (liked on the
+ * post's own page, in another window, or by someone else). Only what changed is
+ * taken over: a live count says nothing about the viewer's own like.
+ */
+function afterServer(shown: Likes, before: Likes, said: Likes): Likes {
+	return {
+		count: before.count === said.count ? shown.count : said.count,
+		liked: before.liked === said.liked ? shown.liked : said.liked,
+	};
+}
+
 /** Optimistic like toggle backed by an idempotent PUT { liked }. */
 export function LikeButton({
 	endpoint,
@@ -101,6 +122,7 @@ export function LikeButton({
 	disabled,
 	size = "sm",
 	onLikedChange,
+	onSaved,
 	onCountClick,
 	control,
 }: {
@@ -114,6 +136,8 @@ export function LikeButton({
 	size?: "sm" | "lg" | "row";
 	/** Told at once (and again if the save fails) whether it is liked now. */
 	onLikedChange?: (liked: boolean) => void;
+	/** The like is saved; `count` is the server's, this like included. */
+	onSaved?: (count: number) => void;
 	/** "row" only: the count opens the Likes list. */
 	onCountClick?: () => void;
 }) {
@@ -146,25 +170,19 @@ export function LikeButton({
 			return previous;
 		},
 		onSuccess: (data) => {
-			setState({
-				count: data.likeCount ?? data.likes ?? state.count,
-				liked: data.liked,
-			});
+			const count = data.likeCount ?? data.likes ?? state.count;
+			setState({ count, liked: data.liked });
+			onSaved?.(count);
 			if (data.reward) {
 				rewardToast(data.reward);
 				invalidateMe();
 			}
 		},
 	});
-	// The list was read again and the server says something else now (liked on
-	// the post's own page, in another window, or by someone else).
-	if (
-		!mutation.isPending &&
-		(sent.count !== initialCount || sent.liked !== initialLiked)
-	) {
-		const next = { count: initialCount, liked: initialLiked };
-		setSent(next);
-		setState(next);
+	const said = { count: initialCount, liked: initialLiked };
+	if (!(mutation.isPending || sameLikes(sent, said))) {
+		setSent(said);
+		setState(afterServer(state, sent, said));
 	}
 	useImperativeHandle(
 		control,

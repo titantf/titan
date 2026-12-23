@@ -73,6 +73,7 @@ const PROP = /(\w+)(?:\s*=[^,]*)?,/gu;
 const DECLARED_PROPS = /ActivityFeed: ComponentType<\{([^}]*)\}/u;
 const MARK_PROPS = /export function RoleMark\(\{([^}]*)\}/u;
 const DECLARED_MARK = /RoleMark: ComponentType<\{([^}]*)\}/u;
+const PICTURE_PROPS = /export function PlayerPicture\(\{([^}]*)\}/u;
 const NAV_MODULE =
 	/declare module "@hype\/site\/components\/site\/nav-row" \{([\s\S]*?)\n\}/u;
 const NAV_EXPORT = /export (?:const|function|type) (\w+)/gu;
@@ -125,7 +126,9 @@ describe("the launcher's view of packages/site", () => {
 			"ICON_BOX",
 			"Mode",
 			"PageDot",
+			"RowCount",
 			"RowIcon",
+			"countWords",
 			"pageTone",
 			"rowClass",
 		]);
@@ -146,6 +149,21 @@ describe("the launcher's view of packages/site", () => {
 		const real = [...props.matchAll(PROP)].map((m) => m[1]).sort();
 		expect(real).toContain("onMove");
 		expect(membersOf(declared, "PlaceListProps")).toEqual(real);
+	});
+
+	test("the player picture takes what the launcher gives it (#1604)", () => {
+		const picture = site("components/player/player-picture.tsx");
+		const real = membersOf(picture, "PicturePlayer");
+		expect(real).toContain("flair");
+		expect(membersOf(declared, "PicturePlayer")).toEqual(real);
+		const props = picture.match(PICTURE_PROPS)?.[1] ?? "";
+		const names = [...props.matchAll(PROP)].map((m) => m[1]);
+		for (const name of ["className", "fallback", "player"]) {
+			expect(names).toContain(name);
+		}
+		expect(site("components/flair/flair-owner.ts")).toContain(
+			"export function othersOffRule("
+		);
 	});
 
 	test("the role mark's props are the ones declared", () => {

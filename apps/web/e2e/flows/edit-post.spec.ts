@@ -80,3 +80,39 @@ for (const size of SIZES) {
 		expect((await read(api, id)).message).toBe(`${text} and after`);
 	});
 }
+
+test("a comment is edited in the box it was written in", async ({
+	browser,
+}) => {
+	const { api, page } = await openSession(browser, "user");
+	const id = await write(api, `A post to answer ${runId()}`);
+	const text = `First words ${runId()}`;
+	const made = await api.send("POST", `/api/social/posts/${id}/comments`, {
+		content: text,
+	});
+	expect(made.status).toBeLessThan(300);
+	await page.goto(`/activity/${id}`);
+	const edit = page.getByText("Edit", { exact: true });
+	await expect(async () => {
+		if (!(await edit.isVisible())) {
+			await page.getByRole("button", { name: "Comment actions" }).click();
+		}
+		await expect(edit).toBeVisible({ timeout: 3000 });
+	}).toPass({ timeout: 20_000 });
+	await edit.click();
+	const dialog = page.getByRole("dialog", { name: "Edit comment" });
+	const box = dialog.getByRole("textbox").first();
+	await expect(box).toContainText(text);
+	await box.click();
+	await page.keyboard.press("ControlOrMeta+End");
+	await page.keyboard.type(" and more");
+
+	// Closing with changes asks first; saying no keeps them.
+	await dialog.getByRole("button", { name: "Cancel" }).click();
+	const ask = page.getByRole("alertdialog", { name: "Discard your changes?" });
+	await ask.getByRole("button", { name: "Cancel" }).click();
+	await expect(box).toContainText(`${text} and more`);
+	await dialog.getByRole("button", { exact: true, name: "Save" }).click();
+	await expect(dialog).toBeHidden();
+	await expect(page.getByText(`${text} and more`)).toBeVisible();
+});

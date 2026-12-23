@@ -8,7 +8,6 @@ import type {
 	ProfileAnalysis,
 	ProfileSession,
 	ThreadCard,
-	WallComment,
 } from "./types";
 
 const author = (index: number, name: string, level: number): AuthorSummary => ({
@@ -68,15 +67,6 @@ export const SAMPLE_FEED_COMMENTS: FeedComment[] = TEXTS.map((message, i) => ({
 	likedByPostAuthor: false,
 	message,
 	postId: "sample-post",
-}));
-
-/** Comments on a profile wall. */
-export const SAMPLE_WALL: WallComment[] = TEXTS.map((message, i) => ({
-	author: pick(i + 3),
-	canDelete: false,
-	createdAt: at(30 + i * 45),
-	html: `<p>${message}</p>`,
-	id: `sample-wall-${i}`,
 }));
 
 /** Rows of a followers or following list. */

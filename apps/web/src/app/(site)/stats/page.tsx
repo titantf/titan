@@ -1,5 +1,6 @@
 import type { StatisticsSnapshot } from "@hype/contracts/stats";
 import type { Metadata } from "next";
+import { AdSlot } from "@/components/ads/ad-slot";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -38,6 +39,7 @@ export default async function StatsPage() {
 			/>
 			<ItemCounter className="mb-6" initial={itemCount} />
 			<StatisticsDashboard data={snapshot.data} />
+			<AdSlot />
 		</PageContainer>
 	);
 }

@@ -2,8 +2,11 @@
 //
 // Log line (grep "autoupgrade:"):
 //   autoupgrade: <steamid> was told at the mission start that it is on|off
+//   autoupgrade: <steamid> was told that the cash waits: the station has the <class> list
 
 #include "autoupgrade-text.sp"
+
+static int s_iAutoHeldSaid[MAXPLAYERS + 1];   // bit per class: that the cash waits for its list to go was said
 
 /** The answer to !autoupgrade. */
 void AutoSay_Switched(int client, bool on)
@@ -32,4 +35,26 @@ void AutoSay_MissionStart(int client, bool on)
 	char steamid[32];
 	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
 	LogMessage("autoupgrade: %s was told at the mission start that it is %s", steamid, on ? "on" : "off");
+}
+
+/** Another player, or another map. */
+void AutoSay_ForgetHeld(int client)
+{
+	s_iAutoHeldSaid[client] = 0;
+}
+
+/** Once per list on a map: the station has another class's list (`list`), so the cash waits (#1596). */
+void AutoSay_Held(int client, int list, const char[] name)
+{
+	if (s_iAutoHeldSaid[client] & (1 << list))
+	{
+		return;
+	}
+	s_iAutoHeldSaid[client] |= 1 << list;
+	char steamid[32], shown[12];
+	strcopy(shown, sizeof(shown), name);
+	shown[0] = CharToUpper(shown[0]);
+	Titan_PrintToChat(client, AUTO_TEXT_HELD, shown);
+	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
+	LogMessage("autoupgrade: %s was told that the cash waits: the station has the %s list", steamid, name);
 }

@@ -1,6 +1,6 @@
 //! Whether TF2 is running, as Steam itself notes it: in the registry on
 //! Windows, in `registry.vdf` on Linux. The game's process is never looked at
-//! or touched, so nothing here can look odd to an anti-cheat.
+//! or touched here, so nothing can look odd to an anti-cheat.
 
 use crate::error::{AppError, AppResult};
 

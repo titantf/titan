@@ -1,7 +1,13 @@
 // Activity feed listing (load_posts / load_new_posts / load_user_posts /
 // get_latest_postid).
 import type { FeedScope } from "@hype/contracts/news";
-import { DELETED, mongoose, PostModel } from "@hype/db";
+import {
+	DELETED,
+	mongoose,
+	PostModel,
+	WITH_GUESTBOOK,
+	WITH_GUILD_ONLY,
+} from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import { withFeedGuildRights } from "../guilds/posts";
 import { feedFilter } from "./feed-filter";
@@ -109,7 +115,11 @@ export async function listFeedAfter(
 	if (ranked || !ObjectId.isValid(afterId)) {
 		return [];
 	}
-	const anchor = await PostModel.findById(afterId).select("createdAt").lean();
+	// Only its date is read, so any post the reader has may be the anchor.
+	const anchor = await PostModel.findById(afterId, "createdAt", {
+		...WITH_GUILD_ONLY,
+		...WITH_GUESTBOOK,
+	}).lean();
 	if (!anchor) {
 		return [];
 	}

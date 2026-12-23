@@ -4,15 +4,16 @@ import type { ContentReportType } from "@hype/contracts/support";
 import {
 	ForumCommentModel,
 	ForumThreadModel,
+	GuestbookPostModel,
 	PlayerContractModel,
 	PostModel,
-	ProfileCommentModel,
 	ReplyModel,
 	SupportReportModel,
 	SupportTicketModel,
 	TICKET_STATUS,
 	type TicketRefType,
 	TradePostModel,
+	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { type CursorQuery, cursorFilter } from "@hype/db/lib/pagination";
@@ -196,16 +197,24 @@ const CONTENT_TARGETS: Record<
 		label: "Post",
 		link: (id) => `${SITE_URL}/activity/${id}`,
 		linkText: "Link to Post",
-		find: (f) => PostModel.findOne(f, null, WITH_GUILD_ONLY).lean<TargetDoc>(),
+		find: (f) =>
+			PostModel.findOne(f, null, {
+				...WITH_GUILD_ONLY,
+				...WITH_GUESTBOOK,
+			}).lean<TargetDoc>(),
 		subject: (id) => `Post #${id}`,
 	},
 	profile_comment: {
 		category: "Report Comment",
 		discord: "New Profile Comment Report",
 		label: "Comment",
-		link: (_id, doc) => `${SITE_URL}/u/${String(doc?.targetSteamId ?? "")}`,
-		linkText: "Link to Profile",
-		find: (f) => ProfileCommentModel.findOne(f).lean<TargetDoc>(),
+		link: (id, doc) => `${SITE_URL}/activity/${String(doc?._id ?? id)}`,
+		linkText: "Link to Post",
+		// A guestbook post; an old one's number is `legacyWallId` (#1552).
+		find: ({ legacyId, ...f }) =>
+			GuestbookPostModel.findOne(
+				legacyId === undefined ? f : { ...f, legacyWallId: legacyId }
+			).lean<TargetDoc>(),
 		subject: (id) => `Profile Comment #${id}`,
 	},
 	trade_post: {
@@ -223,23 +232,23 @@ const CONTENT_TARGETS: Record<
 	},
 };
 
-/** A guild-only post and its comments exist for its members and staff only. */
+/** Posts and their comments exist for who may read them (guilds/post-access). */
 async function isReadable(
 	actor: Actor,
 	type: ContentReportType,
 	doc: Record<string, unknown>
 ): Promise<boolean> {
-	if (!(type === "comment" || type === "post")) {
+	if (!(type === "comment" || type === "post" || type === "profile_comment")) {
 		return true;
 	}
 	const scope: GuildPostScope | null =
-		type === "post"
-			? doc
-			: await PostModel.findById(
+		type === "comment"
+			? await PostModel.findById(
 					doc.postId,
-					"guildId guildOnly",
-					WITH_GUILD_ONLY
-				).lean();
+					"guestbookOfId guildId guildOnly",
+					{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK }
+				).lean()
+			: doc;
 	const viewer = { id: actor.userId, role: actor.role };
 	return (await guildPostAccess(scope ?? {}, viewer)) !== "none";
 }

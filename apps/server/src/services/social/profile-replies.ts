@@ -8,9 +8,11 @@ import {
 	mongoose,
 	PostModel,
 	ReplyModel,
+	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { cursorFilter, encodeCursor } from "@hype/db/lib/pagination";
+import { closedGuestbooks } from "../guilds/post-access";
 import { withFolds } from "../support/reported-comments";
 import { blockedIdsOf } from "./block-checks";
 import {
@@ -54,14 +56,16 @@ const MAX_ROUNDS = 5;
 /**
  * The posts among `postIds` whose replies this viewer may see on the
  * profile: visible and displayable, not by the players in `notBy`,
- * and a guild-only post only for its guild's members (as in the feed:
- * services/social/feed-filter).
+ * a guild-only post only for its guild's members (as in the feed:
+ * services/social/feed-filter), and one in the guestbook of a private profile
+ * only for its owner and staff (#1552).
  */
 async function seenPosts(
 	postIds: ObjectIdT[],
 	/** The player, and the players the viewer blocked. */
 	notBy: ObjectIdT[],
-	guilds: ObjectIdT[]
+	guilds: ObjectIdT[],
+	viewer: Viewer | null
 ): Promise<Map<string, PostLean>> {
 	const docs = await PostModel.find(
 		{
@@ -76,9 +80,18 @@ async function seenPosts(
 		},
 		POST_FIELDS,
 		// Without guilds the model leaves every guild-only post out by itself.
-		guilds.length > 0 ? WITH_GUILD_ONLY : {}
+		{ ...(guilds.length > 0 ? WITH_GUILD_ONLY : {}), ...WITH_GUESTBOOK }
 	).lean<PostLean[]>();
-	return new Map(docs.map((d) => [String(d._id), d]));
+	const closed = await closedGuestbooks(
+		docs.flatMap((d) => (d.guestbookOfId ? [d.guestbookOfId] : [])),
+		viewer
+	);
+	const hidden = new Set(closed.map(String));
+	return new Map(
+		docs
+			.filter((d) => !hidden.has(String(d.guestbookOfId)))
+			.map((d) => [String(d._id), d])
+	);
 }
 
 /**
@@ -120,7 +133,8 @@ export async function listProfileReplies(
 		const posts = await seenPosts(
 			[...new Map(batch.map((c) => [String(c.postId), c.postId])).values()],
 			[author, ...blocked],
-			guilds
+			guilds,
+			viewer
 		);
 		for (const comment of batch) {
 			from = encodeCursor(comment.createdAt, comment._id);

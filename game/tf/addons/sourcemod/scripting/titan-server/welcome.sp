@@ -14,6 +14,7 @@ void Welcome_Init()
 	RegConsoleCmd("sm_wel", Command_Welcome, "Open the welcome panel.");
 	RegConsoleCmd("sm_welc", Command_Welcome, "Open the welcome panel.");
 	RegConsoleCmd("sm_welcome", Command_Welcome, "Open the welcome panel.");
+	RegConsoleCmd("sm_motd", Command_Welcome, "Open the welcome panel.");
 }
 
 public Action Command_Welcome(int client, int args)

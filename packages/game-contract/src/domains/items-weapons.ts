@@ -15,9 +15,16 @@
 // The loadout (#1349) offers these copies per class and weapon slot; the game
 // server builds the weapon from `weapon` (defindex, entityClass, attrs).
 //
+// A robot's or giant's weapon wears down in use (#1599). The plugin counts it
+// and saves it with `items.weapon.wear`, one report per copy at wave end, drop,
+// death, class change and leaving. Reports may come late, twice or in any
+// order: a copy's durability only goes down, so the lowest one stands. Only a
+// report with `broken` and durability 0 removes the copy.
+//
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 import { z } from "zod";
 
+import { ObjectIdString } from "../common";
 import { defineEvent } from "../registry";
 
 /** Where a kept weapon came from. */
@@ -54,8 +61,14 @@ export const KeptWeapon = z.object({
 	classType: z.number().int().min(1).max(9),
 	/** TF2 item definition index. */
 	defindex: z.number().int().min(0).max(65_535),
+	/** Durability left when it was kept (#1599); absent (older plugins): full. Ignored for a Legend's weapon, which never wears. */
+	durability: z.number().int().min(0).optional(),
 	/** Weapon entity class for `classType` ("tf_weapon_minigun"). */
 	entityClass: z.string().regex(KEPT_WEAPON_CLASSNAME_RE),
+	/** Durability of the weapon when fresh (#1599); absent: its source's (@hype/contracts/weapon-wear). */
+	maxDurability: z.number().int().min(0).optional(),
+	/** Size it is drawn at, 1 to 3: a giant's weapon is bigger (#1599); absent: 1. */
+	scale: z.number().min(1).max(3).optional(),
 	/** Weapon slot it replaces: 0 primary, 1 secondary, 2 melee. */
 	slot: z.number().int().min(0).max(2),
 	source: z.enum(KEPT_WEAPON_SOURCES),
@@ -79,4 +92,32 @@ export const itemsWeaponKeep = defineEvent({
 		quality: z.string(),
 	}),
 	type: "items.weapon.keep",
+});
+
+export const itemsWeaponWear = defineEvent({
+	class: "value",
+	description:
+		"The wear of a kept robot or giant weapon (#1599), one report per copy at wave end, drop, death, class change and leaving. The copy's durability only goes down: a repeated, late or higher report changes nothing and answers with the current number. `broken` is valid only with durability 0 and removes the copy, once; durability 0 without it is stored as 1. A copy the player no longer has is answered with durability 0, nothing changed.",
+	domain: "items",
+	emitters: ["titan-robotweapons"],
+	limits: { perPlayerPerMinute: 60 },
+	payload: z
+		.object({
+			/** The weapon broke in the player's hands: remove the copy. */
+			broken: z.boolean(),
+			/** Durability left. */
+			durability: z.number().int().min(0),
+			inventoryId: ObjectIdString,
+		})
+		.strict()
+		.refine((p) => !p.broken || p.durability === 0, {
+			message: "`broken` needs durability 0",
+		}),
+	result: z.object({
+		/** True for the report that removed the copy. */
+		destroyed: z.boolean(),
+		/** Durability of the copy after this report; 0 once it is gone. */
+		durability: z.number().int().min(0),
+	}),
+	type: "items.weapon.wear",
 });

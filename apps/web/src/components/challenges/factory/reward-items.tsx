@@ -87,7 +87,7 @@ export function RewardRow({
 				{...itemFrame(item.quality)}
 			>
 				<ItemImg
-					alt=""
+					alt={name}
 					className="p-1"
 					iconClassName="size-4"
 					image={item.image}
@@ -97,7 +97,7 @@ export function RewardRow({
 				/>
 			</span>
 			<span className="min-w-0 flex-1 text-sm">
-				<span className="block truncate">
+				<span className="line-clamp-2 leading-snug">
 					<ColouredText text={item.name} />
 					<span className="text-muted-foreground"> {item.quality}</span>
 				</span>

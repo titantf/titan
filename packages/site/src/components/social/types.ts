@@ -96,6 +96,10 @@ export interface FeedPost {
 	deleted: number;
 	editedAt: string | null;
 	event: SystemEvent | null;
+	/** Folded for this viewer after reports (#201); guestbook posts only. */
+	fold?: CommentFold;
+	/** The player whose guestbook it is written in (#1552). */
+	guestbook?: Pick<AuthorSummary, "name" | "steamId"> | null;
 	/** Written on a guild's page; `only`: for its members alone. */
 	guild?: PostGuild | null;
 	/** Pinned to the top of the home feed by staff (#811). */
@@ -425,16 +429,6 @@ export interface PrivateProfile {
 	isPrivate: true;
 	user: AuthorSummary;
 	viewable: false;
-}
-
-export interface WallComment {
-	author: AuthorSummary;
-	canDelete: boolean;
-	createdAt: string;
-	/** Folded for this viewer after reports (#201); absent: it shows. */
-	fold?: CommentFold;
-	html: string;
-	id: string;
 }
 
 export interface ProfileDirectory {

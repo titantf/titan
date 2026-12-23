@@ -58,8 +58,8 @@ export function mockListen<E extends keyof Events>(
  * - `no-tf2`: TF2 isn't found (content and installations unavailable);
  * - `mac-no-tf2`, `mac-bottles`, `playing`, `idle`: see mock-game.ts;
  * - `signed-in`: start with a session;
- * - `age-unanswered`, `age-under16`: see mock-me.ts; `age-fails`: the first
- *   answer isn't saved;
+ * - `age-unanswered`, `age-under16`, `worn-look`: see mock-me.ts;
+ *   `age-fails`: the first answer isn't saved;
  * - `banned`, `ban-permanent`, `ban-lifts`, `ban-lands`: see mock-ban.ts;
  * - `sign-in-waits`: a started sign-in never comes back from the browser;
  * - `pack-damaged`: Verify finds a file missing;

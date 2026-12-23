@@ -51,7 +51,18 @@ enum struct TitanKeptWeapon
 	int attrCount;
 	int attrs[TITAN_FOUND_ATTRS_MAX];
 	float values[TITAN_FOUND_ATTRS_MAX];
+	/** Size it is drawn at (a giant's, #1422); 1.0 or less = normal. */
+	float scale;
+	/** Durability it has left and had when new (#1599); max 0 = it never wears. */
+	int durability;
+	int maxDurability;
 }
+
+/** The inventory accepts sizes up to this. */
+#define TITAN_FOUND_SCALE_MAX 3.0
+
+/** The site answered TitanFound_Keep: `inventoryId` of the new copy, "" when it was not saved. The player may be gone. */
+typedef TitanKeptCallback = function void (int tag, const char[] inventoryId);
 
 stock void TitanFound_MarkOptional()
 {
@@ -170,9 +181,9 @@ stock void TitanFound_ClearSlot(int client, int slot)
 /**
  * Save the weapon in the player's Titan inventory. Every call makes a new copy
  * there: ask once per weapon. False when titan-api did not take it (ask again
- * later); the answer comes in TitanFound_OnKept.
+ * later); the answer comes in TitanFound_OnKept, and then in `callback` with `tag`.
  */
-stock bool TitanFound_Keep(int client, const TitanKeptWeapon weapon)
+stock bool TitanFound_Keep(int client, const TitanKeptWeapon weapon, TitanKeptCallback callback = INVALID_FUNCTION, int tag = 0)
 {
 	JSONArray attrs = new JSONArray();
 	for (int i = 0; i < weapon.attrCount; i++)
@@ -192,10 +203,25 @@ stock bool TitanFound_Keep(int client, const TitanKeptWeapon weapon)
 	payload.SetInt("slot", weapon.slot);
 	payload.SetString("source", weapon.source);
 	payload.SetString("title", weapon.title);
+	if (weapon.scale > 1.0)
+	{
+		payload.SetFloat("scale", weapon.scale > TITAN_FOUND_SCALE_MAX ? TITAN_FOUND_SCALE_MAX : weapon.scale);
+	}
+	if (weapon.maxDurability > 0)
+	{
+		payload.SetInt("durability", weapon.durability);
+		payload.SetInt("maxDurability", weapon.maxDurability);
+	}
 	DataPack pack = new DataPack();
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(GetSteamAccountID(client));
 	pack.WriteString(weapon.title);
+	pack.WriteCell(tag);
+	pack.WriteCell(callback != INVALID_FUNCTION);
+	if (callback != INVALID_FUNCTION)
+	{
+		pack.WriteFunction(callback);
+	}
 	bool sent = TitanAPI_EmitWithCallback(client, TITAN_EV_ITEMS_WEAPON_KEEP, payload, TITAN_EV_ITEMS_WEAPON_KEEP_FLAGS, TitanFound_OnKept, pack);
 	delete payload;
 	if (!sent)
@@ -214,11 +240,13 @@ public void TitanFound_OnKept(TitanEventStatus status, const char[] eventId, con
 	int account = pack.ReadCell();
 	char title[96];
 	pack.ReadString(title, sizeof(title));
+	int tag = pack.ReadCell();
+	Function callback = pack.ReadCell() ? pack.ReadFunction() : INVALID_FUNCTION;
 	delete pack;
 	bool kept = status == TitanEvent_Applied || status == TitanEvent_Duplicate;
+	char copy[32];
 	if (kept)
 	{
-		char copy[32];
 		if (result != null && result.HasKey("inventoryId") && !result.IsNull("inventoryId"))
 		{
 			result.GetString("inventoryId", copy, sizeof(copy));
@@ -229,16 +257,22 @@ public void TitanFound_OnKept(TitanEventStatus status, const char[] eventId, con
 	{
 		LogMessage("kept weapon of [U:1:%d]: \"%s\" was not saved, status %d code %s", account, title, status, code[0] != '\0' ? code : "-");
 	}
-	if (client == 0 || !IsClientInGame(client))
+	if (client != 0 && IsClientInGame(client))
 	{
-		return;
+		if (kept)
+		{
+			Titan_PrintPlain(client, "\x05%s\x01 is in your Titan inventory now. Dropping it here does not take it away.", title);
+		}
+		else
+		{
+			Titan_PrintPlain(client, "\x05%s\x01 could not be saved in your Titan inventory. You can still fight with it here.", title);
+		}
 	}
-	if (kept)
+	if (callback != INVALID_FUNCTION)
 	{
-		Titan_PrintPlain(client, "\x05%s\x01 is in your Titan inventory now. Dropping it here does not take it away.", title);
-	}
-	else
-	{
-		Titan_PrintPlain(client, "\x05%s\x01 could not be saved in your Titan inventory. You can still fight with it here.", title);
+		Call_StartFunction(null, callback);
+		Call_PushCell(tag);
+		Call_PushString(copy);
+		Call_Finish();
 	}
 }

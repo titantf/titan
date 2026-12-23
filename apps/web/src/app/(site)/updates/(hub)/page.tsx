@@ -5,6 +5,7 @@ import { Button } from "@hype/ui/components/button";
 import { RssIcon } from "lucide-react";
 import type { Metadata } from "next";
 
+import { AdSlot } from "@/components/ads/ad-slot";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import {
@@ -126,6 +127,7 @@ export default async function UpdatesHubPage({ searchParams }: Props) {
 				params={params}
 				words={searchWords(params.q)}
 			/>
+			<AdSlot />
 		</PageContainer>
 	);
 }

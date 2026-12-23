@@ -32,6 +32,7 @@ import { Credits, Num } from "@/components/core/num";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { NewHere, SectionVisit } from "@/components/site/section-visit";
 import { apiGet, apiGetPublic } from "@/lib/api";
 import { formatNumber } from "@/lib/format";
 import { pageMetadata } from "@/lib/seo";
@@ -68,6 +69,7 @@ function GameCard({
 				<CardHeader className="gap-x-3">
 					<CardTitle className="font-display font-extrabold text-lg uppercase leading-tight">
 						{title}
+						<NewHere className="ml-2 align-middle" id={href} />
 					</CardTitle>
 					<CardDescription>{description}</CardDescription>
 					<CardAction>
@@ -110,71 +112,73 @@ export default async function ArcadePage() {
 				title="Arcade"
 			/>
 			<FarmTeaser />
-			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-				<GameCard
-					art="/art/site/lottery.svg"
-					credits
-					description="Weekly draw. One lucky coin per ticket."
-					footer={
-						<>
-							Lottery #{overview.lottery.number} ·{" "}
-							<Num value={overview.lottery.ticketCount} /> tickets · draws in{" "}
-							<Countdown to={overview.lottery.drawAt} />
-						</>
-					}
-					href="/arcade/lottery"
-					stat={<Credits cents={overview.lottery.pot} />}
-					title="Lottery"
-				/>
-				<GameCard
-					art="/art/site/safe.svg"
-					credits
-					description="Guess the 4-digit PIN for 5 lucky coins."
-					footer={`The ${ordinal(overview.safe.number)} safe · ${formatNumber(overview.safe.attemptCount)} attempts`}
-					href="/arcade/breakthesafe"
-					stat={<Credits cents={overview.safe.pot} />}
-					title="Break the Safe"
-				/>
-				<GameCard
-					art="/art/tf2/gift.webp"
-					credits
-					description="Host or join item giveaways."
-					footer={`${formatNumber(overview.giveaways.active)} active giveaways`}
-					href="/arcade/giveaways"
-					stat={<Credits cents={overview.giveaways.pot} />}
-					title="Giveaways"
-				/>
-				<GameCard
-					art="/art/site/coinflip.svg"
-					description="1v1 item flips within ±3% of the host's wager."
-					href="/arcade/coinflips"
-					title="Coinflips"
-				/>
-				<GameCard
-					art="/art/site/jackpot.svg"
-					description="Pool items; your share is your chance."
-					href="/arcade/jackpot"
-					title="Super Jackpot"
-				/>
-				<GameCard
-					art="/arcade/farm/tf2/fruit/pumpkin.webp"
-					description="Grow crops with drips and harvest them for credits and XP. No stakes."
-					href="/arcade/farm"
-					title="Titan Farm"
-				/>
-				<GameCard
-					art="/art/site/climb.svg"
-					description="Climb today's tower. A new one every day at 00:00 UTC, the same for everyone."
-					href="/arcade/climb"
-					title="The Climb"
-				/>
-				<GameCard
-					art="/arcade/fortune/crate.webp"
-					description="Spin, build your maps, then attack and raid other players."
-					href="/arcade/fortune"
-					title="Fort Fortune"
-				/>
-			</div>
+			<SectionVisit section="arcade">
+				<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+					<GameCard
+						art="/art/site/lottery.svg"
+						credits
+						description="Weekly draw. One lucky coin per ticket."
+						footer={
+							<>
+								Lottery #{overview.lottery.number} ·{" "}
+								<Num value={overview.lottery.ticketCount} /> tickets · draws in{" "}
+								<Countdown to={overview.lottery.drawAt} />
+							</>
+						}
+						href="/arcade/lottery"
+						stat={<Credits cents={overview.lottery.pot} />}
+						title="Lottery"
+					/>
+					<GameCard
+						art="/art/site/safe.svg"
+						credits
+						description="Guess the 4-digit PIN for 5 lucky coins."
+						footer={`The ${ordinal(overview.safe.number)} safe · ${formatNumber(overview.safe.attemptCount)} attempts`}
+						href="/arcade/breakthesafe"
+						stat={<Credits cents={overview.safe.pot} />}
+						title="Break the Safe"
+					/>
+					<GameCard
+						art="/art/tf2/gift.webp"
+						credits
+						description="Host or join item giveaways."
+						footer={`${formatNumber(overview.giveaways.active)} active giveaways`}
+						href="/arcade/giveaways"
+						stat={<Credits cents={overview.giveaways.pot} />}
+						title="Giveaways"
+					/>
+					<GameCard
+						art="/art/site/coinflip.svg"
+						description="1v1 item flips within ±3% of the host's wager."
+						href="/arcade/coinflips"
+						title="Coinflips"
+					/>
+					<GameCard
+						art="/art/site/jackpot.svg"
+						description="Pool items; your share is your chance."
+						href="/arcade/jackpot"
+						title="Super Jackpot"
+					/>
+					<GameCard
+						art="/arcade/farm/tf2/fruit/pumpkin.webp"
+						description="Grow crops with drips and harvest them for credits and XP. No stakes."
+						href="/arcade/farm"
+						title="Titan Farm"
+					/>
+					<GameCard
+						art="/art/site/climb.svg"
+						description="Climb today's tower. A new one every day at 00:00 UTC, the same for everyone."
+						href="/arcade/climb"
+						title="The Climb"
+					/>
+					<GameCard
+						art="/arcade/fortune/crate.webp"
+						description="Spin, build your maps, then attack and raid other players."
+						href="/arcade/fortune"
+						title="Fort Fortune"
+					/>
+				</div>
+			</SectionVisit>
 
 			<Card>
 				<CardHeader>

@@ -10,7 +10,8 @@
 // SourceMod itself unloads a plugin whose file is gone and loads a new file at the
 // map change; the next map start checks it did and does it otherwise. Files moved
 // by hand or by map configs (disabled/...) and the core plugins are never touched.
-// No answer from the website: no change. The report is built in pluginreport.sp.
+// No answer from the website: no change. The report is built in pluginreport.sp; one
+// the website could not take is sent again with the next 5 minute read.
 // With a server template the off list is the template's plugin pack (template.sp).
 
 #define PLUGINS_AFTER_MAP_START 15.0
@@ -31,6 +32,7 @@ static ArrayList s_PluginsMoved;  // lines of PLUGINS_MOVED
 static ArrayList s_PluginsBack;   // files put back at the last map end
 static int s_PluginsRevision = -1;
 static bool s_bPluginsWanted;     // an answer arrived during this map
+static bool s_bPluginsReportDue;  // the report did not arrive: send it again
 
 void Plugins_Init()
 {
@@ -57,6 +59,7 @@ void Plugins_Init()
 void Plugins_OnMapStart()
 {
 	s_bPluginsWanted = false;
+	s_bPluginsReportDue = false;
 	CreateTimer(PLUGINS_AFTER_MAP_START, Timer_PluginsFirst, _, TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(PLUGINS_INTERVAL, Timer_PluginsWanted, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
@@ -75,9 +78,17 @@ public Action Timer_PluginsWanted(Handle timer)
 {
 	if (g_bApi)
 	{
-		TitanAPI_Get("/plugins/wanted", null, Plugins_OnWanted, false);
+		bool report = s_bPluginsReportDue;
+		s_bPluginsReportDue = false;
+		TitanAPI_Get("/plugins/wanted", null, Plugins_OnWanted, report);
 	}
 	return Plugin_Continue;
+}
+
+/** The last report did not arrive (pluginreport.sp): the next read sends a new one. */
+void Plugins_ReportAgain()
+{
+	s_bPluginsReportDue = true;
 }
 
 /** What the last map end changed is in effect: a moved file unloaded, a file put back loaded. */
@@ -106,7 +117,7 @@ static void Plugins_CheckLoaded()
 	s_PluginsBack.Clear();
 }
 
-/** data: report afterwards (the first read of a map). */
+/** data: report afterwards (the first read of a map, or the last report did not arrive). */
 public void Plugins_OnWanted(int httpStatus, JSON body, const char[] error, any data)
 {
 	JSONObject root = view_as<JSONObject>(body);

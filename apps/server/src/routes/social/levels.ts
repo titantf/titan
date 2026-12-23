@@ -1,6 +1,7 @@
 // GET /api/social/levels?ids=...: the career level, role badge, Contributor
-// mark and guild tag next to player pictures and names, for the pages whose own data has none.
+// mark, guild tag and worn flair of players, for the pages whose own data has none.
 // One request for many players.
+import { flairLoadoutSchema } from "@hype/contracts/flair";
 import { guildTagRefSchema } from "@hype/contracts/guilds";
 import { LEVEL_TAGS_MAX } from "@hype/contracts/social-limits";
 import { steamId64Schema } from "@hype/contracts/tf2-shared/ids";
@@ -29,13 +30,14 @@ export const levelRoutes = new Hono<AppEnv>().get(
 							),
 						})
 						.optional(),
+					flair: flairLoadoutSchema.optional(),
 					guild: guildTagRefSchema.optional(),
 					level: z.number(),
 					rebirths: z.number().optional(),
 				})
 			),
 		}),
-		summary: `Career level, rebirths, role badge, Contributor mark and guild tag by SteamID64, for up to ${LEVEL_TAGS_MAX} players (comma-separated); players without a profile are left out`,
+		summary: `Career level, rebirths, role badge, Contributor mark, guild tag and worn flair by SteamID64, for up to ${LEVEL_TAGS_MAX} players (comma-separated); players without a profile are left out`,
 		tags: ["social"],
 	}),
 	validate(

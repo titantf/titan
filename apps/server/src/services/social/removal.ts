@@ -1,7 +1,14 @@
 // Deleting activity posts, and what every social delete shares: the option
-// that marks a staff console removal and the staff log line. Comments and
-// wall comments delete in ./comments and ./wall with the same options.
-import { DELETED, mongoose, PostModel, WITH_GUILD_ONLY } from "@hype/db";
+// that marks a staff console removal and the staff log line. Comments delete
+// in ./comments with the same options, guestbook posts (#1552) here.
+import {
+	DELETED,
+	mongoose,
+	PostModel,
+	ProfileModel,
+	WITH_GUESTBOOK,
+	WITH_GUILD_ONLY,
+} from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
@@ -77,7 +84,28 @@ export const authorLabel = (
 	authorId: unknown
 ) => `"${steamId || (authorId ? String(authorId) : "system")}"`;
 
-/** delete_post.php (author → deleted=1) + staff removal (deleted=2, logged). */
+/** What the staff log calls a post; one in a guestbook with whose it is. */
+async function loggedPost(post: {
+	_id: unknown;
+	authorId?: unknown;
+	authorSteamId?: string | null;
+	guestbookOfId?: mongoose.Types.ObjectId | null;
+}): Promise<string> {
+	const by = `${String(post._id)} by ${authorLabel(post.authorSteamId, post.authorId)}`;
+	if (!post.guestbookOfId) {
+		return `feed post ${by}`;
+	}
+	const owner = await ProfileModel.findOne(
+		{ userId: post.guestbookOfId },
+		"steamId"
+	).lean();
+	return `profile comment ${by} on the profile of ${authorLabel(owner?.steamId, post.guestbookOfId)}`;
+}
+
+/**
+ * delete_post.php (author → deleted=1) + staff removal (deleted=2, logged).
+ * Players also delete what others wrote in their own guestbook (#1552).
+ */
 export async function deletePost(
 	viewer: Viewer,
 	postId: string,
@@ -86,15 +114,17 @@ export async function deletePost(
 	const post = isObjectIdString(postId)
 		? await PostModel.findOne(
 				{ _id: postId, deleted: DELETED.visible },
-				"authorId authorSteamId guildId guildOnly",
-				WITH_GUILD_ONLY
+				"authorId authorSteamId guestbookOfId guildId guildOnly",
+				{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK }
 			).lean()
 		: null;
 	if (!post) {
 		throw socialNotFound("Post not found");
 	}
 	const asStaff = isStaffRemoval(viewer, options);
-	const isOwner = Boolean(post.authorId && String(post.authorId) === viewer.id);
+	const isOwner = [post.authorId, post.guestbookOfId].some(
+		(id) => id && String(id) === viewer.id
+	);
 	if (!(isOwner || isModerator(viewer))) {
 		if ((await guildPostAccess(post, viewer)) === "none") {
 			throw socialNotFound("Post not found");
@@ -106,6 +136,7 @@ export async function deletePost(
 		);
 	}
 	const state = isOwner && !asStaff ? DELETED.author : DELETED.admin;
+	const what = await loggedPost(post);
 	const removed = await withTransaction(async (session) => {
 		const res = await PostModel.updateOne(
 			{ _id: post._id, deleted: DELETED.visible },
@@ -117,18 +148,18 @@ export async function deletePost(
 			{ session }
 		);
 		if (res.modifiedCount === 1 && state === DELETED.admin) {
-			await logStaffDelete(
-				viewer,
-				`feed post ${String(post._id)} by ${authorLabel(post.authorSteamId, post.authorId)}`,
-				options,
-				session
-			);
+			await logStaffDelete(viewer, what, options, session);
 			return true;
 		}
 		return false;
 	});
 	if (removed) {
-		await removalXp(viewer, "post", post._id, post);
+		await removalXp(
+			viewer,
+			post.guestbookOfId ? "wall" : "post",
+			post._id,
+			post
+		);
 	}
 	return state;
 }

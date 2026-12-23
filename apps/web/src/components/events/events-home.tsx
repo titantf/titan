@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { QueryError } from "@/components/site/query-state";
+import { SectionVisit } from "@/components/site/section-visit";
 import { api } from "@/lib/api-client";
 import { EVENTS_LIVE_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
@@ -132,7 +133,9 @@ export function EventsHome({
 					) : null}
 				</div>
 			) : (
-				<UpcomingView initial={initial} />
+				<SectionVisit section="events">
+					<UpcomingView initial={initial} />
+				</SectionVisit>
 			)}
 		</div>
 	);

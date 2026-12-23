@@ -11,8 +11,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerLevel } from "@/components/player/player-level";
-import { levelSoFar, watchLevel } from "@/components/player/player-levels";
+import {
+	levelSoFar,
+	setReadFlair,
+	watchLevel,
+} from "@/components/player/player-levels";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { ReadFlairAvatar } from "@/components/player/read-flair-avatar";
 import { PlayerMarks } from "@/components/social/player-marks";
 import { PostRow } from "@/components/social/post-row";
 import { AvatarFire } from "@/components/streaks/avatar-fire";
@@ -56,6 +61,18 @@ describe("PlayerPicture", () => {
 			flair: PLAYER.flair,
 			steamId: PLAYER.steamId,
 		});
+	});
+
+	test("flair the row does not have is read by SteamID64 (#1604)", () => {
+		const { flair: _, ...bare } = PLAYER;
+		const drawn = parts(PlayerPicture({ player: bare }));
+		expect(part(drawn, ReadFlairAvatar)?.props.steamId).toBe(PLAYER.steamId);
+		// Known to wear nothing, or nobody to ask for: no read.
+		for (const player of [{ ...PLAYER, flair: null }, { name: "Guest" }]) {
+			const plain = parts(PlayerPicture({ player }));
+			expect(part(plain, ReadFlairAvatar)).toBeUndefined();
+			expect(part(plain, PlayerAvatar)).toBeDefined();
+		}
 	});
 
 	test("takes the picture file that fits the drawn size", () => {
@@ -130,6 +147,12 @@ describe("PlayerLevel", () => {
 		expect(levelSoFar(id(1))).toEqual({ level: 10 });
 		// No profile: known to have none, so the row draws nothing.
 		expect(levelSoFar(id(0))).toBeNull();
+		// What you just put on shows without a new read (#1604).
+		setReadFlair(id(1), { hat: "hat-party" });
+		expect(levelSoFar(id(1))).toEqual({
+			flair: { hat: "hat-party" },
+			level: 10,
+		});
 
 		// A later row with the same player is answered from what was read.
 		watchLevel(id(1), () => undefined);

@@ -15,10 +15,9 @@ export {
 	LEVEL_TAGS_MAX,
 	PLAYER_CARDS_MAX,
 	POST_MAX_LENGTH,
-	PROFILE_COMMENT_MAX_LENGTH,
 } from "./social-limits";
 
-/** `{ content }` body of posts, comments and wall comments. */
+/** `{ content }` body of posts (also in a guestbook) and comments. */
 export const contentBodySchema = (max: number) =>
 	z.object({
 		content: z.string().trim().min(1, "You cannot post nothing!").max(max),
@@ -210,11 +209,17 @@ export interface LevelTags {
 	/**
 	 * Career level by SteamID64, with the rebirth count of players who have one,
 	 * and the staff or Titan+ badge (#1502), Contributor mark and guild tag of
-	 * those who have them (#766). A player without a profile is not in it.
+	 * those who have them (#766), and the flair of those who wear any (#1604).
+	 * A player without a profile is not in it.
 	 */
 	levels: Record<
 		string,
-		{ badge?: StaffBadge; level: number; rebirths?: number } & PlayerMarkFields
+		{
+			badge?: StaffBadge;
+			flair?: FlairLoadout;
+			level: number;
+			rebirths?: number;
+		} & PlayerMarkFields
 	>;
 }
 

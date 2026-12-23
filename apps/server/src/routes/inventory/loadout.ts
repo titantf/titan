@@ -4,8 +4,19 @@
 //
 // The Title slot (77) is the title the player wears (#945): a change of it,
 // a cleared preset or another active preset re-sends the game tag at once.
+//
+// Weapons (#1349) are picked per class slot from the player's kept MvM
+// weapons (services/inventory/loadout-weapons.ts); clearing a preset takes
+// its weapon picks away too.
 import type { OwnedWearablesResponse } from "@hype/contracts/inventory";
 import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
+import {
+	setWeaponBodySchema,
+	setWeaponResponseSchema,
+	weaponClassTypeSchema,
+	weaponLoadoutSchema,
+	weaponSlotSchema,
+} from "@hype/contracts/weapon-loadout";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -30,6 +41,10 @@ import {
 	unequipSlot,
 } from "../../services/inventory";
 import { ownedWearables } from "../../services/inventory/loadout-owned";
+import {
+	getWeaponLoadout,
+	setWeapon,
+} from "../../services/inventory/loadout-weapons";
 import { refreshGameTitles } from "../../services/titles/game-tag";
 import { loadoutLimit, me, presetSchema, slotParams } from "./shared";
 
@@ -55,6 +70,13 @@ const ownedWearablesSchema: z.ZodType<OwnedWearablesResponse> = z.object({
 			),
 		})
 	),
+});
+
+/** A path parameter as the number it must be. */
+const weaponParams = z.object({
+	classType: z.coerce.number().pipe(weaponClassTypeSchema),
+	preset: presetSchema,
+	slot: z.coerce.number().pipe(weaponSlotSchema),
 });
 
 export const loadoutRoutes = new Hono<AppEnv>()
@@ -98,6 +120,44 @@ export const loadoutRoutes = new Hono<AppEnv>()
 				items: await ownedWearables(profile.userId),
 			};
 			return c.json(body);
+		}
+	)
+
+	.get(
+		"/loadout/weapons",
+		describe({
+			response: weaponLoadoutSchema,
+			summary: "Your kept MvM weapons and every preset's weapon picks",
+			tags: ["inventory"],
+		}),
+		requireUser,
+		async (c) => c.json(await getWeaponLoadout(currentProfile(c).userId))
+	)
+
+	.put(
+		"/loadout/:preset/weapons/:classType/:slot",
+		describe({
+			description:
+				"Pick one of your kept MvM weapons for a class slot of a preset, or send null to use your own TF2 weapon there again.",
+			errors: [
+				{ code: "WRONG_SLOT", status: 400 },
+				{ code: "ITEM_NOT_FOUND", status: 404 },
+				{ code: "ITEM_WRAPPED", status: 409 },
+			],
+			response: setWeaponResponseSchema,
+			summary: "Set the weapon of a class slot",
+			tags: ["inventory"],
+		}),
+		requireUser,
+		loadoutLimit,
+		validate("param", weaponParams),
+		validate("json", setWeaponBodySchema),
+		async (c) => {
+			const { classType, preset, slot } = c.req.valid("param");
+			const { inventoryId } = c.req.valid("json");
+			return c.json(
+				await setWeapon(me(c), preset, classType, slot, inventoryId)
+			);
 		}
 	)
 

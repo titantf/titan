@@ -6,17 +6,23 @@ import { describe, expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { FULL_SIGN_IN_LABEL } from "@/lib/full-sign-in";
+import { ME_QUERY_KEY } from "@/lib/live/query-keys";
+
 import { SteamTradeUrlForm } from "./steam-trade-url-form";
 
 const SAVED =
 	"https://steamcommunity.com/tradeoffer/new/?partner=1&token=ab_C-1";
 
-const html = (saved: string) =>
-	renderToStaticMarkup(
-		<QueryClientProvider client={new QueryClient()}>
+const html = (saved: string, inGame = false) => {
+	const client = new QueryClient();
+	client.setQueryData(ME_QUERY_KEY, { inGame });
+	return renderToStaticMarkup(
+		<QueryClientProvider client={client}>
 			<SteamTradeUrlForm saved={saved} />
 		</QueryClientProvider>
 	);
+};
 
 describe("SteamTradeUrlForm", () => {
 	test("no URL yet: an empty field, no error and no token", () => {
@@ -32,6 +38,12 @@ describe("SteamTradeUrlForm", () => {
 		expect(out).not.toContain("Invalid");
 		expect(out).toContain("••••••••");
 		expect(out).not.toContain("token: ab_C-1");
+	});
+
+	test("in game: Continue with Steam instead of the field (#1561)", () => {
+		const out = html("", true);
+		expect(out).toContain(FULL_SIGN_IN_LABEL);
+		expect(out).not.toContain("<input");
 	});
 
 	test("anything that is not a Steam trade offer URL is refused", () => {

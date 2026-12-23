@@ -85,6 +85,7 @@ export function ComposerCard({
 	keepOpen,
 	locked,
 	onText,
+	placeholder = "What's happening? Type @ to mention a player",
 }: {
 	actions: ReactNode;
 	autoFocus?: boolean;
@@ -99,6 +100,7 @@ export function ComposerCard({
 	locked: boolean;
 	/** Each change of the draft's text. */
 	onText?: (text: string) => void;
+	placeholder?: string;
 }) {
 	const me = useMe();
 	const { linkCard, pictures } = draft;
@@ -153,7 +155,7 @@ export function ComposerCard({
 							</>
 						) : null
 					}
-					placeholder="What's happening? Type @ to mention a player"
+					placeholder={placeholder}
 					rows={1}
 					value={draft.text}
 				/>

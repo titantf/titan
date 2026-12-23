@@ -75,6 +75,7 @@ function PickerTile<T extends PickerItem>({
 						quality: item.quality,
 						type: item.type ?? null,
 						unusual: item.unusual ?? null,
+						wear: item.wear ?? null,
 					}}
 					quality={item.quality}
 				/>

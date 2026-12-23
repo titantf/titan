@@ -91,6 +91,15 @@ void SideQuestHud_Announce()
 	SideQuestHud_Sound(SQ_SOUND_START);
 }
 
+/** A won contract with a point sounds like a captured point (#1570), any other plays the win sound. */
+static void SideQuestHud_WonSound()
+{
+	if (!SideQuestPoint_Finish(true))
+	{
+		SideQuestHud_Sound(SQ_SOUND_WIN);
+	}
+}
+
 /**
  * The end line. Won: the contributors by styled name (the first two, then a
  * count); a race names the winning team and both scores first. Failed: `why`.
@@ -103,7 +112,10 @@ void SideQuestHud_AnnounceEnd(bool won, const char[] why, const int[] contributo
 	if (!won)
 	{
 		Titan_PrintPlainAll("%s failed: %s. No reward this time.", tag, why);
-		SideQuestHud_Sound(SQ_SOUND_FAIL);
+		if (!SideQuestPoint_Finish(false))
+		{
+			SideQuestHud_Sound(SQ_SOUND_FAIL);
+		}
 		return;
 	}
 	if (g_bSqRace)
@@ -130,7 +142,7 @@ void SideQuestHud_AnnounceEnd(bool won, const char[] why, const int[] contributo
 		{
 			Titan_PrintPlainAll("%s complete: %s, but nobody on the team helped.", tag, g_sSqGoal);
 		}
-		SideQuestHud_Sound(SQ_SOUND_WIN);
+		SideQuestHud_WonSound();
 		return;
 	}
 	char first[TITAN_CHAT_NAME_BYTES];
@@ -152,7 +164,7 @@ void SideQuestHud_AnnounceEnd(bool won, const char[] why, const int[] contributo
 			Titan_PrintNamed(0, "%s %s\x01, %s\x01 and %d more earn the reward.", head, first, second, count - 2);
 		}
 	}
-	SideQuestHud_Sound(SQ_SOUND_WIN);
+	SideQuestHud_WonSound();
 }
 
 /** The kind's title as a contract name: "DEFUSE THE BOMB" reads "Defuse the Bomb". */

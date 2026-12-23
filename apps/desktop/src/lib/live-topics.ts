@@ -1,5 +1,6 @@
 // What each live hint (`@hype/contracts/live`) makes stale in the desktop
-// UI. The desktop shows the server list and the signed-in account only.
+// UI. The desktop shows the server list, the signed-in account and the
+// sidebar's counters only.
 import type { LiveTopicTable } from "@hype/contracts/live-hints";
 import type { QueryKey } from "@tanstack/react-query";
 
@@ -21,7 +22,7 @@ export const liveTopics: LiveTopicTable<QueryKey> = {
 	"challenge-boards": null,
 	challenges: null,
 	coinflips: null,
-	contracts: null,
+	contracts: { targets: () => [keys.news] },
 	events: null,
 	forum: null,
 	giveaways: null,
@@ -30,12 +31,14 @@ export const liveTopics: LiveTopicTable<QueryKey> = {
 	"key-order": null,
 	lottery: null,
 	me: { targets: () => [keys.account, keys.notifications] },
-	news: null,
+	news: { targets: () => [keys.news] },
 	orders: null,
+	"post-counts": null,
+	"reply-counts": null,
 	safe: null,
 	servers: { minGapMs: SERVERS_MIN_GAP_MS, targets: () => [keys.servers] },
 	social: null,
-	trades: null,
+	trades: { targets: () => [keys.news] },
 };
 
 /** Identity of a query key (de-duplication). */

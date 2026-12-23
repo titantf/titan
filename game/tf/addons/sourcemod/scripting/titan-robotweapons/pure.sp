@@ -39,6 +39,8 @@ enum struct RobotWeaponItem
 	int maxDurability;
 	/** Steam account whose titan inventory has it (0 = nobody's yet, TITAN_FOUND_NEVER_KEPT = never saved, #1348). */
 	int keptBy;
+	/** Number of its record while it is in a titan inventory (copies.sp, #1599), 0 = none. */
+	int copy;
 	/** A player had it: it comes with the rounds left in its clip (-1 = no clip), not with new ammo. */
 	bool used;
 	int clip;
@@ -197,6 +199,52 @@ bool RobotWeapon_CanPick(int playerClass, int weaponClass, int team, bool alive,
 void RobotWeapon_SourceName(RobotWeaponSource source, char[] name, int maxlen)
 {
 	strcopy(name, maxlen, source == RobotWeaponSource_Giant ? "giant" : "robot");
+}
+
+/** The source the titan inventory names; None for a Legend's weapon, which never wears (#1349). */
+RobotWeaponSource RobotWeapon_SourceOfName(const char[] name)
+{
+	if (StrEqual(name, "giant"))
+	{
+		return RobotWeaponSource_Giant;
+	}
+	return StrEqual(name, "robot") ? RobotWeaponSource_Robot : RobotWeaponSource_None;
+}
+
+/**
+ * The weapon was kept on an x1000 server and has its stats: there a Legend's
+ * weapon has the server's own x1000 stats too (titan-legends, stats.sp). On a
+ * normal server the loadout does not give it (#1349).
+ */
+bool RobotWeapon_IsX1000(const RobotWeaponItem item)
+{
+	for (int i = 0; i < item.attrCount; i++)
+	{
+		float value = item.values[i];
+		switch (item.attrs[i])
+		{
+			case 2014, 2025: continue; // the killstreak look
+			case 1, 2, 476: // damage
+			{
+				if (value >= 10.0)
+				{
+					return true;
+				}
+			}
+			case 3, 4, 76, 78: // clip and carried ammo
+			{
+				if (item.source == RobotWeaponSource_None && value >= 10.0)
+				{
+					return true;
+				}
+			}
+		}
+		if (item.source == RobotWeaponSource_None && (value < 0.0 || value >= 50.0))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 /** Killstreak sheen of the drop: Deadly Daffodil for robots, Hot Rod for giants. */

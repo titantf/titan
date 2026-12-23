@@ -285,6 +285,12 @@ public void Plugins_OnReported(int httpStatus, JSON body, const char[] error, an
 			LogMessage("Plugins: reported %d plugins (switch revision %d)", data, s_iReportRevision);
 		}
 	}
+	else if (httpStatus == 0 || httpStatus == 429 || httpStatus >= 500)
+	{
+		// Offline or restarting. A refused report (4xx) would be refused again.
+		Plugins_ReportAgain();
+		LogMessage("Plugins: the report did not arrive (%d %s); trying again within 5 minutes", httpStatus, error);
+	}
 	else
 	{
 		LogError("titan-server: the plugin report was not taken (%d %s)", httpStatus, error);

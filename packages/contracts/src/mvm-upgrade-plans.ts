@@ -27,7 +27,6 @@ export const MVM_UPGRADE_PLANS: Readonly<Record<number, readonly string[]>> = {
 		"secondary applies snare effect",
 		"primary maxammo primary increased",
 		"melee maxammo grenades1 increased",
-		"player increased jump height",
 		"primary damage bonus HIDDEN",
 		"primary heal on hit for rapidfire",
 		"primary slow enemy on hit major",

@@ -10,8 +10,8 @@ const {
 	ForumCommentModel,
 	ForumTagModel,
 	ForumThreadModel,
+	GuestbookPostModel,
 	PostModel,
-	ProfileCommentModel,
 } = db;
 
 /* --------------------------------- social --------------------------------- */
@@ -48,13 +48,14 @@ export async function makeComment(
 	return { id: String(comment._id), postId };
 }
 
+/** A post of `author` in the guestbook of `owner` (#1552). */
 export async function makeWallComment(author: TestUser, owner: TestUser) {
-	const comment = await ProfileCommentModel.create({
+	const comment = await GuestbookPostModel.create({
 		authorId: oid(author.id),
 		authorSteamId: author.steamId,
+		guestbookOfId: oid(owner.id),
+		kind: "user",
 		message: `wall ${randomUUID()}`,
-		targetId: oid(owner.id),
-		targetSteamId: owner.steamId,
 	});
 	return String(comment._id);
 }

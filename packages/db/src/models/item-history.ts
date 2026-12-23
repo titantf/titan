@@ -94,7 +94,7 @@ const itemHistorySchema = new Schema(
 		toUserId: { ref: "User", type: ObjectId },
 		/** Every player of the entry (from, to, holder): one index answers "this player's history". */
 		userIds: { default: [], type: [ObjectId] },
-		/** Detail of the event (`listing`, `mysterybox`, `coinflip`, `shop-sell`…). */
+		/** Detail of the event (`listing`, `mysterybox`, `coinflip`, `shop-sell`, `worn-out`…). */
 		via: { type: String },
 	},
 	{

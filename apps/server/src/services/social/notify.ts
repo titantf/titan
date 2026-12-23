@@ -78,6 +78,8 @@ export async function notifyMentions(
 		audience?: readonly mongoose.Types.ObjectId[] | null;
 		authorId: Id;
 		authorName: string;
+		/** A player who hears about it another way. */
+		except?: Id;
 		/** The text before an edit: who it mentioned was told already. */
 		previous?: string;
 		text: string;
@@ -89,6 +91,7 @@ export async function notifyMentions(
 	const recipients = ids.filter(
 		(id) =>
 			String(id) !== String(opts.authorId) &&
+			String(id) !== String(opts.except) &&
 			!blockers.has(String(id)) &&
 			inAudience(opts.audience ?? null, id)
 	);

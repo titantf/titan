@@ -1,5 +1,6 @@
 // Tests of the robot weapon drop rules (titan-robotweapons/pure.sp): which
-// robots drop, durability, wear names and pickup. And of the rules shared with
+// robots drop, durability, wear names and pickup. Of the wear of weapons in the
+// inventory (titan-robotweapons/copy-rules.sp, #1599). And of the rules shared with
 // titan-legends (titan/found-weapon-rules): reach, slots, stats and names.
 #pragma semicolon 1
 #pragma newdecls required
@@ -8,6 +9,7 @@
 
 #include "harness.sp"
 #include "../titan-robotweapons/pure.sp"
+#include "../titan-robotweapons/copy-rules.sp"
 #include <titan/letgo-rules>
 
 public Plugin myinfo =
@@ -34,6 +36,12 @@ public void OnPluginStart()
 	Tests_Run("RobotWeapon_Move", Test_Move);
 	Tests_Run("TitanAmmo_AtMost", Test_AmmoAtMost);
 	Tests_Run("RobotWeapon_SourceName", Test_SourceName);
+	Tests_Run("RobotWeapon_SourceOfName", Test_SourceOfName);
+	Tests_Run("RobotWeapon_IsX1000", Test_IsX1000);
+	Tests_Run("RobotCopy_Wear", Test_CopyWear);
+	Tests_Run("a borrowed copy", Test_CopyLent);
+	Tests_Run("RobotCopy_Merge", Test_CopyMerge);
+	Tests_Run("a Legend's copy never wears", Test_CopyLegend);
 	Tests_Run("TitanFound_Score", Test_Score);
 	Tests_Run("TitanFound_WornSlot", Test_WornSlot);
 	Tests_Run("TitanFound_IsStat", Test_IsStat);
@@ -157,6 +165,7 @@ void Test_Move()
 	hands.durability = 123;
 	hands.maxDurability = 900;
 	hands.keptBy = 4242;
+	hands.copy = 7;
 	hands.used = true;
 	hands.clip = 3;
 	strcopy(hands.title, sizeof(RobotWeaponItem::title), "Giant Heavy's Minigun");
@@ -176,6 +185,7 @@ void Test_Move()
 	AssertTrue("stat value", other.values[1] == 1.3);
 	AssertTrue("size", other.scale == 1.75);
 	AssertEq("still in the inventory of who took it first: never saved twice", other.keptBy, 4242);
+	AssertEq("its record goes with it", other.copy, 7);
 	AssertTrue("used", other.used);
 	AssertEq("rounds in the clip", other.clip, 3);
 	AssertStrEq("title", other.title, "Giant Heavy's Minigun");
@@ -204,6 +214,96 @@ void Test_SourceName()
 	RobotWeapon_SourceName(RobotWeaponSource_Giant, name, sizeof(name));
 	AssertStrEq("giant", name, "giant");
 	AssertTrue("giant and robot sheens differ", RobotWeapon_Sheen(RobotWeaponSource_Giant) != RobotWeapon_Sheen(RobotWeaponSource_Robot));
+}
+
+void Test_SourceOfName()
+{
+	AssertEq("robot", RobotWeapon_SourceOfName("robot"), RobotWeaponSource_Robot);
+	AssertEq("giant", RobotWeapon_SourceOfName("giant"), RobotWeaponSource_Giant);
+	AssertEq("a Legend's", RobotWeapon_SourceOfName("legend"), RobotWeaponSource_None);
+}
+
+static bool Test_X1000Of(RobotWeaponSource source, int attr, float value)
+{
+	RobotWeaponItem item;
+	item.source = source;
+	item.attrCount = 2;
+	item.attrs[0] = 2025; // the killstreak look counts for nothing
+	item.values[0] = 99.0;
+	item.attrs[1] = attr;
+	item.values[1] = value;
+	return RobotWeapon_IsX1000(item);
+}
+
+/** The loadout gives a weapon with x1000 stats on x1000 servers only (#1349). */
+void Test_IsX1000()
+{
+	AssertFalse("a giant's damage", Test_X1000Of(RobotWeaponSource_Giant, 2, 3.0));
+	AssertFalse("a giant's clip", Test_X1000Of(RobotWeaponSource_Giant, 4, 11.0));
+	AssertTrue("x1000 damage", Test_X1000Of(RobotWeaponSource_Giant, 2, 20.0));
+	AssertFalse("a Legend's own damage", Test_X1000Of(RobotWeaponSource_None, 2, 2.5));
+	AssertTrue("a Legend's x1000 clip", Test_X1000Of(RobotWeaponSource_None, 4, 10.0));
+	AssertTrue("a Legend's x1000 health", Test_X1000Of(RobotWeaponSource_None, 26, 5000.0));
+}
+
+/** The wear of a kept weapon (#1599): saved when it changed, broken once at zero. */
+void Test_CopyWear()
+{
+	RobotWeaponCopy copy;
+	RobotCopy_Open(copy, 1, 42, "", 900, 900);
+	AssertEq("new", RobotCopy_Left(copy, 42), 900);
+	AssertEq("one shot", RobotCopy_Wear(copy, 42, 1), 899);
+	AssertFalse("no id yet: nothing to save", RobotCopy_IsDue(copy));
+	strcopy(copy.id, sizeof(RobotWeaponCopy::id), "id");
+	AssertTrue("it wore, so it is saved", RobotCopy_IsDue(copy));
+	copy.saved = copy.left;
+	AssertFalse("saved once", RobotCopy_IsDue(copy));
+	AssertFalse("not broken", RobotCopy_IsBroken(copy));
+	AssertEq("never below zero", RobotCopy_Wear(copy, 42, 5000), 0);
+	AssertTrue("broken", RobotCopy_IsBroken(copy));
+	AssertTrue("the inventory hears it", RobotCopy_IsDue(copy));
+	copy.saved = copy.left;
+	AssertFalse("once", RobotCopy_IsDue(copy));
+
+	RobotCopy_Open(copy, 2, 42, "id", 0, 400);
+	AssertFalse("a copy that loads is never broken", RobotCopy_IsBroken(copy));
+}
+
+/** Another player fights with it: the owner's copy stays as it is. */
+void Test_CopyLent()
+{
+	RobotWeaponCopy copy;
+	RobotCopy_Open(copy, 1, 42, "id", 300, 900);
+	AssertEq("the borrower wears it", RobotCopy_Wear(copy, 7, 100), 200);
+	AssertEq("not the owner's", RobotCopy_Left(copy, 42), 300);
+	AssertFalse("nothing to save", RobotCopy_IsDue(copy));
+	AssertEq("it breaks for the borrower", RobotCopy_Wear(copy, 7, 900), 0);
+	AssertFalse("the owner keeps it", RobotCopy_IsBroken(copy));
+	RobotCopy_Open(copy, 2, 42, "id", 300, 900);
+	RobotCopy_Wear(copy, 42, 250);
+	AssertEq("lent out after the owner wore it", RobotCopy_Left(copy, 7), 50);
+}
+
+void Test_CopyMerge()
+{
+	RobotWeaponCopy copy;
+	RobotCopy_Open(copy, 1, 42, "id", 300, 900);
+	RobotCopy_Wear(copy, 42, 50);
+	RobotCopy_Merge(copy, 300);
+	AssertEq("an old answer mends nothing", copy.left, 250);
+	AssertTrue("and the wear is still to be saved", RobotCopy_IsDue(copy));
+	RobotCopy_Merge(copy, 120);
+	AssertEq("worn on another server", copy.left, 120);
+	AssertFalse("known already", RobotCopy_IsDue(copy));
+}
+
+void Test_CopyLegend()
+{
+	RobotWeaponCopy copy;
+	RobotCopy_Open(copy, 1, 42, "id", 0, 0);
+	RobotCopy_Wear(copy, 42, 5);
+	AssertFalse("not broken", RobotCopy_IsBroken(copy));
+	AssertFalse("nothing to save", RobotCopy_IsDue(copy));
 }
 
 void Test_Score()

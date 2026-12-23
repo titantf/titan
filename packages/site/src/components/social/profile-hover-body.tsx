@@ -163,7 +163,12 @@ export function ProfileHoverBody({ steamId }: { steamId: string }) {
 				<Link aria-label={user.name} href={href} prefetch={false}>
 					<PlayerPicture
 						className="size-14"
-						player={{ avatar: user.avatar, name: user.name, steamId }}
+						player={{
+							avatar: user.avatar,
+							flair: user.flair,
+							name: user.name,
+							steamId,
+						}}
 					/>
 				</Link>
 				<FollowButton steamId={steamId} />

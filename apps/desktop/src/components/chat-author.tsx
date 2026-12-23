@@ -1,46 +1,67 @@
 import type { ChatAuthor, ChatBadge } from "@hype/contracts/chat";
 import { roleMarkOf } from "@hype/contracts/role-marks";
+import { PlayerPicture } from "@hype/site/components/player/player-picture";
 import { RoleMark } from "@hype/site/components/social/role-mark";
-import {
-	Avatar,
-	AvatarFallback,
-	AvatarImage,
-} from "@hype/ui/components/avatar";
+import { AvatarFallback } from "@hype/ui/components/avatar";
 import { cn } from "cn";
 import type { CSSProperties } from "react";
 
 import { shownImage } from "../lib/images";
 import { openSitePage } from "../lib/site-pages";
+import type { Account } from "../lib/types";
 import { classLook } from "../lib/web-assets";
 
 // The author pieces of the website's chat (apps/web/src/components/chat/
-// author.tsx) for the launcher: the avatar with the class silhouette when a
-// player has no picture, the name in the player's colour linking to their
-// profile on titan.tf, and the role mark (the website's own, from
-// packages/site).
+// author.tsx) for the launcher: the website's own player picture (hat, frame,
+// backdrop and streak fire, #1604), the name in the player's colour linking
+// to their profile on titan.tf, and the website's own role mark.
 
+/** Whose picture it is. No `flair` (an older server): read by `steamId`. */
+type PictureAuthor = Pick<ChatAuthor, "avatar" | "flair" | "name"> & {
+	steamId: string | null;
+};
+
+/** The signed-in player, for their own picture. */
+export const authorOf = ({ flair, user }: Account): PictureAuthor => ({
+	avatar: user.image ?? "",
+	flair,
+	name: user.name,
+	steamId: user.steamId,
+});
+
+/** The one player picture of the launcher; the level stands beside the name. */
 export function AuthorAvatar({
 	author,
 	className,
 }: {
-	author: Pick<ChatAuthor, "avatar" | "name">;
+	author: PictureAuthor;
 	className?: string;
 }) {
-	const avatar = shownImage(author.avatar);
 	const look = classLook(author.name);
 	return (
-		<Avatar className={className}>
-			{avatar ? (
-				<AvatarImage alt="" referrerPolicy="no-referrer" src={avatar} />
-			) : null}
-			<AvatarFallback className="overflow-hidden" style={look.style}>
-				{look.href ? (
-					<svg aria-hidden="true" className="block size-full" focusable="false">
-						<use href={look.href} />
-					</svg>
-				) : null}
-			</AvatarFallback>
-		</Avatar>
+		<PlayerPicture
+			className={className}
+			// The launcher brings its own class silhouettes: they show offline too.
+			fallback={
+				<AvatarFallback className="overflow-hidden" style={look.style}>
+					{look.href ? (
+						<svg
+							aria-hidden="true"
+							className="block size-full"
+							focusable="false"
+						>
+							<use href={look.href} />
+						</svg>
+					) : null}
+				</AvatarFallback>
+			}
+			player={{
+				avatar: shownImage(author.avatar),
+				flair: author.flair,
+				name: author.name,
+				steamId: author.steamId,
+			}}
+		/>
 	);
 }
 

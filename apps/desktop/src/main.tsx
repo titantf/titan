@@ -12,8 +12,10 @@ import {
 import { ErrorBoundary, reportClientError } from "./components/error-boundary";
 import { SeasonParticles } from "./components/season-particles";
 import { TitleTooltips } from "./components/title-tooltips";
+import { startOthersFlair } from "./lib/others-flair";
 import { initTheme, useTheme } from "./lib/theme";
 import { startViewRestore } from "./lib/view-restore";
+import { installLauncherPlatform } from "./site/platform";
 import "./index.css";
 
 const queryClient = new QueryClient({
@@ -38,6 +40,9 @@ function ThemedToaster() {
 // First thing: no native right-click menu, ever (components/context-menu.tsx).
 blockNativeMenu();
 initTheme();
+startOthersFlair();
+// Before anything renders: the website's parts are on every page (#1604).
+installLauncherPlatform();
 // The window was rebuilt from the tray (#1101): open where it was.
 startViewRestore();
 // Errors outside React rendering (event handlers, async work).

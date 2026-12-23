@@ -6,11 +6,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
 
-import { Num } from "@/components/core/num";
+import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { Prose } from "@/components/site/prose";
 import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import { CommentItem } from "@/components/social/comment-item";
-import { LikeButton } from "@/components/social/like-button";
+import {
+	compactOrNothing,
+	fullOrNothing,
+	LikeButton,
+} from "@/components/social/like-button";
 import { BotAvatar, BotLine } from "@/components/social/news/bot-mark";
 import { commentHref } from "@/components/social/post-href";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -18,6 +22,7 @@ import { isRowTap } from "@/components/social/row-tap";
 import { SystemIcon } from "@/components/social/system-icon";
 import { TimeAgo } from "@/components/social/time-ago";
 import type { FeedComment, FeedPost } from "@/components/social/types";
+import { postCounts, useLiveCounts } from "@/components/social/use-live-counts";
 
 /** One row of a profile's Replies tab (#965). */
 export interface ProfileReply {
@@ -115,6 +120,10 @@ function ParentText({ post }: { post: FeedPost }) {
  */
 function ParentPost({ href, post }: { href: Route; post: FeedPost }) {
 	const thumb = thumbOf(post);
+	const { counts, liked, row } = useLiveCounts<HTMLDivElement>(
+		postCounts(post)
+	);
+	const replies = counts?.commentCount ?? post.commentCount;
 	return (
 		<div className="flex gap-3 px-4 pt-3">
 			<div className="flex shrink-0 flex-col items-center">
@@ -150,28 +159,28 @@ function ParentPost({ href, post }: { href: Route; post: FeedPost }) {
 						/>
 					) : null}
 				</Link>
-				<div className="mt-1 -ml-2 flex items-center gap-1 text-muted-foreground">
+				<div
+					className="mt-1 -ml-2 flex items-center gap-1 text-muted-foreground"
+					ref={row}
+				>
 					<LikeButton
 						endpoint={`/api/social/posts/${post.id}/like`}
-						initialCount={post.likeCount}
+						initialCount={counts?.likeCount ?? post.likeCount}
 						initialLiked={post.liked}
-						key={`${post.liked}:${post.likeCount}`}
+						onSaved={liked}
 					/>
 					<Link
-						aria-label={
-							post.commentCount === 1
-								? "1 reply"
-								: `${post.commentCount} replies`
-						}
+						aria-label={replies === 1 ? "1 reply" : `${replies} replies`}
 						className="inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs hover:bg-muted hover:text-foreground"
 						href={href}
 					>
 						<MessageCircleIcon className="size-3.5" strokeWidth={2.5} />
-						{post.commentCount > 0 ? (
-							<span className="tabular-nums">
-								<Num value={post.commentCount} />
-							</span>
-						) : null}
+						<RollingNumber
+							className="tabular-nums"
+							format={compactOrNothing}
+							full={fullOrNothing}
+							value={replies}
+						/>
 					</Link>
 				</div>
 			</div>

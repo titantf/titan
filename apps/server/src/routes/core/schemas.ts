@@ -1,6 +1,7 @@
 // Response schemas (documentation only) for the external core surfaces in
 // `/api/openapi.json`. Types for clients live in `@hype/contracts/core`.
 import { AGE_BRACKETS } from "@hype/contracts/age";
+import { flairLoadoutSchema } from "@hype/contracts/flair";
 import { STAFF_GATE_STATES } from "@hype/contracts/two-step";
 import { z } from "zod";
 
@@ -40,6 +41,10 @@ export const meResponse = z.object({
 		.nullable()
 		.optional()
 		.describe("The Contributor mark beside the player's name; null without"),
+	flair: flairLoadoutSchema
+		.nullable()
+		.optional()
+		.describe("Worn flair ids by kind (hat, frame, backdrop); null without"),
 	inGame: z
 		.boolean()
 		.optional()

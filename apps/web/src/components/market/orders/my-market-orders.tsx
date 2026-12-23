@@ -26,7 +26,10 @@ import {
 	MARKET_KEY,
 	useMarketAction,
 } from "@/components/market/use-market-action";
+import { NewMark } from "@/components/site/new-mark";
 import { RelativeTime } from "@/components/site/relative-time";
+import { SectionCount } from "@/components/site/section-count";
+import { newFirst, useSectionVisit } from "@/hooks/use-news";
 import { api } from "@/lib/api-client";
 import { countLabel, formatCredits, formatNumber } from "@/lib/format";
 
@@ -276,6 +279,7 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 		path: "/api/market/sales/mine",
 		queryKey: [...KEY, "sales", side],
 	});
+	const newIds = useSectionVisit(side);
 	return (
 		<Rows
 			empty={
@@ -287,7 +291,7 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 			query={query}
 			what={side === "bought" ? "your purchases" : "your sales"}
 		>
-			{items.map((sale) => {
+			{newFirst(items, (sale) => newIds.has(sale.id)).map((sale) => {
 				let how = "Listing";
 				if (sale.forItems) {
 					how = "Traded for items";
@@ -301,6 +305,7 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 							note={
 								<>
 									{how}, <RelativeTime date={sale.soldAt} withTitle />
+									{newIds.has(sale.id) ? <NewMark className="ml-1.5" /> : null}
 								</>
 							}
 						/>
@@ -350,6 +355,9 @@ export function MyMarketOrders({ view }: { view: OrdersView }) {
 						scroll={false}
 					>
 						{v.label}
+						{v.value === "bought" || v.value === "sold" ? (
+							<SectionCount sections={[v.value]} />
+						) : null}
 					</Link>
 				))}
 			</nav>

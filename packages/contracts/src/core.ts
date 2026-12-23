@@ -105,6 +105,11 @@ export interface Me {
 	 */
 	contributor?: ContributorMark | null;
 	/**
+	 * What the player wears (hat, frame, backdrop...), so their own picture is
+	 * the same everywhere (#1604); null without any. Absent from an older server.
+	 */
+	flair?: FlairLoadout | null;
+	/**
 	 * Signed in from the game (#1561): pages and everyday actions work, account,
 	 * payment and trade actions answer `403 SCOPE` until the player signs in
 	 * with Steam. Absent for a normal sign-in.
@@ -130,6 +135,11 @@ export interface Me {
 	rebirths?: number;
 	/** "New" badge ids this account has opened, oldest first (`[]` when none). */
 	seenBadges: string[];
+	/**
+	 * May the website show this player an ad (#953): never Titan+ or under 18.
+	 * Absent from an older server: clients treat that as no.
+	 */
+	showAds?: boolean;
 	/**
 	 * The account's zone ("Asia/Singapore"), null when unset (#960): picked in
 	 * settings, or on Auto the last one a browser of theirs reported.

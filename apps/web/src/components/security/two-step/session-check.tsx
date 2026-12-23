@@ -2,6 +2,7 @@
 
 import { SettingsSkeleton } from "@/components/core/setting-controls";
 import { QueryError } from "@/components/site/query-state";
+import { useHoldWindows } from "@/lib/hold-windows";
 
 import { ConfirmForm } from "./confirm-form";
 import { TwoStepShield } from "./shield";
@@ -9,6 +10,7 @@ import { methodsOf, useTwoStep } from "./use-two-step";
 
 /** The check that opens staff tools on this session, then goes to `next`. */
 export function SessionCheck({ next }: { next: string }) {
+	useHoldWindows(true);
 	const { data, error, refetch } = useTwoStep();
 	return (
 		<section

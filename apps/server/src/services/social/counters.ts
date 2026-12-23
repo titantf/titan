@@ -7,6 +7,7 @@ import {
 	PostLikeModel,
 	PostModel,
 	ReplyModel,
+	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 
@@ -74,7 +75,7 @@ export async function reindexSocialCounters(
 	};
 
 	const postsFixed = await fixAll(
-		PostModel.find({}, null, WITH_GUILD_ONLY)
+		PostModel.find({}, null, { ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK })
 			.select({ _id: 1, commentCount: 1, likeCount: 1 })
 			.lean<Counted[]>()
 			.cursor(),

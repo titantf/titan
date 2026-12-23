@@ -148,6 +148,7 @@ int SideQuestCrate_Tick(bool timeUp, char[] status, int maxlen, char[] why, int 
 	g_flSqRaceScore[SQ_TEAM_RED] = SideQuest_CaptureStep(g_flSqRaceScore[SQ_TEAM_RED], red, blu, SQ_TICK);
 	g_flSqRaceScore[SQ_TEAM_BLU] = SideQuest_CaptureStep(g_flSqRaceScore[SQ_TEAM_BLU], blu, red, SQ_TICK);
 	SideQuestZone_RingFor(SideQuest_RaceHolder(red, blu), red > 0 && blu > 0);
+	SideQuestPoint_Tick(SideQuest_RaceHolder(red, blu), red > 0 && blu > 0);
 	char extra[24];
 	FormatEx(extra, sizeof(extra), ", first to %d s", RoundToFloor(SQ_CRATE_HOLD));
 	SideQuestRace_Status(red, blu, extra, status, maxlen);

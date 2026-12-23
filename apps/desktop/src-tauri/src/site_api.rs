@@ -1,5 +1,5 @@
 //! The site's own API calls for pages the launcher draws with the website's
-//! components (the Feed, #677). The webview can't reach the network (CSP) and
+//! components (the Feed, #677) and the sidebar's counters (#1559). The webview can't reach the network (CSP) and
 //! never sees the session cookie, so each call comes here, and only to the
 //! parts of the API those pages use. The answer goes back whole, error
 //! statuses included: the website's client reads it like its own `fetch`.
@@ -21,6 +21,7 @@ const ALLOWED: &[&str] = &[
     "/api/core/viewer",
     "/api/core/format/preview",
     "/api/core/client-errors",
+    "/api/me/news",
     "/api/support/reports",
     "/video-embeds/youtube/",
 ];
@@ -151,6 +152,7 @@ mod tests {
             "/api/social/posts/65f0a1b2c3d4e5f6a7b8c9d0/comments",
             "/api/core/viewer",
             "/api/core/format/preview",
+            "/api/me/news",
             "/api/support/reports",
             "/video-embeds/youtube/dQw4w9WgXcQ",
         ] {
@@ -169,6 +171,8 @@ mod tests {
             "/api/auth/sign-out",
             "/api/core/viewer/else",
             "/api/core/viewers",
+            "/api/me/news/seen",
+            "/api/me/nav-layout",
             "/api/social/../admin/users",
             "/api/social/./feed",
             "/api/social/%2e%2E/admin/users",

@@ -91,6 +91,7 @@ function AccountAvatar({ className, me }: { className: string; me: Me }) {
 			className={className}
 			player={{
 				avatar: me.user.image,
+				flair: me.flair,
 				name: me.user.name,
 				steamId: me.user.steamId,
 			}}

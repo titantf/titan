@@ -175,7 +175,7 @@ export const historyEventSchema = z.object({
 	source: historyItemSchema.nullable(),
 	staff: historyStaffRefSchema.nullable(),
 	to: historyPlayerSchema.nullable(),
-	/** Detail of the event: `listing`, `mysterybox`, `coinflip`, `shop-sell`… */
+	/** Detail of the event: `listing`, `mysterybox`, `coinflip`, `shop-sell`, `worn-out`… */
 	via: z.string().nullable(),
 });
 export type HistoryEvent = z.infer<typeof historyEventSchema>;

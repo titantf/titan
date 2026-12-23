@@ -119,8 +119,14 @@ function lightness(hex: string): number {
 
 const inkOn = (fill: string) => (lightness(fill) > 0.56 ? INK : PAPER);
 
+/** "Name Tag: ", also behind a rarity and a kind: "Legendary Limited Name Tag: ". */
+const TAG_PREFIX = /^(?:\S+ ){0,3}Name Tag: /;
+
 /** "Name Tag: Esquire" → "Esquire"; "REM: a-ha - Take On Me" → "a-ha - Take On Me". */
-function bareName(name: string): string {
+export function bareName(name: string): string {
+	if (TAG_PREFIX.test(name)) {
+		return name.replace(TAG_PREFIX, "");
+	}
 	const colon = name.indexOf(": ");
 	return colon > 0 && colon < 22 ? name.slice(colon + 2) : name;
 }

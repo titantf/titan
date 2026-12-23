@@ -38,6 +38,13 @@ export const ROBOTS_DISALLOW: readonly string[] = [
 	"/*&cursor=",
 ];
 
+/**
+ * Seconds a crawler is asked to wait between two pages. Without it one crawler
+ * opened about 170 profiles a minute from one address, over the API's limit
+ * for a visitor (titantf/titan#1577). Google sets its own pace and ignores it.
+ */
+export const CRAWL_DELAY_SECONDS = 2;
+
 const SPECIAL = /[.+?^${}()|[\]\\]/g;
 
 const toRegExp = (pattern: string): RegExp =>
@@ -57,6 +64,7 @@ export function robotsFor(appUrl: string): MetadataRoute.Robots {
 	return {
 		rules: {
 			allow: "/",
+			crawlDelay: CRAWL_DELAY_SECONDS,
 			disallow: [...ROBOTS_DISALLOW],
 			userAgent: "*",
 		},

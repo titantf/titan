@@ -97,7 +97,7 @@ export function ReadyPanel({
 			{/* On a phone the rules stand at the top and the controls at the
 			    bottom, with the climber between them. */}
 			<div className="flex max-w-md flex-1 flex-col gap-3 sm:flex-none sm:gap-5">
-				<div className="-mx-4 -mt-4 mb-auto space-y-1.5 bg-gradient-to-b from-black/65 to-transparent p-4 pb-10 sm:m-0 sm:space-y-3 sm:bg-none sm:p-0">
+				<div className="-mx-4 -mt-4 mb-auto space-y-1.5 bg-gradient-to-b from-black/75 via-65% via-black/60 to-transparent p-4 pb-10 sm:m-0 sm:space-y-3 sm:bg-none sm:p-0">
 					<p className="font-semibold text-[11px] text-white/80 uppercase tracking-[0.25em]">
 						Titan arcade, daily #{day}
 					</p>
@@ -126,7 +126,7 @@ export function ReadyPanel({
 					</p>
 				) : (
 					<>
-						<div className="flex gap-2 max-sm:[&>button]:flex-1">
+						<div className="flex gap-2 max-sm:[&>button]:grow">
 							<GameButton
 								busy={starting === "daily"}
 								onClick={() => onStart("daily")}

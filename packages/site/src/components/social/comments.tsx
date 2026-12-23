@@ -46,6 +46,7 @@ import { SignInPrompt } from "./sign-in-prompt";
 import { SAMPLE_FEED_COMMENTS } from "./social-samples";
 import type { AuthorSummary, DailyReward, FeedComment } from "./types";
 import { useLinkedComment } from "./use-linked-comment";
+import { countOwnComment, readCountsAgain } from "./use-live-counts";
 
 /** The "Couldn't load comments" frame ends where the rows do in the phone's sheet. */
 const SHEET_ERROR_FRAME = "mx-4 w-auto border border-dashed";
@@ -182,6 +183,7 @@ export function Comments({
 			});
 			setItems((prev) => [...prev, pending]);
 			setMine((s) => new Set(s).add(pending.id));
+			countOwnComment(queryClient, [postId, target?.id]);
 			onCountChange?.(1);
 			bar?.dispatch({ type: "submit" });
 			const sent: SentComment = {
@@ -216,6 +218,11 @@ export function Comments({
 				invalidateMe();
 			}
 		},
+		onSettled: (_data, _error, _body, sent) =>
+			readCountsAgain(queryClient, [
+				postId,
+				(sent?.reply?.comment ?? focus)?.id,
+			]),
 	});
 
 	const page = layout === "page";
@@ -328,10 +335,12 @@ export function Comments({
 			marked={marked === `comment-${c.id}`}
 			onApproved={(approved) => {
 				setItems((prev) => [...prev.filter((x) => x.id !== c.id), approved]);
+				readCountsAgain(queryClient, [postId, c.inReplyTo ?? c.replyTo]);
 				onCountChange?.(1);
 			}}
 			onDeleted={() => {
 				setItems((prev) => prev.filter((x) => x.id !== c.id));
+				readCountsAgain(queryClient, [postId, c.inReplyTo ?? c.replyTo]);
 				// A held reply was never on the count.
 				onCountChange?.(c.awaitingApproval ? 0 : -1);
 			}}

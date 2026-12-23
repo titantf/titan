@@ -34,6 +34,7 @@ import {
 	validate,
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
+import { isInGame } from "../../lib/in-game/session";
 import { describe } from "../../lib/route-meta";
 import { MAX_TEXT } from "../../services/support/constants";
 import {
@@ -159,14 +160,19 @@ export const applicationRoutes = new Hono<AppEnv>()
 		}),
 		validate("param", positionParam),
 		validate("query", viewQuery),
-		async (c) =>
-			c.json(
-				await eligibilityFor(
-					actorOf(c),
-					c.req.valid("param").position,
-					c.req.valid("query").view ?? null
-				)
-			)
+		async (c) => {
+			const checklist = await eligibilityFor(
+				actorOf(c),
+				c.req.valid("param").position,
+				c.req.valid("query").view ?? null
+			);
+			// The account's email needs the normal Steam sign-in (#1561).
+			return c.json(
+				isInGame(c)
+					? { ...checklist, known: { ...checklist.known, email: null } }
+					: checklist
+			);
+		}
 	)
 	/**
 	 * POST /applications/:position/dry-run?view { ...answers } (staff, #1360):

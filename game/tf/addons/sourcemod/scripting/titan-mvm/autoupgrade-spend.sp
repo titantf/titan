@@ -20,6 +20,8 @@
 //   canteen-has-charges  a canteen is filled only when it is empty, so a canteen the player filled stays
 //   batch-limit          goes on the next second
 //   rest level<l>        a buy after the plan (autoupgrade-rest.sp)
+//   list-of-<class>      a Machine Attacks map has the station on another class's list (autoupgrade-lists.sp):
+//                        nothing is bought and the cash stays until the player's own or a shared list is back
 //   no-plan, no-list, no-upgrades-quest (that side quest runs): nothing is bought
 // A skip is logged when its reason for that step changed, so a player standing in a station does
 // not fill the log; every buy is logged. Steps the station's list lacks (Machine Attacks upgrades on
@@ -43,6 +45,7 @@ static StringMap s_hAutoSaid[MAXPLAYERS + 1];
 static bool s_bAutoZone;
 static int s_iAutoCopyAttrs;   // attributes on the player's gold copies when the batch began
 static bool s_bAutoShort;   // this batch met an upgrade that costs more than the cash
+static bool s_bAutoHeld[MAXPLAYERS + 1];   // cash waits because of another class's list
 
 #include "autoupgrade-rest.sp"
 
@@ -52,6 +55,17 @@ void AutoUpgrade_ForgetAll(int client)
 	AutoUpgrade_Forget(client);
 	delete s_hAutoKnown[client];
 	AutoRest_Forget(client);
+}
+
+/** True once when cash waited for the player's own or a shared list, and the station has one now. */
+bool AutoUpgrade_Released(int client, int class)
+{
+	if (!s_bAutoHeld[client] || AutoLists_Holds(g_iAutoListFor, class))
+	{
+		return false;
+	}
+	s_bAutoHeld[client] = false;
+	return true;
 }
 
 /** Forgets what TF2 turned down and which skips were logged: everything is tried and logged again. */
@@ -84,9 +98,21 @@ bool AutoUpgrade_Spend(int client, int class)
 		AutoUpgrade_Decide(client, class, AUTO_STEP_NONE, false, AUTO_SLOT_NONE, "-", 0, start, "no-list");
 		return false;
 	}
+	char kind[8], reason[32];
+	s_bAutoHeld[client] = AutoLists_Holds(g_iAutoListFor, class);
+	if (s_bAutoHeld[client])
+	{
+		// Upgrades are bought by their place in the station's list, so the player's own list cannot be used now.
+		FormatEx(reason, sizeof(reason), "list-of-%s", g_AutoClassNames[g_iAutoListFor]);
+		AutoUpgrade_Decide(client, class, AUTO_STEP_NONE, false, AUTO_SLOT_NONE, "-", 0, start, reason);
+		if (start > 0)
+		{
+			AutoSay_Held(client, g_iAutoListFor, g_AutoClassNames[g_iAutoListFor]);
+		}
+		return false;
+	}
 	// Titan's plan, or the same steps in the player's own order.
 	ArrayList plan = AutoOrder_Plan(client, class);
-	char kind[8], reason[32];
 	AutoUpgrade_ListKind(kind, sizeof(kind));
 	AutoUpgrade_LogCover(client, class, plan, kind);
 	// Machine Attacks upgrades go on for up to 40 levels, so there the extra steps do not wait for them.
@@ -128,7 +154,8 @@ bool AutoUpgrade_Spend(int client, int class)
 		}
 	}
 	// Nothing in the plan is saved for: the rest of the cash goes to every other upgrade.
-	bool done = !limited && waiting == -1;
+	// An unknown list may be for another class, so nothing beyond the plan is bought from it.
+	bool done = !limited && waiting == -1 && g_iAutoListFor != AUTO_LIST_UNKNOWN;
 	if (done)
 	{
 		AutoRest_Spend(client, class, plan, kind, count, begun, limited);

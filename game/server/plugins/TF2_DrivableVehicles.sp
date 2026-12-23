@@ -29,7 +29,7 @@ public Plugin myinfo =
 #define ENTER_VEHICLE_CD 0.5
 #define SEATS 4
 
-const char g_strVehicleModel[][] =
+char g_strVehicleModel[][] =
 {
 	"models/props_vehicles/car002a.mdl",
 	"models/props_vehicles/car002b.mdl",
@@ -41,7 +41,7 @@ const char g_strVehicleModel[][] =
 	"models/props_vehicles/car005b.mdl",
 };
 
-const char g_strVehicleSound[][] =
+char g_strVehicleSound[][] =
 {
 	"vehicles/v8/first.wav",                    // moving
 	"ambient_mp3/mvm_warehouse/car_horn_01.mp3", // horn

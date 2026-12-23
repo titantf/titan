@@ -160,6 +160,7 @@ static int WeaponHold_Give(int client, const LegendWeaponItem held, LegendWeapon
 
 	TitanFound_ClearSlot(client, spec.slot);
 	EquipPlayerWeapon(client, item);
+	TitanX1000_Boost(client, item);   // #1601
 	if (HasEntProp(item, Prop_Send, "m_iPrimaryAmmoType"))
 	{
 		int type = GetEntProp(item, Prop_Send, "m_iPrimaryAmmoType");

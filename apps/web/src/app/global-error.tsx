@@ -116,8 +116,9 @@ export default function GlobalError({
 	const apiDown = isApiDownError(error);
 	const fullSignIn = needsFullSignIn(error);
 	useEffect(() => {
-		// An old build's missing code file: reload once, report nothing.
-		if (reloadForNewBuild(error) || isStaleBuildError(error)) {
+		// An old build's missing code file: reload once, and report it only
+		// when it is back after that.
+		if (reloadForNewBuild(error)) {
 			return;
 		}
 		if (!(apiDown || fullSignIn)) {

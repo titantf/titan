@@ -6,17 +6,26 @@ import { MessageCircleIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { type ReactNode, type RefObject, useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
-import { formatCompact, formatNumberFull } from "@/lib/format";
+import { RollingNumber } from "@/components/core/micro/rolling-number";
+import { formatNumberFull } from "@/lib/format";
 import { ROW_BUTTON, ROW_ICON, ROW_TEXT } from "./action-row";
-import { LikeButton, type LikeControl } from "./like-button";
+import {
+	compactOrNothing,
+	fullOrNothing,
+	LikeButton,
+	type LikeControl,
+} from "./like-button";
 import type { FeedPost } from "./types";
+import { type CountsOf, postCounts, useLiveCounts } from "./use-live-counts";
 
 /*
  * The action row under every post, comment and forum reply (#800, #518,
  * #1416): Like and Reply as Threads and Instagram draw them (the link is in
  * the menu, #1415). 22px icons in round 36px buttons (44px to a finger),
  * counts at 15px in the text colour, the exact number in each label. A post's
- * like count is a button of its own that opens the Likes list.
+ * like count is a button of its own that opens the Likes list. Both counts
+ * follow the server while the row is on screen (#1567) and roll to the new
+ * number.
  * The feed, the post page, profiles, the forum and the launcher all draw this
  * one row. The quiet look rewrites it as words through `data-post-actions`
  * (site-looks.css).
@@ -45,6 +54,7 @@ export function ActionRow({
 	expanded,
 	label,
 	like,
+	live,
 	onComment,
 	onCommentPointerDown,
 }: {
@@ -52,13 +62,13 @@ export function ActionRow({
 	children?: ReactNode;
 	className?: string;
 	commentButton?: RefObject<HTMLButtonElement | null>;
-	/** Replies. */
+	/** Replies, as loaded. */
 	count: number;
 	/** The replies in words, on hover. */
-	countLabel?: string;
+	countLabel?: (count: number) => string | undefined;
 	expanded?: boolean;
 	/** The reply button's name to a screen reader. */
-	label: string;
+	label: (count: number) => string;
 	like: {
 		control?: RefObject<LikeControl | null>;
 		count: number;
@@ -68,44 +78,56 @@ export function ActionRow({
 		onCountClick?: () => void;
 		onLikedChange?: (liked: boolean) => void;
 	};
+	/** Whose counts are kept up to date. Without it they stay as loaded. */
+	live?: CountsOf;
 	/** Without it nobody can reply here: the button is left out. */
 	onComment?: () => void;
 	onCommentPointerDown?: () => void;
 }) {
+	const { counts, liked, row } = useLiveCounts<HTMLDivElement>(live);
+	const replies = counts?.commentCount ?? count;
 	return (
 		<div
 			className={cn("-ml-2 flex items-center gap-1 text-foreground", className)}
 			data-post-actions=""
+			ref={row}
 		>
 			<LikeButton
 				control={like.control}
 				disabled={like.disabled}
 				endpoint={like.endpoint}
-				initialCount={like.count}
+				initialCount={counts?.likeCount ?? like.count}
 				initialLiked={like.liked}
 				onCountClick={like.onCountClick}
 				onLikedChange={like.onLikedChange}
+				onSaved={liked}
 				size="row"
 			/>
 			{onComment ? (
 				<Button
 					aria-expanded={expanded}
-					aria-label={label}
-					className={cn(ROW_BUTTON, "gap-1.5 px-[7px]", count > 0 && "pr-2.5")}
+					aria-label={label(replies)}
+					className={cn(
+						ROW_BUTTON,
+						"gap-1.5 px-[7px]",
+						replies > 0 && "pr-2.5"
+					)}
 					data-tap=""
 					onClick={onComment}
 					onPointerDown={onCommentPointerDown}
 					ref={commentButton}
-					title={countLabel}
+					title={countLabel?.(replies)}
 					variant="ghost"
 				>
 					<MessageCircleIcon className={ROW_ICON} strokeWidth={2} />
 					<span data-quiet-word="">reply</span>
-					{count > 0 ? (
-						<span className={cn(ROW_TEXT, "tabular-nums")}>
-							{formatCompact(count)}
-						</span>
-					) : null}
+					{/* Always mounted, so the first reply's count rolls in too. */}
+					<RollingNumber
+						className={cn(ROW_TEXT, "tabular-nums")}
+						format={compactOrNothing}
+						full={fullOrNothing}
+						value={replies}
+					/>
 				</Button>
 			) : null}
 			{children}
@@ -125,7 +147,7 @@ export function PostActionRow({
 	className,
 	children,
 }: {
-	post: Pick<FeedPost, "id" | "likeCount" | "liked">;
+	post: Pick<FeedPost, "guild" | "id" | "likeCount" | "liked">;
 	commentCount: number;
 	/** Whether the comments are open (not set where the button jumps to them). */
 	commentsOpen?: boolean;
@@ -144,9 +166,9 @@ export function PostActionRow({
 			className={className}
 			commentButton={commentButton}
 			count={commentCount}
-			countLabel={commentCount > 0 ? commentsLabel(commentCount) : undefined}
+			countLabel={(n) => (n > 0 ? commentsLabel(n) : undefined)}
 			expanded={commentsOpen}
-			label={commentsLabel(commentCount)}
+			label={commentsLabel}
 			like={{
 				control: likeControl,
 				count: post.likeCount,
@@ -154,6 +176,7 @@ export function PostActionRow({
 				liked: post.liked,
 				onCountClick: () => setLikesOpen(true),
 			}}
+			live={postCounts(post)}
 			onComment={onComment}
 			onCommentPointerDown={onCommentPointerDown}
 		>

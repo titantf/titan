@@ -5,7 +5,11 @@
 //   [Join] [U:1:123] joined: launcher=yes cl_allowdownload=1 cl_downloadfilter=all map=<map>
 // and one more when the player leaves before entering the game:
 //   [Join] [U:1:123] dropped before entering: launcher=no cl_allowdownload=0
-//     cl_downloadfilter=all map=<map> after=12s reason="Map is missing"
+//     cl_downloadfilter=all map=<map> after=12s why=download_off reason="Map is missing"
+//
+// why (#1584) sorts the drops: download_off, map_missing, map_differs, timed_out,
+// long_wait (left after a minute or more of loading), left (sooner) or other.
+// joinhelp.sp tells the player what to do when the next try would fail too.
 //
 // launcher: yes = the account has a live launcher sign-in, no = it has none
 // (also a launcher that is signed out), unknown = no answer from titan.tf.
@@ -266,11 +270,15 @@ public Action Event_LauncherLogDisconnect(Event event, const char[] name, bool d
 	}
 	if (!s_bEntered[client])
 	{
-		char reason[128], drop[LAUNCHERLOG_LINE];
+		char reason[128], label[16], drop[LAUNCHERLOG_LINE];
 		event.GetString("reason", reason, sizeof(reason));
 		LauncherLog_CleanReason(client, reason);
+		int seconds = RoundToFloor(GetEngineTime() - s_fConnected[client]);
+		JoinDrop why = JoinHelp_Why(reason, s_sAllow[client], s_sFilter[client], seconds);
+		JoinHelp_Label(why, label, sizeof(label));
+		JoinHelp_OnDrop(client, why, seconds);
 		LauncherLog_Line(client, id, "dropped before entering:", line, sizeof(line));
-		Format(drop, sizeof(drop), "%s after=%ds reason=\"%s\"", line, RoundToFloor(GetEngineTime() - s_fConnected[client]), reason);
+		Format(drop, sizeof(drop), "%s after=%ds why=%s reason=\"%s\"", line, seconds, label, reason);
 		LauncherLog_WriteOrWait(drop, s_sLauncher[client], waiting, "d", userid);
 	}
 	return Plugin_Continue;

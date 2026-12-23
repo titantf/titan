@@ -144,6 +144,9 @@ describe("item history wording", () => {
 		expect(text({ event: "destroyed", from, via: "deleted" })).toBe(
 			"Deleted by Dana"
 		);
+		expect(text({ event: "destroyed", from, via: "worn-out" })).toBe(
+			"Worn out in Mann vs. Machine by Dana"
+		);
 		expect(text({ event: "revoked", from, via: "title" })).toBe(
 			"Taken back from Dana by the site"
 		);

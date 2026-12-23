@@ -76,8 +76,11 @@ Which MvM missions a server plays (Servers > Mission pools). The website side is
   under `disabled/`. A file is never overwritten.
 - What this server moved is kept in `data/titan_plugins_moved.txt`.
 - The report needs `TitanAPI_Post` (titan-api): one call with a JSON body, no
-  outbox and no retry; offline, the callback gets `httpStatus` 0.
+  outbox and no retry of its own; offline, the callback gets `httpStatus` 0. A
+  report that did not arrive (0, 429 or 5xx) is made again after the next
+  5 minute read of the off list; a refused one (4xx) waits for the next map.
 - Log lines: `Plugins: reported N plugins (switch revision R)`,
+  `Plugins: the report did not arrive (...)`,
   `Plugins: <file> is off`, `Plugins: <file> is on again`.
 
 ## Server templates

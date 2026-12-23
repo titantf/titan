@@ -7,6 +7,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Metadata, Route } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
+import { AdSlot } from "@/components/ads/ad-slot";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
@@ -126,6 +127,7 @@ export default async function UpdateEntryPage({ params }: Props) {
 					) : null}
 				</div>
 			</article>
+			<AdSlot />
 		</PageContainer>
 	);
 }

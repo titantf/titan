@@ -18,6 +18,7 @@ int SideQuestCapture_Tick(bool timeUp, char[] status, int maxlen, char[] why, in
 	g_flSqProgress = SideQuest_CapturePercentStep(g_flSqProgress, cappers, enemies, SQ_CAPTURE_HOLD, SQ_TICK);
 	g_bSqLookCapturing = cappers > 0 && enemies == 0;
 	SideQuestZone_Ring(owners > 0 && enemies > 0);
+	SideQuestPoint_Tick(cappers > 0 ? g_iSqTeam : 0, cappers > 0 && enemies > 0);
 	int percent = RoundToFloor(g_flSqProgress);
 	switch (SideQuest_CaptureState(g_flSqProgress, cappers, enemies))
 	{

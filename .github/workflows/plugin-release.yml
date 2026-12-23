@@ -19,6 +19,7 @@ on:
       - game/tf/addons/sourcemod/**
       - game/server/plugins/**
       - game/custom/mvm/challenges/**
+      - game/custom/mvm/guide/**
       - game/plugins.txt
       - game/vendor/**
       - game/scripts/compile.sh
@@ -80,6 +81,7 @@ jobs:
         game/tf/addons/sourcemod/translations:addons/sourcemod/translations
         game/tf/addons/sourcemod/gamedata:addons/sourcemod/gamedata
         game/custom/mvm/challenges:addons/sourcemod/configs/mvm-challenges
+        game/custom/mvm/guide:addons/sourcemod/configs/mvm-challenges
       zip: titan-plugins.zip
       promote: ${{ inputs.promote }}
   # GitHub refuses the release (403) when main got another workflow file while this run was building: the

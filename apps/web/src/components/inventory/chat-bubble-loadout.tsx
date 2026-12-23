@@ -4,17 +4,20 @@
 // (Designer, 1 Dec 2026): the number is the key a player presses after !cb in
 // game, or the slot of `sm_cb <n>` in a bind. Each row shows the phrase
 // itself, then Change and Remove; the up and down buttons swap two slots.
-// The server checks every equip (ownership, type, the phrase).
+// Every change shows at once and is saved after (`useSaveSlots`). The server
+// checks every equip (ownership, type, the phrase).
 import { plainText } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { BubbleArt } from "@/components/items/bubble-art";
 import { effectItemOf } from "@/components/items/effect-art";
 import { api } from "@/lib/api-client";
 
-import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
+import { INVENTORY_KEY } from "./hooks";
+import type { SlotChange } from "./loadout-changes";
 import type { InventoryRow, LoadoutSlotView } from "./types";
+import { useSaveSlots } from "./use-loadout";
 
 const CATEGORY = "Chat Bubble";
 
@@ -36,7 +39,6 @@ export function ChatBubbleLoadout({
 	slots: LoadoutSlotView[];
 	onPick: (slot: LoadoutSlotView) => void;
 }) {
-	const invalidate = useInvalidateInventory();
 	// Owned copies: a swap equips by inventory id.
 	const owned = useQuery({
 		queryFn: () =>
@@ -45,42 +47,29 @@ export function ChatBubbleLoadout({
 			}),
 		queryKey: [...INVENTORY_KEY, "loadout-options", CATEGORY],
 	});
-	const path = (slot: LoadoutSlotView) =>
-		`/api/inventory/loadout/${preset}/${slot.slot}`;
+	const save = useSaveSlots();
+	const send = (...changes: SlotChange[]) => save.mutate({ changes, preset });
 	/** Put what `source` holds (a bubble, Random, or nothing) into `slot`. */
-	const copyInto = (slot: LoadoutSlotView, source: LoadoutSlotView) => {
+	const copyInto = (
+		slot: LoadoutSlotView,
+		source: LoadoutSlotView
+	): SlotChange => {
 		if (source.random) {
-			return api.put(path(slot), { random: true });
+			return { body: { random: true }, poolSize: source.poolSize, slot };
 		}
 		const { item } = source;
 		const row = item
 			? owned.data?.items.find((r) => r.itemId === item.itemId)
 			: null;
-		return row
-			? api.put(path(slot), { inventoryId: row.id })
-			: api.delete(path(slot));
+		return item && row
+			? { body: { inventoryId: row.id }, item, itemId: item.itemId, slot }
+			: { body: null, slot };
 	};
-
-	const change = useMutation({
-		mutationFn: async (
-			op: { remove: LoadoutSlotView } | { from: number; to: number }
-		) => {
-			if ("remove" in op) {
-				await api.delete(path(op.remove));
-				return;
-			}
-			const a = slots[op.from];
-			const b = slots[op.to];
-			if (!(a && b)) {
-				return;
-			}
-			await copyInto(b, a);
-			await copyInto(a, b);
-		},
-		onError: toastError,
-		onSettled: () => invalidate(),
-	});
-	const busy = change.isPending || owned.isPending;
+	const swap = (a: LoadoutSlotView, b: LoadoutSlotView | undefined) => {
+		if (b) {
+			send(copyInto(b, a), copyInto(a, b));
+		}
+	};
 
 	return (
 		<div className="space-y-2">
@@ -116,8 +105,8 @@ export function ChatBubbleLoadout({
 									<>
 										<Button
 											aria-label={`Move slot ${key} up`}
-											disabled={busy || i === 0}
-											onClick={() => change.mutate({ from: i, to: i - 1 })}
+											disabled={!owned.data || i === 0}
+											onClick={() => swap(slot, slots[i - 1])}
 											size="icon-sm"
 											variant="ghost"
 										>
@@ -125,15 +114,14 @@ export function ChatBubbleLoadout({
 										</Button>
 										<Button
 											aria-label={`Move slot ${key} down`}
-											disabled={busy || i === slots.length - 1}
-											onClick={() => change.mutate({ from: i, to: i + 1 })}
+											disabled={!owned.data || i === slots.length - 1}
+											onClick={() => swap(slot, slots[i + 1])}
 											size="icon-sm"
 											variant="ghost"
 										>
 											<ArrowDownIcon />
 										</Button>
 										<Button
-											disabled={busy}
 											onClick={() => onPick(slot)}
 											size="sm"
 											variant="secondary"
@@ -141,8 +129,7 @@ export function ChatBubbleLoadout({
 											Change
 										</Button>
 										<Button
-											disabled={busy}
-											onClick={() => change.mutate({ remove: slot })}
+											onClick={() => send({ body: null, slot })}
 											size="sm"
 											variant="ghost"
 										>
@@ -151,7 +138,6 @@ export function ChatBubbleLoadout({
 									</>
 								) : (
 									<Button
-										disabled={busy}
 										onClick={() => onPick(slot)}
 										size="sm"
 										variant="secondary"

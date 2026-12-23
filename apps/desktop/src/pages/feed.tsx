@@ -13,10 +13,7 @@ import { PageBody, PageHeader } from "../components/page";
 import { useBackOnline, useConnection } from "../lib/connection";
 import { useEvent, useSettings } from "../lib/queries";
 import { setSiteOrigin } from "../site/links";
-import { installLauncherPlatform } from "../site/platform";
 import "../site/site.css";
-
-installLauncherPlatform();
 
 /**
  * The website's queries keep their own cache: their keys ("game", "servers")

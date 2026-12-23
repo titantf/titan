@@ -363,6 +363,11 @@ export interface RevWatch {
 	collection: string;
 	/** Only bump when one of these top-level fields changed (updates only). */
 	fields?: string[];
+	/**
+	 * An update that changed nothing but these fields does not bump: values no
+	 * section carries, written often (a kept weapon's durability, #1599).
+	 */
+	ignoreFields?: string[];
 	keyOf: (doc: Record<string, unknown>) => {
 		steamId?: string;
 		userId?: string;

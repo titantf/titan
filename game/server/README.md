@@ -463,7 +463,8 @@ With titan-api loaded it saves the account's `fov` setting, which titan-players 
 server; titan-players registers `!fov` itself where this plugin is not loaded (titantf/titan#418).
 So is `addcond` (`plugins/addcond.sp`): the old build threw when anything but a player touched a trigger.
 And `pets_tf2` (`plugins/pets_tf2.sp`, titantf/titan#123; copy `configs/pets.cfg` to the server by hand, no script does it), ported from the recovered Titan source: the old build
-kept entity indexes, so after a round restart or a map change it could kill or drag along a map entity.
+kept entity indexes, so after a round restart or a map change it could kill or drag along a map entity. At each map start
+`[pets] animations: N pets checked, 0 with a wrong animation name` means every name in `pets.cfg` is in its model (titantf/titan#1606).
 And the dances (titantf/titan#916): `default-dance` (`!defaultdance`, `!dd`, `plugins/default-dance.sp`, from the
 AlliedModders thread's source) and `smugdance` (`!smug`, `plugins/smugdance.sp`, from moonlydays/TF2_SmugDance, MIT).
 They need neither tf2attributes (the old Default Dance could not load on the 64-bit servers) nor TF2Items, and

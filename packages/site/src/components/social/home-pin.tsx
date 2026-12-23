@@ -37,9 +37,11 @@ export function useHomePin(
 	});
 }
 
-/** Staff may pin a post everyone can read; guild-only posts stay off home. */
+/** Guild-only posts and guestbook posts (#1552) stay off home. */
 export const canPinToHome = (post: FeedPost): boolean =>
-	post.canModerate && post.deleted === 0 && !post.guild?.only;
+	post.canModerate &&
+	post.deleted === 0 &&
+	!(post.guild?.only || post.guestbook);
 
 /**
  * The post as its card shows it: a pin or unpin made from the card's menu

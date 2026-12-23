@@ -149,34 +149,102 @@ pub fn connect_url(address: &str) -> AppResult<String> {
     Ok(format!("steam://connect/{}", validate_address(address)?))
 }
 
-/// `steam://rungameid/440//<options>` (options percent-encoded).
-pub fn launch_url(options: &str) -> AppResult<String> {
+/// What Steam is asked to do.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Ask {
+    /// A `steam://` link.
+    Link(String),
+    /// `steam.exe -applaunch 440 <options>`: Valve's own way to start a game
+    /// with options beside the ones the player saved there. In a player's
+    /// log, options behind a `steam://rungameid/` link never reached TF2
+    /// (#1593); what it really got is checked in `idle`.
+    Start(String),
+}
+
+/// Starts TF2, with these options on top of the player's own in Steam.
+pub fn start(options: &str) -> AppResult<Ask> {
     validate_launch_options(options)?;
-    let encoded: String = url::form_urlencoded::byte_serialize(options.trim().as_bytes())
-        .collect::<String>()
-        .replace('+', "%20");
-    Ok(if encoded.is_empty() {
-        format!("steam://rungameid/{TF2_APP_ID}")
-    } else {
-        format!("steam://rungameid/{TF2_APP_ID}//{encoded}")
+    Ok(match options.trim() {
+        "" => Ask::Link(format!("steam://rungameid/{TF2_APP_ID}")),
+        options => Ask::Start(options.to_owned()),
     })
 }
 
-/// Opens a checked `steam://` link. On a Mac the Steam that has TF2 is inside
-/// a Wine bottle, which the system knows nothing about, so the link goes
-/// there.
-pub(crate) async fn open(app: &AppHandle, state: &AppState, url: String) -> AppResult<()> {
+/// The options as single arguments: split at spaces, except inside quotes.
+fn words(options: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut word: Option<String> = None;
+    let mut quoted = false;
+    for c in options.chars() {
+        match c {
+            '"' => {
+                quoted = !quoted;
+                word.get_or_insert_default();
+            }
+            c if c.is_whitespace() && !quoted => words.extend(word.take()),
+            c => word.get_or_insert_default().push(c),
+        }
+    }
+    words.extend(word);
+    words
+}
+
+impl Ask {
+    /// The arguments for `steam.exe`.
+    pub fn steam_args(&self) -> Vec<String> {
+        match self {
+            Self::Link(link) => vec!["--".into(), link.clone()],
+            Self::Start(options) => {
+                ["-applaunch".into(), TF2_APP_ID.into()].into_iter().chain(words(options)).collect()
+            }
+        }
+    }
+}
+
+impl std::fmt::Display for Ask {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Link(link) => f.write_str(link),
+            Self::Start(options) => write!(f, "steam -applaunch {TF2_APP_ID} {options}"),
+        }
+    }
+}
+
+/// Hands TF2's options to Steam's own program.
+#[cfg(windows)]
+fn run_steam(ask: &Ask) -> AppResult<()> {
+    let steam = steam::program().ok_or_else(|| AppError::invalid("Couldn't find Steam on this PC. Open Steam once, then try again."))?;
+    std::process::Command::new(&steam)
+        .args(ask.steam_args())
+        .current_dir(steam.parent().unwrap_or(&steam))
+        .spawn()
+        .map(drop)
+        .map_err(|e| AppError::open("Steam", e))
+}
+
+#[cfg(not(windows))]
+fn run_steam(ask: &Ask) -> AppResult<()> {
+    // Collected in the background, so no finished process is left behind.
+    let mut child =
+        std::process::Command::new("steam").args(ask.steam_args()).spawn().map_err(|e| AppError::open("Steam", e))?;
+    std::thread::spawn(move || child.wait());
+    Ok(())
+}
+
+/// Asks Steam. On a Mac the Steam that has TF2 is inside a Wine bottle, which
+/// the system knows nothing about, so it is asked there.
+pub(crate) async fn open(app: &AppHandle, state: &AppState, ask: Ask) -> AppResult<()> {
     if cfg!(target_os = "macos") {
         let manual = state.settings.read().await.tf2_path.clone();
         let log = crate::portable::log_dir(app)?.join("steam-in-wine.log");
-        let link = url.clone();
+        let args = ask.steam_args();
         let opened = tokio::task::spawn_blocking(move || -> AppResult<bool> {
             let scan = steam::scan();
             let bottle = tf2::resolve_in(&scan, manual.as_deref())
                 .ok()
                 .and_then(|install| tf2::bottle_of(&install, &scan));
             match bottle {
-                Some(bottle) => bottles::open_link(&bottle, &link, &log).map(|()| true),
+                Some(bottle) => bottles::ask_steam(&bottle, &args, &log).map(|()| true),
                 None => Ok(false),
             }
         })
@@ -185,10 +253,11 @@ pub(crate) async fn open(app: &AppHandle, state: &AppState, url: String) -> AppR
             return Ok(());
         }
     }
-    log::info!("opening {url}");
-    app.opener()
-        .open_url(url, None::<&str>)
-        .map_err(|e| AppError::open("Steam", e))
+    log::info!("opening {ask}");
+    match ask {
+        Ask::Link(link) => app.opener().open_url(link, None::<&str>).map_err(|e| AppError::open("Steam", e)),
+        ask @ Ask::Start(_) => tokio::task::spawn_blocking(move || run_steam(&ask)).await?,
+    }
 }
 
 /// `GET /api/servers`: every listed server with its region's name. The last
@@ -288,13 +357,19 @@ mod tests {
     }
 
     #[test]
-    fn launch_urls() {
-        assert_eq!(launch_url("").expect("ok"), "steam://rungameid/440");
-        assert_eq!(
-            launch_url("-novid +exec titan").expect("ok"),
-            "steam://rungameid/440//-novid%20%2Bexec%20titan"
-        );
-        assert!(launch_url("a\u{7}").is_err());
+    fn options_go_through_applaunch_and_a_bare_start_through_the_link() {
+        assert_eq!(start(" ").expect("ok"), Ask::Link("steam://rungameid/440".into()));
+        let ask = start(" -novid +exec titan ").expect("ok");
+        assert_eq!(ask.steam_args(), ["-applaunch", "440", "-novid", "+exec", "titan"]);
+        assert_eq!(ask.to_string(), "steam -applaunch 440 -novid +exec titan");
+        assert!(start("a\u{7}").is_err());
+    }
+
+    #[test]
+    fn a_quoted_option_stays_one_argument() {
+        assert_eq!(words(r#"-novid  +name "two words" -x"#), ["-novid", "+name", "two words", "-x"]);
+        assert_eq!(words(r#"+name "" -x"#), ["+name", "", "-x"]);
+        assert!(words("  ").is_empty());
     }
 
     #[test]

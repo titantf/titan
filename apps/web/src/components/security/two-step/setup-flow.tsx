@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { SettingsSkeleton } from "@/components/core/setting-controls";
 import { QueryError } from "@/components/site/query-state";
+import { useHoldWindows } from "@/lib/hold-windows";
 
 import {
 	rememberDestination,
@@ -27,6 +28,8 @@ export function SetupFlow({
 	/** Where to go on to; null when the link in the email opened this tab. */
 	destination: string | null;
 }) {
+	// A new gift waits until the setup is done, it would cover the steps.
+	useHoldWindows(true);
 	const { data: status, error, refetch } = useTwoStep();
 	const method = useMethodSetup({ refresh: false });
 	const working = isSettingUp(method) || method.busy;

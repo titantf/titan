@@ -31,7 +31,7 @@ import { QueryError } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { formatCredits, formatCreditsFull } from "@/lib/format";
-import { holdWindows } from "@/lib/hold-windows";
+import { useHoldWindows } from "@/lib/hold-windows";
 import { JACKPOT_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
@@ -134,19 +134,6 @@ const TOLD_BY_THE_STRIP = ["jackpot.won", "jackpot.lost"];
 const ENJOY_MS = 3000;
 const LET_GO_MS = 500;
 
-/** Keeps the window of new items shut while `hold` is true, and a bit longer. */
-function useHoldWindows(hold: boolean) {
-	useEffect(() => {
-		if (!hold) {
-			return;
-		}
-		const letGo = holdWindows();
-		return () => {
-			window.setTimeout(letGo, LET_GO_MS);
-		};
-	}, [hold]);
-}
-
 /** The draw to show above the pot, if any, and the time left until the next. */
 function useDraw(round: JackpotRound | undefined, first: JackpotRound | null) {
 	const [draw, setDraw] = useState<DrawnRound | null>(null);
@@ -217,7 +204,8 @@ export function JackpotView({ initial }: { initial: JackpotCurrent | null }) {
 
 	useHoldWindows(
 		data?.viewer?.entered === true ||
-			(shown !== null && shown.round !== enjoyed)
+			(shown !== null && shown.round !== enjoyed),
+		LET_GO_MS
 	);
 
 	if (!round && query.error) {

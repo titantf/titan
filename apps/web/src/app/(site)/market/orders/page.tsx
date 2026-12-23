@@ -6,6 +6,7 @@ import { MarketTabs } from "@/components/market/browse/market-tabs";
 import { MyMarketOrders } from "@/components/market/orders/my-market-orders";
 import { ORDER_VIEWS, type OrdersView } from "@/components/market/orders/views";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { SectionCount } from "@/components/site/section-count";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
@@ -38,6 +39,7 @@ export default async function MarketOrdersPage({
 							variant="outline"
 						>
 							Trade offers
+							<SectionCount sections={["offers", "answers"]} />
 						</Button>
 					) : undefined
 				}

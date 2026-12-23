@@ -5,8 +5,8 @@
  * every team and its colour cannot be changed, so rarity never changes the
  * look (Designer, 1 Dec 2026).
  */
-const CALLOUT_RED = "#a3242a";
-const CALLOUT_EDGE = "#f3e6c4";
+export const CALLOUT_RED = "#a3242a";
+export const CALLOUT_EDGE = "#f3e6c4";
 const POINTER = "#2a241e";
 const MAX_LINE = 12;
 const MAX_LINES = 3;

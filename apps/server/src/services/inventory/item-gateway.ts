@@ -11,6 +11,7 @@
 //   endCopy/-ies    remove for good (use, delete, sell back, refund)  used | destroyed
 //   handOver        same row, new owner (trade, sale to a buy order) traded | sold
 //   spendFromStack  one unit of an old stack; the row ends when empty used
+//   wearDownCopy    a kept weapon's durability, only down (#1599)    -
 //   moveToMarket    row leaves for a listing (snapshot carries it)   listed
 //   moveFromMarket  row comes back for the buyer or the seller       sold | unlisted
 //
@@ -22,6 +23,7 @@ import type { KeptWeapon } from "@hype/game-contract";
 import type { NewBountyHead } from "../bounty-heads/view";
 import { assertNoMedals } from "../medals/locked";
 import { recordDrops, recordGiftDrops } from "./item-drops";
+import type { InventoryRowLean, ItemOwner } from "./item-gateway-rows";
 import {
 	type ItemCause,
 	type ItemEnd,
@@ -33,35 +35,11 @@ import {
 import { originOfCause, type StoredItemOrigin } from "./item-origin";
 import { levelDefsOf, missingLevels, rollItemLevel } from "./levels";
 
+export type { InventoryRowLean, ItemOwner } from "./item-gateway-rows";
+
 type ObjectId = mongoose.Types.ObjectId;
 type ClientSession = mongoose.ClientSession;
 type Id = string | ObjectId;
-
-export interface ItemOwner {
-	steamId: string;
-	userId: Id;
-}
-
-/** An inventory row as the gateway reads it. */
-export interface InventoryRowLean {
-	_id: ObjectId;
-	createdAt?: Date;
-	favourite?: boolean;
-	itemId: ObjectId;
-	legacyId?: number | string | null;
-	loadoutSlot?: number | null;
-	/** Gift, giveaway prize or staff grant (#1053), carried with the copy. */
-	origin?: StoredItemOrigin | null;
-	paidPrice?: number | null;
-	quantity?: number;
-	serial?: number | null;
-	steamId?: string | null;
-	/** The effect id of an Unusual title (#1449), carried with the copy. */
-	unusual?: number | null;
-	userId: ObjectId;
-	/** A weapon kept from an MvM robot, giant or Legend (#1348), carried with the copy. */
-	weapon?: KeptWeapon | null;
-}
 
 /** The listed fields of `source` that are set (per-copy data of one hop). */
 export function pickCopyData(
@@ -269,6 +247,27 @@ export async function spendFromStack(
 		await endCopy({ _id: stack._id, quantity: { $lte: 0 } }, end, session);
 	}
 	return true;
+}
+
+/**
+ * Lower the durability of a kept weapon `userId` owns to `durability`; a copy
+ * already at or below it stays (no number yet is full). True when it changed.
+ */
+export async function wearDownCopy(
+	rowId: Id,
+	userId: Id,
+	durability: number,
+	session: ClientSession
+): Promise<boolean> {
+	const field = "weapon.durability";
+	const above = [{ [field]: { $gt: durability } }, { [field]: null }];
+	const filter = { $or: above, _id: rowId, userId, weapon: { $ne: null } };
+	const res = await InventoryItemModel.updateOne(
+		filter as Record<string, unknown>,
+		{ $set: { [field]: durability } },
+		{ session }
+	);
+	return res.modifiedCount > 0;
 }
 
 /* -------------------------------- hand over ------------------------------- */

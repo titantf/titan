@@ -299,7 +299,11 @@ describe("recordParts", () => {
 				shots: pictures,
 			}).shots.map((s) => s.kind);
 		expect(kinds(null)).toEqual(["upload", "spectator", "scraped"]);
-		expect(kinds(pictures[0]._id)).toEqual(["scraped", "upload", "spectator"]);
+		expect(kinds(pictures[0]?._id ?? null)).toEqual([
+			"scraped",
+			"upload",
+			"spectator",
+		]);
 	});
 
 	test("only library maps link a download", () => {

@@ -44,7 +44,6 @@ stock const char s_AutoDefaultPlans[][] =
 	"scout extra secondary applies snare effect",
 	"scout extra primary maxammo primary increased",
 	"scout extra melee maxammo grenades1 increased",
-	"scout extra player increased jump height",
 	"scout extra primary damage bonus HIDDEN",
 	"scout extra primary heal on hit for rapidfire",
 	"scout extra primary slow enemy on hit major",

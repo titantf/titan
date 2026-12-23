@@ -229,7 +229,7 @@ export const ITEM_EFFECTS: readonly ItemEffectSpec[] = [
 		slots: one("gravestone", "Gravestone Message", 80),
 		type: "Gravestone Message",
 		where:
-			"In game, on the gravestone that stands where you die, for players who aim at it.",
+			"In game, above the gravestone that stands where you die, for players near it.",
 	},
 ];
 

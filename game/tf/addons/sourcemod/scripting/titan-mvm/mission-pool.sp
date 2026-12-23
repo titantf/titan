@@ -336,9 +336,9 @@ void Pool_Report()
 
 public void Pool_OnReported(int httpStatus, JSON body, const char[] error, any data)
 {
-	if (httpStatus == 0 && data == g_iPoolMap)
+	if ((httpStatus == 0 || httpStatus == 429 || httpStatus >= 500) && data == g_iPoolMap)
 	{
-		g_bPoolReported = false; // offline: again after the next list answer
+		g_bPoolReported = false; // offline or restarting: again after the next list answer
 	}
 	else if (httpStatus != 0 && httpStatus != 200)
 	{

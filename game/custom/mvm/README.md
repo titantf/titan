@@ -109,6 +109,12 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   It also turns off the spells that episode 10b turns on (titantf/titan#643) and turns the grappling
   hook on for every map (titantf/titan#902): players equip it in the Action slot instead of a canteen,
   robots get it only from a popfile that names it.
+- `Failed to init custom attributes!` with `Duplicate attribute definition index (4324)` in the server log is
+  harmless (titantf/titan#1578). The sigsegv extension loads its 390 custom attributes
+  (`gamedata/sigsegv/custom_attributes.txt`) at every map start. They stay loaded between maps, so the game refuses
+  the second load at the first entry, 4324, and changes nothing. The load at every map start is needed: when Steam
+  sends a new item list (`Applying new item schema` in the log), the game drops the custom attributes and that load
+  puts them back. Another number or another error text is not this case: look into it.
 - `map-cfg/koth_trainsawlaser.cfg` and `vscripts/titan_tsl_counter_guard.nut`: the map's kill counter
   registers its death handler again on every MvM wave or mission restart and never removes the old
   one, whose entity is gone, so each death logged a script error (titantf/titan#905). The guard
@@ -125,6 +131,8 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
 - `ma-talk/` (with `TITAN_GAMEMODES=mvm`): shorter waits between the story lines, applied by
   `game/server/plugins/titan-matalk.sp` when a map loads (titantf/titan#715). See
   [ma-talk/README.md](ma-talk/README.md).
+- `guide/` (with `TITAN_GAMEMODES=mvm`): what to do next on each Machine Attacks map, shown by titan-mvm to a
+  team that is stuck and with `!hint` (titantf/titan#1603). See [guide/README.md](guide/README.md).
 - The maps (`mvm_ma_ep1_3_v4` to `mvm_ma_ep16b_3_v6`) and their nav meshes are on the FastDL
   (`https://zeus.titan.tf/tf/maps/`) and come down on demand; `game/server/rotations/mvm.txt` is the
   ready MvM rotation. Episode 11's `healthbar11.nut` is inside the map, so it is not here.

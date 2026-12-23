@@ -1,5 +1,6 @@
 // Staff console list of what players wrote in the activity feed: posts, their
-// comments and profile wall comments, across all players, removed ones too.
+// comments and guestbook posts (kind "wall", #1552), across all players,
+// removed ones too.
 
 import {
 	type StaffContentKind,
@@ -10,11 +11,12 @@ import {
 	staffContentSorts,
 } from "@hype/contracts/staff-content";
 import {
+	GuestbookPostModel,
 	type mongoose,
 	type PostKind,
 	PostModel,
-	ProfileCommentModel,
 	ReplyModel,
+	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { createdIsoOf, isoOrNull } from "@hype/db/lib/created-at";
@@ -54,6 +56,8 @@ export interface StaffContentDoc {
 	deletedById?: ObjectIdT | null;
 	deletedReason?: string | null;
 	editedAt?: Date | null;
+	/** The player whose guestbook the post is in (#1552). */
+	guestbookOfId?: ObjectIdT | null;
 	homePinnedAt?: Date | null;
 	/** A reply: the comment or reply it answers (#1416). */
 	inReplyToId?: ObjectIdT | null;
@@ -62,12 +66,11 @@ export interface StaffContentDoc {
 	legacyCommentId?: unknown;
 	legacyId?: number | string | null;
 	legacyTextFixedAt?: Date | null;
+	legacyWallId?: unknown;
 	likeCount?: number;
 	message?: string;
 	payload?: unknown;
 	postId?: ObjectIdT;
-	targetId?: ObjectIdT;
-	targetSteamId?: string;
 }
 
 type SortSpec = Record<string, 1 | -1>;
@@ -132,19 +135,18 @@ const SOURCES: Record<StaffContentKind, Source> = {
 	},
 	wall: {
 		count: (filter) =>
-			ProfileCommentModel.countDocuments(filter)
+			GuestbookPostModel.countDocuments(filter)
 				.maxTimeMS(STAFF_QUERY_MAX_MS)
 				.exec(),
 		find: (filter, slice) =>
-			ProfileCommentModel.find(filter)
+			GuestbookPostModel.find(filter)
 				.sort(slice.sort)
 				.skip(slice.skip)
 				.limit(slice.limit)
 				.maxTimeMS(STAFF_QUERY_MAX_MS)
 				.lean<StaffContentDoc[]>()
 				.exec(),
-		one: (id) =>
-			ProfileCommentModel.findById(id).lean<StaffContentDoc>().exec(),
+		one: (id) => GuestbookPostModel.findById(id).lean<StaffContentDoc>().exec(),
 	},
 };
 
@@ -157,11 +159,10 @@ export const findStaffContent = (kind: StaffContentKind, id: string) =>
 /** Authors of the parent posts of a page of comments, keyed by post id. */
 async function parentAuthors(docs: StaffContentDoc[]) {
 	const postIds = [...new Set(docs.map((d) => String(d.postId)))];
-	const posts = await PostModel.find(
-		{ _id: { $in: postIds } },
-		"authorId",
-		WITH_GUILD_ONLY
-	).lean<{ _id: ObjectIdT; authorId?: ObjectIdT | null }[]>();
+	const posts = await PostModel.find({ _id: { $in: postIds } }, "authorId", {
+		...WITH_GUILD_ONLY,
+		...WITH_GUESTBOOK,
+	}).lean<{ _id: ObjectIdT; authorId?: ObjectIdT | null }[]>();
 	return new Map(posts.map((p) => [String(p._id), p.authorId ?? null]));
 }
 
@@ -190,20 +191,19 @@ function toRow(
 	if (kind === "comment") {
 		href = `/activity/${String(doc.postId)}`;
 	} else if (kind === "wall") {
-		const owner =
-			doc.targetSteamId || people.get(String(doc.targetId))?.steamId || "";
+		const owner = people.get(String(doc.guestbookOfId))?.steamId;
 		href = owner ? `/u/${owner}?tab=comments` : "/profiles";
 	}
 	return {
 		...removalFields(doc, people, actor),
 		author,
-		commentCount: kind === "post" ? (doc.commentCount ?? 0) : 0,
+		commentCount: kind === "comment" ? 0 : (doc.commentCount ?? 0),
 		createdAt: createdIsoOf(doc),
 		editedAt: isoOrNull(doc.editedAt),
 		href,
 		id,
 		kind,
-		likeCount: kind === "wall" ? 0 : (doc.likeCount ?? 0),
+		likeCount: doc.likeCount ?? 0,
 		message: system ? systemText(doc, author?.name) : contentText(doc),
 		system,
 		target: toPerson(people, targetId),
@@ -228,7 +228,7 @@ export async function toStaffContentRows(
 		if (kind === "comment") {
 			return parents.get(String(doc.postId)) ?? null;
 		}
-		return kind === "wall" ? (doc.targetId ?? null) : null;
+		return kind === "wall" ? (doc.guestbookOfId ?? null) : null;
 	};
 	const people = await loadPeople(
 		docs.flatMap((d) => [d.authorId, d.deletedById, targetOf(d)])

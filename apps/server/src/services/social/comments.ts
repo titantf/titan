@@ -10,6 +10,7 @@ import {
 	PostModel,
 	PostSubscriptionModel,
 	ReplyModel,
+	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -285,11 +286,10 @@ const findComment = async (commentId: string) =>
 
 /** What a comment's post says about who may read it (empty: the row is gone). */
 const scopeOf = async (comment: { postId: ObjectIdT }) =>
-	(await PostModel.findById(
-		comment.postId,
-		"guildId guildOnly",
-		WITH_GUILD_ONLY
-	).lean()) ?? {};
+	(await PostModel.findById(comment.postId, "guestbookOfId guildId guildOnly", {
+		...WITH_GUILD_ONLY,
+		...WITH_GUESTBOOK,
+	}).lean()) ?? {};
 
 /** delete_comment.php (author → 1) + staff removal (2, written to the staff log). */
 export async function deleteComment(

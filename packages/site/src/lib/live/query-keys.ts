@@ -62,6 +62,13 @@ export const socialFreshKey = (
 	scope: string,
 	newest: string | undefined
 ) => [...SOCIAL_FRESH_KEY, author, scope, newest] as const;
+/** Likes and comments of one post everyone may read (use-live-counts.ts). */
+export const POST_COUNTS_KEY = ["social", "post-counts"] as const;
+export const postCountsKey = (id: string) => [...POST_COUNTS_KEY, id] as const;
+/** The same for a comment or a guild-only post: their hints name no id. */
+export const REPLY_COUNTS_KEY = ["social", "reply-counts"] as const;
+export const replyCountsKey = (id: string) =>
+	[...REPLY_COUNTS_KEY, id] as const;
 export const FORUM_NEW_THREADS_KEY = ["forum", "threads", "new"] as const;
 export const forumNewThreadsKey = (
 	feed: string,

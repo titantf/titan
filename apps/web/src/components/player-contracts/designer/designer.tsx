@@ -214,7 +214,7 @@ export function ContractDesigner({
 					</button>
 				))}
 			</div>
-			<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+			<div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
 				<div
 					className={cn("space-y-4", view === "preview" && "hidden lg:block")}
 				>

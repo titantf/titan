@@ -8,6 +8,7 @@ import {
 	PostLikeModel,
 	PostModel,
 	ReplyModel,
+	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
 	WITH_REPLIES,
 } from "@hype/db";
@@ -43,7 +44,7 @@ export async function interactionDays(
 	const own = await PostModel.find(
 		{ authorId: userId, deleted: DELETED.visible, kind: "user" },
 		"_id postId",
-		{ ...WITH_GUILD_ONLY, ...WITH_REPLIES }
+		{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK, ...WITH_REPLIES }
 	).lean<{ _id: ObjectId; postId?: ObjectId | null }[]>();
 	const all = own.map((p) => p._id);
 	const posts = own.filter((p) => !p.postId).map((p) => p._id);

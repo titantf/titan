@@ -120,6 +120,32 @@ describe("LiveDocResolver", () => {
 		expect(calls.length).toBe(1);
 	});
 
+	test("an update of an id field forgets the row and reads it again", async () => {
+		const rows: LiveDoc[] = [{ _id: oid(1), userId: oid(0xa) }];
+		const { calls, resolver } = lookups({ orders: rows });
+		const plain = change("orders", "update", oid(1));
+		await resolver.resolve([plain]);
+		rows[0] = { _id: oid(1), userId: oid(0xb) };
+		const moved = await resolver.resolve([
+			plain,
+			{
+				...plain,
+				updateDescription: { updatedFields: { userId: oid(0xb) } },
+			},
+		]);
+		expect(moved.get(`orders:${oid(1)}`)).toEqual({ userId: oid(0xb) });
+		rows[0] = { _id: oid(1) };
+		const cleared = await resolver.resolve([
+			{ ...plain, updateDescription: { removedFields: ["userId"] } },
+		]);
+		expect(cleared.get(`orders:${oid(1)}`)).toEqual({});
+		// Any other field leaves the remembered row alone.
+		await resolver.resolve([
+			{ ...plain, updateDescription: { updatedFields: { amount: 3 } } },
+		]);
+		expect(calls.length).toBe(3);
+	});
+
 	test("a deleted row is known only when it was seen before", async () => {
 		const { calls, resolver } = lookups({});
 		await resolver.resolve([

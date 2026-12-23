@@ -11,6 +11,7 @@ import {
 	type PostInsightKind,
 	PostInsightModel,
 	PostModel,
+	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
 	WITH_REPLIES,
 } from "@hype/db";
@@ -34,13 +35,15 @@ interface CountedPost {
 	_id: ObjectIdT;
 	authorId?: ObjectIdT | null;
 	createdAt: Date;
+	guestbookOfId?: ObjectIdT | null;
 	guildId?: ObjectIdT | null;
 	guildOnly?: boolean | null;
 	/** Set on a reply (#1416): the feed post it is under. */
 	postId?: ObjectIdT | null;
 }
 
-const COUNTED_FIELDS = "authorId createdAt guildId guildOnly postId";
+const COUNTED_FIELDS =
+	"authorId createdAt guestbookOfId guildId guildOnly postId";
 
 /** The feed posts the replies among `posts` are under; a removed one is out. */
 async function rootsOf(posts: CountedPost[]) {
@@ -49,7 +52,7 @@ async function rootsOf(posts: CountedPost[]) {
 		? await PostModel.find(
 				{ _id: { $in: ids }, deleted: DELETED.visible },
 				COUNTED_FIELDS,
-				WITH_GUILD_ONLY
+				{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK }
 			).lean<CountedPost[]>()
 		: [];
 	return new Map(roots.map((p) => [String(p._id), p]));
@@ -74,7 +77,7 @@ async function countablePosts(
 			deleted: DELETED.visible,
 		},
 		COUNTED_FIELDS,
-		{ ...WITH_GUILD_ONLY, ...WITH_REPLIES }
+		{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK, ...WITH_REPLIES }
 	).lean<CountedPost[]>();
 	const roots = await rootsOf(posts);
 	const own = (p: CountedPost) =>

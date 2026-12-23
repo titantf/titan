@@ -51,6 +51,7 @@
 // !mvmmod).
 // times and times-pure: how long each wave and the mission took, the best ranked time and new
 // records in chat, !times and the run timer, and what keeps a run off the ranked boards (#1443).
+// guide, guide-file, guide-show and guide-pure: help on Machine Attacks maps when the team is stuck, and !hint (#1603).
 // rating and rating-pure: 1 to 5 stars for the mission's time, a grade for the credits picked up and
 // the bonus XP of both; the star times before and during the run (#1483).
 #pragma semicolon 1
@@ -138,6 +139,10 @@
 #include "titan-mvm/mods-menu.sp"
 #include "titan-mvm/times-pure.sp"
 #include "titan-mvm/times.sp"
+#include "titan-mvm/guide-pure.sp"
+#include "titan-mvm/guide-file.sp"
+#include "titan-mvm/guide-show.sp"
+#include "titan-mvm/guide.sp"
 #include "titan-mvm/rating-pure.sp"
 #include "titan-mvm/rating.sp"
 #if defined TITAN_LIVETEST
@@ -192,6 +197,7 @@ public void OnPluginStart()
 	Mods_Init();
 	Times_Init();
 	Rating_Init();
+	Guide_Init();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Mvm_ResetClient(client);
@@ -247,6 +253,7 @@ public void OnMapStart()
 	CashCarry_OnMapStart();
 	Times_OnMapStart();
 	Rating_OnMapStart();
+	Guide_OnMapStart();
 }
 
 public void OnConfigsExecuted()
@@ -258,6 +265,7 @@ public void OnMapEnd()
 {
 	Mission_OnMapEnd();
 	Rating_OnMapEnd();
+	Guide_OnMapEnd();
 	Chaos_OnMapEnd();
 	Fast_OnMapEnd();
 	Charge_OnMapEnd();
@@ -277,6 +285,7 @@ public void OnPluginEnd()
 	Mods_OnPluginEnd();
 	Cash_OnPluginEnd();
 	Rating_OnPluginEnd();
+	Guide_OnPluginEnd();
 }
 
 public void OnClientDisconnect_Post(int client)
@@ -287,6 +296,7 @@ public void OnClientDisconnect_Post(int client)
 public void OnClientCookiesCached(int client)
 {
 	Times_OnCookies(client);
+	Guide_OnCookies(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -305,6 +315,7 @@ public void OnClientDisconnect(int client)
 	Mods_OnDisconnect(client);
 	InspectCash_OnDisconnect(client);
 	Times_OnDisconnect(client);
+	Guide_OnDisconnect(client);
 	Mvm_ResetClient(client);
 }
 

@@ -232,7 +232,10 @@ Related: [Where can I download the optional DLC?](/help/article/12) and [Why can
 1. In Team Fortress 2, open **Options** and go to the **Multiplayer** tab.
 2. Find **When a game server tries to download custom content to your computer**.
 3. Select **Allow all custom files from server**.
-4. Click **Apply** and join the server again. The map starts downloading while you connect.
+4. Click **Apply**, then close Team Fortress 2 and start it again. After a failed download the game often does not try the same map again until you restart it.
+5. Join the server again. The map starts downloading while you connect.
+
+Your first join takes longer, often a minute and sometimes a few, because the game also gets the server's sounds and models. Let it run: the next joins are faster.
 
 ![The download setting in the Multiplayer options](https://media.titan.tf/legacy/discord/210139351600857089-806099337003532318-unknown.png)
 
@@ -248,6 +251,14 @@ If the download still fails, get the map from its page in the [Map Database](/ma
 
 Not sure where your \`tf\` folder is? See [How do I find my tf folder?](/help/article/26)
 
+## Your map differs from the server's
+
+You have another file with the same map name, and the game does not replace it by itself.
+
+1. Open the \`maps\` folder inside your \`tf\` folder, and the \`download/maps\` folder inside \`tf\`.
+2. Delete the \`.bsp\` file with the name of the map in both, if it is there.
+3. Join the server again. The game downloads the right file.
+
 ## Still missing?
 
 If the map is not in the Map Database or the download is broken, let us know through a [bug report](/support/report?type=bug) with the map name.
@@ -257,7 +268,7 @@ Related: [Why are models, textures or sounds missing?](/help/article/28)
 		featured: false,
 		legacy: true,
 		number: 27,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T06:00:00.000Z",
 		slug: "troubleshoot-missing-map",
 		title: "Why can't I join because of a missing map?",
 	},

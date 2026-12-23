@@ -13,6 +13,7 @@ public Action Command_Menu(int client, int args)
 public Action Command_Reload(int client, int args)
 {
 	LoadConfig();
+	Anim_CheckAll();
 	ReplyToCommand(client, "Pets config has been successfully reloaded.");
 	return Plugin_Handled;
 }

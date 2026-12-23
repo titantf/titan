@@ -18,6 +18,8 @@ export interface ReplyScope {
 	_id: ObjectIdT;
 	approveReplies?: boolean | null;
 	authorId?: ObjectIdT | null;
+	/** The player whose guestbook the post is in (#1552). */
+	guestbookOfId?: ObjectIdT | null;
 	kind?: string | null;
 	message?: string;
 	replyAudience?: string | null;
@@ -29,6 +31,10 @@ export const replyAudienceOf = (post: ReplyScope): ReplyAudience =>
 
 /** Closed to everyone, staff included: the comments of an archived patch note. */
 const repliesClosed = (post: ReplyScope) => post.kind === "patch";
+
+/** Whose place a reply under the post is in: its author's, the guestbook's. */
+const hostsOf = (post: ReplyScope): ObjectIdT[] =>
+	[post.authorId, post.guestbookOfId].flatMap((id) => (id ? [id] : []));
 
 /** Why a reply was refused, in the words the page shows too. */
 const LIMIT_TEXT: Record<Exclude<ReplyAudience, "anyone">, string> = {
@@ -101,10 +107,7 @@ export async function replyAllowed(
 			})
 		),
 		// Nobody replies across a block, either way (#216).
-		blockedEitherWay(
-			viewerId,
-			posts.flatMap((post) => (post.authorId ? [post.authorId] : []))
-		),
+		blockedEitherWay(viewerId, posts.flatMap(hostsOf)),
 	]);
 	const authorsIFollow = new Set(iFollow.map((f) => String(f.followeeId)));
 	const authorsFollowingMe = new Set(followMe.map((f) => String(f.followerId)));
@@ -126,7 +129,7 @@ export async function replyAllowed(
 	for (const post of posts) {
 		if (
 			repliesClosed(post) ||
-			(post.authorId && blocked.has(String(post.authorId)))
+			hostsOf(post).some((id) => blocked.has(String(id)))
 		) {
 			allowed.delete(String(post._id));
 		}
@@ -151,8 +154,11 @@ export async function checkReply(
 			"Patch notes are a read-only archive, so new comments are closed"
 		);
 	}
-	if (post.authorId && String(post.authorId) !== viewerId) {
-		await assertNotBlocked(viewerId, post.authorId);
+	for (const host of hostsOf(post)) {
+		if (String(host) !== viewerId) {
+			// biome-ignore lint/performance/noAwaitInLoops: two at most, the author first
+			await assertNotBlocked(viewerId, host);
+		}
 	}
 	const allowed = await replyAllowed([post], viewerId);
 	if (!allowed.has(String(post._id))) {

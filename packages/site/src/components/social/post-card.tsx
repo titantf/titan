@@ -23,6 +23,7 @@ import {
 } from "./announcement-kinds";
 import { dropPlace, placeUnder } from "./comment-place";
 import { DoubleTapLike } from "./double-tap-like";
+import { GuestbookLine } from "./guestbook-line";
 import { HomePinnedLine, useShownPin } from "./home-pin";
 import type { LikeControl } from "./like-button";
 import { LinkCard } from "./link-card";
@@ -36,6 +37,7 @@ import { PostItems } from "./post-items";
 import { FeedPostBody } from "./post-photos";
 import { PostRow } from "./post-row";
 import type { FeedPost } from "./types";
+import { postCounts, useKnownCounts } from "./use-live-counts";
 
 export { postHref } from "./post-href";
 
@@ -144,7 +146,11 @@ function PostCardMenu({
 	onDeleted,
 	onEdited,
 	onPinned,
-}: Pick<CardProps, "onDeleted" | "onEdited" | "onPinned" | "post">) {
+	onReported,
+}: Pick<
+	CardProps,
+	"onDeleted" | "onEdited" | "onPinned" | "onReported" | "post"
+>) {
 	return (
 		<LazyMenu
 			popup={
@@ -152,6 +158,7 @@ function PostCardMenu({
 					onDeleted={onDeleted}
 					onEdited={onEdited}
 					onPinned={onPinned}
+					onReported={onReported}
 					post={post}
 				/>
 			}
@@ -164,7 +171,11 @@ function PostCardMenu({
 interface PostCardProps {
 	className?: string;
 	defaultCommentsOpen?: boolean;
+	/** In the list of the guestbook it is written in: no line that says so. */
+	inGuestbook?: boolean;
 	onDeleted?: (id: string) => void;
+	/** The viewer reported it (a guestbook folds it, #201). */
+	onReported?: () => void;
 	/**
 	 * On the post's own page the comments are a section under the card: the
 	 * button jumps there instead of opening them in the card. `count` is the
@@ -180,17 +191,18 @@ interface PostCardProps {
 }
 
 /** What both card layouts get: these hear of an edit or a pin from the menu. */
-type CardProps = Omit<PostCardProps, "strip"> & {
+type CardProps = Omit<PostCardProps, "inGuestbook" | "strip"> & {
 	onEdited: (post: FeedPost) => void;
 	onPinned: (pinned: boolean) => void;
 };
 
 /** What the card's menu needs of its props. */
-const menuOf = ({ onDeleted, onEdited, onPinned, post }: CardProps) => ({
-	onDeleted,
-	onEdited,
-	onPinned,
-	post,
+const menuOf = (props: CardProps) => ({
+	onDeleted: props.onDeleted,
+	onEdited: props.onEdited,
+	onPinned: props.onPinned,
+	onReported: props.onReported,
+	post: props.post,
 });
 
 /** Open state and count of a card's comments, shared by both card layouts. */
@@ -208,6 +220,8 @@ function usePostComments({
 		setSentCount(post.commentCount);
 		setCommentCount(post.commentCount);
 	}
+	// The action row's own number, for the sheet's heading (#1567).
+	const live = useKnownCounts(postCounts(post));
 	const commentButton = useRef<HTMLButtonElement>(null);
 	const onPage = Boolean(pageComments);
 	// Back from the page of a comment that was open here: open again (#1416).
@@ -241,7 +255,7 @@ function usePostComments({
 	};
 	return {
 		commentButton,
-		commentCount: pageComments?.count ?? inlineCount,
+		commentCount: live?.commentCount ?? pageComments?.count ?? inlineCount,
 		commentsOpen,
 		openSheet,
 		setCommentCount,
@@ -326,13 +340,16 @@ function AnnouncementCard(props: CardProps & { style: AnnouncementStyle }) {
 /**
  * The lines over a card: "Pinned" for a staff pin, then the list's own strip.
  * On the post's own page and in its dialog no list brings one, so a post
- * pinned in its guild gets the guild's line here (#1575).
+ * pinned in its guild gets the guild's line here (#1575). A guestbook post
+ * says whose guestbook it is in (#1552), but not in that guestbook.
  */
 function CardLines({
+	inGuestbook,
 	onPage,
 	post,
 	strip,
 }: {
+	inGuestbook: boolean;
 	onPage: boolean;
 	post: FeedPost;
 	strip: ReactNode;
@@ -345,12 +362,19 @@ function CardLines({
 			{visible && onPage && post.guild?.pinned ? (
 				<GuildPostStrip post={post} />
 			) : null}
+			{visible && post.guestbook && !inGuestbook ? (
+				<GuestbookLine guestbook={post.guestbook} />
+			) : null}
 		</>
 	);
 }
 
 /** One activity-feed card: user post or system event, and the lines over it. */
-export function PostCard({ strip, ...props }: PostCardProps) {
+export function PostCard({
+	inGuestbook = false,
+	strip,
+	...props
+}: PostCardProps) {
 	const edit = useShownEdit(props.post);
 	const { onPinned, post } = useShownPin(edit.post);
 	const style = post.news ? null : announcementStyle(post);
@@ -358,6 +382,7 @@ export function PostCard({ strip, ...props }: PostCardProps) {
 	return (
 		<>
 			<CardLines
+				inGuestbook={inGuestbook}
 				onPage={Boolean(props.pageComments)}
 				post={post}
 				strip={strip}

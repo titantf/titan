@@ -21,7 +21,7 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 use url::Url;
 
 use crate::error::{AppError, AppResult};
-use crate::launcher::{connect_url, launch_url, open, validate_address};
+use crate::launcher::{connect_url, open, start, validate_address, Ask};
 use crate::state::AppState;
 use crate::steam::running::tf2_running;
 use crate::window_chrome::main_window;
@@ -161,7 +161,7 @@ async fn join(app: &AppHandle, state: &AppState, address: &str, click: u32) -> A
     let url = connect_url(&target)?;
     let running = is_running().await;
     log::info!("join #{click}: asking Steam for {target}; {}", told(running));
-    open(app, state, url).await?;
+    open(app, state, Ask::Link(url)).await?;
     log::info!("join #{click}: handed to Steam");
     if running == Some(false) {
         watch(app, click, Some(target));
@@ -192,10 +192,10 @@ async fn play(app: &AppHandle, state: &AppState, click: u32) -> AppResult<()> {
     }
     let join = waiting.map(|(_, address)| address);
     let options = with_join(&state.settings.read().await.launch_options, join.as_deref());
-    let url = launch_url(&options)?;
+    let ask = start(&options)?;
     // A TF2 started by PLAY is not Idle mode's, whatever ran before.
     crate::idle::forget();
-    open(app, state, url).await?;
+    open(app, state, ask).await?;
     log::info!("play #{click}: handed to Steam; {}", told(running));
     if running == Some(false) {
         watch(app, click, join);
@@ -324,8 +324,8 @@ mod tests {
         assert_eq!(with_join(" -novid ", Some("203.0.113.7:27015")), "-novid +connect 203.0.113.7:27015");
         assert_eq!(with_join("", Some("203.0.113.7:27015")), "+connect 203.0.113.7:27015");
         assert_eq!(
-            launch_url(&with_join("", Some("203.0.113.7:27015"))).expect("link"),
-            "steam://rungameid/440//%2Bconnect%20203.0.113.7%3A27015"
+            start(&with_join("", Some("203.0.113.7:27015"))).expect("start").steam_args(),
+            ["-applaunch", "440", "+connect", "203.0.113.7:27015"]
         );
     }
 

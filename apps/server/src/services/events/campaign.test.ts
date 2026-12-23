@@ -275,6 +275,29 @@ describe("the campaign of an event", () => {
 		expect(await rows()).toBe(2);
 	});
 
+	test("a host's change to a running event does not close its campaign", async () => {
+		const host = actor();
+		const { event } = await createEvent(host, input());
+		const id = String(event._id);
+		await approveEvent(admin, id);
+		await goOn(here);
+		await startLiveSets(NOW);
+		const later = { campaign: undefined, endAt: at(5).toISOString() };
+		await updateEvent(host, id, input(later));
+		expect(await EventModel.findById(id).lean()).toMatchObject({
+			pending: true,
+		});
+		// It runs on to the end that staff approved, then to the new one.
+		expect((await packOf(event._id))?.expiresAt).toEqual(at(2));
+		expect(await inGame(here)).toHaveLength(2);
+		await approveEvent(admin, id);
+		expect((await packOf(event._id))?.expiresAt).toEqual(at(5));
+
+		await updateEvent(host, id, input(later));
+		await deleteEvent(admin, id, { all: true, reason: "Not this one" });
+		expect(await inGame(here)).toEqual([]);
+	});
+
 	test("once a player has it, only the texts change", async () => {
 		const { event } = await createEvent(admin, input());
 		const id = String(event._id);

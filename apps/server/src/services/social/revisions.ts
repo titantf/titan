@@ -15,6 +15,7 @@ import {
 	PostModel,
 	ReplyModel,
 	RevisionModel,
+	WITH_GUESTBOOK,
 	WITH_GUILD_ONLY,
 } from "@hype/db";
 import { guildPostAccess } from "../guilds/post-access";
@@ -91,12 +92,12 @@ interface Item {
 
 const notFound = () => socialNotFound("Not found");
 
-/** A post the viewer may read (guild-only ones: members and staff), or null. */
+/** A post the viewer may read (guilds/post-access), or null. */
 async function readablePost(postId: Id, viewer: Viewer | null) {
 	const post = await PostModel.findById(
 		postId,
-		"authorId createdAt deleted guildId guildOnly legacyId legacyTextFixedAt message",
-		WITH_GUILD_ONLY
+		"authorId createdAt deleted guestbookOfId guildId guildOnly legacyId legacyTextFixedAt legacyWallId message",
+		{ ...WITH_GUILD_ONLY, ...WITH_GUESTBOOK }
 	).lean();
 	if (!post || (await guildPostAccess(post, viewer)) === "none") {
 		return null;

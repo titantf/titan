@@ -15,6 +15,7 @@ import { QueryError } from "@/components/site/query-state";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { announce, moveFocus, scrollBehavior } from "@/lib/a11y";
 import { ApiError, api } from "@/lib/api-client";
+import { NEWS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
@@ -85,6 +86,7 @@ function AdventView({
 		onSuccess: (res) => {
 			queryClient.setQueryData(ADVENT_QUERY_KEY, res.state);
 			invalidateMe();
+			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
 			setPicked(res.day);
 			setRevealed({
 				day: res.day,

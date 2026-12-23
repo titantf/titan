@@ -19,7 +19,6 @@ import {
 	PostLikeModel,
 	PostModel,
 	PostSubscriptionModel,
-	ProfileCommentModel,
 	ProfileModel,
 	ReplyModel,
 	ServerConnectModel,
@@ -92,7 +91,6 @@ const touched = () => [
 	ActivityModel,
 	BlogPostModel,
 	BlogViewModel,
-	ProfileCommentModel,
 	ServerConnectModel,
 	ServerDisconnectModel,
 	ServerPlaytimeModel,
@@ -330,12 +328,12 @@ describe("comment likes", () => {
 	});
 });
 
-describe("profile wall", () => {
-	test("add, list (cursor) and delete permissions", async () => {
+describe("guestbook", () => {
+	test("write, list (cursor) and delete permissions", async () => {
 		const owner = await makeUser("wall-owner");
 		const guest = await makeUser("wall-guest");
 		const stranger = await makeUser("wall-stranger");
-		const first = await addWallComment(guest, owner.steamId, "hello wall");
+		const { post: first } = await addWallComment(guest, owner.steamId, "hi");
 		await addWallComment(guest, owner.steamId, "second");
 		const page = await listWallComments(owner.steamId, null, undefined, 1);
 		expect(page.items.length).toBe(1);

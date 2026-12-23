@@ -344,6 +344,21 @@ void Help_ActionCommand(const char[] action, char[] out, int maxlen)
 	}
 }
 
+/** This server, under the map: what else there is. */
+#define HELP_SERVER_HOP "Another mode? Type !servers in chat."
+#define HELP_SERVER_SITE "Your items and stats are on titan.tf too."
+
+/** Play with friends, where this server has a Discord invite. */
+#define HELP_FRIENDS_DISCORD_1 "Our Discord has news, event alerts and a"
+#define HELP_FRIENDS_DISCORD_2 "chat with other players and staff."
+
+/** All commands: above the lines of a part, and the page of the full list. */
+#define HELP_COMMANDS_SERVER "Linked to your Titan account."
+#define HELP_COMMANDS_PLUS "Extras for Titan+ members."
+#define HELP_COMMANDS_PLUS_MINE "You have Titan+. Thank you!"
+#define HELP_COMMANDS_ALL_1 "Every command, with what it does, is on"
+#define HELP_COMMANDS_ALL_2 "our website:"
+
 /** Text above the numbered lines of Upgrades and loadout. */
 void Help_UpgradesText(bool mvm, char[] first, char[] second, int maxlen)
 {

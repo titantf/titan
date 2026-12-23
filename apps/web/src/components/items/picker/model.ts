@@ -6,6 +6,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { itemFilterType, itemTypeName } from "@hype/contracts/item-type-names";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
+import type { WeaponWear } from "@hype/contracts/weapon-wear";
 
 /** One item a player can pick (a copy, a stack or a catalogue item). */
 export interface PickerItem {
@@ -34,6 +35,8 @@ export interface PickerItem {
 	 * shares: the value sorts. Never shown.
 	 */
 	valueCents?: number | null;
+	/** Durability left of a weapon kept in MvM (#1599), for the hover card. */
+	wear?: WeaponWear | null;
 }
 
 export type PickerSort =

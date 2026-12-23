@@ -1,6 +1,8 @@
 // When the campaign of an event is open (#1495): its pack has the dates of the
-// event and moves with it. An event that is cancelled or put back in review
-// closes it, and the items its host gave that nobody earned go back (#1496).
+// event and moves with it. An event that is cancelled closes it, and the items
+// its host gave that nobody earned go back (#1496). An event whose host changed
+// it while it runs waits for staff again: its campaign runs on until the end
+// that staff approved.
 // ./campaign.ts makes the pack.
 import { ChallengeSetModel, EventModel, UserChallengeModel } from "@hype/db";
 
@@ -67,6 +69,27 @@ async function returnWhenOver(
 	}
 }
 
+/** The campaign runs, and the event only waits for staff to read a change. */
+async function runsInReview(
+	rootId: ObjectIdT,
+	pack: { expiresAt?: Date | null; unlockAt?: Date | null },
+	now: Date,
+	session?: Session
+): Promise<boolean> {
+	if (!(pack.unlockAt && pack.unlockAt <= now)) {
+		return false;
+	}
+	if (!(pack.expiresAt && pack.expiresAt > now)) {
+		return false;
+	}
+	const waiting = await EventModel.exists({
+		$or: [{ _id: rootId }, { parentId: rootId }],
+		deleted: false,
+		pending: true,
+	}).session(session ?? null);
+	return waiting !== null;
+}
+
 /**
  * Put the campaign of an event on the event's dates. Call it in the
  * transaction of every change to those dates; the `challenges-auto-start`
@@ -99,6 +122,9 @@ export async function syncEventPack(
 		{ endAt: 1, startAt: 1 },
 		opts
 	).lean<EventTimes[]>();
+	if (dates.length === 0 && (await runsInReview(rootId, pack, now, session))) {
+		return false;
+	}
 	const window = packWindow(dates, now) ?? {
 		// No public date: closed from now, or since it ended.
 		expiresAt: pack.expiresAt && pack.expiresAt <= now ? pack.expiresAt : now,

@@ -4,8 +4,9 @@
 //! same "close" message Windows sends when you click a window's X, to TF2's
 //! window only. Nothing opens, reads or ends the game's process, so there is
 //! nothing here for an anti-cheat to mind. The one exception is the text-mode
-//! TF2 Idle mode started (`idle.rs`), which may have no window to close: its
-//! Stop ends the process when it ignores the close message.
+//! TF2 Idle mode started (`idle.rs`): Windows is asked once which options it
+//! got, and as it may have no window to close, its Stop ends the process when
+//! it ignores the close message.
 
 use serde::Serialize;
 
@@ -19,7 +20,7 @@ pub struct GameRun {
     pub running: bool,
     /// Whether Stop can close TF2's window here (Windows only).
     pub can_stop: bool,
-    /// Idle mode's text-mode TF2: starting, or the one running now.
+    /// Idle mode's TF2: starting, running, or open without text mode.
     pub idle: Option<IdlePhase>,
 }
 

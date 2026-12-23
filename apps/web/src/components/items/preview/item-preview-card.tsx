@@ -16,6 +16,7 @@ import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
 import { GiftGlyph } from "../gift-badge";
 import { ItemHistoryLink } from "../history/history-link";
 import { ItemImg } from "../item-image";
+import { WeaponWearLine } from "../weapon-wear";
 import { ItemPreview } from "./item-preview";
 import {
 	type PreviewItem,
@@ -115,6 +116,10 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 					))}
 				</ul>
 			) : null}
+			<WeaponWearLine
+				className="mx-auto mt-2.5 w-48 text-[13px] leading-tight"
+				wear={item.wear}
+			/>
 			{description ? <p className="item-tip-desc">{description}</p> : null}
 			{item.extra ? <div className="item-tip-extra">{item.extra}</div> : null}
 			<div className="item-tip-game empty:hidden">

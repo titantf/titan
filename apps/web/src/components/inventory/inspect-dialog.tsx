@@ -3,7 +3,6 @@
 import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import { plainText } from "@hype/contracts/colour-codes";
 import { isKeepsakeItemType } from "@hype/contracts/item-schema";
-import { medalIdOfFunction } from "@hype/contracts/medal-items";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import {
 	AlertDialog,
@@ -34,7 +33,6 @@ import {
 	Trash2Icon,
 	WandIcon,
 } from "lucide-react";
-import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 import { HeadFacts } from "@/components/bounty-heads/head-facts";
 import { ChemistryInventoryLink } from "@/components/chemistry/inventory-link";
@@ -58,6 +56,7 @@ import { fromItemDef } from "@/components/items/preview/preview-from";
 import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareInventoryButton } from "@/components/items/share/share-inventory";
+import { WeaponWearLine } from "@/components/items/weapon-wear";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { isPaintCanType } from "@/components/paint/paint-look";
 import { PaintPanel } from "@/components/paint/paint-panel";
@@ -74,23 +73,11 @@ import { InspectBadges } from "./inspect-badges";
 import { InspectPicture } from "./inspect-picture";
 import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
 import { ListOnMarket } from "./list-on-market";
+import { medalInspect } from "./medal-inspect-lazy";
 import { redeemReveal } from "./redeem-reveal";
 import { SiteLookButton } from "./site-look-link";
 import type { FragmentOpenResult, InspectResult, InventoryRow } from "./types";
 import { useKindOpening } from "./use-kind-opening";
-
-/** Medals only (#1546): the medals and their art load with it. */
-const MedalInspectButton = dynamic(
-	() => import("./medal-inspect-button").then((m) => m.MedalInspectButton),
-	{
-		loading: () => (
-			<Button disabled size="sm">
-				Inspect
-			</Button>
-		),
-		ssr: false,
-	}
-);
 
 /**
  * The buttons sit side by side and wrap, on phones too: one below the other
@@ -192,18 +179,6 @@ export function InspectDialog({
 	);
 }
 
-/** The Inspect button of a medal, when its owner is known. */
-function medalInspect(
-	item: InventoryRow,
-	owner: InspectResult["owner"] | undefined,
-	onOpen: () => void
-): ReactNode {
-	const id = medalIdOfFunction(item.function);
-	return id && owner ? (
-		<MedalInspectButton id={id} onOpen={onOpen} owner={owner} />
-	) : null;
-}
-
 /** The window's content (exported for its test). */
 export function InspectBody({
 	item,
@@ -255,6 +230,10 @@ export function InspectBody({
 			) : (
 				<InspectPicture item={item} />
 			)}
+			<WeaponWearLine
+				className="mx-auto w-48 text-center text-sm"
+				wear={item.wear}
+			/>
 			{item.head ? <HeadFacts head={item.head} /> : null}
 			{item.description ? (
 				<p className="whitespace-pre-line text-muted-foreground text-sm">
