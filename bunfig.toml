@@ -16,4 +16,6 @@ minimumReleaseAge = 1209600
 # @ramka/react: the site's image viewer, pinned exactly to 0.1.1 (owner's pick;
 # no dependencies, no install scripts, npm provenance). Remove it from this list
 # after 19 Dec 2026 20:39 SGT, when 0.1.1 is older than the 14-day window.
-minimumReleaseAgeExcludes = ["cross-spawn", "dompurify", "@ramka/react"]
+# hono: security bump to 4.13.26 (GHSA-fchq-xxfc-3c5m). Remove it from this list
+# after 26 Dec 2026 21:22 SGT, when 4.13.26 is older than the 14-day window.
+minimumReleaseAgeExcludes = ["cross-spawn", "dompurify", "@ramka/react", "hono"]
