@@ -1,8 +1,12 @@
 // The renewal-stop gateway over Polar's subscriptions API: it lists every
 // page, only ever sends cancel-at-period-end, and turns Polar's "already
 // cancelled" and "not found" answers into outcomes while anything else
-// (Polar down) is thrown for a retry. No network: a fake subscriptions API.
+// (Polar down) is thrown for a retry. A fake subscriptions API, and the real
+// SDK on a local server for Polar's refusals.
 import { describe, expect, test } from "bun:test";
+
+import { createPolarClient } from "@hype/auth/lib/payments";
+import { serve } from "bun";
 
 import {
 	POLAR_CALL_TIMEOUT_MS,
@@ -51,6 +55,24 @@ function fakeApi(options: {
 	return { api, callOptions, listed, updated };
 }
 
+/** Stop a subscription through the real SDK; Polar refuses with `code`. */
+async function refusedWith(status: number, code: string) {
+	const server = serve({
+		fetch: () => Response.json({ detail: code, error: code }, { status }),
+		hostname: "127.0.0.1",
+		port: 0,
+	});
+	try {
+		const { subscriptions } = createPolarClient(
+			{ POLAR_ACCESS_TOKEN: "test-only", POLAR_SERVER: "sandbox" },
+			`http://127.0.0.1:${server.port}`
+		);
+		return await polarRenewalGateway(subscriptions).endAtPeriodEnd("sub_1");
+	} finally {
+		server.stop(true);
+	}
+}
+
 describe("polarRenewalGateway", () => {
 	test("lists the customer's active subscriptions by external id, every page", async () => {
 		const { api, listed } = fakeApi({
@@ -92,6 +114,26 @@ describe("polarRenewalGateway", () => {
 		expect(await polarRenewalGateway(api).endAtPeriodEnd("sub_1")).toEqual({
 			currentPeriodEnd: null,
 			outcome: "gone",
+		});
+	});
+
+	test("the real SDK's refusals: already cancelled and gone are outcomes", async () => {
+		expect(await refusedWith(403, "AlreadyCanceledSubscription")).toEqual({
+			currentPeriodEnd: null,
+			outcome: "already_ending",
+		});
+		expect(await refusedWith(404, "ResourceNotFound")).toEqual({
+			currentPeriodEnd: null,
+			outcome: "gone",
+		});
+	});
+
+	test("the real SDK's other refusals are thrown for a retry", async () => {
+		await expect(refusedWith(403, "PaymentNotReady")).rejects.toMatchObject({
+			name: "SubscriptionsUpdate403Error",
+		});
+		await expect(refusedWith(409, "SubscriptionLocked")).rejects.toMatchObject({
+			name: "SubscriptionsUpdate409Error",
 		});
 	});
 
