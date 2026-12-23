@@ -1,0 +1,5 @@
+# Sounds of the Prop Hunt pack (mode-prophunt), one a line. They are the mode's own sounds that
+# prophunt_config.cfg names; setup-addons.sh downloads that file, so it is not here to read (titantf/titan#1609).
+sound/prophunt/found.mp3
+sound/prophunt/oneandonly.mp3
+sound/prophunt/snaaake.mp3

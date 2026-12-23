@@ -51,3 +51,35 @@ export function createPolarCoreClient(
 ): PolarCore {
 	return createPolarCore(clientOptions(config, baseUrl));
 }
+
+export interface PolarSandboxCall {
+	body?: unknown;
+	/** Tests only: answers instead of the network. */
+	fetcher?: Fetcher;
+	method: "DELETE" | "GET" | "PATCH" | "POST";
+	path: string;
+	token: string;
+}
+
+/**
+ * One plain request to Polar's sandbox, with the pinned version, for the card
+ * test (#1566). The address is fixed, so a live token is refused.
+ */
+export async function polarSandbox<T>(call: PolarSandboxCall): Promise<T> {
+	const { body, fetcher, method, path, token } = call;
+	const res = await pinnedPolarHttpClient(fetcher).request(
+		new Request(`https://sandbox-api.polar.sh/v1${path}`, {
+			body: body === undefined ? null : JSON.stringify(body),
+			headers: {
+				authorization: `Bearer ${token}`,
+				"content-type": "application/json",
+			},
+			method,
+		})
+	);
+	const text = await res.text();
+	if (!res.ok) {
+		throw new Error(`${method} ${path}: ${res.status} ${text.slice(0, 500)}`);
+	}
+	return (text ? JSON.parse(text) : null) as T;
+}

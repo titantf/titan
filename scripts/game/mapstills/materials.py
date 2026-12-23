@@ -38,6 +38,29 @@ class WebMaterial:
     missing: bool = False
 
 
+def measuring(name: str) -> np.ndarray | None:
+    """Our own copy of the look of Valve's measuring textures (dev/...), which
+    unfinished maps are built from and the pack does not have: a plain grey, or
+    orange or grey with a grid."""
+    short = name.rsplit("dev/", 1)[-1]
+    if short.startswith("reflectivity_"):
+        part = "".join(c for c in short[13:15] if c.isdigit())
+        return flat((round(255 * (int(part or 50) / 100) ** (1 / 2.2)),) * 3)
+    if not short.startswith(("dev_measure", "graygrid", "dev_hazzardstripe")):
+        return None
+    y, x = np.mgrid[0:512, 0:512]
+    if "hazzard" in short:
+        stripe = ((x + y) // 64 % 2 == 0)[..., None]
+        color = np.where(stripe, (214, 170, 40), (45, 42, 38))
+    else:
+        orange = short in ("dev_measuregeneric01", "dev_measurewall01a", "dev_measurewall01b", "dev_measurecrate01")
+        base = np.array((203, 116, 42) if orange else (92, 92, 92))
+        thin = (x % 64 < 2) | (y % 64 < 2)
+        thick = (x % 256 < 5) | (y % 256 < 5)
+        color = np.where(thick[..., None], base * 0.35 + 165, np.where(thin[..., None], base * 0.75 + 48, base))
+    return np.dstack([color.astype(np.uint8), np.full((512, 512), 255, np.uint8)])
+
+
 def flat(color, alpha=255) -> np.ndarray:
     return np.full((4, 4, 4), (*color, alpha), dtype=np.uint8)
 
@@ -155,6 +178,8 @@ class Library:
         on = lambda flag: material.get(flag, "0").strip() == "1"  # noqa: E731
         base = material.get("$basetexture")
         image = self._texture(base) if base else None
+        if image is None and base and "dev/" in base.lower().replace("\\", "/"):
+            image = measuring(base.lower().replace("\\", "/"))
         if image is None:
             if shader in UNLIT or on("$additive") or on("$translucent"):
                 return None  # a glow or glass without a picture: nothing to see

@@ -62,7 +62,7 @@ describe("MODE_PACKS", () => {
 		// The maps of MvM are packs of their own.
 		expect(MVM_PACK.excludePacks).toEqual(["core"]);
 		expect(MVM_PACK.mapPrefixes).toEqual([]);
-		for (const path of MVM_PACK.lists ?? []) {
+		for (const path of MODE_PACKS.flatMap((mode) => mode.lists ?? [])) {
 			// biome-ignore lint/performance/noAwaitInLoops: sequential by design
 			await access(join(GAME, path));
 		}
@@ -118,6 +118,21 @@ describe("MODE_PACKS", () => {
 					path.startsWith("scripts/")
 			)
 		).toEqual([]);
+	});
+	test("Prop Hunt takes the sounds of the settings file that setup downloads", async () => {
+		const [mode] = selectModePacks("mode-prophunt");
+		const { refs } = await readModeReferences(mode as ModePack, {
+			game: GAME,
+			mapConfigs: MAP_CONFIGS,
+			sourcemod: join(GAME, "tf/addons/sourcemod"),
+		});
+		expect([...refs.keys()]).toEqual(
+			expect.arrayContaining([
+				"sound/prophunt/found.mp3",
+				"sound/prophunt/oneandonly.mp3",
+				"sound/prophunt/snaaake.mp3",
+			])
+		);
 	});
 	test("selects by key, or all", () => {
 		expect(selectModePacks("all")).toEqual(MODE_PACKS);

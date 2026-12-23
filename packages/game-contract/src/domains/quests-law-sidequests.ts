@@ -64,6 +64,21 @@ export const SIDEQUEST_KINDS = [
 	"supply",
 	"laststand",
 	"fort",
+	"target",
+	"quiz",
+	"typeword",
+	"math",
+	"mathlong",
+	"class",
+	"taunt",
+	"build",
+	"killtype",
+	"pack",
+	"memory",
+	"seen",
+	"unseen",
+	"sentence",
+	"reverse",
 ] as const;
 export const SideQuestKind = z.enum(SIDEQUEST_KINDS);
 export type SideQuestKind = z.infer<typeof SideQuestKind>;

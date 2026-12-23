@@ -1,5 +1,6 @@
 // titan-seasonal: where the sky is on this map, for the New Year sky clock and
-// fireworks (newyear.sp, fireworks.sp, titantf/titan#1243). The snow needs no
+// fireworks (newyear.sp, fireworks.sp, titantf/titan#1243) and the Christmas
+// words (christmas.sp, titantf/titan#1611). The snow needs no
 // sky check of ours any more: the client draws precipitation under open sky
 // only (weather.sp, titantf/titan#1131).
 //
@@ -220,6 +221,15 @@ float Sky_ClockTextSize(int chars)
 	Sky_Measure();
 	float wide = s_flSkyExtent / (SKY_CHAR_WIDTH * float(chars > 0 ? chars : 1));
 	return Sky_Clamp(wide, SKY_CLOCK_MIN, s_flSkyClockSize);
+}
+
+/** The middle of the play area, at the average height of its points. */
+void Sky_PlayAreaMiddle(float pos[3])
+{
+	Sky_Measure();
+	pos[0] = (s_flSkyMins[0] + s_flSkyMaxs[0]) * 0.5;
+	pos[1] = (s_flSkyMins[1] + s_flSkyMaxs[1]) * 0.5;
+	pos[2] = s_flSkyGround;
 }
 
 /** One line for the log: the play area, the sky and the clock's spot. */

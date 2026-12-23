@@ -57,6 +57,17 @@ def different(a: dict, b: dict) -> float:
 
 
 def choose(drawing: Drawing, count: int) -> list:
+    """The best views. A map too dark for any gets a longer exposure than the
+    game's own."""
+    low, high = drawing.scene.exposure
+    for longer in (1, 4, 12):
+        drawing.scene.exposure = (low, high * longer)
+        if chosen := best_of(drawing, count):
+            return chosen
+    return []
+
+
+def best_of(drawing: Drawing, count: int) -> list:
     """The best `count` views, best first: the map's own cameras, then, for a
     map with fewer than ENOUGH good ones, views of ours, then what is left."""
     chosen: list[dict] = []

@@ -128,6 +128,7 @@ export const MODE_PACKS: readonly ModePack[] = [
 			"Prop Hunt maps from Titan's map library, with the mode's sounds.",
 		excludePacks: SHARED_PACKS,
 		key: "mode-prophunt",
+		lists: ["custom/prophunt/pack-sounds.txt"],
 		mapConfigs: ["prophunt/ph_.cfg"],
 		mapPrefixes: ["ph_"],
 		name: "Prop Hunt",

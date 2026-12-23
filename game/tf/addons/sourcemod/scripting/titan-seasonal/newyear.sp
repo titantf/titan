@@ -309,6 +309,12 @@ static bool NewYear_ShowClock(const char[] text, bool rainbow)
 	return true;
 }
 
+/** The sky clock is up: the Christmas words (christmas.sp), on the same spot, make way. */
+bool NewYear_ClockShown()
+{
+	return EntRefToEntIndex(s_iClockRef) != INVALID_ENT_REFERENCE;
+}
+
 static void NewYear_RemoveClock()
 {
 	int clock = EntRefToEntIndex(s_iClockRef);

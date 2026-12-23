@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 /**
  * The product and the webhook of one `polar-sandbox.yml` run (#1566), always
- * on Polar's sandbox: the address below is fixed, so a live token is refused.
+ * on Polar's sandbox: `polarSandbox` has a fixed address, so a live token is
+ * refused.
  *
  *   bun scripts/ci/polar-sandbox.ts up     # product + webhook → GITHUB_ENV
  *   bun scripts/ci/polar-sandbox.ts down   # removes what `up` and the run made
@@ -11,7 +12,8 @@
  */
 import { appendFileSync } from "node:fs";
 
-const API = "https://sandbox-api.polar.sh/v1";
+import { polarSandbox } from "../../packages/auth/src/lib/payments";
+
 const EVENTS = [
 	"order.paid",
 	"order.refunded",
@@ -31,25 +33,12 @@ function need(name: string): string {
 	return value;
 }
 
-async function polar<T>(
-	method: string,
+const polar = <T>(
+	method: "DELETE" | "GET" | "PATCH" | "POST",
 	path: string,
 	body?: unknown
-): Promise<T> {
-	const res = await fetch(`${API}${path}`, {
-		body: body === undefined ? null : JSON.stringify(body),
-		headers: {
-			authorization: `Bearer ${need("POLAR_ACCESS_TOKEN")}`,
-			"content-type": "application/json",
-		},
-		method,
-	});
-	const text = await res.text();
-	if (!res.ok) {
-		throw new Error(`${method} ${path}: ${res.status} ${text.slice(0, 500)}`);
-	}
-	return (text ? JSON.parse(text) : null) as T;
-}
+): Promise<T> =>
+	polarSandbox<T>({ body, method, path, token: need("POLAR_ACCESS_TOKEN") });
 
 async function up() {
 	const origin = need("POLAR_E2E_ORIGIN");

@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from srctools.bsp import BSP
+from srctools.vmf import Output
 
 from .bsp import area_at, area_faces, leaf_at, read_bsp
 from .bsp_light import light_at
@@ -17,6 +18,20 @@ from .bsp_pack import is_packed, unpack_bsp
 from .materials import Library, open_filesystem
 from .props import baked_light, load_model, material_names
 from .world import SCALE, SKY_SUFFIX, build_world, to_scene
+
+_parse_output = Output.parse
+
+
+def _lenient_output(prop) -> Output:
+    """A few maps have badly written outputs. A picture needs none of them, so
+    they must not stop the whole map."""
+    try:
+        return _parse_output(prop)
+    except ValueError:
+        return Output(prop.real_name, "", "")
+
+
+Output.parse = staticmethod(_lenient_output)
 
 TURN = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], dtype=np.float64)
 BRUSH_CLASSES = {"func_brush", "func_wall", "func_door", "func_door_rotating", "func_detail",
@@ -256,6 +271,13 @@ def _load(name: str, path: str, systems: list, texture_size: int) -> Scene:
             mesh["positions"], mesh["uv0"], mesh["uv1"], None, mesh["blend"], mesh["indices"])
 
     notes = add_props(raw, meta, fsys, library, sky, part)
+    if (atlas[..., :3].max(axis=2) > 0.004).mean() < 0.001:
+        # Built without any light: nothing to see in the game either, so the
+        # map is shown evenly lit.
+        atlas = np.full_like(atlas, 1.0)
+        for piece in parts.values():
+            for row in piece.rows:
+                row[:, 7:10] = np.maximum(row[:, 7:10], 0.7)
     pictures = {}
     skyname = ents.spawn["skyname", "sky_tf2_04"]
     for side in SKY_SIDES:

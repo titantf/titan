@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 import { serve, spawnSync } from "bun";
 
-import { createPolarClient, POLAR_API_VERSION } from "./payments";
+import { createPolarClient, POLAR_API_VERSION, polarSandbox } from "./payments";
 
 interface Seen {
 	body: string;
@@ -90,6 +90,26 @@ describe("Polar API version pin", () => {
 		expect(JSON.parse(seen[0]?.body ?? "")).toMatchObject({
 			cancel_at_period_end: true,
 		});
+	});
+
+	test("a plain sandbox call sends Polar-Version, its token and its body", async () => {
+		const sent: Request[] = [];
+		const answer = await polarSandbox<{ id: string }>({
+			body: { amount: 1 },
+			fetcher: (input) => {
+				sent.push(input as Request);
+				return Promise.resolve(Response.json({ id: "re_1" }));
+			},
+			method: "POST",
+			path: "/refunds/",
+			token: "test-only",
+		});
+		expect(answer).toEqual({ id: "re_1" });
+		expect(sent).toHaveLength(1);
+		expect(new URL(sent[0]?.url ?? "").pathname).toBe("/v1/refunds/");
+		expect(sent[0]?.headers.get("Polar-Version")).toBe(POLAR_API_VERSION);
+		expect(sent[0]?.headers.get("authorization")).toBe("Bearer test-only");
+		expect(await sent[0]?.json()).toEqual({ amount: 1 });
 	});
 });
 

@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
+import { polarSandbox } from "@hype/auth/lib/payments";
 import {
 	type Browser,
 	type BrowserContext,
@@ -16,7 +17,6 @@ import { BASE_URL, SCREENSHOT_DIR, WEB_DIR } from "../env";
 import { routeDemoCdn } from "../fixtures";
 import { signIn } from "../two-step/kit";
 
-const POLAR_API = "https://sandbox-api.polar.sh/v1";
 const SERVER_DIR = join(WEB_DIR, "..", "server");
 const SHOTS = join(SCREENSHOT_DIR, "polar");
 const RUN = Date.now().toString(36);
@@ -188,25 +188,17 @@ export async function plusUntil(player: Player): Promise<number> {
 
 /* ---------------------------------- Polar --------------------------------- */
 
-export async function polar<T>(
+export const polar = <T>(
 	method: "DELETE" | "GET" | "PATCH" | "POST",
 	path: string,
 	body?: unknown
-): Promise<T> {
-	const res = await fetch(`${POLAR_API}${path}`, {
-		body: body === undefined ? null : JSON.stringify(body),
-		headers: {
-			authorization: `Bearer ${process.env.POLAR_ACCESS_TOKEN}`,
-			"content-type": "application/json",
-		},
+): Promise<T> =>
+	polarSandbox<T>({
+		body,
 		method,
+		path,
+		token: process.env.POLAR_ACCESS_TOKEN ?? "",
 	});
-	const text = await res.text();
-	if (!res.ok) {
-		throw new Error(`${method} ${path}: ${res.status} ${text.slice(0, 300)}`);
-	}
-	return (text ? JSON.parse(text) : null) as T;
-}
 
 interface Delivery {
 	http_code: number | null;

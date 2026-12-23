@@ -102,6 +102,13 @@ addons_fetch() {
 		B_HIT=$(pinned "$u/hit.wav" 5bebcef567a58213f89e4064404afda40016b517fa3d4f370c357c0fdced8bf8) || exit 1
 		B_ROLL=$(pinned "$u/roll.wav" eef5d7396eb367aa3c560a675aa677409cd24fec218690a7fb2ac6bccaec1be9) || exit 1
 	fi
+	# TITAN_GAMEMODES=1 on x1000: Prop Hunt's prop names and its weapons, classes and sounds, by the plugin's author
+	# (GPL-3.0, titantf/titan#1609). The prop list of each map is in this repo's data/prophunt.
+	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
+		u=https://raw.githubusercontent.com/powerlord/sourcemod-prophunt/235b9356e3133cb4e62e5ceea3bcc0f3fca1c229/addons/sourcemod/data/prophunt
+		P_NAMES=$(pinned "$u/prop_common.txt" 18d35f39f344d5d956a9ddc60b483c76745190fa92d9babe48e5794048c9990b) || exit 1
+		P_CFG=$(pinned "$u/prophunt_config.cfg" a8e70eb7b8bbcc28982d829e8f9e9af15043e107c9c8c914afa74a1a90420226) || exit 1
+	fi
 	# TITAN_GAMEMODES=1 on x1000: Deathrun Rebalance for dr_ maps (titantf/Deathrun-Rebalance v1.0.1, release of
 	# 20 Dec 2026, titantf/titan#1117): plugin, attribute limits and its cvars, all from the release zip.
 	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
@@ -285,6 +292,13 @@ addons_install() {
 		tf2_install "$x/addons/sourcemod/plugins/bowling.smx" "$SM/plugins/disabled/"
 		tf2_install "$x/addons/sourcemod/configs/bowling/maps.cfg" "$SM/configs/bowling/"
 		tf2_install "$B_HIT" "$B_ROLL" "$TF/sound/bowling/"
+	fi
+	# Prop Hunt (P_CFG): map-cfg/prophunt/ph_.cfg loads the archive's disabled/prophunt/prophunt, which turns itself off
+	# on a map without data/prophunt/maps/<first two parts of the map name>.cfg (data/prophunt/README.md).
+	if [[ -n ${P_CFG:-} ]]; then
+		as_tf2 mkdir -p "$SM/data/prophunt/maps"
+		tf2_install "$P_NAMES" "$P_CFG" "$G"/tf/addons/sourcemod/data/prophunt/*.txt "$SM/data/prophunt/"
+		tf2_install "$G"/tf/addons/sourcemod/data/prophunt/maps/*.cfg "$SM/data/prophunt/maps/"
 	fi
 	# Deathrun Rebalance (D_ZIP): map-cfg/deathrun/dr_.cfg loads disabled/deathrun/deathrun-rebalance after tf2x1000.
 	if [[ -n ${D_ZIP:-} ]]; then

@@ -1,7 +1,8 @@
 // Tests of titan-seasonal's holiday calendar logic (titan-seasonal/pure.sp):
 // the bootstrap paths and what a forced `titan_force_holiday` value switches
 // on; and the New Year midnights round the world (titan-seasonal/newyear_pure.sp,
-// #1243); and the MvM victory fireworks (titan-seasonal/fireworks_pure.sp,
+// #1243); and Christmas Day (titan-seasonal/christmas_pure.sp, #1611);
+// and the MvM victory fireworks (titan-seasonal/fireworks_pure.sp,
 // #1524). Run by `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -11,6 +12,7 @@
 #include "harness.sp"
 #include "../titan-seasonal/pure.sp"
 #include "../titan-seasonal/newyear_pure.sp"
+#include "../titan-seasonal/christmas_pure.sp"
 #include "../titan-seasonal/fireworks_pure.sp"
 
 public Plugin myinfo =
@@ -32,6 +34,9 @@ public void OnPluginStart()
 	Tests_Run("New Year calendar", Test_NewYearCalendar);
 	Tests_Run("New Year next midnight", Test_NewYearNextMidnight);
 	Tests_Run("New Year places", Test_NewYearPlaces);
+	Tests_Run("Christmas window", Test_ChristmasWindow);
+	Tests_Run("Christmas next window", Test_ChristmasNextWindow);
+	Tests_Run("Christmas colours", Test_ChristmasColours);
 	Tests_Run("Victory fireworks steps", Test_VictorySteps);
 	Tests_Run("Victory fireworks one at a time", Test_VictoryOneAtATime);
 	Tests_Run("Victory fireworks end", Test_VictoryEnd);
@@ -179,6 +184,73 @@ void Test_NewYearPlaces()
 	AssertStrEq("UTC label", text, "UTC");
 	NY_ZoneLabel(-5, text, sizeof(text));
 	AssertStrEq("west label", text, "UTC-5");
+}
+
+#define TEST_XMAS_START 1798106400 // 2026-12-24 10:00 UTC
+#define TEST_XMAS_END   1798286400 // 2026-12-26 12:00 UTC
+
+void Test_ChristmasWindow()
+{
+	int start, end;
+	XM_Window(2026, start, end);
+	AssertEq("starts at UTC+14", start, TEST_XMAS_START);
+	AssertEq("ends at UTC-12", end, TEST_XMAS_END);
+	AssertEq("50 hours", end - start, 50 * 3600);
+	XM_Window(2028, start, end);
+	AssertEq("a leap year starts", start, 1861264800);
+	AssertEq("a leap year ends", end, 1861444800);
+	AssertFalse("a second before", XM_Active(TEST_XMAS_START - 1));
+	AssertTrue("the first second", XM_Active(TEST_XMAS_START));
+	AssertTrue("the last second", XM_Active(TEST_XMAS_END - 1));
+	AssertFalse("over", XM_Active(TEST_XMAS_END));
+	AssertFalse("31 December", XM_Active(1798761599));
+	AssertFalse("1 January", XM_Active(1798761600));
+	AssertTrue("the year after", XM_Active(1829692800));
+}
+
+void Test_ChristmasNextWindow()
+{
+	int start, end;
+	XM_NextWindow(1767225600, start, end);
+	AssertEq("this year's", start, TEST_XMAS_START);
+	XM_NextWindow(TEST_XMAS_END - 1, start, end);
+	AssertEq("the running one", start, TEST_XMAS_START);
+	XM_NextWindow(TEST_XMAS_END, start, end);
+	AssertEq("next year's once it is over", start, 1829642400);
+	XM_NextWindow(1798761600, start, end);
+	AssertEq("after the year change", start, 1829642400);
+}
+
+static void AssertColour(const char[] what, int now, float centre, const int want[3])
+{
+	int rgb[3];
+	XM_LetterColor(now, centre, rgb);
+	for (int i = 0; i < 3; i++)
+	{
+		AssertEq(what, rgb[i], want[i]);
+	}
+}
+
+void Test_ChristmasColours()
+{
+	char text[] = XM_TEXT;
+	int letters = 0;
+	for (int i = 0; text[i] != '\0'; i++)
+	{
+		letters += text[i] != ' ' ? 1 : 0;
+	}
+	AssertEq("one entity per letter", letters, XM_LETTERS);
+	int start = 1000 * XM_PERIOD;
+	AssertColour("red on the left", start, 0.0, g_iXMRed);
+	AssertColour("green on the right", start, 1.0, g_iXMGreen);
+	AssertColour("half a wave later the left is green", start + XM_PERIOD / 2, 0.0, g_iXMGreen);
+	AssertColour("and the right red", start + XM_PERIOD / 2, 1.0, g_iXMRed);
+	AssertColour("no change within a step", start + XM_STEP - 1, 0.0, g_iXMRed);
+	int now[3], later[3];
+	XM_LetterColor(start, 0.5, now);
+	AssertTrue("the middle stays bright", now[0] > 150 && now[1] > 140);
+	XM_LetterColor(start + XM_PERIOD / 4, 1.0, later);
+	AssertEq("the colours move left to right", later[0], now[0]);
 }
 
 #define TEST_WIN 1798000000

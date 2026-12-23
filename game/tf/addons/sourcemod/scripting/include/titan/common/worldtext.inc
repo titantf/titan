@@ -1,6 +1,7 @@
 // Floating text over an entity with TF2's point_worldtext (#945): the worn title
 // above a player's head (titan-hud/overhead.sp) and the legend name over a
-// Return of the Legends robot (titan-legends/spawn.sp). A plain map entity
+// Return of the Legends robot (titan-legends/spawn.sp); and the Christmas words
+// in the sky (titan-seasonal/christmas.sp). A plain map entity
 // the game draws by itself: nothing runs on the client, so nothing for
 // anti-cheat to flag.
 #if defined _titan_common_worldtext_included
@@ -15,14 +16,13 @@
 #define TITAN_WORLDTEXT_FACE_PLAYER  1  // always turned to the viewer
 
 /**
- * A point_worldtext showing `message`, `height` units above `parent`'s origin
- * and parented to it, so it moves with it. `color` is r, g, b, a; `spacingX`
- * is the game's textspacingX, added to every character's advance (font units;
- * shimmer-letters.inc places one letter of a word with it). Returns the
- * entity, or 0 when the edict room is short (Titan_CanSpawnEntity) or the
- * engine refused it. The caller removes it; it also goes with its parent.
+ * A point_worldtext showing `message` at `pos` in the world. `color` is r, g,
+ * b, a; `spacingX` is the game's textspacingX, added to every character's
+ * advance (font units; shimmer-letters.inc places one letter of a word with
+ * it). Returns the entity, or 0 when the edict room is short
+ * (Titan_CanSpawnEntity) or the engine refused it. The caller removes it.
  */
-stock int Titan_CreateWorldText(int parent, const char[] message, float height, float size, const int color[4],
+stock int Titan_CreateWorldTextAt(const float pos[3], const char[] message, float size, const int color[4],
 	int font = TITAN_WORLDTEXT_FONT_BUILD, int orientation = TITAN_WORLDTEXT_FACE_PLAYER, float spacingX = 0.0)
 {
 	if (!Titan_CanSpawnEntity())
@@ -51,11 +51,25 @@ stock int Titan_CreateWorldText(int parent, const char[] message, float height, 
 	FormatEx(value, sizeof(value), "%d %d %d %d", color[0], color[1], color[2], color[3]);
 	DispatchKeyValue(text, "color", value);
 	DispatchSpawn(text);
+	TeleportEntity(text, pos, NULL_VECTOR, NULL_VECTOR);
+	return text;
+}
+
+/**
+ * Titan_CreateWorldTextAt, `height` units above `parent`'s origin and parented
+ * to it, so it moves with it and goes with it.
+ */
+stock int Titan_CreateWorldText(int parent, const char[] message, float height, float size, const int color[4],
+	int font = TITAN_WORLDTEXT_FONT_BUILD, int orientation = TITAN_WORLDTEXT_FACE_PLAYER, float spacingX = 0.0)
+{
 	float pos[3];
 	GetEntPropVector(parent, Prop_Data, "m_vecAbsOrigin", pos);
 	pos[2] += height;
-	TeleportEntity(text, pos, NULL_VECTOR, NULL_VECTOR);
-	Titan_SetParent(parent, text);
+	int text = Titan_CreateWorldTextAt(pos, message, size, color, font, orientation, spacingX);
+	if (text != 0)
+	{
+		Titan_SetParent(parent, text);
+	}
 	return text;
 }
 
