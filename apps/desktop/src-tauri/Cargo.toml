@@ -64,7 +64,7 @@ tauri = { version = "2", features = ["unstable"] }
 # Win32_Security_Cryptography: DPAPI for the portable launcher's session (#961).
 # Win32_System_Threading: hashing below normal priority (`low_priority.rs`, #1101).
 # Win32_System_Diagnostics_ToolHelp: finds Idle mode's text-mode TF2 to stop it (`idle.rs`, #1211).
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 winreg = "0.56"
 # The WebView2 controller Tauri hands out, to rest the pages while the window
 # is hidden or minimized (`rest.rs`, #1101). Same versions as tauri's own.
