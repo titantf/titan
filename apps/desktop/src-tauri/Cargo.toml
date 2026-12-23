@@ -69,7 +69,7 @@ winreg = "0.56"
 # The WebView2 controller Tauri hands out, to rest the pages while the window
 # is hidden or minimized (`rest.rs`, #1101). Same versions as tauri's own.
 webview2-com = "0.39"
-windows-core = "0.62"
+windows-core = "0.101"
 # Windows notifications (`notices/toast.rs`, #1532). Same version as wry's own.
 windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications"] }
 
